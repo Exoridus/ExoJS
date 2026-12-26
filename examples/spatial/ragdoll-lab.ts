@@ -1,4 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Graphics, Keyboard, type Seconds } from '@codexo/exojs';
 import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
 import {
@@ -16,13 +16,7 @@ import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
 class RagdollScene extends SpatialShowcaseScene {
-  protected override readonly heading = 'Ragdoll Lab';
-  protected override readonly subtitle =
-    'Flex drives the orange elbows and knees. Compare the passive teal mannequin and inspect joint limits.';
-  protected override readonly instructions = 'Click to strike  ·  Right-drag orbit  ·  Scroll zoom';
-  private readonly physics = new PhysicsWorld3D({ iterations: 24, profile: true });
-  private readonly qualities = ['precision', 'balanced', 'performance'] as const;
-  private qualityIndex = 0;
+  private readonly physics = new PhysicsWorld3D({ iterations: 24 });
   private readonly dolls: Array<ReturnType<typeof createRagdoll>> = [];
   private readonly bindings: PhysicsBinding3D[] = [];
   private readonly lines = new Graphics();
@@ -34,15 +28,11 @@ class RagdollScene extends SpatialShowcaseScene {
   private readonly teams = [0x17dac4, 0xff7849].map(color => this.material(new LitMaterial3D({ color, specular: 0.7, emissive: 0.16 })));
   private debug!: PhysicsDebug3D;
   private live = false;
-  private flex = false;
 
   protected override buildWorld(): void {
-    this.distance = 4.35;
     this.minimumDistance = 2;
     this.maximumDistance = 12;
-    this.targetY = 1.02;
-    this.pitch = 0.25;
-    this.yaw = 0.09;
+    this.targetY = 0.76;
     this.view.clear = new Color(0x10162b);
     this.atmosphere.sun.direction.set(-0.45, 0.86, 0.48);
     this.atmosphere.shadowExtent = 4;
@@ -51,10 +41,7 @@ class RagdollScene extends SpatialShowcaseScene {
     this.atmosphere.fogEnd = 13;
     this.atmosphere.fogColor = [0.005, 0.009, 0.025];
     this.track(this.physics);
-    const banner = new Graphics();
-    banner.fillColor = new Color(0x10162b, 0.86);
-    banner.drawRectangle(0, 0, 1280, 118);
-    this.root.addChild(this.lines, banner);
+    this.root.addChild(this.lines);
     this.debug = new PhysicsDebug3D(this.physics, this.view, this.lines);
     this.debug.drawShapes = false;
     this.debug.drawNormals = false;
@@ -86,48 +73,44 @@ class RagdollScene extends SpatialShowcaseScene {
           .setRotationEuler(t);
       }
     });
-    this.reset();
-    const quality = this.command('Quality', 1142, () => {
-      this.qualityIndex = (this.qualityIndex + 1) % this.qualities.length;
-      this.physics.setQuality(this.qualities[this.qualityIndex]!);
-    });
-    quality.setPosition(1142, 44);
-    this.command('Flex', 414, () => {
-      this.live = true;
-      this.flex = !this.flex;
-      this.dolls[1]!.setFlex(this.flex);
-    });
-    this.command('Release', 518, () => {
-      if (!this.live) {
-        this.live = true;
 
-        for (const doll of this.dolls) {
-          doll.torso.applyImpulse({ x: 0, y: 0, z: 6 });
-        }
-      }
-    });
-    this.command('Impact', 622, () => {
+    const impact = (): void => {
       this.live = true;
       this.dolls.forEach(({ torso, head }, i) => {
         const sign = i === 0 ? 1 : -1;
         torso.applyImpulse({ x: sign * 85, y: 54, z: sign * 9 });
         head.applyAngularImpulse({ x: 0, y: 0.65, z: -sign * 1.6 });
       });
-    });
-    this.command('Limits', 726, () => {
+    };
+
+    const toggleLimits = (): void => {
       this.debug.drawCones = !this.debug.drawCones;
+      limits.label = this.debug.drawCones ? 'Hide limits' : 'Limits';
       this.lines.clear();
-    });
-    this.command('Colliders', 830, () => {
-      this.debug.drawShapes = !this.debug.drawShapes;
-      this.lines.clear();
-    });
-    this.command('Reset', 934, () => this.reset());
+    };
+
+    const limits = this.action('Limits', toggleLimits);
+
+    const reset = (): void => {
+      this.debug.drawCones = false;
+      limits.label = 'Limits';
+      this.reset();
+    };
+
+    this.action('Impact', impact);
+    this.action('Reset', reset);
+    this.inputs.onTrigger(Keyboard.L, toggleLimits);
+    this.inputs.onTrigger(Keyboard.I, impact);
+    this.inputs.onTrigger(Keyboard.R, reset);
+    reset();
   }
 
   private reset(): void {
     this.live = false;
-    this.flex = false;
+    this.lines.clear();
+    this.distance = 4.9;
+    this.pitch = 0.25;
+    this.yaw = 0.09;
 
     for (const binding of this.bindings) {
       binding.destroy();
@@ -138,6 +121,8 @@ class RagdollScene extends SpatialShowcaseScene {
     this.dolls.length = this.bindings.length = 0;
     this.teams.forEach((team, i) => {
       const doll = createRagdoll(this.physics, i === 0 ? -0.85 : 0.85);
+      // Only the orange mannequin resists the impact with powered hinges.
+      doll.setFlex(i === 1);
       this.dolls.push(doll);
 
       for (const body of doll.bodies) {
@@ -181,7 +166,7 @@ class RagdollScene extends SpatialShowcaseScene {
   protected override onPick(pick: SpatialPickResult | null): void {
     const p = new Vector3();
 
-    if (pick && this.playing && this.view.worldToScreen(pick.point, p)) {
+    if (pick && this.view.worldToScreen(pick.point, p)) {
       const ray = this.view.screenToRay(p.x, p.y);
       const hit = this.physics.raycast(ray.origin, ray.direction, 30);
 
@@ -193,7 +178,7 @@ class RagdollScene extends SpatialShowcaseScene {
   }
 
   public override fixedUpdate(step: Seconds): void {
-    if (this.live && this.playing) {
+    if (this.live) {
       this.physics.step(step);
 
       if (this.dolls.some(d => d.torso.position.y < -3)) {
@@ -204,20 +189,16 @@ class RagdollScene extends SpatialShowcaseScene {
 
   protected override stepWorld(): void {
     for (const binding of this.bindings) {
-      binding.sync(!this.playing || this.debug.drawShapes || this.debug.drawCones ? 1 : this.app.frameAlpha);
+      binding.sync(this.debug.drawCones ? 1 : this.app.frameAlpha);
     }
   }
 
   public override update(delta: Seconds): void {
     super.update(delta);
 
-    if (this.debug.drawShapes || this.debug.drawCones) {
+    if (this.debug.drawCones) {
       this.debug.draw();
     }
-
-    this.status.text = this.debug.drawCones
-      ? 'Cyan swing    /    Amber twist    /    White axes'
-      : `${this.live ? 'Simulating' : 'Standing'}  /  ${this.qualities[this.qualityIndex]}  /  solver ${this.physics.metrics.solver.toFixed(2)} ms  /  ${this.flex ? '4 driven hinges' : 'passive'}`;
   }
 
   public override destroy(): void {

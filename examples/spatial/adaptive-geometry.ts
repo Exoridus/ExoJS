@@ -1,4 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Keyboard } from '@codexo/exojs';
 import { AssetPack } from '@codexo/exojs/exopack';
 import {
   createCylinder3D,
@@ -15,9 +15,6 @@ import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
 class OrreryScene extends SpatialShowcaseScene {
-  protected readonly heading = 'The Solar Foundry';
-  protected readonly subtitle = 'Follow the orbit rings as their silhouettes shrink. Toggle full detail to compare.';
-  protected readonly instructions = 'Right-drag to orbit · Scroll to zoom · Camera changes projection';
   private readonly rings: Mesh3D[] = [];
   private readonly levels: Geometry3D[] = [];
   private readonly pack = new AssetPack(assets.packs.foundryRing.source, {
@@ -140,11 +137,35 @@ class OrreryScene extends SpatialShowcaseScene {
       this.mesh(cap, brass, x, 4, z);
     }
 
-    const button = this.command('Full detail', 934, () => {
+    this.status.setTextStyle({ fontSize: 16, fontWeight: '700', fillColor: new Color(0xffebbc) });
+    this.status.setPosition(16, 12);
+    this.ui.addChild(this.status);
+
+    const compare = (): void => {
       this.adaptive = !this.adaptive;
-      button.label = this.adaptive ? 'Full detail' : 'Adaptive';
+      detail.label = this.adaptive ? 'Full detail' : 'Adaptive';
+    };
+
+    const detail = this.action('Full detail', compare);
+    const zoom = (): void => this.onPick();
+    this.action('Near / far', zoom);
+    this.inputs.onTrigger(Keyboard.Space, compare);
+    this.inputs.onTrigger(Keyboard.Z, zoom);
+    const yaw = this.yaw;
+    this.inputs.onTrigger(Keyboard.R, () => {
+      this.yaw = yaw;
+      this.distance = 12;
+      this.pitch = 0.28;
+
+      if (!this.adaptive) {
+        compare();
+      }
     });
     void this.refine();
+  }
+
+  protected override onPick(): void {
+    this.distance = this.distance < 22 ? 36 : 12;
   }
 
   protected override stepWorld(): void {
@@ -163,7 +184,7 @@ class OrreryScene extends SpatialShowcaseScene {
     }
 
     const state = this.stalled ? 'Refinement paused' : this.finest > 0 ? 'Loading' : this.adaptive ? 'Adaptive' : 'Full detail';
-    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${state}  ·  Level ${level}  ·  ${(geometry.indexCount / 3) * this.rings.length} ring triangles  ·  ${Math.ceil(this.resident / 1024)} KiB resident`;
+    this.status.text = `${state} · ${((geometry.indexCount / 3) * this.rings.length).toLocaleString()} ring triangles`;
   }
 }
 export const app = new Application({

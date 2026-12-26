@@ -1,6 +1,7 @@
-import type { CatalogEntry } from './examples-catalog';
+import type { ExampleDefinition } from './types';
 
-export const PRESERVED_EXAMPLES: ReadonlyArray<CatalogEntry & { chapter: string }> = [
+/** Direct links, guide embeds and regression runs only. */
+export const PRESERVED_EXAMPLES: ReadonlyArray<ExampleDefinition & { chapter: string }> = [
   {
     chapter: 'scenes-assets',
     slug: 'application-loading',
@@ -30,5 +31,114 @@ export const PRESERVED_EXAMPLES: ReadonlyArray<CatalogEntry & { chapter: string 
     backend: 'core',
     language: 'typescript',
     level: 'intermediate',
+  },
+  {
+    chapter: 'graphics-text',
+    slug: 'static-graphics-optimization',
+    path: 'geometry-graphics/static-graphics-optimization.js',
+    language: 'typescript',
+    title: 'Static Graphics Optimization',
+    description:
+      'Compare a stable field of drawings through automatic rendering, exposed legacy Mesh arrays and cacheAsTexture. Toggle motion to reveal cache invalidation and rebaking in the measured counters.',
+    backend: 'core',
+    tags: ['graphics', 'performance', 'cache', 'batching'],
+    level: 'advanced',
+  },
+  {
+    chapter: 'graphics-text',
+    slug: 'dynamic-graphics-stress',
+    path: 'geometry-graphics/dynamic-graphics-stress.js',
+    language: 'typescript',
+    title: 'Dynamic Graphics Stress',
+    description:
+      'Compare moving existing drawings with rebuilding their shape commands each frame. Control count and complexity, observe real upload and draw counters, and separate example edit time from CPU frame and asynchronous GPU timing.',
+    backend: 'core',
+    tags: ['graphics', 'performance', 'dynamic', 'stress'],
+    level: 'advanced',
+  },
+  {
+    chapter: 'lighting',
+    slug: 'lighting-validation-lab',
+    path: 'lighting/lighting-validation-lab.js',
+    language: 'typescript',
+    title: 'Lighting Validation Lab',
+    description:
+      'Scrub fixed frames or inspect one light at a time across analytical geometry, four-light composition, moving casters, directional shadows, and native physics, tile, alpha and normal sources.',
+    backend: 'core',
+    featured: false,
+    tags: ['lighting', 'shadows', 'diagnostics'],
+    capabilities: [],
+    level: 'advanced',
+  },
+  {
+    chapter: 'lighting',
+    slug: 'radiance-rooms',
+    path: 'lighting/radiance-rooms.js',
+    language: 'typescript',
+    title: 'Radiance Rooms',
+    description:
+      'One lamp, one doorway: switch between the radiance renderer (transported light with an optional bounce) and the lightmap renderer (drawn light). Space pauses the lamp so both can be compared at the same position; Lamp and Softness tune the source.',
+    backend: 'core',
+    featured: false,
+    tags: ['lighting', 'shadows', 'shader'],
+    capabilities: [],
+    level: 'advanced',
+  },
+  {
+    chapter: 'lighting',
+    slug: 'radiance-rooms-next',
+    path: 'lighting/radiance-rooms-next.js',
+    language: 'typescript',
+    title: 'Radiance Rooms / Next',
+    description:
+      'Explore native 2D colored bounce, raster silhouettes, thin vector walls, normal surfaces and live fire emission. Compare full and half field resolution explicitly, pause motion and inspect light, mask and normal buffers.',
+    backend: 'core',
+    tags: ['lighting', 'radiance', 'normals', 'vfx'],
+    capabilities: ['keyboard'],
+    level: 'advanced',
+  },
+  {
+    chapter: 'particles',
+    slug: 'advanced-particle-stress-lab',
+    path: 'particles/advanced-particle-stress-lab.js',
+    language: 'typescript',
+    title: 'Advanced Particle Stress Lab',
+    description:
+      'Measure native particle population, update submission time, buffer uploads and event overflow. Toggle CPU, automatic GPU simulation, trails and sub-emitters.',
+    backend: 'core',
+    tags: ['particles', 'performance', 'advanced'],
+    level: 'advanced',
+  },
+  {
+    chapter: 'spatial',
+    slug: 'atmospheric-hd2d-lighting',
+    path: 'spatial/atmospheric-hd2d-lighting.js',
+    language: 'typescript',
+    title: 'The Lantern Courtyard',
+    description:
+      'Native meshes and a cutout pixel character share dynamic indirect illumination, ambient occlusion and atmospheric depth. Drag to orbit and compare direct and indirect lighting.',
+    backend: 'core',
+    tags: ['spatial', 'lighting', 'global-illumination', 'hdr'],
+    capabilities: ['pointer', 'keyboard'],
+    level: 'advanced',
+    notes: [
+      'Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters.',
+    ],
+  },
+  {
+    chapter: 'spatial',
+    slug: 'emissive-vfx-lighting',
+    path: 'spatial/emissive-vfx-lighting.js',
+    language: 'typescript',
+    title: 'The Ember Observatory',
+    description:
+      'A native GPU fire field on a spatial cutout surface contributes visible emission to screen-space indirect illumination. The field stays planar; hidden and transparent media are deliberately outside this approximation.',
+    backend: 'core',
+    tags: ['spatial', 'lighting', 'global-illumination', 'hdr'],
+    capabilities: ['pointer', 'keyboard'],
+    level: 'advanced',
+    notes: [
+      'Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters.',
+    ],
   },
 ];

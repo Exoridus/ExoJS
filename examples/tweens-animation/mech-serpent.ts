@@ -26,12 +26,7 @@ import {
 } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// A 28-segment mechanical serpent. One FABRIK chain with a free root makes the
-// body trail behind its head, which steers toward the cursor; authored clips -
-// generated in code, not loaded - flap the fins and snap the jaw on top of
-// that. Two whiskers are short fixed-root chains reaching for their own
-// targets. Click a segment to blow it off: its plates and fins go, the bones
-// stay, and the rest of the body keeps swimming.
+// The free root lets the FABRIK chain trail its moving target.
 
 const SEGMENTS = 28;
 const LINK = 26;

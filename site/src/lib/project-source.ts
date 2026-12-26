@@ -1,4 +1,4 @@
-import { findExampleCompanions } from './example-companions';
+import { exampleSourceTabs, findExampleCompanions } from './example-companions';
 import { loadExampleSource } from './example-store';
 import { playgroundDraftKey, playgroundDrafts } from './playground-drafts';
 import { ProjectError } from './project-errors';
@@ -109,6 +109,13 @@ export const loadExampleProjectSession = async (example: Example, versionId: str
   });
 
   signal?.throwIfAborted();
+
+  const entry = files[entryPath];
+
+  if (!draft && entry?.kind === 'text') {
+    project.openFiles = exampleSourceTabs(entryPath, entry.content);
+    project.activeFile = project.openFiles[0]!;
+  }
 
   return acquireProjectSession({ ...project, id, preferences: { autoRun: !draft, layout: 'split', order: 'editor-first' } });
 };

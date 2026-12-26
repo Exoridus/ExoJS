@@ -40,25 +40,6 @@ const width = 1200;
 const height = 720;
 const worldHeight = 520;
 const bounds = { x: 0, y: 0, width, height: worldHeight };
-const titles: Record<VfxShowcase, string> = {
-  'black-hole': 'BLACK HOLE',
-  inferno: 'INFERNO',
-  'living-fog': 'LIVING FOG',
-  'arcane-portal': 'ARCANE PORTAL',
-  'shockwave-impact-lab': 'SHOCKWAVE / IMPACT LAB',
-  'energy-shield': 'ENERGY SHIELD',
-  'fluid-playground': 'FLUID PLAYGROUND',
-};
-const captions: Record<VfxShowcase, string> = {
-  'black-hole': 'A shared field bends the star chart. Foreground telemetry stays fixed.',
-  inferno: 'Heat rises. Smoke curls. The same temperature field refracts the chamber.',
-  'living-fog': 'A traveler carves a wake through a shared field. Move the pointer to stir.',
-  'arcane-portal': 'A moving aperture, swirling refraction and an emissive procedural surface.',
-  'shockwave-impact-lab': 'Click to combine pressure waves. One background capture per boundary.',
-  'energy-shield': 'Click the shield to send overlapping impact rings across its surface.',
-  'fluid-playground': 'Drag to inject dye and momentum. Inspect density, temperature and velocity.',
-};
-
 const hasFluid = (mode: VfxShowcase): boolean => mode === 'inferno' || mode === 'living-fog' || mode === 'fluid-playground';
 
 const controlsFor = (mode: VfxShowcase) => ({
@@ -149,9 +130,9 @@ export class VfxScene extends Scene {
   private pointerDown = false;
   private pointerActive = false;
   private stepRequested = false;
-  private statusClock = 0;
   private qualificationSourceCount: number | null = null;
   private contentHeight = worldHeight;
+  private editSources = false;
 
   public constructor(public readonly mode: VfxShowcase) {
     super();
@@ -165,7 +146,7 @@ export class VfxScene extends Scene {
     this.track(this.fieldDisplay);
     this.background.addChild(this.backdropMarkers);
     this.buildBackdrop();
-    this.buildTelemetry();
+    this.buildFrame();
     this.distortion = this.track(new DistortionPass(this.background, this.field, { chromatic: 0.008, edge: 'clamp' }));
 
     if (hasFluid(this.mode)) {
@@ -200,15 +181,19 @@ void main() {
     this.fieldDisplay.filters = [fieldFilter];
     this.panel = demoPanel({
       scene: this,
-      title: titles[this.mode],
       layout: 'bar',
-      hint: `${captions[this.mode]} Space pauses; R resets.`,
       controls: controlsFor(this.mode),
       actions: {
         'Play / Pause': () => {
           this.playing = !this.playing;
         },
-        Step: () => this.step(),
+        ...(this.mode === 'fluid-playground'
+          ? {
+              Sources: () => {
+                this.editSources = true;
+              },
+            }
+          : { Reset: () => this.reset() }),
         Pulse: () => this.pulse(),
       },
       onChange: (key, _, values) => {
@@ -251,6 +236,12 @@ void main() {
         title: 'Field sources',
         corner: 'top-right',
         controls: laboratoryControls(),
+        actions: {
+          Back: () => {
+            this.editSources = false;
+          },
+          Reset: () => this.reset(),
+        },
         onChange: (key, _value, values) => {
           if (this.fluid) {
             this.fluid.vorticity = values.turbulence;
@@ -414,18 +405,6 @@ void main() {
       wave.marker.visible = wave.age < 0.32;
       wave.marker.setScale(Math.max(0.01, 1 - wave.age / 0.32));
     }
-
-    this.statusClock += dt;
-
-    if (this.statusClock > 0.25) {
-      this.statusClock = 0;
-      const fluid = this.fluid;
-      this.panel.status(
-        fluid
-          ? `${this.app.backend.backendType} | ${fluid.width} x ${fluid.height} simulation | ${fluid.advection ? 'MacCormack' : 'semi-Lagrangian'} | ${fluid.pressureIterations} pressure iterations | ${fluid.stats.lastPasses} passes | ${(fluid.stats.memoryBytes / 1048576).toFixed(1)} MiB fields`
-          : `${this.app.backend.backendType} | one shared field / one capture | ${this.field.size} bounded sources | foreground excluded`,
-      );
-    }
   }
 
   public override draw(context: RenderingContext): void {
@@ -529,7 +508,10 @@ void main() {
   };
 
   private isOverUi(x: number, y: number): boolean {
-    if (this.panel.element.contains(x, y) || this.laboratoryPanel?.element.contains(x, y)) {
+    if (
+      (this.panel.element.visible && this.panel.element.contains(x, y)) ||
+      (this.laboratoryPanel?.element.visible && this.laboratoryPanel.element.contains(x, y))
+    ) {
       return true;
     }
 
@@ -543,18 +525,21 @@ void main() {
   }
 
   private fit(): void {
-    const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    this.laboratoryPanel?.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const panel = this.editSources && this.laboratoryPanel ? this.laboratoryPanel : this.panel;
+    const viewport = panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+
+    if (this.laboratoryPanel) {
+      this.laboratoryPanel.element.visible = this.editSources;
+      this.panel.element.visible = !this.editSources;
+    }
+
     this.contentHeight = Math.max(1, viewport.contentHeight * viewport.scale);
     const zoom = Math.min(this.app.width / width, this.contentHeight / worldHeight);
     const panelOffset = (this.app.height - this.contentHeight) / (2 * zoom);
     this.app.rendering.view.setCenter(width / 2, worldHeight / 2 + panelOffset).setZoom(zoom);
   }
 
-  private buildTelemetry(): void {
-    this.foreground.addChild(text('EXO / FIELD STUDIES', 36, 24, 11, 0x6a849d));
-    this.foreground.addChild(text(titles[this.mode], 34, 48, 28, this.mode === 'inferno' ? 0xffc28d : 0xf0f6ff));
-    this.foreground.addChild(text('PROCEDURAL / NATIVE / INTERACTIVE', 36, 86, 10, 0x697f94));
+  private buildFrame(): void {
     const corners = new Graphics();
     corners.fillColor = Color.transparentBlack;
     corners.lineColor = new Color(0x678094);
@@ -570,7 +555,7 @@ void main() {
       corners.drawLine(x!, y!, x!, y! + sy! * 14);
     }
 
-    this.foreground.addChild(corners, text('Foreground frame remains undistorted', 36, 478, 11, 0x687a8b));
+    this.foreground.addChild(corners);
   }
 
   private buildBackdrop(): void {

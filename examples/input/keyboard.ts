@@ -1,35 +1,11 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type InputBinding,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type InputBinding, Keyboard, Scene, type Seconds, Sprite } from '@codexo/exojs';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
-// Two ways to read the keyboard, shown side by side:
-//
-//   - on-event: `inputs.onStart` / `onStop` fire once on the press / release
-//     transition. Great for discrete actions (here: a recentre tap on Escape).
-//   - per-frame polling: `inputs.onActive` called without a callback just
-//     returns the binding, which samples the channel buffer every frame - so
-//     reading `binding.active` inside update() gives the live held-state.
-//
-// Both WASD and the arrow keys drive the same square via a single binding per
-// direction (each binding watches two channels at once).
-//
-// The Output panel under the preview shows the transitions: every key press
-// from `app.input.onKeyDown`, the recentre action, and changes in the held
-// set - logged when they happen, never once per frame.
 const keyName = (channel: number): string => Keyboard[channel as Keyboard] ?? `Channel ${channel}`;
 
 class KeyboardScene extends Scene {
-  private square!: Graphics;
-  private position = { x: 400, y: 300 };
+  private ship!: Sprite;
   private up!: InputBinding;
   private down!: InputBinding;
   private left!: InputBinding;
@@ -42,8 +18,11 @@ class KeyboardScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.square = new Graphics();
-    this.position = { x: width / 2, y: height / 2 };
+    this.ship = new Sprite(assets.textures.spaceShipBlue.source)
+      .setAnchor(0.5)
+      .setScale(1.5)
+      .setPosition(width / 2, height / 2);
+    this.root.addChild(this.ship);
 
     // Per-frame polling source: one binding per direction, each listening to
     // both the WASD key and the matching arrow key. We keep the references
@@ -53,10 +32,9 @@ class KeyboardScene extends Scene {
     this.left = this.inputs.onActive([Keyboard.A, Keyboard.Left]);
     this.right = this.inputs.onActive([Keyboard.D, Keyboard.Right]);
 
-    // On-event source: a discrete tap that snaps the square back to centre.
+    // On-event source: a discrete tap that snaps the ship back to centre.
     this.inputs.onStart(Keyboard.Escape, () => {
-      this.position.x = width / 2;
-      this.position.y = height / 2;
+      this.ship.setPosition(width / 2, height / 2);
       console.info('Action: Recentre');
     });
 
@@ -71,8 +49,13 @@ class KeyboardScene extends Scene {
     const moveX = (this.right.active ? 1 : 0) - (this.left.active ? 1 : 0);
     const moveY = (this.down.active ? 1 : 0) - (this.up.active ? 1 : 0);
 
-    this.position.x = Math.max(20, Math.min(width - 20, this.position.x + moveX * speed));
-    this.position.y = Math.max(20, Math.min(height - 20, this.position.y + moveY * speed));
+    const step = speed / Math.max(1, Math.hypot(moveX, moveY));
+    const halfWidth = this.ship.width / 2;
+    const halfHeight = this.ship.height / 2;
+    this.ship.setPosition(
+      Math.max(halfWidth, Math.min(width - halfWidth, this.ship.position.x + moveX * step)),
+      Math.max(halfHeight, Math.min(height - halfHeight, this.ship.position.y + moveY * step)),
+    );
 
     const held = [this.up.active && 'Up', this.down.active && 'Down', this.left.active && 'Left', this.right.active && 'Right'].filter(
       Boolean,
@@ -85,13 +68,6 @@ class KeyboardScene extends Scene {
       this.hud.setStatus(`Held: ${label}`);
       console.log(`Held: ${label}`);
     }
-  }
-
-  override draw(context: RenderingContext): void {
-    this.square.clear();
-    this.square.fillColor = new Color(120, 200, 255);
-    this.square.drawRectangle(this.position.x - 20, this.position.y - 20, 40, 40);
-    context.render(this.square);
   }
 
   override destroy(): void {

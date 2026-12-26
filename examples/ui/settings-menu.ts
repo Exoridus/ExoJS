@@ -161,16 +161,19 @@ class SettingsMenuScene extends Scene {
       this.angle += delta * 35;
     }
 
-    const { scale: k, width, height, contentHeight, compact } = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const top = height - contentHeight;
+    const fit = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = Math.max(0.1, Math.min(1, fit.width / 420, fit.contentHeight / 208));
+    const width = fit.width / scale;
+    const top = (fit.height - fit.contentHeight) / scale;
+    const k = fit.scale * scale;
     this.ui.uiScale = k;
     this.panel.setPosition(12, top);
     this.hud.setPosition(width - 142, top + 4);
     this.meter.setPosition(width - 142, top + 28);
     this.scoreButton.setPosition(width - 142, top + 48);
     this.damageButton.setPosition(width - 142, top + 86);
-    this.preview.setPosition(width * 0.77 * k, (top + (compact ? 158 : contentHeight * 0.57)) * k);
-    this.preview.setScale(this.settings.size * (compact ? 0.5 : 1) * k);
+    this.preview.setPosition((width - 84) * k, (top + (fit.compact ? 164 : fit.contentHeight * 0.57)) * k);
+    this.preview.setScale(this.settings.size * (fit.compact ? 0.4 : 1) * k);
     this.preview.setRotation(this.angle);
   }
 

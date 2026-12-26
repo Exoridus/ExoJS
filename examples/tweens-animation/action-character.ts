@@ -35,14 +35,7 @@ import { Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } 
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
-// One state machine, two looks. The same parameters, transitions and gameplay
-// events drive a cutout skeleton (clips over bones) and a frame-animated sprite
-// (clips over a sprite's texture frame). Movement comes from the physics
-// character controller; animation reads it, and the attack's 'hit' marker -
-// not a timer - decides when damage lands.
-//
-// A/D move (hold Shift to walk), Space jumps, J attacks (press again to combo),
-// K dashes, H staggers, X dies, R respawns, Tab swaps the look.
+// The cutout and sprite sheet share a state machine and gameplay events.
 
 type HeroState = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land' | 'dash' | 'attack1' | 'attack2' | 'stagger' | 'death';
 interface HeroParameters {

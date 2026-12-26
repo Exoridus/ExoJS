@@ -2117,6 +2117,31 @@ const newTabChecks = async (browser: Browser, origin: string, base: string): Pro
 };
 
 const responsivePreviewChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('native fullscreen keeps the running canvas and restores the editor', async () => {
+    const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      const frame = await previewFrame(page);
+      const canvas = frame.locator('canvas').first();
+      await canvas.waitFor({ state: 'visible' });
+      const original = await canvas.elementHandle();
+      await page.getByRole('button', { name: 'Fullscreen canvas' }).click();
+      await frame.waitForFunction(() => document.fullscreenElement === document.querySelector('canvas'));
+      await frame.waitForFunction(() => {
+        const element = document.querySelector('canvas')!;
+        const box = element.getBoundingClientRect();
+
+        return Math.abs(box.width / box.height - element.width / element.height) < 0.01;
+      });
+      await frame.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(() => !document.fullscreenElement);
+      assert(await original?.evaluate(element => element.isConnected), 'fullscreen must preserve the live application');
+      assert(pageErrors.length === 0, pageErrors.join('\n'));
+    } finally {
+      await page.context().close();
+    }
+  });
+
   await check('acceptance responsive preview: resize and restore remain inside the surface', async () => {
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 

@@ -10,7 +10,7 @@ import {
   Scene,
   Stack,
 } from '@codexo/exojs';
-import { startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 // #region guide:player-stats
 class PlayerStatsScene extends Scene {
@@ -22,10 +22,12 @@ class PlayerStatsScene extends Scene {
     stats: Observable.struct({ ammo: 30, level: 1 }),
   });
 
+  private hud!: Stack;
+
   override init(): void {
     const player = this.player;
     const { stats } = player;
-    const hud = new Stack({ spacing: 12 });
+    this.hud = new Stack({ spacing: 12 });
     const level = new Label('', { fontSize: 26, fontWeight: '600' });
     const health = new ProgressBar({ width: 320, height: 14 });
     const summary = new Label('', { fontSize: 18 });
@@ -60,13 +62,19 @@ class PlayerStatsScene extends Scene {
       ),
     );
 
-    hud.addItem(level);
-    hud.addItem(health);
-    hud.addItem(summary);
-    hud.addItem(status);
-    hud.addItem(commands);
-    hud.setPosition(64, 64);
-    this.ui.addChild(hud);
+    this.hud.addItem(level);
+    this.hud.addItem(health);
+    this.hud.addItem(summary);
+    this.hud.addItem(status);
+    this.hud.addItem(commands);
+    this.ui.addChild(this.hud);
+  }
+
+  override update(): void {
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const k = Math.min(scale, this.app.width / 584, this.app.height / 204);
+    this.ui.uiScale = k;
+    this.hud.setPosition((this.app.width / k - 552) / 2, (this.app.height / k - 180) / 2);
   }
 
   private command(label: string, onClick: () => void): Button {

@@ -4,39 +4,31 @@ import { startExample } from '@examples/runtime';
 
 // #region guide:lazy-sprite-scene
 class LazySpriteScene extends Scene {
-  private readonly ship = new Sprite(assets.textures.ship.source);
-  private readonly enemy = new Sprite(assets.textures.spaceEnemyRed.source);
-  private readonly missing = new Sprite('images/does-not-exist.png');
-  private readonly status = this.track(new Text('', { fillColor: Color.white, fontSize: 22 }));
+  private readonly ships = [new Sprite(assets.textures.ship.source), new Sprite(assets.textures.spaceEnemyRed.source)];
+  private readonly labels = this.ships.map(() => this.track(new Text('', { fillColor: Color.white, fontSize: 32 })).setAnchor(0.5));
 
   override init(): void {
     const { width, height } = this.app;
 
-    this.ship
-      .setAnchor(0.5)
-      .setScale(2)
-      .setPosition(width * 0.25, height / 2);
-    this.enemy
-      .setAnchor(0.5)
-      .setScale(2)
-      .setPosition(width * 0.5, height / 2);
-    this.missing.setAnchor(0.5).setPosition(width * 0.75, height / 2);
-    this.status.setPosition(48, 48);
-
-    this.root.addChild(this.ship, this.enemy, this.missing, this.status);
+    for (const [index, sprite] of this.ships.entries()) {
+      const x = width * (index === 0 ? 0.3 : 0.7);
+      sprite
+        .setAnchor(0.5)
+        .setScale(2.5)
+        .setPosition(x, height * 0.43);
+      const label = this.labels[index]!;
+      label.setPosition(x, height * 0.75);
+      this.root.addChild(sprite, label);
+    }
   }
 
   override update(delta: Seconds): void {
-    this.ship.rotate(delta * 90);
-    this.enemy.rotate(-delta * 60);
-
-    const describe = (name: string, sprite: Sprite): string => {
+    for (let index = 0; index < this.ships.length; index++) {
+      const sprite = this.ships[index]!;
+      sprite.rotate(delta * (index === 0 ? 90 : -60));
       const texture = sprite.texture as Texture;
-
-      return `${name}: ${texture.loadState}${texture.ready ? ` ${texture.width}x${texture.height}` : ''}`;
-    };
-
-    this.status.text = [describe('ship', this.ship), describe('enemy', this.enemy), describe('missing', this.missing)].join('\n');
+      this.labels[index]!.text = texture.loadState;
+    }
   }
 }
 // #endregion guide:lazy-sprite-scene

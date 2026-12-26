@@ -24,13 +24,7 @@ import {
 } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// The same rig and the same clip, two skins. The top creature is rigid cutout:
-// one image slice per bone, so every joint opens a seam as it bends. The
-// bottom one is a single weighted mesh: each vertex blends the two nearest
-// bones, so the body bends as one continuous surface. Skinning runs on the
-// CPU into an ordinary Mesh, identical on WebGL2 and WebGPU.
-//
-// W toggles the wireframe; 1/2/3 change the swimming amplitude.
+// Compare rigid cutout parts and a weighted mesh driven by the same clip.
 
 const BONES = 6;
 const BONE_LENGTH = 70;

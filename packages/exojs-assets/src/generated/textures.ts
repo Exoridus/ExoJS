@@ -3,6 +3,27 @@
 import { assetUrl } from '../assetUrl.js';
 
 /**
+ * Satellite.
+ * `images/kenney-satellite-c.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const satellite = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-satellite-c.png") } as const;
+
+/**
+ * Reef Fish.
+ * `images/kenney-fish-orange.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const reefFish = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-fish-orange.png") } as const;
+
+/**
+ * Seaweed.
+ * `images/kenney-background-seaweed-a.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const seaweed = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-background-seaweed-a.png") } as const;
+
+/**
  * Space Ship Blue.
  * `images/space-ship-blue.png`. Kenney (kenney.nl), CC0-1.0.
  * Load with `loader.get()` or await `loader.load()`.

@@ -1,4 +1,4 @@
-import { Application, Color, Graphics, ResponsiveCanvasSizing, Scene, type Seconds, Text } from '@codexo/exojs';
+import { Application, Color, Graphics, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { MorphToShape, particlesExtension, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/particles';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
@@ -49,11 +49,6 @@ const controls = {
 class ParticleMorphingLab extends Scene {
   private readonly source = outline();
   private readonly targets = { 'Triangle surface': surface(), Spiral: spiral() };
-  private readonly heading = new Text('PARTICLE MORPHING LAB', { fontSize: 34, fontWeight: '700', fillColor: new Color(232, 241, 255) });
-  private readonly caption = new Text('Arc-length contour → sampled surface. Compare coherent pairing, index order and seeded shuffling.', {
-    fontSize: 16,
-    fillColor: new Color(146, 162, 190),
-  });
   private readonly background = new Graphics();
   private system!: ParticleSystem;
   private morph!: MorphToShape;
@@ -67,7 +62,7 @@ class ParticleMorphingLab extends Scene {
   override init(): void {
     this.background.fillColor = new Color(17, 26, 43);
     this.background.drawRectangle(0, 0, 1, 1);
-    this.root.addChild(this.background, this.heading, this.caption);
+    this.root.addChild(this.background);
     this.panel = demoPanel({
       scene: this,
       layout: 'bar',
@@ -127,12 +122,10 @@ class ParticleMorphingLab extends Scene {
     const { width, contentHeight } = viewport;
     this.root.setScale(viewport.scale);
     const effectScale = Math.min(width / 1100, contentHeight / 540);
-    this.system.setPosition(width / 2, contentHeight * 0.55).setScale(effectScale);
+    this.system.setPosition(width / 2, contentHeight / 2).setScale(effectScale);
     this.morph.sourceOffset.set(-240, 0);
     this.morph.targetOffset.set(240, 0);
-    this.heading.setPosition(36, 28).setScale(Math.min(1, width / 900));
-    this.caption.setPosition(36, 75).setScale(Math.min(1, width / 1150));
-    this.background.setPosition(24, 112).setScale(width - 48, Math.max(50, contentHeight - 136));
+    this.background.setScale(width, contentHeight);
     this.panel.status(
       `${this.system.aliveCount.toLocaleString()} live | ${this.system.simulationBackend} | pairing ${this.buildMs.toFixed(2)} ms | frame ${this.app.backend.stats.rawFrameDeltaMs.toFixed(1)} ms | seed 29`,
     );

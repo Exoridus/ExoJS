@@ -8,7 +8,6 @@ import {
   Random,
   Scene,
   type Seconds,
-  Text,
   Vector,
 } from '@codexo/exojs';
 import {
@@ -121,25 +120,9 @@ class FireworksEvolutionScene extends Scene {
       ),
     );
     this.root.addChild(backdrop, this.embers, this.fragments, this.shells);
-    const title = new Text('FIREWORKS EVOLUTION', {
-      fontFamily: 'system-ui',
-      fontSize: 26,
-      fontWeight: '700',
-      fillColor: new Color(231, 240, 255),
-    });
-    title.setPosition(42, 30);
-    const caption = new Text('Shell -> inherited fragment burst -> drifting ember clusters', {
-      fontFamily: 'system-ui',
-      fontSize: 15,
-      fillColor: new Color(148, 166, 198),
-    });
-    caption.setPosition(42, 70);
-    this.root.addChild(title, caption);
     this.panel = demoPanel({
       scene: this,
       layout: 'bar',
-      title: 'Fireworks Evolution',
-      hint: 'Space launches. Event stages are synchronous CPU; final visual embers use the eligible backend.',
       controls,
       actions: {
         Launch: () => {
@@ -159,6 +142,10 @@ class FireworksEvolutionScene extends Scene {
   }
 
   override update(dt: Seconds): void {
+    const { contentHeight, scale } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const zoom = (contentHeight * scale) / this.app.height;
+    this.root.setScale(zoom).setPosition((this.app.width * (1 - zoom)) / 2, 0);
+
     this.timer -= dt;
     this.launchBurst.config.schedule[0]!.count = this.panel.values.fragments;
 

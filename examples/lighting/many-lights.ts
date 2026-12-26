@@ -15,16 +15,7 @@ import {
 import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
-// The FORWARD renderer under load: the light list is a data texture, not a
-// uniform array, so the light count is a shader loop bound rather than a
-// compiled-in constant, and the slider below walks from 1 to 48 lights without
-// recompiling anything and without adding a draw call. The floor is one batch
-// of sprites sharing one LitMaterial.
-//
-// It is a demo of that one property and not a benchmark of the package. Every
-// lit fragment walks every light here, there are no occluders and no shadows,
-// and the other two renderers reach the same scene by entirely different work -
-// numbers taken here say nothing about either of them.
+// Forward lighting stores the light list in a data texture.
 
 const MAX_LIGHTS = 48;
 const TILE_SIZE = 128;

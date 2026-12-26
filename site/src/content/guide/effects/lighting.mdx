@@ -114,7 +114,7 @@ Radiance settings control field sampling, directional coverage, and the represen
 
 Bounced light uses prior-frame information. Setting `bounce` to zero removes that contribution; it does not turn radiance into forward lighting. Test the temporal response your scene can tolerate instead of describing a sampled field as an exact light-transport solution.
 
-<ExamplePreview chapter="lighting" slug="radiance-rooms" />
+To isolate light crossing a wall, freeze the emitter clear of the occluder, turn off bounce and compare a receiver behind the wall with the same point when the lamp is disabled. Check the doorway separately so an unobstructed path cannot skew the comparison.
 
 ## HDR, filters, and ownership
 

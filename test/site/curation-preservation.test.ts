@@ -12,7 +12,7 @@ import {
   getPlaygroundNavigation,
 } from '../../site/src/lib/curation-catalog';
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../../site/src/lib/example-aliases';
-import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
+import { getAllExamples, getRunnableExamples } from '../../site/src/lib/examples-catalog';
 
 describe('runnable curriculum preservation', () => {
   it('offers four ordered experiments without duplicating or changing catalog entries', () => {
@@ -77,14 +77,12 @@ describe('runnable curriculum preservation', () => {
     const navigation = getPlaygroundNavigation();
     expect(new Set(curated.map(entry => entry.path)).size).toBe(48);
     const preserved = [...navigation.values()].flat();
-    expect(new Set(preserved.map(entry => entry.path))).toEqual(
-      new Set(getRunnableExamples().map(entry => resolveExampleAlias(entry.path))),
-    );
+    expect(new Set(preserved.map(entry => entry.path))).toEqual(new Set(getAllExamples().map(entry => resolveExampleAlias(entry.path))));
     expect(preserved.some(entry => entry.path === 'tilemap/hexagonal-grid.js')).toBe(true);
     expect(preserved.some(entry => entry.path === 'audio-fx/gpu-pcm-stream.js')).toBe(true);
     expect(preserved.some(entry => entry.path === 'tilemap/worker-streamed-terrain.js')).toBe(true);
     expect(preserved.some(entry => entry.path === 'filters/color-matrix-filter.js')).toBe(true);
-    expect(preserved.filter(entry => entry.path.startsWith('guide-fixtures/'))).toHaveLength(3);
+    expect(preserved.some(entry => entry.path.startsWith('guide-fixtures/'))).toBe(false);
   });
   it('gives every target a directed, valid prerequisite and next-step path', () => {
     const entries = getCuratedExamples();

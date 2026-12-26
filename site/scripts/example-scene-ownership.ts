@@ -148,6 +148,28 @@ export const exampleSceneOwnershipChecks = async (
             const scene = globalThis.__ownership.app.scenes.currentScene;
             return scene.labels[0].text.includes('spread') && scene.labels[1].text.includes('density');
           })()`);
+        } else if (example === 'lighting/radiance-rooms') {
+          const intersects = await page.evaluate<boolean>(`(() => {
+            const scene = globalThis.__ownership.app.scenes.currentScene;
+            const panel = scene.panel.getBounds();
+            const elapsed = scene.elapsed;
+            try {
+              for (let tick = 0; tick <= 600; tick++) {
+                scene.elapsed = tick / 10;
+                scene.moveLamp();
+                const { x, y } = scene.lamp.position;
+                if (x >= panel.x && x <= panel.x + panel.width && y >= panel.y && y <= panel.y + panel.height) return true;
+              }
+              return false;
+            } finally {
+              scene.elapsed = elapsed;
+              scene.moveLamp();
+            }
+          })()`);
+
+          if (intersects) {
+            throw new Error('Radiance emitter entered the opaque bounce panel.');
+          }
         } else if (example === 'showcase/boss-intro-cinematic') {
           await page.mouse.click(320, 100);
           await page.waitForFunction('globalThis.__ownership.app.scenes.currentScene.started');

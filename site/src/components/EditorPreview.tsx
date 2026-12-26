@@ -50,6 +50,7 @@ export interface CanvasSizeEvent {
 
 export interface EditorPreviewHandle {
   focusPreviewSurface(): void;
+  fullscreenCanvas(): Promise<void>;
   openPreviewInTab(): void;
 }
 
@@ -272,6 +273,15 @@ export const EditorPreview = ({
       focusPreviewSurface(): void {
         focusPreviewSurface(iframeRef.current);
       },
+      async fullscreenCanvas(): Promise<void> {
+        const iframe = iframeRef.current;
+        const canvas = iframe?.contentDocument?.querySelector('canvas');
+
+        if (iframe && canvas) {
+          await canvas.requestFullscreen();
+          focusPreviewSurface(iframe);
+        }
+      },
       openPreviewInTab(): void {
         const source = sourceRef.current;
 
@@ -410,11 +420,11 @@ export const EditorPreview = ({
       await loadedWindow.__EXO_PROJECT_PREVIEW_READY__;
     }
 
-    if (iframe.contentDocument !== loadedDocument || loadedId !== String(requestRef.current.id)) {
+    if (!loadedDocument || iframe.contentDocument !== loadedDocument || loadedId !== String(requestRef.current.id)) {
       return;
     }
 
-    const iframeBody = loadedDocument?.body as HTMLBodyElement | undefined;
+    const iframeBody = loadedDocument.body as HTMLBodyElement;
     const source = sourceRef.current;
 
     if (!iframeBody || source === null) {
@@ -436,6 +446,19 @@ export const EditorPreview = ({
         }
       };
 
+      // Preserve the canvas aspect and its hit-test rectangle when the browser
+      // forces the fullscreen element to fill a differently shaped screen.
+      const fitFullscreen = (): void => {
+        const canvas = loadedDocument.querySelector('canvas');
+
+        if (canvas && loadedDocument.fullscreenElement === canvas && canvas.width && canvas.height) {
+          const ratio = (canvas.width * canvas.clientHeight) / (canvas.height * canvas.clientWidth);
+          canvas.style.setProperty('--preview-scale', `${Math.min(1, ratio)} ${Math.min(1, 1 / ratio)}`);
+        }
+      };
+
+      loadedDocument.addEventListener('fullscreenchange', fitFullscreen);
+      iframeWindow.addEventListener('resize', fitFullscreen);
       iframeWindow.addEventListener('exo-renderer-status', report);
 
       const complete = (): void => {
@@ -453,7 +476,13 @@ export const EditorPreview = ({
           event.preventDefault();
         }
 
-        if (event.key === 'Escape' && escapeRef.current && !event.defaultPrevented && !event.isComposing) {
+        if (
+          event.key === 'Escape' &&
+          !loadedDocument.fullscreenElement &&
+          escapeRef.current &&
+          !event.defaultPrevented &&
+          !event.isComposing
+        ) {
           event.preventDefault();
           escapeRef.current();
 
@@ -488,6 +517,8 @@ export const EditorPreview = ({
 
       rendererCleanupRef.current = () => {
         window.clearInterval(assetTimer);
+        loadedDocument.removeEventListener('fullscreenchange', fitFullscreen);
+        iframeWindow.removeEventListener('resize', fitFullscreen);
         iframeWindow.removeEventListener('exo-renderer-status', report);
         iframeWindow.removeEventListener(PREVIEW_COMPLETE_EVENT, complete);
         iframeWindow.removeEventListener('keydown', forwardShortcut);
@@ -578,7 +609,7 @@ export const EditorPreview = ({
             focusPreviewSurface(iframeRef.current);
           }
         }}
-        allow="autoplay"
+        allow="autoplay; fullscreen"
         tabIndex={0}
         src={buildPreviewUrl(
           { noCache: previewRequest.id, modulesKey: previewRequest.modulesKey, projectKey: previewRequest.projectKey },

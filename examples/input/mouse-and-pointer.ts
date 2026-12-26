@@ -11,12 +11,6 @@ import {
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
-// Everything the pointer pipeline reports, surfaced at once:
-//   - live position (onPointerMove)
-//   - pressed-button bitmask (Pointer.buttons: 1=left, 2=right, 4=middle)
-//   - frame-to-frame movement delta
-//   - a click counter (onPointerTap fires on a press+release without a drag)
-//   - a draggable sprite (the engine's built-in drag on an interactive node)
 class MouseAndPointerScene extends Scene {
   private ship!: Sprite;
   private crosshair!: Graphics;
@@ -50,7 +44,10 @@ class MouseAndPointerScene extends Scene {
     this.pointer = { x: width / 2, y: height / 2 };
     this.previous = { x: width / 2, y: height / 2 };
 
-    this.ship = new Sprite(assets.textures.ship.source).setAnchor(0.5).setPosition(width / 2, height / 2);
+    this.ship = new Sprite(assets.textures.ship.source)
+      .setAnchor(0.5)
+      .setScale(2)
+      .setPosition(width / 2, height / 2);
     this.ship.interactive = true;
     this.ship.draggable = true;
     this.root.addChild(this.ship);

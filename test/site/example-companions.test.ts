@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { findExampleCompanions } from '../../site/src/lib/example-companions';
-import { EXAMPLES_CATALOG } from '../../site/src/lib/examples-catalog';
+import { exampleSourceTabs, findExampleCompanions } from '../../site/src/lib/example-companions';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 
 const examplesDir = join(process.cwd(), 'examples');
 
@@ -36,15 +36,36 @@ describe('playground example companions', () => {
     expect(findExampleCompanions(source, 'shared/meridian.js')).toEqual(['shared/meridian/cast.js']);
   });
 
-  it('points only at files that exist, for every catalog example', () => {
-    const missing = Object.values(EXAMPLES_CATALOG)
-      .flat()
-      .flatMap(entry => {
-        const entryPath = entry.path.replace(/\.js$/, '.ts');
+  it('opens the actual implementation for launchers and keeps scene entries first', () => {
+    const tabs = (path: string) => exampleSourceTabs(path, readFileSync(join(examplesDir, path), 'utf8'));
 
-        return findExampleCompanions(readFileSync(join(examplesDir, entryPath), 'utf8'), entryPath);
-      })
-      .filter(companion => !existsSync(join(examplesDir, companion)));
+    expect(tabs('spatial/dynamic-interior-lighting.ts')).toEqual(['shared/advanced-lighting.ts', 'spatial/dynamic-interior-lighting.ts']);
+    expect(tabs('spatial/ragdoll-lab.ts')).toEqual(['spatial/ragdoll-lab.ts', 'shared/ragdoll.ts', 'shared/spatial-showcase.ts']);
+    expect(tabs('tilemap/worker-streamed-terrain.ts')).toContain('tilemap/worker-streamed-terrain.worker.ts');
+  });
+
+  it('resolves every editable tab and transitive local dependency, including direct links', () => {
+    const files = new Set(getRunnableExamples().map(entry => entry.path.replace(/\.js$/, '.ts')));
+    const missing: string[] = [];
+
+    for (const path of files) {
+      if (!existsSync(join(examplesDir, path))) {
+        missing.push(path);
+        continue;
+      }
+
+      const source = readFileSync(join(examplesDir, path), 'utf8');
+      const companions = findExampleCompanions(source, path);
+
+      for (const file of companions) {
+        files.add(file);
+      }
+
+      const tabs = exampleSourceTabs(path, source);
+      expect(tabs).toContain(path);
+      expect(new Set(tabs).size).toEqual(tabs.length);
+      expect(tabs.every(tab => tab === path || companions.includes(tab))).toBe(true);
+    }
 
     expect(missing).toEqual([]);
   });
