@@ -78,6 +78,7 @@ export class WebGl2SceneColor {
     gl.uniform2i(this._copy.origin, x, frame.target.height - y - height);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this._backend.stats.drawCalls++;
     this._metrics.drawCalls++;
     this._metrics.sceneColorPasses++;
 
@@ -191,6 +192,7 @@ export class WebGpuSceneColor {
     pass.draw(3, 1, 0, y * 65536 + x);
     pass.end();
     this._backend.submit(encoder.finish(), false);
+    this._backend.stats.drawCalls++;
     this._metrics.drawCalls++;
     this._metrics.sceneColorPasses++;
 

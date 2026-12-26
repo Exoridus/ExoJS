@@ -334,7 +334,7 @@ void main() {
   }
   if (u_fogColor.w > 0.0001) {
     float fog = clamp((length(u_cameraPos.xyz - v_worldPos) - u_skyAmbient.w) / max(u_groundAmbient.w - u_skyAmbient.w, 0.001), 0.0, 1.0);
-    finalRgb = mix(finalRgb, u_fogColor.rgb, clamp(fog * u_fogColor.w, 0.0, 0.92));
+    finalRgb = mix(finalRgb, u_fogColor.rgb PBR_FOG, clamp(fog * u_fogColor.w, 0.0, 0.92));
   }
 #ifdef EXO_SPATIAL_CAPTURE_PBR
   float linearDepth = dot(u_cameraPos.xyz - v_worldPos, cross(u_cameraRight.xyz, u_cameraUp.xyz));

@@ -160,6 +160,20 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
           expect(Math.abs((await backend.readPixels(msaa, 16, 32, 1, 1))[0]! - 122)).toBeLessThan(3);
           f.renderer.renderView(view, f.target, [optical], f.environment);
           expect(Math.abs((await red(48)) - 61)).toBeLessThan(3);
+          // Exercise the same loss signals without destroying the test runner's device.
+          if (backend instanceof WebGl2Backend) {
+            backend.onContextLost.dispatch();
+            expect(f.renderer.metrics.gpuMemoryBytes).toBe(0);
+            backend.onContextRestored.dispatch();
+          } else {
+            backend.onDeviceLost.dispatch({ reason: 'unknown', message: 'Test reset' } as GPUDeviceLostInfo);
+            expect(f.renderer.metrics.gpuMemoryBytes).toBe(0);
+            backend.onDeviceRestored.dispatch();
+          }
+          f.renderer.renderView(view, f.target, [optical], f.environment);
+          expect(Math.abs((await red(48)) - 61)).toBeLessThan(3);
+          f.renderer.destroy();
+          expect(f.renderer.metrics.gpuMemoryBytes).toBe(0);
         } finally {
           close(msaa, optical, off);
           f.destroy();
@@ -180,6 +194,7 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
         inclined.add({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.sin(0.3), z: 0, w: Math.cos(0.3) } });
 
         try {
+          f.eye.far = 1000;
           expect((await f.render([inclined, wall]))[0]).toBe(0);
           glass.thicknessFactor = 1;
           expect((await f.render([inclined, wall]))[0]).toBeGreaterThan(220);
@@ -263,6 +278,13 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
           expect(solid[3]).toBe(255);
           glass.thicknessFactor = 0;
           expect((await read())[0]).toBeCloseTo(245, 0);
+          glass.ior = 1;
+          f.environment.fogStart = 0;
+          f.environment.fogEnd = 10;
+          f.environment.fogDensity = 1;
+          const fogged = await f.render([wall]);
+          expect(await read()).toEqual(fogged);
+          f.environment.fogDensity = 0;
           glass.ior = 2;
           expect((await read())[1]).toBeCloseTo(227, 0);
           glass.alphaMode = 'MASK';

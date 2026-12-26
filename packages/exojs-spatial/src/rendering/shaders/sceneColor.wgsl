@@ -14,6 +14,6 @@ struct Vertex {
 @fragment fn fragmentMain(in: Vertex) -> @location(0) vec4<f32> {
   let pixel = vec2<i32>(in.position.xy) + in.origin;
   let z = textureLoad(sceneDepth, min(pixel, vec2<i32>(textureDimensions(sceneDepth))-vec2<i32>(1)), 0);
-  let encoded = -log2(max(1.0 - z, 1.0 / 16777216.0)) / 24.0;
+  let encoded = 0.5 + log2(max(z, 1.0 / 16777216.0) / max(1.0 - z, 1.0 / 16777216.0)) / 48.0;
   return vec4<f32>(textureLoad(sceneColor,pixel,0).rgb,encoded);
 }

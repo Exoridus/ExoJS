@@ -128,6 +128,7 @@ const finishLayers = (source: string, mask: number, gpu: boolean, count: number,
     const functions = (gpu ? gpuTransmission : transmission).replace('PBR_ATTENUATION', String(offset + 1));
     const args = gpu ? 'in, surface.base.rgb' : 'base.rgb';
     source = source
+      .replaceAll('PBR_FOG', '+ pbrFogCorrection')
       .replace('// #exo-pbr-volume', functions)
       .replaceAll('PBR_DIFFUSE', '(1.0 - pbrVolume.x) *')
       .replace('// #exo-pbr-transmit', `finalRgb += pbrTransmit(${args}, metallic, roughness, normal, view);`);
@@ -140,6 +141,7 @@ const finishLayers = (source: string, mask: number, gpu: boolean, count: number,
   }
 
   return source
+    .replaceAll('PBR_FOG', '')
     .replaceAll('PBR_DIFFUSE', '')
     .replace('// #exo-pbr-layer-reads', reads.join('\n'))
     .replace('// #exo-pbr-coat-normal', normal);

@@ -307,7 +307,7 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
   }
   if (scene.fogColor.w > 0.0001) {
     let fog = clamp((length(scene.cameraPos.xyz - in.worldPos) - scene.skyAmbient.w) / max(scene.groundAmbient.w - scene.skyAmbient.w, 0.001), 0.0, 1.0);
-    finalRgb = mix(finalRgb, scene.fogColor.rgb, clamp(fog * scene.fogColor.w, 0.0, 0.92));
+    finalRgb = mix(finalRgb, scene.fogColor.rgb PBR_FOG, clamp(fog * scene.fogColor.w, 0.0, 0.92));
   }
   return PbrShading(finalRgb, normal, diffuseResponse, diffuseRadiance);
 }

@@ -46,18 +46,22 @@ const printTexture = (): Texture => {
   ctx.beginPath();
   ctx.arc(1040, 365, 220, 0, Math.PI * 2);
   ctx.fill();
+
   for (let i = 0; i < 34; i++) {
     ctx.beginPath();
+
     for (let x = 0; x <= 2048; x += 2) {
       const y = 300 + i * 12 + 82 * Math.sin(x * 0.006 + i * 0.085) + 32 * Math.cos(x * 0.014 - i * 0.035);
       ctx.lineTo(x, y);
     }
+
     ctx.lineTo(2048, 768);
     ctx.lineTo(0, 768);
     ctx.closePath();
     ctx.fillStyle = i % 6 === 0 ? '#ffe9b8' : i % 2 === 0 ? '#3ad3c6' : '#091729';
     ctx.fill();
   }
+
   return Texture.fromPixels(
     {
       colorSpace: 'srgb',
@@ -125,6 +129,7 @@ class Transmission extends Scene {
     const thin = this.track(clear.clone({ thicknessFactor: 0, baseColorFactor: [1, 0.55, 0.26, 1] }));
     const opaque = this.track(graphite.clone({ metallicFactor: 0, baseColorFactor: [0.82, 0.28, 0.075, 1], roughnessFactor: 0.29 }));
     const names = ['Clear', 'Frosted', 'Blue volume', 'Thin sheet', 'Opaque'];
+
     for (const [i, surface] of [clear, frosted, tinted, thin, opaque].entries()) {
       const x = (i - 2) * 2.36;
       root.addChild(
@@ -132,9 +137,10 @@ class Transmission extends Scene {
         new Mesh3D(ring, trim).setPosition(x, 0.27, 0),
         new Mesh3D(i === 3 ? pane : sphere, surface).setPosition(x, 1.285, 0).setRotationEuler(i === 3 ? -0.32 : 0),
       );
-      this.label('0' + (i + 1), 63 + i * 239, 522, 14, mint);
+      this.label(`0${i + 1}`, 63 + i * 239, 522, 14, mint);
       this.label(names[i], 94 + i * 239, 518, 19, ivory);
     }
+
     this.label('Glass studies', 28, 25, 36, ivory);
     this.label('TRANSMISSION     /     VOLUME', 290, 40, 14, mint);
     this.button('Toggle light motion', 874, 198, () => {
@@ -144,6 +150,7 @@ class Transmission extends Scene {
       for (const reset of this.resets) {
         reset();
       }
+
       this.phase = 0;
       this.moving = true;
       this.illuminate();
@@ -166,6 +173,7 @@ class Transmission extends Scene {
   private label(value: string, x: number, y: number, size: number, color: number): Label {
     const label = new Label(value, { fontFamily: 'sans-serif', fontSize: size, fillColor: new Color(color) }).setPosition(x, y);
     this.ui.addChild(label);
+
     return label;
   }
 
@@ -188,10 +196,12 @@ class Transmission extends Scene {
     this.label(title, x, 583, 17, muted);
     const number = this.label(value.toFixed(2), x + 233, 580, 21, mint);
     const slider = new Slider({ width: 278, height: 32, min, max, value, step: 0.01, thumbSize: 17 }).setPosition(x, 614);
+
     const change = (n: number): void => {
       number.text = n.toFixed(2);
       apply(n);
     };
+
     slider.onChange.add(change);
     this.ui.addChild(slider);
     this.resets.push(() => {
@@ -235,6 +245,7 @@ const studio = (): PbrEnvironment => {
 
   return new PbrEnvironment({ width: 128, height: 64, data }, { sampleCount: 128 });
 };
+
 export const app = new Application({
   backend: { type: spatialBackend() },
   scenes: { Transmission },
