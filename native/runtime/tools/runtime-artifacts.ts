@@ -522,7 +522,7 @@ export const stagePortable = async ({
       await copyInventory(runtime, temporary, [icon]);
       const stagedIcon = path.join(temporary, icon.path);
       execFileSync(
-        path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+        'pwsh',
         [
           '-NoProfile',
           '-NonInteractive',
@@ -533,7 +533,7 @@ export const stagePortable = async ({
           '-Icon',
           stagedIcon,
         ],
-        { windowsHide: true },
+        { cwd: fileURLToPath(new URL('.', import.meta.url)), windowsHide: true },
       );
       await rm(stagedIcon);
       brandedHost = {
