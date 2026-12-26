@@ -215,15 +215,18 @@ export class CharacterTraversal3D {
       apex += limits.jumpHeight;
     } else {
       const obstacle = this.obstacle(kind, start, forward, distance, rise, sole, tolerance);
+
       if (!obstacle) {
         return null;
       }
+
       grip = obstacle.grip;
       hang = obstacle.hang;
       apex = Math.max(apex, grip.y + h + skin) + limits.clearance;
       const supported = valid;
       valid = () => supported() && obstacle.valid();
     }
+
     const route = Object.freeze({
       kind,
       landing: Object.freeze(landing),
@@ -254,6 +257,7 @@ export class CharacterTraversal3D {
   private obstacleHeight(kind: TraversalKind3D): number {
     return kind === 'vault' ? this.limits.vaultHeight : this.limits.mantleHeight;
   }
+
   private obstacle(
     kind: TraversalKind3D,
     start: V,
@@ -304,6 +308,7 @@ export class CharacterTraversal3D {
     }
 
     let hang: Vec | null = null;
+
     if (kind === 'grab') {
       if (height <= limits.hangHeight || limits.hangHeight <= 0) {
         return null;
@@ -315,6 +320,7 @@ export class CharacterTraversal3D {
 
     const anchored = watch(lip),
       faced = watch(front);
+
     return { grip, hang, valid: () => anchored() && faced() };
   }
 

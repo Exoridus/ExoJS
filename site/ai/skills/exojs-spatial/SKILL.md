@@ -16,3 +16,5 @@ Verify exact snapshot availability in the [version and resource map](references/
 Check the symbol index before attempting 3D rigid-body integration. The 2D physics entry point has 2D body and shape semantics. Keep any supported physics bindings in their own dimension.
 
 Use `Cloth3D` and `Fracture3D` from `@codexo/exojs/physics/3d`. Update attachments after animation and rigid motion. Sync cloth to mutable, unskinned geometry before drawing. For destruction, cook convex cuts in centered collider coordinates and activate between ticks. Wind Shrine shows the geometry updates, rigid bindings and recast lifecycle.
+
+For character traversal, see Sunbreak Pass. Step physics, sample the native animation layers, then move the capsule once. Use `CharacterTraversal3D` from `@codexo/exojs/physics/3d` instead of ordinary walking during an action. Use `RootMotion3D` and `TwoBoneIk3D` from `@codexo/exojs/spatial/animation` for translation extraction and world-space contacts. Discard root displacement while traversal owns movement. Align the visual root to the resolved body before solving each limb.

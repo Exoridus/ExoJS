@@ -2,13 +2,13 @@ import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorl
 import { expect, it } from 'vitest';
 
 import {
+  bakeNavigation3D,
+  CharacterNavigation3D,
+  NavigationActions,
+  NavigationAgent3D,
+  type NavigationLink3D,
   NavigationMesh3D,
   NavigationQuery3D,
-  NavigationActions,
-  bakeNavigation3D,
-  NavigationAgent3D,
-  CharacterNavigation3D,
-  type NavigationLink3D,
 } from '../src/public';
 
 const p = (x: number, y = 0, z = 1) => ({ x, y, z });
@@ -16,9 +16,11 @@ const deck = (x: number) => ({ vertices: [p(x, 0, 0), p(x + 3, 0, 0), p(x + 3, 0
 
 it('hands a gap link to the capsule and resumes walking on the exit deck', () => {
   const world = new PhysicsWorld3D();
+
   for (const x of [0, 4]) {
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: p(1.5, 0.5, 1) }, position: p(x + 1.5, -0.5) }));
   }
+
   const dimensions = { radius: 0.2, halfHeight: 0.6 };
   const body = new CharacterController3D(world, { ...dimensions, position: p(1, 0.8), stepHeight: 0.2 });
   body.move(p(0, -0.1, 0), 1 / 60);
@@ -43,13 +45,16 @@ it('hands a gap link to the capsule and resumes walking on the exit deck', () =>
   agent.setDestination(p(6));
   agent.plan();
   const path: string[] = [];
+
   for (let i = 0; i < 200; i++) {
     world.step(1 / 60);
     agent.step(1 / 60);
+
     if (agent.status !== path.at(-1)) {
       path.push(agent.status);
     }
   }
+
   expect(path).toEqual(['moving', 'traversing', 'moving', 'arrived']);
   expect(body.grounded).toBe(true);
   expect(body.position.x).toBeCloseTo(6, 1);

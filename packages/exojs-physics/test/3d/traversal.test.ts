@@ -142,9 +142,11 @@ describe('capsule traversal', () => {
   it('allows a held grab to be abandoned into ordinary falling motion', () => {
     const { motion, actor } = course(2.2);
     expect(motion.start('grab', v(1, 2.2), 1)).toBe(true);
+
     for (let i = 0; i < 20; i++) {
       motion.step(dt);
     }
+
     expect(motion.hanging).toBe(true);
     const y = actor.position.y;
     motion.cancel();
@@ -159,9 +161,11 @@ describe('capsule traversal', () => {
     const other = new PhysicsWorld3D();
     floor(other);
     expect(motion.start('grab', v(1, 2.2), 1)).toBe(true);
+
     for (let i = 0; i < 20; i++) {
       motion.step(dt);
     }
+
     expect(motion.hanging).toBe(true);
     const id = obstacle!.id;
     world.remove(obstacle!);

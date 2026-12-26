@@ -130,6 +130,7 @@ export class TwoBoneIk3D {
 
   private validateChain(): void {
     const { root, middle, end } = this;
+
     if (middle.parent !== root || end.parent !== middle || end.destroyed || middle.destroyed || root.destroyed) {
       throw new Error('IK requires three live consecutive joints.');
     }
@@ -146,6 +147,7 @@ export class TwoBoneIk3D {
       }
     }
   }
+
   private validateContact(
     target: Vector3Like,
     pole: Vector3Like | undefined,
@@ -168,6 +170,7 @@ export class TwoBoneIk3D {
       this.tip.copy(endRotation).normalize();
     }
   }
+
   private aim(node: Node3D, pivot: Vector3, child: Vector3, desired: Vector3): void {
     const { from, to, cross, inverse, swing } = this;
     from.copy(child).subtract(pivot);
