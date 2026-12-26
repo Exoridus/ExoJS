@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 34,
+  "memberCount": 36,
   "counts": {
     "constructors": 1,
     "methods": 14,
-    "properties": 18,
+    "properties": 20,
     "events": 1
   },
   "sections": [
@@ -939,6 +939,35 @@
           "description": "The component's own switch. true by default. Turning it off disables an active component (and stops a BehaviorComponent's frame hooks) without detaching it: it stays on its node and in Scene.query results. Turning it back on enables it again once its node is in an active scene - during a frame, from the next frame on."
         },
         {
+          "name": "failure",
+          "signature": "failure: NavigationFailure | null",
+          "signatureTokens": [
+            {
+              "text": "failure",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationFailure",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "node",
           "signature": "node: N",
           "signatureTokens": [
@@ -1172,6 +1201,27 @@
           "params": [],
           "returnType": null,
           "description": "The followed target, or null when navigating to a fixed destination or idle."
+        },
+        {
+          "name": "traversing",
+          "signature": "traversing: boolean",
+          "signatureTokens": [
+            {
+              "text": "traversing",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "waypointIndex",

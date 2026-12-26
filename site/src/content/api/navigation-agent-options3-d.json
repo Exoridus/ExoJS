@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 6,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,43 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "actions",
+          "signature": "actions?: NavigationActions<NavigationLink3D>",
+          "signatureTokens": [
+            {
+              "text": "actions",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationActions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationLink3D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "When present, only these named handlers are offered. Otherwise traverse declares support for all kinds."
+        },
         {
           "name": "blockedSeconds",
           "signature": "blockedSeconds?: number",
@@ -50,6 +87,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "body",
+          "signature": "body?: NavigationProfile3D",
+          "signatureTokens": [
+            {
+              "text": "body",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationProfile3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional physical limits. Reject a bake too permissive for this body."
         },
         {
           "name": "speed",

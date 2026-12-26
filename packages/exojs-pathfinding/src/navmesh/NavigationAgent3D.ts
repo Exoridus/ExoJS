@@ -1,6 +1,7 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import type { NavigationLink3D } from './bake';
+import { ActiveTraversal, type NavigationActions, type NavigationFailure } from '../NavigationActions';
+import { type NavigationLink3D, type NavigationProfile3D, validateProfile } from './bake';
 import { distance, point } from './geometry';
 import type { NavigationPath3D, NavigationQuery3D } from './NavigationQuery3D';
 
@@ -69,6 +70,10 @@ export class CharacterNavigation3D implements NavigationMotion3D {
 
 export interface NavigationAgentOptions3D {
   readonly speed: number;
+  /** Optional physical limits. Reject a bake too permissive for this body. */
+  readonly body?: NavigationProfile3D;
+  /** When present, only these named handlers are offered. Otherwise traverse declares support for all kinds. */
+  readonly actions?: NavigationActions<NavigationLink3D>;
   readonly tolerance?: number;
   readonly blockedSeconds?: number;
   /** Called instead of ordinary motion. Completion requires actual arrival at the exit. */
@@ -79,6 +84,10 @@ export type NavigationStatus3D = 'idle' | 'pending' | 'moving' | 'traversing' | 
 
 /** Explicitly scheduled corridor follower. Call plan when budget permits and step after physics. */
 export class NavigationAgent3D {
+  private readonly traversal = new ActiveTraversal();
+  private fault: NavigationFailure | null = null;
+  private targetPolygon: number | undefined;
+  private readonly offered = { has: (kind: string) => this.options.actions?.has(kind) ?? this.options.traverse !== undefined };
   private goal: Vector3Like | null = null;
   private route: NavigationPath3D | null = null;
   private state: NavigationStatus3D = 'idle';
@@ -94,6 +103,21 @@ export class NavigationAgent3D {
     private readonly motion: NavigationMotion3D,
     private readonly options: NavigationAgentOptions3D,
   ) {
+    if (options.body) {
+      const shape = options.body,
+        baked = query.mesh.profile;
+      validateProfile(shape);
+
+      if (
+        shape.height > baked.height ||
+        shape.radius > baked.radius ||
+        shape.stepHeight < baked.stepHeight ||
+        shape.maxSlope < baked.maxSlope
+      ) {
+        throw new RangeError('Body incompatible with navigation bake');
+      }
+    }
+
     this.tolerance = options.tolerance ?? 0.035;
     this.timeout = options.blockedSeconds ?? 0.5;
 
@@ -102,9 +126,12 @@ export class NavigationAgent3D {
     }
   }
 
-  /** A changed mesh or stalled walk requests another budgeted plan through pending. */
+  public get failure(): NavigationFailure | null {
+    return this.fault;
+  }
+
   public get status(): NavigationStatus3D {
-    if (this.goal && this.state !== 'traversing' && this.route && this.route.revision !== this.query.mesh.revision) {
+    if (this.goal && this.state !== 'traversing' && this.route && this.route.revision !== this.query.revision) {
       return 'pending';
     }
 
@@ -115,8 +142,11 @@ export class NavigationAgent3D {
     return this.route;
   }
 
-  /** Queue a world-space foot target, or cancel with null. Cancel any active gameplay traversal separately. */
-  public setDestination(goal: Vector3Like | null): void {
+  /** Queue a world-space foot target, or cancel with null. Cancels an active named operation. The application owns legacy callback cleanup. */
+  public setDestination(goal: Vector3Like | null, goalPolygon?: number): void {
+    this.traversal.cancel();
+    this.targetPolygon = goalPolygon;
+    this.fault = null;
     this.goal = goal ? point(goal) : null;
     this.state = this.goal ? 'pending' : 'idle';
     this.route = null;
@@ -129,7 +159,12 @@ export class NavigationAgent3D {
       return;
     }
 
-    this.route = this.query.findPath(this.motion.feet, this.goal, { maxExpandedNodes });
+    this.fault = null;
+    this.route = this.query.findPath(this.motion.feet, this.goal, {
+      maxExpandedNodes,
+      actions: this.offered,
+      ...(this.targetPolygon !== undefined && { goalPolygon: this.targetPolygon }),
+    });
     this.index = 0;
     this.stalled = 0;
     this.state = this.route.status === 'found' ? 'moving' : 'unreachable';
@@ -164,19 +199,7 @@ export class NavigationAgent3D {
       const { link, position } = points[this.index]!;
 
       if (link) {
-        this.state = 'traversing';
-        const outcome = this.options.traverse?.(link, seconds) ?? 'failed';
-
-        if (outcome === 'running') {
-          return;
-        }
-
-        if (outcome === 'complete' && this.near(position, false)) {
-          this.state = 'moving';
-          this.index++;
-        } else {
-          this.state = 'blocked';
-        }
+        this.traverse(link, seconds);
 
         return;
       }
@@ -208,6 +231,39 @@ export class NavigationAgent3D {
     this.state = 'arrived';
   }
 
+  private traverse(link: NavigationLink3D, seconds: number): void {
+    const route = this.route;
+    this.state = 'traversing';
+    const actions = this.options.actions;
+
+    try {
+      if (actions && !this.traversal.active && !this.traversal.start(actions, link.kind, link)) {
+        return;
+      }
+
+      const outcome = actions ? this.traversal.step(seconds) : (this.options.traverse?.(link, seconds) ?? 'failed');
+
+      if (this.route !== route || outcome === 'running') {
+        return;
+      }
+
+      if (outcome === 'complete' && this.near(link.to, false)) {
+        this.state = 'moving';
+        this.index++;
+      } else {
+        this.fault = outcome === 'complete' ? 'wrong-exit' : outcome;
+        this.state = 'blocked';
+      }
+    } catch (error) {
+      if (this.route === route) {
+        this.state = 'blocked';
+        this.fault = 'failed';
+      }
+
+      throw error;
+    }
+  }
+
   private walk(p: Vector3Like, position: Vector3Like, seconds: number): void {
     const before = distance(p, position);
     const travel = this.motion.resolvesSteps === true ? Math.hypot(position.x - p.x, position.z - p.z) : before;
@@ -222,6 +278,10 @@ export class NavigationAgent3D {
 
       if (this.stalled >= this.timeout) {
         this.state = this.retries++ < 2 ? 'pending' : 'blocked';
+
+        if (this.state === 'blocked') {
+          this.fault = 'stalled';
+        }
       }
     } else {
       this.retries = 0;

@@ -6,10 +6,10 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 1,
-    "methods": 11,
+    "methods": 12,
     "properties": 4,
     "events": 0
   },
@@ -950,6 +950,114 @@
           ],
           "returnType": "void",
           "description": "Removes a node together with every edge touching it. Ids are recycled: a later addNode may hand out the id this call freed, so a node id held across a removal can silently refer to a different node."
+        },
+        {
+          "name": "withPolicy",
+          "signature": "withPolicy(policy: NavigationPolicy, actions?: NavigationActions<PathEdge<Payload>>): NavigationSpace<Payload>",
+          "signatureTokens": [
+            {
+              "text": "withPolicy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "policy",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationPolicy",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "actions",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationActions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PathEdge",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Payload",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationSpace",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Payload",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "policy",
+              "type": "NavigationPolicy",
+              "optional": false
+            },
+            {
+              "name": "actions",
+              "type": "NavigationActions<PathEdge<Payload>>",
+              "optional": true
+            }
+          ],
+          "returnType": "NavigationSpace<Payload>",
+          "description": "Shares the authored topology. Give each actor its own handlers when they capture actor state."
         }
       ],
       "paragraphs": [],

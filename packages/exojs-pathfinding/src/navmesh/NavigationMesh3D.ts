@@ -36,6 +36,8 @@ export class NavigationMesh3D {
   public readonly polygons: readonly NavigationPolygon3D[];
   public readonly portals: ReadonlyArray<readonly NavigationPortal3D[]>;
   public readonly maxDegree: number;
+  /** Custom costs can be cheaper than Euclidean distance. */
+  public readonly hasCustomCosts: boolean;
   private readonly index: BoundsIndex;
   private readonly blockers = new Map<string, Set<number>>();
   private readonly blocked: Uint32Array;
@@ -74,6 +76,7 @@ export class NavigationMesh3D {
       arcs[j]!.push({ to: i, left: lift(b, right), right: lift(b, left), cost, link: null });
     }
 
+    this.hasCustomCosts = data.links.some(link => link.cost !== undefined);
     const ids = new Set<string>();
 
     for (const source of data.links) {
@@ -85,13 +88,26 @@ export class NavigationMesh3D {
       }
 
       ids.add(source.id);
-      const link = { ...source, from: start.position, to: end.position, data: { ...source.data } };
+      const link = {
+        ...source,
+        ...(source.requires && { requires: [...source.requires] }),
+        from: start.position,
+        to: end.position,
+        data: { ...source.data },
+      };
       const to = end.polygon;
-      const cost = distance(faces[start.polygon]!.center, link.from) + distance(link.from, link.to) + distance(link.to, faces[to]!.center);
+      const cost =
+        link.cost ??
+        distance(faces[start.polygon]!.center, link.from) + distance(link.from, link.to) + distance(link.to, faces[to]!.center);
+
+      if (!Number.isFinite(cost) || cost <= 0) {
+        throw new RangeError('Invalid link cost');
+      }
+
       arcs[start.polygon]!.push({ to, left: link.from, right: link.from, cost, link });
     }
 
-    // Preserve the same minimum-cost arc during parent reconstruction.
+    // Resolve equal effective costs deterministically by base cost, then author order.
     let degree = 0;
 
     for (const row of arcs) {

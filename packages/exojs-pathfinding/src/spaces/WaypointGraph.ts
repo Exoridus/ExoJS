@@ -1,6 +1,8 @@
 import type { Vector } from '@codexo/exojs';
 
-import type { NavigationSpace, PathEdge } from '../types';
+import type { NavigationActions } from '../NavigationActions';
+import { type NavigationPolicy, positive } from '../NavigationPolicy';
+import type { NavigationSpace, NavigationTraversal, PathEdge } from '../types';
 
 /** Options for {@link WaypointGraph.addEdge} and {@link WaypointGraph.connect}. */
 export interface WaypointEdgeOptions<Payload = unknown> {
@@ -15,11 +17,14 @@ export interface WaypointEdgeOptions<Payload = unknown> {
    * `'walk'`.
    */
   readonly kind?: string | undefined;
+  /** Requires an explicit withPolicy view, even for an ungated action. */
+  readonly traversal?: NavigationTraversal;
   /** Payload for the movement controller: jump impulse, ladder id, anything. */
   readonly data?: Payload | undefined;
 }
 
 interface Edge<Payload> {
+  traversal?: NavigationTraversal;
   to: number;
   cost: number;
   kind: string;
@@ -148,6 +153,17 @@ export class WaypointGraph<Payload = unknown> implements NavigationSpace<Payload
     }
 
     const edge: Edge<Payload> = { to, cost, kind: options.kind ?? 'walk', data: options.data ?? null };
+
+    if (options.traversal) {
+      const rule = options.traversal;
+
+      if (!rule.id || rule.action === '') {
+        throw new RangeError('Invalid traversal identity');
+      }
+
+      edge.traversal = Object.freeze({ ...rule, ...(rule.requires && { requires: Object.freeze([...rule.requires]) }) });
+    }
+
     const existing = edges.findIndex(candidate => candidate.to === to);
 
     if (existing !== -1) {
@@ -190,6 +206,62 @@ export class WaypointGraph<Payload = unknown> implements NavigationSpace<Payload
     this.currentRevision++;
   }
 
+  /** Shares the authored topology. Give each actor its own handlers when they capture actor state. */
+  public withPolicy(policy: NavigationPolicy, actions?: NavigationActions<PathEdge<Payload>>): NavigationSpace<Payload> {
+    return WaypointGraph.bind(this, policy, actions);
+  }
+
+  private static bind<T>(graph: WaypointGraph<T>, policy: NavigationPolicy, actions?: NavigationActions<PathEdge<T>>): NavigationSpace<T> {
+    return {
+      actions,
+      discounts: true,
+      get revision() {
+        return graph.revision + policy.revision;
+      },
+      get nodeCapacity() {
+        return graph.nodeCapacity;
+      },
+      get maxDegree() {
+        return graph.maxDegree;
+      },
+      validNode(node) {
+        return graph.alive[node] === true && policy.weight(node) > 0;
+      },
+      nodeToPoint: (node, out) => graph.nodeToPoint(node, out),
+      pointToNode: (x, y) => graph.pointToNode(x, y),
+      nearestNode: (x, y) => graph.nearestNode(x, y),
+      heuristic: (a, b) => graph.heuristic(a, b),
+      describeEdge: (a, b) => graph.describeEdge(a, b),
+      neighbors(node, _size, nodes, costs, denials) {
+        let n = 0;
+
+        for (const edge of graph.adjacency[node]!) {
+          const weight = policy.weight(edge.to);
+
+          if (!weight) {
+            denials?.add('area');
+            continue;
+          }
+
+          const r = edge.traversal;
+          const cost = r
+            ? policy.evaluate(r.id, r, r.action, r.action === undefined || actions?.has(r.action) === true, edge.cost)
+            : edge.cost;
+
+          if (typeof cost !== 'number') {
+            denials?.add(cost);
+            continue;
+          }
+
+          nodes[n] = edge.to;
+          costs[n++] = positive(cost * weight);
+        }
+
+        return n;
+      },
+    };
+  }
+
   public neighbors(node: number, _agentSize: number, outNodes: Int32Array, outCosts: Float64Array): number {
     const edges = this.adjacency[node];
 
@@ -197,14 +269,18 @@ export class WaypointGraph<Payload = unknown> implements NavigationSpace<Payload
       return 0;
     }
 
-    for (let index = 0; index < edges.length; index++) {
-      const edge = edges[index]!;
+    let n = 0;
 
-      outNodes[index] = edge.to;
-      outCosts[index] = edge.cost;
+    for (const edge of edges) {
+      if (edge.traversal) {
+        continue;
+      }
+
+      outNodes[n] = edge.to;
+      outCosts[n++] = edge.cost;
     }
 
-    return edges.length;
+    return n;
   }
 
   public heuristic(node: number, goal: number): number {
@@ -262,7 +338,7 @@ export class WaypointGraph<Payload = unknown> implements NavigationSpace<Payload
       const edge = edges[index]!;
 
       if (edge.to === to) {
-        return { from, to, kind: edge.kind, data: edge.data };
+        return { from, to, kind: edge.kind, data: edge.data, ...(edge.traversal && { traversal: edge.traversal }) };
       }
     }
 

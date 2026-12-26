@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,72 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "actions",
+          "signature": "actions?: { has: unknown }",
+          "signatureTokens": [
+            {
+              "text": "actions",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "has",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Handler availability only. An unbound, unprofiled query can inspect legacy links."
+        },
+        {
+          "name": "goalPolygon",
+          "signature": "goalPolygon?: number",
+          "signatureTokens": [
+            {
+              "text": "goalPolygon",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reject a projection onto another polygon when picking a specific deck."
+        },
         {
           "name": "maxExpandedNodes",
           "signature": "maxExpandedNodes?: number",

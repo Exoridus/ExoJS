@@ -73,7 +73,13 @@ const crossing = (a: Vector3Like, b: Vector3Like, { left, right }: NavigationPor
   return mix(left, right, Math.max(0, Math.min(1, ((a.x - left.x) * x + (a.z - left.z) * z) / (x * x + z * z))));
 };
 
-export const smooth = (mesh: NavigationMesh3D, ids: number[], start: Vector3Like, end: Vector3Like): NavigationWaypoint3D[] => {
+export const smooth = (
+  mesh: NavigationMesh3D,
+  ids: number[],
+  selected: Int32Array,
+  start: Vector3Like,
+  end: Vector3Like,
+): NavigationWaypoint3D[] => {
   const result: NavigationWaypoint3D[] = [{ position: start, link: null }];
   const gates: NavigationPortal3D[] = [];
 
@@ -110,7 +116,7 @@ export const smooth = (mesh: NavigationMesh3D, ids: number[], start: Vector3Like
   };
 
   for (let i = 0; i + 1 < ids.length; i++) {
-    const arc = mesh.portals[ids[i]!]!.find(edge => edge.to === ids[i + 1])!;
+    const arc = mesh.portals[ids[i]!]![selected[ids[i + 1]!]!]!;
 
     if (arc.link) {
       walk(arc.link.from, i - gates.length);

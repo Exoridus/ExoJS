@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 10,
   "counts": {
     "constructors": 1,
     "methods": 3,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -296,6 +296,27 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "hasCustomCosts",
+          "signature": "hasCustomCosts: boolean",
+          "signatureTokens": [
+            {
+              "text": "hasCustomCosts",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Custom costs can be cheaper than Euclidean distance."
+        },
         {
           "name": "maxDegree",
           "signature": "maxDegree: number",

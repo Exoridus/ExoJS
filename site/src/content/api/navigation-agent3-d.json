@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 1,
     "methods": 3,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -179,7 +179,7 @@
         },
         {
           "name": "setDestination",
-          "signature": "setDestination(goal: Vector3Like | null): void",
+          "signature": "setDestination(goal: Vector3Like | null, goalPolygon?: number): void",
           "signatureTokens": [
             {
               "text": "setDestination",
@@ -210,6 +210,26 @@
               "kind": "keyword"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "goalPolygon",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -227,10 +247,15 @@
               "name": "goal",
               "type": "Vector3Like | null",
               "optional": false
+            },
+            {
+              "name": "goalPolygon",
+              "type": "number",
+              "optional": true
             }
           ],
           "returnType": "void",
-          "description": "Queue a world-space foot target, or cancel with null. Cancel any active gameplay traversal separately."
+          "description": "Queue a world-space foot target, or cancel with null. Cancels an active named operation. The application owns legacy callback cleanup."
         },
         {
           "name": "step",
@@ -289,6 +314,35 @@
       "title": "Properties",
       "members": [
         {
+          "name": "failure",
+          "signature": "failure: NavigationFailure | null",
+          "signatureTokens": [
+            {
+              "text": "failure",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationFailure",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "path",
           "signature": "path: NavigationPath3D | null",
           "signatureTokens": [
@@ -336,7 +390,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "A changed mesh or stalled walk requests another budgeted plan through pending."
+          "description": ""
         }
       ],
       "paragraphs": [],

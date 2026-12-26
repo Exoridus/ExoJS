@@ -133,6 +133,10 @@ const navigation = new TileNavigationSpace(ground, {
 
 Routes are in the layer's logical space, the same space tilemap physics colliders use. Orthogonal maps need square tiles; unsupported orientations are rejected.
 
+## Profiles and actions
+
+Share a `NavigationPolicy` across actors with the same permissions and prices. Use `NavigationGrid`, `WaypointGraph.withPolicy` or `NavigationQuery3D(mesh, policy)` to bind it to native geometry. Register each supported action in `NavigationActions`. Agents check handlers before choosing an action and hand off motion at its entry. See the [guide](../../site/src/content/guide/pathfinding/waypoint-graphs.mdx#profiles-and-traversal), [typed examples](../../examples/guides/pathfinding/navigation-profiles.ts) and [Otter Post](../../examples/pathfinding/otter-post.ts).
+
 ## Choose the navigation model
 
 A grid is useful when occupancy and costs follow regular cells. A waypoint graph is useful for authored connections, directed travel, or sparse routes. An edge tagged as a ladder or teleport is metadata: the pathfinder does not animate climbing or execute the teleport.

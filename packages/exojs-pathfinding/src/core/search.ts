@@ -1,3 +1,4 @@
+import type { NavigationDenial } from '../NavigationPolicy';
 import type { NavigationSpace, PathStatus, PrunedExpansion } from '../types';
 import type { SearchState } from './SearchState';
 
@@ -32,6 +33,9 @@ export const runSearch = (
   agentSize: number,
   maxExpandedNodes: number,
   expansion: PrunedExpansion | null,
+  arcs?: { candidates: Int32Array; selected: Int32Array },
+  uniformPriority = false,
+  denials?: Set<NavigationDenial>,
 ): SearchOutcome => {
   const { gScore, parent, closed, neighborNodes, neighborCosts, heap } = state;
 
@@ -43,7 +47,7 @@ export const runSearch = (
   let bestHeuristic = space.heuristic(start, goal);
   let expandedNodes = 0;
 
-  heap.push(start, bestHeuristic);
+  heap.push(start, uniformPriority ? 0 : bestHeuristic);
 
   while (heap.size > 0) {
     const node = heap.pop();
@@ -72,7 +76,7 @@ export const runSearch = (
 
     const count =
       expansion === null
-        ? space.neighbors(node, agentSize, neighborNodes, neighborCosts)
+        ? space.neighbors(node, agentSize, neighborNodes, neighborCosts, denials)
         : expansion.successors(node, parent[node]!, goal, neighborNodes, neighborCosts);
     const nodeCost = gScore[node]!;
 
@@ -93,7 +97,12 @@ export const runSearch = (
 
       gScore[next] = tentative;
       parent[next] = node;
-      heap.push(next, tentative + space.heuristic(next, goal));
+
+      if (arcs) {
+        arcs.selected[next] = arcs.candidates[i]!;
+      }
+
+      heap.push(next, uniformPriority ? tentative : tentative + space.heuristic(next, goal));
     }
   }
 

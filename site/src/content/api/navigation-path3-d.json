@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -60,6 +60,60 @@
           "description": ""
         },
         {
+          "name": "cost",
+          "signature": "cost: number",
+          "signatureTokens": [
+            {
+              "text": "cost",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "denials",
+          "signature": "denials: readonly NavigationDenial[]",
+          "signatureTokens": [
+            {
+              "text": "denials",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationDenial",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observed filters, not proof of a unique cause of disconnection."
+        },
+        {
           "name": "expandedNodes",
           "signature": "expandedNodes: number",
           "signatureTokens": [
@@ -73,6 +127,39 @@
             },
             {
               "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "invalidEndpoint",
+          "signature": "invalidEndpoint?: \"goal\" | \"start\"",
+          "signatureTokens": [
+            {
+              "text": "invalidEndpoint",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"goal\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"start\"",
               "kind": "keyword"
             }
           ],
@@ -115,7 +202,7 @@
         },
         {
           "name": "reason",
-          "signature": "reason: \"budget\" | \"disconnected\" | \"projection\" | \"revision\" | null",
+          "signature": "reason: \"area\" | \"budget\" | \"disconnected\" | \"projection\" | \"revision\" | \"wrong-floor\" | null",
           "signatureTokens": [
             {
               "text": "reason",
@@ -123,6 +210,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"area\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {
@@ -151,6 +246,14 @@
             },
             {
               "text": "\"revision\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"wrong-floor\"",
               "kind": "keyword"
             },
             {

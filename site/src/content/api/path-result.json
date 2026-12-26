@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -48,6 +48,43 @@
           "params": [],
           "returnType": null,
           "description": "Total traversal cost of the unsmoothed graph-search result. Smoothing changes only the waypoints and does not recompute this value."
+        },
+        {
+          "name": "denials",
+          "signature": "denials?: readonly NavigationDenial[]",
+          "signatureTokens": [
+            {
+              "text": "denials",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationDenial",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Filters observed during this search, not a causal explanation."
         },
         {
           "name": "edges",
@@ -180,6 +217,63 @@
           "params": [],
           "returnType": null,
           "description": "nodes mapped through the space's node-to-point conversion."
+        },
+        {
+          "name": "reason",
+          "signature": "reason?: \"budget\" | \"disconnected\" | \"invalid-goal\" | \"invalid-start\" | \"substitute\"",
+          "signatureTokens": [
+            {
+              "text": "reason",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"budget\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"disconnected\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"invalid-goal\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"invalid-start\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"substitute\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "revision",

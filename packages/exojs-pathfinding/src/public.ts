@@ -7,6 +7,14 @@ export { NavigationAgentComponent } from './navigation/NavigationAgentComponent'
 export type { NavigationMovement } from './navigation/NavigationMovement';
 export type { NavigationSchedulerOptions, NavigationSchedulerStats } from './navigation/NavigationScheduler';
 export { NavigationScheduler } from './navigation/NavigationScheduler';
+export { NavigationActions, type NavigationExecution, type NavigationFailure } from './NavigationActions';
+export {
+  NavigationConditions,
+  type NavigationDenial,
+  NavigationPolicy,
+  type NavigationProfile,
+  type NavigationRequirements,
+} from './NavigationPolicy';
 export {
   bakeNavigation3D,
   type NavigationData3D,
@@ -29,6 +37,7 @@ export { type NavigationPath3D, NavigationQuery3D, type NavigationQueryOptions3D
 export { Pathfinder } from './Pathfinder';
 export type { DiagonalPolicy, GridSpaceOptions } from './spaces/GridSpace';
 export { GridSpace } from './spaces/GridSpace';
+export { NavigationGrid } from './spaces/NavigationGrid';
 export type { WaypointEdgeOptions } from './spaces/WaypointGraph';
 export { WaypointGraph } from './spaces/WaypointGraph';
 export type {
@@ -44,6 +53,7 @@ export type {
   FloodOptions,
   FloodRegion,
   NavigationSpace,
+  NavigationTraversal,
   PathEdge,
   PathResult,
   PathStatus,

@@ -1,5 +1,6 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
+import type { NavigationRequirements } from '../NavigationPolicy';
 import { bounds, BoundsIndex, cross, epsilon, expand, face, lift, mix, type NavigationPolygon3D, point, portal } from './geometry';
 
 /** One Y-up agent profile per bake. Distances are in world meters. */
@@ -19,7 +20,9 @@ export interface NavigationSurface3D {
 }
 
 /** A directed transition. Both anchors must lie on the eroded mesh. */
-export interface NavigationLink3D {
+export interface NavigationLink3D extends NavigationRequirements {
+  /** Optional full graph edge cost including the approach and exit. */
+  readonly cost?: number;
   readonly id: string;
   readonly kind: string;
   readonly from: Vector3Like;
@@ -260,6 +263,11 @@ export const bakeNavigation3D = (
     profile: { ...profile },
     polygons: polygons.map(f => f.vertices),
     connections,
-    links: links.map(link => ({ ...link, from: point(link.from), to: point(link.to) })),
+    links: links.map(link => ({
+      ...link,
+      ...(link.requires && { requires: [...link.requires] }),
+      from: point(link.from),
+      to: point(link.to),
+    })),
   };
 };

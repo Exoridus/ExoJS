@@ -1,5 +1,14 @@
 import type { Vector } from '@codexo/exojs';
 
+import type { NavigationActions } from './NavigationActions';
+import type { NavigationDenial, NavigationRequirements } from './NavigationPolicy';
+
+/** An explicit rule. Omit action for an ordinary, permission-gated walk. */
+export interface NavigationTraversal extends NavigationRequirements {
+  readonly id: string;
+  readonly action?: string;
+}
+
 /**
  * Outcome of a path query.
  *
@@ -19,6 +28,7 @@ export type PathStatus = 'found' | 'unreachable' | 'budget-exceeded';
  * step differently than to a `'walk'` step. Grid spaces describe no edges.
  */
 export interface PathEdge<Payload = unknown> {
+  readonly traversal?: NavigationTraversal;
   readonly from: number;
   readonly to: number;
   /** Free-form traversal tag defined by whoever authored the space. */
@@ -30,6 +40,9 @@ export interface PathEdge<Payload = unknown> {
 /** Result of {@link Pathfinder.findPath} and {@link Pathfinder.findPathBetween}. */
 export interface PathResult<Payload = unknown> {
   readonly status: PathStatus;
+  readonly reason?: 'invalid-start' | 'invalid-goal' | 'disconnected' | 'budget' | 'substitute';
+  /** Filters observed during this search, not a causal explanation. */
+  readonly denials?: readonly NavigationDenial[];
   /**
    * Node ids from start to goal inclusive. Consecutive entries are adjacent in
    * the space unless the path was smoothed, which removes intermediate nodes by
@@ -147,6 +160,12 @@ export interface PrunedExpansion {
  * reproducible across runs and machines.
  */
 export interface NavigationSpace<Payload = unknown> {
+  /** Opt-in endpoint and clearance checks before search. */
+  validNode?(node: number, agentSize: number): boolean;
+  /** Named handlers for a bound waypoint view. */
+  readonly actions?: Pick<NavigationActions<PathEdge<Payload>>, 'has' | 'start' | 'timeoutSeconds'> | undefined;
+  /** Use the heuristic only for proximity if adjusted prices may undercut distance. */
+  readonly discounts?: boolean;
   /** One past the largest node id. Sizes the pathfinder's search buffers. */
   readonly nodeCapacity: number;
   /** Upper bound on how many neighbours one node can have. */
@@ -165,7 +184,7 @@ export interface NavigationSpace<Payload = unknown> {
    * Costs must be positive and finite. `agentSize` is the requested clearance;
    * spaces that do not model clearance ignore it.
    */
-  neighbors(node: number, agentSize: number, outNodes: Int32Array, outCosts: Float64Array): number;
+  neighbors(node: number, agentSize: number, outNodes: Int32Array, outCosts: Float64Array, denials?: Set<NavigationDenial>): number;
   /**
    * Estimated remaining cost from `node` to `goal`. Must never overestimate, or
    * the result stops being cost-optimal; returning `0` degrades the search to
