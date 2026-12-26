@@ -3,6 +3,7 @@ import { Geometry3D } from '#Geometry3D';
 import type { GltfAccessor } from './GltfAccessor';
 import {
   array,
+  declaredExtensions,
   type DecodeBudget,
   fail,
   GLTF_LIMITS,
@@ -243,6 +244,11 @@ export const readGltfMeshes = (tables: GltfTables, accessors: readonly GltfAcces
     const primitives = primitiveSources.map((entry, primitiveIndex): GltfPrimitiveDefinition => {
       const primitivePath = `${path}.primitives[${primitiveIndex}]`;
       const primitive = record(entry, primitivePath);
+
+      if (primitive.extensions !== undefined) {
+        declaredExtensions(primitive.extensions, `${primitivePath}.extensions`, tables.extensions);
+      }
+
       const attributeSources = record(primitive.attributes, `${primitivePath}.attributes`);
       const attributes: Record<string, GltfAccessor> = Object.create(null) as Record<string, GltfAccessor>;
 

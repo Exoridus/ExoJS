@@ -106,7 +106,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
-    description: 'The @codexo/exojs/pathfinding subpath: deterministic A* and jump-point search over weighted grids and waypoint graphs.',
+    description: 'The @codexo/exojs/pathfinding subpath: weighted grids, waypoint graphs, 3D navigation meshes and agents.',
   },
   vfx: {
     label: 'Visual effects (Core subpath)',

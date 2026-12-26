@@ -66,7 +66,7 @@ export const isGltfArrayBuffer = (value: unknown): value is ArrayBuffer => {
 };
 
 export interface GltfDiagnostic {
-  readonly code: 'optional-extension' | 'ignored-channel' | 'unused-attribute' | 'camera-metadata';
+  readonly code: 'optional-extension' | 'decoder-fallback' | 'ignored-channel' | 'unused-attribute' | 'camera-metadata';
   readonly path: string;
   readonly message: string;
 }
@@ -81,6 +81,19 @@ export const record = (value: unknown, path: string): GltfRecord => {
   } catch {
     return fail(path, 'expected a plain data object without executable properties.');
   }
+};
+
+/** Check only extension slots on glTF objects, never keys inside opaque payloads or extras. */
+export const declaredExtensions = (value: unknown, path: string, used: ReadonlySet<string>): string[] => {
+  const keys = Object.keys(record(value, path));
+
+  for (const key of keys) {
+    if (!used.has(key)) {
+      fail(`${path}.${key}`, `${key} must be listed in extensionsUsed.`);
+    }
+  }
+
+  return keys;
 };
 
 export const array = (value: unknown, path: string, maximum: number, optional = false): readonly unknown[] => {
