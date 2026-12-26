@@ -167,15 +167,19 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   const angular = spinMomentum(source, new Vec()).scale(-1);
   const linearScale = norm(linear) + source.primaryMass * source.reach * norm(source.angularVelocity);
   let total = 0,
-    angularScale = norm(angular);
+    angularScale = norm(angular),
+    impactScale = 0;
 
   if (impact) {
-    const torque = offset.sub(impact.point, source.centerOfMass).cross(offset, impact.impulse);
+    offset.sub(impact.point, source.centerOfMass);
+    impactScale = norm(offset) * norm(impact.impulse);
+    const torque = offset.cross(offset, impact.impulse);
     angular.add(torque, -1);
     angularScale += norm(torque);
   }
 
-  const hasAngularInput = angularScale > 0;
+  // Opposing spin and orbital terms from an impulse can dwarf its net torque.
+  const inputAngularScale = angularScale;
 
   // Subtract the common velocity before summation. A world-space sum can
   // otherwise hide an unrepresentable rotational contribution to velocity.
@@ -189,7 +193,8 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     // A radial impulse or axial spin can have a vanishing cross product.
     // Scale by its inputs, before cancellation.
     angularScale += norm(spin) + norm(offset) * norm(momentum);
-    angular.add(spin).add(offset.cross(offset, momentum));
+    // Cancel within this fragment before adding to the smaller running balance.
+    angular.add(spin.add(offset.cross(offset, momentum)));
   }
 
   const firstMomentScale = source.primaryMass * source.reach;
@@ -201,12 +206,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  checkWorldAngular(
-    norm(angular),
-    hasAngularInput ? angularScale : 0,
-    Math.min(x, y, z),
-    2 * firstMomentScale * norm(source.linearVelocity),
-  );
+  checkWorldAngular(norm(angular), inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
 };
 
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */
@@ -273,15 +273,21 @@ export class Fracture3D {
       return b;
     });
 
+    // An external impulse must not conceal a loss in the inherited velocity field.
+    verifyActivation(source, children);
+
     if (impact) {
       checkTarget(impact.fragment, children.length);
       const b = children[impact.fragment]!;
+      const before = new Vec().copy(b.linearVelocity);
       b.applyImpulse(impact.impulse, impact.point);
       validate(b.linearVelocity);
       validate(b.angularVelocity);
+      // A small impact can disappear in a large orbital velocity.
+      const error = before.sub(b.linearVelocity, before).scale(b.mass).add(impact.impulse, -1);
+      checkResidual(norm(error), norm(impact.impulse));
+      verifyActivation(source, children, impact);
     }
-
-    verifyActivation(source, children, impact);
 
     return replaceBody<PhysicsBody3D>(world, parent, children, b => b.destroy());
   }

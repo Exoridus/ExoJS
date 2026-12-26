@@ -81,11 +81,10 @@ export const checkResidual = (error: number, scale: number): void => {
   }
 };
 
-// The translating-frame check stays relative. In the world frame, allow the
-// pure-translation spin tolerance for nonzero momentum only when the error
-// is within 1e-12 of the common momentum times the characteristic diameter.
-export const checkWorldAngular = (error: number, scale: number, inertia: number, translation: number): void => {
-  const roundoff = Number.isFinite(translation) && Math.abs(error) <= 1e-12 * translation;
+// Translation and radial impacts can produce near-zero torque by cancellation.
+// Bound the roundoff allowance by the operands and the resulting spin.
+export const checkWorldAngular = (error: number, scale: number, inertia: number, cancellationScale: number): void => {
+  const roundoff = Number.isFinite(cancellationScale) && Math.abs(error) <= 1e-12 * cancellationScale;
   checkResidual(error, scale === 0 || roundoff ? Math.max(scale, inertia) : scale);
 };
 

@@ -133,16 +133,20 @@ const verifyActivation = (
 ): void => {
   const jx = impact?.impulse.x ?? 0,
     jy = impact?.impulse.y ?? 0;
-  const torque = impact ? (impact.point.x - origin.x) * jy - (impact.point.y - origin.y) * jx : 0;
+  const rx = impact ? impact.point.x - origin.x : 0,
+    ry = impact ? impact.point.y - origin.y : 0;
+  const torque = rx * jy - ry * jx;
+  const impulse = Math.hypot(jx, jy);
   let total = 0,
     mx = 0,
     my = 0,
     px = -jx,
     py = -jy,
     angular = -inertia * spin - torque,
-    linearScale = Math.hypot(jx, jy),
+    linearScale = impulse,
     angularScale = Math.abs(inertia * spin) + Math.abs(torque);
-  const hasAngularInput = angularScale > 0;
+  // Opposing spin and orbital terms from an impulse can dwarf its net torque.
+  const inputAngularScale = angularScale;
 
   for (const b of children) {
     const x = b.worldCenterOfMassX - origin.x,
@@ -155,7 +159,7 @@ const verifyActivation = (
     my += b.mass * y;
     px += dx;
     py += dy;
-    angular += rotation + x * dy - y * dx;
+    angular += rotation + (x * dy - y * dx);
     linearScale += Math.hypot(dx, dy);
     angularScale += Math.abs(rotation) + Math.abs(x * dy) + Math.abs(y * dx);
   }
@@ -167,7 +171,12 @@ const verifyActivation = (
   checkResidual(angular, angularScale);
   // Restore the common velocity about the original center. A small first
   // moment error can carry significant angular momentum at high speed.
-  checkWorldAngular(angular + (mx * vy - my * vx), hasAngularInput ? angularScale : 0, inertia, 2 * firstMomentScale * Math.hypot(vx, vy));
+  checkWorldAngular(
+    angular + (mx * vy - my * vx),
+    inputAngularScale,
+    inertia,
+    2 * firstMomentScale * Math.hypot(vx, vy) + Math.hypot(rx, ry) * impulse,
+  );
 };
 
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */
@@ -268,21 +277,23 @@ export class Fracture2D {
       return b;
     });
 
+    const mass = dynamic ? parent.mass : origin.area * c.density;
+    const inertia = dynamic ? parent.inertia : origin.unitInertia * c.density;
+    // An external impulse must not conceal a loss in the inherited velocity field.
+    verifyActivation(children, com, mass, inertia, vx, vy, spin);
+
     if (impact) {
       const { point, impulse } = impact;
-      children[impact.fragment]!.applyImpulse(impulse.x, impulse.y, point.x, point.y);
+      const b = children[impact.fragment]!;
+      const { linearVelocityX, linearVelocityY } = b;
+      b.applyImpulse(impulse.x, impulse.y, point.x, point.y);
+      // A small impact can disappear in a large orbital velocity.
+      checkResidual(
+        Math.hypot((b.linearVelocityX - linearVelocityX) * b.mass - impulse.x, (b.linearVelocityY - linearVelocityY) * b.mass - impulse.y),
+        Math.hypot(impulse.x, impulse.y),
+      );
+      verifyActivation(children, com, mass, inertia, vx, vy, spin, impact);
     }
-
-    verifyActivation(
-      children,
-      com,
-      dynamic ? parent.mass : origin.area * c.density,
-      dynamic ? parent.inertia : origin.unitInertia * c.density,
-      vx,
-      vy,
-      spin,
-      impact,
-    );
 
     return replaceBody(world, parent, children, b => world.destroyBody(b));
   }
