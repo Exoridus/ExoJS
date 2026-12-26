@@ -81,6 +81,14 @@ export const checkResidual = (error: number, scale: number): void => {
   }
 };
 
+// The translating-frame check stays relative. In the world frame, allow the
+// pure-translation spin tolerance for nonzero momentum only when the error
+// is within 1e-12 of the common momentum times the characteristic diameter.
+export const checkWorldAngular = (error: number, scale: number, inertia: number, translation: number): void => {
+  const roundoff = Number.isFinite(translation) && Math.abs(error) <= 1e-12 * translation;
+  checkResidual(error, scale === 0 || roundoff ? Math.max(scale, inertia) : scale);
+};
+
 export const checkResponse = (value: number, inverse: number): void => {
   if (!(value > 0 && inverse > 0 && Number.isFinite(value) && Number.isFinite(inverse))) {
     throw new RangeError('Fragment mass and inertia must have finite positive inverses.');

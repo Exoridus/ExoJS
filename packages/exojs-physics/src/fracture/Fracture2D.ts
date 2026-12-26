@@ -8,6 +8,7 @@ import {
   checkResidual,
   checkResponse,
   checkTarget,
+  checkWorldAngular,
   component,
   type FractureCut,
   type FractureImpact,
@@ -141,6 +142,7 @@ const verifyActivation = (
     angular = -inertia * spin - torque,
     linearScale = Math.hypot(jx, jy),
     angularScale = Math.abs(inertia * spin) + Math.abs(torque);
+  const hasAngularInput = angularScale > 0;
 
   for (const b of children) {
     const x = b.worldCenterOfMassX - origin.x,
@@ -158,14 +160,14 @@ const verifyActivation = (
     angularScale += Math.abs(rotation) + Math.abs(x * dy) + Math.abs(y * dx);
   }
 
+  const firstMomentScale = Math.sqrt(mass) * Math.sqrt(inertia);
   checkResidual(total - mass, mass);
-  checkResidual(Math.hypot(mx, my), Math.sqrt(mass) * Math.sqrt(inertia));
+  checkResidual(Math.hypot(mx, my), firstMomentScale);
   checkResidual(Math.hypot(px, py), linearScale);
   checkResidual(angular, angularScale);
   // Restore the common velocity about the original center. A small first
   // moment error can carry significant angular momentum at high speed.
-  // Near zero torque, keep the same absolute spin tolerance as for pure translation.
-  checkResidual(angular + (mx * vy - my * vx), Math.max(angularScale, inertia));
+  checkWorldAngular(angular + (mx * vy - my * vx), hasAngularInput ? angularScale : 0, inertia, 2 * firstMomentScale * Math.hypot(vx, vy));
 };
 
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */

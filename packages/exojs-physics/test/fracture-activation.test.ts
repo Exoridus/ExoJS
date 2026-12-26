@@ -13,6 +13,7 @@ describe('representable fragments', () => {
     { width: 2, density: 1, x: 1.5 * 2 ** 52, speed: 0, spin: 1, reason: 'centers collapse' },
     { width: 2 ** -12, height: 2 ** 14, density: 1, x: 1.5 * 2 ** 39, speed: 0, spin: 1, reason: 'thin centers collapse' },
     { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 2 ** 26, spin: 1, cutX: 0.2, reason: 'translation amplifies centroid drift' },
+    { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 1, spin: 1e-8, cutX: 0.2, reason: 'drift distorts slow spin' },
     { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 2 ** 26, spin: 0, cutX: 0.2, reason: 'pure translation creates spin' },
     { width: 2, density: 1, x: 0, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
   ])('preserves the planar world when $reason', ({ width, height = width, density, x, speed, spin, cutX = 0 }) => {
@@ -43,6 +44,7 @@ describe('representable fragments', () => {
     { extent: 2 ** -13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'centers collapse' },
     { extent: 2 ** -13, side: 2 ** 13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'thin centers collapse' },
     { extent: 1, x: 1.5 * 2 ** 25, mass: 4, speed: 2 ** 26, spin: 1, cutX: 0.2, reason: 'translation amplifies centroid drift' },
+    { extent: 1, x: 1.5 * 2 ** 25, mass: 4, speed: 1, spin: 1e-8, cutX: 0.2, reason: 'drift distorts slow spin' },
     { extent: 1, x: 1.5 * 2 ** 25, mass: 4, speed: 2 ** 26, spin: 0, cutX: 0.2, reason: 'pure translation creates spin' },
     { extent: 1, x: 0, mass: 1e-9, speed: 0, spin: 0, reason: 'mass drops below the body minimum' },
     { extent: 1, x: 0, mass: 1, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
@@ -88,11 +90,13 @@ describe('representable fragments', () => {
   });
 
   it.each([
-    { x: 0, impulse: 1, spin: 0 },
-    { x: 1e4, impulse: 1e-4, spin: 0 },
-    { x: 1e4, impulse: 0, spin: 1e-5 },
-  ])('preserves translation with radial impulse $impulse and spin $spin', ({ x, impulse, spin }) => {
-    const cuts = [{ ...cut, point: v(0.1) }];
+    { cutX: 0.1, x: 0, impulse: 1, spin: 0 },
+    { cutX: 0.1, x: 1e4, impulse: 1e-4, spin: 0 },
+    { cutX: 0.1, x: 1e6, impulse: 1e-4, spin: 0 },
+    { cutX: 0.1, x: 1e4, impulse: 0, spin: 1e-5 },
+    { cutX: 0.08, x: 1e4, impulse: 1e-4, spin: 0 },
+  ])('preserves motion at $x with impulse $impulse, spin $spin and cut $cutX', ({ cutX, x, impulse, spin }) => {
+    const cuts = [{ ...cut, point: v(cutX) }];
     const impact = impulse ? { fragment: 1, point: v(x + 0.8), impulse: v(impulse) } : undefined;
     const world = new PhysicsWorld();
     const shape = new BoxShape(2, 2);
@@ -108,8 +112,8 @@ describe('representable fragments', () => {
     const spatial = new Fracture3D(cube, cuts).activate(space, solid, impact);
 
     // The radial impulse changes only the right fragment's X momentum.
-    for (const [index, offset] of [-0.45, 0.55].entries()) {
-      const expectedX = index === 1 ? impulse / 1.8 : 0;
+    for (const [index, offset] of [(cutX - 1) / 2, (cutX + 1) / 2].entries()) {
+      const expectedX = index === 1 ? impulse / (2 * (1 - cutX)) : 0;
       const expectedY = 4 + offset * spin;
       const a = planar.bodies[index];
       const b = spatial.bodies[index];

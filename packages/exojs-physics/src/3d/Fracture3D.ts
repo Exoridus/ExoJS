@@ -4,6 +4,7 @@ import {
   checkResidual,
   checkResponse,
   checkTarget,
+  checkWorldAngular,
   component,
   type FractureCut,
   type FractureImpact,
@@ -174,6 +175,8 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     angularScale += norm(torque);
   }
 
+  const hasAngularInput = angularScale > 0;
+
   // Subtract the common velocity before summation. A world-space sum can
   // otherwise hide an unrepresentable rotational contribution to velocity.
   for (const child of children) {
@@ -189,15 +192,21 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     angular.add(spin).add(offset.cross(offset, momentum));
   }
 
+  const firstMomentScale = source.primaryMass * source.reach;
   checkResidual(total - source.primaryMass, source.primaryMass);
-  checkResidual(norm(center), source.primaryMass * source.reach);
+  checkResidual(norm(center), firstMomentScale);
   checkResidual(norm(linear), linearScale);
   checkResidual(norm(angular), angularScale);
   // Include the angular momentum of the first moment error in the world frame.
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  checkResidual(norm(angular), Math.max(angularScale, Math.min(x, y, z)));
+  checkWorldAngular(
+    norm(angular),
+    hasAngularInput ? angularScale : 0,
+    Math.min(x, y, z),
+    2 * firstMomentScale * norm(source.linearVelocity),
+  );
 };
 
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */
