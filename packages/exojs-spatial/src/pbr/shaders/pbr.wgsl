@@ -160,7 +160,12 @@ fn pbrEnvironmentUv(direction: vec3<f32>) -> vec2<f32> {
   let environment = pbrParameter(3);
   let rotated = vec3<f32>(environment.z * direction.x - environment.w * direction.z, direction.y,
     environment.w * direction.x + environment.z * direction.z);
-  return vec2<f32>(atan2(rotated.z, rotated.x) / (2.0 * PBR_PI) + 0.5, acos(clamp(rotated.y, -1.0, 1.0)) / PBR_PI);
+  // Longitude is undefined at either pole. Use the center meridian there.
+  var longitude = 0.0;
+  if (rotated.x != 0.0 || rotated.z != 0.0) {
+    longitude = atan2(rotated.z, rotated.x);
+  }
+  return vec2<f32>(longitude / (2.0 * PBR_PI) + 0.5, acos(clamp(rotated.y, -1.0, 1.0)) / PBR_PI);
 }
 
 fn pbrSpecularLevel(uv: vec2<f32>, level: i32) -> vec3<f32> {

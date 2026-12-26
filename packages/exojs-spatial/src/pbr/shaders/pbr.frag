@@ -160,7 +160,12 @@ vec2 pbrEnvironmentUv(vec3 direction) {
   vec4 environment = pbrParameter(3);
   vec3 rotated = vec3(environment.z * direction.x - environment.w * direction.z, direction.y,
     environment.w * direction.x + environment.z * direction.z);
-  return vec2(atan(rotated.z, rotated.x) / (2.0 * PBR_PI) + 0.5, acos(clamp(rotated.y, -1.0, 1.0)) / PBR_PI);
+  // Longitude is undefined at either pole. Use the center meridian there.
+  float longitude = 0.0;
+  if (rotated.x != 0.0 || rotated.z != 0.0) {
+    longitude = atan(rotated.z, rotated.x);
+  }
+  return vec2(longitude / (2.0 * PBR_PI) + 0.5, acos(clamp(rotated.y, -1.0, 1.0)) / PBR_PI);
 }
 
 vec3 pbrSpecularLevel(vec2 uv, int level) {

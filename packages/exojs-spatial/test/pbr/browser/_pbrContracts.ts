@@ -394,6 +394,35 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
         }
       }));
 
+    test('samples finite irradiance at both environment poles', async () =>
+      run(async backend => {
+        const light = new PbrEnvironment(
+          { width: 8, height: 4, data: new Float32Array(96).fill(0.5) },
+          { irradianceSize: 4, specularSize: 8, brdfSize: 16, sampleCount: 32 },
+        );
+        const material = new PbrMaterial3D({ metallicFactor: 0, roughnessFactor: 1, environment: light });
+        const scene = fixture(backend, material);
+        const vertices = scene.geometry.vertices.slice();
+
+        try {
+          for (const y of [1, -1]) {
+            for (let i = 0; i < vertices.length; i += 12) {
+              vertices.set([0, y, 0], i + 3);
+            }
+
+            scene.geometry.update(vertices);
+            const pixel = await scene.render();
+
+            for (const channel of pixel.slice(0, 3)) {
+              expect(Math.abs(channel - 127.5)).toBeLessThan(3);
+            }
+          }
+        } finally {
+          scene.destroy();
+          close(material, light);
+        }
+      }));
+
     test('reuses HDR environment maps, changes reflection roughness and rotation, and limits occlusion to indirect light', async () =>
       run(async backend => {
         const data = new Float32Array(16 * 8 * 3);
