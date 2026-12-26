@@ -283,6 +283,10 @@ class DeformationMaterial extends Material3D {
     }
   }
 
+  public override get needsSceneColor(): boolean {
+    return this._mesh.material.needsSceneColor;
+  }
+
   private _syncMaterial(source: Material3D): void {
     const table = source.textureBindings;
 

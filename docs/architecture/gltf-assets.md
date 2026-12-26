@@ -120,7 +120,9 @@ Skinning and morphing use the native GPU deformation path, with morph deltas app
 
 ## Material extensions
 
-The importer maps `KHR_materials_emissive_strength`, `KHR_materials_ior`, `KHR_materials_specular` and `KHR_materials_clearcoat` to [native PBR factors and maps](spatial-pbr.md#material-layers). Each can be listed in `extensionsRequired` in addition to the core importer capabilities below. They require a lit material. The five additional texture infos support UV0, UV1 and `KHR_texture_transform`. Clearcoat normal scale comes from `clearcoatNormalTexture.scale`. The cooker preserves these extensions and retains source images used by layer maps to protect packed channels. Basis clearcoat roughness needs green.
+The importer maps `KHR_materials_emissive_strength`, `KHR_materials_ior`, `KHR_materials_specular` and `KHR_materials_clearcoat` to [native PBR factors and maps](spatial-pbr.md#material-layers). Each can be listed in `extensionsRequired` in addition to the core importer capabilities below. They require a lit material. All layer texture infos support UV0, UV1 and `KHR_texture_transform`. Clearcoat normal scale comes from `clearcoatNormalTexture.scale`. The cooker preserves these extensions and retains source images used by layer maps to protect packed channels. Basis clearcoat roughness and volume thickness require green.
+
+The importer and glTF cooker also support required or optional [KHR_materials_transmission](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_transmission) and [KHR_materials_volume](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume). A packed data map can provide transmission in red and thickness in green. Each binding keeps its own transform and sampler. Cooking preserves those image bytes and the material JSON. Mount the cooked GLB and its external image dependencies together in ExoPack. See [transmission and volume](spatial-pbr.md#transmission-and-volume) for layout limits, coverage, screen-space behavior and capture costs.
 
 ## Images, color and sampling
 
@@ -204,7 +206,7 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 | Animation                               | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
 | Cameras                                 | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
 | Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
-| Additional material extensions          | Transmission, volume, sheen, anisotropy, iridescence and other unsupported required extensions fail. Optional use retains only the core fallback.                                |
+| Additional material extensions          | Sheen, anisotropy, iridescence and other unsupported required extensions fail. Optional use retains only the core fallback.                                                      |
 
 Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
 

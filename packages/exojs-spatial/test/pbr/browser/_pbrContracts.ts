@@ -126,6 +126,163 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
       }
     };
 
+    test('captures only visible optical runs, scales thickness per instance and isolates viewport and MSAA', async () =>
+      run(async backend => {
+        const packed = dataTexture([255, 0, 0, 255]);
+        const material = new PbrMaterial3D({
+          metallicRoughnessTexture: { texture: packed },
+          transmissionFactor: 1,
+          thicknessFactor: 1,
+          attenuationDistance: 1,
+          attenuationColor: [0.5, 1, 1],
+        });
+        const f = fixture(backend, material);
+        const optical = new InstancedMesh3D(f.geometry, material);
+        optical.add({ position: { x: -0.5, y: 0, z: 0 }, scale: { x: 0.4, y: 1, z: 1 } });
+        optical.add({ position: { x: 0.5, y: 0, z: 0 }, scale: { x: -0.4, y: 1, z: 2 } });
+        const off = new InstancedMesh3D(f.geometry, material);
+        off.add({ position: { x: 100, y: 0, z: 0 } });
+        const msaa = new RenderTexture(size, size, { depth: 'attachment' });
+        msaa.sampleCount = 4;
+        const view = { camera: f.eye, viewport: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }, clear: Color.white };
+
+        try {
+          f.renderer.renderView(view, f.target, [off], f.environment);
+          expect(f.renderer.metrics.sceneColorPasses).toBe(0);
+          f.renderer.renderView(view, f.target, [optical], f.environment);
+          expect(f.renderer.metrics.sceneColorPasses).toBe(1);
+          const red = async (x: number) => (await backend.readPixels(f.target, x, 32, 1, 1))[0]!;
+          expect(Math.abs((await red(24)) - 122)).toBeLessThan(3);
+          expect(Math.abs((await red(40)) - 61)).toBeLessThan(3);
+          view.viewport = { x: 0, y: 0, width: 1, height: 1 };
+          f.renderer.renderView(view, msaa, [optical], f.environment);
+          expect(f.renderer.metrics.sceneColorWithoutDepth).toBe(1);
+          expect(Math.abs((await backend.readPixels(msaa, 16, 32, 1, 1))[0]! - 122)).toBeLessThan(3);
+          f.renderer.renderView(view, f.target, [optical], f.environment);
+          expect(Math.abs((await red(48)) - 61)).toBeLessThan(3);
+        } finally {
+          close(msaa, optical, off);
+          f.destroy();
+          close(material, packed);
+        }
+      }));
+
+    test('displaces an edge, rejects foreground hits and blurs a rough sheet', async () =>
+      run(async backend => {
+        const glass = new PbrMaterial3D({ metallicFactor: 0, transmissionFactor: 1, roughnessFactor: 0 });
+        const f = fixture(backend, glass);
+        const white = new PbrMaterial3D({ unlit: true });
+        const wall = new InstancedMesh3D(f.geometry, white);
+        const foreground = new InstancedMesh3D(f.geometry, white);
+        const inclined = new InstancedMesh3D(f.geometry, glass);
+        wall.add({ position: { x: -0.9, y: 0, z: -2 } });
+        foreground.add({ position: { x: -0.9, y: 0, z: 2 } });
+        inclined.add({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.sin(0.3), z: 0, w: Math.cos(0.3) } });
+
+        try {
+          expect((await f.render([inclined, wall]))[0]).toBe(0);
+          glass.thicknessFactor = 1;
+          expect((await f.render([inclined, wall]))[0]).toBeGreaterThan(220);
+          expect((await f.render([inclined, foreground]))[0]).toBe(0);
+          glass.thicknessFactor = 0;
+          glass.roughnessFactor = 1;
+          const red = (await f.render([f.layer, wall]))[0]!;
+          expect(red).toBeGreaterThan(20);
+          expect(red).toBeLessThan(180);
+          glass.ior = 1;
+          expect((await f.render([f.layer, wall]))[0]).toBe(0);
+        } finally {
+          close(inclined, wall, foreground, white);
+          f.destroy();
+          glass.destroy();
+        }
+      }));
+
+    test('routes seven independent layer maps through spare core bindings without tinting the base', async () =>
+      run(async backend => {
+        const color = colorTexture(1, 1, [255, 255, 255, 255]);
+        const masks = Array.from({ length: 4 }, () => dataTexture([128, 128, 255, 255]));
+        const trans = dataTexture([255, 0, 0, 255]);
+        const thickness = dataTexture([0, 255, 0, 255]);
+        const material = new PbrMaterial3D({
+          metallicFactor: 0,
+          transmissionFactor: 1,
+          thicknessFactor: 1,
+          specularTexture: { texture: masks[0]! },
+          specularColorTexture: { texture: color },
+          clearcoatTexture: { texture: masks[1]! },
+          clearcoatRoughnessTexture: { texture: masks[2]! },
+          clearcoatNormalTexture: { texture: masks[3]! },
+          transmissionTexture: { texture: trans },
+          thicknessTexture: { texture: thickness },
+        });
+        const f = fixture(backend, material);
+
+        try {
+          const view = { camera: f.eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.white };
+          f.renderer.renderView(view, f.target, [f.layer], f.environment);
+          const pixel = await backend.readPixels(f.target, 32, 32, 1, 1);
+
+          for (const channel of pixel.slice(0, 3)) {
+            expect(Math.abs(channel - 245)).toBeLessThan(3);
+          }
+        } finally {
+          f.destroy();
+          close(material, trans, thickness, color, ...masks);
+        }
+      }));
+
+    test('samples the lit background once, with linear R/G, Beer attenuation and independent coverage', async () =>
+      run(async backend => {
+        const map = dataTexture([255, 128, 0, 0]);
+        const glass = new PbrMaterial3D({
+          metallicFactor: 0,
+          roughnessFactor: 0,
+          transmissionFactor: 1,
+          thicknessFactor: 2,
+          transmissionTexture: { texture: map },
+          thicknessTexture: { texture: map },
+          attenuationDistance: 1,
+          attenuationColor: [0.1, 0.5, 0.9],
+          baseColorFactor: [1, 1, 1, 0.5],
+        });
+        const f = fixture(backend, glass);
+        const white = new PbrMaterial3D({ unlit: true });
+        const wall = new InstancedMesh3D(f.geometry, white);
+        wall.add({ position: { x: 0, y: 0, z: -2 } });
+        const read = () => f.render([f.layer, wall]);
+
+        try {
+          const solid = await read();
+          expect(f.renderer.metrics.sceneColorPasses).toBe(1);
+
+          for (const [i, t] of [0.1, 0.5, 0.9].entries()) {
+            expect(Math.abs(solid[i]! - 255 * 0.96 * t ** ((2 * 128) / 255))).toBeLessThan(3);
+          }
+
+          expect(solid[3]).toBe(255);
+          glass.thicknessFactor = 0;
+          expect((await read())[0]).toBeCloseTo(245, 0);
+          glass.ior = 2;
+          expect((await read())[1]).toBeCloseTo(227, 0);
+          glass.alphaMode = 'MASK';
+          glass.alphaCutoff = 0.6;
+          expect((await read())[0]).toBe(255);
+          glass.alphaMode = 'BLEND';
+          expect((await read())[0]).toBeCloseTo(241, 0);
+          glass.transmissionFactor = 0;
+          const before = f.renderer.metrics.sceneColorPasses;
+          await read();
+          expect(f.renderer.metrics.sceneColorPasses).toBe(before);
+        } finally {
+          wall.destroy();
+          white.destroy();
+          f.destroy();
+          glass.destroy();
+          map.destroy();
+        }
+      }));
+
     test('scales linear emission, attenuates it under coat and preserves alpha', async () =>
       run(async backend => {
         const material = new PbrMaterial3D({ emissiveFactor: [0.1, 0.2, 0.05], emissiveStrength: 4 });

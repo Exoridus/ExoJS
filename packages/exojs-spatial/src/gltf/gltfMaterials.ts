@@ -65,6 +65,12 @@ export interface GltfTextureInfo {
 }
 
 interface MaterialLayers {
+  readonly transmissionFactor: number | undefined;
+  readonly thicknessFactor: number;
+  readonly attenuationDistance: number;
+  readonly attenuationColor: readonly [number, number, number];
+  readonly transmissionTexture: GltfTextureInfo | undefined;
+  readonly thicknessTexture: GltfTextureInfo | undefined;
   readonly emissiveStrength: number;
   readonly ior: number;
   readonly specularFactor: number;
@@ -115,6 +121,8 @@ const slots = [
   'clearcoatTexture',
   'clearcoatRoughnessTexture',
   'clearcoatNormalTexture',
+  'transmissionTexture',
+  'thicknessTexture',
 ] as const;
 type TextureSlot = (typeof slots)[number];
 
@@ -352,6 +360,17 @@ const readMaterialLayers = (extensions: GltfRecord | undefined, tables: GltfTabl
     fail(iorPath, 'expected zero or at least one.');
   }
 
+  const surface = extension('KHR_materials_transmission');
+  const volume = extension('KHR_materials_volume');
+  const tp = `${path}.KHR_materials_transmission`;
+  const transmission = surface.transmissionFactor === undefined ? 0 : number(surface.transmissionFactor, `${tp}.transmissionFactor`, 0, 1);
+  const vp = `${path}.KHR_materials_volume`;
+  const distance = volume.attenuationDistance === undefined ? Infinity : number(volume.attenuationDistance, `${vp}.attenuationDistance`, 0);
+
+  if (Math.fround(distance) <= 0) {
+    fail(`${vp}.attenuationDistance`, 'expected a positive distance.');
+  }
+
   const spec = extension('KHR_materials_specular');
   const specPath = `${path}.KHR_materials_specular`;
   const coat = extension('KHR_materials_clearcoat');
@@ -366,6 +385,12 @@ const readMaterialLayers = (extensions: GltfRecord | undefined, tables: GltfTabl
 
   return {
     ior,
+    transmissionFactor: extensions?.KHR_materials_transmission === undefined ? undefined : transmission,
+    transmissionTexture: textureInfo(surface.transmissionTexture, `${tp}.transmissionTexture`, tables),
+    thicknessFactor: volume.thicknessFactor === undefined ? 0 : number(volume.thicknessFactor, `${vp}.thicknessFactor`, 0),
+    thicknessTexture: textureInfo(volume.thicknessTexture, `${vp}.thicknessTexture`, tables),
+    attenuationDistance: distance,
+    attenuationColor: unitTuple(volume.attenuationColor, `${vp}.attenuationColor`, 3, [1, 1, 1]) as readonly [number, number, number],
     emissiveStrength: strength === undefined ? 1 : number(strength, `${path}.KHR_materials_emissive_strength.emissiveStrength`, 0),
     specularFactor: spec.specularFactor === undefined ? 1 : number(spec.specularFactor, `${specPath}.specularFactor`, 0, 1),
     specularColorFactor: color as readonly [number, number, number],
@@ -397,7 +422,7 @@ const validateBasisRole = (
   }
 
   if (needsGreen && dfd.basisChannels === 'r') {
-    fail(`images[${image}]`, 'clearcoat roughness requires a Basis green channel.');
+    fail(`images[${image}]`, 'clearcoat roughness or thickness requires a Basis green channel.');
   }
 
   if (needsBlue && (dfd.basisChannels === 'r' || dfd.basisChannels === 'rg')) {
@@ -428,9 +453,15 @@ const textureRequests = (data: GltfMaterialData): Map<string, TextureRequest> =>
           color: colorSlot(slot),
           alphaOnly: slot === 'specularTexture' && prior?.alphaOnly !== false,
           needsBlue:
-            !['occlusionTexture', 'clearcoatTexture', 'clearcoatRoughnessTexture', 'specularTexture'].includes(slot) ||
-            prior?.needsBlue === true,
-          needsGreen: slot === 'clearcoatRoughnessTexture' || prior?.needsGreen === true,
+            ![
+              'occlusionTexture',
+              'clearcoatTexture',
+              'clearcoatRoughnessTexture',
+              'specularTexture',
+              'transmissionTexture',
+              'thicknessTexture',
+            ].includes(slot) || prior?.needsBlue === true,
+          needsGreen: slot === 'clearcoatRoughnessTexture' || slot === 'thicknessTexture' || prior?.needsGreen === true,
         });
       }
     }
@@ -622,6 +653,10 @@ export const createGltfMaterials = (data: GltfMaterialData, textures: ReadonlyMa
           unlit: definition.unlit,
           emissiveStrength: definition.emissiveStrength,
           ior: definition.ior,
+          ...(definition.transmissionFactor === undefined ? {} : { transmissionFactor: definition.transmissionFactor }),
+          thicknessFactor: definition.thicknessFactor,
+          attenuationColor: definition.attenuationColor,
+          attenuationDistance: definition.attenuationDistance,
           specularFactor: definition.specularFactor,
           specularColorFactor: definition.specularColorFactor,
           clearcoatFactor: definition.clearcoatFactor,

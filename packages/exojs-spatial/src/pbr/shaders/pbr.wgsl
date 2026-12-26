@@ -15,6 +15,7 @@ var<private> pbrCoatDx: vec2<f32>;
 var<private> pbrCoatDy: vec2<f32>;
 var<private> pbrCoatFresnel: f32;
 var<private> pbrGrazing: f32;
+// #exo-pbr-volume
 fn pbrMapUv(index: i32, slot: i32, in: VertexOutput) -> vec2<f32> {
   let transform = pbrParameter(6 + index * 3);
   let rotation = pbrParameter(7 + index * 3);
@@ -132,7 +133,7 @@ fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, 
   let fresnel = f0 + (vec3<f32>(pbrGrazing) - f0) * pow(1.0 - vh, 5.0);
   let viewTransmission = vec3<f32>(1.0) - mix(pbrDiffuseF0, vec3<f32>(pbrGrazing), pow(1.0 - nv, 5.0));
   let lightTransmission = vec3<f32>(1.0) - mix(pbrDiffuseF0, vec3<f32>(pbrGrazing), pow(1.0 - nl, 5.0));
-  let diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
+  let diffuse = PBR_DIFFUSE viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
   var result = (diffuse + fresnel * pbrGgx(roughness, nh, nl, nv) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
   if (pbrCoatFresnel > 0.0) {
     let topLight = max(dot(pbrCoatNormal, light), 0.0);
@@ -193,7 +194,7 @@ fn pbrIndirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>
   let environment = pbrParameter(3);
   if (environment.x < 0.5) {
     let ambient = mix(scene.groundAmbient.rgb, scene.skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * scene.sunColor.w;
-    return base * (1.0 - metallic) * (vec3<f32>(1.0) - pbrDiffuseF0) * ambient * (1.0 - pbrCoatFresnel);
+    return PBR_DIFFUSE base * (1.0 - metallic) * (vec3<f32>(1.0) - pbrDiffuseF0) * ambient * (1.0 - pbrCoatFresnel);
   }
   let normalUv = pbrEnvironmentUv(normal);
   let irradiance = pbrBilinear(tex5, normalUv, vec2<i32>(vec2<f32>(2.0, 1.0) * pbrParameter(4).z), i32(pbrParameter(4).w), true).rgb;
@@ -205,7 +206,7 @@ fn pbrIndirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>
   let multipleWeight = pbrMultipleWeight(f0, specularWeight, missing);
   let diffuseWeight = clamp(pbrDiffuseF0 * coefficients.x + pbrGrazing * coefficients.y, vec3<f32>(0.0), vec3<f32>(1.0));
   let reflectedWeight = diffuseWeight + pbrMultipleWeight(pbrDiffuseF0, diffuseWeight, missing);
-  let diffuse = base * (1.0 - metallic) * max(vec3<f32>(1.0) - reflectedWeight, vec3<f32>(0.0)) * irradiance / PBR_PI;
+  let diffuse = PBR_DIFFUSE base * (1.0 - metallic) * max(vec3<f32>(1.0) - reflectedWeight, vec3<f32>(0.0)) * irradiance / PBR_PI;
   var reflected = diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI;
   if (pbrCoatFresnel > 0.0) {
     let lut = pbrBrdfLookup(max(dot(pbrCoatNormal, view), 0.0), pbrCoat.y);
@@ -294,6 +295,7 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
     let occlusion = mix(1.0, surface.occlusion, parameters.z);
     finalRgb += pbrIndirect(surface.base.rgb, metallic, roughness, normal, view) * occlusion;
     let emission = surface.emission * pbrParameter(1).rgb * pbrParameter(22).w * (1.0 - pbrCoatFresnel);
+    // #exo-pbr-transmit
     finalRgb += emission;
     if (capture) {
       diffuseResponse = vec4<f32>(

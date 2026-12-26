@@ -37,6 +37,8 @@ export class SpatialRenderer {
   public readonly metrics: SpatialFrameMetrics = {
     drawCalls: 0,
     clearDrawCalls: 0,
+    sceneColorPasses: 0,
+    sceneColorWithoutDepth: 0,
     geometryUploadedBytes: 0,
     weightedExecution: 'disabled',
     shadowDrawCalls: 0,
@@ -78,6 +80,8 @@ export class SpatialRenderer {
 
   private readonly _layers = new Map<InstancedMesh3D, PreparedLayer>();
   private readonly _active: PreparedLayer[] = [];
+  private readonly _transmission: SpatialDrawRun[] = [];
+  private _sceneColor = false;
   private readonly _opaque: SpatialDrawRun[] = [];
   private readonly _transparent: SpatialDrawRun[] = [];
   private readonly _wboit: SpatialDrawRun[] = [];
@@ -170,6 +174,8 @@ export class SpatialRenderer {
     this._overflowPreviousFrame = m.lightAssignmentOverflow > 0;
     this._overflowReported = false;
     m.drawCalls =
+      m.sceneColorPasses =
+      m.sceneColorWithoutDepth =
       m.clearDrawCalls =
       m.geometryUploadedBytes =
       m.shadowDrawCalls =
@@ -213,7 +219,14 @@ export class SpatialRenderer {
     this._configureViewport(view, target);
     environment.validate();
     view.camera.sync(this.depthMode, this._viewport.width / this._viewport.height);
-    this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
+    this._sceneColor = false;
+    this._transmission.length =
+      this._active.length =
+      this._opaque.length =
+      this._transparent.length =
+      this._wboit.length =
+      this._shadow.length =
+        0;
     this._runCount = this._sortCount = 0;
 
     const procedural = options.procedural ?? emptyProcedural;
@@ -263,6 +276,8 @@ export class SpatialRenderer {
       proceduralWeighted,
       environment,
       opaque: this._opaque,
+      transmission: this._transmission,
+      sceneColor: this._sceneColor,
       transparent: this._transparent,
       wboit: this._wboit,
       shadow: this._shadow,
@@ -432,7 +447,14 @@ export class SpatialRenderer {
 
   private _clearPreparedReferences(): void {
     // Draws have already been submitted; pooled CPU runs must not keep destroyed source buffers reachable.
-    this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
+    this._sceneColor = false;
+    this._transmission.length =
+      this._active.length =
+      this._opaque.length =
+      this._transparent.length =
+      this._wboit.length =
+      this._shadow.length =
+        0;
     this._runPool.length = this._runCount = this._sortCount = 0;
     this._shadowCache.invalidate();
   }
@@ -519,6 +541,16 @@ export class SpatialRenderer {
     return 'none';
   }
 
+  private _validateLayer(layer: InstancedMesh3D): void {
+    if (layer.geometry.destroyed || layer.material.destroyed) {
+      throw new Error('Cannot render destroyed spatial geometry or material.');
+    }
+
+    if (layer.material.shader?.destroyed === true) {
+      throw new Error('Cannot render a destroyed SpatialShader; assign a live shader or null to its material.');
+    }
+  }
+
   private _prepareLayers(
     layers: readonly InstancedMesh3D[],
     textures: SpatialTextureBindingSet | undefined,
@@ -528,14 +560,7 @@ export class SpatialRenderer {
     weighted: boolean,
   ): void {
     for (const layer of layers) {
-      if (layer.geometry.destroyed || layer.material.destroyed) {
-        throw new Error('Cannot render destroyed spatial geometry or material.');
-      }
-
-      if (layer.material.shader?.destroyed === true) {
-        throw new Error('Cannot render a destroyed SpatialShader; assign a live shader or null to its material.');
-      }
-
+      this._validateLayer(layer);
       const bindings = layer.hasTextureBindingsOverride ? layer.textureBindings : (textures ?? layer.textureBindings);
       this._validateTextures(bindings, target);
       let prepared = this._layers.get(layer);
@@ -549,6 +574,8 @@ export class SpatialRenderer {
       prepared.textures = bindings;
       const layerIndex = this._active.length;
       this._active.push(prepared);
+      const optical = layer.material.needsSceneColor;
+      const solidRuns = optical ? this._transmission : this._opaque;
       const gpu = this._gpu?.canUseGpuVisibility(layer, weighted) ?? false;
       prepared.gpuMain = gpu;
       this._prepareShadow(prepared, camera, shadows);
@@ -557,7 +584,8 @@ export class SpatialRenderer {
         prepared.mainCount = layer.activeCount;
         this._validateTextureSlots(prepared);
         this.metrics.visibilityCounts = 'gpu-pending';
-        const runs = layer.transparencyMode === 'wboit' ? this._wboit : this._opaque;
+        this._sceneColor ||= optical && layer.activeCount > 0;
+        const runs = layer.transparencyMode === 'wboit' ? this._wboit : solidRuns;
         this._pushRun(runs, prepared, 0, layer.count, false);
         this._pushRun(runs, prepared, 0, layer.count, true);
 
@@ -569,6 +597,7 @@ export class SpatialRenderer {
       }
 
       this._validateTextureSlots(prepared);
+      this._sceneColor ||= optical && prepared.mainCount > 0;
       this.metrics.visibleInstances += prepared.mainCount;
       this.metrics.culledInstances += Math.max(0, layer.activeCount - prepared.mainCount);
 
@@ -585,7 +614,7 @@ export class SpatialRenderer {
           }
         }
       } else {
-        this._appendLayerRuns(this._opaque, prepared, false);
+        this._appendLayerRuns(solidRuns, prepared, false);
       }
     }
   }

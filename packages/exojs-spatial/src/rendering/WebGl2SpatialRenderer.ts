@@ -9,6 +9,7 @@ import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
 
 import { WebGl2LightAssignmentTexture, webGl2LightAssignmentUnit } from './lightAssignment/lightAssignmentTextures';
+import { WebGl2SceneColor } from './sceneColor';
 import compositeFragment from './shaders/wboitComposite.frag';
 import compositeVertex from './shaders/wboitComposite.vert';
 import {
@@ -93,6 +94,7 @@ export class WebGl2SpatialRenderer {
     free: bytes => this._free(bytes),
     upload: bytes => this._backend.resourceAccounting.recordTextureUpload(bytes),
   });
+  private _sceneColor: WebGl2SceneColor | null = null;
   private _fallbackArray: WebGLTexture | null = null;
   private _composite: WebGLProgram | null = null;
   private _compositeSize: WebGLUniformLocation | null = null;
@@ -188,7 +190,7 @@ export class WebGl2SpatialRenderer {
             this._draw(run, 'opaque', frame);
           }
 
-          if (frame.illumination === null) {
+          if (frame.illumination === null && !frame.sceneColor) {
             this._drawTransparent(frame);
           }
         },
@@ -196,17 +198,30 @@ export class WebGl2SpatialRenderer {
 
       if (frame.illumination !== null) {
         this._captureIllumination(frame);
-      } else if (frame.wboit.length > 0 || frame.proceduralWeighted) {
+      } else if (!frame.sceneColor && (frame.wboit.length > 0 || frame.proceduralWeighted)) {
         this._drawWeighted(frame);
       }
 
       this._backend.resolveRenderTarget(frame.target);
     }, units);
 
-    if (frame.illumination !== null) {
-      frame.illumination.compose(this._backend, frame.view, frame.target);
+    if (frame.illumination !== null || frame.sceneColor) {
+      frame.illumination?.compose(this._backend, frame.view, frame.target);
+
+      if (frame.sceneColor) {
+        this._backend.resolveRenderTarget(frame.target);
+        this._sceneColor ??= new WebGl2SceneColor(
+          this._backend,
+          this._metrics,
+          bytes => this._allocate(bytes),
+          bytes => this._free(bytes),
+          fragment => this._link(compositeVertex, fragment),
+        );
+        this._backend.withNativeState(gl => this._sceneColor!.capture(gl, frame, this._emptyVao!), units);
+      }
+
       this._backend.withNativeState(() => {
-        if (frame.transparent.length > 0 || frame.procedural.length > 0) {
+        if (frame.transmission.length > 0 || frame.transparent.length > 0 || frame.procedural.length > 0) {
           this._backend.passCoordinator.withChildPass(
             { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
             () => {
@@ -227,6 +242,10 @@ export class WebGl2SpatialRenderer {
   }
 
   private _drawTransparent(frame: SpatialFrame): void {
+    for (const run of frame.transmission) {
+      this._draw(run, 'opaque', frame);
+    }
+
     for (const run of frame.transparent) {
       this._draw(run, 'transparent', frame);
     }
@@ -315,6 +334,8 @@ export class WebGl2SpatialRenderer {
       gl.deleteProgram(this._composite);
     }
 
+    this._sceneColor?.destroy();
+    this._sceneColor = null;
     this._lights.reset(gl);
     this._uniform = this._fallbackArray = this._emptyVao = this._composite = null;
     this._shadow?.destroy();
@@ -750,7 +771,9 @@ export class WebGl2SpatialRenderer {
     this._backend.bindTexture(mode !== 'shadow' && frame.uniforms[35]! > 0 ? this._shadow!.depthTexture : Texture.white, 12);
     this._backend.bindTexture(mode === 'wboit' ? frame.target.depthTexture : Texture.white, 13);
     this._backend.bindTexture(null, 14);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, useArray ? this._arrays.get(textures.textureArray)!.texture : this._fallbackArray);
+    const array = useArray ? this._arrays.get(textures.textureArray)!.texture : this._fallbackArray;
+    const optical = frame.sceneColor && mode !== 'shadow' && source.material.needsSceneColor;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, optical ? this._sceneColor!.texture : array);
     this._backend.bindTexture(null, 15);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
     this._lights.bind(this._backend);

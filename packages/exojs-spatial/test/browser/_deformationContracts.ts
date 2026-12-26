@@ -75,12 +75,13 @@ const referenceGeometry = (
 
 export const deformationContracts = (name: string, create: (size: number) => Promise<Backend>, available = true): void => {
   describe.skipIf(!available)(`${name} native GPU deformation`, () => {
-    for (const [influences, layered] of [
+    for (const [influences, layered, optical] of [
       [4, false],
       [8, false],
       [8, true],
+      [8, true, true],
     ] as const) {
-      test(`${influences} influences${layered ? ' with textured clearcoat' : ''}, signed morphs, singular mesh transform and native shadows match an independent CPU reference`, async () => {
+      test(`${influences} influences${layered ? ' with textured clearcoat' : ''}${optical ? ' and transmission' : ''}, signed morphs, singular mesh transform and native shadows match an independent CPU reference`, async () => {
         const backend = await create(size);
         const root = new Node3D();
         const referenceRoot = new Node3D();
@@ -94,6 +95,9 @@ export const deformationContracts = (name: string, create: (size: number) => Pro
                 ...(mask === null
                   ? {}
                   : {
+                      ...(optical
+                        ? { transmissionFactor: 0.35, transmissionTexture: { texture: mask }, thicknessFactor: 0.25, castShadow: true }
+                        : {}),
                       clearcoatFactor: 1,
                       clearcoatRoughnessFactor: 0.6,
                       clearcoatTexture: { texture: mask },
@@ -170,6 +174,7 @@ export const deformationContracts = (name: string, create: (size: number) => Pro
           const actual = await backend.readPixels(target, 0, 0, size, size);
           expect(actual.some((value, index) => index % 4 < 3 && value > 20)).toBe(true);
           expect(renderer.metrics.shadowDrawCalls).toBe(1);
+          expect(renderer.metrics.sceneColorPasses).toBe(optical ? 1 : 0);
           renderer.renderView(view, target, preparedReference.layers, env);
           const expected = await backend.readPixels(target, 0, 0, size, size);
           expect(Array.from(actual)).toEqual(Array.from(expected));

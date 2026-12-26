@@ -24,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '4';
+  public readonly version = '5';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 

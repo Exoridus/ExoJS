@@ -546,6 +546,13 @@ describe('semantic asset cooking', () => {
     const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
     const extensions = {
       KHR_materials_ior: { ior: 1.9 },
+      KHR_materials_transmission: { transmissionFactor: 0.75, transmissionTexture: { index: 0 } },
+      KHR_materials_volume: {
+        thicknessFactor: 1.8,
+        thicknessTexture: { index: 0 },
+        attenuationDistance: 2,
+        attenuationColor: [1, 0.2, 0.5],
+      },
       KHR_materials_emissive_strength: { emissiveStrength: 8 },
       KHR_materials_specular: { specularFactor: 0.5, specularTexture: { index: 0 }, specularColorTexture: { index: 0 } },
       KHR_materials_clearcoat: {

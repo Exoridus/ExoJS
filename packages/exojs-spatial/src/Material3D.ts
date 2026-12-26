@@ -196,6 +196,12 @@ export class Material3D {
     return this._region;
   }
 
+  /** Requests an immutable opaque color snapshot before this material draws. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Specialized materials compute this from live factors.
+  public get needsSceneColor(): boolean {
+    return false;
+  }
+
   public get transparency(): TransparencyMode {
     return this._transparency;
   }
