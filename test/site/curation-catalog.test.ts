@@ -102,6 +102,7 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/hd2d-adventure.ts',
         'examples/spatial/imported-character.ts',
         'examples/spatial/lantern-relay.ts',
+        'examples/spatial/moon-rush.ts',
         'examples/spatial/material-environment.ts',
         'examples/spatial/meridian.ts',
         'examples/spatial/native-environment.ts',

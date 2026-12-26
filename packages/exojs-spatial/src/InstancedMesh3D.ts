@@ -662,6 +662,11 @@ export class InstancedMesh3D extends Node3D {
 
     const turn = Math.PI * 2;
     const quantized = Math.round((((radians % turn) + turn) % turn) * (65536 / turn)) & 65535;
+    this._setInstancePayload(slot, quantized);
+  }
+
+  /** Prepared sprite roll or deformation row, never both. @internal */
+  public _setInstancePayload(slot: number, quantized: number): void {
     const offset = slot * INSTANCE_FLOATS + 21;
     const packed = (this._data[offset]! & 63) | (quantized << 6);
 

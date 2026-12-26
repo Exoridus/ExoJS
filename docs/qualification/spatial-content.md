@@ -10,7 +10,7 @@ Record `git rev-parse HEAD`, `git rev-parse HEAD^{tree}`, `git status --porcelai
 
 The main character workload is the original Blender-exported Wayfarer asset. It has 24 joints, five PBR primitives, 5,223 vertices, 8,886 triangles, up to four influences per vertex, four authored clips and two named facial targets. Character counts multiply this actual workload; they are not comparisons with a four-joint demonstration. Separate numerical and native pixel fixtures exercise eight influences and signed simultaneous morph weights. Asset provenance and the independent official validator command are in [the fixture guide](../../scripts/spatial-content/README.md).
 
-Wayfarer instances share geometry, source skin weights, morph deltas, materials, texture resources, skeleton definitions and animation keyframes. They have independent scene nodes, controller state, joint poses and morph weights. Mutable GPU palettes currently belong to each primitive, so this five-primitive character can produce five palette transfers and five main-pass draws per actor. Shadow and additional view passes add execution. There is no independently skinned instancing protocol in this implementation.
+Wayfarer instances share geometry, source skin weights, morph deltas, materials, texture resources, skeleton definitions and animation keyframes. They have independent scene nodes, controller state, joint poses and morph weights. By default each actor has five primitive palette textures and up to five main-pass draws. With one pose atlas per compatible primitive, a group shares five textures across its independently animated characters. Shadow, winding and additional view passes can add draws.
 
 ## Required correctness and package checks
 
@@ -50,6 +50,17 @@ The browser's standard WebGPU API can intentionally destroy a device but cannot 
 ## Reproducible content measurements
 
 `scripts/spatial-content/benchmark.ts` runs the real native Application, SpatialView, model importer, material and deformation paths. It writes one record per attempted cell, including failures, console errors, adapter identity and teardown outcome. It also retains screenshots and optional WebM recordings. Use `--help` for the full scenario inventory.
+
+### Focused RTX 5070 Ti character comparison
+
+Build a clean checkout with `pnpm build`. Use a new output directory for each run. These two commands exercise the same Blender-exported Wayfarer characters, independent clocks and deterministic phases on both backends. Alternate order on a repeat near the crossover.
+
+```sh
+node --import tsx scripts/spatial-content/benchmark.ts --scenarios characters --counts 1,16,64,256,1000 --resolutions 1920x1080 --warmup 12 --frames 45 --repeats 1 --expect-adapter "RTX 5070 Ti" --pose-mode individual --output .workspace/poses-individual
+node --import tsx scripts/spatial-content/benchmark.ts --scenarios characters --counts 1,16,64,256,1000 --resolutions 1920x1080 --warmup 12 --frames 45 --repeats 1 --expect-adapter "RTX 5070 Ti" --pose-mode atlas --output .workspace/poses-atlas
+```
+
+Check adapter verification, matching captures and teardown first. The second warmup frame counts native pose writes by backing buffer and records pose texture allocations. The probe then removes the wrappers. Timed frames separate controller evaluation, skeleton updates and palette preparation. Submission includes bounds, visibility, a second cached material lookup and draw recording. CPU frame time includes the probes and flush. Heap samples show occupancy, not allocation rates. Compare medians and tails per backend. GPU query readings are asynchronous. Inspect `shadows,morph,multi-view` at 64 only when investigating a pass discrepancy. Last Fare and Meridian are useful visual smoke checks for unaffected rendering but do not replace matched independent character workloads.
 
 The harness distinguishes the following boundaries:
 
@@ -143,7 +154,7 @@ Captures contain PNG states and one WebM per backend/example motion scenario. Th
 - glTF required-extension support is limited to the explicit [import capability matrix](../architecture/gltf-assets.md). BasisU/KTX2, Draco and Meshopt remain optional future importer work; existing Core codecs are not duplicated or made mandatory. PNG/JPEG and native metallic-roughness semantics are the qualified import path.
 - Native geometry currently repacks supported attributes into the existing interleaved Float32 layout. Compact validated accessor reads do not imply a zero-copy GPU import. Source metadata does not retain parser buffers after conversion; normal Loader residency still retains its own dependencies.
 - Environment preparation accepts already decoded linear floating-point equirectangular radiance and performs deterministic CPU convolution once. RGBE/EXR decoding, offline serialized convolution caches, dynamic reflection probes and local parallax correction are not added here.
-- Vertex skinning uses all four or eight influences. All admitted active morph targets participate. There is no mandatory CPU vertex deformation or synchronous readback. Compute deformation, dual quaternions, crowd pose instancing, animation-rate LOD and measured compute/vertex crossover points are not claimed.
+- Vertex skinning uses all four or eight influences. All admitted active morph targets participate. There is no mandatory CPU vertex deformation or synchronous readback. Compute deformation, dual quaternions, animation-rate LOD and measured compute/vertex crossover points are not claimed.
 - Quaternion masks must keep four components together. Numeric additive layers are supported; additive quaternion composition is explicitly rejected. Root motion, IK and retargeting are outside this delivery.
 - Conservative animated bounds support existing culling and shadows. Triangle picking uses authored geometry; the character showcase uses deformed conservative bounds. Exact animated triangle queries are not claimed.
 - Native PBR consumes existing direct lights and prepared environment illumination. Screen-space diffuse lighting can capture visible opaque PBR surfaces while applying the same GPU deformation and alpha cutoff. Transparent spatial effects use the shared scene depth and resolved color for soft intersections and distortion.

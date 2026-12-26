@@ -73,6 +73,13 @@ export class PbrMaterial3D extends Material3D {
   private readonly _releaseNeutral: () => void;
   private readonly _bindings: PbrBindings;
   private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
+  private readonly _nativeShader;
+
+  /** @internal */
+  public override get _supportsPoseAtlas(): boolean {
+    return this.shader === this._nativeShader;
+  }
+
   private readonly _releasePbrShader: () => void;
   private _releaseEnvironment: (() => void) | null = null;
   /** The default split-sum lookup, borrowed while no environment supplies one; direct multiple scattering reads it. */
@@ -100,6 +107,7 @@ export class PbrMaterial3D extends Material3D {
       receiveShadow: options.receiveShadow ?? true,
       castShadow: options.castShadow ?? alphaMode !== 'BLEND',
     });
+    this._nativeShader = shader.shader;
     this._releasePbrShader = shader.release;
     const neutral = acquireNeutralTexture();
     this._neutral = neutral.texture;

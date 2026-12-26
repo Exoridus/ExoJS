@@ -22,6 +22,12 @@ export class Mesh3D extends Node3D {
     this._observe();
   }
 
+  /** Upper 16 instance flag bits, disjoint from sprite roll. @internal */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch without allocating a row on every mesh.
+  public get _poseRow(): number {
+    return 0;
+  }
+
   public get renderRevision(): number {
     return this._renderRevision;
   }

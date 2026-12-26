@@ -63,6 +63,11 @@ export class Material3D {
     this.shader = options.shader ?? null;
   }
 
+  /** Custom shaders may use the upper flag bits or replace native instance addressing. @internal */
+  public get _supportsPoseAtlas(): boolean {
+    return this.shader === null;
+  }
+
   public get shader(): SpatialShader | null {
     return this._shader;
   }

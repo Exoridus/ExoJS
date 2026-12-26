@@ -2073,6 +2073,17 @@
       ]
     },
     {
+      "slug": "moon-rush",
+      "path": "spatial/moon-rush.js",
+      "language": "typescript",
+      "title": "Moon Rush",
+      "description": "Follow a crew of articulated runners across a lunar causeway. Switch between individual and atlas rendering with A, change the field with C, use V for an aerial view, or pause with Space to compare the same frame.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "animation", "skinning", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "lantern-relay",
       "path": "spatial/lantern-relay.js",
       "language": "typescript",
