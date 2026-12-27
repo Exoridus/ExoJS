@@ -1,6 +1,6 @@
 import { type MouseEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { getPlaygroundHighlights } from '../lib/curation-catalog';
+import { orderGalleryExamples } from '../lib/curation-catalog';
 import {
   FIRST_GALLERY_VIEW,
   GALLERY_PAGE_SIZE,
@@ -9,14 +9,9 @@ import {
   readGalleryView,
   writeGalleryView,
 } from '../lib/gallery-view';
-import {
-  buildGalleryExampleHref,
-  filterGalleryExamples,
-  type GalleryRecentExample,
-  getGalleryCategoryTitle,
-  getGalleryFeatures,
-} from '../lib/playground-gallery';
-import { buildPlaygroundNavModel } from '../lib/playground-nav';
+import { buildGalleryExampleHref, filterGalleryExamples, getGalleryLabels } from '../lib/playground-gallery';
+import { isProjectRuntimeCompatible } from '../lib/playground-runtime-policy';
+import { PLAYGROUND_TOPICS } from '../lib/playground-topics';
 import type { ProjectSummary } from '../lib/project-types';
 import type { Example } from '../lib/types';
 import type { VersionInfo } from '../lib/versions';
@@ -26,8 +21,6 @@ import { css, cx } from './react-utils';
 import { useCaptureIntent } from './useCaptureIntent';
 import { useCaptureMedia } from './useCaptureMedia';
 
-export type { GalleryRecentExample } from '../lib/playground-gallery';
-
 export interface GalleryProps {
   examples: readonly Example[];
   selectedVersion: VersionInfo | null;
@@ -35,7 +28,6 @@ export interface GalleryProps {
   loadError: string | null;
   baseUrl: string;
   projects?: readonly ProjectSummary[];
-  recentExamples?: readonly GalleryRecentExample[];
   onSelectExample(path: string): void;
   onRetryCatalog(): void;
   onNewProject(template?: string): void;
@@ -46,7 +38,6 @@ export interface GalleryProps {
 }
 
 const EMPTY_PROJECTS: readonly ProjectSummary[] = [];
-const EMPTY_RECENTS: readonly GalleryRecentExample[] = [];
 
 /** The next page is added before its place scrolls into view. */
 const LOAD_AHEAD = '0px 0px 600px';
@@ -58,24 +49,12 @@ const plainClick = (event: MouseEvent<HTMLAnchorElement>): boolean =>
 
 const listCards = (root: HTMLElement | null): HTMLElement[] => [...(root?.querySelectorAll<HTMLElement>('[data-gallery-example]') ?? [])];
 
-const OpenArrow = (): JSX.Element => (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" focusable="false">
-    <path d="M4 12 12 4M4 4h8v8" stroke="currentColor" strokeWidth="1.5" />
+const SearchIcon = (): JSX.Element => (
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" focusable="false">
+    <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+    <path d="m10.5 10.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" />
   </svg>
 );
-
-const featureLabel = (value: string): string => {
-  const labels: Record<string, string> = {
-    webgpu: 'WebGPU',
-    webgl2: 'WebGL2',
-    ui: 'UI',
-    fx: 'Effects',
-    offscreenCanvas: 'Offscreen canvas',
-    webWorkers: 'Web workers',
-  };
-
-  return labels[value] ?? value.replaceAll('-', ' ').replace(/^\w/, character => character.toUpperCase());
-};
 
 export const PlaygroundGallery = ({
   examples,
@@ -84,7 +63,6 @@ export const PlaygroundGallery = ({
   loadError,
   baseUrl,
   projects = EMPTY_PROJECTS,
-  recentExamples = EMPTY_RECENTS,
   onSelectExample,
   onRetryCatalog,
   onNewProject,
@@ -94,6 +72,8 @@ export const PlaygroundGallery = ({
   onDuplicateProject,
 }: GalleryProps): JSX.Element => {
   const id = useId();
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const allTopicsRef = useRef<HTMLButtonElement | null>(null);
   const newProjectRef = useRef<HTMLButtonElement | null>(null);
   const templateDialogRef = useRef<HTMLDialogElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -102,42 +82,22 @@ export const PlaygroundGallery = ({
   const focusIndexRef = useRef<number | null>(null);
   const [template, setTemplate] = useState('blank');
   const [view, setView] = useState<GalleryView>(FIRST_GALLERY_VIEW);
-  const { category, feature, limit } = view;
+  const { topic, query, limit } = view;
   const [showAllProjects, setShowAllProjects] = useState(false);
   const { preview, bindPreview, dismissPreview } = useCaptureIntent();
   const getMedia = useCaptureMedia(baseUrl);
   const versionId = selectedVersion?.id ?? 'current';
   const nativeTsxUnavailable = /^0\.(?:[0-9]|1[0-9]|20)\./.test(versionId);
-  const collection = view.collection ?? (examples.some(example => example.featured === true) ? 'featured' : 'all');
-  const categories = useMemo(() => buildPlaygroundNavModel(examples), [examples]);
-  const features = useMemo(() => getGalleryFeatures(examples), [examples]);
-  const discoveryExamples = useMemo(() => {
-    if (collection !== 'featured') {
-      return examples;
-    }
-
-    const highlights = getPlaygroundHighlights(examples);
-    const highlighted = new Set(highlights.map(example => example.path));
-
-    return [...highlights, ...examples.filter(example => !highlighted.has(example.path))];
-  }, [examples, collection]);
-  const recentPaths = useMemo(
-    () =>
-      recentExamples
-        .filter(entry => entry.version === versionId)
-        .slice()
-        .sort((left, right) => right.lastOpenedAt - left.lastOpenedAt)
-        .map(entry => entry.path),
-    [recentExamples, versionId],
+  const ordered = useMemo(() => orderGalleryExamples(examples), [examples]);
+  const filtered = useMemo(() => filterGalleryExamples(ordered, { topic, query }), [ordered, topic, query]);
+  const elsewhere = useMemo(
+    () => (filtered.length === 0 && topic ? filterGalleryExamples(ordered, { query }).length : 0),
+    [filtered, ordered, topic, query],
   );
-  const filtered = useMemo(
-    () => filterGalleryExamples(discoveryExamples, { category, feature, collection }, recentPaths),
-    [discoveryExamples, category, feature, collection, recentPaths],
-  );
+  const topicTitle = PLAYGROUND_TOPICS.find(item => item.id === topic)?.title;
   const orderedProjects = useMemo(() => projects.slice().sort((left, right) => right.updatedAt - left.updatedAt), [projects]);
   const visibleProjects = showAllProjects ? orderedProjects : orderedProjects.slice(0, 3);
   const visibleExamples = filtered.slice(0, limit);
-  const hasFilters = Boolean(category || feature);
 
   const changeView = useCallback((change: Partial<GalleryView>): void => {
     anchorRef.current = null;
@@ -289,36 +249,44 @@ export const PlaygroundGallery = ({
     }
   }, [limit]);
 
-  const resetFilters = (): void => {
-    changeView({ category: '', feature: '' });
+  const discover = (change: Partial<GalleryView>): void => {
+    changeView(change);
     dismissPreview();
   };
+
+  // The button that was used disappears with the result it belonged to, so the focus moves to a control that stays.
+  const clearSearch = (): void => {
+    discover({ query: '' });
+    searchRef.current?.focus();
+  };
+
+  const showAllTopics = (): void => {
+    discover(elsewhere > 0 ? { topic: '' } : { topic: '', query: '' });
+    allTopicsRef.current?.focus();
+  };
+
+  const subject = topicTitle ? `${topicTitle} ` : '';
+  const total = `${filtered.length} ${subject}${filtered.length === 1 ? 'example' : 'examples'}`;
 
   return (
     <section ref={rootRef} className={css(styles, 'root')} aria-labelledby={`${id}-title`} data-playground-gallery>
       <header className={css(styles, 'header')}>
         <div>
-          <p className={css(styles, 'eyebrow')}>ExoJS / Create</p>
           <h1 id={`${id}-title`}>Playground</h1>
-          <p className={css(styles, 'intro')}>Explore a working example. Make it your own.</p>
+          <p className={css(styles, 'intro')}>Open a working example, play with it and change its code.</p>
         </div>
-        <div className={css(styles, 'header-actions')}>
-          <button type="button" className={css(styles, 'secondary-button')} onClick={onImportProject}>
-            Import project
-          </button>
-          <button
-            ref={newProjectRef}
-            type="button"
-            className={css(styles, 'secondary-button')}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setTemplate('blank');
-              templateDialogRef.current?.showModal();
-            }}
-          >
-            <span aria-hidden="true">+</span> New project
-          </button>
-        </div>
+        <button
+          ref={newProjectRef}
+          type="button"
+          className={css(styles, 'secondary-button')}
+          aria-haspopup="dialog"
+          onClick={() => {
+            setTemplate('blank');
+            templateDialogRef.current?.showModal();
+          }}
+        >
+          <span aria-hidden="true">+</span> New project
+        </button>
       </header>
 
       {projects.length > 0 && (
@@ -347,15 +315,13 @@ export const PlaygroundGallery = ({
                     }
                   }}
                 >
-                  <span className={css(styles, 'project-icon')} aria-hidden="true">
-                    <OpenArrow />
-                  </span>
                   <span className={css(styles, 'project-name')}>{project.name}</span>
                   <span className={css(styles, 'project-meta')}>
-                    {project.engine.versionId === 'current' ? 'Current' : `v${project.engine.versionId}`} · Edited{' '}
+                    Edited{' '}
                     <time dateTime={new Date(project.updatedAt).toISOString()}>
                       {new Date(project.updatedAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                     </time>
+                    {!isProjectRuntimeCompatible(project.engine) && ' · from another build'}
                   </span>
                 </a>
                 {(onDuplicateProject !== undefined || onDeleteProject !== undefined) && (
@@ -379,70 +345,49 @@ export const PlaygroundGallery = ({
       )}
 
       <section aria-labelledby={`${id}-examples`}>
-        <div className={css(styles, 'section-heading')}>
-          <h2 id={`${id}-examples`}>Explore examples</h2>
-        </div>
-
-        <div className={css(styles, 'filters')} role="group" aria-label="Filter examples">
-          <label htmlFor={`${id}-category`}>
-            <span className={css(styles, 'field-label')}>Category</span>
-            <select
-              id={`${id}-category`}
-              value={category}
-              onChange={event => changeView({ category: event.currentTarget.value, collection: 'all' })}
-            >
-              <option value="">All categories</option>
-              {categories.map(item => (
-                <option key={item.slug} value={item.slug}>
-                  {item.title} ({item.examples.length})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor={`${id}-feature`}>
-            <span className={css(styles, 'field-label')}>Feature</span>
-            <select
-              id={`${id}-feature`}
-              value={feature}
-              onChange={event => changeView({ feature: event.currentTarget.value, collection: 'all' })}
-            >
-              <option value="">All features</option>
-              {features.map(item => (
-                <option key={item} value={item}>
-                  {featureLabel(item)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className={css(styles, 'collection-bar')}>
-          <div className={css(styles, 'collections')} role="group" aria-label="Example collection">
-            {(['featured', 'all', 'recent'] as const).map(value => (
+        <h2 id={`${id}-examples`} className={css(styles, 'visually-hidden')}>
+          Examples
+        </h2>
+        <div className={css(styles, 'discovery')}>
+          <div className={css(styles, 'topics')} role="group" aria-label="Topic">
+            {[{ id: '', title: 'All' }, ...PLAYGROUND_TOPICS].map(item => (
               <button
-                key={value}
+                key={item.id}
+                ref={item.id ? undefined : allTopicsRef}
                 type="button"
-                aria-pressed={collection === value}
-                onClick={() => {
-                  changeView({ collection: value });
-                  dismissPreview();
-                }}
+                aria-pressed={topic === item.id}
+                onClick={() => discover({ topic: item.id })}
               >
-                {{ featured: 'Featured', all: 'All examples', recent: 'Recently opened' }[value]}
+                {item.title}
               </button>
             ))}
           </div>
+          <label className={css(styles, 'search')}>
+            <span className={css(styles, 'visually-hidden')}>Search examples</span>
+            <SearchIcon />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              placeholder={loaded && examples.length > 0 ? `Search ${examples.length} examples` : 'Search examples'}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={event => discover({ query: event.currentTarget.value })}
+            />
+          </label>
         </div>
 
-        <div className={css(styles, 'result-summary')}>
+        <div className={css(styles, query.trim() && filtered.length > 0 ? 'result' : 'visually-hidden')}>
           <p role="status" aria-live="polite">
-            {loaded ? `${filtered.length} ${filtered.length === 1 ? 'example' : 'examples'}` : 'Loading examples…'}
-            {collection === 'recent' && loaded ? ' opened in this version' : ''}
-            {visibleExamples.length < filtered.length && <span className={css(styles, 'shown')}>, {visibleExamples.length} shown</span>}
+            {loaded ? total : 'Loading examples…'}
+            {loaded && query.trim() && ` for “${query.trim()}”`}
+            {visibleExamples.length < filtered.length && (
+              <span className={css(styles, 'visually-hidden')}>, {visibleExamples.length} shown</span>
+            )}
           </p>
-          {hasFilters && (
-            <button type="button" className={css(styles, 'text-button')} onClick={resetFilters}>
-              Clear filters
+          {query.trim() && filtered.length > 0 && (
+            <button type="button" className={css(styles, 'text-button')} onClick={clearSearch}>
+              Clear search
             </button>
           )}
         </div>
@@ -458,17 +403,12 @@ export const PlaygroundGallery = ({
         )}
         {!loadError && loaded && filtered.length === 0 && (
           <div className={css(styles, 'empty')}>
-            <h3>{collection === 'recent' ? 'Your next example is waiting' : 'No matching examples'}</h3>
-            <p>{collection === 'recent' ? 'Examples you open in this version will appear here.' : 'Try another category or feature.'}</p>
-            <button
-              type="button"
-              className={css(styles, 'secondary-button')}
-              onClick={() => {
-                changeView({ category: '', feature: '', collection: 'all' });
-                dismissPreview();
-              }}
-            >
-              Browse all examples
+            <h3>
+              No {subject}examples{query.trim() && ` for “${query.trim()}”`}
+            </h3>
+            <p>{elsewhere > 0 ? 'Other topics have what you are looking for.' : 'Try another word, or browse by topic.'}</p>
+            <button type="button" className={css(styles, 'secondary-button')} onClick={showAllTopics}>
+              {elsewhere > 0 ? `Show ${elsewhere} in all topics` : 'Show all examples'}
             </button>
           </div>
         )}
@@ -504,21 +444,9 @@ export const PlaygroundGallery = ({
                     <CapturePreview title={example.title} media={media} baseUrl={baseUrl} active={preview?.path === example.path} />
                   </div>
                   <div className={css(styles, 'card-body')}>
-                    <p className={css(styles, 'category')}>{getGalleryCategoryTitle(example.section)}</p>
-                    <h3>
-                      {example.title}
-                      <span aria-hidden="true">
-                        <OpenArrow />
-                      </span>
-                    </h3>
+                    <h3>{example.title}</h3>
                     <p className={css(styles, 'description')}>{example.description}</p>
-                    <div className={css(styles, 'facts')}>
-                      {example.level && <span>{example.level === 'intro' ? 'Beginner' : featureLabel(example.level)}</span>}
-                      {example.capabilities?.slice(0, 2).map(capability => (
-                        <span key={capability}>{featureLabel(capability)}</span>
-                      ))}
-                      {isTool && <span>Developer tool</span>}
-                    </div>
+                    <p className={css(styles, 'labels')}>{getGalleryLabels(example).join(' · ')}</p>
                   </div>
                 </a>
               );
@@ -587,6 +515,16 @@ export const PlaygroundGallery = ({
             ))}
           </fieldset>
           <div className={css(styles, 'dialog-actions')}>
+            <button
+              type="button"
+              className={cx(css(styles, 'text-button'), css(styles, 'import-button'))}
+              onClick={() => {
+                templateDialogRef.current?.close();
+                onImportProject();
+              }}
+            >
+              Import a project…
+            </button>
             <button type="button" className={css(styles, 'secondary-button')} onClick={() => templateDialogRef.current?.close()}>
               Cancel
             </button>

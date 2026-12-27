@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getExamplesList, getLoadErrorFor, hasExamplesFor, loadExamples, onExamplesLoaded } from '../lib/example-store';
 import { continueGalleryView } from '../lib/gallery-view';
 import { playgroundDrafts } from '../lib/playground-drafts';
-import type { GalleryRecentExample } from '../lib/playground-gallery';
 import { isDeployedRuntime, releaseArtifactHref } from '../lib/playground-runtime-policy';
 import { importProjectArchive } from '../lib/project-archive';
 import { duplicateProject } from '../lib/project-files';
+import { listSavedWork } from '../lib/project-library';
 import {
   acquireProjectSession,
   discardProjectSession,
@@ -19,7 +19,6 @@ import {
 import { playgroundProjects } from '../lib/project-store';
 import { createTemplateProject } from '../lib/project-templates';
 import type { ProjectSummary } from '../lib/project-types';
-import { channelStorageKey } from '../lib/site-build-info';
 import type { Example } from '../lib/types';
 import { configureUrlsFromLocation } from '../lib/url-builder';
 import { readUrlState, writeUrlState } from '../lib/url-state';
@@ -27,7 +26,12 @@ import { ExampleBrowser } from './ExampleBrowser';
 import { PlaygroundGallery } from './PlaygroundGallery';
 
 type Route = { kind: 'gallery' | 'example'; version: string } | { kind: 'project'; version: string; projectId: string; run: boolean };
-const RECENTS_KEY = channelStorageKey('playground-recents');
+const NOTICE_STYLE = {
+  padding: '12px 16px',
+  color: 'var(--fg)',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--line)',
+};
 const summaryOf = ({ id, name, updatedAt, engine }: ProjectSummary): ProjectSummary => ({
   id,
   name,
@@ -48,74 +52,54 @@ const readRoute = (): Route => {
   return { kind: state.example ? 'example' : 'gallery', version };
 };
 
-const readRecents = (): GalleryRecentExample[] => {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? '[]');
-
-    return Array.isArray(value)
-      ? value
-          .filter(
-            (entry): entry is GalleryRecentExample =>
-              typeof entry?.path === 'string' && typeof entry?.version === 'string' && typeof entry?.lastOpenedAt === 'number',
-          )
-          .slice(0, 40)
-      : [];
-  } catch {
-    return [];
-  }
-};
-
 export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
   const [route, setRoute] = useState<Route>({ kind: 'gallery', version: 'current' });
   const [examples, setExamples] = useState<readonly Example[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [projects, setProjects] = useState<readonly ProjectSummary[]>([]);
-  const [recents, setRecents] = useState<GalleryRecentExample[]>([]);
+  const [unsaved, setUnsaved] = useState<readonly ProjectSummary[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
   }, [route]);
-  const rememberExample = useCallback((path: string, version: string): void => {
-    const next = [
-      { path, version, lastOpenedAt: Date.now() },
-      ...readRecents().filter(entry => entry.path !== path || entry.version !== version),
-    ].slice(0, 40);
-    setRecents(next);
-
-    try {
-      localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-    } catch {
-      /* Recent history is optional; projects remain independently durable. */
-    }
-  }, []);
+  const listingRef = useRef(0);
   const reloadProjects = useCallback(async (): Promise<void> => {
-    try {
-      const result = await playgroundProjects.list();
-      setProjects(
-        [...new Map([...result.projects, ...getRetainedProjects()].map(project => [project.id, summaryOf(project)])).values()].sort(
-          (a, b) => b.updatedAt - a.updatedAt,
-        ),
-      );
+    const listing = ++listingRef.current;
+    // An edit made just before leaving the workspace is still on its way to storage.
+    await flushProjectSessions();
+    let saved: readonly ProjectSummary[] = [];
+    let problem: string | null = null;
 
-      if (result.issues.length) {
-        setNotice(
-          `${result.issues.length} stored project record(s) could not be read. Their data has been preserved. ${result.issues[0].message}`,
-        );
+    try {
+      const { projects: own, issues } = await listSavedWork();
+      saved = own;
+
+      if (issues.length) {
+        problem = `${issues.length} stored project record(s) could not be read. Their data has been preserved. ${issues[0].message}`;
       }
     } catch (error) {
-      setProjects(getRetainedProjects().map(summaryOf));
-      setNotice(error instanceof Error ? error.message : String(error));
+      problem = error instanceof Error ? error.message : String(error);
+    }
+
+    // A later request knows more than this one.
+    if (listing !== listingRef.current) {
+      return;
+    }
+
+    setProjects(saved);
+    setUnsaved(getRetainedProjects().map(summaryOf));
+
+    if (problem) {
+      setNotice(problem);
     }
   }, []);
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
     // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Read browser-owned URL state after hydration; hashes are unavailable to the server.
     setRoute(readRoute());
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Synchronize browser-owned recent history after hydration.
-    setRecents(readRecents());
 
     const syncRoute = (): void => {
       const next = readRoute();
@@ -211,18 +195,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
 
   const selectExample = (path: string): void => {
     writeUrlState({ version: route.version, example: path });
-    const next = [
-      { path, version: route.version, lastOpenedAt: Date.now() },
-      ...recents.filter(entry => entry.path !== path || entry.version !== route.version),
-    ].slice(0, 40);
-    setRecents(next);
-
-    try {
-      localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-    } catch {
-      /* Recent history is optional. */
-    }
-
     setRoute({ kind: 'example', version: route.version });
   };
 
@@ -268,10 +240,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
         <div
           role="status"
           style={{
-            padding: '12px 16px',
-            color: 'var(--fg)',
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--line)',
+            ...NOTICE_STYLE,
             ...(route.kind === 'gallery'
               ? {}
               : {
@@ -292,6 +261,14 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
       )}
       {route.kind === 'gallery' && (
         <>
+          {unsaved.map(project => (
+            <div key={project.id} role="status" style={NOTICE_STYLE}>
+              Your changes to “{project.name}” are not saved.{' '}
+              <button type="button" onClick={() => openProject(project.id)}>
+                Open project
+              </button>
+            </div>
+          ))}
           <PlaygroundGallery
             baseUrl={baseUrl}
             examples={examples}
@@ -299,7 +276,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             loaded={loaded}
             loadError={loadError}
             projects={projects}
-            recentExamples={recents}
             onSelectExample={selectExample}
             onRetryCatalog={() => void loadExamples(route.version)}
             onNewProject={template => void create(template)}
@@ -343,7 +319,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
           externalNotice={notice}
           onImportProject={() => inputRef.current?.click()}
           onOpenProject={openProject}
-          onExampleOpened={rememberExample}
         />
       )}
       {route.kind === 'project' && (
@@ -355,7 +330,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
           externalNotice={notice}
           onImportProject={() => inputRef.current?.click()}
           onOpenProject={openProject}
-          onExampleOpened={rememberExample}
         />
       )}
       <input

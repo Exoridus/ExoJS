@@ -68,7 +68,7 @@ pnpm --filter @codexo/exojs-examples preview
 
 ## Playground workspace
 
-The Playground index is an example-first gallery. Whole cards open examples directly. Genuine motion captures play on fine-pointer hover or keyboard focus, restore their posters on exit, and respect visibility and reduced motion. Site search includes example metadata and direct links. Categories and capability filters remain in the Gallery. Inside a workspace, a compact category navigation opens other examples. Narrow screens use the collapsible navigation sheet.
+The Playground index is an example-first gallery. Whole cards open examples directly. Genuine motion captures play on fine-pointer hover or keyboard focus, restore their posters on exit, and respect visibility and reduced motion. Every example is in one list: `PLAYGROUND_LEADING_PATHS` in `src/lib/curation-catalog.ts` decides what it opens with, the rest follows in catalog order. `src/lib/playground-topics.ts` maps catalog sections and tags to the few topics a visitor can choose, and the search beside them covers titles, descriptions and tags. Site search includes the same examples with direct links. Inside a workspace, a compact category navigation opens other examples. Narrow screens use the collapsible navigation sheet.
 
 CI and the release site job capture every public example against the verified built site using software Chromium and the deterministic frame clock. The completed gallery replaces the previous gallery directory and its files enter the build manifest. To prepare a Pages-only gallery repair for an existing Stable release, make a copy of its verified site artifact and use the exact source checkout recorded in the manifest:
 
@@ -91,6 +91,14 @@ transaction; BroadcastChannel notifications are advisory, and an old tab cannot
 silently replace a newer revision. Conflict recovery offers reload, a copy of
 the local edits, and a source recovery archive. A failed save remains visible
 and its working session survives navigation inside the Playground.
+
+An opened example stays in memory until its content changes: its name, entry,
+folders or files, but not its tabs, cursors or layout. The first change stores
+it with a digest of the shipped original. "Pick up where you left off" lists
+`listSavedWork()`: created, imported and duplicated projects, and examples that
+differ from their original. Earlier builds stored every opened example without
+a digest; those copies are compared with the shipped sources and stay listed
+when that proves nothing. Nothing is deleted.
 
 Legacy session drafts are migrated additively. Their exact contents identify a
 migration, and their original records remain available. Corrupt records and

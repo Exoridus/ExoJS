@@ -19,8 +19,7 @@ const examples: Example[] = Array.from({ length: 40 }, (_, index) => ({
   description: 'One of many.',
   section: index % 2 ? 'effects-rendering' : 'audio',
   backend: 'core',
-  tags: index % 4 === 1 ? ['shader'] : [],
-  featured: index < 30,
+  tags: index % 4 === 1 ? ['bloom'] : [],
 }));
 
 let host: HTMLDivElement;
@@ -106,12 +105,14 @@ const approachEnd = (isIntersecting = true): Promise<void> =>
     observer?.callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
   });
 
-const choose = (index: number, value: string): Promise<void> =>
+const search = (value: string): Promise<void> =>
   act(async () => {
-    const element = host.querySelectorAll('select')[index]!;
-    element.value = value;
-    element.dispatchEvent(new Event('change', { bubbles: true }));
+    const element = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
   });
+
+const status = (): string => host.querySelector('[role="status"]')!.textContent!;
 
 it('adds one page whenever the end of the list comes near and stops at the last example', async () => {
   expect(cards()).toHaveLength(12);
@@ -119,28 +120,55 @@ it('adds one page whenever the end of the list comes near and stops at the last 
   expect(cards()).toHaveLength(12);
   await approachEnd();
   expect(cards()).toHaveLength(24);
-  expect(host.querySelector('[role="status"]')!.textContent).toBe('30 examples, 24 shown');
+  expect(status()).toBe('40 examples, 24 shown');
   await approachEnd();
-  expect(cards()).toHaveLength(30);
+  expect(cards()).toHaveLength(36);
+  await approachEnd();
+  expect(cards()).toHaveLength(40);
   expect(more()).toBeUndefined();
-  expect(host.querySelector('[role="status"]')!.textContent).toBe('30 examples');
+  expect(status()).toBe('40 examples');
 });
 
 it('asks for the next page before its place is visible', () => {
   expect([...observers].map(observer => observer.margin)).toEqual(['0px 0px 600px']);
 });
 
-it('loads only from the active tab and filters and starts each choice at its first page', async () => {
+it('loads only from the active topic and search and starts each choice at its first page', async () => {
   await approachEnd();
-  await act(async () => button('All examples').click());
+  expect(cards()).toHaveLength(24);
+  await act(async () => button('Effects').click());
   expect(cards()).toHaveLength(12);
-  await choose(0, 'effects-rendering');
+  expect(button('Effects').getAttribute('aria-pressed')).toBe('true');
+  expect(button('All').getAttribute('aria-pressed')).toBe('false');
   await approachEnd();
   expect(cards()).toHaveLength(20);
   expect(cards().every(card => card.dataset.galleryExample!.startsWith('filters/'))).toBe(true);
-  await choose(1, 'shader');
+  await search('bloom');
   expect(cards()).toHaveLength(10);
   expect(more()).toBeUndefined();
+  expect(status()).toBe('10 Effects examples for “bloom”');
+});
+
+it('leads out of an empty result: to the other topics first, then to everything', async () => {
+  await act(async () => button('Audio').click());
+  await search('bloom');
+  expect(cards()).toHaveLength(0);
+  expect(host.querySelector('h3')!.textContent).toBe('No Audio examples for “bloom”');
+  await act(async () => button('Show 10 in all topics').click());
+  expect(cards()).toHaveLength(10);
+  expect(document.activeElement).toBe(button('All'));
+  await search('nothing like it');
+  await act(async () => button('Show all examples').click());
+  expect(cards()).toHaveLength(12);
+  expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
+});
+
+it('clears a search in place and hands the focus back to its field', async () => {
+  await search('bloom');
+  await act(async () => button('Clear search').click());
+  expect(cards()).toHaveLength(12);
+  expect(document.activeElement).toBe(host.querySelector('input[type="search"]'));
+  expect(button('Clear search')).toBeUndefined();
 });
 
 it('keeps Show more as a button that takes keyboard focus to the first new example', async () => {
@@ -148,12 +176,12 @@ it('keeps Show more as a button that takes keyboard focus to the first new examp
   expect(cards()).toHaveLength(24);
   expect(document.activeElement).toBe(document.body);
   await act(async () => more()!.click());
-  expect(cards()).toHaveLength(30);
+  expect(cards()).toHaveLength(36);
   expect(document.activeElement).toBe(cards()[24]);
 });
 
 it('returns from an example to the same filters, page and card', async () => {
-  await act(async () => button('All examples').click());
+  await search('example');
   await approachEnd();
   await approachEnd();
   const card = cards()[30]!;
@@ -162,9 +190,8 @@ it('returns from an example to the same filters, page and card', async () => {
   expect(select).toHaveBeenCalledExactlyOnceWith('audio/example-30.js');
   const saved = parseGalleryView(window.history.state)!;
   expect(saved).toEqual({
-    category: '',
-    feature: '',
-    collection: 'all',
+    topic: '',
+    query: 'example',
     limit: 36,
     anchor: { path: 'audio/example-30.js', top: 240, opened: true },
   });
@@ -175,7 +202,7 @@ it('returns from an example to the same filters, page and card', async () => {
   await render(false);
   await render();
   expect(cards()).toHaveLength(36);
-  expect(button('All examples').getAttribute('aria-pressed')).toBe('true');
+  expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('example');
   expect(scrollBy).toHaveBeenLastCalledWith({ top: -240, behavior: 'instant' });
   expect(document.activeElement).toBe(cards()[30]);
   expect(window.history.scrollRestoration).toBe('manual');
@@ -202,7 +229,8 @@ it('finds its place again when the browser brings the page back from its page ca
 it('ignores history state that is not a complete view', () => {
   expect(parseGalleryView(null)).toBeNull();
   expect(parseGalleryView({ gallery: { ...FIRST_GALLERY_VIEW, limit: 3 } })).toBeNull();
-  expect(parseGalleryView({ gallery: { ...FIRST_GALLERY_VIEW, collection: 'other' } })).toBeNull();
+  // The filters of an earlier build mean nothing to this one.
+  expect(parseGalleryView({ gallery: { category: '', feature: 'shader', collection: 'all', limit: 24, anchor: null } })).toBeNull();
   expect(parseGalleryView({ gallery: { ...FIRST_GALLERY_VIEW, anchor: { path: 1 } } })).toEqual(FIRST_GALLERY_VIEW);
   expect(parseGalleryView({ gallery: { ...FIRST_GALLERY_VIEW, limit: 24 } })).toEqual({ ...FIRST_GALLERY_VIEW, limit: 24 });
 });

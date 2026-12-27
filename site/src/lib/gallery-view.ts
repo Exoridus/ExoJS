@@ -1,5 +1,3 @@
-import type { GalleryCollection } from './playground-gallery';
-
 export interface GalleryAnchor {
   path: string;
   /** Distance of the card from the top of the window. */
@@ -10,17 +8,15 @@ export interface GalleryAnchor {
 
 /** What a visitor had chosen in the gallery, and where they were. */
 export interface GalleryView {
-  category: string;
-  feature: string;
-  collection: GalleryCollection | null;
+  /** A topic of the Playground, or empty for all examples. */
+  topic: string;
+  query: string;
   limit: number;
   anchor: GalleryAnchor | null;
 }
 
 export const GALLERY_PAGE_SIZE = 12;
-export const FIRST_GALLERY_VIEW: GalleryView = { category: '', feature: '', collection: null, limit: GALLERY_PAGE_SIZE, anchor: null };
-
-const COLLECTIONS: readonly unknown[] = [null, 'all', 'featured', 'recent'];
+export const FIRST_GALLERY_VIEW: GalleryView = { topic: '', query: '', limit: GALLERY_PAGE_SIZE, anchor: null };
 
 const isAnchor = (value: unknown): value is GalleryAnchor => {
   const anchor = value as Partial<GalleryAnchor> | null | undefined;
@@ -33,9 +29,8 @@ export const parseGalleryView = (state: unknown): GalleryView | null => {
   const view = (state as { gallery?: Partial<GalleryView> } | null | undefined)?.gallery;
 
   if (
-    typeof view?.category !== 'string' ||
-    typeof view.feature !== 'string' ||
-    !COLLECTIONS.includes(view.collection) ||
+    typeof view?.topic !== 'string' ||
+    typeof view.query !== 'string' ||
     !Number.isSafeInteger(view.limit) ||
     view.limit! < GALLERY_PAGE_SIZE
   ) {
@@ -43,9 +38,8 @@ export const parseGalleryView = (state: unknown): GalleryView | null => {
   }
 
   return {
-    category: view.category,
-    feature: view.feature,
-    collection: view.collection!,
+    topic: view.topic,
+    query: view.query,
     limit: view.limit!,
     anchor: isAnchor(view.anchor) ? view.anchor : null,
   };

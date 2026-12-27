@@ -49,6 +49,7 @@ import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
+import { runSavedWorkChecks } from './saved-work-e2e';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -3792,6 +3793,10 @@ const galleryChecks = async (browser: Browser, origin: string, base: string): Pr
     });
     console.log(`[e2e] Gallery: ${report.checks.join('; ')}`);
     console.log(`[e2e] Gallery playback provenance: ${JSON.stringify(report.motionCapture)}`);
+  });
+
+  await check('gallery offers saved work and never browsing history', async () => {
+    console.log(`[e2e] Saved work: ${(await runSavedWorkChecks(browser, `${origin}${base}/`)).join('; ')}`);
   });
 };
 

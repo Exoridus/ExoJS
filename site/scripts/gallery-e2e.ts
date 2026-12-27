@@ -66,7 +66,6 @@ const checkShowMore = async (browser: Browser, baseUrl: string, errors: string[]
     const gallery = page.locator('[data-playground-gallery]');
     const cards = gallery.locator('[data-gallery-example]');
     await cards.first().waitFor();
-    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
     const more = gallery.getByRole('button', { name: /Show more examples/ });
     await more.click();
     assert.equal(await cards.count(), 24);
@@ -83,9 +82,8 @@ const checkShowMore = async (browser: Browser, baseUrl: string, errors: string[]
 const checkReturn = async (page: Page, leave: () => Promise<void>): Promise<void> => {
   const gallery = page.locator('[data-playground-gallery]');
   const cards = gallery.locator('[data-gallery-example]');
-  await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
-  await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('');
-  await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('pointer');
+  await gallery.getByRole('button', { name: 'All', exact: true }).click();
+  await gallery.getByRole('searchbox').fill('pointer');
 
   while ((await cards.count()) <= 20) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -106,7 +104,7 @@ const checkReturn = async (page: Page, leave: () => Promise<void>): Promise<void
   await card.waitFor();
   assert.equal(await cards.count(), count, 'Returning must show as many examples as before.');
   assert.equal(await card.getAttribute('data-gallery-example'), path);
-  assert.equal(await gallery.getByRole('combobox', { name: 'Feature', exact: true }).inputValue(), 'pointer');
+  assert.equal(await gallery.getByRole('searchbox').inputValue(), 'pointer');
   await page.waitForTimeout(300);
   const after = await card.evaluate(element => ({ top: element.getBoundingClientRect().top, focused: element === document.activeElement }));
   assert.ok(Math.abs(after.top - before) < 2, `The opened card was at ${before} and came back at ${after.top}.`);
@@ -197,11 +195,10 @@ export const runGalleryChecks = async (
     }
   };
 
-  const revealExample = async (target: Page, section: string, path: string): Promise<void> => {
+  const revealExample = async (target: Page, title: string, path: string): Promise<void> => {
     const gallery = target.locator('[data-playground-gallery]');
-    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
-    await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('');
-    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption(section);
+    await gallery.getByRole('button', { name: 'All', exact: true }).click();
+    await gallery.getByRole('searchbox').fill(title);
     await target.mouse.move(0, 0);
     const card = gallery.locator(`[data-gallery-example="${path}"]`);
 
@@ -230,8 +227,11 @@ export const runGalleryChecks = async (
     assert.equal(await cards.locator('video').count(), 0, 'Motion must wait for hover or keyboard focus.');
     assert.equal(movieRequests.length, 0, 'The initial gallery must not request video files.');
     assert.deepEqual(monacoRequests, [], 'The gallery must defer the Monaco runtime until an editor opens.');
-    assert.equal(await gallery.getByRole('searchbox').count(), 0, 'Example search belongs to the global website search.');
-    assert.equal(await gallery.getByRole('combobox', { name: 'Engine', exact: true }).count(), 0);
+    assert.equal(await gallery.getByRole('combobox').count(), 0, 'Topics and one search are the only filters.');
+    assert.equal(await gallery.getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await gallery.getByText('Pick up where you left off').count(), 0, 'A new visitor has nothing to continue.');
+    const firstCard = await cards.first().boundingBox();
+    assert.ok(firstCard && firstCard.y < 340, 'The examples must begin in the upper third of the window.');
     assert.ok(
       await cards.evaluateAll(items => items.every(item => item.tagName === 'A' && !item.querySelector('a, button, input'))),
       'The entire card must be one native link.',
@@ -239,8 +239,7 @@ export const runGalleryChecks = async (
     assert.ok(await cards.locator('img').evaluateAll(images => images.every(image => image.getAttribute('loading') === 'lazy')));
     report.checks.push('Bounded initial native-link cards, lazy posters, no graphics contexts, eager movies or Monaco runtime');
 
-    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
-    const catalogSize = Number.parseInt(await gallery.getByRole('status').innerText(), 10);
+    const catalogSize = Number.parseInt((await gallery.getByRole('status').textContent())!, 10);
     assert.ok(catalogSize > 24, 'The catalog must be long enough to load in pages.');
     const sizes = [await cards.count()];
     // Beside the cards: one that stops under the pointer would rightly start its movie.
@@ -273,20 +272,36 @@ export const runGalleryChecks = async (
     await checkShowMore(browser, baseUrl, errors);
     report.checks.push('Without automatic loading, Show more adds one page and takes keyboard focus to its first example');
 
-    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('effects-rendering');
-    await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('shader');
-    assert.ok((await cards.count()) > 0);
-    assert.ok(
-      await cards
-        .locator('p')
-        .allTextContents()
-        .then(contents => contents.some(text => text === 'Effects & rendering')),
-    );
-    await gallery.getByRole('button', { name: 'Clear filters', exact: true }).click();
-    assert.equal(await gallery.getByRole('combobox', { name: 'Category', exact: true }).inputValue(), '');
-    assert.equal(await gallery.getByRole('combobox', { name: 'Feature', exact: true }).inputValue(), '');
+    const topics = gallery.getByRole('group', { name: 'Topic', exact: true }).getByRole('button');
+    const search = gallery.getByRole('searchbox', { name: 'Search examples', exact: true });
+    const status = gallery.getByRole('status');
+
+    for (const name of (await topics.allInnerTexts()).slice(1)) {
+      await topics.filter({ hasText: name }).click();
+      const count = Number.parseInt((await status.textContent())!, 10);
+      assert.ok(count >= 6 && count < catalogSize / 2, `${name} must narrow the catalog to a useful size, not to ${count}.`);
+      assert.equal(await topics.and(gallery.locator('[aria-pressed="true"]')).innerText(), name);
+    }
+
+    await topics.filter({ hasText: 'Effects' }).click();
+    await search.fill('shaders');
+    const shaders = await cards.count();
+    assert.ok(shaders > 2);
+    assert.equal(await status.textContent(), `${shaders} Effects examples for “shaders”`);
+    await topics.filter({ hasText: 'Audio' }).click();
+    assert.equal(await cards.count(), 0);
+    await gallery.getByRole('heading', { name: 'No Audio examples for “shaders”', exact: true }).waitFor();
+    await gallery.getByRole('button', { name: /^Show \d+ in all topics$/ }).click();
+    assert.ok((await cards.count()) >= shaders);
+    await search.fill('no such example');
+    await gallery.getByRole('button', { name: 'Show all examples', exact: true }).click();
     assert.equal(await cards.count(), 12);
-    report.checks.push('Category and capability filters compose and clearing restores the first page');
+    assert.equal(await search.inputValue(), '');
+    await search.fill('tide');
+    await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
+    assert.equal(await cards.count(), 12);
+    assert.ok(await search.evaluate(element => element === document.activeElement));
+    report.checks.push('Topics and search compose; an empty result leads to other topics or back to all examples');
 
     await gallery.getByRole('button', { name: 'New project', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New project', exact: true });
@@ -322,7 +337,6 @@ export const runGalleryChecks = async (
       }
 
       assert.equal(GALLERY_CAPTURE_RECIPES.length, paths.size, 'Every public example must have a capture.');
-      await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
       await page.mouse.move(4, 600);
 
       for (let index = 0; index < paths.size; index++) {
@@ -368,7 +382,7 @@ export const runGalleryChecks = async (
     }
 
     const rejectedExample = examples.find(example => example.path === rejected.examplePath)!;
-    await revealExample(page, rejectedExample.section, rejectedExample.path);
+    await revealExample(page, rejectedExample.title, rejectedExample.path);
     const rejectedCard = gallery.locator(`[data-gallery-example="${rejected.examplePath}"]`);
     await rejectedCard.getByText('Preview unavailable', { exact: true }).waitFor();
     assert.equal(await rejectedCard.locator('img, video').count(), 0);
@@ -397,17 +411,17 @@ export const runGalleryChecks = async (
 
     await page.getByRole('heading', { name: 'Playground', exact: true }).click();
     await page.keyboard.press('/');
-    const search = page.getByRole('dialog', { name: 'Search site', exact: true });
-    await search.getByRole('combobox', { name: 'Search site', exact: true }).fill(example.title);
-    const searchLink = search.locator(`a[href$="#/current/${example.path.replace(/\.js$/, '')}"]`);
+    const siteSearch = page.getByRole('dialog', { name: 'Search site', exact: true });
+    await siteSearch.getByRole('combobox', { name: 'Search site', exact: true }).fill(example.title);
+    const searchLink = siteSearch.locator(`a[href$="#/current/${example.path.replace(/\.js$/, '')}"]`);
     await searchLink.waitFor();
     assert.ok((await searchLink.textContent())?.includes(example.title));
     await page.keyboard.press('Escape');
-    await search.waitFor({ state: 'hidden' });
+    await siteSearch.waitFor({ state: 'hidden' });
     assert.deepEqual(monacoRequests, [], 'Global example search must not load the editor.');
-    report.checks.push('The single global search finds an example and exposes its direct current-runtime link');
+    report.checks.push('The global search finds an example and exposes its direct current-runtime link');
 
-    await revealExample(page, example.section, example.path);
+    await revealExample(page, example.title, example.path);
     const movieCard = gallery.locator(`[data-gallery-example="${example.path}"]`);
     await movieCard.locator('img').waitFor();
     await pictureLoaded(movieCard);
@@ -473,7 +487,7 @@ export const runGalleryChecks = async (
       await touchPage.evaluate(() => window.scrollTo(0, 500));
       const headerBox = await touchPage.locator('[data-app-header]').boundingBox();
       assert.ok(headerBox && headerBox.y + headerBox.height <= 0, 'The website header must scroll naturally on a phone.');
-      await revealExample(touchPage, example.section, example.path);
+      await revealExample(touchPage, example.title, example.path);
       const touchCard = touchPage.locator(`[data-gallery-example="${example.path}"]`);
       await touchCard.locator('img').waitFor();
       await pictureLoaded(touchCard);
@@ -490,8 +504,7 @@ export const runGalleryChecks = async (
     }
 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await gallery.getByRole('button', { name: 'Clear filters', exact: true }).click();
-    await gallery.getByRole('button', { name: 'Featured', exact: true }).click();
+    await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
     await page.mouse.move(0, 0);
     await page.getByRole('heading', { name: 'Playground', exact: true }).click();
     await screenshot('gallery-desktop-dark');
@@ -513,7 +526,7 @@ export const runGalleryChecks = async (
     report.checks.push('Desktop dark/light and 390px phone layout, including template chooser, remain usable');
 
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await revealExample(page, example.section, example.path);
+    await revealExample(page, example.title, example.path);
     const href = await movieCard.getAttribute('href');
     assert.ok(href?.endsWith(`#/current/${movie.examplePath.replace(/\.js$/, '')}`));
     assert.deepEqual(monacoRequests, [], 'Gallery interactions must keep the Monaco runtime deferred until the workspace opens.');
@@ -531,10 +544,9 @@ export const runGalleryChecks = async (
     assert.ok(monacoRequests.length > 0, 'Opening the workspace must load the deferred Monaco runtime.');
     await page.goBack();
     await gallery.waitFor();
-    await gallery.getByRole('button', { name: 'Recently opened', exact: true }).click();
     await movieCard.waitFor();
     assert.equal(await page.locator('iframe').count(), 0);
-    report.checks.push('Native example deep link opens the workspace; browser Back restores the gallery and recent entry');
+    report.checks.push('Native example deep link opens the workspace; browser Back restores the gallery');
 
     await checkReturn(page, async () => {
       await page.goBack();

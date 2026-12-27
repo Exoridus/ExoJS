@@ -19,52 +19,54 @@ export const CURATED_SECTIONS = [
 
 const sourcePath = (source: string): string => source.replace(/^examples\//, '').replace(/\.ts$/, '.js');
 
-// The featured order: what the engine can do and the visitor can play with comes first, spatial scenes among it.
-// Titles, instructions, categories and availability continue to belong to the loaded catalog version.
-export const PLAYGROUND_HIGHLIGHT_PATHS = [
+// The gallery opens with what the engine can do and a visitor can play with, and no two neighbours show the same thing.
+// The leading entries are the featured ones of the catalog; the others follow because they say something at a glance.
+export const PLAYGROUND_LEADING_PATHS = [
   'spatial/tide-runner.js',
   'vfx/arcane-portal.js',
-  'spatial/ragdoll-lab.js',
-  'spatial/meridian.js',
-  'vfx/fluid-playground.js',
   'pathfinding/tilemap-navigation.js',
-  'spatial/adaptive-geometry.js',
+  'spatial/ragdoll-lab.js',
   'audio-fx/musical-light-garden.js',
-  'spatial/wind-shrine.js',
+  'vfx/fluid-playground.js',
+  'spatial/meridian.js',
+  'tweens-animation/mech-titan.js',
+  'physics/materials-playground.js',
+  'spatial/adaptive-geometry.js',
+  'application-scenes/picture-in-picture.js',
   'physics/sprite-follows-body.js',
   'spatial/hd2d-adventure.js',
-  'physics/materials-playground.js',
-  'tweens-animation/mech-titan.js',
   'geometry-graphics/graphics-quality-lab.js',
-  'application-scenes/picture-in-picture.js',
+  'spatial/wind-shrine.js',
   'audio-fx/sample-instruments.js',
   'showcase/boss-intro-cinematic.js',
   'filters/custom-fragment-shader.js',
+  'spatial/sunbreak.js',
+  'tweens-animation/mech-serpent.js',
+  'particles/fireworks-evolution.js',
+  'geometry-graphics/circles-curves-strokes.js',
+  'audio-fx/musical-timeline-studio.js',
+  'application-scenes/transition-gallery.js',
+  'lighting/many-lights.js',
+  'tilemap/hexagonal-grid.js',
+  'tweens-animation/mesh-shapes.js',
+  'spatial/dynamic-interior-lighting.js',
+  'filters/crt-scanlines.js',
+  'particles/bonfire.js',
 ] as const;
 
 /** Small, quick to load and short to read: a better first edit than the scene that leads the gallery. */
 const PLAYGROUND_DEFAULT_PATH = 'physics/sprite-follows-body.js';
 
-export const getPlaygroundHighlights = (examples: readonly Example[]): Example[] =>
-  PLAYGROUND_HIGHLIGHT_PATHS.flatMap(path => {
-    const example = examples.find(entry => entry.path === path && entry.featured !== false);
+/** Every example once: the leading ones, then the rest in catalog order, which starts with the first steps. */
+export const orderGalleryExamples = (examples: readonly Example[]): Example[] => {
+  const byPath = new Map(examples.map(example => [example.path, example]));
+  const leading = PLAYGROUND_LEADING_PATHS.flatMap(path => byPath.get(path) ?? []);
 
-    return example ? [example] : [];
-  });
-
-export const getPlaygroundDefault = (examples: readonly Example[]): Example | null => {
-  const highlights = getPlaygroundHighlights(examples);
-
-  return highlights.find(example => example.path === PLAYGROUND_DEFAULT_PATH) ?? highlights[0] ?? examples[0] ?? null;
+  return [...new Set([...leading, ...examples])];
 };
 
-export const getNextPlaygroundHighlight = (examples: readonly Example[], currentPath: string): Example | null => {
-  const highlights = getPlaygroundHighlights(examples);
-  const currentIndex = highlights.findIndex(example => example.path === currentPath);
-  const next = highlights[(currentIndex + 1) % highlights.length] ?? null;
-
-  return next?.path === currentPath ? null : next;
-};
+export const getPlaygroundDefault = (examples: readonly Example[]): Example | null =>
+  examples.find(example => example.path === PLAYGROUND_DEFAULT_PATH) ?? orderGalleryExamples(examples)[0] ?? null;
 
 export const getCuratedExamples = () => {
   const entries = new Map(getRunnableExamples().map(entry => [entry.path, entry]));
