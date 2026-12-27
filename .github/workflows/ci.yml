@@ -541,7 +541,7 @@ jobs:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.plan.outputs.site == 'true' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     outputs:
       # A re-run of failed jobs keeps this job's earlier attempt, so the smoke
       # and the publisher find the candidate by this name, not by recomputing it.

@@ -387,8 +387,8 @@ try {
         // The engine owns the canvas before its pipelines are ready, and draws nothing until then.
         const drawn = frame
           .waitForFunction(() => (window as CaptureWindow).capturePixels, null, { polling: 50, timeout: timeoutMs })
-          .catch(cause => {
-            throw new Error('The example drew nothing into its WebGPU canvas.', { cause });
+          .catch((cause: Error) => {
+            throw new Error(`The example drew nothing into its WebGPU canvas: ${cause.message}`, { cause });
           });
         await drawWhile(frame, drawn);
       }

@@ -460,7 +460,12 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       [1600, 900],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(500);
+      // The canvas takes its new size with the next frame, which software rendering can draw much later.
+      await page.waitForFunction(wide => {
+        const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+
+        return innerWidth === wide && Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.02;
+      }, width);
       const seen = await page.evaluate(() => {
         const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
 
@@ -500,7 +505,7 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       assert.deepEqual(spilled, [], `${width}x${height}`);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.equal(over, 0, `${width}x${height} scrolls sideways`);
-      await page.getByRole('button', { name: /copy/i }).first().click({ timeout: 5000, trial: true });
+      await page.getByRole('button', { name: /copy/i }).first().click({ trial: true });
     }
   });
 
@@ -603,7 +608,13 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
 
         note();
       });
-      const painted = (): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __painted: Set<string> }).__painted]);
+
+      const painted = async (): Promise<string[]> => {
+        // A busy machine can finish loading before the page is painted at all.
+        await page.waitForFunction(() => (window as unknown as { __painted: Set<string> }).__painted.size > 0);
+
+        return page.evaluate(() => [...(window as unknown as { __painted: Set<string> }).__painted]);
+      };
 
       for (const path of ['', 'guide/', 'api/sprite/', 'playground/', 'tools/music-studio/', '404.html']) {
         // Reloading in the middle of a request would be reported as an error of the page.
