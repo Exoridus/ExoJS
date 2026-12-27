@@ -893,6 +893,7 @@ const Instrument = ({ s }: { s: Session }) => {
           <select
             className="preset-select"
             aria-label="Preset"
+            disabled={s.bridge?.enabled}
             value={t.instrument}
             onChange={e => s.switchPreset(s.index, e.target.value, false)}
           >
@@ -910,6 +911,7 @@ const Instrument = ({ s }: { s: Session }) => {
           {bank && (
             <select
               className="quality-select"
+              disabled={s.bridge?.enabled}
               aria-label="Sample quality"
               title={`${category(t.instrument)} · ${t.regions.length} samples`}
               value={quality}
@@ -920,7 +922,7 @@ const Instrument = ({ s }: { s: Session }) => {
               {lite.length < full.length && <option>Lite</option>}
             </select>
           )}
-          <Action icon="open" label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
+          <Action icon="open" disabled={s.bridge?.enabled} label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
         </div>
         <div className="row inst-subbar">
           <div className="row inst-meta-group">

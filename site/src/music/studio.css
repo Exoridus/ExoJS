@@ -260,22 +260,68 @@ html[data-theme='light'] .studio {
   flex: none;
 }
 .studio .agent-audition {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 24;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: color-mix(in oklch, var(--accent) 8%, var(--panel));
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.studio .agent-audition strong {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.studio .agent-audition [role='status']::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  margin-right: 6px;
+}
+.studio .agent-audition:is([data-state='Editing'], [data-state='Auditioning']) [role='status']::before {
+  background: var(--warning);
+}
+.studio .agent-detail {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.studio .agent-audition label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 .studio .agent-audition button {
-  padding: 5px 8px;
+  padding: 5px 10px;
   background: var(--canvas);
+  border-radius: 5px;
+}
+.studio .agent-audition .agent-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+}
+.studio .agent-range {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: color-mix(in oklch, var(--warning) 13%, transparent);
+  border-inline: 1px solid var(--warning);
+}
+.studio :is(.clip, .note)[data-changed='true'] {
+  outline: 2px solid var(--mint);
+  outline-offset: -1px;
+  box-shadow: 0 0 7px color-mix(in oklch, var(--mint) 50%, transparent);
+}
+.studio[data-owned='true'] :is(.note, .clip) {
+  cursor: pointer;
 }
 .studio .toast-error {
   position: absolute;

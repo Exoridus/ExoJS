@@ -1,4 +1,5 @@
-import { hasClipOverlap } from './editing';
+import type { AuditionBridge } from './audition';
+import { hasClipOverlap, shift } from './editing';
 import { type Clip, compileNotes, library, type Note, preset, type Project, score, track, validate } from './project';
 
 const note = { track: 0, clip: 0, beat: 0, note: 0, duration: 1, velocity: 1 };
@@ -40,8 +41,32 @@ const schema = {
   playback_control: { action: '' },
   export_project: {},
 };
-type Name = keyof typeof schema;
-export type Command = { [K in Name]: { name: K } & (typeof schema)[K] }[Name];
+const extra = {
+  remove_note: { track: 0, clip: 0, index: 0 },
+  arrange_clip: { track: 0, clip: 0, start: 0, length: 4 },
+  transform_phrase: { track: 0, clip: 0, start: 0, end: 4, transpose: 0, offsetBeats: 0, gain: 1 },
+};
+const fields = { ...schema, ...extra };
+type Flat = { [K in keyof typeof fields]: { name: K } & (typeof fields)[K] };
+const edits = [
+  'create_track',
+  'assign_instrument',
+  'create_clip',
+  'arrange_clip',
+  'add_note',
+  'update_note',
+  'remove_note',
+  'transform_phrase',
+  'set_track_mix',
+  'set_expression',
+  'remove_expression',
+  'set_tempo_point',
+  'remove_tempo_point',
+] as const;
+export type ScoreEdit = Flat[(typeof edits)[number]];
+type Batch = { name: 'edit_score'; revision: number; changes: ScoreEdit[] };
+export type Command = Flat[Exclude<keyof typeof schema, 'capture_audio'>] | (Flat['capture_audio'] & { mode?: 'live' | 'offline' }) | Batch;
+type Name = Command['name'];
 export type EditCommand = Extract<
   Command,
   {
@@ -57,7 +82,7 @@ export type EditCommand = Extract<
   }
 >;
 export type Host = {
-  bridge?: { capture(request: Extract<Command, { name: 'capture_audio' }>): Promise<{ handle: string }> };
+  bridge?: AuditionBridge;
   dispatch(c: EditCommand): void;
   read(): Project;
   edit(change: (p: Project) => void, mode?: string): void;
@@ -70,18 +95,18 @@ export type Host = {
 
 const indices = ['track', 'clip', 'index', 'offset', 'first', 'last', 'revision'];
 
-const parse = (name: Name, input: unknown): Command => {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(schema, name)) {
+const parse = <K extends keyof Flat>(name: K, input: unknown): Flat[K] => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(fields, name)) {
     throw Error('Invalid command');
   }
 
-  const fields = Object.entries(schema[name]);
+  const expected = Object.entries(fields[name]);
 
-  if (Object.keys(input).length !== fields.length) {
+  if (Object.keys(input).length !== expected.length) {
     throw Error('Unexpected fields');
   }
 
-  for (const [key, value] of fields) {
+  for (const [key, value] of expected) {
     const v = Reflect.get(input, key);
 
     if (
@@ -98,7 +123,7 @@ const parse = (name: Name, input: unknown): Command => {
     }
   }
 
-  return { name, ...input } as Command;
+  return { name, ...input } as Flat[K];
 };
 
 const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>['tempo'], timing: Map<Note, Note>) => {
@@ -129,6 +154,187 @@ const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>[
   };
 };
 
+const applyEdit = (d: Project, c: ScoreEdit | Flat['set_loop' | 'set_tempo']) => {
+  switch (c.name) {
+    case 'arrange_clip': {
+      const clip = d.tracks[c.track]?.clips[c.clip];
+
+      if (!clip) {
+        throw Error('Unknown clip');
+      }
+
+      if (hasClipOverlap(d.tracks[c.track], c.start, c.start + c.length, new Set([clip]))) {
+        throw Error('Clip would overlap another clip on this track');
+      }
+
+      const selection = { kind: 'clips' as const, items: [{ track: c.track, clip: c.clip }] };
+      const resize = c.length - clip.length;
+
+      if (resize < 0) {
+        shift(d, selection, resize, 0, true);
+      }
+
+      if (c.start !== clip.start) {
+        shift(d, selection, c.start - clip.start, 0);
+      }
+
+      if (resize > 0) {
+        shift(d, selection, resize, 0, true);
+      }
+
+      break;
+    }
+    case 'remove_note': {
+      const clip = d.tracks[c.track]?.clips[c.clip];
+
+      if (!clip?.notes[c.index]) {
+        throw Error('Unknown note');
+      }
+
+      clip.notes.splice(c.index, 1);
+      break;
+    }
+    case 'transform_phrase': {
+      const clip = d.tracks[c.track]?.clips[c.clip];
+
+      if (!clip || c.start < 0 || c.end > clip.length || c.start >= c.end || !Number.isInteger(c.transpose)) {
+        throw Error('Invalid phrase');
+      }
+
+      let count = 0;
+
+      for (const n of clip.notes) {
+        if (n.beat < c.start || n.beat >= c.end) {
+          continue;
+        }
+
+        n.note += c.transpose;
+        n.beat += c.offsetBeats;
+        n.velocity *= c.gain;
+
+        if (++count > 256 || n.beat < 0 || n.beat >= clip.length) {
+          throw Error('Phrase exceeds bounds');
+        }
+      }
+
+      if (!count) {
+        throw Error('Empty phrase');
+      }
+
+      break;
+    }
+    case 'create_track':
+      d.tracks.push(track(c.instrument, d.tracks.length));
+      break;
+    case 'assign_instrument':
+      if (d.tracks[c.track].name === d.tracks[c.track].instrument) {
+        d.tracks[c.track].name = c.instrument;
+      }
+
+      Object.assign(d.tracks[c.track], { instrument: c.instrument, regions: preset(c.instrument) });
+      break;
+    case 'set_expression':
+    case 'remove_expression': {
+      if (
+        c.beat < 0 ||
+        c.beat > 4096 ||
+        (c.name === 'set_expression' && (c.value < 0 || c.value > 1 || c.transition < 0 || c.beat + c.transition > 4096))
+      ) {
+        throw Error('Invalid expression');
+      }
+
+      const t = d.tracks[c.track];
+      const found = t.controls.some(v => v.beat === c.beat && v.expression !== undefined);
+
+      if (c.name === 'remove_expression' && !found) {
+        throw Error('No expression point at this beat');
+      }
+
+      const initial = t.controls.find(v => v.beat === c.beat && v.expression !== undefined && !v.transition);
+      t.controls = t.controls.flatMap(v => {
+        if (v.beat !== c.beat || v.expression === undefined) {
+          return [v];
+        }
+
+        if (v.pitchBend === undefined && v.pan === undefined) {
+          return [];
+        }
+
+        const point = { ...v };
+        delete point.expression;
+
+        return [point];
+      });
+
+      if (c.name === 'set_expression') {
+        if (c.transition && initial) {
+          t.controls.push({ beat: c.beat, expression: initial.expression });
+        }
+
+        t.controls.push({ beat: c.beat, expression: c.value, transition: c.transition });
+      }
+
+      t.controls.sort((a, b) => a.beat - b.beat);
+      t.expressionEdited = true;
+      break;
+    }
+    case 'set_tempo_point':
+    case 'remove_tempo_point':
+      if (c.name === 'remove_tempo_point' && (!c.beat || !d.tempo.some(t => t.beat === c.beat))) {
+        throw Error('Select a tempo change after beat zero');
+      }
+
+      d.tempo = d.tempo.filter(t => t.beat !== c.beat);
+
+      if (c.name === 'set_tempo_point') {
+        d.tempo.push({ beat: c.beat, bpm: c.bpm });
+      }
+
+      d.tempo.sort((a, b) => a.beat - b.beat);
+      break;
+    case 'set_tempo':
+      d.tempo[0].bpm = c.bpm;
+      break;
+    case 'set_loop':
+      d.loop = c.enabled;
+      d.start = c.start;
+      d.end = c.end;
+      break;
+    case 'set_track_mix':
+      Object.assign(d.tracks[c.track], { volume: c.volume, pan: c.pan, muted: c.muted, solo: c.solo });
+      break;
+    case 'create_clip':
+      if (hasClipOverlap(d.tracks[c.track], c.start, c.start + c.length)) {
+        throw Error('Clip would overlap another clip on this track');
+      }
+
+      d.tracks[c.track].clips.push({ start: c.start, length: c.length, notes: [] });
+      break;
+    case 'add_note':
+    case 'update_note': {
+      const clip = d.tracks[c.track].clips[c.clip];
+
+      if (c.beat >= clip.length) {
+        throw Error('Outside clip');
+      }
+
+      const n = { beat: c.beat, note: c.note, duration: c.duration, velocity: c.velocity };
+
+      if (c.name === 'add_note') {
+        clip.notes.push(n);
+      } else {
+        if (!clip.notes[c.index]) {
+          throw Error('Unknown note');
+        }
+
+        Object.assign(clip.notes[c.index], n);
+      }
+
+      break;
+    }
+  }
+};
+
 export const execute = async (host: Host, c: Command) => {
   const p = host.read();
 
@@ -141,6 +347,13 @@ export const execute = async (host: Host, c: Command) => {
   }
 
   switch (c.name) {
+    case 'edit_score':
+      if (!host.bridge) {
+        throw Error('No local session');
+      }
+
+      await host.bridge.edit(c.revision, c.changes, applyEdit);
+      break;
     case 'capture_audio':
       if (!host.bridge) {
         throw Error('No local audition session');
@@ -194,9 +407,21 @@ export const execute = async (host: Host, c: Command) => {
         title: p.title,
         bpm: p.tempo[0].bpm,
         tempoChanges: p.tempo.length,
+        sections: p.markers.slice(0, 32),
+        tempo: p.tempo.slice(0, 32),
+        meter: p.meter.slice(0, 8),
+        agent: host.bridge?.label,
         loop: { enabled: p.loop, start: p.start, end: p.end },
         ...host.status(),
-        tracks: p.tracks.map((t, track) => ({ track, name: t.name, instrument: t.instrument, clips: t.clips.length })),
+        tracks: p.tracks.map((t, track) => ({
+          track,
+          name: t.name,
+          instrument: t.instrument,
+          clips: t.clips.length,
+          notes: t.clips.reduce((n, c) => n + c.notes.length, 0),
+          muted: t.muted,
+          solo: t.solo,
+        })),
       };
     case 'list_instruments':
       return { instruments: library };
@@ -209,6 +434,7 @@ export const execute = async (host: Host, c: Command) => {
       const t = p.tracks[c.track];
 
       return {
+        revision: host.status().revision,
         track: c.track,
         name: t.name,
         instrument: t.instrument,
@@ -273,105 +499,7 @@ export const execute = async (host: Host, c: Command) => {
     default:
       host.edit(
         d => {
-          switch (c.name) {
-            case 'create_track':
-              d.tracks.push(track(c.instrument, d.tracks.length));
-              break;
-            case 'assign_instrument':
-              Object.assign(d.tracks[c.track], { instrument: c.instrument, regions: preset(c.instrument) });
-              break;
-            case 'set_expression':
-            case 'remove_expression': {
-              const t = d.tracks[c.track];
-              const found = t.controls.some(v => v.beat === c.beat && v.expression !== undefined);
-
-              if (c.name === 'remove_expression' && !found) {
-                throw Error('No expression point at this beat');
-              }
-
-              const initial = t.controls.find(v => v.beat === c.beat && v.expression !== undefined && !v.transition);
-              t.controls = t.controls.flatMap(v => {
-                if (v.beat !== c.beat || v.expression === undefined) {
-                  return [v];
-                }
-
-                if (v.pitchBend === undefined && v.pan === undefined) {
-                  return [];
-                }
-
-                const point = { ...v };
-                delete point.expression;
-
-                return [point];
-              });
-
-              if (c.name === 'set_expression') {
-                if (c.transition && initial) {
-                  t.controls.push({ beat: c.beat, expression: initial.expression });
-                }
-
-                t.controls.push({ beat: c.beat, expression: c.value, transition: c.transition });
-              }
-
-              t.controls.sort((a, b) => a.beat - b.beat);
-              t.expressionEdited = true;
-              break;
-            }
-            case 'set_tempo_point':
-            case 'remove_tempo_point':
-              if (c.name === 'remove_tempo_point' && (!c.beat || !d.tempo.some(t => t.beat === c.beat))) {
-                throw Error('Select a tempo change after beat zero');
-              }
-
-              d.tempo = d.tempo.filter(t => t.beat !== c.beat);
-
-              if (c.name === 'set_tempo_point') {
-                d.tempo.push({ beat: c.beat, bpm: c.bpm });
-              }
-
-              d.tempo.sort((a, b) => a.beat - b.beat);
-              break;
-            case 'set_tempo':
-              d.tempo[0].bpm = c.bpm;
-              break;
-            case 'set_loop':
-              d.loop = c.enabled;
-              d.start = c.start;
-              d.end = c.end;
-              break;
-            case 'set_track_mix':
-              Object.assign(d.tracks[c.track], { volume: c.volume, pan: c.pan, muted: c.muted, solo: c.solo });
-              break;
-            case 'create_clip':
-              if (hasClipOverlap(d.tracks[c.track], c.start, c.start + c.length)) {
-                throw Error('Clip would overlap another clip on this track');
-              }
-
-              d.tracks[c.track].clips.push({ start: c.start, length: c.length, notes: [] });
-              break;
-            case 'add_note':
-            case 'update_note': {
-              const clip = d.tracks[c.track].clips[c.clip];
-
-              if (c.beat >= clip.length) {
-                throw Error('Outside clip');
-              }
-
-              const n = { beat: c.beat, note: c.note, duration: c.duration, velocity: c.velocity };
-
-              if (c.name === 'add_note') {
-                clip.notes.push(n);
-              } else {
-                if (!clip.notes[c.index]) {
-                  throw Error('Unknown note');
-                }
-
-                Object.assign(clip.notes[c.index], n);
-              }
-
-              break;
-            }
-          }
+          applyEdit(d, c);
         },
         c.name === 'set_tempo' && p.tempo.length === 1 ? 'tempo' : 'edit',
       );
@@ -388,6 +516,8 @@ export interface Manager {
 }
 
 const help: Partial<Record<Name, string>> = {
+  edit_score:
+    'Local session only. One undo step, 1-256 ordered native edits. Reinspect indices after each revision. Note and phrase beats are clip-relative. ',
   inspect_range: 'Up to 32 notes overlapping [start,end) in project beats, in clip/index order. ',
   capture_audio:
     'Local one-shot WAV handle for 5-15 seconds. Use current revision, absolute [start,end) beats and tracks "master" or comma-separated indices. ',
@@ -417,19 +547,46 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
   const { signal } = controller;
 
   const install = async (name: Name) => {
-    if (name === 'capture_audio' && !host.bridge) {
+    const scoped = name === 'capture_audio' || name === 'edit_score';
+
+    if (scoped && !host.bridge) {
       return;
     }
 
-    const fields = schema[name];
-    const inputSchema = {
-      type: 'object',
-      properties: Object.fromEntries(
-        Object.entries(fields).map(([k, v]) => [k, indices.includes(k) ? { type: 'integer', minimum: 0 } : { type: typeof v }]),
-      ),
-      required: Object.keys(fields),
-      additionalProperties: false,
-    };
+    const describe = (shape: object) =>
+      Object.fromEntries(
+        Object.entries(shape).map(([k, v]) => [k, indices.includes(k) ? { type: 'integer', minimum: 0 } : { type: typeof v }]),
+      );
+    const properties: Record<string, unknown> =
+      name === 'edit_score'
+        ? {
+            revision: { type: 'integer', minimum: 0 },
+            changes: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 256,
+              items: {
+                oneOf: edits.map(op => ({
+                  type: 'object',
+                  properties: { name: { const: op, type: 'string' }, ...describe(fields[op]) },
+                  required: ['name', ...Object.keys(fields[op])],
+                  additionalProperties: false,
+                })),
+              },
+            },
+          }
+        : describe(schema[name]);
+
+    if (scoped) {
+      properties.session = { type: 'string' };
+    }
+
+    const inputSchema = { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
+
+    if (name === 'capture_audio') {
+      properties.mode = { type: 'string', enum: ['live', 'offline'] };
+    }
+
     const readOnly = name.startsWith('inspect_') || ['get_project_summary', 'list_instruments', 'validate_project'].includes(name);
     const description = `${
       help[name] ?? ''
@@ -449,6 +606,59 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
         ...metadata,
         execute: async input => {
           signal.throwIfAborted();
+
+          if (scoped) {
+            try {
+              if (!host.bridge || !input || typeof input !== 'object') {
+                throw Error('Session required');
+              }
+
+              const { session, ...args } = input as Record<string, unknown>;
+              host.bridge.authorize(session);
+
+              if (name === 'edit_score') {
+                const { revision, changes } = args;
+
+                if (
+                  Object.keys(args).length !== 2 ||
+                  typeof revision !== 'number' ||
+                  !Number.isSafeInteger(revision) ||
+                  !Array.isArray(changes) ||
+                  !changes.length ||
+                  changes.length > 256
+                ) {
+                  throw Error('Expected 1-256 edits and revision');
+                }
+
+                return await execute(host, {
+                  name,
+                  revision,
+                  changes: changes.map(({ name: op, ...params }) => {
+                    if (!edits.includes(op)) {
+                      throw Error('Unsupported edit');
+                    }
+
+                    return parse(op as ScoreEdit['name'], params);
+                  }),
+                });
+              }
+
+              const { mode = 'offline', ...params } = args;
+
+              if (mode !== 'live' && mode !== 'offline') {
+                throw Error('Unknown render mode');
+              }
+
+              return await execute(host, { ...parse('capture_audio', params), mode });
+            } catch (error) {
+              return { error: error instanceof Error ? error.message : 'Agent request failed' };
+            }
+          }
+
+          if (!readOnly && host.bridge) {
+            throw Error('Use edit_score in a local session');
+          }
+
           const command = parse(name, input);
 
           if (!readOnly && name !== 'reopen_project' && !window.confirm(`Allow ${name}? ${JSON.stringify(input)}`)) {
@@ -464,7 +674,7 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
     );
   };
 
-  void Promise.all((Object.keys(schema) as Name[]).map(install)).catch(e => {
+  void Promise.all(([...Object.keys(schema), 'edit_score'] as Name[]).map(install)).catch(e => {
     if (!signal.aborted) {
       controller.abort();
       onError(e);

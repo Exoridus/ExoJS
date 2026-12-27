@@ -35,7 +35,10 @@ try {
     };
   });
   let approve = true;
+  const prompts: string[] = [];
   page.on('dialog', async dialog => {
+    prompts.push(dialog.message());
+
     if (approve) {
       await dialog.accept();
     } else {
@@ -47,7 +50,7 @@ try {
   const request = { name: 'capture_audio', revision: 0, start: 0, end: 10, tracks: 'master' } as const;
   const summary = () => call({ name: 'get_project_summary' });
   await assert.rejects(call(request));
-  await page.getByText('Enable for 10 minutes').click();
+
   const p = project();
   p.title = 'Offbeat';
   p.tracks[0].clips[0].notes = exercise.map(([beat, note, duration, velocity]) => ({ beat, note, duration, velocity }));
@@ -63,12 +66,30 @@ try {
   await page.locator('[data-project-title="Offbeat"]').waitFor();
   await assert.rejects(call(request));
   const { revision } = await summary();
-  const selected = { ...request, revision, start: 2, end: 12, tracks: '1' };
+  assert.equal(prompts.length, 1);
+  approve = false;
+  await page.getByText('Allow for 10 minutes').click();
+  await page.getByText('Ready', { exact: true }).first().waitFor();
+  const batch = (changes: Array<import('../src/music/commands').ScoreEdit>) => call({ name: 'edit_score', revision, changes });
+  const tempo = { name: 'set_tempo_point', beat: 0, bpm: 108 } as const;
+  await assert.rejects(batch([tempo, { name: 'remove_note', track: 0, clip: 0, index: 500 }]));
+  await assert.rejects(batch([tempo, { ...tempo, bpm: 0 }]));
+  await assert.rejects(batch(Array(257).fill(tempo)));
+  await assert.rejects(call({ name: 'save_project' }));
+  assert.equal((await summary()).revision, revision);
+  assert.equal((await summary()).bpm, 120);
+  assert.equal(prompts.length, 1);
+  const offline = { ...request, revision, start: 2, end: 12, tracks: '1' };
+  const cold = await call(offline);
+  await assert.rejects(audio('wrong'));
+  const fast = Buffer.from((await audio(cold.handle)).data, 'base64');
+  const warm = await call(offline);
+  assert.deepEqual(Buffer.from((await audio(warm.handle)).data, 'base64'), fast);
+  console.log({ cold, warm });
+  const selected = { ...request, revision, start: 2, end: 12, tracks: '1', mode: 'live' } as const;
   await assert.rejects(call({ ...selected, end: 11 }));
   await assert.rejects(call({ ...selected, tracks: '1,1' }));
-  approve = false;
-  await assert.rejects(call(selected));
-  approve = true;
+
   const cancel = page.getByText('Cancel capture');
   const aborted = assert.rejects(call(selected));
   await cancel.waitFor();
@@ -97,7 +118,14 @@ try {
   });
   await assert.rejects(call(selected));
 
-  const transport = (action: string) => call({ name: 'playback_control', action });
+  const transport = async (action: string) => {
+    await page.locator('.play').click();
+    await page.waitForFunction(
+      a => document.querySelector('.play')?.getAttribute('aria-label') === (a === 'play' ? 'Pause' : 'Play'),
+      action,
+    );
+  };
+
   await transport('play');
   const routes = await outputs();
   assert.ok(routes > 0, String(routes));
@@ -146,6 +174,18 @@ try {
 
   assert.ok(first >= 0.249 && first <= 0.28, String(first));
   assert.ok(right < 2 && left > 100, JSON.stringify({ right, left }));
+  console.log({ live: meta.elapsedMs });
+  let delta = 0,
+    signal = 0;
+  assert.equal(fast.length, bytes.length);
+
+  for (let i = 44; i < fast.length; i += 2) {
+    delta += (bytes.readInt16LE(i) - fast.readInt16LE(i)) ** 2;
+    signal += bytes.readInt16LE(i) ** 2;
+  }
+
+  console.log({ relativeError: Math.sqrt(delta / signal) });
+  assert.ok(delta / signal < 0.001);
   const paused = await summary();
   const a = await call({ ...request, revision, tracks: '0' });
   const after = await summary();
@@ -156,17 +196,27 @@ try {
   assert.equal(notes.count, 1);
   const { clip, index, beat, duration, note, velocity } = notes.notes[0];
   const edit = { name: 'update_note', track: 0, clip, index, beat, duration, note, velocity: 0.68 } as const;
-  const stale = assert.rejects(call(selected));
-  await cancel.waitFor();
-  const changed = await call(edit);
-  await stale;
+  const outcomes = await Promise.allSettled([batch([edit]), batch([edit])]);
+  assert.equal(outcomes.filter(o => o.status === 'fulfilled').length, 1);
   await assert.rejects(audio(a.handle));
+  await assert.rejects(batch([edit]));
+  const changed = await summary();
+  assert.equal(changed.revision, revision + 1);
+  assert.ok(await page.locator('.note[data-changed=true]').count());
   const b = await call({ ...request, revision: changed.revision, tracks: '0' });
   assert.ok(b.peak < a.peak);
-  await call({ name: 'undo' });
+  await page.getByText('Undo to A').click();
+  await assert.rejects(audio(b.handle));
   assert.equal((await call({ name: 'inspect_note', track: 0, clip, index })).velocity, velocity);
-  await page.getByText('Disconnect', { exact: true }).click();
+  await page.getByText('Redo to B').click();
+  const stale = assert.rejects(call({ ...selected, revision: (await summary()).revision }));
+  await cancel.waitFor();
+  const takeover = page.getByText('Take over');
+  await takeover.focus();
+  await page.keyboard.press('Space');
+  await stale;
   await assert.rejects(call({ ...request, revision: (await summary()).revision }));
+  assert.equal(prompts.length, 1);
   console.log({ browser: browser.version(), first, left, right, bytes: bytes.length, peaks: [a.peak, b.peak] });
 } finally {
   await browser.close();

@@ -262,6 +262,7 @@ export const MuteSolo = ({ s, index }: { s: Session; index: number }) => {
           <button
             key={k}
             className={k}
+            disabled={s.bridge?.enabled}
             title={label}
             aria-label={label}
             aria-pressed={t[k]}

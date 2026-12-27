@@ -1,10 +1,10 @@
-# Local agent audition
+# Compose with a local Studio agent
 
-Use a trusted local checkout and only audio you have permission to share with your model host. The site has no model credentials or audio endpoint. A developer controls one dedicated Chromium page over Playwright's private pipe. The host can control that browser. Do not use a personal browser profile or load untrusted scripts there.
+Use one dedicated, visible Chromium page, a trusted checkout and an agent you trust to drive that browser. Use only material authorized for your host. Playwright controls the browser through a private pipe. Studio's grant limits the WebMCP contract. It cannot sandbox a browser driver or protect against hostile same-origin scripts. Keep personal profiles, credentials and unrelated tabs out of this browser.
 
-## Start
+## Connect once
 
-After the workspace build, run `pnpm --dir site dev --host 127.0.0.1` on port 4321. From the repository root in an MCP Node REPL with Node 24, Playwright and native `emitAudio` support, run the following in a persistent session.
+After the workspace build, start `pnpm --dir site dev --host 127.0.0.1` on port 4321. From the repository root in a persistent MCP Node REPL with Node 24, Playwright and native `emitAudio` support, run this code.
 
 ```js
 const { createRequire } = await import('node:module');
@@ -15,44 +15,59 @@ const browser = await chromium.launch({ headless: false, args: ['--enable-blink-
 const page = await browser.newPage();
 page.on('dialog', d => nodeRepl.write(d.message()));
 const studio = await connectStudio(page);
+const summary = () => studio.call({ name: 'get_project_summary' });
 ```
 
-The dialog listener keeps Playwright from dismissing native approval prompts automatically. Review each prompt in the visible browser. If dialogs are inaccessible, close the session. Never auto-approve a user's edits. Click **Enable for 10 minutes** in Studio. Choose File > New project or open your own editable score. Keep the tab visible. Use **Cancel capture** to abort or **Disconnect** to revoke. Save the project before closing the temporary browser with `await browser.close()`.
+Check that the musician can see the window. Close it if they cannot. The helper opens a blank score at the pinned development URL from `about:blank`. Passing an existing audition page keeps its document and unsaved score. The normal Studio route retains its original demo, WebMCP prompts and playback controls.
 
-The relay pins the exact top-level development URL. Only the first attachment gets the in-page retrieval function. The page and its same-origin scripts are trusted. A fresh document requires a new connection and consent. The normal site does not provide capture. No direct MCP server registration is needed for this route.
+1. Choose the project before granting. For a new composition, keep the empty score and optionally name it under File. For existing material, use File to open an editable project and handle any replacement prompt yourself.
+2. Check the displayed project and trusted local agent. Click **Allow for 10 minutes** once for score edits and isolated audio. Keep the tab visible. The agent cannot grant itself access via a Studio command. The helper supplies the private capability. Never log it or WAV payloads.
+3. **Follow agent** follows committed phrases. Turn it off to inspect elsewhere. Green outlines show changed clips and notes briefly. Amber bands mark isolated rendering. The real playhead and speaker mix are independent. You can play, navigate, select and inspect while the agent works.
+4. **Undo to A** compares the latest gesture with its predecessor. Use **Redo to B** to continue, or **Take over** to keep A and edit yourself. The buttons use normal undo history. Undo can stop playback. A new edit invalidates old note indices and any pending capture.
+5. **Take over** revokes immediately. Disconnect with `await studio.disconnect()`. Reconnect to the same page with `connectStudio(page)` and grant again. No automatic renewal. A lost heartbeat expires after 15 seconds. Navigation, project replacement and the ten-minute deadline invalidate the grant. Save the project from File before closing the temporary browser with `await browser.close()`. This page has a separate recovery slot. Browser permissions and human save, export and project controls stay outside the grant.
 
-## Listen, change one thing, compare
+## Write one musical gesture
 
-1. Read `await studio.call({name:'get_project_summary'})`. Confirm the score, loop, revision and track indices. For the original **Offbeat** exercise on an empty default Upright project, run `await req('./scripts/music-studio-exercise.ts').writeExercise(studio)`. This enters 16 notes through the existing individually approved commands. For longer existing scores use the normal project import. The listening loop needs a single edit per comparison, so it adds no bulk mutation or extra history format.
-2. Use the same absolute quarter-note interval and mixer settings for A and B. At 120 BPM the example covers five seconds. Allow at least 30 seconds plus approval time for the host tool call.
+The existing Offbeat exercise works on an empty default Upright project. It adds 16 notes in one transaction.
 
 ```js
-const listen = async revision => {
-  const meta = await studio.call({ name: 'capture_audio', revision, start: 0, end: 10, tracks: 'master' });
-  const block = await studio.audio(meta.handle);
-  nodeRepl.write(meta);
+await req('./scripts/music-studio-exercise.ts').writeExercise(studio);
+const listen = async (start, end, tracks = 'master', mode = 'offline') => {
+  const { revision } = await summary();
+  const { handle, ...stats } = await studio.call({ name: 'capture_audio', revision, start, end, tracks, mode });
+  const block = await studio.audio(handle);
+  nodeRepl.write(stats);
   await nodeRepl.emitAudio('data:' + block.mimeType + ';base64,' + block.data);
 };
-await listen((await studio.call({ name: 'get_project_summary' })).revision);
+await listen(0, 10);
 ```
 
-3. Forward the returned MCP audio block through the host's native audio input (in Codex code mode, `audio(block)`). Stop if the client exposes only text, a player without model audio input, or no block. Never log the payload. For blind comparisons withhold `meta` and the score until answers are recorded.
-4. State the listening judgment with a timestamp before inspecting the cause. In A the high attack at 2.875 s stands out sharply. Inspect just that region. Only apply the example edit to the unmodified exercise. Recheck the revision and the note before approving.
+Forward the MCP audio block through native model input (in Codex code mode, `audio(block)`). Stop if the client exposes only text, a player without model audio input or no block. Listen before inspecting. For blind comparisons withhold diagnostics and the score until the answer is recorded.
+
+In Offbeat, listen for a high attack at 2.875 s. Try a softer accent only on the unmodified exercise.
 
 ```js
 const part = await studio.call({ name: 'inspect_range', track: 0, start: 5.75, end: 6, offset: 0 });
 const { clip, index, beat, duration, note } = part.notes[0];
-if (part.revision !== (await studio.call({ name: 'get_project_summary' })).revision) throw Error('Reinspect');
-const edited = await studio.call({ name: 'update_note', track: 0, clip, index, beat, duration, note, velocity: 0.68 });
-await listen(edited.revision);
+await studio.call({
+  name: 'edit_score',
+  revision: part.revision,
+  changes: [{ name: 'update_note', track: 0, clip, index, beat, duration, note, velocity: 0.68 }],
+});
+await listen(0, 10);
 ```
 
-5. In B, listen for a softer accent against the unchanged bass. Keep the edit or use `await studio.call({name:'undo'})` while it is still the latest operation. Compare at fixed gain without peak normalization. Peak, clipped samples and continuity are digital diagnostics. Perceived balance is a judgment. Equal fader positions do not guarantee equal integrated loudness.
+Listen again at fixed mixer settings. Write a time-stamped musical observation, compare a transition with a little preceding context, then keep or revert the gesture. Equal faders do not establish equal perceived loudness. Peak, clipped samples, RMS and frame continuity describe the digital signal. Isolate a track with `'0'` or a group with `'0,2'` to check balance.
 
-## Contract and checks
+## Contract
 
-- `inspect_range` pages up to 32 overlapping source notes per track in clip/index order. Offset counts matching notes. Note beats are clip-relative. Playback beats and seconds are absolute. Reinspect indices after any revision change.
-- `capture_audio` takes the current revision, [start, end) in project beats and `master` or comma-separated zero-based track indices such as `0,2`. Mute, solo and expression rules still apply. The tempo map must yield 5-15 seconds within the score. The range plays once with the normal slice/retrigger behavior. No earlier effect tails, microphone, metronome or live input are included.
-- A separate instance of the Studio engine plays through its post-effects, post-pan, post-gain master with the speaker connection removed. Normal stopped, running, paused and loop states are independent. Uncommitted gestures are excluded. Commits, rollbacks, undo and project replacement invalidate the capture. A pending preset that rolls back invalidates any unconsumed result.
-- One capture, a 30 s timeout, eight 2048-frame worklet blocks, stereo at the graph rate up to 192 kHz, and one 15 s single-use handle. A new capture drops the old handle. Gaps fail the request. At 48 kHz a five-second PCM16 WAV is 960044 bytes (1280060 base64 characters in the private relay). No streaming, resampling, file export or compression.
-- Run `pnpm --dir site exec tsx scripts/music-studio-audition.ts` against the local dev server. The isolated automated fixture accepts its own test dialogs. It checks approvals, cancellation, transport isolation, a left-only attack at 250 ms, WAV framing, the A/B peak change and undo. Run `pnpm --dir site exec tsx scripts/music-studio-webmcp.ts http://127.0.0.1:4321/ExoJS/tools/music-studio/` for the ordinary editor. Neither test establishes model hearing.
+- `get_project_summary` includes the revision, loop, track counts, mute/solo and bounded marker, meter and tempo previews. `inspect_track` and `inspect_range` page at most 32 entries. Range queries use absolute quarter-note beats, half-open intervals and offsets in clip/index order. Source note beats are clip-relative. Playback positions and seconds are absolute.
+- `edit_score` accepts one current revision and 1-256 ordered operations. Indices are zero-based in the evolving draft. Delete multiple indices in descending order. Reinspect after a commit, undo or race. Validation runs before publishing the draft as one history entry. Empty phrases, invalid values, clip collisions, stale revisions and gestures affecting more than 256 discrete notes fail atomically.
+- Use `create_track`, `assign_instrument`, `create_clip`, `arrange_clip` (track, clip, absolute start, length), `add_note`, `update_note`, `remove_note` (track, clip, index), `set_track_mix`, `set_expression`, `remove_expression`, `set_tempo_point` or `remove_tempo_point`. For example, `{name:'transform_phrase',track:0,clip:0,start:4,end:8,transpose:2,offsetBeats:0,gain:0.9}` moves notes starting in that clip-relative interval up two semitones and scales velocity. The schema describes each operation.
+- `capture_audio` accepts 5-15 seconds within the current score. Mute and solo still apply. Both modes use the same sliced score, with retriggered overlapping notes and releases inside the interval. No earlier tails, extra post-roll, microphone, metronome or live input. Choose a longer range to hear a release.
+- The default offline render uses the Studio export graph and decoded sample cache at the device output rate. For pitch-bend or pan automation and potential voice stealing explicitly choose `mode:'live'`. The live path uses a separate master with its speaker connection removed. Neither mode exports a file. Shorten dense ranges or select fewer tracks if offline scheduling exceeds 2048 layers.
+- One active request, a 30-second deadline, stereo up to 192 kHz and one single-use WAV handle for 15 seconds. Cancellation discards results even if the browser is finishing an offline render. The live tap uses eight 2048-frame worklet blocks and rejects gaps. At 48 kHz, five seconds of PCM16 is 960044 bytes before relay encoding.
+
+## Verify locally
+
+Run `pnpm --dir site exec tsx scripts/music-studio-session.ts`, `pnpm --dir site exec tsx scripts/music-studio-audition.ts` and `pnpm --dir site exec tsx scripts/music-studio-parity.ts` against the development server. The isolated test pages drive their own controls. The parity fixture compares clipped gates, velocity layers, tempo and expression changes, muted and soloed tracks, stereo pan, EQ, compressor and limiter. Use `pnpm --dir site exec tsx scripts/music-studio-webmcp.ts http://127.0.0.1:4321/ExoJS/tools/music-studio/` for the regular editor. These tests measure digital behavior. Native listening requires a real host trial.

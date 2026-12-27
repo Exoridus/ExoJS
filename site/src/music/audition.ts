@@ -1,11 +1,12 @@
 import { getAudioContext } from '@codexo/exojs';
 import { PcmCapture } from '@codexo/exojs/audio-fx';
 
-import type { Command } from './commands';
+import type { Command, ScoreEdit } from './commands';
 import { audition, slice } from './editing';
 import { Engine } from './engine';
-import { type Project, score } from './project';
-import { encodeWav } from './render';
+import { type Clip, type Note, type Project, score } from './project';
+import { encodeWav, renderOfflineAudio } from './render';
+import type { Session } from './session';
 
 type Request = Extract<Command, { name: 'capture_audio' }>;
 
@@ -125,26 +126,95 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
 };
 
 export class AuditionBridge {
+  connected = false;
   enabled = false;
+  editing = false;
+  follow = true;
   active?: AbortController;
+  range?: ReturnType<typeof slice>;
+  changes?: { clips: Set<Clip>; notes: Set<Note>; start: number; end: number; tracks: number[]; removed: number };
+  comparison?: 'A' | 'B';
+  private token = '';
+  private readonly url = location.href;
   private expires = 0;
+  private lastContact = 0;
   private timer?: number;
   private pending?: { handle: string; bytes: Uint8Array; expires: number };
   private discard?: number;
+  private fade?: number;
 
-  constructor(private host: { read(): Project; revision: number; refresh(): void }) {
+  constructor(private host: Session) {
     window.addEventListener('studio-audition', this.attach, { once: true });
-    window.addEventListener('pagehide', this.close);
+    window.addEventListener('pagehide', this.destroy);
   }
 
-  connected = false;
-
   get label() {
-    if (this.active) {
-      return 'Capturing Studio audio';
+    if (!this.enabled) {
+      return this.connected ? 'Awaiting permission' : 'Disconnected';
     }
 
-    return this.enabled ? 'Local audition enabled' : 'Local agent requests Studio audio';
+    if (this.active) {
+      return 'Auditioning';
+    }
+
+    return this.editing ? 'Editing' : 'Ready';
+  }
+
+  setFollow(value: boolean) {
+    this.follow = value;
+    this.host.refresh();
+  }
+
+  get detail() {
+    const activity = this.range ?? this.changes;
+    const project = this.host.read();
+
+    if (!activity) {
+      return `${project.title} · r${this.host.revision}`;
+    }
+
+    const { tracks, start, end } = activity;
+    const parts = [tracks.length ? `${tracks.length} tracks` : 'Tempo'];
+
+    if (tracks.length === 1) {
+      parts[0] = project.tracks[tracks[0]].name;
+    }
+
+    if (end) {
+      parts.push(`beats ${Number(start.toFixed(2))}–${Number(end.toFixed(2))}`);
+    }
+
+    if (this.range) {
+      parts.push(this.active ? 'isolated · silent' : 'rendered · silent');
+    }
+
+    if (this.changes?.removed) {
+      parts.push(`${this.changes.removed} removed`);
+    }
+
+    return parts.join(' · ');
+  }
+
+  private check() {
+    const now = performance.now();
+
+    if (location.href !== this.url || !this.connected || now - this.lastContact >= 15000 || (this.enabled && now >= this.expires)) {
+      this.close();
+
+      throw Error('Agent disconnected or expired');
+    }
+  }
+
+  authorize(token: unknown) {
+    if (!this.connected) {
+      throw Error('Disconnected');
+    }
+
+    this.check();
+
+    if (!this.enabled || token !== this.token) {
+      throw Error('Local grant required');
+    }
   }
 
   private attach = (event: Event) => {
@@ -154,32 +224,59 @@ export class AuditionBridge {
       return;
     }
 
-    // Only the attaching page handle receives this capability. No network listener or public download URL.
-    accept((handle: string) => {
-      const item = this.pending;
-
-      if (!item?.handle || handle !== item.handle || performance.now() >= Math.min(item.expires, this.expires)) {
-        throw Error('Unknown or expired capture');
-      }
-
-      this.clear();
-
-      return item.bytes;
-    });
     this.connected = true;
+    this.lastContact = performance.now();
+    this.timer = window.setInterval(() => {
+      if (
+        location.href !== this.url ||
+        performance.now() - this.lastContact >= 15000 ||
+        (this.enabled && performance.now() >= this.expires)
+      ) {
+        this.close();
+      }
+    }, 1000);
+    // Only the pinned Playwright handle receives the per-grant capability.
+    accept({
+      pulse: () => {
+        this.check();
+        this.lastContact = performance.now();
+      },
+      session: () => this.token,
+      disconnect: this.close,
+      take: (handle: string) => {
+        this.authorize(this.token);
+        const item = this.pending;
+
+        if (handle !== item?.handle || performance.now() >= item.expires) {
+          throw Error('Unknown or expired capture');
+        }
+
+        this.clear();
+
+        return item.bytes;
+      },
+    });
     this.host.refresh();
   };
 
   enable = async () => {
-    await getAudioContext().resume();
+    this.check();
 
-    if (!this.connected || this.enabled) {
+    if (this.enabled || this.host.agentBlocked) {
       return;
     }
 
-    this.enabled = true;
+    const revision = this.host.revision;
+    await getAudioContext().resume();
+    this.check();
+
+    if (this.enabled || this.host.agentBlocked || revision !== this.host.revision) {
+      return;
+    }
+
+    this.token = crypto.randomUUID();
     this.expires = performance.now() + 600000;
-    this.timer = window.setTimeout(this.close, 600000);
+    this.enabled = true;
     this.host.refresh();
   };
 
@@ -191,20 +288,168 @@ export class AuditionBridge {
   invalidate() {
     this.clear();
     this.active?.abort();
+    this.changes = undefined;
+    this.range = undefined;
+    window.clearTimeout(this.fade);
   }
 
   close = () => {
-    this.connected = this.enabled = false;
-    this.invalidate();
-    window.clearTimeout(this.timer);
-    window.removeEventListener('studio-audition', this.attach);
-    window.removeEventListener('pagehide', this.close);
-    this.host.refresh();
+    this.destroy();
+
+    // A reconnect gets a fresh capability without replacing the open project.
+    if (this.host.bridge === this) {
+      this.host.bridge = new AuditionBridge(this.host);
+      this.host.refresh();
+    }
   };
 
+  destroy = () => {
+    this.connected = this.enabled = false;
+    this.token = '';
+    this.invalidate();
+    window.clearInterval(this.timer);
+    window.removeEventListener('studio-audition', this.attach);
+    window.removeEventListener('pagehide', this.destroy);
+  };
+
+  private ready(revision: number) {
+    this.authorize(this.token);
+
+    if (this.host.revision !== revision || this.host.agentBlocked) {
+      throw Error('Stale or busy project');
+    }
+  }
+
+  async edit(revision: number, changes: ScoreEdit[], apply: (draft: Project, c: ScoreEdit) => void) {
+    this.ready(revision);
+
+    if (this.editing || this.active || this.comparison === 'A') {
+      throw Error('Return to B or wait for the pending action');
+    }
+
+    this.editing = true;
+    this.host.refresh();
+
+    try {
+      // Yield before committing so takeover and revision changes can win the race.
+      await new Promise(resolve => window.setTimeout(resolve, 80));
+      this.ready(revision);
+      const clips = new Set<Clip>(),
+        notes = new Set<Note>(),
+        tracks = new Set<number>();
+      let start = Infinity,
+        end = 0,
+        removed = 0;
+
+      const span = (a: number, b: number) => {
+        start = Math.min(start, a);
+        end = Math.max(end, b);
+      };
+
+      this.host.commitAgent(
+        d => {
+          for (const c of changes) {
+            if ('track' in c) {
+              tracks.add(c.track);
+            }
+
+            if (c.name === 'create_track') {
+              tracks.add(d.tracks.length);
+            }
+
+            const clip = 'clip' in c ? d.tracks[c.track]?.clips[c.clip] : undefined;
+
+            if (c.name === 'remove_note' || c.name === 'update_note') {
+              const n = clip?.notes[c.index];
+
+              if (!clip || !n) {
+                throw Error('Unknown note');
+              }
+
+              span(clip.start + n.beat, clip.start + n.beat + n.duration);
+
+              if (c.name === 'remove_note') {
+                removed++;
+                notes.delete(n);
+              }
+            }
+
+            if (c.name === 'transform_phrase' && clip) {
+              for (const n of clip.notes) {
+                if (n.beat >= c.start && n.beat < c.end) {
+                  notes.add(n);
+
+                  if (notes.size + removed > 256) {
+                    throw Error('At most 256 affected notes per gesture');
+                  }
+
+                  span(clip.start + n.beat + c.offsetBeats, clip.start + n.beat + c.offsetBeats + n.duration);
+                }
+              }
+
+              span(clip.start + c.start, clip.start + c.end);
+            }
+
+            apply(d, c);
+
+            if (c.name === 'add_note' || c.name === 'update_note') {
+              const n = clip!.notes[c.name === 'add_note' ? clip!.notes.length - 1 : c.index];
+              notes.add(n);
+              span(clip!.start + n.beat, clip!.start + n.beat + n.duration);
+            } else if (c.name === 'create_clip' || c.name === 'arrange_clip') {
+              clips.add(clip ?? d.tracks[c.track].clips.at(-1)!);
+              span(c.start, c.start + c.length);
+            } else if ('beat' in c) {
+              span(c.beat, c.beat + ('transition' in c ? c.transition : 0));
+            }
+
+            if (clip && c.name !== 'remove_note') {
+              clips.add(clip);
+            }
+          }
+
+          if (notes.size + removed > 256) {
+            throw Error('At most 256 affected notes per gesture');
+          }
+        },
+        () => this.ready(revision),
+      );
+      this.changes = { clips, notes, tracks: [...tracks], start: Number.isFinite(start) ? start : 0, end, removed };
+      this.comparison = 'B';
+
+      if (this.follow && tracks.size) {
+        const i = this.changes.tracks[0];
+        const at = this.host.read().tracks[i].clips.findIndex(c => clips.has(c));
+        this.host.select(i, at < 0 ? undefined : at);
+      }
+
+      this.fade = window.setTimeout(() => {
+        this.changes = undefined;
+        this.host.refresh();
+      }, 3500);
+    } finally {
+      this.editing = false;
+      this.host.refresh();
+    }
+  }
+
+  compare() {
+    this.authorize(this.token);
+
+    if (!this.comparison || this.editing) {
+      return;
+    }
+
+    this.host.undo(this.comparison === 'A', true);
+    this.comparison = this.comparison === 'A' ? 'B' : 'A';
+    this.host.refresh();
+  }
+
   async capture(request: Request) {
-    if (!this.enabled || performance.now() >= this.expires || this.active || request.revision !== this.host.revision) {
-      throw Error('Unavailable, busy or stale audition session');
+    this.ready(request.revision);
+
+    if (this.active || this.editing) {
+      throw Error('Agent busy');
     }
 
     const p = this.host.read();
@@ -212,25 +457,66 @@ export class AuditionBridge {
     const stop = new AbortController();
     this.invalidate();
     this.active = stop;
+    this.range = range;
     this.host.refresh();
     const timer = window.setTimeout(() => stop.abort(), 30000);
 
     try {
-      const { bytes, ...stats } = await record(audition(p, range, false), seconds, stop.signal);
-      stop.signal.throwIfAborted();
+      const project = audition(p, range, false);
 
-      if (performance.now() >= this.expires) {
-        throw Error('Audition session expired');
+      if (getAudioContext().sampleRate > 192000) {
+        throw Error('Unsupported device sample rate');
       }
 
+      const mode = request.mode ?? 'offline';
+      const started = performance.now();
+      const { bytes, sampleRate, channels, duration, peak, clippedSamples, rms } =
+        mode === 'live'
+          ? await record(project, seconds, stop.signal)
+          : await renderOfflineAudio(project, this.host.engine, {
+              format: 'wav',
+              scope: 'loop',
+              includeTail: false,
+              sampleRate: getAudioContext().sampleRate,
+              signal: stop.signal,
+              audition: true,
+            });
+      stop.signal.throwIfAborted();
+      this.ready(request.revision);
       const handle = crypto.randomUUID();
       this.pending = { handle, bytes, expires: performance.now() + 15000 };
       this.discard = window.setTimeout(() => this.clear(), 15000);
 
-      return { handle, revision: request.revision, start: range.start, end: range.end, tracks: request.tracks, startSeconds, ...stats };
+      return {
+        handle,
+        revision: request.revision,
+        start: range.start,
+        end: range.end,
+        tracks: request.tracks,
+        startSeconds,
+        mode,
+        elapsedMs: Math.round(performance.now() - started),
+        sampleRate,
+        channels,
+        duration,
+        peak,
+        clippedSamples,
+        rms,
+        droppedFrames: 0,
+      };
     } finally {
       window.clearTimeout(timer);
       this.active = undefined;
+
+      if (this.pending) {
+        this.fade = window.setTimeout(() => {
+          this.range = undefined;
+          this.host.refresh();
+        }, 2000);
+      } else {
+        this.range = undefined;
+      }
+
       this.host.refresh();
     }
   }
