@@ -16,6 +16,7 @@
  * The product assets and manifest go to site/public/playground-media; raw recordings,
  * diagnostics and the capture report stay in an untracked evidence directory.
  */
+import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -35,11 +36,22 @@ import {
   verifySiteTree,
 } from '../../scripts/pages/site-manifest.ts';
 import { type GalleryMedia, type GalleryMediaManifest, parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import {
+  captureCandidate,
+  captureKey,
+  digest,
+  recordCapture,
+  restoreCapture,
+  saveCapture,
+  verifyGallery,
+} from './gallery-capture-cache.ts';
 import { hasVisibleCanvasContent } from './gallery-capture-image';
 import {
+  changedExamples,
   GALLERY_CAPTURE_RECIPES,
   type GalleryCaptureRecipe,
   type GalleryCaptureStep,
+  qualificationRecipes,
   selectGalleryRecipes,
 } from './gallery-capture-recipes';
 import { isSameCaptureExample, isSameCaptureSource } from './gallery-capture-source';
@@ -57,6 +69,7 @@ const { values } = parseArgs({
     version: { type: 'string', default: 'current' },
     only: { type: 'string' },
     recipe: { type: 'string' },
+    cache: { type: 'string' },
     out: { type: 'string' },
     'evidence-dir': { type: 'string', default: join(repoRoot, '.workspace/visual-review/current/gallery-capture') },
     'executable-path': { type: 'string' },
@@ -79,7 +92,7 @@ if (values.help) {
   process.exit(0);
 }
 
-if (values.only ? values.recipe : values.recipe !== 'gallery') {
+if (values.only ? values.recipe : values.recipe !== 'gallery' && values.recipe !== 'smoke') {
   throw new Error('Choose --only with explicit example paths, or --recipe gallery for every public example.');
 }
 
@@ -112,11 +125,15 @@ if (paths?.some(path => !/^(?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_-]+\.js$/.test(path))
 }
 
 const sourceRoot = values['source-root'] ? resolve(values['source-root']) : repoRoot;
-const recipes: readonly GalleryCaptureRecipe[] = paths
-  ? [...new Set(paths)].map(
-      path => GALLERY_CAPTURE_RECIPES.find(recipe => recipe.path === path) ?? { path, settleMs: 1200, durationMs: 3000 },
-    )
-  : selectGalleryRecipes(JSON.parse(await readFile(join(sourceRoot, 'examples/examples.json'), 'utf8')));
+const catalog = JSON.parse(await readFile(join(sourceRoot, 'examples/examples.json'), 'utf8'));
+const recipes: readonly GalleryCaptureRecipe[] =
+  values.recipe === 'smoke'
+    ? qualificationRecipes(changedExamples())
+    : paths
+      ? [...new Set(paths)].map(
+          path => GALLERY_CAPTURE_RECIPES.find(recipe => recipe.path === path) ?? { path, settleMs: 1200, durationMs: 3000 },
+        )
+      : selectGalleryRecipes(catalog);
 const capturesMotion = !values['stills-only'] && recipes.some(recipe => recipe.durationMs > 0);
 
 if (capturesMotion) {
@@ -158,6 +175,36 @@ if (builtSite && siteManifest) {
   if (siteManifest.sourceSha !== sourceSha || siteManifest.packageVersion !== packageVersion || problems.length) {
     throw new Error(`The built site must verify against the current checkout: ${problems.join(', ')}`);
   }
+}
+
+const cache = values.cache && resolve(values.cache);
+const qualify = builtSite && values.recipe && !values['source-root'];
+
+if (cache && !qualify) {
+  throw new Error('Reuse requires a verified current site and an explicit recipe.');
+}
+
+if (qualify && (values['stills-only'] || values.out || values.renderer !== 'webgl2')) {
+  throw new Error('Qualification requires unmodified product recipes.');
+}
+
+let candidate: ReturnType<typeof captureCandidate> | undefined;
+
+if (qualify && siteManifest) {
+  assert.deepEqual(JSON.parse(await readFile(join(builtSite!, 'examples/examples.json'), 'utf8')), catalog);
+  const paths = selectGalleryRecipes(catalog).map(recipe => recipe.path);
+  assert.deepEqual(paths.sort(), GALLERY_CAPTURE_RECIPES.map(recipe => recipe.path).sort());
+  assert.equal(new Set(paths).size, paths.length);
+  const info = await readFile(join(builtSite!, 'vendor/exojs/esm/core/BuildInfo.js'), 'utf8');
+  const revision = /revision: "([a-f0-9]{7,40})"/.exec(info)?.[1];
+  assert.ok(revision, 'Missing clean Core revision');
+
+  if (!sourceSha.startsWith(revision)) {
+    const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+    assertPromotableTree(sourceRoot, built, sourceSha, true);
+  }
+
+  candidate = captureCandidate(builtSite!, siteManifest, runtimeFingerprint, revision);
 }
 
 const builtMedia = builtSite && join(builtSite, 'playground-media');
@@ -314,14 +361,86 @@ const checkImage = async (page: Page, bytes: Buffer): Promise<void> => {
   }
 };
 
+const publish = async (entry: GalleryMedia): Promise<void> => {
+  manifest.entries = manifest.entries.filter(item => item.examplePath !== entry.examplePath || item.version !== version);
+  manifest.entries.push(entry);
+  manifest.entries.sort((left, right) => left.version.localeCompare(right.version) || left.examplePath.localeCompare(right.examplePath));
+  await writeFile(`${manifestPath}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`);
+  await rename(`${manifestPath}.tmp`, manifestPath);
+  successes.push(entry);
+};
+
+const receipts = new Map<string, ReturnType<typeof recordCapture>>();
+const reused: string[] = [];
+const softwareByRenderer = new Map<string, string>();
+
+const captureSoftware = async (renderer: string, browser: Browser): Promise<string> => {
+  const known = softwareByRenderer.get(renderer);
+
+  if (known) {
+    return known;
+  }
+
+  const session = await browser.newBrowserCDPSession();
+  const { gpu } = await session.send('SystemInfo.getInfo');
+  await session.detach();
+  const scripts = [
+    'site/scripts/capture-gallery.ts',
+    'site/scripts/gallery-capture-cache.ts',
+    'site/scripts/gallery-capture-image.ts',
+    'site/scripts/gallery-capture-source.ts',
+    'site/scripts/preview-capture.ts',
+    'site/scripts/serve-built-site.ts',
+    'scripts/ci/browser-profiles.ts',
+    'pnpm-lock.yaml',
+  ];
+  const identity = digest(
+    JSON.stringify({
+      renderer,
+      extraArgs,
+      browser: browser.version(),
+      devices: gpu.devices,
+      angle: gpu.auxAttributes?.['glRenderer'],
+      platform: process.platform,
+      arch: process.arch,
+      node: process.version,
+      image: process.env['ImageVersion'],
+      encoder: capturesMotion ? (await runFile(values.ffmpeg!, ['-version'])).stdout : null,
+      scripts: await Promise.all(scripts.map(async path => digest(await readFile(join(repoRoot, path))))),
+    }),
+  );
+  softwareByRenderer.set(renderer, identity);
+
+  return identity;
+};
+
 try {
   for (const recipe of recipes) {
     const durationMs = values['stills-only'] ? 0 : recipe.durationMs;
     const renderer = recipe.renderer ?? values.renderer!;
     const viewport = (builtSite && recipe.viewport) || defaultViewport;
-    const context = await (
-      await openBrowser(renderer)
-    ).newContext({
+    const browser = await openBrowser(renderer);
+    const software = candidate ? await captureSoftware(renderer, browser) : '';
+
+    if (candidate && cache) {
+      let hit;
+
+      try {
+        hit = restoreCapture(cache, output, candidate, recipe, software);
+      } catch (error) {
+        console.log(`[gallery-capture] MISS ${recipe.path}: ${String(error).split('\n')[0]}`);
+      }
+
+      if (hit) {
+        receipts.set(recipe.path, hit.receipt);
+        await publish(hit.entry);
+        reused.push(recipe.path);
+        console.log(`[gallery-capture] REUSE ${recipe.path} from ${hit.receipt.original.sourceSha}`);
+        continue;
+      }
+    }
+
+    const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 1,
       colorScheme: 'dark',
@@ -336,6 +455,24 @@ try {
 
     if (renderer === 'webgl2') {
       await context.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }));
+    }
+
+    const requests = new Set<string>();
+
+    if (candidate) {
+      context.on('request', request => {
+        const url = new URL(request.url());
+
+        if (url.protocol === 'data:' || url.protocol === 'blob:') {
+          return;
+        }
+
+        requests.add(
+          url.origin === base.origin && url.pathname.startsWith(base.pathname)
+            ? decodeURIComponent(url.pathname.slice(base.pathname.length))
+            : url.href,
+        );
+      });
     }
 
     const page = await context.newPage();
@@ -607,14 +744,20 @@ try {
         elapsedMs: clipStartedAt - mountedAt,
         renderer: actual.renderer,
       };
-      manifest.entries = manifest.entries.filter(item => item.examplePath !== recipe.path || item.version !== version);
-      manifest.entries.push(entry);
-      manifest.entries.sort(
-        (left, right) => left.version.localeCompare(right.version) || left.examplePath.localeCompare(right.examplePath),
-      );
-      await writeFile(`${manifestPath}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`);
-      await rename(`${manifestPath}.tmp`, manifestPath);
-      successes.push(entry);
+
+      if (candidate) {
+        const dependencies = [...requests].sort();
+        const key = captureKey(candidate, recipe, software, dependencies);
+        const receipt = recordCapture(output, entry, key, dependencies);
+
+        if (cache) {
+          saveCapture(cache, output, recipe, receipt);
+        }
+
+        receipts.set(recipe.path, receipt);
+      }
+
+      await publish(entry);
       console.log(`[gallery-capture] OK ${recipe.path} (${entry.renderer}${video ? ', still + motion' : ', still'})`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -638,11 +781,13 @@ try {
   await stopServer?.();
   await writeFile(
     join(evidence, 'report.json'),
-    `${JSON.stringify({ baseUrl: base.toString(), version, sourceSha, runtimeFingerprint, successes, failures }, null, 2)}\n`,
+    `${JSON.stringify({ baseUrl: base.toString(), version, sourceSha, runtimeFingerprint, successes, reused, failures }, null, 2)}\n`,
   );
 }
 
-console.log(`[gallery-capture] Captured ${successes.length}/${recipes.length} selected previews.`);
+console.log(
+  `[gallery-capture] Generated ${successes.length - reused.length}, reused ${reused.length}, failed ${failures.length} of ${recipes.length}.`,
+);
 
 if (failures.length > 0) {
   if (staging) {
@@ -651,6 +796,11 @@ if (failures.length > 0) {
 
   process.exitCode = 1;
 } else if (builtSite && siteManifest && builtMedia && staging) {
+  if (candidate) {
+    const verification = verifyGallery(output, candidate, recipes, receipts);
+    await writeFile(join(output, 'verification.json'), JSON.stringify(verification));
+  }
+
   const previous = join(staging, 'previous');
   await rename(builtMedia, previous);
 
