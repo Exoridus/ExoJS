@@ -37,8 +37,64 @@ env:
   EXOJS_SITE_CHANNEL: next
 
 jobs:
+  gallery:
+    name: Gallery media (${{ matrix.batch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [examples, simulation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: ffmpeg
+
+      - name: Check artifact provenance validation
+        run: node --test test/ci/animation-gallery.node.ts
+
+      - name: Build and sync the exact candidate
+        id: build
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm build:all
+          pnpm --dir site vendor:sync
+          pnpm --dir site examples:sync
+
+      - name: Capture current Gallery batch
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA" --batch "${{ matrix.batch }}"
+
+      - name: Transfer verified media
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-${{ matrix.batch }}-${{ env.CANDIDATE_SHA }}
+          path: .workspace/visual-review/current/animation-qualification
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Keep failed capture diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-failure-${{ matrix.batch }}-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/visual-review/current/animation-qualification/gallery-qualification.json
+            .workspace/visual-review/current/animation-qualification/gallery-diagnostics
+            .workspace/logs
+          include-hidden-files: true
+          retention-days: 14
+
   captures:
     name: Current Gallery and Spine exports
+    needs: gallery
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -52,9 +108,6 @@ jobs:
           browser: chromium
           apt: ffmpeg xvfb
 
-      - name: Check artifact provenance validation
-        run: node --test test/ci/animation-gallery.node.ts
-
       - name: Build and sync the exact candidate
         id: build
         run: |
@@ -63,9 +116,22 @@ jobs:
           pnpm --dir site vendor:sync
           pnpm --dir site examples:sync
 
-      - name: Capture fresh current Gallery product media
+      - name: Require both Gallery batches
+        run: test "${{ needs.gallery.result }}" = success
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gallery-examples-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/examples
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gallery-simulation-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/simulation
+
+      - name: Verify and assemble the complete Gallery
         id: gallery
-        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA"
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA" --combine .workspace/gallery-batches
 
       - name: Qualify pinned Spine exports on both renderers
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -94,8 +160,8 @@ jobs:
           name: animation-qualification-${{ env.CANDIDATE_SHA }}
           path: |
             .workspace/visual-review/current/animation-qualification/gallery-qualification.json
-            .workspace/visual-review/current/animation-qualification/gallery-diagnostics/report.json
-            .workspace/visual-review/current/animation-qualification/gallery-diagnostics/*.png
+            .workspace/gallery-batches/*/gallery-diagnostics/report.json
+            .workspace/gallery-batches/*/gallery-qualification.json
             .workspace/visual-review/current/animation-qualification/spine
             .workspace/logs
           include-hidden-files: true
