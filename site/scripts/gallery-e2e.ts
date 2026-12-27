@@ -540,8 +540,8 @@ export const runGalleryChecks = async (
       await page.goBack();
     });
     await checkReturn(page, async () => {
-      // The examples sidebar, once open, has the same link.
-      await page.getByRole('link', { name: 'Gallery', exact: true }).last().click();
+      // The link beside the title waits for the project to be saved, which a private WebKit window cannot do.
+      await page.getByRole('complementary', { name: 'Examples', exact: true }).getByRole('link', { name: 'Gallery', exact: true }).click();
     });
     // Measured on the card: the saved projects above it load on their own time and may move the page.
     const topOf = (): Promise<number> => cards.nth(20).evaluate(card => card.getBoundingClientRect().top);
