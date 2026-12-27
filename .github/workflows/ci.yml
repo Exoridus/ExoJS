@@ -19,6 +19,9 @@ on:
   push:
     branches: [main, next]
   pull_request: # A stacked pull request can target a feature branch.
+  merge_group:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       full_qualification:
@@ -63,6 +66,8 @@ jobs:
       site: ${{ steps.plan.outputs.site }}
       smoke: ${{ steps.plan.outputs.smoke }}
       smokeSample: ${{ steps.plan.outputs.smokeSample }}
+      produceGallery: ${{ steps.plan.outputs.produceGallery }}
+      changedExamples: ${{ steps.plan.outputs.changedExamples }}
       smokeMatrix: ${{ steps.plan.outputs.smokeMatrix }}
       skipBudget: ${{ steps.plan.outputs.skipBudget }}
       coverage: ${{ steps.plan.outputs.coverage }}
@@ -154,9 +159,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
       - name: Fetch source hygiene base
-        if: matrix.id == 'lint' && github.event_name != 'workflow_dispatch'
+        if: matrix.id == 'lint' && github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         env:
-          SOURCE_HYGIENE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SOURCE_HYGIENE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         shell: bash
         run: |
           if [ "$SOURCE_HYGIENE_BASE" = "0000000000000000000000000000000000000000" ]; then
@@ -173,7 +178,7 @@ jobs:
       - name: Fetch document history base
         if: matrix.id == 'sync'
         env:
-          HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: |
           if [ -z "$HISTORY_BASE" ] || [ "$HISTORY_BASE" = "0000000000000000000000000000000000000000" ]; then
             git fetch --no-tags --depth=1 origin refs/heads/next
@@ -546,21 +551,22 @@ jobs:
       # A re-run of failed jobs keeps this job's earlier attempt, so the smoke
       # and the publisher find the candidate by this name, not by recomputing it.
       candidate: ${{ steps.candidate.outputs.name }}
+      channel: ${{ steps.channel.outputs.channel }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           dist: 'true'
-          browser: chromium
-          apt: ffmpeg
+          browser: ${{ needs.plan.outputs.smoke == 'true' && 'chromium' || '' }}
+          apt: ${{ needs.plan.outputs.smoke == 'true' && 'ffmpeg' || '' }}
 
       # main builds Stable at /ExoJS/, next builds Next at /ExoJS/next/ (a pull
       # request builds the channel of the branch it targets); any other ref
       # builds Stable. The table lives in scripts/pages/site-channel.ts.
       - id: channel
         env:
-          SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
-        run: node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"
+          SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        run: SITE_REF="${SITE_REF#refs/heads/}" node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"
 
       # Typechecks the site against the published entry points, so it needs
       # the dist the build job produced.
@@ -573,7 +579,17 @@ jobs:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: pnpm site:build
 
-      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe gallery
+      - name: Produce Next deployment media
+        if: needs.plan.outputs.produceGallery == 'true'
+        uses: ./.github/actions/gallery
+        with:
+          channel: next
+
+      - name: Qualify changed examples, real motion and WebGPU readback
+        if: needs.plan.outputs.smoke == 'true' && needs.plan.outputs.produceGallery == 'false'
+        env:
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
+        run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe smoke
 
       # The tree must match its own site-build.json, carry this commit, channel
       # and base, contain no links or special files and fit the site budget.
@@ -587,7 +603,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tooling-logs-site
-          path: .workspace/logs/
+          path: |
+            .workspace/logs/
+            .workspace/visual-review/current/gallery-capture/report.json
+            .workspace/visual-review/current/gallery-capture/*.png
           retention-days: 1
           include-hidden-files: true
           if-no-files-found: warn
@@ -597,8 +616,13 @@ jobs:
         env:
           CHANNEL: ${{ steps.channel.outputs.channel }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
+            test "${{ needs.plan.outputs.produceGallery }}" = true
+            test "$CHANNEL" = next
+            node site/scripts/verify-gallery.ts gallery
+          fi
           prefix=site
-          if [ "$CHANNEL" = stable ]; then prefix=ci-site; fi
+          if [ "${{ needs.plan.outputs.produceGallery }}" != true ]; then prefix=ci-site; fi
           printf 'name=%s-%s-%s-%s\n' "$prefix" "$CHANNEL" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -636,10 +660,23 @@ jobs:
           name: ${{ needs.site.outputs.candidate }}
           path: site/dist
 
+      - name: Check the downloaded candidate before running it
+        env:
+          CHANNEL: ${{ needs.site.outputs.channel }}
+        run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel "$CHANNEL" --sha "$GITHUB_SHA"
+
+      - name: Require the planned gallery receipt
+        if: matrix.id == 'playground-shell'
+        env:
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
+          MODE: ${{ needs.plan.outputs.produceGallery == 'true' && 'gallery' || 'smoke' }}
+        run: node site/scripts/verify-gallery.ts "$MODE"
+
       # Each row executes its complete assigned inventory. GPU/page concurrency
       # within a runner stays unchanged; independent rows share only the candidate.
       - env:
-          EXOJS_REQUIRE_GALLERY_CAPTURES: '1'
+          EXOJS_REQUIRE_GALLERY_CAPTURES: ${{ needs.plan.outputs.produceGallery == 'true' && '1' || 'smoke' }}
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
         run: ${{ matrix.run }}
 
       - name: Verify fixed-frame capture and encode a sample preview

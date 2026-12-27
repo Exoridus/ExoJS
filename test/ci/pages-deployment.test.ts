@@ -56,7 +56,9 @@ describe('site candidate production (ci.yml)', () => {
 
   it('builds the channel the branch publishes, from the one channel table', () => {
     expect(site).toContain('node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"');
-    expect(site).toContain("SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}");
+    expect(site).toContain(
+      "SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.event.merge_group.base_ref || github.ref_name }}",
+    );
     expect(site).toContain('EXOJS_SITE_CHANNEL: ${{ steps.channel.outputs.channel }}');
     expect(site).toContain('EXOJS_SITE_BASE: ${{ steps.channel.outputs.base }}');
   });
@@ -64,10 +66,20 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads the built tree as a channel candidate, kept 90 days for a push', () => {
     expect(site).toContain('actions/upload-artifact@v7');
     expect(site).toContain(`name: ${CANDIDATE_UPLOAD}`);
-    expect(site).toContain('then prefix=ci-site');
+    expect(site).toContain('if [ "${{ needs.plan.outputs.produceGallery }}" != true ]; then prefix=ci-site; fi');
     expect(site).toContain('path: site/dist/');
     expect(site).toContain("retention-days: ${{ github.event_name == 'push' && 90 || 1 }}");
     expect(site).toContain(`candidate: ${CANDIDATE_UPLOAD}`);
+  });
+
+  it('reserves the four interactive batches for manual diagnostics while keeping both renderer and animation checks on PRs', () => {
+    const animation = readWorkflow('animation-qualification.yml');
+    expect(jobBlock(animation, 'gallery')).toContain("if: github.event_name == 'workflow_dispatch'");
+    const checks = jobBlock(animation, 'captures');
+    expect(checks).toContain('if: ${{ !cancelled() }}');
+    expect(checks).toContain('--animation-only');
+    expect(checks).toContain('--backend both --expected-head "$CANDIDATE_SHA"');
+    expect(checks).toContain('test "${{ needs.gallery.result }}" = success');
   });
 
   it('fails the build rather than publishing an empty site artifact', () => {
@@ -77,7 +89,16 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads only after the site gate, the build and the candidate verification have passed', () => {
     const gateIndex = site.indexOf('pnpm gates site');
     const buildIndex = site.indexOf('pnpm site:build');
-    const captureIndex = site.indexOf('scripts/capture-gallery.ts --built-site dist --recipe gallery');
+    const captureIndex = site.indexOf('uses: ./.github/actions/gallery');
+    expect(site).toContain("if: needs.plan.outputs.produceGallery == 'true'");
+    expect(site).toContain("if: needs.plan.outputs.smoke == 'true' && needs.plan.outputs.produceGallery == 'false'");
+    expect(site).toContain('scripts/capture-gallery.ts --built-site dist --recipe smoke');
+    expect(site).not.toContain('--recipe gallery');
+    const producer = readFileSync(resolve(repoRoot, '.github/actions/gallery/action.yml'), 'utf8');
+    expect(producer).toContain('--built-site site/dist --recipe gallery --cache');
+    expect(producer).toContain('actions/cache/restore@');
+    expect(producer).toContain('actions/cache/save@');
+    expect(producer).toContain('gallery-v1-${{ inputs.channel }}-');
     const verifyIndex = site.indexOf('node scripts/pages/channel-artifact.ts verify --dir site/dist');
     const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: ${{ steps.candidate.outputs.name }}');
     expect(gateIndex).toBeGreaterThan(-1);
@@ -97,9 +118,12 @@ describe('site candidate production (ci.yml)', () => {
     expect(smoke).toContain('name: ${{ needs.site.outputs.candidate }}');
     expect(smoke).toContain('path: site/dist');
     const scripts = runScripts(smoke);
-    expect(scripts[0]).toBe('${{ matrix.run }}');
-    expect(scripts[1]).toContain('cmp "$out/still/poster.png" "$out/clip/poster.png"');
-    expect(smoke).toMatch(/^ {6}- env:\n {10}EXOJS_REQUIRE_GALLERY_CAPTURES: '1'\n {8}run: \$\{\{ matrix\.run \}\}\n\n/m);
+    expect(scripts[0]).toContain('channel-artifact.ts verify --dir site/dist --channel "$CHANNEL" --sha "$GITHUB_SHA"');
+    expect(scripts[1]).toContain('node site/scripts/verify-gallery.ts');
+    expect(scripts[2]).toBe('${{ matrix.run }}');
+    expect(scripts[3]).toContain('cmp "$out/still/poster.png" "$out/clip/poster.png"');
+    expect(smoke).toContain("EXOJS_REQUIRE_GALLERY_CAPTURES: ${{ needs.plan.outputs.produceGallery == 'true' && '1' || 'smoke' }}");
+    expect(smoke).toContain('EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}');
     expect(smoke).not.toContain('continue-on-error:');
 
     for (const [index, entries] of smokePlans.entries()) {
@@ -157,7 +181,20 @@ describe('the required smoke verdict', () => {
 
     return spawnSync(process.execPath, ['scripts/ci/verdict.ts'], {
       cwd: repoRoot,
-      env: { ...process.env, NEEDS: JSON.stringify(needs), PLAN: JSON.stringify({ smoke: String(required), ...plan }) },
+      env: {
+        ...process.env,
+        NEEDS: JSON.stringify(needs),
+        PLAN: JSON.stringify({
+          hasTest: 'true',
+          skipBudget: 'true',
+          unitCoverage: 'true',
+          build: 'true',
+          hasVerify: 'true',
+          site: 'true',
+          smoke: String(required),
+          ...plan,
+        }),
+      },
       encoding: 'utf8',
       timeout: 10_000,
     });
@@ -173,6 +210,11 @@ describe('the required smoke verdict', () => {
     const actual = verdictResult(result);
     expect(actual.status).toBe(1);
     expect(actual.stdout).toMatch(new RegExp(`FAIL smoke\\s+${result}`));
+  });
+
+  it('rejects a missing or malformed plan flag even when the corresponding job was skipped', () => {
+    expect(verdictResult('skipped', false, {}, { smoke: '' }).status).toBe(1);
+    expect(verdictResult('skipped', false, {}, { smoke: 'no' }).status).toBe(1);
   });
 
   it('rejects a missing smoke aggregate', () => {
@@ -196,6 +238,9 @@ describe('site candidate production at a release (release.yml)', () => {
   it('builds Stable and uploads it under the tagged commit for the publisher', () => {
     const prepare = jobBlock(release, 'site');
     expect(prepare).toContain('EXOJS_SITE_CHANNEL: stable');
+    expect(prepare).toContain('uses: ./.github/actions/gallery');
+    expect(prepare).toContain("EXOJS_REQUIRE_GALLERY_CAPTURES: '1'");
+    expect(prepare).toContain("--suite shell --only 'gallery discovery'");
     expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"');
     expect(prepare).toContain('name: site-stable-${{ github.sha }}-${{ github.run_attempt }}');
     expect(prepare).toContain('path: site/dist/');
