@@ -1082,11 +1082,6 @@ export class SpatialPreparation {
     }
 
     layer.setMaterialMeta(entry.slot, entry.textureSlot, flags, material.emissive, material.specular);
-
-    if (sprite === null) {
-      layer._setInstancePayload(entry.slot, mesh._poseRow ?? 0);
-    } else {
-      layer.setBillboardRoll(entry.slot, sprite.billboardRoll);
-    }
+    layer._setInstancePayload(entry.slot, sprite?.billboardRoll, mesh._poseRow);
   }
 }
