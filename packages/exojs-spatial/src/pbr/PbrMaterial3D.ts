@@ -2,6 +2,7 @@ import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
 import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import { Material3D } from '#Material3D';
+import type { SpatialShader } from '#SpatialShader';
 import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#spatialTypes';
 
 import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
@@ -107,6 +108,9 @@ export class PbrMaterial3D extends Material3D {
   private readonly _releaseNeutral: () => void;
   private readonly _bindings: PbrBindings;
   private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
+  /** @internal */
+  public override readonly _nativeShader: SpatialShader;
+
   private readonly _releasePbrShader: () => void;
   private _releaseEnvironment: (() => void) | null = null;
   /** The default split-sum lookup, borrowed while no environment supplies one; direct multiple scattering reads it. */
@@ -146,6 +150,7 @@ export class PbrMaterial3D extends Material3D {
       receiveShadow: options.receiveShadow ?? true,
       castShadow: options.castShadow ?? alphaMode !== 'BLEND',
     });
+    this._nativeShader = shader.shader;
     this._emissiveStrength = emissiveStrength;
     this._ior = ior;
     this._specularFactor = specularFactor;

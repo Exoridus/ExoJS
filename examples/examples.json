@@ -2105,6 +2105,17 @@
       ]
     },
     {
+      "slug": "moon-rush",
+      "path": "spatial/moon-rush.js",
+      "language": "typescript",
+      "title": "Moon Rush",
+      "description": "Race alongside 96 independently animated astronauts. Select A for individual rendering or B for the shared pose atlas. Compare 3D draws, palette uploads and CPU time while the same race continues.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "animation", "skinning", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "lantern-relay",
       "path": "spatial/lantern-relay.js",
       "language": "typescript",

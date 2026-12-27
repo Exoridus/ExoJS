@@ -675,8 +675,13 @@ export class InstancedMesh3D extends Node3D {
       throw new RangeError('Billboard roll must be finite.');
     }
 
+    this._setInstancePayload(slot, radians);
+  }
+
+  /** Upper 16 bits hold a sprite roll or a pose row. Both inputs are validated by their source. @internal */
+  public _setInstancePayload(slot: number, radians: number | undefined, row = 0): void {
     const turn = Math.PI * 2;
-    const quantized = Math.round((((radians % turn) + turn) % turn) * (65536 / turn)) & 65535;
+    const quantized = radians === undefined ? row : Math.round((((radians % turn) + turn) % turn) * (65536 / turn)) & 65535;
     const offset = slot * INSTANCE_FLOATS + 21;
     const packed = (this._data[offset]! & 63) | (quantized << 6);
 

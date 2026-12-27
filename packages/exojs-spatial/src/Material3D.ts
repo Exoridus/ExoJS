@@ -63,6 +63,9 @@ export class Material3D {
     this.shader = options.shader ?? null;
   }
 
+  /** Original shader for native materials using custom bindings. @internal */
+  declare public readonly _nativeShader?: SpatialShader;
+
   public get shader(): SpatialShader | null {
     return this._shader;
   }
