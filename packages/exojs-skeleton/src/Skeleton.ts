@@ -83,7 +83,6 @@ const regionTransform = (attachment: RegionAttachment, width: number, height: nu
   // Attachment dimensions and pivot describe the original untrimmed image.
   writeLocal(
     local,
-    0,
     attachment.x,
     attachment.y,
     attachment.rotation,
@@ -101,7 +100,7 @@ const regionTransform = (attachment: RegionAttachment, width: number, height: nu
   writePackedTransform(region.frame!, atlas, resolution);
   packedLocal[4] = packedLocal[4]! - attachment.pivotX * sourceWidth;
   packedLocal[5] = packedLocal[5]! - attachment.pivotY * sourceHeight;
-  multiply(atlasLocal, 0, local, 0, packedLocal, 0);
+  multiply(atlasLocal, local, 0, packedLocal, 0);
 
   return atlasLocal;
 };
@@ -319,7 +318,7 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
       local: localPose,
       world,
       parentOf: bone => data.bones[bone]!.parent,
-      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
+      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out),
       inheritOf: bone => data.bones[bone]!.inherit,
       updateBone: bone => this._updateBone(bone),
       updateFrom: bone => {
@@ -996,7 +995,7 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
       this._placed[o] = Number.NaN;
     }
 
-    multiply(combined, 0, this._world, slot.bone.index * 6, this._regionLocal, o);
+    multiply(combined, this._world, slot.bone.index * 6, this._regionLocal, o);
 
     // A static bone keeps its sprite's transform; the node setters and their dirty propagation are not free.
     if (!sameTransform(this._placed, o, combined)) {
@@ -1089,15 +1088,15 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
   }
 
   private _placeSocket(socket: BoneSocket): void {
-    writeLocal(local, 0, socket.offsetX, socket.offsetY, socket.offsetRotation, 1, 1);
-    multiply(combined, 0, this._world, socket.bone.index * 6, local, 0);
+    writeLocal(local, socket.offsetX, socket.offsetY, socket.offsetRotation, 1, 1);
+    multiply(combined, this._world, socket.bone.index * 6, local, 0);
 
     if (!socket.inheritScale || !socket.inheritRotation) {
       const rotation = socket.inheritRotation ? Math.atan2(-combined[2]!, combined[0]!) * degrees : socket.offsetRotation;
       const scaleX = socket.inheritScale ? Math.sqrt(combined[0]! * combined[0]! + combined[2]! * combined[2]!) : 1;
       const scaleY = socket.inheritScale ? Math.sqrt(combined[1]! * combined[1]! + combined[3]! * combined[3]!) : 1;
 
-      writeLocal(combined, 0, combined[4]!, combined[5]!, rotation, scaleX, scaleY);
+      writeLocal(combined, combined[4]!, combined[5]!, rotation, scaleX, scaleY);
     }
 
     placeNode(socket, combined, 0);

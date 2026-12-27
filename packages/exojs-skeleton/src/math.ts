@@ -8,24 +8,24 @@ import type { BoneInherit } from './SkeletonDefinition';
  */
 export const degrees = 180 / Math.PI;
 
-/** Write the local transform of `x, y, rotation, scale` at `o`. */
-export const writeLocal = (out: Float64Array, o: number, x: number, y: number, rotation: number, scaleX: number, scaleY: number): void => {
+/** Write the local transform of `x, y, rotation, scale`. */
+export const writeLocal = (out: Float64Array, x: number, y: number, rotation: number, scaleX: number, scaleY: number): void => {
   const radians = rotation / degrees;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
 
-  out[o] = scaleX * cos;
-  out[o + 1] = scaleY * sin;
-  out[o + 2] = -scaleX * sin;
-  out[o + 3] = scaleY * cos;
-  out[o + 4] = x;
-  out[o + 5] = y;
+  out[0] = scaleX * cos;
+  out[1] = scaleY * sin;
+  out[2] = -scaleX * sin;
+  out[3] = scaleY * cos;
+  out[4] = x;
+  out[5] = y;
 };
 
-/** `out[o] = parent[p] * local[l]`; `out` must not alias either input slot. */
-export const multiply = (out: Float64Array, o: number, parent: Float64Array, p: number, local: Float64Array, l: number): void => {
-  multiplyBasis(out, o, parent, p, local[l]!, local[l + 1]!, local[l + 2]!, local[l + 3]!);
-  apply(parent, p, local[l + 4]!, local[l + 5]!, out, o + 4);
+/** `out[0] = parent[p] * local[l]`; `out` must not alias either input slot. */
+export const multiply = (out: Float64Array, parent: Float64Array, p: number, local: Float64Array, l: number): void => {
+  multiplyBasis(out, 0, parent, p, local[l]!, local[l + 1]!, local[l + 2]!, local[l + 3]!);
+  apply(parent, p, local[l + 4]!, local[l + 5]!, out, 4);
 };
 
 const multiplyBasis = (out: Float64Array, o: number, parent: Float64Array, p: number, a: number, b: number, c: number, d: number): void => {
@@ -73,8 +73,13 @@ export const applyInverseLinear = (
     const norm = a * a + b * b + c * c + d * d;
 
     if (Math.abs(det) <= rankTolerance * norm) {
-      out[offset] = (a * x + c * y) / (norm || 1);
-      out[offset + 1] = (b * x + d * y) / (norm || 1);
+      const u = a * x + c * y;
+      const v = b * x + d * y;
+      // A perpendicular target has no reachable direction for IK.
+      const factor = Math.hypot(u, v) > rankTolerance * Math.sqrt(norm * (x * x + y * y)) ? 1 / norm : 0;
+
+      out[offset] = u * factor;
+      out[offset + 1] = v * factor;
 
       return;
     }
@@ -106,10 +111,10 @@ const basis = new Float64Array(4);
 /**
  * Write the 2x2 basis `[a, b, c, d]` through which a bone with `inherit`
  * receives the parent skeleton transform at `world[p]` (`p < 0` for a root,
- * which receives the identity) to `out[o..o+3]`. For the `noScale` modes this
+ * which receives the identity) to `out[0..3]`. For the `noScale` modes this
  * is the parent's own basis: only the directions it maps to are inherited.
  */
-export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInherit, out: Float64Array, o: number): void => {
+export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInherit, out: Float64Array): void => {
   let a = 1;
   let b = 0;
   let c = 0;
@@ -141,10 +146,10 @@ export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInhe
     }
   }
 
-  out[o] = a;
-  out[o + 1] = b;
-  out[o + 2] = c;
-  out[o + 3] = d;
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  out[3] = d;
 };
 
 /**
@@ -162,7 +167,7 @@ export const composeBone = (world: Float64Array, o: number, p: number, local: Fl
   const scaleX = local[l + 3]!;
   const scaleY = local[l + 4]!;
 
-  inheritedBasis(world, p, inherit, basis, 0);
+  inheritedBasis(world, p, inherit, basis);
 
   if (inherit === 'noScale' || inherit === 'noScaleOrReflection') {
     // Rebuild orthonormal axes around the direction of local +x.

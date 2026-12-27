@@ -65,6 +65,23 @@ describe('rotation-free stretch at the scale boundary', () => {
     rig.destroy();
   });
 
+  test.each([45, -135])('a perpendicular target gives no IK direction at %d degrees', rotation => {
+    const rig = new Skeleton(
+      new SkeletonData({
+        bones: [
+          { name: 'root' },
+          { name: 'frame', parent: 'root', rotation, scaleX: 0, scaleY: 2 },
+          { name: 'tool', parent: 'frame', inherit },
+          { name: 'goal', parent: 'root', x: 3, y: -3 },
+        ],
+        constraints: [{ type: 'ik', name: 'aim', bones: ['tool'], target: 'goal' }],
+      }),
+    );
+    // With no reachable component the solver should keep the authored pose.
+    expect(rig.bone('tool').toSkeleton(1, 0, { x: 0, y: 0 }).y).toBeCloseTo(1, 10);
+    rig.destroy();
+  });
+
   test('a tiny invertible parent still lets IK aim along its short axis', () => {
     const rig = new Skeleton(
       new SkeletonData({
