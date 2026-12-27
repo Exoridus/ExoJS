@@ -115,7 +115,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const card = (path: string): Locator => gallery.locator(`[data-gallery-example="${path}"]`);
   const status = page.locator('[data-project-id] > header [role="status"]');
   const saved = page.locator('[data-project-id] > header [data-status="saved"]');
-  const [first, second] = ['spatial/tide-runner.js', 'vfx/arcane-portal.js'] as const;
+  const [first, second, third] = ['spatial/tide-runner.js', 'vfx/arcane-portal.js', 'spatial/ragdoll-lab.js'] as const;
 
   /** The section can only appear once the stored projects are read and earlier copies are compared with the shipped files. */
   const settle = async (): Promise<void> => {
@@ -231,7 +231,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     await openGallery();
     const unsaved = gallery.getByText(/^Your changes to .* are not saved\.$/);
     const warning = page.locator('[data-project-id] > header [data-status="unsaved"]');
-    await openExample(first);
+    await openExample(third);
     await typeAtStart(page, '// cannot be saved\n');
     await warning.waitFor();
     await back();

@@ -35,7 +35,8 @@ export interface GalleryProps {
   onNewProject(template?: string): void;
   onImportProject(): void;
   onOpenProject(id: string): void;
-  onDeleteProject?(id: string): void;
+  /** Whether the visitor confirmed it. */
+  onDeleteProject?(id: string): boolean;
   onDuplicateProject?(id: string): void;
 }
 
@@ -359,8 +360,7 @@ export const PlaygroundGallery = ({
                         type="button"
                         aria-label={`Delete ${project.name}`}
                         onClick={() => {
-                          deletingRef.current = true;
-                          onDeleteProject(project.id);
+                          deletingRef.current = onDeleteProject(project.id);
                         }}
                       >
                         Delete

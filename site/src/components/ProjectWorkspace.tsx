@@ -148,10 +148,13 @@ const LoadedWorkspace = ({
 }: ProjectWorkspaceProps & { initial: PlaygroundProject; session: ProjectSession; onReload(): void }): JSX.Element => {
   const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [operationError, setOperationError] = useState<string | null>(null);
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const workspaceActiveRef = useRef(true);
   const galleryUrl = buildPublicUrl(`playground/`);
+  // Without an edit nothing is at stake, so the message can be put away.
+  const sessionError = status === 'pristine' && error === dismissedError ? null : error;
   useEffect(() => {
     workspaceActiveRef.current = true;
 
@@ -459,9 +462,9 @@ const LoadedWorkspace = ({
           {project.engine.versionId !== 'current' && <a href={releaseArtifactHref(project.engine.versionId)}>Matching release</a>}
         </div>
       )}
-      {(error ?? operationError) && (
+      {(sessionError ?? operationError) && (
         <div className={css(styles, 'recovery')} role="alert">
-          <p>{operationError ?? error}</p>
+          <p>{operationError ?? sessionError}</p>
           {status === 'conflict' && (
             <>
               <button type="button" onClick={() => void saveCopy()}>
@@ -479,7 +482,7 @@ const LoadedWorkspace = ({
               </button>
             </>
           )}
-          {status === 'pristine' && error && (
+          {status === 'pristine' && sessionError && (
             <button type="button" onClick={() => void discardProjectSession(project.id).then(onReload)}>
               Try again
             </button>
@@ -494,8 +497,14 @@ const LoadedWorkspace = ({
               Download recovery archive
             </button>
           )}
-          {operationError && (
-            <button type="button" onClick={() => setOperationError(null)}>
+          {(operationError !== null || status === 'pristine') && (
+            <button
+              type="button"
+              onClick={() => {
+                setOperationError(null);
+                setDismissedError(error);
+              }}
+            >
               Dismiss
             </button>
           )}

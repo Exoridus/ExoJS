@@ -108,7 +108,7 @@ const remember = <T>(read: (path: string) => Promise<T>): ((path: string) => Pro
 
 const sharedReader: ExampleReader = {
   source: remember(path => createRequest(buildExampleUrl(path)).getText()),
-  asset: remember(path => readAsset(path)),
+  asset: remember(path => readAsset(path, AbortSignal.timeout(15_000))),
 };
 
 /** The digest of the example that this deployment ships. */

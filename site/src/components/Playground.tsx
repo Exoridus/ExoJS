@@ -134,7 +134,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
         }
 
         // Other routes list them when the visitor comes to the gallery.
-        return routeRef.current.kind === 'gallery' ? reloadProjects() : undefined;
+        return readRoute().kind === 'gallery' ? reloadProjects() : undefined;
       })
       .catch(error => setNotice(error instanceof Error ? error.message : String(error)));
 
@@ -285,8 +285,9 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             }}
             onDeleteProject={id => {
               const item = projects.find(project => project.id === id);
+              const confirmed = window.confirm(`Delete "${item?.name ?? 'this project'}" from this browser?`);
 
-              if (window.confirm(`Delete "${item?.name ?? 'this project'}" from this browser?`)) {
+              if (confirmed) {
                 void Promise.resolve(getRetainedProject(id) ?? playgroundProjects.load(id))
                   .then(async project => {
                     if (project) {
@@ -297,6 +298,8 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
                   })
                   .catch(error => setNotice(String(error)));
               }
+
+              return confirmed;
             }}
           />
         </>
