@@ -585,6 +585,8 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
 
   if (renderer === 'webgl2') {
     await check('every page opens in the chosen theme, or else in the one of the system', {}, async page => {
+      // Leaving in the middle of loading would be reported as an error of the page.
+      await reach(page, 'live');
       const theme = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.theme);
       // Themes the page had whenever the browser was about to paint.
       await page.addInitScript(() => {
@@ -634,7 +636,6 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
 
     await check('a chosen theme lasts without storage, and reaches other tabs with it', { colorScheme: 'dark' }, async page => {
       const theme = (tab: Page): Promise<string | undefined> => tab.evaluate(() => document.documentElement.dataset.theme);
-      // Leaving in the middle of loading would be reported as an error of the page.
       await reach(page, 'live');
       const other = await page.context().newPage();
       await other.goto(`${baseUrl}guide/`);
