@@ -20,11 +20,12 @@ import {
   textureRoles,
   validate,
 } from './gltfCooking.js';
+import { checkSceneDefinitions } from './gltfSceneValidation.js';
 
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '5';
+  public readonly version = '7';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -60,7 +61,9 @@ export class GltfAssetProcessor implements AssetProcessor {
     const diagnostics: string[] = [];
     const info = await validate(bytes, context, 'source', diagnostics);
     const { model, binary } = readModel(bytes);
+    checkSceneSites(model, context.key);
     const stats = inspectModel(model, context, info, diagnostics);
+    const instances = checkSceneDefinitions(model, context.key);
     const { roles, basisRoles } = textureRoles(model, diagnostics);
     const converted = new Map<number, Uint8Array>();
     const buffers = await modelBuffers(model, binary, context);
@@ -89,7 +92,7 @@ export class GltfAssetProcessor implements AssetProcessor {
     }
 
     const compress = context.options.meshopt ?? preset !== 'compatibility';
-    const output = await packModel(model, buffers, converted, compress === true);
+    const output = await packModel(model, buffers, converted, compress === true, instances);
     await validate(output, context, 'output', diagnostics);
 
     return {
@@ -146,8 +149,19 @@ const modelBuffers = async (model: Model, binary: Buffer, context: AssetProcesso
   const buffers: Uint8Array[] = [];
   let total = 0;
 
-  for (const buffer of model.buffers ?? []) {
-    if (Object.keys(buffer).some(k => !['byteLength', 'uri', 'extensions'].includes(k))) {
+  const source = model.buffers ?? [];
+  const canKeepName = source.every(
+    (buffer, i) =>
+      i === 0 ||
+      buffer.extensions?.EXT_meshopt_compression?.fallback === true ||
+      buffer.extensions?.KHR_meshopt_compression?.fallback === true,
+  );
+
+  for (const [index, buffer] of source.entries()) {
+    if (
+      (buffer.name !== undefined && (index !== 0 || !canKeepName)) ||
+      Object.keys(buffer).some(k => !['byteLength', 'uri', 'extensions', 'name'].includes(k))
+    ) {
       throw new Error(`${context.key}: cannot merge named buffers or buffer extras losslessly.`);
     }
 
@@ -297,4 +311,75 @@ const basisChannels = (data: Buffer, dfd: number): number => {
   const green = uastc ? first === 6 : data.readUInt16LE(dfd + 10) >= 56 && (data.readUInt8(dfd + 47) & 15) === 4;
 
   return green ? 2 : 1;
+};
+
+// Khronos validator may report misplaced extensions as informational. Only visit
+// core glTF ownership sites, never an application's extras or a vendor payload.
+const checkSceneSites = (model: Model, key: string): void => {
+  const visit = (value: unknown, path: string, site: string): void => {
+    if (value === null || typeof value !== 'object') {
+      return;
+    }
+
+    const owner = value as Record<string, unknown>;
+
+    if (owner.extensions !== null && typeof owner.extensions === 'object') {
+      for (const name of Object.keys(owner.extensions)) {
+        if (
+          (name === 'EXT_mesh_gpu_instancing' && site !== 'nodes') ||
+          (name === 'KHR_lights_punctual' && site !== 'root' && site !== 'nodes') ||
+          (name === 'KHR_materials_variants' && site !== 'root' && site !== 'primitives')
+        ) {
+          throw new Error(`${key} ${path}.extensions.${name}: invalid extension attachment site.`);
+        }
+      }
+    }
+
+    for (const child of children[site] ?? []) {
+      const item = owner[child];
+
+      if (item === undefined) {
+        continue;
+      }
+
+      const label = path ? `${path}.${child}` : child;
+
+      if (Array.isArray(item)) {
+        for (const [i, entry] of item.entries()) {
+          visit(entry, `${label}[${i}]`, child);
+        }
+      } else {
+        visit(item, label, child);
+      }
+    }
+  };
+
+  visit(model, '', 'root');
+};
+
+const children: Record<string, readonly string[]> = {
+  root: [
+    'asset',
+    'buffers',
+    'bufferViews',
+    'accessors',
+    'nodes',
+    'meshes',
+    'textures',
+    'images',
+    'materials',
+    'samplers',
+    'skins',
+    'animations',
+    'scenes',
+    'cameras',
+  ],
+  meshes: ['primitives'],
+  accessors: ['sparse'],
+  sparse: ['indices', 'values'],
+  cameras: ['perspective', 'orthographic'],
+  animations: ['channels', 'samplers'],
+  channels: ['target'],
+  materials: ['normalTexture', 'occlusionTexture', 'emissiveTexture', 'pbrMetallicRoughness'],
+  pbrMetallicRoughness: ['baseColorTexture', 'metallicRoughnessTexture'],
 };

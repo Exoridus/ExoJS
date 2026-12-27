@@ -19,6 +19,7 @@ import type {
   GltfSceneDefinition,
 } from './gltfDocument';
 import { GltfInstance, type GltfInstantiateOptions } from './GltfInstance';
+import type { GltfLightDefinition } from './gltfLights';
 import {
   createGltfMaterials,
   type GltfImageDefinition,
@@ -49,6 +50,8 @@ export interface GltfMesh {
 
 /** @internal */
 export interface GltfModelData {
+  readonly variants: readonly string[];
+  readonly lights: readonly GltfLightDefinition[];
   readonly cameras: readonly GltfCameraDefinition[];
   readonly hierarchy: GltfHierarchy;
   readonly meshes: readonly GltfMeshDefinition[];
@@ -150,6 +153,11 @@ const primitiveSkin = (
  * instance when finished with it.
  */
 export class GltfModel<Schema extends GltfSchema = GltfSchema> {
+  /** Authored variant names in source order. Use indices for duplicate names. */
+  public readonly variants: readonly string[];
+  public readonly lights: readonly GltfLightDefinition[];
+  /** @internal */
+  public readonly _instanceTransforms: ReadonlyMap<number, Float32Array>;
   public readonly cameras: readonly GltfCameraDefinition[];
   public readonly nodes: readonly GltfNodeDefinition[];
   public readonly scenes: readonly GltfSceneDefinition[];
@@ -177,6 +185,9 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
   /** Construct through GltfAssetType and the native Loader. @internal */
   public constructor(data: GltfModelData) {
     this._retain = data.retain;
+    this.lights = data.lights;
+    this.variants = data.variants;
+    this._instanceTransforms = data.hierarchy.transforms;
     this.cameras = data.cameras;
     this.nodes = data.hierarchy.nodes;
     this.scenes = data.hierarchy.scenes;
@@ -286,6 +297,7 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
                   ),
                 ),
                 indices: source.indices === undefined ? undefined : requireGltfValue(metadata.get(source.indices)),
+                variantMaterials: source.variantMaterials,
                 material: source.material,
                 mode: source.mode,
                 targets: Object.freeze(

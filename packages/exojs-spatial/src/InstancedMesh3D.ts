@@ -18,16 +18,22 @@ import {
   unpackRecord,
 } from '#rendering/populationTransform';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 import type { Camera3D } from './Camera3D';
 import { DirtyRangeTracker } from './DirtyRangeTracker';
 import type { Geometry3D } from './Geometry3D';
 import {
   assertAffine,
+  assertInstanceBounds,
+  assertInstanceColor,
   assertInstanceInit,
+  assertInstanceMaterialMeta,
   assertInstanceMatrix,
+  assertInstanceResources,
   assertStorable,
   composableLengthSquared,
+  instanceMaximum,
   isStorable,
 } from './instanceValidation';
 import { Material3D } from './Material3D';
@@ -62,7 +68,7 @@ let nextInstanceId = 1;
 export class InstancedMesh3D extends Node3D {
   public readonly id = nextBatchId++;
   public readonly geometry: Geometry3D;
-  public readonly material: Material3D;
+  private _material: Material3D;
   public readonly label: string;
   /** Reusable dirty ranges; native backends drain fragmented changes in bounded batches. */
   public readonly dirtyTracker = new DirtyRangeTracker(1, 256);
@@ -70,9 +76,9 @@ export class InstancedMesh3D extends Node3D {
   public frustumCulling: boolean;
   private _visibility: 'auto' | 'cpu' | 'gpu' = 'auto';
   private _textureBindings: SpatialTextureBindingSet | null;
-  private readonly _defaultTextures: [Texture | RenderTexture];
+  private readonly _defaultTextures: Array<Texture | RenderTexture> = [];
   private readonly _defaultBindings: SpatialTextureBindingSet;
-  private readonly _ownsMaterial: boolean;
+  private _ownsMaterial: boolean;
   private _materialVersion = -1;
   private _inherited = new Uint8Array(0);
 
@@ -140,24 +146,17 @@ export class InstancedMesh3D extends Node3D {
   public constructor(geometry: Geometry3D, material?: Material3D, options: SpatialInstancingOptions = {}) {
     super(options.label ?? geometry.label);
 
-    if (geometry.destroyed || material?.destroyed === true) {
-      throw new Error('Instances require live geometry and material.');
-    }
+    assertInstanceResources(geometry, material);
 
     this.geometry = geometry;
-    this.material = material ?? new Material3D();
+    this._material = material ?? new Material3D();
     this._ownsMaterial = material === undefined;
-    this._defaultTextures = [this.material.sampleTexture];
     this._defaultBindings = { textures: this._defaultTextures };
     this.label = options.label ?? geometry.label;
     this.frustumCulling = options.frustumCulling ?? true;
     this.visibility = options.visibility ?? 'auto';
     this._textureBindings = options.textures ?? null;
-    this._maximum = options.maxCapacity ?? 1_048_576;
-
-    if (!Number.isSafeInteger(this._maximum) || this._maximum < 1 || this._maximum > 16_777_216) {
-      throw new RangeError('Invalid spatial instance maximum capacity.');
-    }
+    this._maximum = instanceMaximum(options.maxCapacity);
 
     this.reserve(options.initialCapacity ?? 0);
 
@@ -168,6 +167,38 @@ export class InstancedMesh3D extends Node3D {
 
     this.material.onChanged.add(this._onMaterialChanged);
     this.material.onDestroy.add(this._onMaterialChanged);
+  }
+
+  public get material(): Material3D {
+    return this._material;
+  }
+
+  /** Replace the borrowed material without disturbing slots, transforms or explicit per-slot overrides. */
+  public set material(value: Material3D) {
+    this._assertPopulationAlive();
+
+    assertInstanceResources(this.geometry, value);
+
+    const previous = this._material;
+
+    if (value === previous) {
+      return;
+    }
+
+    const owned = this._ownsMaterial;
+    previous.onChanged.remove(this._onMaterialChanged);
+    previous.onDestroy.remove(this._onMaterialChanged);
+    this._material = value;
+    this._ownsMaterial = false;
+    this._materialVersion = -1;
+    value.onChanged.add(this._onMaterialChanged);
+    value.onDestroy.add(this._onMaterialChanged);
+    this._syncMaterialData();
+    this.markChanged();
+
+    if (owned) {
+      previous.destroy();
+    }
   }
 
   /** High-water slot count, including holes; activeCount reports live instances. */
@@ -264,6 +295,19 @@ export class InstancedMesh3D extends Node3D {
     this._syncMaterialData();
 
     return this._casterBillboardCount > 0 || this.material.shader !== null;
+  }
+
+  /** @internal Only rigid opaque populations with ordinary world-space bounds participate. */
+  public get _occlusionRecords(): Float32Array | null {
+    this._syncRecords();
+
+    return !this._localRecords &&
+      !this._hasWorldBounds &&
+      this._billboardCount === 0 &&
+      this.material.shader === null &&
+      this.transparencyMode === 'opaque'
+      ? this._data
+      : null;
   }
 
   public get instanceData(): Float32Array {
@@ -545,19 +589,7 @@ export class InstancedMesh3D extends Node3D {
       return;
     }
 
-    const { min, max } = bounds;
-
-    if (
-      bounds.empty ||
-      !Number.isFinite(min.x) ||
-      !Number.isFinite(min.y) ||
-      !Number.isFinite(min.z) ||
-      !Number.isFinite(max.x) ||
-      !Number.isFinite(max.y) ||
-      !Number.isFinite(max.z)
-    ) {
-      throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
-    }
+    assertInstanceBounds(bounds);
 
     this._worldBounds ??= new Map();
     let stored = this._worldBounds.get(slot);
@@ -595,14 +627,7 @@ export class InstancedMesh3D extends Node3D {
 
   public setColor(slot: number, r: number, g: number, b: number, a = 1): void {
     this._checkSlot(slot);
-    assertStorable(r);
-    assertStorable(g);
-    assertStorable(b);
-    assertStorable(a);
-
-    if (r < 0 || g < 0 || b < 0 || a < 0 || a > 1) {
-      throw new RangeError('Invalid linear instance color.');
-    }
+    assertInstanceColor(r, g, b, a);
 
     this._inherited[slot] = this._inherited[slot]! & ~1;
     const offset = slot * INSTANCE_FLOATS + 12;
@@ -630,17 +655,7 @@ export class InstancedMesh3D extends Node3D {
 
   public setMaterialMeta(slot: number, textureSlot: number, flags: number, emissive = 0, specular = 0.2): void {
     this._checkSlot(slot);
-
-    if (!Number.isInteger(textureSlot) || textureSlot < 0 || textureSlot >= 2048 || !Number.isInteger(flags) || flags < 0 || flags > 63) {
-      throw new RangeError('Invalid spatial texture slot or instance flags.');
-    }
-
-    assertStorable(emissive);
-    assertStorable(specular);
-
-    if (emissive < 0 || specular < 0) {
-      throw new RangeError('Material strength must be nonnegative.');
-    }
+    assertInstanceMaterialMeta(textureSlot, flags, emissive, specular);
 
     this._inherited[slot] = this._inherited[slot]! & ~28;
     const offset = slot * INSTANCE_FLOATS + 20;
@@ -838,11 +853,11 @@ export class InstancedMesh3D extends Node3D {
   }
 
   /** @internal Shadow casters use the light frustum independently of the viewing camera. */
-  public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null): number {
+  public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null, occlusion: SpatialOcclusion | null = null): number {
     this._syncRecords();
     this.lastVisibilityStrategy = 'linear';
     this.lastTestedInstances = 0;
-    const visible = this._selectVisibility(frustum, shadow);
+    const visible = this._selectVisibility(frustum, shadow, shadow || !this.frustumCulling || frustum === null ? null : occlusion);
 
     this._lastVisibilityDataVersion = this._dataVersion;
     this._visibleCount = visible;
@@ -876,12 +891,11 @@ export class InstancedMesh3D extends Node3D {
     return visible;
   }
 
-  private _selectVisibility(frustum: Frustum | null, shadow: boolean): number {
+  private _selectVisibility(frustum: Frustum | null, shadow: boolean, occlusion: SpatialOcclusion | null): number {
     if (!this.worldVisible || this.geometry.destroyed || this.material.destroyed) {
       return 0;
     }
 
-    let visible = 0;
     const cull = this._loadFrustum(frustum);
     const tree = cull && this._activeCount >= 4096 ? (this._boundsTree ??= new InstanceBoundsTree()) : null;
 
@@ -899,27 +913,39 @@ export class InstancedMesh3D extends Node3D {
       tree.refit(this._centers, this._active, this._count);
       // Reading the flag of every caster would miss the cache once per record.
       const mixed = shadow && this._shadowCasterCount < this._activeCount;
-      visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, mixed, this._order);
+      const visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, mixed, this._order, occlusion);
       this.lastVisibilityStrategy = 'hierarchical';
       this.lastTestedInstances = tree.testedInstances;
-    } else {
-      for (let slot = 0; slot < this._count; slot++) {
-        if (this._active[slot] !== 1) {
-          continue;
-        }
 
-        if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
-          continue;
-        }
+      return visible;
+    }
 
-        this.lastTestedInstances++;
+    return this._scanVisibility(cull, shadow, occlusion);
+  }
 
-        if (cull && !insidePlanes(this._planes, this._centers, slot * 4)) {
-          continue;
-        }
+  private _scanVisibility(cull: boolean, shadow: boolean, occlusion: SpatialOcclusion | null): number {
+    let visible = 0;
 
-        this._order[visible++] = slot;
+    for (let slot = 0; slot < this._count; slot++) {
+      if (this._active[slot] !== 1) {
+        continue;
       }
+
+      if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
+        continue;
+      }
+
+      this.lastTestedInstances++;
+
+      if (cull && !insidePlanes(this._planes, this._centers, slot * 4)) {
+        continue;
+      }
+
+      if (occlusion?._hidden(this._centers, slot * 4) === true) {
+        continue;
+      }
+
+      this._order[visible++] = slot;
     }
 
     return visible;

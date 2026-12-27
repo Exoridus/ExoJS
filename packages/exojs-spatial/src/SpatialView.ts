@@ -19,6 +19,7 @@ import { SpatialPreparation, type SpatialPreparationMetrics } from '#scene/Spati
 
 import { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
+import type { SpatialOcclusion } from './rendering/SpatialOcclusion';
 import { SpatialEnvironment } from './SpatialEnvironment';
 import type { SpatialIllumination } from './SpatialIllumination';
 import { type SpatialPickOptions, type SpatialPickResult, SpatialRaycaster } from './SpatialRaycaster';
@@ -26,6 +27,8 @@ import { type SpatialFrameMetrics, SpatialRenderer } from './SpatialRenderer';
 import type { SpatialRenderView } from './spatialTypes';
 
 export interface SpatialViewOptions extends RenderPassOptions {
+  /** Optional main-view occlusion from submitted opaque faces. */
+  readonly occlusion?: SpatialOcclusion | null;
   readonly target?: RenderTexture;
   readonly width?: number;
   readonly height?: number;
@@ -108,6 +111,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   public clear: Color | null;
   public present: boolean;
   public onDemand: boolean;
+  public occlusion: SpatialOcclusion | null;
   public illumination: SpatialIllumination | null;
 
   private readonly _prepared: SpatialPreparation;
@@ -125,6 +129,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private _snapshotRequest = -1;
   private _snapshotContent = -1;
   private _snapshotCamera = -1;
+  private _snapshotOcclusion: SpatialOcclusion | null = null;
   private _snapshotIllumination: SpatialIllumination | null = null;
   private _snapshotIlluminationVersion = -1;
   private readonly _surface = new Float64Array(14);
@@ -159,6 +164,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this.onDemand = options.onDemand ?? false;
     this.illumination = options.illumination ?? null;
     this._shadowMapSize = options.shadowMapSize ?? 1024;
+    this.occlusion = options.occlusion ?? null;
     this._gpuVisibility = options.gpuVisibility;
     this._gpuVisibilityThreshold = options.gpuVisibilityThreshold;
     this._prepared = SpatialPreparation.acquire(root);
@@ -221,6 +227,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       this._snapshotRequest === this._request &&
       this._snapshotContent === content &&
       this._snapshotCamera === cameraVersion &&
+      this._snapshotOcclusion === this.occlusion &&
       this._snapshotIllumination === this.illumination &&
       this._snapshotIlluminationVersion === (this.illumination?.version ?? 0) &&
       this._surfaceUnchanged()
@@ -248,6 +255,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this._snapshotRequest = this._request;
     this._snapshotContent = content;
     this._snapshotCamera = cameraVersion;
+    this._snapshotOcclusion = this.occlusion;
     this._snapshotIllumination = this.illumination;
     this._snapshotIlluminationVersion = this.illumination?.version ?? 0;
     this._snapshotSurface.set(this._surface);

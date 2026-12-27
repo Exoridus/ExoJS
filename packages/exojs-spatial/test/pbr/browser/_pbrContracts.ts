@@ -293,7 +293,10 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
           glass.alphaCutoff = 0.6;
           expect((await read())[0]).toBe(255);
           glass.alphaMode = 'BLEND';
-          expect((await read())[0]).toBeCloseTo(241, 0);
+          // IOR 2 reflects 1/9 at normal incidence. Half coverage over white loses half of that.
+          // Fixed-point blending can quantize the premultiplied source before adding the destination.
+          const expectedRed = 255 * (1 - 0.5 / 9);
+          expect(Math.abs((await read())[0]! - expectedRed)).toBeLessThanOrEqual(1);
           glass.transmissionFactor = 0;
           const before = f.renderer.metrics.sceneColorPasses;
           await read();

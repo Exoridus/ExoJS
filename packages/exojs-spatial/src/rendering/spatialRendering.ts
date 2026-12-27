@@ -5,6 +5,7 @@ import type { Camera3D } from '#Camera3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 import type { Frustum } from '#math/Frustum';
 import { packPlanes } from '#rendering/InstanceBoundsTree';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 import type { SpatialEnvironment } from '#SpatialEnvironment';
 import type { SpatialIlluminationCapture } from '#SpatialIllumination';
 import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
@@ -96,12 +97,19 @@ class VisibilitySelection {
   public version = ++nextSelectionVersion;
   private readonly _planes = new Float64Array(24);
   private _dataVersion = -1;
+  private _occlusionVersion = 0;
   private _cameraVersion = -1;
   private _visible = false;
   private _cull = false;
   private _sorted = false;
 
-  public prepare(source: InstancedMesh3D, camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+  public prepare(
+    source: InstancedMesh3D,
+    camera: Camera3D,
+    shadow: boolean,
+    frustum: Frustum | null,
+    occlusion: SpatialOcclusion | null,
+  ): boolean {
     const records = source.dataVersion;
     const cull = source.frustumCulling && frustum !== null;
     const sorted = source.transparencyMode === 'sorted';
@@ -110,9 +118,11 @@ class VisibilitySelection {
     const dataVersion = membershipOnly ? source.membershipVersion : records;
     const cameraVersion = !shadow && !membershipOnly ? camera.version : 0;
     const visible = source.worldVisible && !source.geometry.destroyed && !source.material.destroyed;
+    const occlusionVersion = occlusion === null ? 0 : occlusion._version;
     let unchanged =
       this._dataVersion === dataVersion &&
       this._cameraVersion === cameraVersion &&
+      this._occlusionVersion === occlusionVersion &&
       this._visible === visible &&
       this._cull === cull &&
       this._sorted === sorted;
@@ -125,15 +135,25 @@ class VisibilitySelection {
       return false;
     }
 
-    const count = source._prepareVisibility(camera, shadow, frustum);
+    const count = source._prepareVisibility(camera, shadow, frustum, occlusion);
+    this._updateOrder(source.orderIndices, count);
+    this._dataVersion = dataVersion;
+    this._occlusionVersion = occlusionVersion;
+    this._cameraVersion = cameraVersion;
+    this._visible = visible;
+    this._cull = cull;
+    this._sorted = sorted;
+
+    return true;
+  }
+
+  private _updateOrder(order: Uint32Array, count: number): void {
     let changed = count !== this.count;
 
     if (this.order.length < count) {
       this.order = new Uint32Array(Math.max(count, this.order.length * 2, 64));
       changed = true;
     }
-
-    const order = source.orderIndices;
 
     for (let index = 0; index < count; index++) {
       if (this.order[index] !== order[index]) {
@@ -147,13 +167,6 @@ class VisibilitySelection {
     }
 
     this.count = count;
-    this._dataVersion = dataVersion;
-    this._cameraVersion = cameraVersion;
-    this._visible = visible;
-    this._cull = cull;
-    this._sorted = sorted;
-
-    return true;
   }
 }
 
@@ -166,6 +179,7 @@ export class PreparedLayer {
   public shadowCount = 0;
   public mainVersion = 0;
   public shadowVersion = 0;
+  public occluderCount = 0;
   public gpuMain = false;
   public gpuShadow = false;
   public validatedDataVersion = -1;
@@ -187,7 +201,7 @@ export class PreparedLayer {
   }
 
   /** Returns false when an unchanged selection is reused without scanning instances. */
-  public prepare(camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+  public prepare(camera: Camera3D, shadow: boolean, frustum: Frustum | null, occlusion: SpatialOcclusion | null = null): boolean {
     let selection = shadow ? this._shadowSelection : this._mainSelections.get(camera);
 
     if (selection === undefined) {
@@ -195,7 +209,7 @@ export class PreparedLayer {
       this._mainSelections.set(camera, selection);
     }
 
-    const changed = selection.prepare(this.source, camera, shadow, frustum);
+    const changed = selection.prepare(this.source, camera, shadow, frustum, occlusion);
 
     if (shadow) {
       this.shadowOrder = selection.order;
@@ -236,6 +250,7 @@ export interface SpatialFrame {
   readonly clear: Float32Array | null;
   readonly viewport: { x: number; y: number; width: number; height: number };
   readonly shadowMapSize: number;
+  readonly occlusion?: SpatialOcclusion | null;
   readonly mainFrustum: Frustum;
   readonly shadowFrustum: Frustum;
   readonly renderShadow: boolean;

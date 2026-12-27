@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 24,
+  "memberCount": 26,
   "counts": {
     "constructors": 0,
     "methods": 5,
-    "properties": 19,
+    "properties": 21,
     "events": 0
   },
   "sections": [
@@ -612,6 +612,39 @@
           "description": ""
         },
         {
+          "name": "lights",
+          "signature": "lights: readonly GltfLightDefinition[]",
+          "signatureTokens": [
+            {
+              "text": "lights",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfLightDefinition",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "materialDefinitions",
           "signature": "materialDefinitions: readonly GltfMaterialDefinition[]",
           "signatureTokens": [
@@ -907,6 +940,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "variants",
+          "signature": "variants: readonly string[]",
+          "signatureTokens": [
+            {
+              "text": "variants",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Authored variant names in source order. Use indices for duplicate names."
         },
         {
           "name": "destroyed",

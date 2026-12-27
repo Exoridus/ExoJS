@@ -2,6 +2,7 @@ import { test } from 'vitest';
 
 import { createWebGl2TestBackend } from '../../../../test/rendering/browser/_backendSetup';
 import { qualifyGltfBasisChannels } from './_gltfBasisChannels';
+import { qualifyGltfScene } from './_gltfScene';
 import { qualifyGltfTextureLifetime } from './_gltfTextureLifetime';
 import { qualifySpatialTextureLifetime } from './_textureLifetime';
 
@@ -30,6 +31,15 @@ test('glTF image formats render and release shared WebGL2 resources after the la
 
   try {
     await qualifyGltfTextureLifetime(backend);
+  } finally {
+    backend.destroy();
+  }
+});
+test('glTF mirrored instances switch materials and release WebGL2 resources after the last instance', async () => {
+  const backend = await createWebGl2TestBackend(128);
+
+  try {
+    await qualifyGltfScene(backend);
   } finally {
     backend.destroy();
   }
