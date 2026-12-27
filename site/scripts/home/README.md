@@ -30,3 +30,12 @@ pnpm --filter @codexo/exojs-examples home:stills --origin http://localhost:4321/
 ```
 
 They need a GPU and `cwebp`.
+
+## Examples: `public/home/examples/`
+
+Pictures of the examples of the same names, linked from `site/src/home/HomeUses.tsx`. The rights to what they show are those of the example, see `examples/assets/licenses/`. To take one again from a built site:
+
+```sh
+pnpm examples:capture spatial/tide-runner --resolution 960x540 --warmup 150 --out <work>/tide-runner
+cwebp -q 82 -m 6 <work>/tide-runner/poster.png -o site/public/home/examples/tide-runner.webp
+```
