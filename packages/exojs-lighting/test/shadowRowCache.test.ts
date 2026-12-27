@@ -132,6 +132,30 @@ describe('lightmap shadow row cache', () => {
     lighting.destroy();
   });
 
+  test('reuses the moving light row view until its atlas grows', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
+
+    addWall(lighting);
+    lighting.update();
+
+    const original = mapsOf(lighting)._shadowMap;
+    const slice = vi.spyOn(original.buffer, 'subarray');
+
+    light.x++;
+    lighting.update();
+    expect(slice).not.toHaveBeenCalled();
+
+    lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
+    lighting.update();
+
+    const grown = mapsOf(lighting)._shadowMap;
+
+    expect(grown).not.toBe(original);
+    expect(polarRow(grown, 0).some(value => value > 0 && value < 1)).toBe(true);
+    lighting.destroy();
+  });
+
   test('invalidates cached rows when collected segment contents change', () => {
     const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
     let wallX = 40;

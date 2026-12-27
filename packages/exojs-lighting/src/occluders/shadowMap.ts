@@ -77,6 +77,8 @@ const maxParts = 8;
 /** Per bin, while a row is built: up to {@link maxParts} parts as `low, high, lowDistance, highDistance`. */
 let parts = new Float64Array(0);
 let partCounts = new Uint8Array(0);
+let partialBins = new Uint32Array(0);
+let partialCount = 0;
 let emptyRowTemplate = new Float32Array(0);
 
 /** An unoccluded row of `bins` bins, shared and grown once. */
@@ -94,7 +96,7 @@ const emptyRow = (bins: number): Float32Array => {
     }
   }
 
-  return emptyRowTemplate.subarray(0, length);
+  return emptyRowTemplate.length === length ? emptyRowTemplate : emptyRowTemplate.subarray(0, length);
 };
 
 /**
@@ -163,8 +165,10 @@ export const buildShadowRow = (
     spans = new Float64Array(bins * spanStride);
     parts = new Float64Array(bins * maxParts * 4);
     partCounts = new Uint8Array(bins);
+    partialBins = new Uint32Array(bins);
   }
 
+  partialCount = 0;
   partCounts.fill(0, 0, bins);
   // A bin's span scratch is cleared when its first part arrives (coverBin), so only the row needs a reset here.
   row.set(emptyRow(bins));
@@ -196,7 +200,7 @@ export const buildShadowRow = (
     castSegment(row, bins, binsPerRadian, directions, radius, x1, y1, x2, y2);
   }
 
-  encodeSpans(row, bins);
+  encodeSpans(row);
 };
 
 /** Record segment `(x1, y1)..(x2, y2)`, already in light space, in every bin it crosses. */
@@ -219,67 +223,48 @@ const castSegment = (
   const lastBin = Math.floor((start + width + Math.PI) * binsPerRadian);
   const edgeX = x2 - x1;
   const edgeY = y2 - y1;
-  // Inside a bin a part ends at one of the segment's own ends, whose
-  // distance needs no ray.
   const startVertex = Math.sqrt(span >= 0 ? x1 * x1 + y1 * y1 : x2 * x2 + y2 * y2) / radius;
   const endVertex = Math.sqrt(span >= 0 ? x2 * x2 + y2 * y2 : x1 * x1 + y1 * y1) / radius;
+  const from = (start - (-Math.PI + firstBin / binsPerRadian)) * binsPerRadian;
+  const to = (start + width - (-Math.PI + lastBin / binsPerRadian)) * binsPerRadian;
+  const low = from <= coverageEpsilon ? 0 : from;
+  const high = to >= 1 - coverageEpsilon ? 1 : to;
+  const begin = low === 0 ? firstBin : firstBin + 1;
+  const end = high === 1 ? lastBin + 1 : lastBin;
+  let slot = (firstBin + bins) % bins;
 
-  // A bin's end is the next one's start, so the distance there is carried
-  // over instead of measured twice.
-  let carried = -1;
+  // Only the endpoints can cover a fraction of a bin. Keep the unwrapped
+  // direction index at the seam so neighbouring bins use exactly the same ray.
+  let distance = edgeDistance(x1, y1, edgeX, edgeY, directions, bins, begin) / radius;
 
-  for (let bin = firstBin; bin <= lastBin; bin++) {
-    // Unwrapped, like `start`, so a segment across the seam needs no special case.
-    const binStart = -Math.PI + bin / binsPerRadian;
-    let low = (start - binStart) * binsPerRadian;
-    let high = (start + width - binStart) * binsPerRadian;
+  if (low > 0) {
+    const until = firstBin === lastBin ? high : 1;
+    const stop = until === 1 ? distance : endVertex;
 
-    low = low <= coverageEpsilon ? 0 : low;
-    high = high >= 1 - coverageEpsilon ? 1 : high;
-
-    if (high <= low) {
-      carried = -1;
-      continue;
+    if (until > low && Math.min(startVertex, stop) < 1) {
+      coverBin(row, slot, low, until, Math.min(1, startVertex), Math.min(1, stop));
     }
 
-    let lowDistance = startVertex;
-    let highDistance = endVertex;
-
-    if (low === 0) {
-      lowDistance = carried >= 0 ? carried : edgeDistance(x1, y1, edgeX, edgeY, directions, bins, bin) / radius;
+    if (++slot === bins) {
+      slot = 0;
     }
+  }
 
-    if (high === 1) {
-      highDistance = edgeDistance(x1, y1, edgeX, edgeY, directions, bins, bin + 1) / radius;
+  for (let bin = begin; bin < end; bin++) {
+    const next = edgeDistance(x1, y1, edgeX, edgeY, directions, bins, bin + 1) / radius;
+    const texel = slot * shadowRowStride;
+
+    row[texel + 2] = Math.min(row[texel + 2]!, distance);
+    row[texel + 3] = Math.min(row[texel + 3]!, next);
+    distance = next;
+
+    if (++slot === bins) {
+      slot = 0;
     }
+  }
 
-    carried = high === 1 ? highDistance : -1;
-
-    if (Math.min(lowDistance, highDistance) >= 1) {
-      continue;
-    }
-
-    // The unwrapped arc is at most half a turn, so one wrap in either
-    // direction suffices. Avoid two remainders in the per-bin hot path.
-    let slot = bin;
-
-    if (bin < 0) {
-      slot += bins;
-    } else if (bin >= bins) {
-      slot -= bins;
-    }
-
-    // Most bins a segment crosses it covers whole; kept out of `coverBin`
-    // so that the common case stays small enough to inline.
-    if (low === 0 && high === 1) {
-      const texel = slot * shadowRowStride;
-
-      row[texel + 2] = Math.min(row[texel + 2]!, lowDistance);
-      row[texel + 3] = Math.min(row[texel + 3]!, highDistance);
-      continue;
-    }
-
-    coverBin(row, slot, low, high, Math.min(1, lowDistance), Math.min(1, highDistance));
+  if (high > 0 && high < 1 && begin <= lastBin && Math.min(distance, endVertex) < 1) {
+    coverBin(row, slot, 0, high, Math.min(1, distance), Math.min(1, endVertex));
   }
 };
 
@@ -303,14 +288,8 @@ const coverBin = (row: Float32Array, slot: number, low: number, high: number, lo
   const texel = slot * shadowRowStride;
   const scratch = slot * spanStride;
 
-  if (low === 0 && high === 1) {
-    row[texel + 2] = Math.min(row[texel + 2]!, lowDistance);
-    row[texel + 3] = Math.min(row[texel + 3]!, highDistance);
-
-    return;
-  }
-
   if (partCounts[slot] === 0) {
+    partialBins[partialCount++] = slot;
     spans[scratch] = 0;
     spans[scratch + 1] = 0;
     spans[scratch + 4] = 0;
@@ -442,14 +421,9 @@ const setSpan = (scratch: number, low: number, high: number, lowDistance: number
  * Write each bin's spans or corner into its texels, folding spans that grew
  * over the whole bin into the rest of it.
  */
-const encodeSpans = (row: Float32Array, bins: number): void => {
-  for (let bin = 0; bin < bins; bin++) {
-    // Whole-bin coverage was written directly to the row. With no partial
-    // parts, neither span nor corner encoding can change it.
-    if (partCounts[bin] === 0) {
-      continue;
-    }
-
+const encodeSpans = (row: Float32Array): void => {
+  for (let index = 0; index < partialCount; index++) {
+    const bin = partialBins[index]!;
     const texel = bin * shadowRowStride;
     const scratch = bin * spanStride;
     const priorStart = row[texel + 2]!;
