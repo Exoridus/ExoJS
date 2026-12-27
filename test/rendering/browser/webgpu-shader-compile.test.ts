@@ -74,6 +74,7 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
 import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import sceneColorWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/sceneColor.wgsl';
 import spatialVisibilityWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
 import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
@@ -132,6 +133,7 @@ const shaders: readonly ShaderEntry[] = [
   ...spatialContentShaderSources.map(({ name, wgsl }) => ({ name: `WebGpuSpatialRenderer (${name})`, source: wgsl })),
   { name: 'WebGpuSpatialRenderer (viewport clear)', source: spatialViewportClearWgsl },
   { name: 'WebGpuSpatialRenderer (weighted composite)', source: spatialCompositeWgsl },
+  { name: 'WebGpuSpatialRenderer (scene color)', source: sceneColorWgsl },
   { name: 'WebGpuSpatialVisibility (reset and compaction)', source: spatialVisibilityWgsl },
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }) => ({ name, source: wgsl }),

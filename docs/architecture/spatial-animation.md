@@ -56,7 +56,36 @@ At creation or geometry edits, skin resources compute each joint's box over vert
 
 A pose whose joints share a native scene root caches that root's content epoch. Repeated preparation of another primitive or view returns without rescanning the joints until the hierarchy changes. Reparenting and teardown invalidate that epoch before callbacks; deliberately mixed roots retain full per-joint version checks. Effective basis changes also invalidate the mesh's render revision, so a joint-only reflection updates the retained instance matrix along with the palette.
 
-Each mesh primitive currently owns its mutable GPU palette/weight texture. A multi-material model shares its source geometry, skin weights, morph deltas and clips, but its primitives still upload separate small palette textures and issue separate native draws. This is GPU deformation with independent character state; it is not a shared-palette crowd instancing protocol. Bounds and animation sampling use reusable arrays and scratch objects after binding. The renderer does not copy or transform a vertex array per pose, camera or shadow pass.
+Individual rendering is the default. Each primitive owns a mutable palette and weight texture. The renderer never copies or transforms the vertex array per pose, camera or shadow pass.
+
+## Sharing pose storage and draws
+
+Use one `PoseAtlas3D` from `@codexo/exojs/spatial/animation` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
+
+```ts
+import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/spatial/animation';
+import type { GltfInstance } from '@codexo/exojs/spatial/gltf';
+
+function groupActors(actors: readonly GltfInstance[]) {
+  const groups = new Map<number, PoseAtlas3D>();
+  for (const actor of actors) {
+    for (const [index, mesh] of actor.meshes.entries()) {
+      if (!(mesh instanceof DeformedMesh3D) || !mesh.deformation.skin) continue;
+      const group = groups.get(index) ?? new PoseAtlas3D();
+      groups.set(index, group);
+      group.tryAdd(mesh); // Rejected meshes keep their current rendering path.
+    }
+  }
+  return groups;
+}
+```
+
+- The first mesh selects geometry, material, skeleton definition, skin weights and optional morph targets by object identity. Four and eight influences, independent signed morph weights, native opaque and cutout materials, PBR and shadows use the existing deformation equations. Culling, reflected winding and pass boundaries can split draws. Custom shaders, blended materials and morph-only meshes stay individual.
+- Change playback, events, joint transforms and physics exactly as before. Each character keeps its controller, pose and bounds. Root motion changes world-space palettes. A new deformation version rewrites only that member's row. The backend uploads the enclosing dirty rectangle, so edits at opposite ends may transfer unchanged rows too. Skipped backend versions and context restoration use the retained full image.
+- Each RGBA32F row costs `16 * (4 + 4 * jointCount + morphTargetCount)` bytes on the GPU and the same on the CPU. Both dimensions are capped at 2048 texels. Reserve the expected count in the constructor to avoid growth copies. Capacity doubles up to the cap. A full or oversized group returns `false` on new admission. Create a second group if needed. No extra texture slot is used.
+- Call `group.remove(mesh)` before moving a live member to another group. Mesh destruction detaches automatically. A changed incompatible material or geometry detaches on the next preparation. Hidden or detached scene nodes retain their rows until explicitly removed or destroyed. The last removal releases storage. Call `group.destroy()` to detach all members and release the binding. Perform membership edits between frames, before preparing views.
+
+See [Moon Rush](../../examples/spatial/moon-rush.ts) ([open in Playground](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/moon-rush)) for switching the same animated group between both paths.
 
 `DeformedMesh3D.hasDeformedBounds` routes this current-pose world envelope into native culling. Joint and ancestor edits within the same scene root invalidate native preparation through its existing content epoch. For deliberately external joint roots, call `mesh.refreshDeformation()` after editing those joints so retained preparation also observes the change. The call refreshes only matrices and state; GPU uploads remain lazy. A second view consumes the same unchanged palette without regenerating it.
 

@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
+import { Node3D } from '#Node3D';
 import { PointLight3D } from '#PointLight3D';
+import { PunctualLight3D } from '#PunctualLight3D';
 import { ClusteredSpatialLightAssignment, spatialLightClusterCount } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { WebGpuLightAssignmentTexture } from '#rendering/lightAssignment/lightAssignmentTextures';
 import {
   spatialLightInputHeader,
+  spatialLightInputStride,
   spatialLightRecordTexel,
   spatialLightTextureWidth,
 } from '#rendering/lightAssignment/SpatialLightAssignment';
@@ -127,8 +130,8 @@ describe('shared light lists', () => {
       assignment.assign(small, seven, 'list');
       assignment.assign(small, eight, 'list');
       expect(allocations.mock.calls).toHaveLength(initial);
-      expect(allocations.mock.calls).toContainEqual([spatialLightInputHeader + 8 * eight.length]);
-      expect(allocations.mock.calls).not.toContainEqual([spatialLightInputHeader + 8 * lights.length]);
+      expect(allocations.mock.calls).toContainEqual([spatialLightInputHeader + spatialLightInputStride * eight.length]);
+      expect(allocations.mock.calls).not.toContainEqual([spatialLightInputHeader + spatialLightInputStride * lights.length]);
     } finally {
       allocations.mockRestore();
     }
@@ -216,6 +219,24 @@ describe('shared light lists', () => {
       sync(a.texels * 16);
       crowded[1]!.intensity = 99;
       a.assign(eye, crowded, 'clusters');
+      sync(a.texels * 16);
+      const spot = new PunctualLight3D('spot', new Node3D());
+      const mixed = [...lights, spot];
+      a.assign(eye, mixed, 'list');
+      sync(32 + mixed.length * 32 + 32);
+      a.assign(eye, mixed, 'clusters');
+      const floats = new Float32Array(a.data.buffer);
+      const extra = -floats[(spatialLightRecordTexel + lights.length * 2) * 4 + 3]!;
+      expect(extra).toBe(a.texels - 2);
+      expect(floats[extra * 4 + 4]).toBe(2);
+      sync(a.texels * 16);
+      spot.color[1] = 0.25;
+      a.assign(eye, mixed, 'clusters');
+      sync(mixed.length * 32);
+      const cone = floats[extra * 4 + 5];
+      spot.outerConeAngle = 0.5;
+      a.assign(eye, mixed, 'clusters');
+      expect(floats[extra * 4 + 5]).not.toBe(cone);
       sync(a.texels * 16);
       a.assign(eye, [], 'list');
       sync(32);

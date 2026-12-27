@@ -1,0 +1,42 @@
+name: Network lab
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/network-lab.yml'
+      - 'scripts/network-lab/**'
+      - 'src/network/**'
+      - 'test/network/**'
+      - 'src/core/FixedTimestep.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: network-lab-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  undertow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+      - run: pnpm exec vitest run --project=exojs test/network
+      - run: node --import tsx scripts/network-lab/check.ts
+      - run: node --conditions=@codexo/exojs-source --import tsx scripts/network-lab/measure.ts > .workspace/visual-review/current/network/simulation.json
+      - name: Keep both pilot views and response measurements
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: undertow-${{ github.event.pull_request.head.sha }}
+          path: .workspace/visual-review/current/network/
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error

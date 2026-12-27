@@ -1,10 +1,11 @@
-import { Color, logger, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { Color, Loader, logger, RenderTexture, TextureFormat } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
 import { createQuad3D } from '#geometryPrimitives';
+import { GltfAssetType } from '#gltf/GltfAssetType';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { ScreenSpaceLighting } from '#lighting/ScreenSpaceLighting';
 import { Material3D } from '#Material3D';
@@ -207,6 +208,84 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           expect(Math.max(...dark.filter((_, index) => index % 4 !== 3))).toBeLessThan(1 / 255);
         } finally {
           for (const value of [renderer, clustered, reference, builtIn, legacy, shader, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('glTF punctual lights agree with the inverse-square, cone and cutoff formulas in both assignment modes', async () =>
+      run(async backend => {
+        const loader = new Loader();
+        const geometry = createQuad3D(12, 12, { centeredY: true });
+        const material = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const layer = new InstancedMesh3D(geometry, material);
+        layer.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const env = environment([], false);
+        const lights = [
+          { type: 'directional', color: [0.25, 0, 0] },
+          { type: 'point', color: [0, 1, 0], intensity: 3 },
+          { type: 'spot', color: [0, 0, 1], intensity: 4, range: 3, spot: { innerConeAngle: 0.2, outerConeAngle: 0.9 } },
+        ];
+
+        try {
+          const model = await loader.load({
+            type: GltfAssetType,
+            source: {
+              json: {
+                asset: { version: '2.0' },
+                extensionsUsed: ['KHR_lights_punctual'],
+                extensions: { KHR_lights_punctual: { lights } },
+                nodes: lights.map((_, light) => ({ translation: [0, 0, 2], extensions: { KHR_lights_punctual: { light } } })),
+                scenes: [{ nodes: [0, 1, 2] }],
+              },
+            },
+          });
+          const instance = model.instantiate({ environment: env });
+          const listed = await render(backend, renderer, layer, target, env, eye);
+          enableClusteredLights(env);
+          env._pointLightAssignment = 'clusters';
+          const clustered = await render(backend, renderer, layer, target, env, eye);
+          expect(renderer.metrics.assignedLights).toBe(3);
+
+          for (let x = 3; x < size; x += 4) {
+            const ray = eye.screenToRay(x + 0.5, 32.5, size, size, new Ray3());
+            const t = -ray.origin.z / ray.direction.z;
+            const distance = Math.hypot(ray.origin.x + t * ray.direction.x, ray.origin.y + t * ray.direction.y, 2);
+            const cosine = 2 / distance;
+            const angular = Math.min(1, Math.max(0, (cosine - Math.cos(0.9)) / (Math.cos(0.2) - Math.cos(0.9))));
+            const window = Math.max(0, 1 - (distance / 3) ** 4);
+            const offset = (32 * size + x) * 4;
+
+            for (const pixels of [listed, clustered]) {
+              expect(pixels[offset]).toBeCloseTo(0.25, 2);
+              expect(pixels[offset + 1]).toBeCloseTo((3 * cosine) / distance ** 2, 2);
+              expect(pixels[offset + 2]).toBeCloseTo((4 * angular ** 2 * window * cosine) / distance ** 2, 2);
+            }
+          }
+
+          // Align a pixel center exactly with -Z. The smaller angle rounds to cosine 1 in f32.
+          eye.projection = 'orthographic';
+          eye.orthoHeight = 4;
+          eye.setPosition(-2 / size, 2 / size, 5);
+          eye.rotation.set(0, 0, 0, 1);
+          const spot = instance.lights[2]!.light;
+          spot.innerConeAngle = 0;
+
+          for (const outer of [0.01, 0.0001]) {
+            spot.outerConeAngle = outer;
+            const pixels = await render(backend, renderer, layer, target, env, eye);
+            const blue = pixels.filter((value, index) => index % 4 === 2 && value > 0);
+            expect(blue).toHaveLength(1);
+            expect(blue[0]).toBeCloseTo(1 - (2 / 3) ** 4, 2);
+          }
+
+          instance.destroy();
+          expect(env.punctualLights).toHaveLength(0);
+        } finally {
+          for (const value of [renderer, layer, material, geometry, target, eye, loader]) {
             value.destroy();
           }
         }

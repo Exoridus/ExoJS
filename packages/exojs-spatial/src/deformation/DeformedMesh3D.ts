@@ -6,12 +6,36 @@ import { Mesh3D } from '#Mesh3D';
 
 import { createDeformationMaterial, destroyDeformationMaterial, updateDeformationMaterial } from './deformationRendering';
 import { MeshDeformation3D, type MeshDeformationOptions3D } from './MeshDeformation3D';
+import type { PoseAtlas3D } from './PoseAtlas3D';
 
 /** Native skinned and/or morphed mesh. Geometry, material, skeleton pose, and morph resources remain caller-owned. */
 export class DeformedMesh3D extends Mesh3D {
   public readonly deformation: MeshDeformation3D;
   private _renderMaterial: Material3D | null = null;
   private _materialSource: Material3D | null = null;
+  private _atlas: PoseAtlas3D | null = null;
+  private _row = 0;
+
+  /** @internal */
+  public get _poseRow(): number {
+    return this._row;
+  }
+
+  /** @internal */
+  public get _poseAtlas(): PoseAtlas3D | null {
+    return this._atlas;
+  }
+
+  /** @internal */
+  public _bindAtlas(atlas: PoseAtlas3D | null, row: number): void {
+    const previous = this._renderMaterial;
+    this._renderMaterial = this._materialSource = null;
+    this._atlas = atlas;
+    this._row = row;
+    this.markChanged();
+    previous?.destroy();
+  }
+
   private _basisSign = 1;
   private readonly _refreshMatrix = new Matrix4();
   private readonly _deformationChanged = (): void => this.markChanged();
@@ -72,6 +96,14 @@ export class DeformedMesh3D extends Mesh3D {
       throw new Error('Cannot render a destroyed deformed mesh.');
     }
 
+    if (this._atlas !== null) {
+      const shared = this._atlas._prepare(this);
+
+      if (shared !== null) {
+        return shared;
+      }
+    }
+
     if (this._renderMaterial === null || this._materialSource !== this.material) {
       if (this._renderMaterial !== null) {
         destroyDeformationMaterial(this._renderMaterial);
@@ -105,7 +137,12 @@ export class DeformedMesh3D extends Mesh3D {
     }
 
     try {
-      super.destroy();
+      try {
+        super.destroy();
+      } finally {
+        // Mark the mesh dead before the last binding dispatches onDestroy.
+        this._atlas?.remove(this);
+      }
     } finally {
       this.deformation.onChanged.remove(this._deformationChanged);
       this.deformation.onDestroy.remove(this._deformationChanged);

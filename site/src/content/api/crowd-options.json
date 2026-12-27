@@ -1,0 +1,125 @@
+{
+  "title": "CrowdOptions",
+  "description": "Shared fixed-step work limits.",
+  "symbol": "CrowdOptions",
+  "kind": "interface",
+  "subsystem": "pathfinding",
+  "importPath": "@codexo/exojs/pathfinding",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Shared fixed-step work limits."
+      ],
+      "importLine": "import { CrowdOptions } from '@codexo/exojs/pathfinding'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "iterations",
+          "signature": "iterations?: number",
+          "signatureTokens": [
+            {
+              "text": "iterations",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Number of reciprocal contact passes (1-16). Defaults to 4."
+        },
+        {
+          "name": "maxGroups",
+          "signature": "maxGroups?: number",
+          "signatureTokens": [
+            {
+              "text": "maxGroups",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Limits simultaneously registered groups. Defaults to 16."
+        },
+        {
+          "name": "planningBudget",
+          "signature": "planningBudget?: number",
+          "signatureTokens": [
+            {
+              "text": "planningBudget",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Total heap removals for automated routes per step. Defaults to 4096."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts"
+}

@@ -3,7 +3,7 @@ import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/Spati
 import type { SpatialEnvironment } from '#SpatialEnvironment';
 
 export interface ClusteredLightsOptions {
-  /** Most point lights the environment admits, from 8 to 4096. Defaults to 4096. */
+  /** Combined point and punctual light limit, from 8 to 4096. Defaults to 4096. */
   readonly maxPointLights?: number;
   /** Share identical cluster lists when profitable. Defaults to true. False keeps independent lists and automatic list fallback. */
   readonly shareLists?: boolean;
@@ -30,8 +30,10 @@ export const enableClusteredLights = (environment: SpatialEnvironment, options: 
     throw new RangeError(`maxPointLights must be an integer from 8 to ${spatialLightAssignmentCapacity}.`);
   }
 
-  if (environment.pointLights.length > capacity) {
-    throw new RangeError(`The environment already holds ${environment.pointLights.length} point lights, more than ${capacity}.`);
+  const count = environment.pointLights.length + environment.punctualLights.length;
+
+  if (count > capacity) {
+    throw new RangeError(`The environment already holds ${count} point lights, more than ${capacity}.`);
   }
 
   environment._pointLightAssignment = options.shareLists === false ? 'unshared' : 'auto';

@@ -4,9 +4,11 @@ import {
   Container,
   FixedResolutionCanvasSizing,
   Graphics,
+  Keyboard,
   type Pointer,
   type RenderingContext,
   Scene,
+  Text,
   Texture,
   TextureRegion,
 } from '@codexo/exojs';
@@ -19,17 +21,8 @@ import {
   type TileProjectionOptions,
   TileSet,
 } from '@codexo/exojs/tilemap';
-import { choice, demoPanel } from '@examples/runtime';
 
-// Staggered and hexagonal grids plus a collection-of-images tileset, all
-// built in code - no map file and no image assets.
-//
-//   - TileProjection lays the cells out the way Tiled does: hexagons with
-//     their straight sides along the stagger axis, or half-shifted diamonds.
-//   - pixelToTile() picks the cell under the pointer, edges included.
-//   - Every tile is its own texture: an image-collection TileSet. The trees
-//     are taller than a cell, and the renderer draws row by row, so each tree
-//     overlaps the row above it - across chunk borders too.
+// Trees extend above their cell, so row order matters across chunk boundaries.
 
 const COLUMNS = 14;
 const ROWS = 10;
@@ -118,23 +111,24 @@ class HexagonalGridScene extends Scene {
   private map!: TileMap;
   private node!: TileMapNode;
   private textures: Texture[] = [];
-  private panel!: ReturnType<typeof demoPanel>;
+  private index = 0;
+  private readonly caption = this.track(new Text('', { fontSize: 32, fillColor: Color.white }))
+    .setAnchor(0.5)
+    .setPosition(640, 688);
+  private readonly cycle = (): void => {
+    this.build((this.index + 1) % layouts.length);
+  };
 
   override init(): void {
-    this.panel = demoPanel({
-      scene: this,
-      controls: {
-        layout: choice(
-          'Layout',
-          layouts.map(layout => layout.name),
-        ),
-      },
-      onChange: (_key, name) => this.build(layouts.findIndex(layout => layout.name === name)),
-    });
+    this.build(0);
+    this.inputs.onTrigger(Keyboard.Space, this.cycle);
+    this.app.input.onPointerTap.add(this.cycle);
     this.app.input.onPointerMove.add(this.onPointerMove);
   }
 
   private build(index: number): void {
+    this.index = index;
+    this.caption.text = layouts[index]!.name;
     this.node?.destroy();
     this.map?.destroy();
 
@@ -199,7 +193,7 @@ class HexagonalGridScene extends Scene {
 
     this.worldRoot.removeChildren();
     this.worldRoot.addChild(this.node, this.highlight);
-    this.worldRoot.setPosition(Math.round((this.app.width - width) / 2), Math.round((this.app.height - height + TREE_HEIGHT) / 2));
+    this.worldRoot.setPosition(Math.round((this.app.width - width) / 2), Math.round((this.app.height - height + TREE_HEIGHT - 56) / 2));
     this.highlight.clear();
   }
 
@@ -210,7 +204,7 @@ class HexagonalGridScene extends Scene {
     this.highlight.clear();
 
     if (tx < 0 || ty < 0 || tx >= COLUMNS || ty >= ROWS) {
-      this.panel.status(`Outside the map - nearest cell (${tx}, ${ty}).`);
+      this.caption.text = layouts[this.index]!.name;
 
       return;
     }
@@ -226,16 +220,17 @@ class HexagonalGridScene extends Scene {
     const tile = this.map.getTileAt(1, tx, ty);
     const terrain = tile?.localTileId === TREE ? 'tree' : (['grass', 'water', 'sand'][tile?.localTileId ?? 0] ?? 'grass');
 
-    this.panel.status(`Cell (${tx}, ${ty}) - ${terrain}`);
+    this.caption.text = `${layouts[this.index]!.name}   ·   (${tx}, ${ty}) ${terrain}`;
   };
 
   override draw(context: RenderingContext): void {
     context.render(this.worldRoot);
+    context.render(this.caption);
   }
 
   override destroy(): void {
     this.app.input.onPointerMove.remove(this.onPointerMove);
-    this.panel?.dispose();
+    this.app.input.onPointerTap.remove(this.cycle);
     this.worldRoot.destroy();
     this.map?.destroy();
 

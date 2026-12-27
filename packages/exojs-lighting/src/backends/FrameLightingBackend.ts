@@ -319,6 +319,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    */
   private readonly _ambientClear: Color = Color.black.clone();
   private _shadowMap: DataTexture<TextureFormat.Rgba32F>;
+  private readonly _shadowRowViews: Float32Array[] = [];
   private readonly _lightQuads = new LightQuads();
   private readonly _densityMedium: DensityMedium | undefined;
   private readonly _emission: FieldEmissionDraw | null;
@@ -953,17 +954,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
         this._filler!.write(row, x, y, reach, axisX, axisY);
         this._shadowRowsRebuilt++;
       } else if (claimShadowRow(states!, sample, row, x, y, axisX, axisY, reach, geometryRevision, epoch)) {
-        buildShadowRow(
-          segments,
-          segmentCount,
-          x,
-          y,
-          axisX,
-          axisY,
-          reach,
-          this._shadowMap.buffer.subarray(row * bins * shadowRowStride, (row + 1) * bins * shadowRowStride),
-          bins,
-        );
+        const stride = bins * shadowRowStride;
+        const view = (this._shadowRowViews[row] ??= this._shadowMap.buffer.subarray(row * stride, (row + 1) * stride));
+
+        buildShadowRow(segments, segmentCount, x, y, axisX, axisY, reach, view, bins);
         this._shadowRowsRebuilt++;
         this._firstDirtyRow = Math.min(this._firstDirtyRow, row);
         this._lastDirtyRow = row;
@@ -1157,6 +1151,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._shadowRows.clear();
     this._sunShadowRows.clear();
     this._shadowGeometry.clear();
+    this._shadowRowViews.length = 0;
     this._lightQuads.destroy();
     this._shadowMap.destroy();
     this._sunShadowMap.destroy();
@@ -1560,6 +1555,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
     this._shadowMap.destroy();
     this._sunShadowMap.destroy();
+    this._shadowRowViews.length = 0;
     this._shadowRows.clear();
     this._sunShadowRows.clear();
     this._shadowMap = new DataTexture({ width: this._shadowResolution * shadowRowTexels, height: rows, format: TextureFormat.Rgba32F });

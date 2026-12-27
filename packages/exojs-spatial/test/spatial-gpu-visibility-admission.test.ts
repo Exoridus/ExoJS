@@ -113,6 +113,7 @@ describe('native GPU spatial visibility admission', () => {
         { maxStorageBuffersPerShaderStage: 3 },
         { maxComputeInvocationsPerWorkgroup: 32 },
         { maxComputeWorkgroupSizeX: 32 },
+        { maxUniformBufferBindingSize: 256 },
         { maxComputeWorkgroupsPerDimension: 0 },
         { maxStorageBufferBindingSize: 16384 },
         { maxBufferSize: 16384 },

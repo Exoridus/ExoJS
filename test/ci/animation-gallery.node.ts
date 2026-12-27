@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 
-import { selectGalleryCaptures, verifyGalleryCaptures } from '../../scripts/qualification/animation-gallery.ts';
+import {
+  combineGalleryBatches,
+  selectGalleryBatch,
+  selectGalleryCaptures,
+  verifyGalleryCaptures,
+} from '../../scripts/qualification/animation-gallery.ts';
+import { GALLERY_CAPTURE_RECIPES } from '../../site/scripts/gallery-capture-recipes.ts';
 import type { GalleryMedia } from '../../site/src/lib/gallery-media.ts';
 
 const directories: string[] = [];
@@ -91,6 +97,64 @@ void test('fresh matching captures produce hashes of the files that will be uplo
   assert.equal(result[0].files.length, 2);
   assert.equal(result[0].files[0].bytes, 18);
   assert.equal(result[0].files[0].sha256, 'f6b931864b4103b04575240b043cf7e7f7b584d79703fde245fa5d8f41ff14e4');
+});
+
+void test('Gallery batches preserve every recipe and gesture exactly once', () => {
+  const all = selectGalleryCaptures(GALLERY_CAPTURE_RECIPES, ['tweens-animation/mech-titan.js']);
+  const examples = selectGalleryBatch(all, 'examples');
+  const simulation = selectGalleryBatch(all, 'simulation');
+
+  assert.deepEqual(simulation.map(recipe => recipe.path).sort(), ['spatial/ragdoll-lab.js', 'vfx/fluid-playground.js']);
+  assert.equal(examples.length + simulation.length, all.length);
+  assert.deepEqual(new Set([...examples, ...simulation]), new Set(all));
+  assert.throws(() => selectGalleryBatch(all, 'unknown'));
+});
+
+void test('assembly verifies worker hashes and requires both batches at the candidate revision', () => {
+  const { directory, manifest, expected } = fixture();
+  const output = join(directory, 'product');
+  const all = { ...expected, recipes: [...recipes, { ...recipes[0]!, path: 'vfx/fluid-playground.js' }] };
+  const combine = () => combineGalleryBatches(directory, output, all);
+
+  for (const batch of ['examples', 'simulation']) {
+    const root = join(directory, batch, 'site/public');
+    const selected = selectGalleryBatch(all.recipes, batch);
+    const entry = {
+      ...manifest.entries[0]!,
+      examplePath: selected[0]!.path,
+      poster: `playground-media/${batch}.png`,
+      video: `playground-media/${batch}.webm`,
+    };
+    const media = { schemaVersion: 1, entries: [entry] };
+    mkdirSync(join(root, 'playground-media'), { recursive: true });
+    writeFileSync(join(root, entry.poster), 'still');
+    writeFileSync(join(root, entry.video), 'motion');
+    writeFileSync(join(root, 'playground-media/manifest.json'), JSON.stringify(media));
+    const captures = verifyGalleryCaptures(root, media, { ...expected, recipes: selected });
+    writeFileSync(
+      join(directory, batch, 'gallery-qualification.json'),
+      JSON.stringify({
+        sourceHead: sourceSha,
+        startedAt: new Date(startedAt + (batch === 'examples' ? 500 : 0)).toISOString(),
+        completed: true,
+        captures,
+      }),
+    );
+
+    if (batch === 'examples') {
+      assert.throws(combine, /ENOENT/);
+      assert.equal(existsSync(join(output, 'playground-media/manifest.json')), false);
+    }
+  }
+
+  const report = combine();
+  assert.equal(report.captures.length, 2);
+  assert.equal(Date.parse(report.startedAt), startedAt);
+  const combined = JSON.parse(readFileSync(join(output, 'playground-media/manifest.json'), 'utf8'));
+  assert.deepEqual(verifyGalleryCaptures(output, combined, { ...all, startedAt: Date.parse(report.startedAt) }), report.captures);
+  assert.throws(() => combineGalleryBatches(directory, output, { ...all, sourceSha: 'b'.repeat(40) }), /stale/);
+  writeFileSync(join(directory, 'simulation/site/public/playground-media/simulation.webm'), 'different');
+  assert.throws(combine, /changed after capture/);
 });
 
 for (const [name, change] of [

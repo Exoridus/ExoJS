@@ -11,7 +11,7 @@ import {
   Text,
 } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
-import { choice, demoPanel, startExample } from '@examples/runtime';
+import { choice, demoPanel, demoTextFont, startExample } from '@examples/runtime';
 
 const paragraph =
   'AnUnbrokenTokenRevealsHowWordBreakingWorks. ' +
@@ -43,6 +43,7 @@ class TextLayoutScene extends Scene {
 
   override async load(): Promise<void> {
     await this.loader.load(assets.fonts.kenneyFuture);
+    await this.loader.load({ type: 'font', source: demoTextFont, family: 'Space Grotesk' });
   }
 
   override init(): void {
@@ -104,16 +105,6 @@ class TextLayoutScene extends Scene {
   private async selectFont(font: string): Promise<void> {
     const request = ++this.fontRequest;
 
-    if (font === 'Space Grotesk') {
-      this.fontStatus = 'Loading Space Grotesk...';
-
-      try {
-        await document.fonts.load('18px "Space Grotesk"');
-      } catch {
-        // The sample remains usable with the browser's fallback when the site font cannot load.
-      }
-    }
-
     if (this.disposed || request !== this.fontRequest) {
       return;
     }
@@ -159,7 +150,7 @@ class TextLayoutScene extends Scene {
       this.dirty = true;
     }
 
-    const { scale: k, width, height } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
 
     if (k !== this.scale) {
       this.scale = k;
@@ -171,13 +162,13 @@ class TextLayoutScene extends Scene {
     }
 
     this.dirty = false;
-    const panel = this.panel.element;
 
     this.width = Math.min(width - 64, Math.max(160, this.width));
     const { wrap, heading } = this.panel.values;
 
     this.title.text = heading;
-    this.title.style.fontSize = 32 * k;
+    const compact = contentHeight < 180;
+    this.title.style.fontSize = (compact ? 22 : 32) * k;
     this.title.style.outlineWidth = heading === 'Outline' ? 1 : 0;
     this.title.style.outlineColor = new Color(35, 100, 60);
     this.title.style.shadowAlpha = heading === 'Shadow' ? 0.5 : 0;
@@ -193,9 +184,10 @@ class TextLayoutScene extends Scene {
             angle: 90,
           }
         : null;
-    this.title.setPosition(24 * k, 20 * k);
-    this.body.style.fontSize = 18 * k;
-    this.body.setPosition(24 * k, 76 * k);
+    this.title.setPosition(24 * k, (compact ? 6 : 20) * k);
+    const top = compact ? 38 : 76;
+    this.body.style.fontSize = (compact ? 14 : 18) * k;
+    this.body.setPosition(24 * k, top * k);
     const layout = { maxWidth: wrap === 'No wrap' ? undefined : this.width * k, breakWords: wrap === 'Break words' };
 
     // Measure the unrestricted layout first so the readout reports omitted lines as well.
@@ -204,7 +196,7 @@ class TextLayoutScene extends Scene {
     const total = Math.round(this.body.textBounds.height / lineHeight);
 
     this.panel.status(`${this.fontStatus} | ${Math.round(this.width)} px | ${total} lines`);
-    const maxHeight = Math.max(27, height - panel.uiHeight - 94) * k;
+    const maxHeight = Math.max(21, contentHeight - top - 12) * k;
 
     this.body.layout = { ...layout, maxHeight, overflow: 'ellipsis' };
     const shown = Math.round(this.body.textBounds.height / lineHeight);
@@ -216,10 +208,12 @@ class TextLayoutScene extends Scene {
     this.guide.clear();
     this.guide.lineColor = new Color(35, 100, 60);
     this.guide.lineWidth = 2 * k;
-    this.guide.moveTo((24 + this.width) * k, 65 * k).lineTo((24 + this.width) * k, (height - panel.uiHeight - 12) * k);
-    this.handle.style.left = `${(8 + this.width) * k}px`;
-    this.handle.style.top = `${38 * k}px`;
-    this.handle.style.transform = `scale(${k})`;
+    this.guide.moveTo((24 + this.width) * k, (top - 8) * k).lineTo((24 + this.width) * k, (contentHeight - 8) * k);
+    const canvas = (this.app.canvas as HTMLCanvasElement).getBoundingClientRect();
+    const zoom = (canvas.width * k) / this.app.width;
+    this.handle.style.left = `${canvas.left + (8 + this.width) * zoom}px`;
+    this.handle.style.top = `${canvas.top + (top - 34) * zoom}px`;
+    this.handle.style.transform = `scale(${zoom})`;
     this.handle.setAttribute('aria-valuemax', String(Math.round(width - 64)));
     this.handle.setAttribute('aria-valuenow', String(Math.round(this.width)));
   }

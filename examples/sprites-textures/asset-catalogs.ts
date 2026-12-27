@@ -15,9 +15,6 @@ import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 // #region guide:catalog-declare
-// A catalog is a named, typed group of assets. Its entries are descriptors -
-// here from the demo catalog; in your own project usually a bare path, whose
-// file extension infers the type, or an explicit a `{ type, source }` descriptor.
 const SharedAssets = Assets.from({
   logo: assets.textures.uvGrid256,
   click: assets.sounds.uiClick,

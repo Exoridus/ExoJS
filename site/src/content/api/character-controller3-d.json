@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 18,
   "counts": {
     "constructors": 1,
-    "methods": 2,
-    "properties": 8,
+    "methods": 5,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -174,6 +174,179 @@
           "description": ""
         },
         {
+          "name": "probe",
+          "signature": "probe(origin: Vector3Like, direction: Vector3Like, distance: number): RayHit3D | null",
+          "signatureTokens": [
+            {
+              "text": "probe",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "origin",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "direction",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "distance",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RayHit3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "origin",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "direction",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "distance",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "RayHit3D | null",
+          "description": "Probe solid geometry with this actor's collision filters."
+        },
+        {
+          "name": "sweep",
+          "signature": "sweep(center: Vector3Like, displacement: Vector3Like): ShapeHit3D | null",
+          "signatureTokens": [
+            {
+              "text": "sweep",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "center",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "displacement",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeHit3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "center",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "displacement",
+              "type": "Vector3Like",
+              "optional": false
+            }
+          ],
+          "returnType": "ShapeHit3D | null",
+          "description": "Sweep the movement capsule without moving or pushing. The hit is borrowed until the next sweep or move."
+        },
+        {
           "name": "teleport",
           "signature": "teleport(p: Vector3Like): void",
           "signatureTokens": [
@@ -219,6 +392,53 @@
           ],
           "returnType": "void",
           "description": ""
+        },
+        {
+          "name": "walkable",
+          "signature": "walkable(normal: Vector3Like): boolean",
+          "signatureTokens": [
+            {
+              "text": "walkable",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "normal",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "normal",
+              "type": "Vector3Like",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": ""
         }
       ],
       "paragraphs": [],
@@ -243,6 +463,27 @@
             },
             {
               "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "centerHeight",
+          "signature": "centerHeight: number",
+          "signatureTokens": [
+            {
+              "text": "centerHeight",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
               "kind": "keyword"
             }
           ],
@@ -336,6 +577,69 @@
             {
               "text": "Vector3Like",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "signature": "radius: number",
+          "signatureTokens": [
+            {
+              "text": "radius",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Radius, center-to-sole distance and clearance of the actual movement capsule."
+        },
+        {
+          "name": "skinWidth",
+          "signature": "skinWidth: number",
+          "signatureTokens": [
+            {
+              "text": "skinWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "stepHeight",
+          "signature": "stepHeight: number",
+          "signatureTokens": [
+            {
+              "text": "stepHeight",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             }
           ],
           "params": [],

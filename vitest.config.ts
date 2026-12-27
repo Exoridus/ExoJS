@@ -26,6 +26,7 @@ const aliasConfig = [
   { find: '@examples/runtime', replacement: fileURLToPath(new URL('./examples/shared/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/extensions', replacement: fileURLToPath(new URL('./src/extensions/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/renderer-sdk', replacement: fileURLToPath(new URL('./src/renderer-sdk.ts', import.meta.url)) },
+  { find: '@codexo/exojs/network', replacement: fileURLToPath(new URL('./src/network/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
   { find: '@codexo/exojs/exopack', replacement: fileURLToPath(new URL('./src/exopack.ts', import.meta.url)) },
   { find: '@codexo/exojs/debug', replacement: fileURLToPath(new URL('./src/debug/index.ts', import.meta.url)) },
@@ -232,14 +233,7 @@ const webgl2Headless = !headed;
 const webgpuCiHeaded = process.env['EXOJS_WEBGPU_CI_HEADED'] === '1';
 const firefoxCiHeaded = process.env['EXOJS_FIREFOX_CI_HEADED'] === '1';
 
-// WebGPU specs whose ability to run depends on the browser media stack
-// (`captureStream`, `HTMLVideoElement` playback, `GPUExternalTexture`). They are
-// a project of their own so a media-stack failure cannot make the renderer
-// contract look broken, and so they run one file at a time: two concurrent
-// `captureStream` pipelines starve each other of decoded frames.
-// `test/ci/browser-project-split.test.ts` keeps the glob and the specs that use
-// media APIs in step.
-// Keep the most expensive WebGL2 specs on a separate Firefox runner.
+// Both Firefox WebGL2 projects run serially. Balance elapsed time including per-file context setup.
 const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-ktx2-native.test.ts',
   'test/rendering/browser/webgl2-lighting-audit.test.ts',
@@ -249,6 +243,22 @@ const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-vfx-fields.test.ts',
   'test/rendering/browser/webgl2-ktx2-basis.test.ts',
   'test/rendering/browser/webgl2-lighting-showcases.test.ts',
+  'packages/exojs-spatial/test/browser/webgl2-native-deformation.test.ts',
+  'packages/exojs-spatial/test/browser/webgl2-native-renderer.test.ts',
+  'packages/exojs-spatial/test/browser/webgl2-spatial-lighting.test.ts',
+  'packages/exojs-spatial/test/browser/webgl2-spatial-population-motion.test.ts',
+  'packages/exojs-spatial/test/browser/webgl2-spatial-texture-lifetime.test.ts',
+  'packages/exojs-spatial/test/pbr/browser/webgl2-pbr.test.ts',
+  'test/rendering/browser/webgl2-animated-image.test.ts',
+  'test/rendering/browser/webgl2-canvas-sizing.test.ts',
+  'test/rendering/browser/webgl2-capture-blend.test.ts',
+  'test/rendering/browser/webgl2-graphics-stroke.test.ts',
+  'test/rendering/browser/webgl2-lightmap-contact.test.ts',
+  'test/rendering/browser/webgl2-radiance-medium.test.ts',
+  'test/rendering/browser/webgl2-shader-compile.test.ts',
+  'test/rendering/browser/webgl2-transport-bounce.test.ts',
+  'test/rendering/browser/webgl2-transport-trace.test.ts',
+  'test/rendering/browser/webgl2-worker-host.test.ts',
 ];
 
 // The most expensive WebGPU specs, about half of the suite's running time on a
@@ -272,6 +282,13 @@ const webgpuWorkloads = [
   'packages/exojs-spatial/test/browser/webgpu-spatial-population-motion.test.ts',
 ];
 
+// WebGPU specs whose ability to run depends on the browser media stack
+// (`captureStream`, `HTMLVideoElement` playback, `GPUExternalTexture`). They are
+// a project of their own so a media-stack failure cannot make the renderer
+// contract look broken, and so they run one file at a time: two concurrent
+// `captureStream` pipelines starve each other of decoded frames.
+// `test/ci/browser-project-split.test.ts` keeps the glob and the specs that use
+// media APIs in step.
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
 // These four files account for nearly half the uninstrumented SwiftShader runtime.
 const webglWorkloads = [

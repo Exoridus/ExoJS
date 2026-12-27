@@ -15,16 +15,7 @@ import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, 
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec, toggle, type ToggleSpec } from '@examples/runtime';
 
-// Four light shapes share a scene with selectable Kenney masks and generated cookies.
-//
-// A cookie is one texture slot on the light: its full 0..1 lies on the light's
-// own bounding square, so the pattern turns with a cone and scales with a
-// radius. Nothing is projected, nothing is authored per wall - the window bars
-// below are a mask texture carried by the lamp that casts them.
-//
-// The sun is the one shape that is not a pool of light: it has a direction and
-// no position, so its shadows are parallel and it reaches whatever the camera
-// can see.
+// Compare texture masks with procedural cookies on the same receivers.
 
 const canvasTexture = (size: number, paint: (context: CanvasRenderingContext2D) => void, colorSpace: 'srgb' | 'none' = 'srgb'): Texture => {
   const canvas = document.createElement('canvas');

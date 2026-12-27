@@ -118,6 +118,12 @@ Missing tangents use a zero-W sentinel and the PBR shader's derivative frame. UV
 
 Skinning and morphing use the native GPU deformation path, with morph deltas applied before skinning. Joint transforms include non-joint ancestors. The skinned mesh node's transform is ignored according to glTF; the native effective rendering basis preserves this behavior without requiring that node's transform to be invertible. See [spatial animation and deformation](spatial-animation.md) for matrix equations, conservative bounds, crossfade behavior and picking limits.
 
+## Material extensions
+
+The importer maps `KHR_materials_emissive_strength`, `KHR_materials_ior`, `KHR_materials_specular` and `KHR_materials_clearcoat` to [native PBR factors and maps](spatial-pbr.md#material-layers). Each can be listed in `extensionsRequired` in addition to the core importer capabilities below. They require a lit material. All layer texture infos support UV0, UV1 and `KHR_texture_transform`. Clearcoat normal scale comes from `clearcoatNormalTexture.scale`. The cooker preserves these extensions and retains source images used by layer maps to protect packed channels. Basis clearcoat roughness and volume thickness require green.
+
+The importer and glTF cooker also support required or optional [KHR_materials_transmission](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_transmission) and [KHR_materials_volume](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume). A packed data map can provide transmission in red and thickness in green. Each binding keeps its own transform and sampler. Cooking preserves those image bytes and the material JSON. Mount the cooked GLB and its external image dependencies together in ExoPack. See [transmission and volume](spatial-pbr.md#transmission-and-volume) for layout limits, coverage, screen-space behavior and capture costs.
+
 ## Images, color and sampling
 
 Core PNG/JPEG, `EXT_texture_webp`, `KHR_texture_basisu` and ecosystem `EXT_texture_avif` images may use external URIs, base64 data URIs or GLB buffer views. Selected images pass a bounded header preflight before browser decode or Basis transcoding. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. WebP and AVIF material textures are static. The Loader uses the core PNG/JPEG source when an optional alternate decoder is unavailable. Invalid selected payloads fail with the image path. Required extensions fail if their decoder is unavailable.
@@ -186,6 +192,28 @@ The main document stream is bounded before concatenation. External buffer stream
 
 These downloads use the existing `BinaryAssetType` with its optional `maxBytes`. The limit must be a nonnegative safe integer. It is checked while reading responses and again for cached, container and direct inputs. Exceeding it cancels the stream. The admission limit participates in source and resource identity, preventing a resident, cached or in-flight request with a different limit from bypassing the stricter read. Requests with different limits may therefore acquire the same URL separately. Omitting `maxBytes` preserves ordinary unrestricted Binary behavior.
 
+## Instancing, finishes and authored lighting
+
+The [Duet showroom](../../examples/spatial/radio-showroom.ts) ([open in Playground](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/radio-showroom)) loads one GLB. The two radio cases can have different finishes, while each grille remains a GPU population. With a loaded radio model, a spatial root and the view's environment:
+
+```ts
+const left = model.instantiate({ environment });
+const right = model.instantiate({ environment });
+world.addChild(left, right);
+left.position.x = -2.45;
+right.position.x = 2.45;
+left.selectVariant('Iris');
+right.selectVariant('Lagoon');
+console.log(model.variants, left.selectedVariant, left.instancedMeshes[0]?.activeCount);
+left.resetVariant();
+```
+
+All three extensions work as optional or required declarations. The glTF cooker preserves their JSON and repacks referenced accessors, including with meshopt. Mount the resulting ExoPack and load its original logical key normally. As for other glTF assets, a model with unsupported optional properties can load with diagnostics but be rejected for conversion. Use a copy recipe when the source bytes must stay intact.
+
+- [EXT_mesh_gpu_instancing](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing) creates one native batch per rigid primitive with local slots in accessor order. Use `instance.getInstancedMesh(node, primitive)` or `instance.instancedMeshes`. The node transform multiplies each local TRS. Native culling, reflected winding and transparent sorting still apply. Mixed winding can split draws. Custom underscore attributes contribute to count validation and produce diagnostics, without shader bindings. A morph population falls back to individual deformed meshes sharing geometry and weights in `instance.meshes` (16,384 expanded primitives per model). `getMesh` returns the first copy. Export separate skeleton nodes for skinned meshes because skinning discards the mesh transform. The decode budget charges 40 bytes per transform plus 256 bytes per primitive slot.
+- [KHR_materials_variants](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants) uses source indices. Inspect `model.variants` and `primitive.source.variantMaterials`. Select by index or unique name. An unmapped choice on a participating primitive restores its default. Selection replaces any local override on those primitives. The caller still owns any replacement it created. Imported materials and textures remain shared. Select on separate model instances for different finishes, as all slots of one primitive share a material.
+- [KHR_lights_punctual](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_lights_punctual) stores definitions in `model.lights`. Each selected-scene reference creates its own `instance.lights[i].light` following the node. Omit `environment` to inspect without registering. Passing it adds lights to `environment.punctualLights` until destruction. Application sun and ambient contributions remain active unless explicitly disabled. Built-in shaders use linear RGB, lux for directional lights, candela and inverse-square attenuation for point and spot, optional range cutoff and spot half-angles in radians. A world unit represents a meter. These unshadowed lights share the eight-light budget with point lights. Enable clustered lighting before instantiation for more. Custom shaders using only the legacy uniform block must supply their own lighting.
+
 ## Supported and explicit unsupported features
 
 | Feature                                 | Behavior                                                                                                                                                                         |
@@ -194,15 +222,38 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 | Triangle lists, strips and fans         | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
 | Metallic-roughness materials            | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
 | Required extensions                     | Unlit, texture transform, mesh quantization, Basis KTX2, static WebP, EXT meshopt, ecosystem AVIF and experimental KHR meshopt are recognized. Decoder availability is checked.  |
-| Optional unknown extensions             | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
+| Optional unknown extensions             | The Loader reports the ignored extension. It can only render the remaining core data. Always review the result.                                                                  |
 | Skinning                                | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
 | Morphs                                  | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
 | Animation                               | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
 | Cameras                                 | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
 | Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
-| Additional material extensions          | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
+| Additional material extensions          | Sheen, anisotropy, iridescence and other unsupported required extensions fail. Optional use retains only the core fallback.                                                      |
 
 Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
+
+## Review an export before shipping
+
+Typed imports check the container, tables and extension declarations to discover names. They do not test playback, image decoders or rendering. After loading a production asset, inspect `model.diagnostics` before instantiation. The first affected material or node is named when available. A successful load can still change the appearance or omit animation.
+
+```ts
+console.table(model.diagnostics);
+const losses = model.diagnostics.filter(item => item.code === 'optional-extension' || item.code === 'ignored-channel');
+if (losses.length > 0) {
+  throw new Error(losses.map(item => `${item.path} - ${item.message}`).join('\n'));
+}
+```
+
+This example treats ignored features as a review failure. A `decoder-fallback` identifies an alternate image or mesh stream that was skipped in favor of core data. Review `unused-attribute` and `camera-metadata` separately. No diagnostic guarantees pixel equivalence.
+
+| Export feature                                                                                                       | Runtime when optional                                                                                                                | Before shipping                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer) | Skips the channel and reports its pointer. Core tracks, clip indices and duration remain. A pointer-only clip has no playable paths. | Bake supported motion into node transforms or morph weights. Pointer syntax is checked, target properties are never resolved. |
+| KHR_draco_mesh_compression                                                                                           | Reads only uncompressed core accessors.                                                                                              | Disable Draco or export meshopt and install a decoder.                                                                        |
+
+Both extensions fail when required. The opt-in `gltf` processor refuses to repack unsupported extensions even when optional. Use the default `copy` processor for byte preservation. Copying does not add runtime capabilities. Cooking accepts the recognized runtime extensions above with these restrictions. Enable `experimental: true` for AVIF or KHR meshopt. Use one meshopt family per cook and supply uncompressed input or required compression. Repacking optional meshopt would discard fallback data. Optional compressed views need actual fallback buffers even on decoder-equipped clients. Alternate textures need a core image or a required image extension.
+
+For separate Blender exports, keep the on-disk filenames unchanged. A relative URI such as `W%C3%BCrfel%201.bin` resolves to the local dependency and mounted pack key `Würfel 1.bin`. Use literal path separators and relative directory segments. Avoid percent signs, query strings and fragments in local filenames.
 
 ## Typed imports
 

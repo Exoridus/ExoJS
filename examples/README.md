@@ -2,9 +2,11 @@
 
 Framework-agnostic ExoJS example sources and shared assets.
 
+Read the [Playground design standard](DESIGN.md) before adding or curating an example.
+
 ## Layout
 
-- `examples.json` — authoritative examples catalog used by the playground and guide pages
+- `examples.json` — public selection for the explorer, search and gallery. The site also resolves [direct examples](../site/src/lib/preserved-examples.ts) for guides and existing URLs
 - `assets/` — shared runtime assets (`audio/`, `font/`, `image/`, `json/`, `svg/`, `video/`)
 - `<chapter>/` - chapter-scoped TypeScript sources; the `.js` runtime file beside each is generated and Git-ignored
 - `shared/` — shared runtime helper and editor typings for playground preview execution

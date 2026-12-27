@@ -76,10 +76,6 @@ const heroSheet = (): Texture => {
 };
 
 class LanternValeScene extends SpatialShowcaseScene {
-  protected readonly heading = 'Lantern Vale';
-  protected readonly subtitle = 'An evening between the river and the rooftops.';
-  protected readonly instructions =
-    'WASD move  ·  B switch bridge / underpass route  ·  Right-drag orbit  ·  Scroll zoom  ·  Click to inspect';
   private readonly actions = new ActionMap({
     move: new VectorAction([
       {
@@ -102,9 +98,16 @@ class LanternValeScene extends SpatialShowcaseScene {
     this.pitch = 0.55;
     this.targetY = 0.8;
     this.inputs.attach(this.actions);
-    this.inputs.onTrigger(Keyboard.B, () => {
+
+    const switchPath = (): void => {
       this.bridgeRoute = !this.bridgeRoute;
       this.automatic = true;
+    };
+
+    this.view.display.onPointerTap.add(switchPath);
+    this.inputs.onTrigger(Keyboard.B, switchPath);
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      this.playing = !this.playing;
     });
     const stone = this.material(new LitMaterial3D({ texture: this.track(surfaceTexture('stone')), color: 0xd9cfb4 }));
     const grass = this.material(new LitMaterial3D({ texture: this.track(surfaceTexture('grass')), color: 0xd2dc98, specular: 0 }));

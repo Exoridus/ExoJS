@@ -192,3 +192,93 @@ describe('native PBR material semantics and ownership', () => {
     }
   });
 });
+
+test('shares programs by map presence, keeps mutable factors local and releases the dense environment stack', () => {
+  const data = new DataTexture({ width: 1, height: 1, format: TextureFormat.Rgba8 });
+  const map = { texture: data };
+  const light = new PbrEnvironment(
+    { width: 4, height: 2, data: new Float32Array(24).fill(1) },
+    { specularSize: 4, irradianceSize: 4, brdfSize: 4, sampleCount: 4 },
+  );
+  const base = new PbrMaterial3D({ ior: 0, emissiveStrength: 8, environment: light });
+  const coat = base.clone({ clearcoatTexture: map });
+  const dense = coat.clone({ clearcoatNormalTexture: map, clearcoatRoughnessTexture: map, specularTexture: map });
+  const copy = dense.clone({ ior: 2, specularColorFactor: [2, 0.1, 1] });
+  const atlas = dense.textureBindings.textures[7]!;
+
+  try {
+    expect(base.textureBindings.textures).toHaveLength(9);
+    expect(coat.textureBindings.textures).toHaveLength(10);
+    expect(coat.shader).not.toBe(dense.shader);
+    expect(copy.shader).toBe(dense.shader);
+    expect(dense.shader?.gpuSource).toMatch(/specular\.a \*= select\(.*ctrl\.opaqueMask & \(1u << 9u\)/);
+    expect(copy.textureBindings.textures[7]).toBe(atlas);
+    expect(copy.emissiveStrength).toBe(8);
+    expect(dense.ior).toBe(0);
+    expect(() => {
+      copy.ior = 0.99;
+    }).toThrow();
+    expect(copy.ior).toBe(2);
+    expect(() => {
+      copy.clearcoatFactor = 1.1;
+    }).toThrow();
+    expect(() => {
+      copy.emissiveStrength = -1;
+    }).toThrow();
+    expect(() => base.clone({ specularColorTexture: map })).toThrow(/srgb/);
+    copy.environment = null;
+    expect(copy.textureBindings.textures[7]).not.toBe(atlas);
+    expect(copy.textureBindings.textures[5]).toBe(data);
+  } finally {
+    for (const item of [base, coat, dense, copy, light]) {
+      item.destroy();
+    }
+
+    expect(data.destroyed).toBe(false);
+    expect(atlas.destroyed).toBe(true);
+    data.destroy();
+  }
+});
+
+test('keeps opaque shaders free of refraction and validates live optical state before publishing', () => {
+  const base = new PbrMaterial3D({ metallicFactor: 0 });
+  const glass = base.clone({ transmissionFactor: 0, thicknessFactor: 0.4 });
+  const copy = glass.clone({ transmissionFactor: 1 });
+
+  try {
+    expect(base.textureBindings.textures[8]?.width).toBe(24);
+    expect(base.shader?.gpuSource).not.toContain('pbrTransmit');
+    expect(base.shader?.fragmentSource).not.toContain('pbrVolume');
+    expect(() => {
+      base.transmissionFactor = 1;
+    }).toThrow(/clone/);
+    expect(glass.shader).toBe(copy.shader);
+    expect(glass.needsSceneColor).toBe(false);
+    expect(copy.needsSceneColor).toBe(true);
+    expect(copy.transparency).toBe('opaque');
+    expect(copy.castShadow).toBe(false);
+    copy.ior = 0;
+    expect(copy.needsSceneColor).toBe(false);
+    copy.ior = 1.5;
+    copy.metallicFactor = 1;
+    expect(copy.needsSceneColor).toBe(false);
+    expect(() => {
+      glass.transmissionFactor = 2;
+    }).toThrow();
+    expect(() => {
+      glass.thicknessFactor = -1;
+    }).toThrow();
+    expect(() => {
+      glass.attenuationColor = [1, -1, 0];
+    }).toThrow();
+    expect(() => {
+      glass.attenuationDistance = 0;
+    }).toThrow();
+    expect(glass.attenuationDistance).toBe(Infinity);
+    expect(glass.thicknessFactor).toBe(0.4);
+  } finally {
+    copy.destroy();
+    glass.destroy();
+    base.destroy();
+  }
+});

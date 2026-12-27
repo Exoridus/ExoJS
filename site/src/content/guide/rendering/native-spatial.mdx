@@ -144,6 +144,29 @@ GPU visibility and indirect arguments remain on the device. When `metrics.visibi
 
 Instance records retain the existing 96-byte Float32 record layout. Isolated transform edits transfer only the 48-byte affine portion when appearance is unchanged; dense updates stay contiguous full-record transfers. Removing membership transfers no unchanged instance records. Partial uploads preserve the stored nonuniform scale, reflection, UVs and material attributes.
 
+### Hide dense props behind opaque faces
+
+For a wall or a pair of solid panels, pass a borrowed `SpatialOcclusion` to a view. Keep the props in a separate population. The renderer reads the current triangles from the wall slots each frame. Move or remove a slot to open a doorway. Reusing the slot also changes which geometry supplies coverage.
+
+```ts
+import { Camera3D, createQuad3D, InstancedMesh3D, Node3D, SpatialOcclusion, SpatialView } from '@codexo/exojs/spatial';
+
+const world = new Node3D();
+const walls = new InstancedMesh3D(createQuad3D(3, 4, { centeredY: true }));
+world.addChild(walls);
+const left = walls.add({ position: { x: -2, y: 0, z: -4 } });
+const right = walls.add({ position: { x: 2, y: 0, z: -4 } });
+const view = new SpatialView(world, new Camera3D(), {
+  occlusion: new SpatialOcclusion([{ layer: walls, slot: left }, { layer: walls, slot: right }]),
+});
+```
+
+Each face uses two indexed triangles in the order `a,b,c,a,c,d`. Set `firstIndex` to the first index of the pair. Each projected face must be convex, face the allowed direction and clear the near and far planes. The entire candidate bound must fit behind one inset face. The renderer ignores missing, hidden or uncertain coverage. A slot in a contributing layer always keeps its ordinary visibility policy.
+
+Occlusion is off by default. Set `view.occlusion = null` to turn it off. Only opaque, fixed, world-space populations with the standard shader and automatic bounds participate. Disabling frustum culling also opts that population out of rejection. Camera-facing, deformed, custom-shaded, transparent and locally composed populations keep their existing paths. Shadows, picking and geometry selection stay independent.
+
+WebGL2 uses CPU selection. With `gpuSpatialVisibility`, eligible WebGPU populations perform the same tests during indirect compaction without a depth prepass or readback. Measure with and without occlusion on the target device, including a view where the props are exposed.
+
 <ExamplePreview chapter="spatial" slug="retained-archipelago" />
 <ExamplePreview chapter="spatial" slug="gpu-crystal-dunes" />
 

@@ -22,8 +22,8 @@ const upload = (
   previous: number,
   write: (row: number, width: number, height: number) => void,
 ): void => {
-  const records = lights.listMode || (lights.recordsOnly && previous === lights.version - 1);
-  const start = records ? recordRow : 0;
+  const records = lights.recordsOnly && previous === lights.version - 1;
+  const start = lights.listMode || records ? recordRow : 0;
   const end = records ? lights.data[7]! : lights.texels;
   const rows = Math.floor(end / spatialLightTextureWidth);
   const tail = end % spatialLightTextureWidth;

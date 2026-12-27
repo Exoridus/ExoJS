@@ -26,6 +26,7 @@ export * from './math/Vector3';
 export * from './Mesh3D';
 export * from './Node3D';
 export * from './PointLight3D';
+export * from './rendering/SpatialOcclusion';
 export { createSpatialShaderSources, spatialShaderSources } from './rendering/spatialShaderSources';
 export type { SpatialVisibilityProvider } from './rendering/spatialVisibility';
 export type { SpatialPreparationMetrics } from './scene/SpatialPreparation';

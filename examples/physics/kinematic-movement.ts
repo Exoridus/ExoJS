@@ -16,10 +16,7 @@ import { PhysicsDebugDraw } from '@codexo/exojs/debug';
 import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 import { mountControls } from '@examples/runtime';
 
-// Collision-aware movement for a kinematic body, driven straight from input.
-// The movement casts the body's shape along the requested motion, stops at
-// the first wall and slides along it; the world then moves the body by
-// velocity, so nothing is teleported and nothing tunnels at any speed.
+// Resolve kinematic movement against the world before drawing the body.
 
 /** Applies the input direction as this fixed step's movement command. */
 class Steering extends BehaviorComponent {

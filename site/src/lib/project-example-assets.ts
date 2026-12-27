@@ -4,8 +4,16 @@ const FONTS = [
   ['monoRegular', 'jetbrains-mono-latin-400-normal.woff2'],
 ] as const;
 
-/** Normalize the site's shared demo bar resources when copying the helper into a standalone project. */
+/** Copy resources that otherwise depend on the site's import map or directory layout. */
 export const prepareExampleAssets = (path: string, source: string): { source: string; assets: readonly string[] } => {
+  const manifest = "import.meta.resolve('@codexo/exojs-assets/manifest.json')";
+
+  if (path === 'debug-layer/asset-browser.ts' && source.includes(manifest)) {
+    const asset = 'vendor/exojs-assets/manifest.json';
+
+    return { source: source.replace(manifest, `new URL('/${asset}', import.meta.url).href`), assets: [asset] };
+  }
+
   const declaration = "const fontRoot = new URL('../../vendor/fonts/', import.meta.url);";
 
   if (path !== 'shared/runtime.ts' || !source.includes(declaration)) {

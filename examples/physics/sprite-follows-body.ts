@@ -30,10 +30,6 @@ class SpriteFollowsBodyScene extends Scene {
   private readonly dragLine = new Graphics();
   private grabPoint = { x: 0, y: 0 };
   private releasing = false;
-  private readonly hint = new Text('Grab a crate. Drag, then release to throw.', { fillColor: Color.white, fontSize: 15 }).setAnchor(
-    0.5,
-    1,
-  );
   private characters!: SpritesheetData;
   private tiles!: SpritesheetData;
   private dragJoint: MouseJoint | null = null;
@@ -221,7 +217,6 @@ class SpriteFollowsBodyScene extends Scene {
     }
 
     const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
-    this.hint.setScale(Math.min(scale, this.app.width / 340)).setPosition(this.app.width / 2, this.app.height - 8 * scale);
     const crate = this.objects[1]!;
     this.grabHint.setScale(scale).setPosition(crate.position.x, crate.getBounds().top - 12 * scale);
   }
@@ -247,7 +242,6 @@ class SpriteFollowsBodyScene extends Scene {
 
     if (!this.interacted) {
       context.render(this.grabHint);
-      context.render(this.hint, { view: context.screenView });
     }
   }
 
@@ -262,7 +256,6 @@ class SpriteFollowsBodyScene extends Scene {
     this.debug?.destroy();
     this.sprites.forEach(sprite => sprite.destroy());
     this.sheets.forEach(sheet => sheet.clear());
-    this.hint.destroy();
     this.dragLine.destroy();
   }
 }

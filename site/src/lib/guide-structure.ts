@@ -655,7 +655,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Register lights, shadows, and normal sources with correct ownership',
         ],
         prerequisites: ['runtime/scenes-and-lifecycle', 'rendering/sprites'],
-        examples: ['lighting/shadow-casters', 'lighting/lightmap-normals', 'lighting/radiance-rooms'],
+        examples: ['lighting/shadow-casters', 'lighting/lightmap-normals', 'lighting/color-transmission'],
         apiLinks: ['lighting', 'point-light', 'spot-light', 'line-light', 'sun-light', 'lit-material'],
       },
       {
@@ -856,7 +856,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Keep tile-map navigation in step with edits while navigation and collision stay separate policies',
         ],
         prerequisites: ['pathfinding/grid-pathfinding', 'physics/physics-basics'],
-        examples: ['pathfinding/tilemap-navigation', 'physics/kinematic-movement'],
+        examples: ['pathfinding/tilemap-navigation', 'physics/kinematic-movement', 'pathfinding/signal-yard'],
         apiLinks: [
           'navigation-agent-component',
           'navigation-movement',

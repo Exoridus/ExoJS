@@ -12,14 +12,13 @@ import {
   Spritesheet,
 } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
-import { demoPanel, slider, startExample } from '@examples/runtime';
+import { startExample } from '@examples/runtime';
 
 class FrameAnimationScene extends Scene {
   private sprite!: AnimatedSprite;
   private frames: Rectangle[] = [];
   private readonly ground = this.track(new Graphics());
   private readonly actions = new ActionMap({ pause: new ButtonAction(Keyboard.Space) });
-  private panel!: ReturnType<typeof demoPanel<{ fps: ReturnType<typeof slider> }>>;
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
@@ -40,14 +39,14 @@ class FrameAnimationScene extends Scene {
 
   override init(): void {
     this.root.addChild(this.ground, this.sprite);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: { fps: slider('FPS', { min: 1, max: 24, step: 1, value: 8, format: value => `${value} fps` }) },
-      actions: { Pause: () => this.pause() },
-      onChange: (_key, fps) => this.sprite.addClip('walk', { frames: this.frames, fps }),
-    });
+    this.sprite.interactive = true;
+    this.sprite.onPointerTap.add(() => this.pause());
     this.inputs.attach(this.actions);
+    const baseline = this.app.height / 2 + 160;
+    this.sprite.setPosition(this.app.width / 2, baseline).setScale(2.5);
+    this.ground.lineColor = new Color(134, 155, 141);
+    this.ground.lineWidth = 3;
+    this.ground.drawLine(416, baseline, 864, baseline);
   }
 
   private pause(): void {
@@ -62,18 +61,6 @@ class FrameAnimationScene extends Scene {
     if (this.actions.pause.pressed) {
       this.pause();
     }
-
-    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const size = Math.min(320, contentHeight * 0.8, width * 0.65) * k;
-    const baseline = (contentHeight + size / k) * 0.5 * k;
-
-    this.sprite.setPosition(this.app.width / 2, baseline).setScale(size / 128);
-    this.ground.clear();
-    this.ground.lineColor = new Color(134, 155, 141);
-    this.ground.lineWidth = 2 * k;
-    this.ground.moveTo(this.app.width / 2 - size * 0.7, baseline).lineTo(this.app.width / 2 + size * 0.7, baseline);
-    this.panel.actions.Pause!.label = this.sprite.playing ? 'Pause' : 'Play';
-    this.panel.status(`Frame ${this.sprite.currentFrame + 1}/${this.frames.length} | ${this.sprite.playing ? 'Playing' : 'Paused'}`);
   }
 }
 

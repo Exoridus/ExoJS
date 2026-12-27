@@ -89,9 +89,10 @@ const int MAX_CELL_STEPS = 1024;
 const float TRANSPORT_EPSILON = 1e-6;
 
 vec4 transportTexel(sampler2D table, int index) {
-    int width = int(uniforms.uTableWidth);
+    // TransportGeometry packs 256 texels per row. Avoid integer division on each dependent fetch.
+    const int rowBits = 8;
 
-    return texelFetch(table, ivec2(index - (index / width) * width, index / width), 0);
+    return texelFetch(table, ivec2(index & ((1 << rowBits) - 1), index >> rowBits), 0);
 }
 
 /**

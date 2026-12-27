@@ -304,7 +304,18 @@ try {
             .getByText('Files changed during compilation. Run again to apply the latest edits.', { exact: true })
             .waitFor({ state: 'visible', timeout: timeoutMs }),
         ]);
+        // The auto-started document can still be loading when Run starts compiling its replacement.
+        const previous = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]')?.src);
         await page.getByRole('button', { name: 'Run', exact: true }).click({ timeout: timeoutMs });
+        await page.waitForFunction(
+          before => {
+            const preview = document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]');
+
+            return preview && preview.src !== before && preview.contentWindow?.location.href === preview.src;
+          },
+          previous,
+          { timeout: timeoutMs },
+        );
       }
 
       const frame = await waitForRuntime(page);

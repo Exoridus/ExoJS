@@ -395,6 +395,117 @@ Skin defaults to 0.00002 times radius with a 0.1 micrometer floor. Override `ski
 
 The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/transfer-station) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
 
+### Traversal and contact placement
+
+[Sunbreak Pass](../../examples/spatial/sunbreak.ts) combines a fixed-clock motion track, a masked shoulder layer, controller movement and post-animation contact locks. Run the course automatically or press M for manual mode and tap or press E at each obstacle. D toggles walking, X releases an action, R restarts and Space pauses. While paused, tap or press I to compare poses. T or a tap at the top shows the contact points, timing and gestures. With diagnostics open, tap the left or right edge to choose a ledge. Tap the bottom to cancel an action or try an out-of-range target when idle. Use 1 and 2 for the low and high ledges, 3 for a rejected target. C switches camera projection.
+
+```ts
+import { CharacterController3D, CharacterTraversal3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { RootMotion3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+
+function makeClimber(world: PhysicsWorld3D, visual: Node3D, root: Node3D, shoulder: Node3D, elbow: Node3D, hand: Node3D) {
+  const body = new CharacterController3D(world, { radius: 0.23, halfHeight: 0.66, stepHeight: 0.22, position: new Vector3(0, 0.89, 0) });
+  const actions = new CharacterTraversal3D(body, {
+    distance: 2.5,
+    drop: 1,
+    jumpHeight: 0.8,
+    vaultHeight: 1,
+    mantleHeight: 2.3,
+    hangHeight: 1.8,
+    reach: 0.85,
+    clearance: 0.06,
+  });
+  const motion = new RootMotion3D(root);
+  const arm = new TwoBoneIk3D(shoulder, elbow, hand);
+  const intent = new Vector3();
+  let verticalSpeed = 0;
+
+  return {
+    actions,
+    tick(dt: number, evaluate: () => void, pole: Vector3, wrap: Vector3, gripWeight: number) {
+      const travel = motion.sample(evaluate, wrap);
+      if (actions.active) {
+        actions.step(dt);
+        verticalSpeed = 0;
+      } else {
+        verticalSpeed = (body.grounded ? 0 : verticalSpeed) - 9.81 * dt;
+        intent.set(travel.x, verticalSpeed * dt, travel.z);
+        body.move(intent, dt);
+      }
+      visual.position.copy(body.position);
+      visual.position.y -= body.centerHeight;
+      const grip = actions.active?.grip;
+      if (grip) arm.solve({ target: grip, pole, weight: gripWeight, maxBend: 2.6 });
+    },
+  };
+}
+```
+
+1. Step the shared world once. Start from support. Supply a desired world foot point to `actions.detect('grab', exit)` for a preview or `actions.start('grab', exit, 1.5)` to probe and acquire the controller. A grab holds at 30% until `climb()` or `cancel()`. Other choices are `step`, `jump`, `vault` and `mantle`. Ordinary walking already resolves small steps.
+2. Evaluate the native controller once inside the callback, including blends and masks. Restore any unanimated procedural joints from FK each tick. Use a dedicated translation joint below an unparented visual root. Pass zero for wrap displacement except on loop boundaries, where the callback fills the vector with the net signed local cycle translation. After evaluating a seek call `motion.reset()`. Do not register this manually sampled controller for automatic updates. In-place clips or no clips can supply a gameplay displacement directly.
+3. Give one owner the move. The example uses horizontal root displacement while walking and discards it during traversal. A blocked move consumes the sample. Resume gravity on the next tick after cancellation or failure. Use at least eight fixed ticks per action. A coarser tick fails before movement. The capsule sweeps a 24-segment preview and checks each actual displacement. A moving or invalidated contact cancels the action. Reacquire from support. An overhang, a blocking ceiling or an unsupported exit can reject a route.
+4. Copy the resolved body pose, then solve limbs in world space before palette preparation. The lip is a central contact. Offset and probe individual grips for the rig, and fade locks over their contact windows. The optional hang position refers to the capsule center. The solver uses three consecutive joints with zero joint origins and uniform absolute ancestor scale. Pole and target are world points. Bend limits are radians from straight at full weight. The returned distance includes residual reach error. End rotation, if supplied, is local. All nodes and controllers are borrowed.
+
+For a navigation agent with the Navigation II handler API, pass `new NavigationActions<NavigationLink3D>({ gap: actions.handler('jump', 0.8), ladder: actions.handler('grab', 1.5) })` as its actions. The keys match authored link kinds. The agent schedules movement instead of the movement block above. Grab handlers continue automatically. Link permissions, destination tolerance and timeout stay with the agent.
+
+These are kinematic trajectories for an upright capsule, with a forward face probe at the sole and a downward lip probe on the same body. They assume an accessible face, a walkable top and known approximate exit height. Individual hands, feet and clothing are visual contacts. They do not collide, exert forces or solve coupled whole-body balance. Root rotation and gameplay steering remain application-controlled.
+
+#### Authoring contacts
+
+Keep seconds alongside the original clip. Each named slot can repeat with non-overlapping windows. Split across a loop seam with separate release and entry ramps. Use the actual wrapped clip time (including playback speed), not render time. Supply the pass weight separately for a masked layer's influence.
+
+```ts
+import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { LimbAnchor3D, PoseModifierStack3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+
+export function makeGrip(arm: Node3D, elbow: Node3D, hand: Node3D, rail: Node3D) {
+  const windows = [{ slot: 'left', begin: 0.1, hold: 0.23, release: 0.4, end: 0.56 }];
+  const grip = new LimbAnchor3D('left', new TwoBoneIk3D(arm, elbow, hand), windows);
+  grip.bind({ frame: rail, point: new Vector3(0, 0.04, 0.18), maxBend: 2.8 });
+  const stack = new PoseModifierStack3D([arm, elbow, hand], [{ stage: 'contact', modifier: grip }]);
+  return { stack, grip };
+}
+```
+
+Omit `frame` for a copied world point. The optional pole is a borrowed world point and the end quaternion is local to the solved parent. Destroying the frame clears the binding on evaluation. Call `grip.bind(null)` on logical invalidation. An unreachable limb stops at its bend limit. Inspect `grip.residual` in world units during the hold and cancel if critical.
+
+Use one stack per model. Include all modified joints, excluding the moving body and extracted root. Call `stack.evaluate(clipTime, dt, sampleAndMove)` once per fixed tick. Inside the callback sample native layers, resolve movement once and align the model as above. The stack restores the previous unmodified local translations and rotations first. Reauthor procedural FK there. Scale and morph channels stay with the native target. Pose passes run first, followed by optional inertia, contact passes and finish passes in declaration order within each stage. A modifier must respect its supplied weight and only edit owned joints. Avoid moving a solved chain or its ancestors afterwards. Prepare skeleton, palette and atlas only after the stack returns.
+
+Keep ordinary crossfades in the controller. Before an abrupt clip switch or cancellation use `stack.transition(0.16)` and unbind outgoing contacts. This extrapolates the last two local poses with bounded travel and smooth decay into incoming FK, even on a second interruption. Incoming contacts take priority. For a discontinuous seek or replay call `stack.reset()`, restore any changed procedural defaults and rebaseline root motion. Resample paused poses with zero delta and no movement or event advance.
+
+#### Matching a translation track
+
+```ts
+import type { CharacterTraversal3D } from '@codexo/exojs/physics/3d';
+import type { Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { MotionWarp3D, type SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
+
+export function climbTo(actions: CharacterTraversal3D, clip: SpatialAnimationClip, root: Node3D, index: number, exit: Vector3) {
+  const warp = new MotionWarp3D(
+    clip,
+    index,
+    {
+      begin: 0.12,
+      end: 0.81,
+      maxCorrection: 0.35,
+      maxCorrectionSpeed: 0.85,
+      maxSpeed: 5,
+      maxYaw: 0.3,
+      maxYawSpeed: 0.7,
+    },
+    root.parent?.getWorldMatrix(),
+  );
+  return actions.startWarped('mantle', exit, warp, 0.15);
+}
+```
+
+Supply the native clip node index of a dedicated translation channel. Keep the parent basis constant during the action. Match one iteration, starting at time zero. Use a continuous track with enough authored clearance. The sampler subtracts the initial key, transforms the displacement by the captured basis and adds a smoothstep correction in clip seconds. The target is the final sample. Motion after the window keeps the remaining authored displacement. Peak correction speed is 1.5 times the correction length divided by window duration. The same bound applies to the optional signed visual yaw delta. The upright collider never tilts. Apply `actions.yawOffset` relative to the starting visual heading, without accumulating it or steering the root track again.
+
+The exit is a world foot point. Traversal probes it, matches the resulting capsule center, checks the corrected path and owns each fixed move. A rejected start returns false. After a successful start call `actions.step(dt)` once per fixed tick. Sample the visual clip at `actions.progress * clip.duration`, strip its translation with `RootMotion3D.reset()` after the seek, then align the model to the resolved body. Keep translation out of crossfades and masks during this action. Use native controller updates instead of seeks if playback events are required, keeping both clocks aligned. Warped grabs play straight through. On cancellation or failure release the slots, resume gravity and acquire a replacement from support. A moving visual grip can use a local frame. Moving collision support invalidates the plan.
+
+For other movement owners, `warp.match(start, destination, yaw)` accepts world points in the same frame and returns null outside correction limits. Its position samples are borrowed absolute proposals. Enforce `maxSpeed` on each displacement, sweep and resolve before publication as traversal does. No extra movement comes from IK. Sunbreak's raw comparison offsets only the visual model while the same checked capsule path runs.
+
 ### Imported rest geometry
 
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.

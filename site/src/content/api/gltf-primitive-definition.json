@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 6,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -233,6 +233,27 @@
             {
               "text": "[]",
               "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "variantMaterials",
+          "signature": "variantMaterials: GltfVariantMaterials",
+          "signatureTokens": [
+            {
+              "text": "variantMaterials",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfVariantMaterials",
+              "kind": "type"
             }
           ],
           "params": [],

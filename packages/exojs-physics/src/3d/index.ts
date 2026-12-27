@@ -2,6 +2,7 @@ export type { MaterialCombine } from '../ContactMaterial';
 export type { FractureCut, FractureImpact, FragmentGroup } from '../fracture/partition';
 export { BodyType } from '../types';
 export { CharacterController3D, type CharacterOptions3D } from './CharacterController3D';
+export * from './CharacterTraversal3D';
 export { Cloth3D, type ClothOptions3D } from './Cloth3D';
 export { Collider3D, type ColliderOptions3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
