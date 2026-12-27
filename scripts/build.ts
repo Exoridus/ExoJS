@@ -253,6 +253,7 @@ const modules = (): RolldownOptions => ({
     'src/index.ts',
     'src/debug/index.ts',
     'src/renderer-sdk.ts',
+    'src/network/index.ts',
     'src/formats.ts',
     'src/exopack.ts',
     'src/jsx/index.ts',
