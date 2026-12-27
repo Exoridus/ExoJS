@@ -330,6 +330,7 @@ try {
     await context.addInitScript(installCapture, {
       seed: 1,
       renderer,
+      readsTexture: recipe.renderer === 'webgpu',
       ...(builtSite ? { example: `./examples/${recipe.path}` } : {}),
     });
 
@@ -338,6 +339,8 @@ try {
     }
 
     const page = await context.newPage();
+    // Software rendering can take longer for one picture of a large scene than Playwright waits by default.
+    page.setDefaultTimeout(timeoutMs);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     let closed = false;
@@ -522,9 +525,13 @@ try {
           const path = join(staging, `${String(index).padStart(4, '0')}.png`);
 
           if (recipe.renderer === 'webgpu') {
-            // Software WebGPU draws, but its canvas can reach a screenshot as the clear color alone.
             const pixels = await frame.evaluate(() => (window as CaptureWindow).capturePixels);
-            await writeFile(path, Buffer.from(pixels!.slice(pixels!.indexOf(',') + 1), 'base64'));
+
+            if (!pixels) {
+              throw new Error('The example drew nothing into its WebGPU canvas.');
+            }
+
+            await writeFile(path, Buffer.from(pixels.slice(pixels.indexOf(',') + 1), 'base64'));
           } else {
             await page.screenshot({ clip, scale: 'css', path });
           }

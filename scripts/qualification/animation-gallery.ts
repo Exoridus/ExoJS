@@ -246,6 +246,8 @@ const main = async (): Promise<void> => {
           evidence,
           '--renderer',
           'webgl2',
+          '--timeout-ms',
+          '120000',
           '--serve',
           '--run-before-capture',
         ],

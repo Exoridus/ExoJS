@@ -8,12 +8,23 @@ export interface CaptureWindow extends Window {
   captureReady?: boolean;
   stepCapture?: (time: number) => Promise<void>;
   captureContexts?: WeakMap<HTMLCanvasElement, string>;
-  /** The canvas as drawn by the last step, for a renderer whose frames may never reach the page's compositor. */
+  /** The picture drawn by the last step, when `readsTexture` is set. */
   capturePixels?: string;
 }
 
 // Playwright serializes this whole function into the preview before its import map runs.
-export const installCapture = ({ seed, example, renderer }: { seed: number; example?: string; renderer: string }): void => {
+export const installCapture = ({
+  seed,
+  example,
+  renderer,
+  readsTexture = false,
+}: {
+  seed: number;
+  example?: string;
+  renderer: string;
+  /** Draw WebGPU frames into a texture of our own and read that one. On Linux a software canvas hands out a blank picture. */
+  readsTexture?: boolean;
+}): void => {
   const state = window as CaptureWindow;
 
   // A preview frame that is inserted anew keeps the window of its blank first document, and only that one runs this script.
@@ -39,6 +50,7 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
   const contexts = new WeakMap<HTMLCanvasElement, string>();
   const gl = new Set<WebGLRenderingContext>();
   const devices = new Set<GPUDevice>();
+  const surfaces = new Map<GPUCanvasContext, { configuration: GPUCanvasConfiguration; texture?: GPUTexture }>();
   const request = window.requestAnimationFrame.bind(window);
   const callbacks = new Map<number, FrameRequestCallback>();
   let id = 0;
@@ -95,7 +107,75 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
         return device;
       };
     }
+
+    if (readsTexture && globalThis.GPUCanvasContext) {
+      const prototype = GPUCanvasContext.prototype;
+      const configure = prototype.configure;
+
+      prototype.configure = function (this: GPUCanvasContext, configuration) {
+        configure.call(this, configuration);
+        surfaces.get(this)?.texture?.destroy();
+        surfaces.set(this, { configuration });
+      };
+
+      prototype.getCurrentTexture = function (this: GPUCanvasContext) {
+        const surface = surfaces.get(this)!;
+        const { width, height } = this.canvas;
+
+        if (surface.texture?.width !== width || surface.texture.height !== height) {
+          surface.texture?.destroy();
+          surface.texture = surface.configuration.device.createTexture({
+            size: [width, height],
+            format: surface.configuration.format,
+            viewFormats: surface.configuration.viewFormats,
+            usage: (surface.configuration.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.COPY_SRC,
+          });
+        }
+
+        return surface.texture;
+      };
+    }
   }
+
+  // An object keeps the function free of a helper that the bundler would add outside the serialized body.
+  const reader = {
+    async read(): Promise<string | undefined> {
+      const canvas = document.querySelector('canvas');
+      const surface = [...surfaces].find(([context]) => context.canvas === canvas)?.[1];
+
+      if (!surface?.texture) {
+        return undefined;
+      }
+
+      const { texture } = surface;
+      const { device } = surface.configuration;
+      const { width, height } = texture;
+      const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+      const buffer = device.createBuffer({ size: bytesPerRow * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const encoder = device.createCommandEncoder();
+      encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow }, [width, height]);
+      device.queue.submit([encoder.finish()]);
+      await buffer.mapAsync(GPUMapMode.READ);
+      const source = new Uint8Array(buffer.getMappedRange());
+      const image = new ImageData(width, height);
+      const red = texture.format.startsWith('bgra') ? 2 : 0;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const from = y * bytesPerRow + x * 4;
+          image.data.set([source[from + red]!, source[from + 1]!, source[from + 2 - red]!, 255], (y * width + x) * 4);
+        }
+      }
+
+      buffer.destroy();
+      const picture = document.createElement('canvas');
+      picture.width = width;
+      picture.height = height;
+      picture.getContext('2d')!.putImageData(image, 0, 0);
+
+      return picture.toDataURL('image/png');
+    },
+  };
 
   state.stepCapture = async time => {
     clock = time;
@@ -104,11 +184,6 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
       const callback = callbacks.get(handle);
       callbacks.delete(handle);
       callback?.(clock);
-    }
-
-    if (renderer === 'webgpu') {
-      // Only readable in the task that drew it.
-      state.capturePixels = document.querySelector('canvas')?.toDataURL('image/png');
     }
 
     for (const context of gl) {
@@ -124,6 +199,11 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
     }
 
     await Promise.all([...devices].map(device => device.queue.onSubmittedWorkDone()));
+
+    if (readsTexture) {
+      state.capturePixels = await reader.read();
+    }
+
     await new Promise<void>(done => request(() => done()));
   };
 };
