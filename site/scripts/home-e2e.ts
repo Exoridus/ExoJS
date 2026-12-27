@@ -596,7 +596,8 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       const painted = (): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __painted: Set<string> }).__painted]);
 
       for (const path of ['', 'guide/', 'api/sprite/', 'playground/', 'tools/music-studio/', '404.html']) {
-        await page.goto(baseUrl + path);
+        // Reloading in the middle of a request would be reported as an error of the page.
+        await page.goto(baseUrl + path, { waitUntil: 'networkidle' });
         await page.evaluate(() => localStorage.removeItem('exo-theme'));
 
         for (const [system, other] of [
@@ -604,14 +605,12 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
           ['dark', 'light'],
         ] as const) {
           await page.emulateMedia({ colorScheme: system });
-          await page.reload();
-          await page.waitForTimeout(300);
+          await page.reload({ waitUntil: 'networkidle' });
           assert.deepEqual(await painted(), [system], `${path} opens in the theme of the system`);
           await page.emulateMedia({ colorScheme: other });
           await page.waitForFunction(value => document.documentElement.dataset.theme === value, other);
           await page.evaluate(value => localStorage.setItem('exo-theme', value), system);
-          await page.reload();
-          await page.waitForTimeout(300);
+          await page.reload({ waitUntil: 'networkidle' });
           assert.deepEqual(await painted(), [system], `${path} opens in the chosen theme`);
           await page.emulateMedia({ colorScheme: system });
           await page.emulateMedia({ colorScheme: other });
@@ -627,6 +626,8 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
 
     await check('a chosen theme lasts without storage, and reaches other tabs with it', { colorScheme: 'dark' }, async page => {
       const theme = (tab: Page): Promise<string | undefined> => tab.evaluate(() => document.documentElement.dataset.theme);
+      // Leaving in the middle of loading would be reported as an error of the page.
+      await reach(page, 'live');
       const other = await page.context().newPage();
       await other.goto(`${baseUrl}guide/`);
       await page.goto(`${baseUrl}guide/`);
