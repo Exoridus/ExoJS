@@ -183,10 +183,16 @@ export const runGalleryChecks = async (
             .map(image => image.decode().catch(() => undefined)),
         );
       });
+      // Firefox holds the transitions inside a closed menu until it opens.
       await page.waitForFunction(() =>
         document
           .getAnimations()
-          .every(animation => animation.playState !== 'running' || !Number.isFinite(animation.effect?.getComputedTiming().endTime)),
+          .every(
+            animation =>
+              animation.playState !== 'running' ||
+              !Number.isFinite(animation.effect?.getComputedTiming().endTime) ||
+              !(animation.effect as KeyframeEffect).target?.checkVisibility(),
+          ),
       );
       await page.evaluate(
         () => new Promise<void>(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()))),
