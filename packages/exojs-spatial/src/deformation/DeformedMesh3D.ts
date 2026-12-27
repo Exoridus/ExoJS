@@ -17,7 +17,7 @@ export class DeformedMesh3D extends Mesh3D {
   private _row = 0;
 
   /** @internal */
-  public override get _poseRow(): number {
+  public get _poseRow(): number {
     return this._row;
   }
 

@@ -158,6 +158,31 @@ describe('navigation over a tilemap with physics-backed movement', () => {
     }
   });
 
+  it('schedules a following group separately and leaves the kinematic body alive', async () => {
+    const { director, navigation, physics, movement, frame } = await setup();
+    const crowd = new NavigationCrowd(navigation);
+    const group = crowd.createGroup();
+    group.add(physics.body, movement, { radius: 5 });
+    group.follow({ x: 8.5 * TILE, y: 2.5 * TILE });
+
+    try {
+      const before = physics.body.x;
+      crowd.fixedUpdate(STEP);
+      expect(physics.body.x).toBe(before);
+      frame();
+      expect(physics.body.x).toBeGreaterThan(before);
+      group.destroy();
+      frame();
+      expect(physics.body.linearVelocityX).toBe(0);
+      movement.move({ x: 1, y: 0 }, 1);
+      const x = physics.body.x;
+      frame();
+      expect(physics.body.x).toBeGreaterThan(x);
+    } finally {
+      director.destroy();
+    }
+  });
+
   it('takes the kinematic movement as its movement contract', () => {
     expectTypeOf<KinematicMovementComponent>().toMatchTypeOf<NavigationMovement>();
   });
