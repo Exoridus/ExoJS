@@ -239,3 +239,46 @@ test('shares programs by map presence, keeps mutable factors local and releases 
     data.destroy();
   }
 });
+
+test('keeps opaque shaders free of refraction and validates live optical state before publishing', () => {
+  const base = new PbrMaterial3D({ metallicFactor: 0 });
+  const glass = base.clone({ transmissionFactor: 0, thicknessFactor: 0.4 });
+  const copy = glass.clone({ transmissionFactor: 1 });
+
+  try {
+    expect(base.textureBindings.textures[8]?.width).toBe(24);
+    expect(base.shader?.gpuSource).not.toContain('pbrTransmit');
+    expect(base.shader?.fragmentSource).not.toContain('pbrVolume');
+    expect(() => {
+      base.transmissionFactor = 1;
+    }).toThrow(/clone/);
+    expect(glass.shader).toBe(copy.shader);
+    expect(glass.needsSceneColor).toBe(false);
+    expect(copy.needsSceneColor).toBe(true);
+    expect(copy.transparency).toBe('opaque');
+    expect(copy.castShadow).toBe(false);
+    copy.ior = 0;
+    expect(copy.needsSceneColor).toBe(false);
+    copy.ior = 1.5;
+    copy.metallicFactor = 1;
+    expect(copy.needsSceneColor).toBe(false);
+    expect(() => {
+      glass.transmissionFactor = 2;
+    }).toThrow();
+    expect(() => {
+      glass.thicknessFactor = -1;
+    }).toThrow();
+    expect(() => {
+      glass.attenuationColor = [1, -1, 0];
+    }).toThrow();
+    expect(() => {
+      glass.attenuationDistance = 0;
+    }).toThrow();
+    expect(glass.attenuationDistance).toBe(Infinity);
+    expect(glass.thicknessFactor).toBe(0.4);
+  } finally {
+    copy.destroy();
+    glass.destroy();
+    base.destroy();
+  }
+});

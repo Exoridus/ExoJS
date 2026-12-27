@@ -3,6 +3,7 @@ import { DataTexture, type RenderTexture, Texture, TextureFormat } from '@codexo
 import { Material3D } from '#Material3D';
 import { Matrix4 } from '#math/Matrix4';
 import type { Mesh3D } from '#Mesh3D';
+import type { SceneColorPass } from '#rendering/sceneColor';
 import { SpatialShader } from '#SpatialShader';
 import type { SpatialTextureBindingSet } from '#spatialTypes';
 
@@ -295,6 +296,10 @@ export class DeformationMaterial extends Material3D {
     if (first !== undefined) {
       throw first instanceof Error ? first : new Error('Deformation resource teardown failed.', { cause: first });
     }
+  }
+
+  public override get _sceneColorPass(): SceneColorPass | null {
+    return this._source._sceneColorPass;
   }
 
   private _syncMaterial(source: Material3D): void {

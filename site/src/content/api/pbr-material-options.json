@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/pbr",
   "tier": "stable",
-  "memberCount": 30,
+  "memberCount": 36,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 30,
+    "properties": 36,
     "events": 0
   },
   "sections": [
@@ -75,6 +75,88 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "attenuationColor",
+          "signature": "attenuationColor?: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "attenuationColor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear transmittance at attenuationDistance. Defaults to white."
+        },
+        {
+          "name": "attenuationDistance",
+          "signature": "attenuationDistance?: number",
+          "signatureTokens": [
+            {
+              "text": "attenuationDistance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "World distance to reach attenuationColor. Defaults to Infinity."
         },
         {
           "name": "baseColorFactor",
@@ -942,6 +1024,122 @@
           "params": [],
           "returnType": null,
           "description": "Linear alpha. Change the map layout with clone()."
+        },
+        {
+          "name": "thicknessFactor",
+          "signature": "thicknessFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "thicknessFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Mesh-space path length. Zero models a thin sheet."
+        },
+        {
+          "name": "thicknessTexture",
+          "signature": "thicknessTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "thicknessTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear green."
+        },
+        {
+          "name": "transmissionFactor",
+          "signature": "transmissionFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "transmissionFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fraction of dielectric diffuse energy transmitted. Supply even zero to enable live editing."
+        },
+        {
+          "name": "transmissionTexture",
+          "signature": "transmissionTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "transmissionTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear red."
         },
         {
           "name": "unlit",

@@ -599,6 +599,10 @@ describe('advanced glTF material contracts', () => {
     }
   });
   test.each([
+    ['transmission', { transmissionFactor: 1.5 }],
+    ['volume', { thicknessFactor: -1 }],
+    ['volume', { attenuationColor: [0, 1, 1.1] }],
+    ['volume', { attenuationDistance: 0 }],
     ['ior', { ior: 0.8 }],
     ['emissive_strength', { emissiveStrength: -1 }],
     ['specular', { specularColorFactor: [1, -1, 0] }],
@@ -609,10 +613,44 @@ describe('advanced glTF material contracts', () => {
     const tables = readGltfTables({ asset: { version: '2.0' }, extensionsUsed: [key], materials: [{ extensions: { [key]: data } }] });
     expect(() => readGltfMaterials(tables, [], [])).toThrow(key);
   });
-  test('keeps required transmission outside this material contract', () => {
-    const extensions = ['KHR_materials_transmission'];
-    expect(() => readGltfTables({ asset: { version: '2.0' }, extensionsUsed: extensions, extensionsRequired: extensions })).toThrow(
-      'KHR_materials_transmission',
-    );
+  test('loads required surface and volume with transformed linear channels', async () => {
+    const source = materialSource();
+    const extensions = {
+      KHR_materials_transmission: { transmissionFactor: 0.75, transmissionTexture: { index: 0 } },
+      KHR_materials_volume: {
+        thicknessFactor: 1.8,
+        thicknessTexture: { index: 0, extensions: { KHR_texture_transform: { texCoord: 1, rotation: 0.4 } } },
+        attenuationColor: [0.1, 0.5, 0.9],
+        attenuationDistance: 2,
+      },
+    };
+    (source.json.materials as JsonRecord[])[0]!.extensions = extensions;
+    source.json.extensionsRequired = Object.keys(extensions);
+    source.json.extensionsUsed = [...Object.keys(extensions), 'KHR_texture_transform'];
+    vi.stubGlobal('ImageBitmap', GltfBitmap);
+    vi.stubGlobal('createImageBitmap', async () => new GltfBitmap());
+    const loader = createGltfLoader();
+
+    try {
+      const model = await loader.load({ type: GltfAssetType, source });
+      const m = model.materials[0]!;
+      expect(m).toMatchObject({
+        transmissionFactor: 0.75,
+        thicknessFactor: 1.8,
+        attenuationColor: [0.1, 0.5, 0.9],
+        attenuationDistance: 2,
+      });
+      expect(m.thicknessTexture).toMatchObject({ texCoord: 1, rotation: 0.4 });
+      expect(m.thicknessTexture!.texture).toBe(m.transmissionTexture!.texture);
+      expect(m.thicknessTexture!.texture.colorSpace).toBe('none');
+      expect(model.defaultMaterial).toMatchObject({
+        transmissionFactor: 0,
+        thicknessFactor: 0,
+        attenuationDistance: Infinity,
+        attenuationColor: [1, 1, 1],
+      });
+    } finally {
+      loader.destroy();
+    }
   });
 });

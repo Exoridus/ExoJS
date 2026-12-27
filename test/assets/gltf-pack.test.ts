@@ -51,7 +51,14 @@ test('cooking retains instanced transforms, variant bindings and lights through 
   }
 
   const bytes = Buffer.concat([Buffer.from(positions.buffer), Buffer.from(translations.buffer)]);
-  const extensions = ['EXT_mesh_gpu_instancing', 'KHR_lights_punctual', 'KHR_materials_variants'];
+  const extensions = [
+    'EXT_mesh_gpu_instancing',
+    'KHR_lights_punctual',
+    'KHR_materials_variants',
+    'KHR_materials_transmission',
+    'KHR_materials_volume',
+    'KHR_materials_ior',
+  ];
   const scene = {
     asset: { version: '2.0' },
     extensionsUsed: extensions,
@@ -69,7 +76,18 @@ test('cooking retains instanced transforms, variant bindings and lights through 
       { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
       { bufferView: 1, componentType: 5126, count, type: 'VEC3' },
     ],
-    materials: [{ name: 'Base' }, { name: 'Copper', pbrMetallicRoughness: { baseColorFactor: [1, 0.4, 0.2, 1] } }],
+    materials: [
+      { name: 'Base' },
+      {
+        name: 'Copper',
+        extensions: {
+          KHR_materials_transmission: { transmissionFactor: 0.8 },
+          KHR_materials_volume: { thicknessFactor: 0.75, attenuationDistance: 0.5, attenuationColor: [0.3, 0.5, 0.7] },
+          KHR_materials_ior: { ior: 1.55 },
+        },
+        pbrMetallicRoughness: { metallicFactor: 0, baseColorFactor: [1, 0.4, 0.2, 1] },
+      },
+    ],
     meshes: [
       {
         primitives: [
@@ -122,9 +140,19 @@ test('cooking retains instanced transforms, variant bindings and lights through 
     expect(batch.count).toBe(count);
     expect(batch.getInstanceWorldMatrix(count - 1, new Matrix4()).elements[12]).toBe(62);
     expect(batch.material).toBe(model.getMaterial('Base'));
+    expect(batch.material.needsSceneColor).toBe(false);
     instance.selectVariant('Copper');
+    expect(batch.material.needsSceneColor).toBe(true);
+    expect(batch.material).toMatchObject({
+      transmissionFactor: 0.8,
+      thicknessFactor: 0.75,
+      attenuationDistance: 0.5,
+      attenuationColor: [0.3, 0.5, 0.7],
+      ior: 1.55,
+    });
     expect(batch.material).toBe(model.getMaterial('Copper'));
     instance.resetVariant();
+    expect(batch.material.needsSceneColor).toBe(false);
     expect(batch.material).toBe(model.getMaterial('Base'));
     instance.destroy();
   } finally {

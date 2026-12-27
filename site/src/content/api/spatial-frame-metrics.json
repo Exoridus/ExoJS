@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 39,
+  "memberCount": 41,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 39,
+    "properties": 41,
     "events": 0
   },
   "sections": [
@@ -571,6 +571,48 @@
           "params": [],
           "returnType": null,
           "description": "Uploads issued by procedural node preparation/drawing; external simulation uploads stay in backend stats."
+        },
+        {
+          "name": "sceneColorPasses",
+          "signature": "sceneColorPasses: number",
+          "signatureTokens": [
+            {
+              "text": "sceneColorPasses",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Immutable viewport snapshots, including color-only fallback views."
+        },
+        {
+          "name": "sceneColorWithoutDepth",
+          "signature": "sceneColorWithoutDepth: number",
+          "signatureTokens": [
+            {
+              "text": "sceneColorWithoutDepth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "shadowCacheHits",
