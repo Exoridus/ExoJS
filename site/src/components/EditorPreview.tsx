@@ -605,6 +605,8 @@ export const EditorPreview = ({
   return (
     <div ref={rootRef} className={css(styles, 'root')}>
       <iframe
+        // Navigating one frame again would add a history entry per run, and Back would replay runs instead of leaving the example.
+        key={previewRequest.id}
         ref={iframeRef}
         title={`Live demo: ${exampleMeta?.title ?? 'ExoJS example'}`}
         className={css(styles, 'preview')}
