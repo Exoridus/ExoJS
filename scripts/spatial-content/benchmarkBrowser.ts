@@ -390,7 +390,8 @@ class ContentScene extends Scene {
         const material = mesh.renderMaterial;
 
         if (this._frame === 1) {
-          const texture = material.textureBindings?.textures[11];
+          const table = material.textureBindings;
+          const texture = table?.deformationTextures?.[2] ?? table?.textures[11];
 
           if (!(texture instanceof DataTexture)) {
             throw new Error('Expected native pose texture.');

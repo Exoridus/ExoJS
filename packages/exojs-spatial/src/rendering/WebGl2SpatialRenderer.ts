@@ -112,6 +112,7 @@ export class WebGl2SpatialRenderer {
   ) {}
 
   public render(frame: SpatialFrame): void {
+    const units = frame.layers.some(layer => layer.textures.deformationTextures !== undefined) ? 21 : 17;
     this._backend.withNativeState(gl => {
       this._initialize(gl);
       gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
@@ -200,7 +201,7 @@ export class WebGl2SpatialRenderer {
       }
 
       this._backend.resolveRenderTarget(frame.target);
-    }, 17);
+    }, units);
 
     if (frame.illumination !== null) {
       frame.illumination.compose(this._backend, frame.view, frame.target);
@@ -221,7 +222,7 @@ export class WebGl2SpatialRenderer {
         }
 
         this._backend.resolveRenderTarget(frame.target);
-      }, 17);
+      }, units);
     }
   }
 
@@ -690,25 +691,27 @@ export class WebGl2SpatialRenderer {
       gl.uniformBlockBinding(program, block, 0);
     }
 
-    gl.uniform1iv(gl.getUniformLocation(program, 'u_textures[0]'), this._textureSlots);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_shadowMap'), 12);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_opaqueDepth'), 13);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_texArray'), 14);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_instanceTex'), 15);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_instanceTexWidth'), instanceTextureWidth);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_spatialLights'), webGl2LightAssignmentUnit);
+    const uniform = (name: string): WebGLUniformLocation | null => gl.getUniformLocation(program, `u_${name}`);
+    gl.uniform1iv(uniform('textures[0]'), this._textureSlots);
+    gl.uniform1iv(uniform('deformation[0]'), [18, 19, 20]);
+    gl.uniform1i(uniform('shadowMap'), 12);
+    gl.uniform1i(uniform('opaqueDepth'), 13);
+    gl.uniform1i(uniform('texArray'), 14);
+    gl.uniform1i(uniform('instanceTex'), 15);
+    gl.uniform1i(uniform('instanceTexWidth'), instanceTextureWidth);
+    gl.uniform1i(uniform('spatialLights'), webGl2LightAssignmentUnit);
     resource = {
       program,
       release: shader?.onDestroy.subscribe(() => this._disposeShader(shader)) ?? null,
-      mode: gl.getUniformLocation(program, 'u_renderMode'),
-      shadow: gl.getUniformLocation(program, 'u_shadowPass'),
-      array: gl.getUniformLocation(program, 'u_textureArray'),
-      premultiply: gl.getUniformLocation(program, 'u_premultiplyMask'),
-      straight: gl.getUniformLocation(program, 'u_straightMask'),
-      opaque: gl.getUniformLocation(program, 'u_opaqueMask'),
-      flipY: gl.getUniformLocation(program, 'u_flipYMask'),
-      localRecords: gl.getUniformLocation(program, 'u_localRecords'),
-      population: gl.getUniformLocation(program, 'u_population'),
+      mode: uniform('renderMode'),
+      shadow: uniform('shadowPass'),
+      array: uniform('textureArray'),
+      premultiply: uniform('premultiplyMask'),
+      straight: uniform('straightMask'),
+      opaque: uniform('opaqueMask'),
+      flipY: uniform('flipYMask'),
+      localRecords: uniform('localRecords'),
+      population: uniform('population'),
     };
     this._programs.set(shader, resource);
     this._metrics.cachedShaders++;
@@ -802,6 +805,15 @@ export class WebGl2SpatialRenderer {
 
   private _bindTextures(textures: SpatialTextureBindingSet): void {
     const gl = this._backend.context;
+
+    // Unit 17 is scratch space for Core render-target synchronization.
+    const vertex = textures.deformationTextures;
+
+    if (vertex) {
+      for (let index = 0; index < 3; index++) {
+        this._backend.bindTexture(vertex[index]!, 18 + index);
+      }
+    }
 
     for (let index = 0; index < 12; index++) {
       const texture = textures.textures[index] ?? Texture.white;

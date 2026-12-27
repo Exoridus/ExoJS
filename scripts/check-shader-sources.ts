@@ -53,6 +53,10 @@ const GLSL_VERSION_DIRECTIVE = '#version 300 es';
 /** Engine-owned `//`-prefixed directives, expanded at shader-build time. */
 const KNOWN_EXO_DIRECTIVES = new Set([
   '#exo-include',
+  '#exo-pbr-layer-reads',
+  '#exo-pbr-coat-normal',
+  '#exo-spatial-table',
+  '#exo-spatial-samples',
   '#exo-spatial-vertex-declarations',
   '#exo-spatial-vertex-deformation',
   '#exo-spatial-fragment-declarations',

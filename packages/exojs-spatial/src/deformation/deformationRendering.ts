@@ -26,9 +26,12 @@ interface ShaderLease {
 
 const skinTextures = new WeakMap<SkinWeights3D, SharedTexture>();
 const morphTextures = new WeakMap<MorphTargets3D, SharedTexture>();
-const shaderResources = new Map<SpatialShader | null, { shader: SpatialShader; references: number }>();
+type ShaderCache = Map<SpatialShader | null, { shader: SpatialShader; references: number }>;
+const createShaderCache = (): ShaderCache => new Map();
 
-const atlasShaders: typeof shaderResources = new Map();
+// Within each binding layout, separate the single-pose and per-instance vertex variants.
+const sharedTables = { individual: createShaderCache(), atlas: createShaderCache() };
+const splitTables = { individual: createShaderCache(), atlas: createShaderCache() };
 
 const numericTexture = (texels: number): NumericTexture => {
   if (!Number.isSafeInteger(texels) || texels < 1 || texels > 4096 * 4096) {
@@ -136,15 +139,16 @@ const createMorphTexture = (source: MorphTargets3D): NumericTexture => {
   return texture;
 };
 
-const acquireShader = (source: SpatialShader | null, atlas: boolean): ShaderLease => {
-  const cache = atlas ? atlasShaders : shaderResources;
+const acquireShader = (source: SpatialShader | null, split: boolean, atlas: boolean): ShaderLease => {
+  const layout = split ? splitTables : sharedTables;
+  const cache = atlas ? layout.atlas : layout.individual;
   let shared = cache.get(source);
 
   if (shared === undefined) {
     shared = {
       references: 0,
       shader: new SpatialShader({
-        ...createDeformationShaderSources(source, atlas),
+        ...createDeformationShaderSources(source, split, atlas),
         attributes: source?.attributes ?? [],
         castShadow: source?.castShadow ?? true,
         weighted: source?.weighted ?? true,
@@ -296,16 +300,24 @@ export class DeformationMaterial extends Material3D {
   private _syncMaterial(source: Material3D): void {
     const table = source.textureBindings;
 
-    if (table?.textureArray != null || (table?.textures.length ?? 0) > 9) {
-      throw new Error('Deformation reserves material texture slots 9..11 and requires a fixed texture table.');
+    if (table?.textureArray != null) {
+      throw new Error('Deformation requires a fixed texture table.');
     }
 
-    for (let slot = 0; slot < 9; slot++) {
-      const texture = table?.textures[slot] ?? (slot === 0 ? source.sampleTexture : Texture.white);
-      this._textures[slot] = texture;
+    const split = table !== null && table.textures.length > 9;
+    const layoutChanged = split !== (this._bindings.deformationTextures !== undefined);
+
+    if (split) {
+      this._bindings = { ...table, deformationTextures: [this._textures[9] as Texture, this._textures[10] as Texture, this._pose] };
+    } else {
+      for (let slot = 0; slot < 9; slot++) {
+        const texture = table?.textures[slot] ?? (slot === 0 ? source.sampleTexture : Texture.white);
+        this._textures[slot] = texture;
+      }
+
+      this._bindings = { textures: this._textures, samplers: table?.samplers ?? [] };
     }
 
-    this._bindings = { textures: this._textures, samplers: table?.samplers ?? [] };
     this.transparency = source.transparency;
     this.cullMode = source.cullMode;
     this.emissive = source.emissive;
@@ -316,8 +328,8 @@ export class DeformationMaterial extends Material3D {
     this.opacity = source.opacity;
     this.color = source.color;
 
-    if (this._sourceShader !== source.shader) {
-      const next = acquireShader(source.shader, this._mesh === null);
+    if (layoutChanged || this._sourceShader !== source.shader) {
+      const next = acquireShader(source.shader, split, this._mesh === null);
       const previous = this._shaderLease;
       this._shaderLease = next;
       this._sourceShader = source.shader;

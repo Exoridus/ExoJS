@@ -9,13 +9,30 @@ import gpu from './shaders/spatial.wgsl';
 /** @internal Clustered point-light lookup shared by the built-in GLSL fragment shaders. */
 export const spatialLightSourceGlsl = lights;
 
+// Emit the fixed native table once. ES sampler indexing and WGSL resource
+// bindings must both be constant expressions, including in custom variants.
+const table = (entry: (slot: number) => string): string => Array.from({ length: 12 }, (_, i) => entry(i)).join('\n');
+const branch = (slot: number): string => (slot === 11 ? 'default' : `case ${slot}`);
+const gpuTable = table(
+  i => `@group(2) @binding(${i}) var tex${i}: texture_2d<f32>;
+@group(2) @binding(${i + 12}) var sampler${i}: sampler;`,
+);
+const gpuSource = gpu.replace('// #exo-spatial-table', gpuTable).replace(
+  '// #exo-spatial-samples',
+  table(i => `${branch(i)}: { return textureSampleGrad(tex${i}, sampler${i}, uv, ddx, ddy); }`),
+);
+const glSource = fragment.replace(
+  '// #exo-spatial-samples',
+  table(i => `${branch(i)}: return texture(u_textures[${i}], uv);`),
+);
+
 /** Complete native shader sources. Copies are strings; customize before constructing an immutable SpatialShader. */
 export const spatialShaderSources = Object.freeze({
   vertex,
-  fragment: spliceGlslPrologue(fragment, `${lights}\n${colorShaderSourcesGlsl}`),
+  fragment: spliceGlslPrologue(glSource, `${lights}\n${colorShaderSourcesGlsl}`),
   // Keep the editable colour contract, but outside the vertex prefix that
   // PBR reuses when replacing the fragment stage.
-  gpu: `${gpuLights}\n${gpu}\n${colorShaderSourcesWgsl}`,
+  gpu: `${gpuLights}\n${gpuSource}\n${colorShaderSourcesWgsl}`,
 });
 
 /**
