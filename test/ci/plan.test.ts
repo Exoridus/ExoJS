@@ -708,6 +708,28 @@ describe('plan for events that always validate everything', () => {
 });
 
 describe('independent smoke inventories', () => {
+  it('reserves gallery production for deployable Next pushes and keeps changed examples in the sample', () => {
+    const files = ['examples/filters/custom-fragment-shader.ts'];
+    expect(pullRequest(files)).toMatchObject({
+      produceGallery: false,
+      smokeSample: true,
+      changedExamples: ['filters/custom-fragment-shader.js'],
+    });
+    expect(push(files).produceGallery).toBe(true);
+    expect(push(files, 'main').produceGallery).toBe(false);
+    expect(pullRequest(['examples/shared/runtime.ts']).smokeSample).toBe(false);
+    expect(pullRequest(['site/scripts/home-e2e.ts']).smoke).toBe(true);
+
+    for (const eventName of ['schedule', 'merge_group']) {
+      expect(planCi({ eventName, refName: 'next', changedFiles: files })).toMatchObject({
+        produceGallery: false,
+        fullQualification: true,
+        coverage: true,
+        smokeSample: false,
+      });
+    }
+  });
+
   it('keeps the PR category sample on one runner and all four Playground suites', () => {
     const plan = pullRequest(['src/rendering/sprite/Sprite.ts']);
 

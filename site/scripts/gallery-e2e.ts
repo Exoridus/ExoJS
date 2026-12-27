@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Browser, Locator, Page } from 'playwright';
 
 import { type GalleryMedia, getGalleryMedia, parseGalleryMediaManifest } from '../src/lib/gallery-media';
-import { GALLERY_CAPTURE_RECIPES } from './gallery-capture-recipes';
+import { changedExamples, GALLERY_CAPTURE_RECIPES, qualificationRecipes } from './gallery-capture-recipes';
 import { type GalleryCaptureOptions, installGalleryMedia, prepareGalleryMovie, readGalleryCaptureIdentity } from './gallery-e2e-capture';
 import { selectGalleryMovie } from './gallery-e2e-media';
 
@@ -330,8 +330,14 @@ export const runGalleryChecks = async (
     const paths = new Set(examples.map(example => example.path));
     const identity = await readGalleryCaptureIdentity();
 
-    if (process.env['EXOJS_REQUIRE_GALLERY_CAPTURES'] === '1') {
-      for (const recipe of GALLERY_CAPTURE_RECIPES) {
+    const mode = process.env['EXOJS_REQUIRE_GALLERY_CAPTURES'];
+
+    if (mode) {
+      assert.ok(mode === '1' || mode === 'smoke');
+      const required = mode === '1' ? GALLERY_CAPTURE_RECIPES : qualificationRecipes(changedExamples());
+      assert.equal(manifest.entries.length, required.length);
+
+      for (const recipe of required) {
         const capture = getGalleryMedia(manifest, recipe.path, 'current', identity);
         assert.ok(paths.has(recipe.path) && capture, `Expected a built capture for ${recipe.path}.`);
         assert.equal(Boolean(capture.video), recipe.durationMs > 0, `Unexpected motion availability for ${recipe.path}.`);
@@ -345,14 +351,26 @@ export const runGalleryChecks = async (
       assert.equal(GALLERY_CAPTURE_RECIPES.length, paths.size, 'Every public example must have a capture.');
       await page.mouse.move(4, 600);
 
+      const expected = new Set(required.map(recipe => recipe.path));
+
       for (let index = 0; index < paths.size; index++) {
         const card = cards.nth(index);
         await card.scrollIntoViewIfNeeded();
-        await pictureLoaded(card);
+        const path = await card.getAttribute('data-gallery-example');
+        assert.ok(path && paths.has(path));
+
+        if (expected.delete(path)) {
+          await pictureLoaded(card);
+        } else {
+          await card.getByText('Preview unavailable', { exact: true }).waitFor();
+          assert.equal(await card.locator('img, video').count(), 0);
+        }
       }
 
+      assert.equal(expected.size, 0, 'Every selected poster must be visible.');
+
       await page.evaluate(() => window.scrollTo(0, 0));
-      report.checks.push(`All ${paths.size} cards show the picture captured from this build`);
+      report.checks.push(`All ${required.length} selected cards show verified pictures for this build`);
     }
 
     const fixture = await prepareGalleryMovie(baseUrl, manifest, identity, paths, captureOptions);

@@ -114,7 +114,13 @@ jobs:
           EXOJS_PACKAGE_PATH: ..
           EXOJS_SITE_CHANNEL: stable
         run: pnpm site:build
-      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe gallery
+      - uses: ./.github/actions/gallery
+        with:
+          channel: stable
+      - name: Verify all Stable cards and motion against the release tree
+        env:
+          EXOJS_REQUIRE_GALLERY_CAPTURES: '1'
+        run: pnpm test:playground:e2e --suite shell --only 'gallery discovery'
       - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -154,6 +160,8 @@ jobs:
         with:
           name: ${{ needs.site.outputs.candidate }}
           path: site/dist
+      - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
+      - run: node site/scripts/verify-gallery.ts gallery
       - run: pnpm examples:generate
       - run: pnpm release full-zip
       - run: pnpm release verify-bundle

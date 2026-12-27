@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { type Browser, type BrowserContextOptions, chromium, firefox, type Page, webkit } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { serveBuiltSite } from './serve-built-site';
 
 type Renderer = 'webgpu' | 'webgl2';
@@ -28,6 +29,15 @@ interface Probe {
 declare global {
   interface Window {
     __home: Probe;
+    __resize: {
+      observed: number;
+      emptied: number;
+      longest: number;
+      css: number[];
+      backing: number[];
+      frames: number;
+      draws: number;
+    };
   }
 }
 
@@ -438,23 +448,46 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     // A canvas that takes a new size between two frames is shown empty.
     await page.evaluate(() => {
       const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
-      const seen = { width: 0, observed: 0, emptied: 0, stretched: 0, longest: 0 };
-      Object.assign(window, { __resize: seen });
+      const seen: Window['__resize'] = { observed: 0, emptied: 0, longest: 0, css: [], backing: [], frames: 0, draws: 0 };
+      window.__resize = seen;
+      let width = canvas.width;
+      let height = canvas.height;
+      let stretched = 0;
 
       const note = (): void => {
-        const stretched = Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) >= 0.02;
-        seen.width = canvas.width;
-        seen.stretched = stretched ? seen.stretched + 1 : 0;
-        seen.longest = Math.max(seen.longest, seen.stretched);
+        width = canvas.width;
+        height = canvas.height;
+        stretched = Math.abs(width / height - canvas.clientWidth / canvas.clientHeight) >= 0.02 ? stretched + 1 : 0;
+        seen.longest = Math.max(seen.longest, stretched);
         requestAnimationFrame(note);
       };
 
       note();
-      new ResizeObserver(() => {
-        seen.observed += 1;
-        seen.emptied += Number(canvas.width !== seen.width);
+      new ResizeObserver(([entry]) => {
+        seen.observed++;
+        seen.css = [Math.round(entry.contentRect.width), Math.round(entry.contentRect.height)];
+        seen.backing = [canvas.width, canvas.height];
+        seen.frames = window.__home.frames;
+        seen.draws = window.__home.draws;
+        seen.emptied += Number(canvas.width !== width || canvas.height !== height);
       }).observe(canvas);
     });
+    // Consume the initial delivery before counting viewport changes.
+    await page.waitForFunction(() => window.__resize.observed > 0);
+
+    const snapshot = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+
+        return {
+          delivery: window.__resize,
+          css: [canvas.clientWidth, canvas.clientHeight],
+          backing: [canvas.width, canvas.height],
+          frames: window.__home.frames,
+          draws: window.__home.draws,
+          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
 
     for (const [width, height] of [
       [390, 844],
@@ -462,31 +495,43 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       [844, 390],
       [1600, 900],
     ] as const) {
+      const before = await snapshot();
       await page.setViewportSize({ width, height });
-      // The canvas takes its new size with the next frame, which software rendering can draw much later.
-      await page.waitForFunction(wide => {
-        const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+      // Refit marks the canvas dirty. Only the next rendered frame may resize its backing store.
+      await page
+        .waitForFunction(
+          ({ width, height, observed }) => {
+            const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+            const { __resize: delivery, __home: loop } = window;
 
-        return innerWidth === wide && Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.02;
-      }, width);
-      const seen = await page.evaluate(() => {
-        const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
-
-        return {
-          shape: canvas.width / canvas.height,
-          box: canvas.clientWidth / canvas.clientHeight,
-          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        };
-      });
-      assert.ok(Math.abs(seen.shape - seen.box) < 0.02, `${width}x${height}: ${seen.shape} is not ${seen.box}`);
+            return (
+              innerWidth === width &&
+              innerHeight === height &&
+              delivery.observed > observed &&
+              delivery.css[0] === canvas.clientWidth &&
+              delivery.css[1] === canvas.clientHeight &&
+              loop.frames > delivery.frames &&
+              loop.draws > delivery.draws &&
+              (canvas.width !== delivery.backing[0] || canvas.height !== delivery.backing[1]) &&
+              Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.02
+            );
+          },
+          { width, height, observed: before.delivery.observed },
+          { timeout: 60_000 },
+        )
+        .catch(async (cause: Error) => {
+          throw new Error(`Resize stalled at ${width}x${height}: ${JSON.stringify({ before, after: await snapshot() })}`, { cause });
+        });
+      const seen = await snapshot();
+      console.log(`  resize ${width}x${height}: ${JSON.stringify(seen)}`);
+      assert.notDeepEqual(seen.backing, before.backing);
+      assert.ok(Math.abs(seen.backing[0] / seen.backing[1] - seen.css[0] / seen.css[1]) < 0.02);
       assert.equal(seen.over, 0, `${width}x${height} scrolls sideways`);
       assert.equal(await status(page), 'live');
     }
 
-    const seen = await page.evaluate(
-      () => (window as unknown as { __resize: { observed: number; emptied: number; longest: number } }).__resize,
-    );
-    assert.ok(seen.observed >= 4);
+    const seen = (await snapshot()).delivery;
+    assert.ok(seen.observed >= 5);
     assert.equal(seen.emptied, 0);
     assert.ok(seen.longest <= 3, `the old picture stays stretched for ${seen.longest} frames`);
   });
@@ -737,8 +782,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   });
   const type = { chromium, firefox, webkit }[values.browser];
   assert.ok(type, `Unknown browser ${values.browser}.`);
-  const base = '/ExoJS';
   const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+  const base = values.origin ? '' : readSiteBuildManifest(dist).basePath.replace(/\/$/, '');
   const served = values.origin ? null : await serveBuiltSite(dist, base);
   const baseUrl = values.origin ?? `http://127.0.0.1:${served?.port}${base}/`;
   const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];

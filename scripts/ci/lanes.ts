@@ -532,6 +532,10 @@ export interface CiPlan {
   smoke: boolean;
   /** Smoke one example per category rather than the whole catalog. */
   smokeSample: boolean;
+  /** Direct edits augment both the category sample and gallery checks. */
+  changedExamples: string[];
+  /** Only a Next deployment push produces a publishable gallery here. */
+  produceGallery: boolean;
   /** Disjoint smoke inventories on independent runners, against the same candidate. */
   smokeMatrix: SmokeEntry[];
   /** Evaluate the skip budget over the test lanes' JUnit reports. */
@@ -600,6 +604,7 @@ export const planCi = ({
   affectedShadow = false,
   reuseNextQualification = false,
 }: PlanInput): CiPlan => {
+  fullQualification ||= eventName === 'merge_group' || eventName === 'schedule';
   const isPullRequest = eventName === 'pull_request';
   const isSelectivePush = eventName === 'push' && changedFiles.length > 0;
   const areas =
@@ -625,6 +630,8 @@ export const planCi = ({
       site: false,
       smoke: false,
       smokeSample: false,
+      changedExamples: [],
+      produceGallery: false,
       smokeMatrix: [],
       skipBudget: false,
       coverage: false,
@@ -647,7 +654,11 @@ export const planCi = ({
   // one example per category suffices when the catalog itself is unchanged.
   const candidate = eventName === 'push' && CHANNEL_BRANCHES.has(refName) && site;
   const smoke = areas.exampleCatalog || candidate;
-  const smokeSample = !fullQualification && (isPullRequest || !areas.exampleCatalog);
+  const changedExamples = changedFiles
+    .filter(path => /^examples\/(?:[\w-]+\/)+[\w-]+\.tsx?$/.test(path))
+    .map(path => path.slice('examples/'.length).replace(/\.tsx?$/, '.js'));
+  const sharedExamples = changedFiles.some(path => /^examples\/(?:assets\/|shared\/|examples\.json$)/.test(path));
+  const smokeSample = !fullQualification && !sharedExamples && (isPullRequest || !areas.exampleCatalog);
 
   return {
     areas,
@@ -661,6 +672,8 @@ export const planCi = ({
     site,
     smoke,
     smokeSample,
+    changedExamples,
+    produceGallery: candidate && refName === 'next',
     smokeMatrix: smoke ? smokeEntries(smokeSample) : [],
     skipBudget: effective.unit,
     coverage,
@@ -711,7 +724,7 @@ const main = (): void => {
     reuseNextQualification: /^[1-9][0-9]*$/.test(process.env['REUSED_QUALIFICATION'] ?? ''),
   });
 
-  const { areas, gates, test, verify, smokeMatrix, ...flags } = plan;
+  const { areas, gates, test, verify, smokeMatrix, changedExamples, ...flags } = plan;
   process.stderr.write(`plan: ${JSON.stringify({ areas, lanes: [...gates, ...test, ...verify].map(entry => entry.id), ...flags })}\n`);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
 
@@ -751,6 +764,7 @@ const main = (): void => {
     `test=${JSON.stringify(test)}`,
     `verify=${JSON.stringify(verify)}`,
     `smokeMatrix=${JSON.stringify(smokeMatrix)}`,
+    `changedExamples=${JSON.stringify(changedExamples)}`,
     `hasTest=${test.length > 0}`,
     `hasVerify=${verify.length > 0}`,
     ...Object.entries(flags).map(([key, value]) => `${key}=${value}`),
