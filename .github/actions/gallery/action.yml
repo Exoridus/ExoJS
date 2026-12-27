@@ -16,6 +16,23 @@ runs:
     - name: Capture and verify the complete catalog
       shell: bash
       run: node --import tsx site/scripts/capture-gallery.ts --built-site site/dist --recipe gallery --cache .workspace/gallery-cache
+    # Bound successful snapshots to the current inventory. On failure retain the previous
+    # entries too, so a retry can resume even if the runner stopped before visiting them.
+    - name: Leave superseded blobs out of the next snapshot
+      shell: bash
+      run: |
+        node --input-type=module <<'JS'
+        import { mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
+        const cache = '.workspace/gallery-cache';
+        const {inventory} = JSON.parse(readFileSync('site/dist/playground-media/verification.json', 'utf8'));
+        const active = new Set(inventory.map(entry => entry.key));
+        mkdirSync('.workspace/superseded-media', {recursive:true});
+        for (const key of readdirSync(cache)) {
+          if (/^[0-9a-f]{64}$/.test(key) && !active.has(key)) {
+            renameSync(cache + '/' + key, '.workspace/superseded-media/' + key);
+          }
+        }
+        JS
     - name: Checkpoint completed entries even if another example failed
       if: always() && hashFiles('.workspace/gallery-cache/*.json') != ''
       uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
