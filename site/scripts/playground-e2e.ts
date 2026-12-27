@@ -1808,7 +1808,8 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
       );
       await page.mouse.click(80, 60);
       assert(await page.evaluate('shrine.pieces.size === 5'), 'A miss should leave the shards alone.');
-      await page.keyboard.press('r');
+      // press() waits for the page between down and up. With slow frames that outlasts the 300 ms tap window.
+      await Promise.all([page.keyboard.down('r'), page.keyboard.up('r')]);
       await page.waitForFunction('shrine.pieces.size === 1 && shrine.world.bodies.length === 2');
     } finally {
       await page.close();
