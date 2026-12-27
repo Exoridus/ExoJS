@@ -1,4 +1,5 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
+import type { MotionWarp3D, WarpedMotion3D } from '@codexo/exojs/spatial/animation';
 
 import type { Body } from './Body';
 import type { CharacterController3D } from './CharacterController3D';
@@ -65,11 +66,16 @@ interface Route extends TraversalTarget3D {
   readonly start: V;
   readonly finish: V;
   readonly apex: number;
+  readonly warp: WarpedMotion3D | null;
   readonly valid: () => boolean;
 }
 
 const sample = (route: Route, t: number, out: Vec): Vec => {
   const { start, finish, hang, kind, apex } = route;
+
+  if (route.warp) {
+    return out.copy(route.warp.position(t * route.warp.duration));
+  }
 
   if (kind === 'jump') {
     out.sub(finish, start).scale(t).add(start);
@@ -118,6 +124,7 @@ export class CharacterTraversal3D {
   private readonly delta = new Vec();
   private elapsed = 0;
   private duration = 1;
+  private heading = 0;
   private holding = false;
   private waiting = false;
 
@@ -150,6 +157,11 @@ export class CharacterTraversal3D {
     return this.holding;
   }
 
+  /** Last accepted visual yaw offset. Apply relative to the starting heading on the upright capsule. */
+  public get yawOffset(): number {
+    return this.heading;
+  }
+
   public get progress(): number {
     return this.elapsed / this.duration;
   }
@@ -159,7 +171,7 @@ export class CharacterTraversal3D {
     return this.plan(kind, to);
   }
 
-  private plan(kind: TraversalKind3D, to: V): Route | null {
+  private plan(kind: TraversalKind3D, to: V, clip?: MotionWarp3D, yaw = 0): Route | null {
     const { actor, limits } = this;
     validate(to);
 
@@ -227,24 +239,43 @@ export class CharacterTraversal3D {
       valid = () => supported() && obstacle.valid();
     }
 
-    const route = Object.freeze({
-      kind,
-      landing: Object.freeze(landing),
-      forward: Object.freeze(forward),
-      grip: Object.freeze(grip),
-      hang: Object.freeze(hang),
-      start: Object.freeze(start),
-      finish: Object.freeze(finish),
-      apex,
-      valid,
-    });
+    return this.preview(
+      {
+        kind,
+        landing: Object.freeze(landing),
+        forward: Object.freeze(forward),
+        grip: Object.freeze(grip),
+        hang: Object.freeze(hang),
+        start: Object.freeze(start),
+        finish: Object.freeze(finish),
+        apex,
+        valid,
+      },
+      clip,
+      yaw,
+    );
+  }
+
+  private preview(path: Omit<Route, 'warp'>, clip: MotionWarp3D | undefined, yaw: number): Route | null {
+    const { actor } = this;
+    const { start, finish } = path;
+    const warp = clip?.match(start, finish, yaw) ?? null;
+
+    if (clip && !warp) {
+      return null;
+    }
+
+    const route = Object.freeze({ ...path, warp });
     // Reject low ceilings, occupied exits and intervening solids before leaving support.
     const p = new Vec().copy(start);
 
     for (let i = 1; i <= 24; i++) {
       sample(route, i / 24, this.next);
 
-      if (actor.sweep(p, this.delta.sub(this.next, p))) {
+      if (
+        (warp && squared(this.next, p) > ((warp.maxSpeed * warp.duration) / 24 + 1e-8) ** 2) ||
+        actor.sweep(p, this.delta.sub(this.next, p))
+      ) {
         return null;
       }
 
@@ -326,19 +357,29 @@ export class CharacterTraversal3D {
 
   /** A grab waits for climb() unless automatic continuation is requested. */
   public start(kind: TraversalKind3D, to: V, seconds: number, autoClimb = false): boolean {
+    return this.begin(kind, to, seconds, autoClimb);
+  }
+
+  /** Traverse the matched native clip once. A warped grab follows the authored timing without a procedural pause. */
+  public startWarped(kind: TraversalKind3D, to: V, clip: MotionWarp3D, yaw = 0): boolean {
+    return this.begin(kind, to, clip.duration, true, clip, yaw);
+  }
+
+  private begin(kind: TraversalKind3D, to: V, seconds: number, autoClimb: boolean, clip?: MotionWarp3D, yaw = 0): boolean {
     scalar(seconds, 1e-6, 1e6);
 
     if (this.route) {
       return false;
     }
 
-    const route = this.plan(kind, to);
+    const route = this.plan(kind, to, clip, yaw);
 
     if (!route) {
       return false;
     }
 
     this.route = route;
+    this.heading = 0;
     this.duration = seconds;
     this.elapsed = 0;
     this.expected.copy(route.start);
@@ -386,7 +427,7 @@ export class CharacterTraversal3D {
     sample(route, this.progress, next);
     delta.sub(next, actor.position);
 
-    if (actor.sweep(actor.position, delta)) {
+    if ((route.warp && squared(next, actor.position) > (route.warp.maxSpeed * seconds + 1e-8) ** 2) || actor.sweep(actor.position, delta)) {
       this.cancel();
 
       return 'failed';
@@ -400,6 +441,8 @@ export class CharacterTraversal3D {
 
       return 'failed';
     }
+
+    this.heading = route.warp?.yaw(this.elapsed) ?? 0;
 
     if (this.elapsed < this.duration) {
       return 'running';
