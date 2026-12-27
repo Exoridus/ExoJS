@@ -17,6 +17,75 @@ Choose **Test boost** from rest to see the server deny extra thrust. A coral rin
 
 [Client](client.ts) · [Authority and listener](server.ts) · [Rules and codecs](game.ts) · [Canvas presentation](scene.ts). This standalone two-window example requires a listener, so it runs outside the static Playground. The server bundles the browser module once on startup. Restart after editing.
 
+## Undertow III · The airlock
+
+Open [the airlock](http://127.0.0.1:8787/lock) after starting the same listener. One page contains two independent WebSocket clients with separate prediction histories, observed states and simulated outbound delays. Change transport to start a fresh in-memory session. The source selector below the views shows the TypeScript used to build the lab.
+
+- Open the door on A. Cut power on B while the door is open. The server rejects the request. Add a late joiner and check all three door revisions.
+- Toggle together. Both requests cite the same revision. The first valid request wins. The second receives a stale result. With the door closed, turn off the breaker to block opening.
+- Tap the water or focus the canvas and use the arrow keys. Swim more than 320 units from the center to lose access. Disconnect one pilot, change the door and reconnect. The new pilot receives the current devices and a fresh ID. Reset starts a new room.
+
+### Replicate selected objects
+
+Use a discriminated state union for multiple object kinds. Supply a separate intent codec. Both codecs use JSON-compatible values and validate without side effects. Keep application state immutable and deterministic across a round trip. The lab's [complete schema and reducer](lock.ts) use a two-element tuple for each device. Here is a single-door version using the existing movement protocol and a game-provided permission check.
+
+```ts
+import { NetworkAuthority, NetworkClient, NetworkReplica, type NetworkSchema, NetworkServer } from '@codexo/exojs/network';
+
+type Door = { isOpen: boolean };
+const schema: NetworkSchema<Door, 'toggle'> = {
+  version: 1,
+  state: {
+    encode: door => door.isOpen,
+    decode(value) {
+      if (typeof value !== 'boolean') throw new Error('Bad door');
+      return { isOpen: value };
+    },
+  },
+  action: {
+    encode: intent => intent,
+    decode(value) {
+      if (value !== 'toggle') throw new Error('Bad intent');
+      return value;
+    },
+  },
+};
+
+// Server. Allocate a fresh epoch per server lifetime.
+const objects = new NetworkAuthority(schema, {
+  epoch,
+  decide(player, door, intent, tick) {
+    if (intent === 'toggle' && canUse(player, door.id, tick)) return { isOpen: !door.state.isOpen };
+    return undefined;
+  },
+});
+const server = new NetworkServer(protocol, { replication: objects });
+const doorId = objects.spawn({ isOpen: false });
+
+// Client. Discover IDs from the baseline or associate them with game-level keys.
+const replica = new NetworkReplica(schema);
+const client = new NetworkClient(connection, protocol, { replication: replica });
+const detach = replica.observe((id, door) => {
+  if (door) drawDoor(id, door.state.isOpen);
+  else removeDoor(id);
+});
+// After admission and object discovery, in an interaction handler
+replica.request(doorId, 'toggle', result => showReceipt(result));
+```
+
+Register one observer to dispatch by ID for a large scene. For an individual panel, subscribe in the component's onAttach hook and call detach in onDetach. The [tested component](../../test/network/replication.test.ts) works on SceneNode and Node3D. Neither scene parentage nor visibility grants ownership. Only the server can set, spawn or despawn. Passing a current player ID to spawn assigns lifetime ownership and removes the object on departure. The default owner is zero and survives departures. Decide separately whether an owner, teammate or any player may act.
+
+Keep smooth state in the existing tick snapshot. [The two views](views.ts) use NetworkPrediction for the local submarine and NetworkClient.sample for remote positions. Apply device state directly on receipt. The moving hatch is a presentation effect. Never replay a toggle from a movement reducer. NetworkPrediction retains exclusive control of the client pump and movement sequence.
+
+### Ordered delivery and bounds
+
+- Both sides opt in. The hello negotiates the movement mode and schema version in addition to the protocol version. A fresh positive server epoch and a fresh player ID identify each replication stream. Do not reuse a client, replica, predictor or outstanding request after reconnect.
+- Admission sends live objects in ID order. Each server advance publishes changed objects even without a simulation step. Multiple writes before publication coalesce to the latest whole object. Equal encoded values produce no delta. IDs only increase. Each changed value increments its object revision. Old batches and revisions are ignored. Gaps on the ordered stream close the session. Reconnect for a fresh baseline.
+- Requests carry an observed revision and their own contiguous sequence. The synchronous reducer receives the session-assigned player ID and the last completed tick before simulation. It must be pure and return a replacement or undefined. The server never takes a client state or claimed player ID. Validate permissions, distance and game rules against server state. Authenticate peers at admission in a deployed game.
+- A true request return queues a receipt. The server acknowledges accepted, denied, stale and limited actions independently of movement. A receipt can precede its delta. A duplicate latest request repeats the cached result. Older duplicates are ignored. A sequence gap disconnects. Pending callbacks get closed on shutdown, which leaves the remote outcome unknown. Check the new baseline before issuing fresh intent.
+- Defaults are 1024 live objects, 2048 UTF-8 bytes per encoded state or intent, 16 pending requests per client and four requests per peer per tick. Over twice that rate closes the peer. Keep each row and its envelope within transport limits. Batches target the default 16 KiB frame limit. Provision the inbox and high-water mark for the whole initial burst. A failed send closes the affected peer. There is no background retry or unbounded backlog.
+- Run `node --conditions=@codexo/exojs-source --import tsx scripts/network-lab/traffic.ts` to measure 1024 objects with 2 and 4 clients at 20 Hz. After 200 warmup ticks it measures 1000 ticks, with 0, 4 and 64 changes per tick. Bytes cover both directions of application frames, excluding transport headers. Object bytes isolate the ordered batches. CPU includes the server, movement, clients and byte accounting in one process. Timing is diagnostic.
+
 ## First session
 
 The provisional entry point is `@codexo/exojs/network`. The built package has no network imports from the root, rendering or spatial entry points. Browser clients use the platform WebSocket. The lab uses the workspace's development dependency `ws` for Node. Bring your own listener in a deployed game.

@@ -15,6 +15,7 @@ import {
   type SceneConstructor,
   type SceneNode,
 } from '@codexo/exojs';
+import { NetworkAuthority, type NetworkObject, NetworkReplica, type NetworkSchema } from '@codexo/exojs/network';
 
 import { Armor, BareScene, DataScene, Health, type PlayerData } from './fixtures';
 
@@ -63,3 +64,17 @@ const query = scene.query(Health, Armor);
 type QueryRow = typeof query extends Iterable<infer Row> ? Row : never;
 type _rowIsExact = Expect<Exact<QueryRow, ComponentQueryRow<[typeof Health, typeof Armor]>>>;
 type _rowElements = Expect<Exact<[QueryRow[0], QueryRow[1], QueryRow[2]], [SceneNode, Health, Armor]>>;
+
+// Object and intent types survive both constructors and the emitted declaration boundary.
+interface Door {
+  isOpen: boolean;
+}
+declare const schema: NetworkSchema<Door, 'toggle'>;
+const objects = new NetworkAuthority(schema, { epoch: 1, decide: (_id, door) => ({ isOpen: !door.state.isOpen }) });
+const replica = new NetworkReplica(objects.schema);
+type _doorState = Expect<Exact<ReturnType<typeof replica.get>, NetworkObject<Door> | undefined>>;
+type _doorIntent = Expect<Exact<Parameters<typeof replica.request>[1], 'toggle'>>;
+// @ts-expect-error The emitted client accepts only the schema's intent.
+replica.request(1, { isOpen: true });
+// @ts-expect-error Packet handlers are internal.
+replica._read([]);

@@ -81,15 +81,7 @@ const backdrop = (): HTMLCanvasElement => {
 const background = backdrop();
 const colors = ['#ffc16a', '#70f4e4', '#f39aff', '#b5fa84'];
 
-export const paint = (
-  g: CanvasRenderingContext2D,
-  reef: Reef,
-  me: number,
-  target: Point | undefined,
-  t: number,
-  ghost?: Point,
-  correcting = false,
-): void => {
+export const water = (g: CanvasRenderingContext2D, t: number): void => {
   g.setTransform(1.6, 0, 0, 1.6, 0, 0);
   g.drawImage(background, 0, 0, 1000, 500);
 
@@ -104,7 +96,18 @@ export const paint = (
     g.lineTo(x + 10, y + 4);
     g.fill();
   }
+};
 
+export const paint = (
+  g: CanvasRenderingContext2D,
+  reef: Reef,
+  me: number,
+  target: Point | undefined,
+  t: number,
+  ghost?: Point,
+  correcting = false,
+): void => {
+  water(g, t);
   const rings = gates[reef.pairs % gates.length]!;
   g.strokeStyle = '#b8ffe366';
   g.lineWidth = 1.5;
@@ -141,6 +144,18 @@ export const paint = (
     g.restore();
   }
 
+  submarines(g, reef, me, target, t, ghost, correcting);
+};
+
+export const submarines = (
+  g: CanvasRenderingContext2D,
+  reef: Reef,
+  me: number,
+  target: Point | undefined,
+  t: number,
+  ghost?: Point,
+  correcting = false,
+): void => {
   for (const {
     id,
     position: [x, y],
