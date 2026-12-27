@@ -172,6 +172,11 @@ async function media() {
     world.set(wren.key, { hidden: true });
     await until('hidden player removal', () => edges() === 6 && wren.down!.closed && wren.up!.closed && !voice.peers.has(wren.key));
     assert.ok(peers().every(p => !p.edges.has(wren.key)));
+    await b.waitForFunction(() => document.querySelector('#status')?.textContent === 'denied');
+    await b.click('#join');
+    await delay(350);
+    assert.ok(world.read(wren.key) && !voice.peers.has(wren.key));
+    assert.equal(await b.innerText('#status'), 'denied');
     const cleanup = performance.now();
     await Promise.all(pages.map(p => p.close()));
     await until('zero SFU transports', async () => voice.peers.size === 0 && (await router.dump()).transportIds.length === 0);
@@ -237,6 +242,20 @@ async function scene() {
     await page.click('#mic');
     await until('capture release', () => !p.producer);
     assert.deepEqual(await capture(page), ['ended']);
+    // Cancel an outstanding permission request, then return a late browser grant.
+    await page.evaluate(() => {
+      const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = constraints =>
+        new Promise(resolve => {
+          window.addEventListener('lateGrant', () => resolve(get(constraints)), { once: true });
+        });
+    });
+    await page.click('#mic');
+    await page.waitForFunction(() => document.querySelector('#mic')?.textContent === 'Cancel');
+    await page.click('#mic');
+    await page.evaluate(() => window.dispatchEvent(new Event('lateGrant')));
+    await until('late track stopped', async () => (await capture(page))[1] === 'ended');
+    assert.equal(p.producer, undefined);
     await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = async () => {
         throw new DOMException('Denied', 'NotAllowedError');
@@ -251,7 +270,7 @@ async function scene() {
     await page.close();
     receipt.scene = {
       route: ['West buoy', 'silence', 'East buoy', 'team denial', 'West buoy'],
-      capture: 'Chromium fake device, device ID, PTT/open/release, 1 ended track and injected denial',
+      capture: 'Chromium fake device, device ID, PTT/open/release, release plus cancelled late grant, 2 ended tracks and injected denial',
       implicitCapture: 0,
     };
   } finally {

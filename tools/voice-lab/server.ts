@@ -91,7 +91,7 @@ export async function start(port = 0, beacons = true) {
       if (socket.readyState !== 1) return;
       try {
         if (binary || bytes.toString().length > 512) throw new Error();
-        const { op, data } = JSON.parse(bytes.toString());
+        const { op, data, request } = JSON.parse(bytes.toString());
         const pilot = pilots.get(socket);
         if (!pilot) {
           const login = grants.get(data);
@@ -105,10 +105,10 @@ export async function start(port = 0, beacons = true) {
             owned.push(world.spawn('West buoy', 'Ice', 245, 195, true), world.spawn('East buoy', 'Ember', 780, 310, true));
           pilots.set(socket, { key, owned, token: data });
           socket.send(JSON.stringify({ op: 'welcome', key, owned }));
-        } else if (op === 'ticket' && pilot.owned.includes(data)) {
-          const m = world.read(data);
-          if (!m || m.hidden) throw new Error();
-          socket.send(JSON.stringify({ op, key: data, ticket: world.issue(data) }));
+        } else if (op === 'ticket' && Number.isSafeInteger(request)) {
+          const m = pilot.owned.includes(data) ? world.read(data) : undefined;
+          const ticket = m && !m.hidden && (m.publish || m.listen) ? world.issue(m.key) : null;
+          socket.send(JSON.stringify({ op, request, ticket }));
         } else if (op === 'move') world.steer(pilot.key, data);
         else if (op === 'team' && typeof data === 'boolean') world.set(pilot.key, { teamOnly: data });
         else throw new Error();

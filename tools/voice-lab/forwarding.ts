@@ -202,7 +202,9 @@ export class Forwarding {
   }
 
   private remove(p: Peer) {
-    if (!this.peers.delete(p.key)) return;
+    // A replacement may already own this application session when the old close event arrives.
+    if (this.peers.get(p.key) !== p) return;
+    this.peers.delete(p.key);
     this.stopPublishing(p);
     for (const key of p.edges.keys()) this.drop(p, key);
     p.up?.close();

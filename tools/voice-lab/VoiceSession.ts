@@ -4,7 +4,8 @@ import { VoiceLink } from './VoiceLink.ts';
 
 export interface VoiceAdmission {
   url: string;
-  ticket: () => Promise<string>;
+  /** Return null for a definitive denial, reject on temporary unavailability. */
+  ticket: () => Promise<string | null>;
   iceServers?: RTCIceServer[];
 }
 
@@ -53,6 +54,7 @@ export class VoiceSession {
     try {
       const ticket = await this.admission.ticket();
       if (this.generation !== epoch) return;
+      if (!ticket) return lost(4003);
       const link = (this.link = new VoiceLink(this.admission.url, this.mixer, lost));
       await link.connect(ticket, this.admission.iceServers ?? []);
       if (this.generation !== epoch) return;

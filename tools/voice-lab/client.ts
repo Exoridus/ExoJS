@@ -13,13 +13,14 @@ history.replaceState(null, '', '/');
 const game = new WebSocket(url + '/world');
 let pilots: Pilot[] = [];
 let me = '';
-const requests = new Map<string, (ticket: string) => void>();
+let sequence = 0;
+const requests = new Map<number, (ticket: string | null) => void>();
 const stations: VoiceSession[] = [];
 let main: VoiceSession | undefined;
 let connected = false;
 let moving: Point | undefined;
-const send = (op: string, data: unknown) => {
-  if (game.readyState === 1) game.send(JSON.stringify({ op, data }));
+const send = (op: string, data: unknown, request?: number) => {
+  if (game.readyState === 1) game.send(JSON.stringify({ op, data, request }));
 };
 const paint = chart(document.querySelector('canvas')!, point => {
   moving = point;
@@ -30,17 +31,18 @@ function session(key: string) {
     {
       url: url + '/voice',
       ticket: () =>
-        new Promise<string>((resolve, reject) => {
+        new Promise<string | null>((resolve, reject) => {
+          const id = ++sequence;
           const timeout = setTimeout(() => {
-            requests.delete(key);
+            requests.delete(id);
             reject(new Error('No ticket'));
           }, 3000);
-          requests.set(key, ticket => {
+          requests.set(id, ticket => {
             clearTimeout(timeout);
             resolve(ticket);
-            requests.delete(key);
+            requests.delete(id);
           });
-          send('ticket', key);
+          send('ticket', key, id);
         }),
     },
     mixer,
@@ -85,7 +87,7 @@ game.onmessage = e => {
     connected = true;
     for (const key of msg.owned.slice(1)) stations.push(session(key));
   }
-  if (msg.op === 'ticket') requests.get(msg.key)?.(msg.ticket);
+  if (msg.op === 'ticket') requests.get(msg.request)?.(msg.ticket);
   if (msg.op === 'frame') pilots = msg.pilots;
 };
 function leave() {
