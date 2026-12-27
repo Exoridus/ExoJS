@@ -1,0 +1,119 @@
+---
+import Byline from '../../components/blog/Byline.astro';
+import AppShell from '../../layouts/AppShell.astro';
+import { blogRedirect, blogRoot, posts } from '../../lib/blog';
+
+if (blogRedirect) {
+  return Astro.redirect('/ExoJS/next/blog/');
+}
+
+const stories = await posts();
+---
+
+<AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
+  <section aria-label="Blog">
+    <h1>ExoJS Blog</h1>
+    {stories.map((post, i) => (
+      <a href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
+        <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+        <div>
+          <Byline post={post} />
+          <h2>{post.data.title}</h2>
+          <p>{post.data.description}</p>
+          {i === 0 && (
+            <span>
+              Read the story <span aria-hidden="true">→</span>
+            </span>
+          )}
+        </div>
+      </a>
+    ))}
+    {!stories.length && <p>Our first stories are in the works.</p>}
+  </section>
+</AppShell>
+<style>
+  section {
+    max-width: 76rem;
+    margin: auto;
+    padding: clamp(28px, 5vw, 68px) 5vw 6rem;
+  }
+
+  h1,
+  h2 {
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    margin: 0 0 0.58em;
+    font-size: clamp(2.6rem, 6vw, 5.25rem);
+    font-stretch: 110%;
+  }
+
+  .story {
+    display: grid;
+    gap: clamp(22px, 4vw, 56px);
+    grid-template-columns: 31% 1fr;
+    align-items: center;
+    padding: var(--s-7) 0;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  .lead {
+    grid-template-columns: 54% 1fr;
+    border: none;
+    padding: 0 0 clamp(36px, 5vw, 64px);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+  }
+
+  h2 {
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    margin: 0.4em 0;
+  }
+
+  .lead h2 {
+    font-size: clamp(2rem, 4vw, 3.55rem);
+  }
+
+  .story:hover h2 {
+    text-decoration: underline;
+    text-decoration-color: var(--color-here);
+    text-underline-offset: 0.1em;
+  }
+
+  p {
+    color: var(--fg-muted);
+    margin: 0;
+    max-width: 54ch;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+
+  .lead div > span {
+    display: inline-block;
+    background: var(--color-sun);
+    color: var(--color-ink);
+    padding: 10px 18px;
+    font-weight: 700;
+    margin-top: 22px;
+  }
+
+  @media (width <= 760px) {
+    .story {
+      grid-template-columns: 1fr;
+    }
+
+    .lead h2 {
+      font-size: 2.4rem;
+    }
+  }
+</style>

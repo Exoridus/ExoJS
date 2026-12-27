@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+const { date, release, topic } = Astro.props.post.data;
+const published = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  new Date(date),
+);
+---
+
+<div class="byline">
+  <strong>{release ? `Release ${release}` : topic}</strong>
+  <time datetime={date}>{published}</time>
+</div>
+<style>
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    font-family: var(--f-mono);
+    color: var(--fg-faint);
+  }
+
+  strong {
+    color: var(--color-here);
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+  }
+</style>

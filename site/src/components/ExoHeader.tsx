@@ -29,6 +29,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   const playgroundHref = `${baseUrl}playground/`;
   const apiHref = `${baseUrl}api/`;
   const benchmarksHref = `${baseUrl}benchmarks/`;
+  const blogHref = `${baseUrl}blog/`;
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -100,6 +101,9 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             Benchmarks
           </a>
           <ToolsMenu baseUrl={baseUrl} currentPath={currentPath} />
+          <a href={blogHref} data-active={currentPath.startsWith(blogHref) ? 'true' : 'false'}>
+            Blog
+          </a>
         </nav>
         <div className={css(styles, 'spacer')} />
         <div className={css(styles, 'tools')}>
@@ -149,6 +153,9 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
               </a>
               <a href={benchmarksHref} onClick={dismissSheets}>
                 Benchmarks
+              </a>
+              <a href={blogHref} onClick={dismissSheets}>
+                Blog
               </a>
             </div>
           </section>

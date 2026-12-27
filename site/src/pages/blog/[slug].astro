@@ -1,0 +1,116 @@
+---
+import { type CollectionEntry, render } from 'astro:content';
+
+import Byline from '../../components/blog/Byline.astro';
+import AppShell from '../../layouts/AppShell.astro';
+import { blogRedirect, blogRoot, posts } from '../../lib/blog';
+
+export const getStaticPaths = async () => {
+  if (blogRedirect) {
+    return [];
+  }
+
+  const stories = await posts();
+
+  return stories.map((post, i) => ({ params: { slug: post.id }, props: { post, related: stories[i + 1] ?? stories[i - 1] } }));
+};
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  related?: CollectionEntry<'blog'>;
+}
+const { post, related } = Astro.props;
+const { title, description, release } = post.data;
+const { Content } = await render(post);
+---
+
+<AppShell title={`${title} · ExoJS Blog`} description={description} editorial>
+  <article data-pagefind-body>
+    <header>
+      <a href={blogRoot}>← All stories</a>
+      <Byline post={post} />
+      <h1>{title}</h1>
+      <p>{description}</p>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+    <footer>
+      {release && <a href={`https://github.com/Exoridus/ExoJS/releases/tag/${release}`}>Full changelog for {release} ↗</a>}
+      {related && <a href={`${blogRoot}${related.id}/`}>Read next · {related.data.title} →</a>}
+    </footer>
+  </article>
+</AppShell>
+<style>
+  article {
+    width: min(90%, 47rem);
+    margin: clamp(28px, 5vw, 72px) auto 6rem;
+    font-size: clamp(1.08rem, 1.5vw, 1.22rem);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  header > a {
+    display: inline-block;
+    margin-bottom: 2em;
+    font-size: var(--text-md);
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 6vw, 4.8rem);
+    letter-spacing: -0.048em;
+    line-height: 1.02;
+    text-wrap: balance;
+    margin: 0.27em 0;
+  }
+
+  header p {
+    font-size: clamp(1.25rem, 2vw, 1.52rem);
+    line-height: 1.46;
+    color: var(--fg-muted);
+    margin: 0 0 1.4em;
+  }
+
+  .prose :global(h2) {
+    line-height: 1.15;
+    font-size: clamp(1.7rem, 3vw, 2.22rem);
+    letter-spacing: -0.03em;
+    margin: 1.55em 0 0.5em;
+    text-wrap: balance;
+  }
+
+  .prose :global(p) {
+    margin: 0 0 1.1em;
+  }
+
+  .prose :global(figure) {
+    margin: 1.8em min(0px, 23.5rem - 45vw);
+    max-width: 60rem;
+  }
+
+  .prose :global(figcaption) {
+    font-size: var(--text-md);
+    line-height: 1.5;
+    color: var(--fg-muted);
+    margin-top: 0.8em;
+  }
+
+  .prose :global(pre) {
+    margin: 1.5em 0;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 2.3em;
+    padding-top: 1.5em;
+    display: grid;
+    gap: 1em;
+    font-weight: 650;
+  }
+
+  @media (width >= 1067px) {
+    .prose :global(figure) {
+      margin-inline: -6.5rem;
+    }
+  }
+</style>
