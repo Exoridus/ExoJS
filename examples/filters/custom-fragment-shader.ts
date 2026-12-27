@@ -1,4 +1,3 @@
-import { Shader } from '@codexo/exojs';
 import {
   Application,
   Color,
@@ -6,9 +5,9 @@ import {
   Scene,
   SceneState,
   type Seconds,
+  Shader,
   ShaderFilter,
   Sprite,
-  Text,
   UniformType,
 } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
@@ -16,16 +15,8 @@ import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const UV_GRID = assets.textures.uvGrid256;
 
-// The filter input is linear, premultiplied colour, and the fragment returns
-// colour in that same representation, so a shader that only moves samples
-// (as this one does) needs no colour conversion. Only the numeric inputs - the
-// pointer, the orientation and the UV maths - are plain numbers.
-//
-// Neither source declares the user uniforms: the schema below generates the
-// GLSL block and the WGSL struct from one layout, and both bodies read them
-// through the same `uniforms` instance. `uPointer` is top-down across the
-// filtered sprite; `uOrientation` maps it into `vUv`, whose v axis runs the
-// other way on WebGL2.
+// Both shaders share one uniform schema. uOrientation maps top-down pointer
+// coordinates to the texture's vertical axis on each backend.
 const glsl = `#version 300 es
 precision mediump float;
 uniform sampler2D uTexture;
@@ -65,20 +56,14 @@ class CustomFragmentShaderScene extends Scene {
   private time = 0;
   private filter!: ShaderFilter<typeof warpShader.uniformSchema>;
   private sprite!: Sprite;
-  private hint!: Text;
 
   override init(): void {
     const app = this.app;
     this.filter = this.track(new ShaderFilter({ shader: warpShader }));
     this.sprite = new Sprite(this.loader.get(UV_GRID)).setAnchor(0.5);
     this.sprite.filters = [this.filter];
-    this.hint = new Text('Move or drag the pointer to bend the grid', {
-      fontSize: 15,
-      fillColor: new Color(166, 192, 211),
-      align: 'center',
-    }).setAnchor(0.5, 0);
-    this.root.addChild(this.sprite, this.hint);
-
+    this.root.addChild(this.sprite);
+    app.input.onPointerDown.add(this.onMove);
     this.filter.uniforms.uPointer.set(0.5, 0.5);
     app.input.onPointerMove.add(this.onMove);
   }
@@ -99,14 +84,14 @@ class CustomFragmentShaderScene extends Scene {
   override update(delta: Seconds): void {
     const { width, height } = this.app;
     const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
-    const size = Math.max(1, Math.min(width - 32 * scale, height - 72 * scale));
-    this.sprite.setScale(size / 256).setPosition(width / 2, height / 2 + 14 * scale);
-    this.hint.setScale(scale).setPosition(width / 2, 14 * scale);
+    const size = Math.max(1, Math.min(width - 32 * scale, height - 32 * scale));
+    this.sprite.setScale(size / 256).setPosition(width / 2, height / 2);
     this.time += delta;
     this.filter.uniforms.uTime.set(this.time);
   }
 
   override destroy(): void {
+    this.app.input.onPointerDown.remove(this.onMove);
     this.app.input.onPointerMove.remove(this.onMove);
   }
 }

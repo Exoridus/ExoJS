@@ -458,6 +458,45 @@ Files:
 - `images/isometric-landscape-tile-040.png`
 - `licenses/kenney-isometric-tiles-landscape.txt`
 
+## Kenney Fish Pack
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/fish-pack
+
+Files:
+
+- `images/kenney-background-rock-a.png`
+- `images/kenney-background-seaweed-a.png`
+- `images/kenney-background-seaweed-c.png`
+- `images/kenney-bubble-a.png`
+- `images/kenney-fish-blue.png`
+- `images/kenney-fish-orange.png`
+- `images/kenney-fish-red.png`
+- `licenses/kenney-fish-pack.txt`
+
+## Kenney Simple Space
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/simple-space
+
+Files:
+
+- `images/kenney-satellite-c.png`
+- `licenses/kenney-simple-space.txt`
+
+## Kenney Tiny Town
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/tiny-town
+
+Files:
+
+- `images/kenney-tiny-town.png`
+- `licenses/kenney-tiny-town.txt`
+
 ## Kenney Light Masks
 
 - Author: Kenney (kenney.nl)
@@ -835,6 +874,37 @@ Files:
 	@KenneyNL
 ```
 
+### licenses/kenney-fish-pack.txt
+
+```text
+Fish Pack 2.0
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 14-05-2025
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	You can use this content for personal, educational, and commercial purposes.
+
+	Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)
+
+			------------------------------
+
+	• Website : www.kenney.nl
+	• Donate  : www.kenney.nl/donate
+
+	• Patreon : patreon.com/kenney
+
+	Follow on social media for updates:
+
+	• Twitter:	 twitter.com/KenneyNL
+	• BlueSky:	 kenney.bsky.social
+	• Instagram:	 instagram.com/kenney_nl
+```
+
 ### licenses/kenney-fonts.txt
 
 ```text
@@ -1172,6 +1242,32 @@ Files:
 	http://twitter.com/KenneyNL
 ```
 
+### licenses/kenney-simple-space.txt
+
+```text
+Simple Space
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 03-03-2021
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	This content is free to use in personal, educational and commercial projects.
+
+	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Patreon:  http://patreon.com/kenney/
+
+	Follow on Twitter for updates:
+	http://twitter.com/KenneyNL
+```
+
 ### licenses/kenney-space-shooter-remastered.txt
 
 ```text
@@ -1200,6 +1296,32 @@ Files:
 
 	Created/distributed by Kenney (www.kenney.nl)
 	Creation date: 05-07-2022
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	This content is free to use in personal, educational and commercial projects.
+
+	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Patreon:  http://patreon.com/kenney/
+
+	Follow on Twitter for updates:
+	http://twitter.com/KenneyNL
+```
+
+### licenses/kenney-tiny-town.txt
+
+```text
+Tiny Town (1.1)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 11-01-2023
 
 			------------------------------
 

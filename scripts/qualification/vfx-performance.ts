@@ -307,7 +307,7 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
 
         response.setHeader('Content-Type', 'text/html');
         response.end(
-          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#040a12}canvas{outline:none;display:block}</style><script type="importmap">${JSON.stringify({ imports })}</script></head><body><script type="module">await import('/examples/vfx/${scenario}.js');</script></body></html>`,
+          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#040a12}canvas{outline:none;display:block}</style><script type="importmap">${JSON.stringify({ imports })}</script></head><body><script type="module">import { startVfxExample } from '@examples/vfx-scene'; await startVfxExample('${scenario}');</script></body></html>`,
         );
 
         return;

@@ -20,6 +20,10 @@
             canvas {
                 outline-style: none;
             }
+            canvas:fullscreen {
+                object-fit: fill;
+                scale: var(--preview-scale, 1);
+            }
         </style>
         <script>
             window.__EXO_PROJECT_PREVIEW_READY__ = (async function () {

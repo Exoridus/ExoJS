@@ -4,6 +4,7 @@ import {
   Color,
   FixedResolutionCanvasSizing,
   getAudioContext,
+  Keyboard,
   type Pausable,
   type RenderingContext,
   Scene,
@@ -14,7 +15,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const createTestSignal = (noise: boolean): AudioBuffer => {
   const sampleRate = 48000;
@@ -49,9 +50,17 @@ class AudioVisualisationScene extends Scene {
   private failure = '';
   private peak = 0;
   private rms = 0;
-  private panel!: ReturnType<
-    typeof demoPanel<{ source: ReturnType<typeof choice<'Sine sweep' | 'Noise'>>; mute: ReturnType<typeof toggle> }>
-  >;
+  private noise = false;
+  private readonly listen = (_: unknown, _x: number, y: number): void => {
+    const noise = y > this.app.height / 2;
+
+    if (noise !== this.noise) {
+      this.stop();
+    }
+
+    this.noise = noise;
+    void this.playPause();
+  };
 
   override init(): void {
     this.sounds = [new Sound(createTestSignal(false)), new Sound(createTestSignal(true))];
@@ -64,26 +73,9 @@ class AudioVisualisationScene extends Scene {
     this.paint = this.canvas.getContext('2d')!;
     this.texture = new Texture(this.canvas);
     this.screen = new Sprite(this.texture);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: { source: choice('Source', ['Sine sweep', 'Noise']), mute: toggle('Mute', false) },
-      actions: {
-        'Play / Pause': () => void this.playPause(),
-      },
-      onChange: (key, _value, values) => {
-        if (key === 'source') {
-          const resume = this.playing;
-          this.stop();
-
-          if (resume) {
-            void this.playPause();
-          }
-        }
-
-        this.bus.muted = values.mute;
-      },
-    });
+    this.app.input.onPointerDown.add(this.listen);
+    this.inputs.onTrigger(Keyboard.Space, () => void this.playPause());
+    this.inputs.onTrigger(Keyboard.N, () => this.listen(null, 0, this.noise ? 0 : this.app.height));
   }
 
   private async playPause(): Promise<void> {
@@ -98,8 +90,7 @@ class AudioVisualisationScene extends Scene {
       }
 
       if (!this.voice || this.voice.ended) {
-        const { source } = this.panel.values;
-        this.voice = this.app.audio.play(this.sounds[source === 'Sine sweep' ? 0 : 1]!, {
+        this.voice = this.app.audio.play(this.sounds[this.noise ? 1 : 0]!, {
           bus: this.bus,
           loop: true,
           volume: 0.25,
@@ -129,10 +120,11 @@ class AudioVisualisationScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
     const p = this.paint,
-      w = width * scale,
-      h = contentHeight * scale;
+      w = this.app.width,
+      h = this.app.height,
+      compact = w / scale < 550;
     const spectrum = this.analyser.getSpectrum(),
       samples = this.analyser.getWaveformFloat();
     let sum = 0;
@@ -145,12 +137,12 @@ class AudioVisualisationScene extends Scene {
 
     this.rms = Math.sqrt(sum / samples.length);
     p.clearRect(0, 0, 1280, 720);
-    p.font = `${14 * scale}px sans-serif`;
+    p.font = `${(compact ? 11 : 14) * scale}px sans-serif`;
     p.lineWidth = 2 * scale;
-    const left = 58 * scale,
+    const left = (compact ? 16 : 58) * scale,
       right = w - 24 * scale,
-      top = 46 * scale,
-      spectrumBottom = h * 0.32,
+      top = (compact ? 22 : 30) * scale,
+      spectrumBottom = h * 0.4,
       waveMiddle = h * 0.73,
       waveHeight = h * 0.13;
     p.strokeStyle = '#a8afb5';
@@ -162,17 +154,16 @@ class AudioVisualisationScene extends Scene {
     p.lineTo(right, waveMiddle);
     p.stroke();
     p.fillStyle = '#eceff2';
-    p.fillText('Spectrum: a sine has one peak; noise spreads across frequencies', left, top - 26 * scale);
-    p.fillText('Relative FFT level', left, top - 8 * scale);
-    p.fillText('0', 32 * scale, spectrumBottom);
-    p.fillText('1', 32 * scale, top);
-    p.fillText('0 Hz', left, spectrumBottom + 18 * scale);
-    p.textAlign = 'right';
-    p.fillText('2.4 kHz', right, spectrumBottom + 18 * scale);
-    p.textAlign = 'left';
-    p.fillText('Waveform: higher pitch packs more cycles into the same 12 ms', left, waveMiddle - waveHeight - 12 * scale);
-    p.fillText('+0.15', 26 * scale, waveMiddle - waveHeight);
-    p.fillText('-0.15', 26 * scale, waveMiddle + waveHeight);
+    p.fillText('Spectrum    0 - 2.4 kHz', left, top - 5 * scale);
+
+    if (!compact) {
+      p.fillText('0', 32 * scale, spectrumBottom);
+      p.fillText('1', 32 * scale, top);
+      p.fillText('+0.15', 16 * scale, waveMiddle - waveHeight);
+      p.fillText('-0.15', 16 * scale, waveMiddle + waveHeight);
+    }
+
+    p.fillText('Waveform    12 ms', left, waveMiddle - waveHeight - 4 * scale);
     p.fillStyle = '#88e97e';
 
     for (let i = 0; i < 128; i++) {
@@ -210,17 +201,16 @@ class AudioVisualisationScene extends Scene {
 
     p.stroke();
     p.fillStyle = '#eceff2';
-    p.fillText(`Time window: 12 ms | peak ${this.peak.toFixed(3)} / RMS ${this.rms.toFixed(3)}`, left, h - 10 * scale);
-    this.screen.updateTexture();
-    context.render(this.screen);
+    p.fillText(`Peak ${this.peak.toFixed(3)} / RMS ${this.rms.toFixed(3)}`, left, h - 10 * scale);
     const seconds = (this.voice?.time ?? 0) % 8;
     const frequency = seconds < 4 ? 120 + 470 * seconds : 2000 - 470 * (seconds - 4);
-    this.panel.actions['Play / Pause']!.label = this.playing ? 'Pause' : 'Play';
-    this.panel.status(
-      this.failure ||
-        `${this.app.audio.locked ? 'Click to enable audio' : 'AudioContext running'} | ${this.panel.values.source === 'Sine sweep' ? `Sine ${frequency.toFixed(0)} Hz | 120-2000-120 Hz every 8 s` : 'Noise: many frequencies at once'} | ${this.playing ? 'Playing' : 'Paused / stopped'} | ${this.bus.muted ? 'Muted' : 'Output enabled'}`,
-      this.failure ? 'error' : 'neutral',
-    );
+    p.textAlign = 'right';
+    p.fillStyle = '#ffcb74';
+    p.fillText(this.failure || (this.playing && !this.noise ? `Ⅱ  ${Math.round(frequency)} Hz` : '▶ Sine sweep'), right, top - 5 * scale);
+    p.fillText(this.playing && this.noise ? 'Ⅱ Noise' : '▶ Noise', right, waveMiddle - waveHeight - 4 * scale);
+    p.textAlign = 'left';
+    this.screen.updateTexture();
+    context.render(this.screen);
   }
 
   override destroy(): void {
@@ -232,7 +222,7 @@ class AudioVisualisationScene extends Scene {
     this.screen?.destroy();
     this.texture?.destroy();
     this.canvas?.remove();
-    this.panel?.dispose();
+    this.app.input.onPointerDown.remove(this.listen);
     super.destroy();
   }
 }

@@ -183,14 +183,14 @@ class LevelOwnershipScene extends Scene {
 
   override draw(context: RenderingContext): void {
     const { scale: k, width, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    this.roomLabel.style.fontSize = 18 * k;
+    this.roomLabel.style.fontSize = (compact ? 14 : 18) * k;
     this.roomLabel.setPosition(16 * k, 12 * k);
-    this.ownership.style.fontSize = 14 * k;
-    this.ownership.setPosition((compact ? 16 : width * 0.64) * k, (compact ? contentHeight - 76 : 70) * k);
+    this.ownership.style.fontSize = (compact ? 12 : 14) * k;
+    this.ownership.setPosition(width * 0.56 * k, (compact ? 36 : 70) * k);
 
     if (this.node) {
       this.node.setPosition(0, 42 * k);
-      this.node.setScale(Math.min((compact ? width : width * 0.61) / 1280, Math.max(30, contentHeight - (compact ? 130 : 60)) / 768) * k);
+      this.node.setScale(Math.min((width * 0.54) / 1280, Math.max(20, contentHeight - 48) / 768) * k);
       context.render(this.node);
     }
 

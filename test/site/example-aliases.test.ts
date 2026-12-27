@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../../site/src/lib/example-aliases';
-import { EXAMPLES_CATALOG } from '../../site/src/lib/examples-catalog';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import { readUrlState } from '../../site/src/lib/url-state';
 import { CURRENT_VERSION_ID } from '../../site/src/lib/versions';
 
-const catalogPaths = new Set(Object.values(EXAMPLES_CATALOG).flatMap(list => list.map(entry => entry.path)));
+const catalogPaths = new Set(getRunnableExamples().map(entry => entry.path));
 
 /** The catalog example path a playground URL opens. */
 const resolveRequest = (url: string): string | null => {
@@ -56,7 +56,7 @@ describe('playground legacy routes', () => {
 });
 
 describe('playground legacy route tables', () => {
-  it('points every example alias at a current catalog example', () => {
+  it('points every example alias at a runnable example', () => {
     const dangling = Object.entries(EXAMPLE_ALIASES).filter(([, target]) => !catalogPaths.has(target));
 
     expect(dangling).toEqual([]);

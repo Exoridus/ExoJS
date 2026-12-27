@@ -85,7 +85,7 @@ function groupActors(actors: readonly GltfInstance[]) {
 - Each RGBA32F row costs `16 * (4 + 4 * jointCount + morphTargetCount)` bytes on the GPU and the same on the CPU. Both dimensions are capped at 2048 texels. Reserve the expected count in the constructor to avoid growth copies. Capacity doubles up to the cap. A full or oversized group returns `false` on new admission. Create a second group if needed. No extra texture slot is used.
 - Call `group.remove(mesh)` before moving a live member to another group. Mesh destruction detaches automatically. A changed incompatible material or geometry detaches on the next preparation. Hidden or detached scene nodes retain their rows until explicitly removed or destroyed. The last removal releases storage. Call `group.destroy()` to detach all members and release the binding. Perform membership edits between frames, before preparing views.
 
-See [Moon Rush](../../examples/spatial/moon-rush.ts) for switching the same animated group between both paths.
+See [Moon Rush](../../examples/spatial/moon-rush.ts) ([open in Playground](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/moon-rush)) for switching the same animated group between both paths.
 
 `DeformedMesh3D.hasDeformedBounds` routes this current-pose world envelope into native culling. Joint and ancestor edits within the same scene root invalidate native preparation through its existing content epoch. For deliberately external joint roots, call `mesh.refreshDeformation()` after editing those joints so retained preparation also observes the change. The call refreshes only matrices and state; GPU uploads remain lazy. A second view consumes the same unchanged palette without regenerating it.
 

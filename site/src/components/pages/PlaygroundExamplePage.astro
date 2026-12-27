@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { resolveExampleAlias } from '../../lib/example-aliases';
 import { getRunnableExamples } from '../../lib/examples-catalog';
 import { PLAYGROUND_CATEGORY_BY_SLUG } from '../../lib/playground-categories';
+import { PRESERVED_EXAMPLES } from '../../lib/preserved-examples';
 import { CURRENT_VERSION_ID } from '../../lib/versions';
 
 interface Props {
@@ -19,6 +20,7 @@ if (!entry) {
 
 const categoryTitle = PLAYGROUND_CATEGORY_BY_SLUG.get(entry.chapter)?.title ?? entry.chapter;
 const slug = entry.path.replace(/\.js$/, '');
+const preserved = PRESERVED_EXAMPLES.some(item => item.path === entry.path);
 const isAssetTool = entry.path === 'debug-layer/asset-browser.js';
 const playgroundHref = isAssetTool
   ? `${import.meta.env.BASE_URL}tools/asset-browser/`
@@ -31,7 +33,12 @@ const title = `${entry.title} — ExoJS Playground`;
     {/* en-only index feed, same convention as the API and Guide pages: only the
             English copy is indexed, and the explicit meta title is what a search
             result shows instead of this page's own h1. */}
-    <article class="prose example-prose" data-pagefind-body data-pagefind-meta={`title:${entry.title}`}>
+    <article
+      class="prose example-prose"
+      data-pagefind-body={!preserved || undefined}
+      data-pagefind-ignore={preserved ? 'all' : undefined}
+      data-pagefind-meta={`title:${entry.title}`}
+    >
       <p class="example-eyebrow">
         {categoryTitle} &middot; {isAssetTool ? 'Developer tool' : 'Playground example'}
       </p>

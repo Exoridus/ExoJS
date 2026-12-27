@@ -71,11 +71,6 @@ const controls = {
 class DissolveReassemble extends Scene {
   private readonly source = crystal();
   private readonly targets = { EXO: word(), Halo: halo() };
-  private readonly title = new Text('DISSOLVE / REASSEMBLE', { fontSize: 34, fontWeight: '700', fillColor: new Color(232, 241, 255) });
-  private readonly subtitle = new Text('Every colored pixel keeps its identity. Scrub the transition in either direction.', {
-    fontSize: 16,
-    fillColor: new Color(146, 162, 190),
-  });
   private readonly sourceLabel = new Text('01  /  SOURCE PIXELS', { fontSize: 13, fillColor: new Color(144, 217, 255) });
   private readonly targetLabel = new Text('02  /  RECONSTRUCTED SHAPE', { fontSize: 13, fillColor: new Color(255, 166, 157) });
   private readonly background = new Graphics();
@@ -89,7 +84,7 @@ class DissolveReassemble extends Scene {
   override init(): void {
     this.background.fillColor = new Color(16, 24, 42);
     this.background.drawRectangle(0, 0, 1, 1);
-    this.root.addChild(this.background, this.title, this.subtitle, this.sourceLabel, this.targetLabel);
+    this.root.addChild(this.background, this.sourceLabel, this.targetLabel);
     this.rebuild('EXO');
     this.panel = demoPanel({
       scene: this,
@@ -134,9 +129,9 @@ class DissolveReassemble extends Scene {
     const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     const { width, contentHeight } = viewport;
     this.root.setScale(viewport.scale);
-    const effectTop = 126;
-    const labelY = Math.max(effectTop, contentHeight - 44);
-    const effectBottom = Math.max(effectTop, labelY - 20);
+    const effectTop = 8;
+    const labelY = Math.max(effectTop, contentHeight - 22);
+    const effectBottom = Math.max(effectTop + 1, labelY - 6);
     // Both shape endpoints fit within 160 units per axis. The scatter arc is
     // bounded by its configured magnitude per axis, including at the midpoint.
     const radius = 160 + values.scatter;
@@ -146,11 +141,9 @@ class DissolveReassemble extends Scene {
     this.system.setPosition(width / 2, centerY).setScale(effectScale);
     this.morph.sourceOffset.set(-235, 0);
     this.morph.targetOffset.set(235, 0);
-    this.title.setPosition(36, 28).setScale(Math.min(1, width / 900));
-    this.subtitle.setPosition(36, 75).setScale(Math.min(1, width / 1000));
     this.sourceLabel.setScale(labelScale).setPosition(width / 4 - (this.sourceLabel.textBounds.width * labelScale) / 2, labelY);
     this.targetLabel.setScale(labelScale).setPosition((width * 3) / 4 - (this.targetLabel.textBounds.width * labelScale) / 2, labelY);
-    this.background.setPosition(24, 114).setScale(width - 48, Math.max(50, contentHeight - 140));
+    this.background.setScale(width, contentHeight);
 
     if (values.autoplay) {
       this.elapsed += delta;

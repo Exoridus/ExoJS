@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { scheduleSmokeShard, selectSmokeShard } from '../../site/scripts/smoke-shard.ts';
+import { PRESERVED_EXAMPLES } from '../../site/src/lib/preserved-examples.ts';
 
 describe('independent example smoke runners', () => {
   const catalog = JSON.parse(readFileSync(new URL('../../examples/examples.json', import.meta.url), 'utf8')) as Record<
     string,
     Array<{ path: string }>
   >;
-  const entries = Object.values(catalog).flat();
+  const entries = [...Object.values(catalog).flat(), ...PRESERVED_EXAMPLES];
 
   it('preserves the complete original catalog and order by default', () => {
     expect(selectSmokeShard(entries)).toEqual(entries);

@@ -17,3 +17,7 @@ it('keeps pointer gestures accessible without touch hardware', () => {
   expect(capabilities).toContain('pointer');
   expect(capabilities).not.toContain('touch');
 });
+
+it('includes spatial picks dispatched by the shared scene', () => {
+  expect(deriveCapabilities('onPick(hit) {}', 'wind-shrine', 'spatial')).toContain('pointer');
+});

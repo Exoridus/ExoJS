@@ -60,13 +60,14 @@ export interface EditorProps {
   projectActions?: ReactNode;
 }
 
-const PreviewIcon = ({ kind }: { kind: 'play' | 'expand' | 'more' | 'close' | 'move' | 'stow' }): JSX.Element => (
+const PreviewIcon = ({ kind }: { kind: 'play' | 'fullscreen' | 'expand' | 'more' | 'close' | 'move' | 'stow' }): JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
     <path
       d={
         {
           play: 'm8 5 11 7-11 7V5Z',
-          expand: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',
+          expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7',
+          fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',
           more: 'M5 11v2M12 11v2M19 11v2',
           close: 'm6 6 12 12M6 18 18 6',
           move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
@@ -111,6 +112,7 @@ export const Editor = ({
   const [sourceLoadError, setSourceLoadError] = useState<PreviewErrorEntry | null>(null);
   const [output] = useState(() => new PreviewConsole());
   const [runId, setRunId] = useState(0);
+  const [fullscreenError, setFullscreenError] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [dirty, setDirty] = useState(false);
   const [runStatus, setRunStatus] = useState<EditorRunStatus>('idle');
@@ -391,7 +393,9 @@ export const Editor = ({
           <div className={css(styles, 'preview-header')}>
             <span className={css(styles, 'preview-title')}>Preview</span>
             <span className={css(styles, 'run-feedback')} role="status" data-run-status={feedbackStatus} title={runMessage}>
-              {({ compiling: 'Compiling...', error: 'Check Console' } as Record<string, string>)[runStatus] ?? ''}
+              {fullscreenError
+                ? 'Fullscreen unavailable'
+                : (({ compiling: 'Compiling...', error: 'Check Console' } as Record<string, string>)[runStatus] ?? '')}
             </span>
             {floating && (
               <button
@@ -440,6 +444,19 @@ export const Editor = ({
             >
               <PreviewIcon kind={expanded ? 'close' : 'expand'} />
             </button>
+            {canvasSize.width > 0 && document.fullscreenEnabled && (
+              <button
+                type="button"
+                aria-label="Fullscreen canvas"
+                title="Fullscreen canvas (Esc to exit)"
+                onClick={() => {
+                  setFullscreenError(false);
+                  void previewRef.current?.fullscreenCanvas().catch(() => setFullscreenError(true));
+                }}
+              >
+                <PreviewIcon kind="fullscreen" />
+              </button>
+            )}
             {floating && (
               <button
                 type="button"

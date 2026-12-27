@@ -61,7 +61,7 @@ const resin = new PbrMaterial3D({ metallicFactor: 0, ior: 1.65, specularFactor: 
 const sign = new PbrMaterial3D({ emissiveFactor: [0.1, 0.55, 0.82], emissiveStrength: 8 });
 ```
 
-Open the `material-layers` example to change a single factor on the right while keeping the left reference fixed. It uses floating-point HDR views and a shared Reinhard display transform. A normalized target clips values above one.
+Open [Surface Response](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/material-layers) to change a single factor on the right while keeping the left reference fixed. It uses floating-point HDR views and a shared Reinhard display transform. A normalized target clips values above one.
 
 | Control                    | Default | Optional texture and channel                                                                  |
 | -------------------------- | ------- | --------------------------------------------------------------------------------------------- |
@@ -180,7 +180,7 @@ A sixth or seventh layer map can share an earlier layer binding with identical t
 
 ## Transmission and volume
 
-Open `transmission` (Glass Studies) in the Playground. Follow a stripe through the clear sphere, then adjust the blue sphere's thickness. Set thickness to zero to see the same surface without absorption or displacement.
+Open [Glass Studies](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/transmission) in the Playground. Follow a stripe through the clear sphere, then adjust the blue sphere's thickness. Set thickness to zero to see the same surface without absorption or displacement.
 
 ```ts
 const glass = new PbrMaterial3D({

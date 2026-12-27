@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { resolveExampleAlias } from '../../site/src/lib/example-aliases';
-import { getAllExamples } from '../../site/src/lib/examples-catalog';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_PARTS } from '../../site/src/lib/guide-structure';
 
 const ROOT = process.cwd();
@@ -168,7 +168,7 @@ const collectLinks = (body: string): Array<{ raw: string; path: string; res: Res
   return found;
 };
 
-const examplePaths = new Set(getAllExamples().map(entry => entry.path));
+const examplePaths = new Set(getRunnableExamples().map(entry => entry.path));
 const exampleExists = (ref: string): boolean => examplePaths.has(resolveExampleAlias(`${ref}.js`));
 
 const collectTryItRefs = (body: string): { api: string[]; examples: string[] } => {

@@ -9,6 +9,7 @@ import type { Application, BitmapText, BmFont, Text } from '@codexo/exojs';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../src/lib/example-aliases.ts';
+import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 
 interface Target {
   number: number;
@@ -161,7 +162,7 @@ if (values['self-check']) {
   const catalogPaths = Object.values(catalog)
     .flat()
     .map(entry => entry.path);
-  const runnable = [...catalogPaths, ...fixtures.map(name => `guide-fixtures/${name}.js`)];
+  const runnable = [...catalogPaths, ...PRESERVED_EXAMPLES.map(entry => entry.path)];
   const ready =
     curation.targets.every(target => target.status === 'accepted') &&
     curation.contracts.every(contract => contract.migration === 'verified');
@@ -172,7 +173,7 @@ if (values['self-check']) {
   assert.equal(curation.targets.length, 48);
 
   for (const contract of curation.contracts) {
-    assert(catalogPaths.includes(sourcePath(contract.source)), `original source is still in the catalog: ${contract.source}`);
+    assert(runnable.includes(sourcePath(contract.source)), `original source is still in the catalog: ${contract.source}`);
     assert(contract.destinations.length > 0, `preservation destination: ${contract.source}`);
 
     for (const destination of contract.destinations) {
@@ -243,7 +244,7 @@ if (values['self-check']) {
             const text = await fetchText(`${host}/examples/${source}`);
             assert(text.trim().length > 0 && !/^\s*<!doctype/i.test(text), `expected source, not an HTML fallback: ${source}`);
           }),
-        ...[...catalogPaths, ...Object.keys(EXAMPLE_ALIASES)].map(path => async () => {
+        ...[...runnable, ...Object.keys(EXAMPLE_ALIASES)].map(path => async () => {
           const canonical = resolveExampleAlias(path);
           assert(runnable.includes(canonical), `alias target has executable metadata: ${path}`);
           validateDetail(await fetchText(`${host}/playground/examples/${slug(path)}/`), canonical);
@@ -518,7 +519,7 @@ if (values['self-check']) {
           coverage: 'http',
           status: 'PASS',
           checks: [
-            `${runnable.length} TS + ${runnable.length} JS source responses; ${catalogPaths.length} catalog + ${Object.keys(EXAMPLE_ALIASES).length} alias detail pages resolve to a current-version launch link`,
+            `${runnable.length} TS + ${runnable.length} JS source responses; ${runnable.length} runnable + ${Object.keys(EXAMPLE_ALIASES).length} alias detail pages resolve to a current-version launch link`,
             'HTTP availability and resolution only; original applications were not instantiated',
           ],
         });

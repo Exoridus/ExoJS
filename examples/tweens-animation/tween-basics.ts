@@ -18,22 +18,29 @@ import {
   TweenState,
 } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
-import { choice, demoPanel, startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
-const controls = {
-  easing: choice('Ease', Object.keys(Ease) as Array<keyof typeof Ease>, 'sineInOut'),
-  mode: choice('Mode', ['One-way', 'Roundtrip', 'Route']),
-};
+const curves: Array<keyof typeof Ease> = ['sineInOut', 'elasticOut', 'linear', 'bounceOut'];
+const routes = ['One-way', 'Roundtrip', 'Route'];
 
 class InteractiveTweensScene extends Scene {
   private sprite!: Sprite;
   private readonly graphics = this.track(new Graphics());
   private readonly marks = this.track(new Graphics());
+  private readonly curveLabel = this.track(new Text('', { fillColor: new Color(35, 100, 60) }));
   private plotKey = '';
   private readonly labels = ['Choose a target', 'Time / value'].map(text =>
     this.track(new Text(text, { fillColor: new Color(35, 63, 59) })),
   );
-  private panel!: ReturnType<typeof demoPanel<typeof controls>>;
+  private easing: keyof typeof Ease = 'sineInOut';
+  private mode = 'One-way';
+  private k = 1;
+
+  private changeCurve(step: number): void {
+    this.stop();
+    this.easing = curves[(curves.indexOf(this.easing) + step + curves.length) % curves.length]!;
+  }
+
   private readonly actions = new ActionMap({
     previous: new ButtonAction(Keyboard.Left),
     next: new ButtonAction(Keyboard.Right),
@@ -49,6 +56,23 @@ class InteractiveTweensScene extends Scene {
   private bounds = { x: 0, y: 0, width: 1, height: 1 };
   private readonly onPointerDown = (_pointer: unknown, x: number, y: number): void => {
     if (this.state !== SceneState.Active) {
+      return;
+    }
+
+    if (x >= this.app.width * 0.62) {
+      if (y < 44 * this.k) {
+        this.stop();
+        this.mode = routes[(routes.indexOf(this.mode) + 1) % routes.length]!;
+      } else {
+        this.changeCurve(1);
+      }
+
+      return;
+    }
+
+    if (y < 36 * this.k) {
+      this.pause();
+
       return;
     }
 
@@ -81,12 +105,9 @@ class InteractiveTweensScene extends Scene {
   }
 
   override init(): void {
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls,
-      actions: { 'Pause / Resume': () => this.pause() },
-      onChange: () => this.stop(),
+    this.inputs.onTrigger(Keyboard.M, () => {
+      this.stop();
+      this.mode = routes[(routes.indexOf(this.mode) + 1) % routes.length]!;
     });
     this.inputs.attach(this.actions);
     this.app.input.onPointerDown.add(this.onPointerDown);
@@ -107,13 +128,13 @@ class InteractiveTweensScene extends Scene {
     const start = { ...this.position };
     const points = [{ x, y }];
 
-    if (this.panel.values.mode === 'Roundtrip') {
+    if (this.mode === 'Roundtrip') {
       points.push(start);
-    } else if (this.panel.values.mode === 'Route') {
+    } else if (this.mode === 'Route') {
       points.push({ x: 0.85, y: 0.2 }, { x: 0.85, y: 0.8 }, start);
     }
 
-    const ease = Ease[this.panel.values.easing];
+    const ease = Ease[this.easing];
     const legs = points.map((point, index) =>
       this.tweens
         .create(this.position, { when: SceneAvailability.Active })
@@ -161,37 +182,37 @@ class InteractiveTweensScene extends Scene {
 
   override update(): void {
     if (this.actions.previous.pressed) {
-      this.panel.step('easing', -1);
+      this.changeCurve(-1);
     }
 
     if (this.actions.next.pressed) {
-      this.panel.step('easing');
+      this.changeCurve(1);
     }
 
     if (this.actions.pause.pressed) {
       this.pause();
     }
 
-    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    this.app.rendering.view.setCenter(this.app.width / 2, this.app.height / 2);
-    const w = width * k;
-    const h = contentHeight * k;
+    const k = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    this.k = k;
+    const { width: w, height: h } = this.app;
+    this.app.rendering.view.setCenter(w / 2, h / 2);
     let g = this.graphics;
     const left = w * 0.66;
     const right = w - 24 * k;
     const top = 38 * k;
     const bottom = h - 20 * k;
     const plotY = (value: number): number => bottom - ((value + 0.45) / 1.9) * (bottom - top);
-    const ease = Ease[this.panel.values.easing];
+    const ease = Ease[this.easing];
 
-    const plotKey = `${w}/${h}/${k}/${this.panel.values.easing}`;
+    const plotKey = `${w}/${h}/${k}/${this.easing}`;
 
     if (plotKey !== this.plotKey) {
       this.plotKey = plotKey;
       const arenaWidth = Math.max(k, w * 0.58 - 32 * k);
       const arenaHeight = Math.max(k, h - 52 * k);
       const frame = this.sprite.getLocalBounds();
-      this.sprite.setScale(Math.min(0.65 * k, (arenaWidth * 0.5) / frame.width, (arenaHeight * 0.5) / frame.height));
+      this.sprite.setScale(Math.min(0.65 * k, (arenaWidth * 0.28) / frame.width, (arenaHeight * 0.28) / frame.height));
 
       // Fit the complete sprite, including the selected easing's overshoot.
       // A small sampling margin keeps elastic extrema away from the edges.
@@ -238,19 +259,22 @@ class InteractiveTweensScene extends Scene {
     g.lineColor = new Color(35, 100, 60);
     g.drawCircle(this.bounds.x + this.target.x * this.bounds.width, this.bounds.y + this.target.y * this.bounds.height, 10 * k);
     this.sprite.setPosition(this.bounds.x + this.position.x * this.bounds.width, this.bounds.y + this.position.y * this.bounds.height);
+    this.labels[0]!.text = this.motionPaused ? '▶ Resume' : this.moving ? 'Ⅱ Pause' : 'Choose a target';
+    this.labels[1]!.text = `${this.mode}  ↻`;
     this.labels.forEach((label, index) => {
       label.style.fontSize = 14 * k;
-      label.setPosition(index ? left : 24 * k, 12 * k);
+      label.setPosition(index ? left : 20 * k, 12 * k);
     });
-    this.panel.status(
-      `${this.motionPaused ? 'Paused' : this.moving ? 'Moving' : 'Ready'} | Leg ${this.leg} | t ${this.clock.t.toFixed(2)} / ${ease(this.clock.t).toFixed(2)}`,
-    );
+    this.curveLabel.text = this.easing;
+    this.curveLabel.style.fontSize = 13 * k;
+    this.curveLabel.setPosition(left, bottom - 4 * k);
   }
 
   override draw(context: RenderingContext): void {
     context.render(this.graphics);
     context.render(this.marks);
     context.render(this.sprite);
+    context.render(this.curveLabel);
     this.labels.forEach(label => context.render(label));
   }
 

@@ -186,12 +186,12 @@ Track owned resources with `Scene.track`, or destroy them explicitly. A presenta
 - `vfx/black-hole`: lensing of a visible star chart, accretion surface and HDR glow.
 - `vfx/inferno`: buoyant fire, transported smoke, temperature haze and ordinary ember geometry.
 - `vfx/living-fog`: a moving character, coarse obstacles, wind and density controls.
-- `vfx/arcane-portal`: a moving aperture, curved distortion and procedural energy.
+- `vfx/arcane-portal`: a spell impact opens a portal in a tiled dungeon.
 - `vfx/shockwave-impact-lab`: overlapping signed waves and foreground exclusion.
 - `vfx/energy-shield`: several localized impacts and refractive reaction waves.
-- `vfx/fluid-playground`: interactive injection and separate density, temperature and velocity views.
+- `vfx/fluid-playground`: pour and stir colored ink in a fluid field.
 
-The examples use native scene geometry, shaders and native UI controls with no external art assets. See [Native VFX qualification](docs/qualification.md) for reproduction commands and supported measurements.
+The public encounters use native rendering and input. Portal Siege uses the CC0 Kenney Tiny Dungeon atlas. The performance runner uses the shared diagnostic scene. See [Native VFX qualification](docs/qualification.md) for reproduction commands and supported measurements.
 
 ## License
 

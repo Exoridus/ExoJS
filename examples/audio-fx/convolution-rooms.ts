@@ -15,10 +15,7 @@ import { ConvolutionEffect } from '@codexo/exojs/audio-fx';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, type PressButtonTracker, trackPressButtons } from '@examples/runtime';
 
-// Every impulse response in the AK-SROOMS set, shortest tail first. The
-// duration is what actually decides the character: a few milliseconds only
-// colours the sound, ~30-150 ms reads as a cupboard or a shaft, and past
-// ~250 ms you start hearing a room you could walk around in.
+// AK-SROOMS impulse responses, shortest tail first.
 const ROOMS = [
   { file: 'AK-SROOMS_014', ir: assets.sounds.impulseRoom014, ms: 1 },
   { file: 'AK-SROOMS_013', ir: assets.sounds.impulseRoom013, ms: 2 },
