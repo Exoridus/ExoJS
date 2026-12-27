@@ -72,7 +72,13 @@ const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
   const inherit = pose.inheritOf(bone);
   let dx = x - pose.world[o + 4]!;
   let dy = y - pose.world[o + 5]!;
-  let angle = Math.atan2(localY, localX);
+  // The parent's reflection is gone, but the bone's own signed scale
+  // still acts on the aimed vector before its local rotation.
+  const r = bone * 5 + 2;
+  let angle =
+    inherit === 'noRotationOrReflection'
+      ? Math.atan2(localY * pose.local[r + 2]!, localX * pose.local[r + 1]!)
+      : Math.atan2(localY, localX);
 
   pose.inheritedBasis(bone, basis);
 
@@ -90,14 +96,13 @@ const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
     angle = 0;
   }
 
-  applyInverseLinear(basis, 0, dx, dy, scratch);
+  applyInverseLinear(basis, 0, dx, dy, scratch, 0, inherit);
 
   if (scratch[0] === 0 && scratch[1] === 0) {
     return;
   }
 
   const target = (angle - Math.atan2(scratch[1]!, scratch[0]!)) * degrees;
-  const r = bone * 5 + 2;
 
   pose.local[r] = pose.local[r]! + shortestArc(pose.local[r]!, target) * mix;
 };

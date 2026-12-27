@@ -24,23 +24,15 @@ export const writeLocal = (out: Float64Array, o: number, x: number, y: number, r
 
 /** `out[o] = parent[p] * local[l]`; `out` must not alias either input slot. */
 export const multiply = (out: Float64Array, o: number, parent: Float64Array, p: number, local: Float64Array, l: number): void => {
-  const pa = parent[p]!;
-  const pb = parent[p + 1]!;
-  const pc = parent[p + 2]!;
-  const pd = parent[p + 3]!;
-  const la = local[l]!;
-  const lb = local[l + 1]!;
-  const lc = local[l + 2]!;
-  const ld = local[l + 3]!;
-  const lx = local[l + 4]!;
-  const ly = local[l + 5]!;
+  multiplyBasis(out, o, parent, p, local[l]!, local[l + 1]!, local[l + 2]!, local[l + 3]!);
+  apply(parent, p, local[l + 4]!, local[l + 5]!, out, o + 4);
+};
 
-  out[o] = pa * la + pb * lc;
-  out[o + 1] = pa * lb + pb * ld;
-  out[o + 2] = pc * la + pd * lc;
-  out[o + 3] = pc * lb + pd * ld;
-  out[o + 4] = pa * lx + pb * ly + parent[p + 4]!;
-  out[o + 5] = pc * lx + pd * ly + parent[p + 5]!;
+const multiplyBasis = (out: Float64Array, o: number, parent: Float64Array, p: number, a: number, b: number, c: number, d: number): void => {
+  out[o] = parent[p]! * a + parent[p + 1]! * c;
+  out[o + 1] = parent[p]! * b + parent[p + 1]! * d;
+  out[o + 2] = parent[p + 2]! * a + parent[p + 3]! * c;
+  out[o + 3] = parent[p + 2]! * b + parent[p + 3]! * d;
 };
 
 /** Map a point through the transform at `o` into `out[0..1]`. */
@@ -49,38 +41,44 @@ export const apply = (m: Float64Array, o: number, x: number, y: number, out: Flo
   out[offset + 1] = m[o + 2]! * x + m[o + 3]! * y + m[o + 5]!;
 };
 
-/** Map a point through the inverse of the transform at `o`; a degenerate transform maps to its origin. */
-export const applyInverse = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, offset = 0): void => {
-  const a = m[o]!;
-  const b = m[o + 1]!;
-  const c = m[o + 2]!;
-  const d = m[o + 3]!;
-  const det = a * d - b * c;
-  const dx = x - m[o + 4]!;
-  const dy = y - m[o + 5]!;
-
-  if (det === 0) {
-    out[offset] = 0;
-    out[offset + 1] = 0;
-
-    return;
-  }
-
-  out[offset] = (d * dx - b * dy) / det;
-  out[offset + 1] = (a * dy - c * dx) / det;
+/** Remove translation before mapping a point into the bone frame. */
+export const applyInverse = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, inherit?: BoneInherit): void => {
+  applyInverseLinear(m, o, x - m[o + 4]!, y - m[o + 5]!, out, 0, inherit, true);
 };
 
-/** Map a direction (no translation) through the inverse of the 2x2 part at `o`. */
-export const applyInverseLinear = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, offset = 0): void => {
+/** Invert the basis for both constraint directions and bind offsets. */
+export const applyInverseLinear = (
+  m: Float64Array,
+  o: number,
+  x: number,
+  y: number,
+  out: Float64Array,
+  offset = 0,
+  inherit?: BoneInherit,
+  point = false,
+): void => {
   const a = m[o]!;
   const b = m[o + 1]!;
   const c = m[o + 2]!;
   const d = m[o + 3]!;
   const det = a * d - b * c;
 
+  if (inherit === 'noRotationOrReflection') {
+    // Roundoff can leave a nonzero determinant for a rotated rank-one frame.
+    // Its minimum-norm inverse is the transpose divided by the squared Frobenius norm.
+    const norm = a * a + b * b + c * c + d * d;
+
+    if (Math.abs(det) <= Number.EPSILON * norm) {
+      out[offset] = (a * x + c * y) / (norm || 1);
+      out[offset + 1] = (b * x + d * y) / (norm || 1);
+
+      return;
+    }
+  }
+
   if (det === 0) {
-    out[offset] = x;
-    out[offset + 1] = y;
+    out[offset] = point ? 0 : x;
+    out[offset + 1] = point ? 0 : y;
 
     return;
   }
@@ -123,26 +121,19 @@ export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInhe
       // The parent's stretch along its own +x axis and perpendicular to it,
       // R * diag(|x axis|, |det| / |x axis|) * R^T, which drops rotation, shear
       // and reflection. A collapsed x axis leaves the stretch along the y axis.
-      const xx = a * a + c * c;
+      const n = Math.hypot(a, c);
+      const m = Math.hypot(b, d);
+      // A quarter turn under a singular ancestor can leave cos(pi/2) residue.
+      const useX = n > Number.EPSILON * m;
+      const length = useX ? n : m;
+      const u = (useX ? a : b) / (length || 1);
+      const v = (useX ? c : d) / (length || 1);
+      const q = useX ? Math.abs(u * d - v * b) : 0;
 
-      if (xx > 1e-12) {
-        const n = Math.sqrt(xx);
-        const q = Math.abs(a * d - b * c) / n;
-        const k = (n - q) / xx;
-
-        b = k * a * c;
-        a = q + k * a * a;
-        d = q + k * c * c;
-        c = b;
-      } else {
-        const m = Math.sqrt(b * b + d * d);
-        const k = m > 0 ? 1 / m : 0;
-
-        a = k * b * b;
-        c = k * b * d;
-        d = k * d * d;
-        b = c;
-      }
+      a = length * u * u + q * v * v;
+      b = (length - q) * u * v;
+      c = b;
+      d = length * v * v + q * u * u;
     }
   }
 
@@ -166,45 +157,30 @@ export const composeBone = (world: Float64Array, o: number, p: number, local: Fl
   const sin = Math.sin(radians);
   const scaleX = local[l + 3]!;
   const scaleY = local[l + 4]!;
-  let la = scaleX * cos;
-  let lb = scaleY * sin;
-  let lc = -scaleX * sin;
-  let ld = scaleY * cos;
 
   inheritedBasis(world, p, inherit, basis, 0);
-  let a = basis[0]!;
-  let b = basis[1]!;
-  let c = basis[2]!;
-  let d = basis[3]!;
 
   if (inherit === 'noScale' || inherit === 'noScaleOrReflection') {
-    // Rebuild orthonormal axes around the direction the parent maps the local
-    // +x axis to, so no parent scale or shear remains.
-    const ux = a * cos - b * sin;
-    const uy = c * cos - d * sin;
+    // Rebuild orthonormal axes around the direction of local +x.
+    const ux = basis[0]! * cos - basis[1]! * sin;
+    const uy = basis[2]! * cos - basis[3]! * sin;
     const length = Math.sqrt(ux * ux + uy * uy);
     const unit = length > 0 ? 1 / length : 0;
+    const reflected = inherit === 'noScale' && basis[0]! * basis[3]! - basis[1]! * basis[2]! < 0;
+    const sy = reflected ? -scaleY : scaleY;
 
-    ld = inherit === 'noScale' && a * d - b * c < 0 ? -scaleY : scaleY;
-    a = ux * unit;
-    c = uy * unit;
-    b = -c;
-    d = a;
-    la = scaleX;
-    lb = 0;
-    lc = 0;
+    world[o] = ux * unit * scaleX;
+    world[o + 1] = -uy * unit * sy;
+    world[o + 2] = uy * unit * scaleX;
+    world[o + 3] = ux * unit * sy;
+  } else {
+    multiplyBasis(world, o, basis, 0, scaleX * cos, scaleY * sin, -scaleX * sin, scaleY * cos);
   }
-
-  world[o] = a * la + b * lc;
-  world[o + 1] = a * lb + b * ld;
-  world[o + 2] = c * la + d * lc;
-  world[o + 3] = c * lb + d * ld;
 
   if (p < 0) {
     world[o + 4] = x;
     world[o + 5] = y;
   } else {
-    world[o + 4] = world[p]! * x + world[p + 1]! * y + world[p + 4]!;
-    world[o + 5] = world[p + 2]! * x + world[p + 3]! * y + world[p + 5]!;
+    apply(world, p, x, y, world, o + 4);
   }
 };
