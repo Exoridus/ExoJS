@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { Capability } from '../lib/examples-catalog';
 import type { Example } from '../lib/types';
@@ -7,6 +7,8 @@ import { EditorPreview } from './EditorPreview';
 import styles from './GuideExamplePreview.module.scss';
 import { css } from './react-utils';
 
+// Only hydration changes this snapshot. No external events are needed.
+const subscribe = () => () => undefined;
 const EMPTY_CAPABILITIES: Capability[] = [];
 
 export interface GuideExamplePreviewProps {
@@ -26,12 +28,15 @@ export const GuideExamplePreview = ({
   sourceCode,
   title,
 }: GuideExamplePreviewProps): JSX.Element => {
-  const [ready, setReady] = useState(false);
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
-    setReady(true);
   }, [baseUrl]);
 
   const parsedCapabilities = useMemo(() => parseCapabilities(capabilities), [capabilities]);

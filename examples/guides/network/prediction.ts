@@ -127,6 +127,7 @@ export const openGate = (twice: boolean) => {
   const server = new NetworkServer(protocol, { replication: objects });
   const client = new NetworkClient(local, protocol, { replication: replica });
   const results: NetworkActionResult[] = [];
+
   const pump = () => {
     client.poll(0);
     server.advance(34, () => 4);
@@ -139,11 +140,13 @@ export const openGate = (twice: boolean) => {
     }
 
     pump();
+
     for (let i = 0; i < (twice ? 2 : 1); i++) {
       if (!replica.request(id, 'open', result => results.push(result))) {
         throw new Error('Request was not queued');
       }
     }
+
     const before = replica.get(id)?.state;
     pump();
 
