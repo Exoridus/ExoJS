@@ -76,7 +76,6 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
   .example-preview {
     margin: var(--s-5) 0;
     border: 1px solid var(--line-soft);
-    border-radius: var(--r-4);
     overflow: hidden;
     background: var(--bg-elevated);
   }
@@ -110,7 +109,6 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
   .embed-head .cap {
     display: inline-flex;
     align-items: center;
-    border-radius: var(--r-pill);
     border: 1px solid var(--line-soft);
     background: var(--bg-canvas);
     color: var(--fg-muted);
@@ -122,7 +120,6 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
   .embed-head .action {
     display: inline-flex;
     align-items: center;
-    border-radius: var(--r-2);
     text-decoration: none;
     font-size: 11.5px;
     padding: 5px 9px;
@@ -163,9 +160,8 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
     margin: 0;
     padding: 12px 14px;
     border: 0;
-    border-radius: 0;
     background: transparent;
-    color: oklch(92% 0.02 245);
+    color: var(--color-night-text);
     font-family: var(--f-mono);
     font-size: 12px;
     line-height: 1.65;

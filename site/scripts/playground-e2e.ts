@@ -45,9 +45,11 @@ import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
+import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
+import { runSavedWorkChecks } from './saved-work-e2e';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1806,7 +1808,8 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
       );
       await page.mouse.click(80, 60);
       assert(await page.evaluate('shrine.pieces.size === 5'), 'A miss should leave the shards alone.');
-      await page.keyboard.press('r');
+      // press() waits for the page between down and up. With slow frames that outlasts the 300 ms tap window.
+      await Promise.all([page.keyboard.down('r'), page.keyboard.up('r')]);
       await page.waitForFunction('shrine.pieces.size === 1 && shrine.world.bodies.length === 2');
     } finally {
       await page.close();
@@ -3792,12 +3795,23 @@ const galleryChecks = async (browser: Browser, origin: string, base: string): Pr
     console.log(`[e2e] Gallery: ${report.checks.join('; ')}`);
     console.log(`[e2e] Gallery playback provenance: ${JSON.stringify(report.motionCapture)}`);
   });
+
+  await check('gallery offers saved work and never browsing history', async () => {
+    console.log(`[e2e] Saved work: ${(await runSavedWorkChecks(browser, `${origin}${base}/`)).join('; ')}`);
+  });
 };
 
 const workspaceChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('workspace durable files, native TSX, diagnostics, assets and responsive editor', async () => {
     const report = await runWorkspaceChecks(browser, `${origin}${base}/`, options.shots);
     console.log(`[e2e] Workspace: ${report.checks.join('; ')}`);
+  });
+};
+
+const homeChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('homepage scene start, suspension, loss, recovery and play', async () => {
+    const passed = await runHomeChecks(browser, `${origin}${base}/`, 'webgl2');
+    console.log(`[e2e] Homepage: ${passed.length} checks`);
   });
 };
 
@@ -3839,6 +3853,7 @@ const main = async (): Promise<void> => {
       console: () => consoleChecks(browser, origin, base),
       'widget-lab': () => widgetLabChecks(browser, origin, base),
       assets: async () => typecheckSnippets(await assetChecks(browser, origin, base)),
+      home: () => homeChecks(browser, origin, base),
     };
 
     await runPlaygroundGroups(selectedGroups, groups);

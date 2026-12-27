@@ -84,7 +84,6 @@ try {
     /* Visually connects the caption to the code block below it. */
     border: 1px solid var(--line-soft, #d0d7de);
     border-bottom: none;
-    border-radius: var(--r-4, 6px) var(--r-4, 6px) 0 0;
     background: var(--bg-canvas, #fff);
   }
 
@@ -95,12 +94,5 @@ try {
   .source-snippet__title a {
     flex-shrink: 0;
     color: var(--accent);
-  }
-
-  /* When a title is present, remove the top border-radius of the code block
-     rendered by the <Code> component so it merges visually. */
-  .source-snippet:has(.source-snippet__title) :global(pre) {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
   }
 </style>

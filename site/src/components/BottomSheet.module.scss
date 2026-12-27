@@ -46,7 +46,6 @@
   position: relative;
   width: min(100%, 760px);
   margin-inline: auto;
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   border: 1px solid var(--color-border-soft);
   border-bottom: 0;
   background: var(--color-panel);
@@ -65,7 +64,6 @@
 .handle {
   width: 42px;
   height: 4px;
-  border-radius: 999px;
   background: var(--color-border);
   opacity: 0.7;
   margin: 10px auto 6px;
@@ -94,7 +92,6 @@
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;

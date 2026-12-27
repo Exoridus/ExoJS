@@ -14,7 +14,8 @@ export interface PlaygroundProject {
   openFiles: string[];
   viewStates: Record<string, unknown>;
   preferences: ProjectPreferences;
-  origin?: { examplePath: string; draftKey?: string };
+  /** `digest` identifies the content the example was shipped with. */
+  origin?: { examplePath: string; draftKey?: string; digest?: string };
 }
 
 export interface ProjectEngine {

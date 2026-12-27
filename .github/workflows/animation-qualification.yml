@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        batch: [examples, simulation]
+        batch: [examples, stills, spatial, simulation]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -116,13 +116,23 @@ jobs:
           pnpm --dir site vendor:sync
           pnpm --dir site examples:sync
 
-      - name: Require both Gallery batches
+      - name: Require every Gallery batch
         run: test "${{ needs.gallery.result }}" = success
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: gallery-examples-${{ env.CANDIDATE_SHA }}
           path: .workspace/gallery-batches/examples
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gallery-stills-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/stills
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: gallery-spatial-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/spatial
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

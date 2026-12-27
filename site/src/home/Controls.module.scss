@@ -1,0 +1,254 @@
+.range {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  align-items: baseline;
+  justify-self: stretch;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.range label {
+  font-weight: 600;
+}
+
+.range output {
+  font-size: 1.35rem;
+  font-stretch: 116%;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.range input {
+  --rest: color-mix(in srgb, var(--color-text) 26%, transparent);
+
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(90deg, var(--color-here) calc(var(--at) * 100%), var(--rest) calc(var(--at) * 100%)) center / 100% 6px
+    no-repeat;
+  appearance: none;
+  cursor: ew-resize;
+}
+
+.range input::-webkit-slider-thumb {
+  width: 22px;
+  height: 34px;
+  border: 0;
+  background: var(--color-sun);
+  box-shadow: 0 0 0 2px var(--color-ink);
+  appearance: none;
+}
+
+.range input::-moz-range-thumb {
+  width: 22px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-sun);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.range p {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  max-width: none;
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 0.9rem;
+}
+
+// A strip of sky from six in the morning to midnight.
+.time {
+  --knob: 34px;
+
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  width: min(100%, 620px);
+}
+
+.time-now {
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.time-now strong {
+  display: block;
+  font-size: 1.6rem;
+  font-stretch: 116%;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+// The letters reach down to it there.
+@media (height <= 600px) {
+  .time-now {
+    justify-self: start;
+    padding: 2px 8px;
+    background: var(--ground);
+  }
+}
+
+.time-sky {
+  position: relative;
+  height: 40px;
+  outline: 1px solid color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+.time-sky i {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--share) * (100% - var(--knob)));
+  display: grid;
+  place-items: center;
+  width: var(--knob);
+  height: 52px;
+  translate: 0 -50%;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.time-sky i[data-night] {
+  background: #f8f6fa;
+}
+
+.time-sky input {
+  position: absolute;
+  inset: -8px 0;
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.time-sky:has(:focus-visible) i {
+  outline: 3px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+.time-sky:hover i {
+  scale: 1.06;
+}
+
+.time ol {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 0;
+  padding: 0 calc(var(--knob) / 2);
+  list-style: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.time li {
+  display: flex;
+  justify-content: center;
+  width: 0;
+}
+
+// Code lives at night, in both themes.
+.live-code {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 18px 20px;
+  background: var(--color-code-bg);
+  color: var(--color-night-text);
+  font-family: var(--f-mono);
+  font-size: 0.8rem;
+  line-height: 1.9;
+}
+
+.live-code > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 34px;
+  white-space: pre;
+}
+
+.live-code i {
+  color: #8fd6e0;
+  font-style: normal;
+}
+
+.live-code b {
+  display: inline-flex;
+  align-items: center;
+  color: #ff9d7a;
+  font-weight: 400;
+}
+
+.live-code b[data-string] {
+  color: #ffd166;
+}
+
+.live-code input[type='text'] {
+  width: 5.2em;
+  padding: 3px 4px 3px 8px;
+  border: 0;
+  border-bottom: 2px solid currentcolor;
+  background: var(--color-night-raised);
+  color: inherit;
+  font: inherit;
+}
+
+.live-code input[type='color'] {
+  width: 26px;
+  height: 22px;
+  margin-inline: 2px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.live-code button {
+  margin-left: auto;
+  padding: 4px 14px;
+  border: 0;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  font-family: var(--f-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-code :disabled {
+  opacity: 0.5;
+}
+
+@media (width <= 760px) {
+  .time {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .time-now {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+
+  .time ol {
+    grid-column: 1;
+    margin-top: 0;
+  }
+}
+
+@media (height <= 520px) and (aspect-ratio >= 13/10) {
+  .time ol {
+    display: none;
+  }
+}
