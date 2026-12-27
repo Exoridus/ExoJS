@@ -1442,6 +1442,18 @@
       "notes": ["Requires renderable and filterable RGBA16F support."]
     },
     {
+      "slug": "transmission",
+      "path": "spatial/transmission.js",
+      "language": "typescript",
+      "title": "Glass Studies",
+      "description": "Follow a wave print through clear, frosted and tinted glass. Adjust refraction, thickness and thin-sheet transmission under moving lights.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pbr", "materials", "gltf"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": ["Requires renderable and filterable RGBA16F support."]
+    },
+    {
       "slug": "material-environment",
       "path": "spatial/material-environment.js",
       "language": "typescript",

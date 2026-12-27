@@ -20,9 +20,12 @@ import { SpatialRenderer } from '#SpatialRenderer';
 type Backend = WebGl2Backend | WebGpuBackend;
 
 export const poseAtlasContracts = (name: string, create: (size: number) => Promise<Backend>, available = true): void => {
-  for (const layered of [false, true]) {
+  for (const layout of ['shared', 'split', 'transmissive split']) {
+    const layered = layout !== 'shared';
+    const optical = layout === 'transmissive split';
+
     test.skipIf(!available)(
-      `${name} ${layered ? 'split' : 'shared'} atlas matches independent shaded poses across growth, view order, shadows, recycling and recovery`,
+      `${name} ${layout} atlas matches independent shaded poses across growth, view order, shadows, recycling and recovery`,
       async () => {
         const size = 96;
         let backend = await create(size);
@@ -42,6 +45,7 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
                 clearcoatRoughnessTexture: { texture: mask },
                 specularTexture: { texture: mask },
               }),
+          ...(optical ? { transmissionFactor: 0, thicknessFactor: 0.4, castShadow: true } : {}),
           doubleSided: true,
           baseColorFactor: [0.85, 0.57, 0.21, 1],
           roughnessFactor: 0.6,
@@ -96,7 +100,7 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
         });
         const target = new RenderTexture(size, size, { depth: true });
         const env = new SpatialEnvironment();
-        const view = { camera, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black };
+        const view = { camera, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: optical ? Color.white : Color.black };
 
         const render = async (scene: typeof grouped) => {
           scene.prepared.prepare();
@@ -111,6 +115,7 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
           const actual = await render(grouped);
           expect(actual.some((v, i) => i % 4 !== 3 && v > 15)).toBe(true);
           expect(actual).toEqual(expected);
+          expect(renderer.metrics.sceneColorPasses).toBe(source.transmissionFactor > 0 ? 1 : 0);
           expect(renderer.metrics.opaqueDrawCalls).toBe(1);
           expect(renderer.metrics.shadowDrawCalls).toBe(env.shadowEnabled ? 1 : 0);
 
@@ -127,6 +132,13 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
           individual.add(0, 0.7);
           const right = grouped.add(0.8, -0.3);
           const other = individual.add(0.8, -0.3);
+
+          if (optical) {
+            const opaque = await compare();
+            source.transmissionFactor = 0.9;
+            expect(await compare()).not.toEqual(opaque);
+          }
+
           const all = await compare();
 
           for (const actor of [right, other]) {

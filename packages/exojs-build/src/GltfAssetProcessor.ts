@@ -25,7 +25,7 @@ import { checkSceneDefinitions } from './gltfSceneValidation.js';
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '6';
+  public readonly version = '7';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 

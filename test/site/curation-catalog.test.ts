@@ -110,6 +110,7 @@ describe('curated curriculum preservation', () => {
         'examples/pathfinding/otter-post.ts',
         'examples/spatial/material-environment.ts',
         'examples/spatial/material-layers.ts',
+        'examples/spatial/transmission.ts',
         'examples/spatial/meridian.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/cargo-shift.ts',

@@ -64,6 +64,7 @@ vec2 pbrCoatDx;
 vec2 pbrCoatDy;
 float pbrCoatFresnel;
 float pbrGrazing;
+// #exo-pbr-volume
 vec2 pbrMapUv(int index, int slot) {
   vec4 transform = pbrParameter(6 + index * 3);
   vec4 rotation = pbrParameter(7 + index * 3);
@@ -144,7 +145,7 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   vec3 fresnel = f0 + (vec3(pbrGrazing) - f0) * pow(1.0 - vh, 5.0);
   vec3 viewTransmission = vec3(1.0) - mix(pbrDiffuseF0, vec3(pbrGrazing), pow(1.0 - nv, 5.0));
   vec3 lightTransmission = vec3(1.0) - mix(pbrDiffuseF0, vec3(pbrGrazing), pow(1.0 - nl, 5.0));
-  vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
+  vec3 diffuse = PBR_DIFFUSE viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
   vec3 result = (diffuse + fresnel * pbrGgx(roughness, nh, nl, nv) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
   if (pbrCoatFresnel > 0.0) {
     float topLight = max(dot(pbrCoatNormal, light), 0.0);
@@ -193,7 +194,7 @@ vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 v
   vec4 environment = pbrParameter(3);
   if (environment.x < 0.5) {
     vec3 ambient = mix(u_groundAmbient.rgb, u_skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * u_sunColor.w;
-    return base * (1.0 - metallic) * (vec3(1.0) - pbrDiffuseF0) * ambient * (1.0 - pbrCoatFresnel);
+    return PBR_DIFFUSE base * (1.0 - metallic) * (vec3(1.0) - pbrDiffuseF0) * ambient * (1.0 - pbrCoatFresnel);
   }
   vec2 normalUv = pbrEnvironmentUv(normal);
   vec3 irradiance = pbrBilinear(u_textures[5], normalUv, ivec2(vec2(2.0, 1.0) * pbrParameter(4).z), int(pbrParameter(4).w), true).rgb;
@@ -205,7 +206,7 @@ vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 v
   vec3 multipleWeight = pbrMultipleWeight(f0, specularWeight, missing);
   vec3 diffuseWeight = clamp(pbrDiffuseF0 * coefficients.x + pbrGrazing * coefficients.y, vec3(0.0), vec3(1.0));
   vec3 reflectedWeight = diffuseWeight + pbrMultipleWeight(pbrDiffuseF0, diffuseWeight, missing);
-  vec3 diffuse = base * (1.0 - metallic) * max(vec3(1.0) - reflectedWeight, vec3(0.0)) * irradiance / PBR_PI;
+  vec3 diffuse = PBR_DIFFUSE base * (1.0 - metallic) * max(vec3(1.0) - reflectedWeight, vec3(0.0)) * irradiance / PBR_PI;
   vec3 reflected = diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI;
   if (pbrCoatFresnel > 0.0) {
     vec3 lut = pbrBrdfLookup(max(dot(pbrCoatNormal, view), 0.0), pbrCoat.y);
@@ -319,6 +320,7 @@ void main() {
     float occlusion = mix(1.0, textureGrad(u_textures[3], uv3, dx3, dy3).r, surface.z);
     finalRgb += pbrIndirect(base.rgb, metallic, roughness, normal, view) * occlusion;
     vec3 emission = textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb * pbrParameter(22).w * (1.0 - pbrCoatFresnel);
+    // #exo-pbr-transmit
     finalRgb += emission;
 #ifdef EXO_SPATIAL_CAPTURE_PBR
     diffuseResponse = vec4(
@@ -330,7 +332,7 @@ void main() {
   }
   if (u_fogColor.w > 0.0001) {
     float fog = clamp((length(u_cameraPos.xyz - v_worldPos) - u_skyAmbient.w) / max(u_groundAmbient.w - u_skyAmbient.w, 0.001), 0.0, 1.0);
-    finalRgb = mix(finalRgb, u_fogColor.rgb, clamp(fog * u_fogColor.w, 0.0, 0.92));
+    finalRgb = mix(finalRgb, u_fogColor.rgb PBR_FOG, clamp(fog * u_fogColor.w, 0.0, 0.92));
   }
 #ifdef EXO_SPATIAL_CAPTURE_PBR
   float linearDepth = dot(u_cameraPos.xyz - v_worldPos, cross(u_cameraRight.xyz, u_cameraUp.xyz));

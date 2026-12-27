@@ -11,6 +11,8 @@ export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
 const specularExtension = 'KHR_materials_specular';
 const coatExtension = 'KHR_materials_clearcoat';
+const transmissionExtension = 'KHR_materials_transmission';
+const volumeExtension = 'KHR_materials_volume';
 const supported = [
   meshopt,
   basis,
@@ -23,6 +25,8 @@ const supported = [
   'KHR_materials_emissive_strength',
   'KHR_materials_ior',
   coatExtension,
+  transmissionExtension,
+  volumeExtension,
   specularExtension,
   'EXT_texture_webp',
 ];
@@ -66,6 +70,8 @@ export interface Model {
   materials?: Array<
     ExtensionOwner & {
       extensions?: {
+        [transmissionExtension]?: { transmissionTexture?: Slot };
+        [volumeExtension]?: { thicknessTexture?: Slot };
         [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
         [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
       };
@@ -239,6 +245,8 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     // Preserve packed alpha. Only RGB roles constrain the transfer function.
     const spec = material.extensions?.KHR_materials_specular;
     const coat = material.extensions?.KHR_materials_clearcoat;
+    add(material.extensions?.KHR_materials_transmission?.transmissionTexture, 'orm', true, 1);
+    add(material.extensions?.KHR_materials_volume?.thicknessTexture, 'orm', true, 2);
     add(spec?.specularColorTexture, 'color', true);
     add(spec?.specularTexture, 'keep', true, 0);
     add(coat?.clearcoatTexture, 'orm', true, 1);

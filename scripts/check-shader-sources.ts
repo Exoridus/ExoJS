@@ -54,6 +54,8 @@ const GLSL_VERSION_DIRECTIVE = '#version 300 es';
 const KNOWN_EXO_DIRECTIVES = new Set([
   '#exo-include',
   '#exo-pbr-layer-reads',
+  '#exo-pbr-volume',
+  '#exo-pbr-transmit',
   '#exo-pbr-coat-normal',
   '#exo-spatial-table',
   '#exo-spatial-samples',

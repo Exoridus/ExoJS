@@ -1,6 +1,7 @@
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 
 import { createDeformationShaderSources } from '../../packages/exojs-spatial/src/deformation/deformationShaderSources';
+import { transmissionBit } from '../../packages/exojs-spatial/src/pbr/pbrLayers';
 import { createPbrShaderSources } from '../../packages/exojs-spatial/src/pbr/pbrShaderSources';
 import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { SpatialShader, type SpatialShaderOptions } from '../../packages/exojs-spatial/src/SpatialShader';
@@ -42,7 +43,11 @@ export const spatialContentShaderSources: readonly SpatialContentShaderSource[] 
   const base = minified ? stripped(spatialShaderSources) : spatialShaderSources;
   const pbr = createPbrShaderSources(base);
   const layers = createPbrShaderSources(base, 31);
+  // Seven maps, with transmission and thickness occupying unused base and metalness slots.
+  const optical = createPbrShaderSources(base, transmissionBit | 127 | (1 << 8) | (2 << 12));
   const variants = [
+    { name: 'spatial-pbr-volume', sources: optical },
+    { name: 'spatial-pbr-volume-deformation', sources: deformed(minified ? stripped(optical) : optical, true) },
     { name: 'spatial-pbr-layers', sources: layers },
     { name: 'spatial-pbr-layers-deformation', sources: deformed(minified ? stripped(layers) : layers, true) },
     { name: 'spatial-pbr', sources: pbr },
