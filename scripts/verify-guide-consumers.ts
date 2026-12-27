@@ -8,7 +8,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { apiImportExample } from '../site/src/lib/api-reference';
+import { apiImportExample } from '../site/src/lib/api-import';
 
 const dir = mkdtempSync(join(tmpdir(), 'exo-guides-'));
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
