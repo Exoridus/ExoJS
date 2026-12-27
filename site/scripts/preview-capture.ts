@@ -48,7 +48,7 @@ export const installCapture = ({
   };
 
   const contexts = new WeakMap<HTMLCanvasElement, string>();
-  const gl = new Set<WebGLRenderingContext>();
+  const gl = new Set<WebGL2RenderingContext>();
   const devices = new Set<GPUDevice>();
   const surfaces = new Map<GPUCanvasContext, { configuration: GPUCanvasConfiguration; texture?: GPUTexture }>();
   const request = window.requestAnimationFrame.bind(window);
@@ -78,7 +78,7 @@ export const installCapture = ({
 
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...args: unknown[]) {
-    const context = Reflect.apply(getContext, this, [kind, ...args]) as WebGLRenderingContext | null;
+    const context = Reflect.apply(getContext, this, [kind, ...args]) as WebGL2RenderingContext | null;
 
     if (context && (kind === 'webgl2' || kind === 'webgpu')) {
       contexts.set(this, kind);
@@ -191,7 +191,15 @@ export const installCapture = ({
         throw new Error('The WebGL context was lost.');
       }
 
-      context.finish();
+      // Chromium only flushes on finish(), so unfinished frames of a large scene would pile up until the screenshot.
+      const drawn = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+      context.flush();
+
+      while (context.clientWaitSync(drawn, 0, 0) === context.TIMEOUT_EXPIRED) {
+        await new Promise(done => setTimeout(done, 5));
+      }
+
+      context.deleteSync(drawn);
     }
 
     if (renderer === 'webgpu' && devices.size === 0) {

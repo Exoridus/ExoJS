@@ -255,7 +255,7 @@ const main = async (): Promise<void> => {
         ],
         cwd: repoRoot,
         output: 'normal',
-        timeoutMs: 20 * 60_000,
+        timeoutMs: 35 * 60_000,
       });
 
       if (result.status !== 0) {
