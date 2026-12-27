@@ -194,7 +194,7 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 
 ## Instancing, finishes and authored lighting
 
-The [Duet showroom](../../examples/spatial/radio-showroom.ts) loads one GLB. The two radio cases can have different finishes, while each grille remains a GPU population. With a loaded radio model, a spatial root and the view's environment:
+The [Duet showroom](../../examples/spatial/radio-showroom.ts) ([open in Playground](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/radio-showroom)) loads one GLB. The two radio cases can have different finishes, while each grille remains a GPU population. With a loaded radio model, a spatial root and the view's environment:
 
 ```ts
 const left = model.instantiate({ environment });

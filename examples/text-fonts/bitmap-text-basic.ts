@@ -4,6 +4,7 @@ import {
   type BmFont,
   Color,
   FixedResolutionCanvasSizing,
+  Keyboard,
   type RenderingContext,
   ScaleModes,
   Scene,
@@ -11,9 +12,7 @@ import {
   Text,
 } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
-import { choice, demoPanel, startExample } from '@examples/runtime';
-
-const controls = { scale: choice('Scale', ['1x', '2x', '3x', '2.5x']) };
+import { startExample } from '@examples/runtime';
 
 class BitmapTextBasicScene extends Scene {
   private font!: BmFont;
@@ -23,7 +22,10 @@ class BitmapTextBasicScene extends Scene {
   private readonly labels = ['BitmapText / atlas glyphs', 'Text / browser raster'].map(text =>
     this.track(new Text(text, { fillColor: new Color(168, 175, 181) })),
   );
-  private panel!: ReturnType<typeof demoPanel<typeof controls>>;
+  private multiplier = 3;
+  private readonly rescale = (): void => {
+    this.multiplier = this.multiplier === 3 ? 1 : this.multiplier + 1;
+  };
   private elapsed = 0;
   private playing = true;
   private count = -1;
@@ -39,15 +41,10 @@ class BitmapTextBasicScene extends Scene {
   }
 
   override init(): void {
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls,
-      actions: {
-        'Pause / Resume': () => {
-          this.playing = !this.playing;
-        },
-      },
+    this.app.input.onPointerTap.add(this.rescale);
+    this.inputs.onTrigger(Keyboard.Space, this.rescale);
+    this.inputs.onTrigger(Keyboard.P, () => {
+      this.playing = !this.playing;
     });
   }
 
@@ -56,8 +53,10 @@ class BitmapTextBasicScene extends Scene {
       this.elapsed += delta;
     }
 
-    const { scale: k, width, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const multiplier = Number.parseFloat(this.panel.values.scale);
+    const k = 2,
+      width = this.app.width / k,
+      contentHeight = this.app.height / k;
+    const multiplier = this.multiplier;
     const fontSize = this.font.fontData.lineHeight;
     const top = Math.max(28, (contentHeight - fontSize * multiplier - 54) / 2);
     const count = Math.floor(this.elapsed * 10);
@@ -75,11 +74,11 @@ class BitmapTextBasicScene extends Scene {
       this.counter.text = `COUNT ${String(count).padStart(4, '0')}`;
       this.count = count;
     }
+  }
 
-    this.panel.status(
-      `${this.playing ? 'Counting' : 'Paused'} | ${this.panel.values.scale} | ${compact ? 'Atlas loaded' : 'kenney-blocks-32.fnt loaded | Nearest sampling'}`,
-      'success',
-    );
+  override destroy(): void {
+    this.app.input.onPointerTap.remove(this.rescale);
+    super.destroy();
   }
 
   override draw(context: RenderingContext): void {

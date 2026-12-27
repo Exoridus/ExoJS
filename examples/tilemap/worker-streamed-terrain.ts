@@ -30,12 +30,7 @@ import { fbm } from '@examples/terrain-noise';
 
 import terrainWorkerSource from './worker-streamed-terrain.worker.ts?worker';
 
-// Both providers sample the same deterministic terrain. Raise "Sample cost"
-// to compare main-thread frame time against worker-backed generation.
-//
-// Both providers call the same fbm from @examples/terrain-noise: the worker
-// gets it bundled into its source string at build time, which is what keeps
-// the two worlds identical.
+// Both providers sample the same terrain-noise helper, bundled into the worker at build time.
 
 const TILE = 64;
 const FEATURE_SIZE = 28;

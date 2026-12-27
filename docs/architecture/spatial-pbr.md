@@ -61,7 +61,7 @@ const resin = new PbrMaterial3D({ metallicFactor: 0, ior: 1.65, specularFactor: 
 const sign = new PbrMaterial3D({ emissiveFactor: [0.1, 0.55, 0.82], emissiveStrength: 8 });
 ```
 
-Open the `material-layers` example to change a single factor on the right while keeping the left reference fixed. It uses floating-point HDR views and a shared Reinhard display transform. A normalized target clips values above one.
+Open [Surface Response](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/material-layers) to change a single factor on the right while keeping the left reference fixed. It uses floating-point HDR views and a shared Reinhard display transform. A normalized target clips values above one.
 
 | Control                    | Default | Optional texture and channel                                                                  |
 | -------------------------- | ------- | --------------------------------------------------------------------------------------------- |

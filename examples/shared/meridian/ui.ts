@@ -19,6 +19,19 @@ section+section{border-top:1px solid var(--line);margin-top:14px;padding-top:12p
 .prompt{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);margin:0;padding:.5em 1.1em;background:var(--glass);border-radius:4px}.stats{position:fixed;left:24px;bottom:16px;margin:0;font:12px/1.5 Consolas,monospace;color:var(--paper);background:var(--glass);border-radius:4px;padding:5px 9px;white-space:pre}
 .load{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--glass);padding:.6em 1.2em;border-radius:4px}.load i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--copper);animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
 .motion{align-items:center;margin:0}.motion span{font-size:12px;opacity:.75;padding-right:.5em;text-transform:none}.stats:empty{display:none}.booting header,.booting .right,.booting .prompt{visibility:hidden}.bare header,.bare .right,.bare .prompt,.bare .stats,.bare .load{display:none}@media (prefers-reduced-motion:reduce){.load i{animation-duration:4s}}@media (max-width:760px){.panel,.keys{width:min(330px,calc(100vw - 40px))}.cast span,.cast kbd{display:none}.row{flex-wrap:wrap;justify-content:flex-end}.right{left:40%}}
+.tools{position:fixed;top:10px;right:10px;z-index:2;background:var(--glass);min-height:40px}
+.bare .tools,.booting .tools{display:none}
+.tools[aria-expanded=false]~header,.tools[aria-expanded=false]~.right,.tools[aria-expanded=false]~.stats{display:none}
+.right{top:60px}.stats{pointer-events:none}
+@media (max-width:820px),(max-height:520px){
+  header{top:12px;left:8px;max-width:calc(100vw - 110px);max-height:42vh;overflow:auto;gap:4px}
+  .cast{display:flex;flex-wrap:wrap;background:var(--glass)}.cast button{display:block;min-height:36px}
+  .cast span,.cast kbd,.stats,h1{display:none}
+  .right{left:8px;top:45vh;right:8px;bottom:8px;overflow:auto;align-items:stretch}
+  .row,.stage{flex-wrap:wrap;justify-content:center}.panel,.keys{width:100%;flex:none}
+  .prompt{font-size:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none;bottom:4%}
+  .tools[aria-expanded=true]~.prompt{display:none}
+}
 `;
 
 type Props<K extends keyof HTMLElementTagNameMap> = Partial<HTMLElementTagNameMap[K]> & { data?: Record<string, string> };
@@ -139,8 +152,17 @@ export class Panel {
     $.panel = make('aside', { className: 'panel', hidden: true });
     $.motion = make('nav', { className: 'chips motion', ariaLabel: 'Movement', hidden: true });
     const style = make('style', { textContent: STYLE });
+    const tools = make('button', { className: 'tools', ariaExpanded: 'false' }, 'Cast & tools');
+
+    tools.onclick = () => {
+      const open = tools.ariaExpanded !== 'true';
+      tools.ariaExpanded = String(open);
+      tools.textContent = open ? 'Close' : 'Cast & tools';
+    };
+
     this.elements = [
       style,
+      tools,
       make('header', {}, make('h1', {}, 'Meridian'), $.cast, $.motion),
       make('div', { className: 'right' }, make('div', { className: 'row' }, $.stage, $.mode, $.help), $.keys, $.panel),
       $.prompt,
@@ -216,6 +238,14 @@ export class Panel {
           make('button', { ariaPressed: String(k === (f.motion ?? f.info.motion)), onclick: () => s.setMotion(f.id, k) }, m.title),
         ),
       );
+    }
+
+    if (s.inspect && !document.body.classList.contains('inspecting')) {
+      const tools = this.elements.find(element => element.classList.contains('tools'));
+
+      if (tools instanceof HTMLButtonElement && tools.ariaExpanded === 'false') {
+        tools.click();
+      }
     }
 
     $.mode.ariaPressed = String(s.inspect);

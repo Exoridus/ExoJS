@@ -19,6 +19,22 @@
       "source": "https://kenney.nl/assets/sci-fi-sounds",
       "licenseFile": "licenses/kenney-sci-fi-sounds.txt"
     },
+    "kenney-simple-space": {
+      "title": "Kenney Simple Space",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/simple-space",
+      "licenseFile": "licenses/kenney-simple-space.txt"
+    },
+    "kenney-fish-pack": {
+      "title": "Kenney Fish Pack",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/fish-pack",
+      "licenseFile": "licenses/kenney-fish-pack.txt"
+    },
     "kenney-space-shooter-remastered": {
       "title": "Kenney Space Shooter Remastered",
       "author": "Kenney (kenney.nl)",
@@ -42,6 +58,14 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "source": "https://kenney.nl/assets/light-masks",
       "licenseFile": "licenses/kenney-light-masks.txt"
+    },
+    "kenney-tiny-town": {
+      "title": "Kenney Tiny Town",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/tiny-town",
+      "licenseFile": "licenses/kenney-tiny-town.txt"
     },
     "kenney-tiny-dungeon": {
       "title": "Kenney Tiny Dungeon",
@@ -1195,6 +1219,69 @@
       "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
       "category": "packs",
       "provenance": "exojs"
+    },
+    {
+      "key": "satellite",
+      "type": "texture",
+      "path": "images/kenney-satellite-c.png",
+      "category": "textures",
+      "provenance": "kenney-simple-space"
+    },
+    {
+      "key": "reefFish",
+      "type": "texture",
+      "path": "images/kenney-fish-orange.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "seaweed",
+      "type": "texture",
+      "path": "images/kenney-background-seaweed-a.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "tinyTown",
+      "type": "texture",
+      "path": "images/kenney-tiny-town.png",
+      "category": "textures",
+      "provenance": "kenney-tiny-town"
+    },
+    {
+      "key": "blueFish",
+      "type": "texture",
+      "path": "images/kenney-fish-blue.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "redFish",
+      "type": "texture",
+      "path": "images/kenney-fish-red.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefRock",
+      "type": "texture",
+      "path": "images/kenney-background-rock-a.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefFronds",
+      "type": "texture",
+      "path": "images/kenney-background-seaweed-c.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefBubble",
+      "type": "texture",
+      "path": "images/kenney-bubble-a.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
     },
     {
       "key": "spaceShipBlue",

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import curation from '../../docs/curation/catalog.json';
-import examples from '../../examples/examples.json';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 
 describe('curated curriculum preservation', () => {
   it('owns exactly 48 unique targets, each with an existing primary source and one batch', () => {
@@ -20,16 +20,17 @@ describe('curated curriculum preservation', () => {
     }
   });
 
-  it('retains every one of the 111 original runnable sources and public catalog paths during migration', () => {
-    const paths = Object.values(examples)
-      .flat()
-      .map(example => `examples/${example.path.replace(/\.js$/, '.ts')}`);
+  it('retains every one of the 111 original runnable sources and subsequent direct links', () => {
+    const paths = getRunnableExamples().map(example => `examples/${example.path.replace(/\.js$/, '.ts')}`);
 
     expect(curation.contracts).toHaveLength(111);
     expect(new Set(curation.contracts.map(contract => contract.source)).size).toBe(111);
     expect(paths.sort()).toEqual(
       [
         ...curation.contracts.map(contract => contract.source),
+        'examples/guide-fixtures/application-loading.ts',
+        'examples/guide-fixtures/text-styles.ts',
+        'examples/guide-fixtures/bitmap-layout.ts',
         'examples/geometry-graphics/graphics-quality-lab.ts',
         'examples/geometry-graphics/graphics-stroke-lab.ts',
         'examples/geometry-graphics/circles-curves-strokes.ts',
@@ -150,9 +151,7 @@ it.each([
   ['input/multitouch.js', 'touch'],
   ['input/action-mapping.js', 'gamepad'],
 ])('keeps optional hardware optional for %s', (path, capability) => {
-  const entry = Object.values(examples)
-    .flat()
-    .find(example => example.path === path);
+  const entry = getRunnableExamples().find(example => example.path === path);
   expect(entry).toMatchObject({ capabilities: expect.not.arrayContaining([capability]) });
 });
 

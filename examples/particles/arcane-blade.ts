@@ -10,7 +10,6 @@ import {
   Random,
   Scene,
   type Seconds,
-  Text,
   Vector,
 } from '@codexo/exojs';
 import {
@@ -118,25 +117,9 @@ class ArcaneBladeScene extends Scene {
     this.impact.addUpdateModule(new Drag(1.7));
     this.impact.addUpdateModule(new AlphaFadeOverLifetime());
     this.world.addChild(grid, this.trail, this.sparks, this.impact, this.hilt, this.blade);
-    const heading = new Text('ARCANE BLADE', {
-      fontFamily: 'system-ui',
-      fontSize: 26,
-      fontWeight: '700',
-      fillColor: new Color(217, 240, 255),
-    });
-    heading.setPosition(42, 30);
-    const caption = new Text('Two attachment points. One continuous wake.', {
-      fontFamily: 'system-ui',
-      fontSize: 15,
-      fillColor: new Color(137, 163, 191),
-    });
-    caption.setPosition(42, 68);
-    this.root.addChild(heading, caption);
     this.panel = demoPanel({
       scene: this,
-      title: 'Arcane Blade',
       layout: 'bar',
-      hint: 'Space pauses. Reverse the swing or zoom to inspect the continuous trail.',
       controls,
       actions: {
         'Pause / Resume': () => {
@@ -158,6 +141,10 @@ class ArcaneBladeScene extends Scene {
   }
 
   override update(dt: Seconds): void {
+    const { contentHeight, scale } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const zoom = (contentHeight * scale) / this.app.height;
+    this.root.setScale(zoom).setPosition((this.app.width * (1 - zoom)) / 2, 0);
+
     const values = this.panel.values;
     this.world.setScale(values.zoom);
 

@@ -3,12 +3,12 @@ import {
   AudioInstrument,
   AudioOutputClock,
   AudioRegion,
-  Button,
   Color,
   Container,
   FixedResolutionCanvasSizing,
   getAudioContext,
   Graphics,
+  Keyboard,
   Label,
   Scene,
   type Seconds,
@@ -53,11 +53,29 @@ class MusicalLightGarden extends Scene {
   private analyser!: AudioAnalyser;
   private particles!: ParticleSystem;
   private burst!: BurstSpawn;
-  private title!: Label;
   private readout!: Label;
   private caption!: Label;
-  private playButton!: Button;
-  private modeButton!: Button;
+  private intense = false;
+  private readonly listen = (_: unknown, x: number, y: number): void => {
+    if (!this.playback || this.playback.paused || Math.hypot(x - 640, y - 380) < 105) {
+      void this.transport();
+    } else if (x < 640) {
+      this.timing();
+    } else {
+      this.intensify();
+    }
+  };
+  private readonly timing = (): void => {
+    this.estimated = !this.estimated;
+    this.detector.reset();
+  };
+  private readonly intensify = (): void => {
+    if (this.playback?.state === 'playing') {
+      this.intense = !this.intense;
+      this.playback.setTrackVolume(1, this.intense ? 0.65 : 0.25, { division: 'bar', fadeBeats: 4 });
+      this.playback.setTrackVolume(2, this.intense ? 0.85 : 0.55, { division: 'bar', fadeBeats: 4 });
+    }
+  };
   private lastBeat = -1;
   private lastBar = -1;
   private estimated = false;
@@ -169,24 +187,12 @@ class MusicalLightGarden extends Scene {
         this.burst.reset();
       }
     });
-    this.title = this.label('The Harmonic Garden', 42, 48, 37, 0xe7f0e9);
-    this.label('NATIVE AUDIO × LIGHTING × VFX', 45, 26, 12, 0x91ddc7);
-    this.label('A continuous musical clock animates the world.', 45, 99, 16, 0xb4c9c8);
-    this.playButton = this.button('Enter the garden', 42, 620, 182, () => void this.transport());
-    this.modeButton = this.button('Timing: authored', 238, 620, 190, () => {
-      this.estimated = !this.estimated;
-      this.modeButton.label = this.estimated ? 'Timing: detected' : 'Timing: authored';
-      this.detector.reset();
-    });
-    this.button('Intensify next bar', 442, 620, 186, () => {
-      if (this.playback?.state === 'playing') {
-        this.playback.setTrackVolume(1, 0.65, { division: 'bar', fadeBeats: 4 });
-        this.playback.setTrackVolume(2, 0.85, { division: 'bar', fadeBeats: 4 });
-      }
-    });
-    this.readout = this.label('AUDIO READY', 965, 54, 18, 0x91ddc7);
-    this.caption = this.label('Start with authored time, then compare the estimated live grid.', 44, 675, 14, 0xb4c9c8);
-    this.label('SPECTRAL ENERGY', 1014, 570, 11, 0xb4c9c8);
+    this.app.input.onPointerDown.add(this.listen);
+    this.inputs.onTrigger(Keyboard.Space, () => void this.transport());
+    this.inputs.onTrigger(Keyboard.T, this.timing);
+    this.inputs.onTrigger(Keyboard.I, this.intensify);
+    this.readout = this.label('', 48, 44, 30, 0x91ddc7);
+    this.caption = this.label('Tap to listen', 544, 638, 32, 0xe7f0e9);
 
     for (let index = 0; index < 24; index++) {
       const bar = new Graphics();
@@ -215,7 +221,7 @@ class MusicalLightGarden extends Scene {
       }
 
       this.detector.reset();
-      this.playButton.label = this.playback.paused ? 'Resume music' : 'Pause music';
+      this.caption.text = this.playback.paused ? 'Tap to resume' : '';
     } catch (error) {
       this.caption.text = String(error);
     }
@@ -237,7 +243,6 @@ class MusicalLightGarden extends Scene {
 
     if (bar !== this.lastBar) {
       this.lastBar = bar;
-      this.title.setTextStyle({ fillColor: new Color(PALETTE[bar % 4]!) });
 
       if (!this.estimated) {
         this.lights.forEach((light, index) => {
@@ -268,12 +273,13 @@ class MusicalLightGarden extends Scene {
     }
 
     this.particles.update(delta);
-    this.readout.text = this.estimated
-      ? `ESTIMATED\n${this.detector.tempo.toFixed(1)} pulses/min\nscore ${this.detector.phaseConfidence.toFixed(2)}`
-      : `AUTHORED\n104 quarter notes/min\nBar ${bar + 1}`;
-    this.caption.text = this.estimated
-      ? 'Detected pulses are estimates. Particles use locked beats; a time signature is not assumed.'
-      : 'Authored beat phase → continuous pulse. Beat boundary → burst. Bar boundary → light colour.';
+    this.readout.text = playing
+      ? this.estimated
+        ? this.detector.tempo > 0
+          ? `Detected · ${this.detector.tempo.toFixed(1)} BPM`
+          : 'Listening…'
+        : `104 BPM · Bar ${bar + 1}`
+      : '';
   }
 
   private label(text: string, x: number, y: number, size: number, color: number): Label {
@@ -283,25 +289,9 @@ class MusicalLightGarden extends Scene {
     return label;
   }
 
-  private button(label: string, x: number, y: number, width: number, action: () => void): Button {
-    const button = new Button({
-      label,
-      width,
-      height: 38,
-      fontSize: 14,
-      color: new Color(0x294a4f),
-      hoverColor: new Color(0x466e6d),
-      textColor: new Color(0xe7f0e9),
-      cornerRadius: 6,
-    }).setPosition(x, y);
-    button.onClick.add(action);
-    this.ui.addChild(button);
-
-    return button;
-  }
-
   public override destroy(): void {
     this.alive = false;
+    this.app.input.onPointerDown.remove(this.listen);
     this.playback?.destroy();
     super.destroy();
   }

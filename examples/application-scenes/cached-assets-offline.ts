@@ -5,7 +5,6 @@ import {
   Color,
   ConnectivityPolicyResolver,
   FixedResolutionCanvasSizing,
-  Graphics,
   IndexedDbStore,
   type RenderingContext,
   Scene,
@@ -23,38 +22,32 @@ const warmAsset = assets.atlases.genericInputPrompts;
 const coldAsset = assets.atlases.keyboardMouseInputPrompts;
 
 class CachedAssetsScene extends Scene {
-  private readonly backdrop = new Graphics();
-  private readonly title = new Text('Offline Asset Lab', { fillColor: Color.white, fontSize: 44 });
-  private readonly warmState = new Text('Generic prompts: not warmed', { fillColor: Color.white, fontSize: 25 });
-  private readonly result = new Text('Warm the cache, then request sources online and offline.', { fillColor: Color.white, fontSize: 25 });
-  private panel?: { dispose(): void };
+  private readonly result = this.track(
+    new Text('Choose Warm to cache the generic prompts.', { fillColor: Color.white, align: 'center' }),
+  ).setAnchor(0.5);
+  private panel!: ReturnType<typeof demoPanel>;
   private busy = false;
+  private warmed = false;
+  private lastWidth = 0;
 
   override init(): void {
-    this.backdrop.fillColor = new Color(24, 37, 55);
-    this.backdrop.drawRoundedRectangle(150, 130, 980, 450, 24);
-    this.backdrop.lineWidth = 2;
-    this.backdrop.lineColor = new Color(94, 127, 158);
-    this.backdrop.drawRoundedRectangle(150, 130, 980, 450, 24);
-    this.title.position.set(215, 195);
-    this.warmState.position.set(215, 300);
-    this.result.position.set(215, 385);
-
     this.panel = demoPanel({
       scene: this,
+      layout: 'bar',
       controls: { offline: toggle('Offline policy', false) },
       actions: {
-        'Warm generic prompts': () => {
-          void this.run('Warm', () => this.app.loader.cacheSource(warmAsset));
+        Warm: () => {
+          if (!this.warmed) {
+            void this.run('Warm', () => this.app.loader.cacheSource(warmAsset));
+          } else {
+            void this.run('Clear', () => cache.clear());
+          }
         },
-        'Request warmed source': () => {
+        'Load generic': () => {
           void this.request(warmAsset, 'Generic prompts');
         },
-        'Request unwarmed source': () => {
+        'Load keyboard': () => {
           void this.request(coldAsset, 'Keyboard prompts');
-        },
-        'Clear demo cache': () => {
-          void this.run('Clear', () => cache.clear());
         },
       },
       onChange: (key, value) => {
@@ -75,7 +68,8 @@ class CachedAssetsScene extends Scene {
 
     try {
       await task();
-      this.warmState.text = action === 'Warm' ? 'Generic prompts: warmed in IndexedDB' : 'Generic prompts: cache cleared';
+      this.warmed = action === 'Warm';
+      this.panel.actions.Warm!.label = this.warmed ? 'Clear cache' : 'Warm';
       this.result.text =
         action === 'Warm' ? 'Source stored without making an asset resident.' : 'Cache cleared. Retry while offline to see a miss.';
     } catch (error) {
@@ -109,19 +103,21 @@ class CachedAssetsScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    context.render(this.backdrop);
-    context.render(this.title);
-    context.render(this.warmState);
+    const { width, contentHeight, scale } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    this.result.style.fontSize = Math.min(24, width / 22) * scale;
+
+    if (this.lastWidth !== width) {
+      this.lastWidth = width;
+      this.result.layout = { maxWidth: (width - 32) * scale };
+    }
+
+    this.result.setPosition(this.app.width / 2, (contentHeight / 2) * scale);
     context.render(this.result);
   }
 
   override destroy(): void {
     this.app.connectivity.mode = 'auto';
     this.panel?.dispose();
-    this.backdrop.destroy();
-    this.title.destroy();
-    this.warmState.destroy();
-    this.result.destroy();
     cache.destroy();
     super.destroy();
   }

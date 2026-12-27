@@ -2,6 +2,7 @@
 
 Applies to `site/` Astro pages/components and React islands. The repository's root `AGENTS.md` still applies.
 
+- Apply [the Playground design standard](../examples/DESIGN.md). Gallery, search and navigation use the public selection. Keep direct examples runnable in the editor, guide, export and smoke suite. Keep the shell responsible for source, teaching copy and canvas-only fullscreen.
 - Prefer semantic HTML: native `button` for actions and `a href` for navigation. Do not make a clickable `div` or `span` unless there is an explicit accessible interaction contract.
 - Give informative images meaningful `alt` text and decorative images `alt=""`. Ensure form inputs have associated labels and interactive elements have a keyboard path, visible focus and correct ARIA states.
 - Keep accessible names for links, controls, frames and media. Avoid positive `tabindex`, unnecessary ARIA overrides, and hover-only or pointer-only interactions.

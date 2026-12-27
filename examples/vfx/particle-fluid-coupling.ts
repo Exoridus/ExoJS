@@ -99,7 +99,6 @@ class ParticleFluidCouplingScene extends Scene {
     this.marker.drawCircle(0, 0, 16);
     this.particles.blendMode = BlendModes.Additive;
     this.root.addChild(this.particles, this.marker, title, caption);
-    this.particles.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'BIDIRECTIONAL GPU COUPLING',
@@ -127,7 +126,7 @@ class ParticleFluidCouplingScene extends Scene {
     this.fluid.update(dt);
     this.display.time = this.clock;
     this.panel.status(
-      `WebGPU compute | 2048 bounded particle slots | ${this.fluid.width} x ${this.fluid.height} fields | ${this.fluid.stats.lastPasses} solver passes | ${((this.fluid.stats.memoryBytes + (this.particles.gpuPopulation?.byteLength ?? 0)) / 1048576).toFixed(2)} MiB simulation | no duplicate field`,
+      `${this.particles.capacity} particle slots | ${this.fluid.width} x ${this.fluid.height} fields | ${this.fluid.stats.lastPasses} solver passes`,
     );
   }
 

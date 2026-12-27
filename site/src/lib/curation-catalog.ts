@@ -47,7 +47,7 @@ export const getNextPlaygroundHighlight = (examples: readonly Example[], current
 };
 
 export const getCuratedExamples = () => {
-  const entries = new Map(getAllExamples().map(entry => [entry.path, entry]));
+  const entries = new Map(getRunnableExamples().map(entry => [entry.path, entry]));
 
   return curation.targets.map(target => {
     const path = sourcePath(target.source);
@@ -63,7 +63,7 @@ export const getCuratedExamples = () => {
 };
 
 export const getPlaygroundNavigation = (): ExamplesMap => {
-  const entries = getRunnableExamples()
+  const entries = getAllExamples()
     .filter(entry => resolveExampleAlias(entry.path) === entry.path)
     .map(entry => ({ ...entry, backend: entry.backend as Example['backend'], section: entry.chapter }));
 
