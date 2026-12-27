@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { Page } from 'playwright-core';
+import { WebSocket } from 'ws';
+import { launch } from './launch.ts';
+import { start } from './server.ts';
+
+let browser = await launch(true);
+const errors: string[] = [];
+const output = join(import.meta.dirname, '../../.workspace/voice');
+mkdirSync(output, { recursive: true });
+const receipt: Record<string, unknown> = { node: process.version, browser: browser.version() };
+const until = async (label: string, check: () => boolean | Promise<boolean>) => {
+  const begin = performance.now();
+  do {
+    if (await check()) return performance.now() - begin;
+    await delay(20);
+  } while (performance.now() - begin < 12000);
+  throw new Error('Timed out waiting for ' + label);
+};
+
+async function open(url: string, compact = false) {
+  const page = await browser.newPage({ viewport: compact ? { width: 500, height: 650 } : { width: 1250, height: 800 } });
+  page.setDefaultTimeout(7500);
+  page.on('crash', () => errors.push('Page crashed'));
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.addInitScript(() => {
+    const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const tracks: MediaStreamTrack[] = [];
+    Object.assign(window, { captureTracks: tracks });
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      const stream = await get(constraints);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+  });
+  await page.goto(url);
+  await page.click('#join');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Mic off');
+  return page;
+}
+const meter = async (page: Page) => Number(await page.getAttribute('#meter', 'data-level'));
+const capture = (page: Page) =>
+  page.evaluate(() => (window as unknown as { captureTracks: MediaStreamTrack[] }).captureTracks.map(t => t.readyState));
+
+async function media() {
+  const lab = await start(0, false);
+  const { voice, world, router } = lab;
+  const peers = () => Array.from(voice.peers.values());
+  const edges = () => peers().reduce((n, p) => n + Array.from(p.edges.values()).filter(e => e.ready && !e.consumer?.paused).length, 0);
+  const stats = async () => {
+    let rx = 0,
+      tx = 0,
+      mediaRx = 0,
+      mediaTx = 0;
+    for (const p of peers()) {
+      for (const transport of [p.up!, p.down!]) {
+        const s = (await transport.getStats()).find(s => s.type === 'transport')!;
+        rx += s.bytesReceived;
+        tx += s.bytesSent;
+        mediaRx += s.rtpBytesReceived;
+        mediaTx += s.rtpBytesSent;
+      }
+    }
+    return { rx, tx, mediaRx, mediaTx };
+  };
+  try {
+    const denied = await new Promise<number>((resolve, reject) => {
+      const socket = new WebSocket(lab.origin.replace('http', 'ws') + '/voice', { origin: lab.origin });
+      socket.on('open', () => socket.send(JSON.stringify({ id: 1, op: 'join', data: 'Kite' })));
+      socket.on('close', code => resolve(code));
+      socket.on('error', reject);
+    });
+    assert.equal(denied, 4003);
+    const pages: Page[] = [];
+    for (const link of lab.links) pages.push(await open(link, pages.length > 0));
+    const [a, b] = [pages[0]!, pages[1]!];
+    const pilot = (name: string) => peers().find(p => world.read(p.key)?.name === name)!;
+    const kite = pilot('Kite'),
+      wren = pilot('Wren');
+    assert.equal(voice.peers.size, 4);
+    assert.equal(edges(), 0);
+    const startTime = performance.now();
+    await a.click('#signal');
+    const first = await until('first decoded noise', async () => (await meter(b)) > 0.0005);
+    receipt.firstAudioMs = performance.now() - startTime;
+    receipt.afterClickMs = first;
+    assert.equal(edges(), 3);
+    const pulses: number[] = [],
+      quiet: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      await a.click('#mute');
+      await until('paused', () => !!kite.producer?.paused);
+      quiet.push(await until('mute quiet', async () => (await meter(b)) < 0.0001));
+      assert.ok((await meter(b)) < 0.0001);
+      const before = performance.now();
+      await a.click('#mute');
+      await until('heard', async () => (await meter(b)) > 0.0005);
+      pulses.push(performance.now() - before);
+    }
+    receipt.clickToMeterMs = pulses;
+    receipt.pauseToQuietMs = quiet;
+    for (const page of pages.slice(1)) await page.click('#signal');
+    await until(
+      '4 producers / 12 consumers',
+      () => edges() === 12 && peers().every(p => p.up?.dtlsState === 'connected' && p.down?.dtlsState === 'connected'),
+    );
+    await delay(1200);
+    const before = await stats();
+    const t = performance.now();
+    await delay(5000);
+    const after = await stats();
+    const elapsed = performance.now() - t;
+    const kbps = (k: keyof typeof before) => (8 * (after[k] - before[k])) / elapsed;
+    receipt.steady = {
+      before,
+      after,
+      elapsed,
+      rxKbps: kbps('rx'),
+      txKbps: kbps('tx'),
+      rtpRxKbps: kbps('mediaRx'),
+      rtpTxKbps: kbps('mediaTx'),
+      producers: 4,
+      consumers: edges(),
+      meters: await Promise.all(pages.map(meter)),
+      iceRtt: await Promise.all(pages.map(p => p.innerText('#rtt'))),
+    };
+    assert.ok(kbps('mediaTx') > kbps('mediaRx') * 2);
+    for (const p of pages) {
+      assert.deepEqual(await capture(p), []);
+      assert.ok((await meter(p)) > 0.0001);
+    }
+    await a.screenshot({ path: join(output, 'crew.png') });
+    await a.click('#team');
+    await until('mutual team policy', () => edges() === 8 && kite.edges.size === 1);
+    assert.ok(!kite.edges.has(wren.key) && !wren.edges.has(kite.key));
+    await a.click('#team');
+    await until('rejoin proximity', () => edges() === 12);
+    await a.click('#deaf');
+    await until('deafen', () => edges() === 9 && !!kite.producer?.paused);
+    await a.click('#deaf');
+    await until('restore', () => edges() === 12);
+    const cut = performance.now();
+    world.set(wren.key, { room: 'away' });
+    await until('room cutoff', () => edges() === 6 && !wren.edges.size);
+    receipt.roomCutoffMs = performance.now() - cut;
+    const isolated = await wren.down!.getStats();
+    await delay(450);
+    const rtp = async () => (await wren.down!.getStats()).find(s => s.type === 'transport')!.rtpBytesSent;
+    assert.equal(await rtp(), isolated.find(s => s.type === 'transport')!.rtpBytesSent);
+    assert.equal(await meter(b), 0);
+    world.set(wren.key, { room: 'inlet' });
+    await until('room readmission', () => edges() === 12);
+    const oldUp = kite.up!,
+      oldDown = kite.down!;
+    const reconnect = performance.now();
+    kite.socket.terminate();
+    await until(
+      'reconnected as listener',
+      async () => oldUp.closed && oldDown.closed && edges() === 9 && !!pilot('Kite') && (await meter(a)) > 0.0005,
+    );
+    receipt.reconnectMs = performance.now() - reconnect;
+    assert.equal(pilot('Kite').producer, undefined);
+    assert.deepEqual(await capture(a), []);
+    await a.click('#signal');
+    await until('republish', () => edges() === 12);
+    world.set(wren.key, { hidden: true });
+    await until('hidden player removal', () => edges() === 6 && wren.down!.closed && wren.up!.closed && !voice.peers.has(wren.key));
+    assert.ok(peers().every(p => !p.edges.has(wren.key)));
+    const cleanup = performance.now();
+    await Promise.all(pages.map(p => p.close()));
+    await until('zero SFU transports', async () => voice.peers.size === 0 && (await router.dump()).transportIds.length === 0);
+    receipt.cleanup = {
+      elapsedMs: performance.now() - cleanup,
+      peers: voice.peers.size,
+      transports: (await router.dump()).transportIds.length,
+      adds: voice.added,
+      drops: voice.removed,
+    };
+    assert.equal(voice.added, voice.removed);
+    receipt.isolation = { invalidTicket: denied, teamEdges: 8, deafEdges: 9, roomEdges: 6, isolatedRtpDelta: 0, hiddenEdges: 6 };
+  } finally {
+    lab.close();
+  }
+}
+
+async function scene() {
+  const lab = await start();
+  try {
+    const page = await open(lab.links[0]!);
+    await until('west buoy', async () => (await meter(page)) > 0.0004);
+    await delay(2100);
+    for (const [width, height] of [
+      [1366, 800],
+      [800, 680],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await delay(250);
+      await page.screenshot({ path: join(output, 'chart-' + width + '.png') });
+    }
+    const p = Array.from(lab.voice.peers.values()).find(p => lab.world.read(p.key)?.name === 'Kite')!;
+    const voices = () => Array.from(p.edges.keys(), key => lab.world.read(key)?.name);
+    assert.deepEqual(voices(), ['West buoy']);
+    await page.keyboard.down('ArrowRight');
+    await until('leave west', () => !p.edges.size);
+    await until('hear east', async () => voices().includes('East buoy') && (await meter(page)) > 0.0005);
+    await page.keyboard.up('ArrowRight');
+    await page.click('#team');
+    await until('cross-team denial', () => !p.edges.size);
+    await page.click('#team');
+    await until('east again', () => voices().includes('East buoy'));
+    await page.setViewportSize({ width: 1250, height: 800 });
+    await delay(250);
+    await page.click('canvas', { position: { x: 350, y: 230 } });
+    await until('pointer steering', () => voices().includes('West buoy'));
+    assert.deepEqual(await capture(page), []);
+    await page.waitForFunction(() => document.querySelectorAll('#device option').length > 1);
+    const [id] = await page.selectOption('#device', { index: 1 });
+    await page.click('#mic');
+    await until('fake mic ready', () => !!p.producer?.paused);
+    const actualDevice = await page.evaluate(
+      () => (window as unknown as { captureTracks: MediaStreamTrack[] }).captureTracks[0]?.getSettings().deviceId,
+    );
+    assert.equal(actualDevice, id);
+    await page.keyboard.down('v');
+    await until('PTT', () => p.producer?.paused === false);
+    await page.keyboard.up('v');
+    await until('PTT release', () => !!p.producer?.paused);
+    await page.click('#mode');
+    await until('open mic', () => p.producer?.paused === false);
+    await page.click('#mic');
+    await until('capture release', () => !p.producer);
+    assert.deepEqual(await capture(page), ['ended']);
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException('Denied', 'NotAllowedError');
+      };
+    });
+    await page.click('#mic');
+    await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Mic denied');
+    assert.ok(!p.producer);
+    await page.click('#join');
+    await until('leave voice independently', () => !lab.voice.peers.size);
+    assert.ok(lab.world.read(p.key));
+    await page.close();
+    receipt.scene = {
+      route: ['West buoy', 'silence', 'East buoy', 'team denial', 'West buoy'],
+      capture: 'Chromium fake device, device ID, PTT/open/release, 1 ended track and injected denial',
+      implicitCapture: 0,
+    };
+  } finally {
+    lab.close();
+  }
+}
+
+try {
+  await media();
+  await browser.close();
+  browser = await launch(true, true);
+  await scene();
+  assert.deepEqual(errors, []);
+  receipt.passed = true;
+} finally {
+  await browser.close();
+  console.log(JSON.stringify({ ...receipt, errors }, null, 2));
+}

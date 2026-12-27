@@ -1,0 +1,192 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { build } from 'esbuild';
+import { createWorker } from 'mediasoup';
+import { type WebSocket, WebSocketServer } from 'ws';
+import { Forwarding } from './forwarding.ts';
+import { World } from './world.ts';
+
+const dir = import.meta.dirname;
+const ip = '127.0.0.1';
+
+export async function start(port = 0, beacons = true) {
+  const js = await build({
+    entryPoints: [join(dir, 'client.ts')],
+    write: false,
+    bundle: true,
+    format: 'esm',
+    conditions: ['@codexo/exojs-source'],
+    tsconfig: join(dir, 'tsconfig.json'),
+    define: { __DEV__: 'false', __VERSION__: '"lab"', __REVISION__: '"local"' },
+    plugins: [
+      {
+        name: 'worker-url',
+        setup(b) {
+          b.onLoad({ filter: /\.worker\.ts$/ }, async args => {
+            if (args.suffix !== '?worker&url') return undefined;
+            const worker = await build({
+              entryPoints: [args.path],
+              tsconfig: join(dir, 'tsconfig.json'),
+              write: false,
+              bundle: true,
+              conditions: ['@codexo/exojs-source'],
+              define: b.initialOptions.define!,
+            });
+            return { loader: 'dataurl', contents: worker.outputFiles[0]!.contents };
+          });
+        },
+      },
+    ],
+    loader: { '.frag': 'text', '.vert': 'text', '.wgsl': 'text' },
+  });
+  const pages = new Map([
+    ['/', readFileSync(join(dir, 'index.html'))],
+    ['/client.js', Buffer.from(js.outputFiles[0]!.contents)],
+    ['/style.css', readFileSync(join(dir, 'style.css'))],
+  ]);
+  const world = new World();
+  const worker = await createWorker({ logLevel: 'error' });
+  const router = await worker.createRouter({ mediaCodecs: [{ kind: 'audio', mimeType: 'audio/opus', clockRate: 48000, channels: 2 }] });
+  const voice = new Forwarding(router, world);
+  const grants = new Map(['Kite', 'Wren', 'Gull', 'Tern'].map((name, i) => [String(randomUUID()), { name, i }]));
+  const expiry = Date.now() + 30 * 60_000;
+  const pilots = new Map<WebSocket, { key: string; owned: string[]; token: string }>();
+  const http = createServer((req, res) => {
+    const path = req.url ?? '';
+    const data = pages.get(path);
+    if (req.headers.host !== host || req.method !== 'GET' || !data) return res.writeHead(404).end();
+    res.setHeader('content-type', path === '/' ? 'text/html; charset=utf-8' : path.endsWith('.css') ? 'text/css' : 'text/javascript');
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('referrer-policy', 'no-referrer');
+    res.setHeader('permissions-policy', 'camera=(), microphone=(self)');
+    res.setHeader(
+      'content-security-policy',
+      "default-src 'self'; connect-src 'self' ws://" + host + "; frame-ancestors 'none'; base-uri 'none'",
+    );
+    return res.end(data);
+  });
+  const sockets = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 16384 });
+  const live = new Set<WebSocket>();
+  const guard = (socket: WebSocket) => {
+    let window = performance.now(),
+      count = 0;
+    live.add(socket);
+    socket.on('error', () => socket.terminate());
+    socket.on('pong', () => live.add(socket));
+    socket.once('close', () => live.delete(socket));
+    socket.on('message', () => {
+      if (performance.now() - window > 1000) {
+        window = performance.now();
+        count = 0;
+      }
+      if (++count > 60) socket.terminate();
+    });
+  };
+
+  function play(socket: WebSocket) {
+    const auth = setTimeout(() => socket.terminate(), 4000);
+    socket.on('message', (bytes, binary) => {
+      if (socket.readyState !== 1) return;
+      try {
+        if (binary || bytes.toString().length > 512) throw new Error();
+        const { op, data } = JSON.parse(bytes.toString());
+        const pilot = pilots.get(socket);
+        if (!pilot) {
+          const login = grants.get(data);
+          if (op !== 'login' || !login || Date.now() >= expiry || Array.from(pilots.values()).some(p => p.token === data))
+            throw new Error();
+          clearTimeout(auth);
+          const { name, i } = login;
+          const key = world.spawn(name, i % 2 ? 'Ember' : 'Ice', 385 + Math.floor(i / 2) * 146, 258 + 118 * (i % 2));
+          const owned = [key];
+          if (beacons && i === 0)
+            owned.push(world.spawn('West buoy', 'Ice', 245, 195, true), world.spawn('East buoy', 'Ember', 780, 310, true));
+          pilots.set(socket, { key, owned, token: data });
+          socket.send(JSON.stringify({ op: 'welcome', key, owned }));
+        } else if (op === 'ticket' && pilot.owned.includes(data)) {
+          const m = world.read(data);
+          if (!m || m.hidden) throw new Error();
+          socket.send(JSON.stringify({ op, key: data, ticket: world.issue(data) }));
+        } else if (op === 'move') world.steer(pilot.key, data);
+        else if (op === 'team' && typeof data === 'boolean') world.set(pilot.key, { teamOnly: data });
+        else throw new Error();
+      } catch {
+        socket.close(4003, 'Denied');
+      }
+    });
+    socket.once('close', () => {
+      clearTimeout(auth);
+      for (const key of pilots.get(socket)?.owned ?? []) {
+        world.remove(key);
+        voice.revoke(key);
+      }
+      pilots.delete(socket);
+    });
+  }
+
+  http.on('upgrade', (req, socket, head) => {
+    if (
+      req.headers.host !== host ||
+      req.headers.origin !== origin ||
+      !['/world', '/voice'].includes(req.url ?? '') ||
+      sockets.clients.size >= 20
+    ) {
+      socket.destroy();
+      return;
+    }
+    sockets.handleUpgrade(req, socket, head, ws => {
+      guard(ws);
+      if (req.url === '/world') play(ws);
+      else voice.attach(ws);
+    });
+  });
+  await new Promise<void>((resolve, reject) => http.once('error', reject).listen(port, ip, resolve)).catch(error => {
+    worker.close();
+    throw error;
+  });
+  const addr = http.address();
+  if (!addr || typeof addr === 'string') throw new Error('No listener');
+  const host = ip + ':' + addr.port;
+  const origin = 'http://' + host;
+  const heartbeat = setInterval(() => {
+    for (const ws of sockets.clients) {
+      if (!live.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+  }, 5000);
+  let last = performance.now();
+  const tick = setInterval(() => {
+    const now = performance.now();
+    world.advance(now - last);
+    last = now;
+    for (const [ws, { key, owned }] of pilots) {
+      if (ws.bufferedAmount > 65536 || Date.now() >= expiry) {
+        for (const id of owned) voice.revoke(id);
+        ws.terminate();
+      } else if (ws.readyState === 1) {
+        ws.send(JSON.stringify({ op: 'frame', pilots: world.visible(key) }));
+      }
+    }
+    voice.update();
+  }, 100);
+  const close = () => {
+    clearInterval(tick);
+    clearInterval(heartbeat);
+    for (const ws of sockets.clients) ws.terminate();
+    sockets.close();
+    http.close();
+    worker.close();
+  };
+  worker.once('died', close);
+  return { origin, links: Array.from(grants.keys(), token => origin + '/#' + token), voice, world, router, close };
+}
+
+if (import.meta.main) {
+  const lab = await start(Number(process.env.PORT ?? 8795));
+  console.log('Private pilot links for 30 minutes. Use the first to run both synthetic buoys.');
+  for (const link of lab.links) console.log(link);
+  process.once('SIGINT', lab.close);
+  process.once('SIGTERM', lab.close);
+}
