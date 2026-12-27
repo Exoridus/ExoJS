@@ -72,6 +72,32 @@ describe('authored contacts', () => {
     expect(c.rotation.w).toBe(1);
     expect(anchor.residual).toBeNull();
   });
+  it('returns to the same contact and FK positions across native loop wraps', () => {
+    const { parent, anchor, stack, c } = setup();
+    const clip = new SpatialAnimationClip({
+      loop: true,
+      channels: [{ nodeIndex: 0, path: 'translation', itemSize: 3, times: [0, 0.5, 1], values: [0, 0, 0, 0.4, 0, 0, 0, 0, 0] }],
+    });
+    const ctrl = createSpatialAnimationController({ target: new SpatialModelAnimationTarget([parent]), states: { clip } });
+    anchor.bind({ point: v(1, 1) });
+    const baseline: Vector3[] = [];
+    let drift = 0;
+
+    for (let i = 0; i < 640; i++) {
+      const j = (i + 1) % 64;
+      stack.evaluate(j / 64, 1 / 64, () => ctrl.update(1 / 64));
+      const point = c.transform.toWorld(v(), v());
+
+      if (i < 64) {
+        baseline[j] = point;
+      }
+
+      drift = Math.max(drift, point.distanceTo(baseline[j]!));
+    }
+
+    expect(ctrl.info()?.loops).toBe(10);
+    expect(drift).toBeLessThan(1e-10);
+  });
   it('follows a moving local frame and retires a destroyed anchor', () => {
     const { stack, anchor, c } = setup();
     const frame = new Node3D();

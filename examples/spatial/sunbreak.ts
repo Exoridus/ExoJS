@@ -81,6 +81,7 @@ class Sunbreak extends SpatialShowcaseScene {
   private readonly tracks = new Graphics();
   private readonly timingLabels = [new Label('Root'), new Label('Grip'), new Label('Boot')];
   private readonly cursor = new Graphics();
+  private readonly gesture = new Label('');
   private readonly launch = v();
   private readonly raw = v();
   private sampleClimb!: (time: number) => void;
@@ -173,6 +174,14 @@ class Sunbreak extends SpatialShowcaseScene {
       if (event.button === 0) {
         if (event.y < 105) {
           inspect();
+        } else if (this.diagnostics && event.y > 580) {
+          if (this.motion.active) {
+            this.interrupt();
+          } else {
+            this.select(0, true);
+          }
+        } else if (this.diagnostics && (event.x < 320 || event.x > 960)) {
+          this.select(event.x < 320 ? 0 : 3);
         } else if (!this.auto && this.playing && (this.motion.hanging || this.awaitingAction())) {
           this.act();
         } else {
@@ -249,14 +258,9 @@ class Sunbreak extends SpatialShowcaseScene {
       this.ui.addChild(label);
     }
 
-    const items = [
-      ...tools,
-      ...labels,
-      this.action('Low', () => this.select(0)),
-      this.action('High', () => this.select(3)),
-      this.action('Too far', () => this.select(0, true)),
-      this.action('Cancel', () => this.interrupt()),
-    ];
+    this.gesture.setTextStyle({ fontSize: 14, fontWeight: '700', fillColor: Color.white });
+    this.ui.addChild(this.gesture);
+    const items = [...tools, ...labels, this.gesture];
 
     for (const item of items) {
       item.visible = false;
@@ -813,7 +817,9 @@ class Sunbreak extends SpatialShowcaseScene {
 
   private layoutTiming(): void {
     const time = this.motion.active?.kind === 'mantle' ? this.motion.progress * climb.duration : 0;
-    const scale = Math.min(1, 1280 / (this.ui.uiScale * 800));
+    this.gesture.text = this.motion.active ? '← Low    ↓ Cancel    High →' : '← Low    ↓ Too far    High →';
+    this.gesture.setPosition(12, 720 / this.ui.uiScale - 26);
+    const scale = Math.min(1, 1280 / (this.ui.uiScale * 780));
     this.tracks.setScale(scale).setPosition(0, 32 * (1 - scale));
 
     for (const [index, label] of this.timingLabels.entries()) {

@@ -244,7 +244,7 @@ describe('matched root motion', () => {
       }
     }
   });
-  it('rejects unreachable, excessive, discontinuous and obstructed motion before moving', () => {
+  it('rejects unreachable, excessive and obstructed motion before moving', () => {
     const { actor, motion, block } = course(1);
     const start = { ...actor.position };
     expect(motion.startWarped('mantle', v(1.5, 1), warp)).toBe(false);
@@ -253,6 +253,27 @@ describe('matched root motion', () => {
     block(0.7, 2.7, 1, 0.1);
     expect(motion.startWarped('mantle', v(1, 1), warp)).toBe(false);
     expect({ ...actor.position }).toEqual(start);
+  });
+  it('rejects a STEP excursion between preview samples on the first actual sweep', () => {
+    const { motion, actor } = course();
+    const jump = new SpatialAnimationClip({
+      duration: 1,
+      channels: [
+        {
+          nodeIndex: 0,
+          path: 'translation',
+          interpolation: 'STEP',
+          itemSize: 3,
+          times: [0, 0.005, 0.03],
+          values: [0, 0, 0, 2, 0, 0, 0, 0, 0],
+        },
+      ],
+    });
+    const plan = new MotionWarp3D(jump, 0, { begin: 0, end: 1, maxCorrection: 1.5, maxCorrectionSpeed: 2, maxSpeed: 4 });
+    expect(motion.startWarped('jump', v(1), plan)).toBe(true);
+    expect(motion.step(1 / 120)).toBe('failed');
+    expect(actor.position.x).toBe(0);
+    expect(motion.active).toBeNull();
   });
   it('restarts from support, refuses a competing start and stops at a new blocker', () => {
     const { motion, actor } = course(1);
