@@ -1,7 +1,10 @@
 import type { Camera3D } from '#Camera3D';
 import type { PointLight3D } from '#PointLight3D';
+import type { PunctualLight3D } from '#PunctualLight3D';
 
-/** Most point lights one assignment packs; the light records then fill four texture rows. */
+export type SpatialLight = PointLight3D | PunctualLight3D;
+
+/** Most lights one assignment packs. */
 export const spatialLightAssignmentCapacity = 4096;
 /**
  * How a view assigns point lights: `auto` lets a clustered assignment choose between cluster lists and the full
@@ -13,23 +16,27 @@ const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 
 export const spatialLightTextureWidth = 2048;
 /** First texel of the light records; the parameter and cluster header texels precede it. */
 export const spatialLightRecordTexel = 2 * spatialLightTextureWidth;
-/** Camera and mode inputs ahead of the eight inputs per light in the change-detection record. */
+/** Camera and mode inputs ahead of the light inputs in the change-detection record. */
 export const spatialLightInputHeader = 36;
 const inputHeader = spatialLightInputHeader;
+export const spatialLightInputStride = 14;
 
 /**
  * Renderer-internal light records for one rendered view, packed into one RGBA32UI texture image shared by both
  * backends. This list-only assignment makes every fragment evaluate every light record (list mode); the optional
  * ClusteredSpatialLightAssignment adds view-cluster lists on top of the same image. Every built-in consumer (forward
- * materials, illumination capture and later volumetric passes) reads the same image; producers publish plain point
- * lights.
+ * materials, illumination capture and later volumetric passes) reads the same image; producers publish point or
+ * node-bound punctual lights.
  *
  * Layout in texels (row-major, {@link spatialLightTextureWidth} wide):
  * - 0: view-space depth row (f32 x4); depth = -(row.xyz . world + row.w);
  * - 1: slice scale (f32), slice bias (f32), flags (1: logarithmic slicing, 2: list mode), first index texel;
  * - 2 + cluster: index-list offset and light count of a cluster, cluster = (slice * 9 + tileY) * 16 + tileX;
  * - {@link spatialLightRecordTexel} + 2 * light: position and radius, then linear color and intensity (f32 x4 each);
- * - first index texel onwards: light indices, four per texel.
+ * - first index texel onwards: light indices, four per texel;
+ * - after the indices, two additional texels per punctual light: emission direction and range (0 for unlimited),
+ *   then kind, inverse squared-chord width and inner squared-chord threshold. A negative radius in the base
+ *   record addresses this pair by its absolute texel index. Plain point lights retain their original two texels.
  *
  * One texture keeps the fragment stage within the 16 sampled textures both backends guarantee.
  */
@@ -62,9 +69,10 @@ export class SpatialLightAssignment {
   protected _floats = new Float32Array(this.data.buffer, this.data.byteOffset, this.data.length);
   protected _inputs = new Float64Array(inputHeader);
   protected _inputCount = -1;
+  protected _punctualTexels = 0;
 
   /** Pack the light records for a synchronized camera; unchanged camera and light inputs keep the previous image. */
-  public assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
+  public assign(camera: Camera3D, lights: readonly SpatialLight[], mode: SpatialLightAssignmentMode = 'auto'): void {
     if (this._captureInputs(camera, lights, mode)) {
       this._packList(camera, lights, 0, 0);
     }
@@ -72,16 +80,16 @@ export class SpatialLightAssignment {
 
   /** Grows per-light scratch for `capacity` lights; subclasses that keep more per light extend it. */
   protected _grow(capacity: number): void {
-    this._inputs = new Float64Array(inputHeader + capacity * 8);
+    this._inputs = new Float64Array(inputHeader + capacity * spatialLightInputStride);
   }
 
-  protected _packList(camera: Camera3D, lights: readonly PointLight3D[], assigned: number, candidates: number): void {
+  protected _packList(camera: Camera3D, lights: readonly SpatialLight[], assigned: number, candidates: number): void {
     const indexTexel = spatialLightRecordTexel + lights.length * 2;
-    this.rows = Math.ceil(indexTexel / spatialLightTextureWidth);
+    this.rows = Math.ceil((indexTexel + this._punctualTexels) / spatialLightTextureWidth);
     this._reserve(this.rows * spatialLightTextureWidth * 4);
     this._packParameters(camera.viewMatrix.elements, 0, 0, camera.projection === 'perspective', indexTexel);
     this.data[6] = this.data[6]! | 2;
-    this._packRecords(lights);
+    this._packRecords(lights, indexTexel);
     this.overflow = this.overflowClusters = this.pairs = this.maxPerCluster = this.occupiedClusters = 0;
     this.assignedLights = assigned;
     this.candidatePairs = candidates;
@@ -107,16 +115,25 @@ export class SpatialLightAssignment {
     this.data[7] = indexTexel;
   }
 
-  protected _packRecords(lights: readonly PointLight3D[]): void {
+  protected _packRecords(lights: readonly SpatialLight[], extraTexel: number): void {
     const floats = this._floats;
 
     for (let index = 0; index < lights.length; index++) {
       const light = lights[index]!;
       const offset = (spatialLightRecordTexel + index * 2) * 4;
-      floats[offset] = light.position.x;
-      floats[offset + 1] = light.position.y;
-      floats[offset + 2] = light.position.z;
-      floats[offset + 3] = light.radius;
+      const position = light.position;
+      floats[offset] = position.x;
+      floats[offset + 1] = position.y;
+      floats[offset + 2] = position.z;
+
+      if ('_capture' in light) {
+        floats[offset + 3] = -extraTexel;
+        light._pack(floats, extraTexel * 4);
+        extraTexel += 2;
+      } else {
+        floats[offset + 3] = light.radius;
+      }
+
       floats[offset + 4] = light.color[0];
       floats[offset + 5] = light.color[1];
       floats[offset + 6] = light.color[2];
@@ -124,11 +141,11 @@ export class SpatialLightAssignment {
     }
   }
 
-  protected _captureInputs(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode): boolean {
+  protected _captureInputs(camera: Camera3D, lights: readonly SpatialLight[], mode: SpatialLightAssignmentMode): boolean {
     const count = lights.length;
 
-    if (this._inputs.length < inputHeader + count * 8) {
-      this._grow(Math.max(count, ((this._inputs.length - inputHeader) / 8) * 2, 8));
+    if (this._inputs.length < inputHeader + count * spatialLightInputStride) {
+      this._grow(Math.max(count, ((this._inputs.length - inputHeader) / spatialLightInputStride) * 2, 8));
       this._inputCount = -1;
     }
 
@@ -148,17 +165,34 @@ export class SpatialLightAssignment {
     changed = swap(inputs, 34, camera.far) || changed;
     changed = swap(inputs, 35, modeCodes[mode]) || changed;
 
-    for (let index = 0; index < count; index++) {
+    return this._captureLights(lights) || changed;
+  }
+
+  private _captureLights(lights: readonly SpatialLight[]): boolean {
+    const inputs = this._inputs;
+    let changed = false;
+
+    this._punctualTexels = 0;
+
+    for (let index = 0; index < lights.length; index++) {
       const light = lights[index]!;
-      const offset = inputHeader + index * 8;
-      changed = swap(inputs, offset, light.position.x) || changed;
-      changed = swap(inputs, offset + 1, light.position.y) || changed;
-      changed = swap(inputs, offset + 2, light.position.z) || changed;
+      const offset = inputHeader + index * spatialLightInputStride;
+      const position = light.position;
+      changed = swap(inputs, offset, position.x) || changed;
+      changed = swap(inputs, offset + 1, position.y) || changed;
+      changed = swap(inputs, offset + 2, position.z) || changed;
       changed = swap(inputs, offset + 3, light.radius) || changed;
       changed = swap(inputs, offset + 4, light.color[0]) || changed;
       changed = swap(inputs, offset + 5, light.color[1]) || changed;
       changed = swap(inputs, offset + 6, light.color[2]) || changed;
       changed = swap(inputs, offset + 7, light.intensity) || changed;
+
+      if ('_capture' in light) {
+        this._punctualTexels += 2;
+        changed = light._capture(inputs, offset + 8) || changed;
+      } else {
+        changed = swap(inputs, offset + 8, 0) || changed;
+      }
     }
 
     return changed;
@@ -176,7 +210,7 @@ export class SpatialLightAssignment {
   }
 }
 
-const swap = (values: Float64Array, index: number, value: number): boolean => {
+export const swap = (values: Float64Array, index: number, value: number): boolean => {
   if (values[index] === value) {
     return false;
   }

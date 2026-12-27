@@ -1382,6 +1382,17 @@
       "level": "intermediate"
     },
     {
+      "slug": "radio-showroom",
+      "path": "spatial/radio-showroom.js",
+      "language": "typescript",
+      "title": "Duet Radio Showroom",
+      "description": "Compare two copies of one glTF radio. Switch each enamel finish independently, rotate the instanced speaker grilles and toggle the imported dial lights.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "gltf", "instancing", "lighting", "variants"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
       "slug": "imported-character",
       "path": "spatial/imported-character.js",
       "language": "typescript",
@@ -1395,6 +1406,17 @@
         "Original MIT artwork exported by Blender 4.3.2: 24 joints, four motion clips, two facial morph targets and five PBR materials.",
         "Crowd members share immutable model resources and own independent native controllers and poses; displayed picking uses conservative posed bounds."
       ]
+    },
+    {
+      "slug": "moon-rush",
+      "path": "spatial/moon-rush.js",
+      "language": "typescript",
+      "title": "Moon Rush",
+      "description": "Race alongside 96 independently animated astronauts. Select A for individual rendering or B for the shared pose atlas. Compare 3D draws, palette uploads and CPU time while the same race continues.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "animation", "skinning", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
     },
     {
       "slug": "lantern-relay",

@@ -19,6 +19,7 @@ const { values } = parseArgs({
   options: {
     output: { type: 'string' },
     asset: { type: 'string', default: 'examples/assets/models/wayfarer.glb' },
+    'pose-mode': { type: 'string', default: 'off' },
     scenarios: { type: 'string', default: 'characters,morph,shadows,multi-view,unlit,lit,pbr,environment' },
     backends: { type: 'string', default: 'webgl2,webgpu' },
     counts: { type: 'string', default: '1,10,100,500,1000' },
@@ -41,7 +42,7 @@ const { values } = parseArgs({
 
 if (values.help) {
   console.log(
-    `Native spatial content qualification\n\nnode --import tsx scripts/spatial-content/benchmark.ts --output <new directory> [options]\n\n--asset <GLB or glTF path>  --backends webgl2,webgpu\n--scenarios ${CONTENT_SCENARIOS.join(',')}\n--counts 1,10,100,500,1000  --resolutions 1280x720,1920x1080,2560x1440\n--warmup 30 --frames 120 --repeats 3 --expect-adapter "RTX 5070 Ti"\n--executable-path <Chromium> --headless --video\n--software --source --allow-dirty are explicit diagnostic settings.\n\nModel loading reports aggregate CPU readiness and first-frame preparation separately.\nGPU timestamps are asynchronous native frame queries; queue completion is a separate final probe.\nRaw samples, adapter/browser identities, source and served asset hashes, captures and every failure are retained.`,
+    `Native spatial content qualification\n\nnode --import tsx scripts/spatial-content/benchmark.ts --output <new directory> [options]\n\n--asset <GLB or glTF path>  --backends webgl2,webgpu\n--pose-mode off|individual|atlas (instrument character preparation)\n--scenarios ${CONTENT_SCENARIOS.join(',')}\n--counts 1,10,100,500,1000  --resolutions 1280x720,1920x1080,2560x1440\n--warmup 30 --frames 120 --repeats 3 --expect-adapter "RTX 5070 Ti"\n--executable-path <Chromium> --headless --video\n--software --source --allow-dirty are explicit diagnostic settings.\n\nModel loading reports aggregate CPU readiness and first-frame preparation separately.\nGPU timestamps are asynchronous native frame queries; queue completion is a separate final probe.\nRaw samples, adapter/browser identities, source and served asset hashes, captures and every failure are retained.`,
   );
   process.exit(0);
 }
@@ -58,6 +59,12 @@ const git = (...args: string[]): string => execFileSync('git', args, { cwd: root
 const scenarios = values.scenarios.split(',') as ContentScenario[];
 assert(scenarios.length > 0 && scenarios.every(value => CONTENT_SCENARIOS.includes(value)), 'Invalid scenario.');
 assert(new Set(scenarios).size === scenarios.length, 'Duplicate scenarios would overwrite cell evidence.');
+const poseMode = values['pose-mode'];
+assert(poseMode === 'off' || poseMode === 'individual' || poseMode === 'atlas', 'Invalid pose mode.');
+assert(
+  poseMode === 'off' || scenarios.every(s => ['characters', 'morph', 'shadows', 'multi-view', 'layers'].includes(s)),
+  'Pose measurement requires visible characters.',
+);
 const backends = values.backends.split(',') as Array<'webgl2' | 'webgpu'>;
 assert(
   backends.every(value => value === 'webgl2' || value === 'webgpu'),
@@ -136,7 +143,7 @@ const report: Record<string, unknown> = {
   limitations: [
     'Model-ready time aggregates dependency fetching, decode and validation; no fabricated per-stage attribution.',
     'Queue drain wall time is not GPU execution or presentation time.',
-    'Character definitions and keyframes are shared; independently posed meshes currently submit separate native draws.',
+    'Character definitions and keyframes are shared. Atlas mode groups compatible primitives and preserves individual controllers.',
     'WebGL2 and WebGPU GPU timer boundaries differ; raw values are not interchangeable cross-backend frame durations.',
   ],
 };
@@ -307,6 +314,10 @@ const runCell = async (browser: Browser, url: string, settings: ContentSettings,
     for (const key of [
       'cpuFrameMs',
       'animationMs',
+      'skeletonMs',
+      'paletteMs',
+      'changedPoseTextures',
+      'poseBytes',
       'submissionMs',
       'bufferUploadBytes',
       'textureUploadBytes',
@@ -529,7 +540,7 @@ try {
               await runCell(
                 browser,
                 url,
-                { backend, scenario, count, ...resolution, warmup, frames, asset: `/model/${assetName}` },
+                { backend, scenario, poseMode, count, ...resolution, warmup, frames, asset: `/model/${assetName}` },
                 repeat,
               );
             }

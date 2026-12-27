@@ -19,6 +19,7 @@ export type {
 } from './gltfDocument';
 export { GltfError } from './GltfError';
 export { GltfInstance, type GltfInstantiateOptions } from './GltfInstance';
+export type { GltfLightDefinition, GltfLightInstance } from './gltfLights';
 export type {
   GltfImageDefinition,
   GltfMaterialDefinition,
@@ -29,4 +30,6 @@ export type {
 export type { GltfMeshoptDecoder } from './gltfMeshopt';
 export type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } from './gltfMetadata';
 export { type GltfMesh, GltfModel, type GltfPrimitive } from './GltfModel';
+export type { GltfVariantMaterials } from './gltfSceneExtensions';
 export type { GltfSchema } from './gltfSchema';
+export { PunctualLight3D } from '#PunctualLight3D';

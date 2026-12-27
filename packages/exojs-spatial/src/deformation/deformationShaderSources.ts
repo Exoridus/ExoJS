@@ -13,6 +13,7 @@ const deformationMarker = '// #exo-spatial-vertex-deformation';
 export const createDeformationShaderSources = (
   shader: SpatialShader | null,
   split = false,
+  atlas = false,
 ): { vertex: string; fragment: string; gpu: string } => {
   const vertex = shader?.vertexSource ?? spatialShaderSources.vertex;
   const gpu = shader?.gpuSource ?? spatialShaderSources.gpu;
@@ -43,9 +44,16 @@ export const createDeformationShaderSources = (
 ${wgslDeclarations.replaceAll('tex9', 'skinData').replaceAll('tex10', 'morphData').replaceAll('tex11', 'poseData')}`
     : wgslDeclarations;
 
+  const glRow = atlas ? 'int(fetchInstTexel(int(a_instanceIndex), 5).y) >> 6' : '0';
+  const gpuRow = atlas ? 'u32(instances[orderIndices[in.instanceIndex]].materialMeta.y) >> 6u' : '0u';
+
   return {
-    vertex: vertex.replace(declarationMarker, glBindings).replace(deformationMarker, `${glslTangent}\n${glslDeformation}`),
+    vertex: vertex
+      .replace(declarationMarker, glBindings)
+      .replace(deformationMarker, `${glslTangent}\nint deformationRow = ${glRow};\n${glslDeformation}`),
     fragment: shader?.fragmentSource ?? spatialShaderSources.fragment,
-    gpu: gpu.replace(declarationMarker, gpuBindings).replace(deformationMarker, `${wgslTangent}\n${wgslDeformation}`),
+    gpu: gpu
+      .replace(declarationMarker, gpuBindings)
+      .replace(deformationMarker, `${wgslTangent}\nlet deformationRow = ${gpuRow};\n${wgslDeformation}`),
   };
 };

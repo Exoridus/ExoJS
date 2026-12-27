@@ -235,13 +235,11 @@ float pbrShadow(vec3 normal) {
 vec3 pbrPointLight(uint lightIndex, vec3 base, float metallic, float roughness, vec3 normal, vec3 view, out vec3 diffuseRadianceOut) {
   vec4 point = spatialLightPosition(lightIndex);
   vec4 color = spatialLightColor(lightIndex);
-  vec3 delta = point.xyz - v_worldPos;
-  float distance = length(delta);
-  float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
+  vec4 incoming = spatialLightSample(point, v_worldPos, 1e-5);
   vec3 diffuseLight;
-  vec3 directColor = pbrDirect(base, metallic, roughness, normal, view, delta / max(distance, 1e-5), diffuseLight);
-  diffuseRadianceOut = diffuseLight * color.rgb * (color.w * attenuation);
-  return directColor * color.rgb * (color.w * attenuation);
+  vec3 directColor = pbrDirect(base, metallic, roughness, normal, view, incoming.xyz, diffuseLight);
+  diffuseRadianceOut = diffuseLight * color.rgb * (color.w * incoming.w);
+  return directColor * color.rgb * (color.w * incoming.w);
 }
 
 void main() {

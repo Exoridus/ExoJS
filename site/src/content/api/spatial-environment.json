@@ -1,16 +1,16 @@
 {
   "title": "SpatialEnvironment",
-  "description": "Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.",
+  "description": "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.",
   "symbol": "SpatialEnvironment",
   "kind": "class",
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 18,
+  "memberCount": 19,
   "counts": {
     "constructors": 1,
     "methods": 1,
-    "properties": 16,
+    "properties": 17,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more."
+        "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more."
       ],
       "importLine": "import { SpatialEnvironment } from '@codexo/exojs/spatial'",
       "sourceLink": null
@@ -302,6 +302,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "punctualLights",
+          "signature": "punctualLights: PunctualLight3D[]",
+          "signatureTokens": [
+            {
+              "text": "punctualLights",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PunctualLight3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Additional unshadowed lights for built-in materials. They share the point-light budget."
         },
         {
           "name": "skyAmbient",

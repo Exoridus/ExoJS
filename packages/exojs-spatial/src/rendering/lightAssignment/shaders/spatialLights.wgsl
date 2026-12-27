@@ -36,3 +36,32 @@ fn spatialLightPosition(light: u32) -> vec4<f32> {
 fn spatialLightColor(light: u32) -> vec4<f32> {
   return bitcast<vec4<f32>>(spatialLightTexel(4097u + light * 2u));
 }
+
+// xyz: surface-to-light direction, w: distance and cone attenuation.
+fn spatialLightSample(point: vec4<f32>, worldPos: vec3<f32>, epsilon: f32) -> vec4<f32> {
+  let delta = point.xyz - worldPos;
+  let distanceToLight = length(delta);
+  if (point.w >= 0.0) {
+    let falloff = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
+    return vec4<f32>(delta / max(distanceToLight, epsilon), falloff * falloff);
+  }
+
+  let extra = u32(-point.w);
+  let axis = bitcast<vec4<f32>>(spatialLightTexel(extra));
+  let cone = bitcast<vec3<f32>>(spatialLightTexel(extra + 1u).xyz);
+  if (cone.x == 3.0) { return vec4<f32>(-axis.xyz, 1.0); }
+
+  let direction = delta / max(distanceToLight, 1e-10);
+  var attenuation = 1.0 / max(dot(delta, delta), 1e-20);
+  if (axis.w > 0.0) {
+    let ratio = min(distanceToLight / axis.w, 1.0);
+    let squared = ratio * ratio;
+    attenuation *= 1.0 - squared * squared;
+  }
+  if (cone.x == 2.0) {
+    let chord = direction + axis.xyz;
+    let angular = clamp(1.0 + (cone.z - dot(chord, chord)) * cone.y, 0.0, 1.0);
+    attenuation *= angular * angular;
+  }
+  return vec4<f32>(direction, attenuation);
+}
