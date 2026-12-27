@@ -42,7 +42,6 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
 
   // A separate Studio master excludes live inputs and leaves the editor transport untouched.
   const engine = new Engine();
-  let tap: PcmCapture | undefined;
 
   try {
     const output = engine.audio.master.getOutputNode();
@@ -54,7 +53,6 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
     output.disconnect(ctx.destination);
     const buffer = ctx.createBuffer(2, Math.round(seconds * rate), rate);
     const capture = new PcmCapture({ source: engine.audio.master, channels: 2, poolSize: 8 });
-    tap = capture;
     await new Promise<void>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(new DOMException('Capture cancelled', 'AbortError')), { once: true });
       capture.onError.add(reject);
@@ -117,12 +115,11 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
           }
         })
         .catch(reject);
-    });
+    }).finally(() => capture.destroy());
     signal.throwIfAborted();
 
     return { ...encodeWav(buffer), sampleRate: rate, channels: 2, duration: buffer.duration, droppedFrames: 0 };
   } finally {
-    tap?.destroy();
     engine.destroy();
   }
 };
