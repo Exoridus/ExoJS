@@ -259,6 +259,24 @@ html[data-theme='light'] .studio {
   background: var(--warning);
   flex: none;
 }
+.studio .agent-audition {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 24;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.studio .agent-audition button {
+  padding: 5px 8px;
+  background: var(--canvas);
+}
 .studio .toast-error {
   position: absolute;
   top: 52px;

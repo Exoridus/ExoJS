@@ -1545,6 +1545,24 @@ export default function Studio() {
       {['Open', 'Layer', 'Sample / SFZ'].map(label => (
         <FileInput s={s} key={label} label={label} />
       ))}
+      {s.bridge?.connected && (
+        <div className="agent-audition">
+          <span role="status">{s.bridge.label}</span>
+          {!s.bridge.enabled && (
+            <button type="button" onClick={() => void s.bridge?.enable().catch(s.report)}>
+              Enable for 10 minutes
+            </button>
+          )}
+          {s.bridge.active && (
+            <button type="button" onClick={() => s.bridge?.invalidate()}>
+              Cancel capture
+            </button>
+          )}
+          <button type="button" onClick={s.bridge.close}>
+            Disconnect
+          </button>
+        </div>
+      )}
       <div className="transport">
         <div className="project row menu-bar">
           <a className="brand-home" href={import.meta.env.BASE_URL} aria-label="ExoJS home" title="Back to ExoJS">
