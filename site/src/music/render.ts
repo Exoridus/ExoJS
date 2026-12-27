@@ -697,6 +697,12 @@ export const renderOfflineAudio = async (
         amplitude.gain.value = n.velocity * n.velocity * r.gain;
         source.connect(amplitude);
         amplitude.connect(voiceGain);
+
+        // A source can start one frame before its gain automation at a rounded sample boundary.
+        if (envelope.attack > 0) {
+          voiceGain.gain.value = 0;
+        }
+
         envelope.trigger(voiceGain.gain, noteStart);
 
         if (!r.oneShot) {

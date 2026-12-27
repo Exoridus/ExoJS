@@ -566,6 +566,12 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
       envelope.gain.cancelScheduledValues(at);
       envelope.gain.setValueAtTime(value, at);
     } else {
+      // A rounded source start can precede the ramp by one frame, even after rescheduling.
+      if (elapsed === 0 && spec.envelope.attack > 0) {
+        envelope.gain.cancelScheduledValues(this._audioContext.currentTime);
+        envelope.gain.value = 0;
+      }
+
       spec.envelope.trigger(envelope.gain, at, seconds(elapsed));
     }
   }

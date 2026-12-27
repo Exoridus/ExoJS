@@ -74,6 +74,24 @@ test('renders shared PCM layers on the exact native deadline and ends after the 
   }
 });
 
+test('a scheduled sample stays silent until its attack ramp starts', async () => {
+  const context = new OfflineAudioContext(1, rate / 2, rate);
+  const buffer = context.createBuffer(1, rate, rate);
+  buffer.getChannelData(0).fill(0.25);
+  const envelope = new Envelope({ attack: seconds(0.01), sustainLevel: 1 });
+  // At 48 kHz, 0.334 * rate rounds just above frame 16032.
+  const voice = voiceFor(context, [{ ...layer(buffer), offset: 0.24, envelope }], 0.334);
+  voice.begin();
+
+  try {
+    const pcm = (await context.startRendering()).getChannelData(0);
+    expect(pcm[16032]).toBeCloseTo(0, 4);
+    expect(pcm[16272]).toBeCloseTo(0.125, 3);
+  } finally {
+    voice.stop();
+  }
+});
+
 test('one-shot and gated layers respond independently to note-off', async () => {
   const context = new OfflineAudioContext(1, rate / 2, rate);
   const buffer = context.createBuffer(1, rate / 4, rate);

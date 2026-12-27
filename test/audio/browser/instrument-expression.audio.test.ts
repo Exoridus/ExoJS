@@ -121,6 +121,32 @@ test.each([44100, 48000, 96000])('matches independently scheduled native pitch, 
   }
 });
 
+test('pausing before onset keeps the rescheduled attack silent until its ramp', async () => {
+  const context = new OfflineAudioContext(1, 24000, 48000);
+  const envelope = new Envelope({ attack: seconds(0.01), sustainLevel: 1 });
+  const voice = instrumentVoice(context, [{ ...flatLayer(constantSample(context)), envelope }], 0.334);
+  voice.begin();
+  const halt = suspendInstrumentAt(context, 20);
+  const resume = suspendInstrumentAt(context, 70);
+  const rendered = context.startRendering();
+
+  try {
+    await halt;
+    voice.pause();
+    await context.resume();
+    await resume;
+    voice.resume();
+    await context.resume();
+    const pcm = (await rendered).getChannelData(0);
+    const onset = 16032 + (70 - 20) * 128;
+    expect(pcm.subarray(0, onset + 1).every(sample => sample === 0)).toBe(true);
+    expect(pcm[onset + 240]).toBeCloseTo(0.125, 3);
+  } finally {
+    voice.stop();
+    await finishInstrumentRendering(context, rendered, [halt, resume]);
+  }
+});
+
 test.each([44100, 48000, 96000])('resumes retained PCM inside a pitch ramp without losing source phase at %i Hz', async sampleRate => {
   const context = new OfflineAudioContext(2, 128 * 140, sampleRate);
   const buffer = context.createBuffer(1, sampleRate * 2, sampleRate);
