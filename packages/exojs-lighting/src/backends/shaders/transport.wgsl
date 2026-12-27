@@ -288,9 +288,10 @@ fn segmentHit(origin: vec2<f32>, direction: vec2<f32>, delta: vec2<f32>, span: f
 }
 
 fn transportTexel(table: texture_2d<f32>, index: i32) -> vec4<f32> {
-    let width = i32(uniforms.uTableWidth);
+    // TransportGeometry packs 256 texels per row. Avoid integer division on each dependent fetch.
+    const rowBits = 8u;
 
-    return textureLoad(table, vec2<i32>(index - (index / width) * width, index / width), 0);
+    return textureLoad(table, vec2<i32>(index & ((1i << rowBits) - 1), index >> rowBits), 0);
 }
 
 /** What a walk over the occluder mask found. */
