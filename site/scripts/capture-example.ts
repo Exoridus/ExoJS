@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 import { type CaptureWindow, encodePreview, installCapture, previewCodecs, stepPreview } from './preview-capture.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
 
@@ -49,9 +50,7 @@ const catalog = JSON.parse(await readFile(join(site, '../examples/examples.json'
 
 if (
   positionals.length !== 1 ||
-  !Object.values(catalog)
-    .flat()
-    .some(entry => entry.path === example) ||
+  ![...Object.values(catalog).flat(), ...PRESERVED_EXAMPLES].some(entry => entry.path === example) ||
   !['webgl2', 'webgpu'].includes(renderer) ||
   !/^\d+x\d+$/.test(values.resolution!) ||
   ![width!, height!].every(size => Number.isInteger(size) && size >= 2 && size <= 4096 && size % 2 === 0) ||

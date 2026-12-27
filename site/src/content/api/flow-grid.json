@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "FlowGrid",
-          "signature": "Pick<GridSpace, \"cellSize\" | \"clearanceAt\" | \"costAt\" | \"neighbors\" | \"nodeCapacity\" | \"nodeToPoint\" | \"nodeX\" | \"nodeY\" | \"pointToNode\" | \"revision\"> & { sync?: unknown }",
+          "signature": "Pick<GridSpace, \"cellSize\" | \"clearanceAt\" | \"costAt\" | \"neighbors\" | \"nodeCapacity\" | \"nodeToPoint\" | \"nodeX\" | \"nodeY\" | \"pointToNode\" | \"revision\"> & { nodeAt?: unknown; sync?: unknown }",
           "signatureTokens": [
             {
               "text": "Pick",
@@ -134,6 +134,26 @@
             },
             {
               "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "nodeAt",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
               "kind": "punctuation"
             },
             {

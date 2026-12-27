@@ -24,13 +24,7 @@ import {
 } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// The same rig and the same clip, two skins. The top creature is rigid cutout:
-// one image slice per bone, so every joint opens a seam as it bends. The
-// bottom one is a single weighted mesh: each vertex blends the two nearest
-// bones, so the body bends as one continuous surface. Skinning runs on the
-// CPU into an ordinary Mesh, identical on WebGL2 and WebGPU.
-//
-// W toggles the wireframe; 1/2/3 change the swimming amplitude.
+// Compare rigid cutout parts and a weighted mesh driven by the same clip.
 
 const BONES = 6;
 const BONE_LENGTH = 70;
@@ -211,7 +205,11 @@ class DeformationScene extends Scene {
     this.restart();
     this.root.addChild(this.rigid, this.smooth, this.wire);
     this.ui.addChild(this.label);
-    this.label.setPosition(24, 20);
+    this.label.setPosition(36, 180);
+    this.label.style.fontSize = 32;
+    this.label.text = 'Rigid';
+    this.ui.addChild(new Text('Weighted', { fillColor: Color.white, fontSize: 32 }).setPosition(36, 470));
+    this.app.input.onPointerTap.add(this.compare);
     this.inputs.attach(this.actions);
   }
 
@@ -269,8 +267,19 @@ class DeformationScene extends Scene {
 
       this.wire.fillColor = new Color(0, 0, 0, 0);
     }
+  }
 
-    this.label.text = `Top: rigid cutout, one slice per bone (seams open at the joints)\nBottom: one weighted mesh, ${(COLUMNS + 1) * 3} vertices blending two bones each   |   W wireframe, 1/2/3 amplitude (${this.amplitude} deg)`;
+  private readonly compare = (_: unknown, _x: number, y: number): void => {
+    if (y < 360) {
+      this.amplitude = this.amplitude === 26 ? 9 : 26;
+      this.restart();
+    } else {
+      this.showWire = !this.showWire;
+    }
+  };
+
+  override unload(): void {
+    this.app.input.onPointerTap.remove(this.compare);
   }
 
   private restart(): void {

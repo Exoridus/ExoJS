@@ -320,7 +320,7 @@ try {
         if (example === 'musical-timeline-studio') {
           await click(86, 604);
         } else if (example === 'musical-light-garden') {
-          await click(130, 642);
+          await click(640, 380);
         } else if (example === 'sample-instruments') {
           await click(107, 617);
         } else {
@@ -420,10 +420,10 @@ try {
           await page.keyboard.press('Space');
           await delay(2200);
         } else if (example === 'musical-light-garden') {
-          await click(526, 642);
+          await click(814, 380);
           await delay(4500);
           await shot('authored-pulse');
-          await click(320, 642);
+          await click(466, 380);
           await delay(7500);
           await shot('detected-grid');
         } else if (example === 'sample-instruments') {

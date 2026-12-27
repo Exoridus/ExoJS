@@ -23,10 +23,6 @@ const stages: ReadonlyArray<[TraversalKind3D, number, number, number, number]> =
 
 class Sunbreak extends SpatialShowcaseScene {
   protected override readonly viewOptions = { samples: 4 as const };
-  protected override readonly heading = 'Sunbreak Pass';
-  protected override readonly subtitle = 'A mountain courier on the last ascent to the weather station.';
-  protected override readonly instructions =
-    'D walk / stop   ·   E action   ·   X drop   ·   R reset   ·   Right-drag orbit   ·   Wheel zoom';
   private readonly world = new PhysicsWorld3D();
   private readonly body = new CharacterController3D(this.world, {
     position: v(0, 0.92),
@@ -65,7 +61,6 @@ class Sunbreak extends SpatialShowcaseScene {
   private stride = 0;
   private sole = 0;
   private fall = 0;
-  private prompt = '';
   private readonly cube = createBox3D();
   private readonly ball = createSphere3D(1, 16, 10);
   private readonly colors = new Map<number, LitMaterial3D>();
@@ -112,19 +107,38 @@ class Sunbreak extends SpatialShowcaseScene {
     this.range();
     this.trail();
     this.courier();
-    const mode = this.command('Auto run', 622, () => {
-      this.auto = !this.auto;
-      mode.label = this.auto ? 'Auto run' : 'Manual';
-    });
-    this.command('Action', 726, () => this.act());
-    const ik = this.command('IK on', 830, () => {
+    this.status.setPosition(16, 12);
+    this.status.setTextStyle({ fontSize: 16, fontWeight: '700', fillColor: new Color(0xffedc8) });
+    this.ui.addChild(this.status);
+
+    const compare = (): void => {
       this.contacts = !this.contacts;
-      ik.label = this.contacts ? 'IK on' : 'IK off';
       this.refresh();
+    };
+
+    this.view.display.onPointerTap.add(event => {
+      if (event.button === 0) {
+        if (!this.auto && this.playing && (this.motion.hanging || this.awaitingAction())) {
+          this.act();
+        } else {
+          compare();
+        }
+      }
     });
-    const marks = this.command('Targets', 934, () => {
+    this.inputs.onStart(Keyboard.I, compare);
+    this.inputs.onStart(Keyboard.Space, () => {
+      this.playing = !this.playing;
+    });
+    this.inputs.onStart(Keyboard.C, () => {
+      this.camera.projection = this.camera.projection === 'perspective' ? 'orthographic' : 'perspective';
+      this.camera.orthoHeight = 2 * this.distance * Math.tan(this.camera.fovY / 2);
+    });
+    this.inputs.onStart(Keyboard.M, () => {
+      this.auto = !this.auto;
+      this.dwell = 0;
+    });
+    this.inputs.onStart(Keyboard.T, () => {
       this.diagnostics = !this.diagnostics;
-      marks.label = this.diagnostics ? 'Hide' : 'Targets';
       this.refresh();
     });
     this.inputs.onStart(Keyboard.D, () => {
@@ -455,6 +469,12 @@ class Sunbreak extends SpatialShowcaseScene {
     this.refresh();
   }
 
+  private awaitingAction(): boolean {
+    const stage = stages[this.stage];
+
+    return !!stage && this.body.position.x >= stage[1] - 0.001 && !this.motion.active && !this.fall;
+  }
+
   private act(): void {
     if (this.motion.hanging) {
       this.motion.climb();
@@ -464,7 +484,7 @@ class Sunbreak extends SpatialShowcaseScene {
 
     const stage = stages[this.stage];
 
-    if (stage && this.body.position.x >= stage[1] - 0.001 && !this.motion.active && !this.fall) {
+    if (stage && this.awaitingAction()) {
       this.motion.start(stage[0], v(stage[2], stage[3]), stage[4]);
       this.dwell = 0;
     }
@@ -533,17 +553,34 @@ class Sunbreak extends SpatialShowcaseScene {
     for (const solve of this.pose) {
       solve(this.stride);
     }
+  }
 
-    this.prompt = this.fall
-      ? 'Recovering'
-      : this.motion.hanging
-        ? 'Hanging  /  E to climb'
-        : (this.motion.active?.kind ??
-          (this.stage === stages.length
-            ? 'Summit'
-            : this.body.position.x >= (stages[this.stage]?.[1] ?? 0) - 0.001
-              ? `E to ${stages[this.stage]?.[0]}`
-              : 'Approach'));
+  private hint(): string {
+    if (!this.playing) {
+      return this.contacts ? 'Paused · IK on' : 'Paused · IK off';
+    }
+
+    if (!this.auto && this.motion.hanging) {
+      return 'Tap or E to climb';
+    }
+
+    if (!this.auto && this.awaitingAction()) {
+      return `Tap or E to ${stages[this.stage]![0]}`;
+    }
+
+    if (!this.contacts) {
+      return 'IK off · Tap to restore';
+    }
+
+    if (!this.walking && !this.motion.active) {
+      return 'D to walk';
+    }
+
+    if (!this.auto && !this.motion.active) {
+      return this.stage === stages.length ? 'Summit · R to restart' : 'Manual · M for auto';
+    }
+
+    return this.elapsed < 2.5 ? 'Tap to compare IK' : '';
   }
 
   protected override stepWorld(delta: number): void {
@@ -560,9 +597,8 @@ class Sunbreak extends SpatialShowcaseScene {
     const x = this.body.position.x;
     this.camera.setOrbit(this.yaw, this.pitch, this.distance, x + 0.67, this.sole + 1.05, 0);
     this.atmosphere.shadowTarget.set(x, this.sole, 0);
-    this.status.text = `PASS   /   ${this.prompt.toUpperCase()}     ·     ${x.toFixed(
-      1,
-    )} m     ·     ${this.app.backend.backendType.toUpperCase()}`;
+    this.status.text = this.hint();
+    this.status.visible = this.status.text.length > 0;
   }
 }
 

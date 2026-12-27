@@ -44,18 +44,7 @@ vec4 sampleMaterialTexture(int slot, vec2 uv) {
     return texture(u_texArray, vec3(uv, float(slot)));
   }
   switch (slot) {
-    case 0: return texture(u_textures[0], uv);
-    case 1: return texture(u_textures[1], uv);
-    case 2: return texture(u_textures[2], uv);
-    case 3: return texture(u_textures[3], uv);
-    case 4: return texture(u_textures[4], uv);
-    case 5: return texture(u_textures[5], uv);
-    case 6: return texture(u_textures[6], uv);
-    case 7: return texture(u_textures[7], uv);
-    case 8: return texture(u_textures[8], uv);
-    case 9: return texture(u_textures[9], uv);
-    case 10: return texture(u_textures[10], uv);
-    default: return texture(u_textures[11], uv);
+    // #exo-spatial-samples
   }
 }
 
@@ -92,12 +81,25 @@ float computeShadow(vec4 shadowCoord, vec3 normal) {
 vec3 spatialPointLight(uint lightIndex, vec3 worldPos, vec3 N) {
   vec4 lp = spatialLightPosition(lightIndex);
   vec4 lc = spatialLightColor(lightIndex);
-  vec3 toL = lp.xyz - worldPos;
-  float dist = length(toL);
-  float atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-  atten *= atten;
-  float pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-  return lc.rgb * (lc.w * atten * pNdl);
+  vec4 incoming = spatialLightSample(lp, worldPos, 1e-4);
+  float cosine = max(dot(N, incoming.xyz), lp.w < 0.0 ? 0.0 : 0.18);
+  return lc.rgb * (lc.w * incoming.w * cosine);
+}
+
+vec3 spatialIrradiance(vec3 N) {
+  uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
+  vec3 pointContrib = vec3(0.0);
+  // List mode walks the light records directly, so the per-light loop carries no mode branch.
+  if (lightCluster.x == SPATIAL_LIGHT_LIST_MODE) {
+    for (uint lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+      pointContrib += spatialPointLight(lightIndex, v_worldPos, N);
+    }
+  } else {
+    for (uint entry = 0u; entry < lightCluster.y; entry++) {
+      pointContrib += spatialPointLight(spatialLightIndex(lightCluster, entry), v_worldPos, N);
+    }
+  }
+  return pointContrib;
 }
 
 void main() {
@@ -160,21 +162,7 @@ void main() {
     float spec = pow(max(dot(N, H), 0.0), 32.0) * specPower * shadow * step(0.01, ndl);
     vec3 specular = u_sunColor.rgb * spec;
 
-    // Dynamic point lights
-    uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
-    vec3 pointContrib = vec3(0.0);
-    // List mode walks the light records directly, so the per-light loop carries no mode branch.
-    if (lightCluster.x == SPATIAL_LIGHT_LIST_MODE) {
-      for (uint lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
-        pointContrib += spatialPointLight(lightIndex, v_worldPos, N);
-      }
-    } else {
-      for (uint entry = 0u; entry < lightCluster.y; entry++) {
-        pointContrib += spatialPointLight(spatialLightIndex(lightCluster, entry), v_worldPos, N);
-      }
-    }
-
-    finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;
+    finalRgb = albedo * (ambient + diffuse + spatialIrradiance(N)) + specular + albedo * emissive;
   }
 
   // Atmospheric distance fog

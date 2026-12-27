@@ -2,9 +2,10 @@
 // Importing this entry performs no registration: a Pathfinder and a space are
 // constructed directly, and nothing is added to the application or the scene.
 
+export type { CrowdGroup, CrowdGroupOptions } from './crowd/CrowdGroups';
 export type { FlowGrid } from './crowd/FlowField';
 export { FlowField, FlowFieldCache } from './crowd/FlowField';
-export type { CrowdAgent, CrowdAgentOptions } from './crowd/NavigationCrowd';
+export type { CrowdAgent, CrowdAgentOptions, CrowdOptions } from './crowd/NavigationCrowd';
 export { NavigationCrowd } from './crowd/NavigationCrowd';
 export type { NavigationAgentOptions, NavigationStatus } from './navigation/NavigationAgentComponent';
 export { NavigationAgentComponent } from './navigation/NavigationAgentComponent';

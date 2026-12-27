@@ -397,7 +397,7 @@ The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=s
 
 ### Traversal and contact placement
 
-[Sunbreak Pass](../../examples/spatial/sunbreak.ts) combines a fixed-clock motion track, a masked shoulder layer, controller movement and post-animation contact locks. Run the course automatically or switch to Manual and press E at each obstacle. D toggles walking, X releases an action, R restarts and Space pauses. Toggle IK while paused to compare poses. Targets shows the contact points.
+[Sunbreak Pass](../../examples/spatial/sunbreak.ts) combines a fixed-clock motion track, a masked shoulder layer, controller movement and post-animation contact locks. Run the course automatically or press M for manual mode and tap or press E at each obstacle. D toggles walking, X releases an action, R restarts and Space pauses. While paused, tap or press I to compare poses. T shows the contact points. C switches camera projection.
 
 ```ts
 import { CharacterController3D, CharacterTraversal3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';

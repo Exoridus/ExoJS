@@ -75,6 +75,30 @@ it('includes the outer iframe transform without a cross-realm instanceof check',
   vi.restoreAllMocks();
 });
 
+it('scales DOM captions only for a transformed parent, even at the same displayed canvas size', () => {
+  const canvas = document.createElement('canvas');
+  const frame = document.createElement('iframe');
+  const caption = mountControls({ status: 'Pointer position' });
+  const bounds = vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ height: 216 } as DOMRect);
+  const app = { width: 1280, height: 720 };
+
+  try {
+    expect(caption.fit(app, canvas).width).toBe(384);
+    expect(caption.element.style.transform).toBe('scale(1)');
+    expect(caption.element.style.left).toBe('12px');
+    vi.spyOn(window, 'frameElement', 'get').mockReturnValue(frame);
+    Object.defineProperty(frame, 'clientHeight', { value: 432 });
+    vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ height: 216 } as DOMRect);
+    bounds.mockReturnValue({ height: 432 } as DOMRect);
+    expect(caption.fit(app, canvas).width).toBe(384);
+    expect(caption.element.style.transform).toBe('scale(2)');
+    expect(caption.element.style.left).toBe('24px');
+  } finally {
+    caption.dispose();
+    vi.restoreAllMocks();
+  }
+});
+
 it('keeps hidden iframe measurements finite without inflating text', () => {
   const canvas = document.createElement('canvas');
   const frame = document.createElement('iframe');
@@ -93,7 +117,7 @@ it('fits bars in displayed pixels and reports the unobstructed height', () => {
   Object.defineProperty(panel.element, 'offsetHeight', { value: 48 });
   const viewport = panel.fit({ width: 1280, height: 720 }, canvas);
   expect(viewport).toEqual({ scale: 2.5, width: 512, height: 288, compact: true, contentHeight: 240 });
-  expect(panel.element.style.transform).toBe('scale(2.5)');
+  expect(panel.element.style.transform).toBe('scale(1)');
   expect(panel.fit({ width: 1280, height: 720 }, canvas)).toBe(viewport);
   panel.dispose();
 });

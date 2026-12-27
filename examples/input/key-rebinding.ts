@@ -15,10 +15,7 @@ import {
 } from '@codexo/exojs';
 import { mountControls } from '@examples/runtime';
 
-// A binding is persisted as a stable lowercase token ("keyboard.space"), never
-// as an enum number: tokens survive an engine upgrade, a different browser, and
-// a controller plugged into another port. This turns one back into something a
-// player can read on screen.
+// Persist the stable token (for example, "keyboard.space") across sessions.
 const keyName = (token: InputToken | undefined): string => token?.replace(/^keyboard\./, '').replaceAll('-', ' ') ?? 'unbound';
 
 // A BindingProfile stores only what the player CHANGED, so writing the whole

@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 
 import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 const source = readFileSync('examples/spatial-audio/listener-and-source.ts', 'utf8');
 const body = source.slice(0, source.indexOf('const app = new Application(')).replace(/^import[\s\S]*?from '[^']+';\s*/gm, '');
@@ -12,7 +12,9 @@ const compiled = ts.transpileModule(body, { compilerOptions: { target: ts.Script
 interface SpatialScene extends Exo.Scene {
   source: { x: number; y: number };
   dragging: boolean;
-  panel: { values: { orbit: boolean } };
+  orbit: boolean;
+  enabled: boolean;
+  listener: { x: number; y: number };
   onDown(pointer: unknown, x: number, y: number): void;
   onMove(pointer: unknown, x: number, y: number): void;
   onUp(): void;
@@ -27,8 +29,13 @@ afterEach(() => {
 });
 
 const createScene = (locked: boolean) => {
-  const audio = { locked, listener: { target: null, position: { x: 0, y: 0 } } };
-  let hit: Exo.RenderNode | null = null;
+  const play = vi.fn(() => ({ stop: vi.fn() }));
+  const unlock = new Exo.Signal();
+  const audio = {
+    play,
+    onUnlock: locked ? unlock : { add: (callback: () => void) => callback() },
+    listener: { target: null, position: { x: 0, y: 0 } },
+  };
   const scene = runInNewContext(`${compiled}\nnew ListenerAndSourceScene()`, {
     ...Exo,
     Sound: class {},
@@ -38,71 +45,59 @@ const createScene = (locked: boolean) => {
       }
     },
     window: { addEventListener() {} },
-    toggle: (_label: string, value: boolean) => ({ value }),
-    choice: (_label: string, values: string[]) => ({ value: values[0] }),
-    demoPanel: (options: { onChange(key: string, value: boolean, values: object): void }) => {
-      const values = { orbit: true, sound: true, falloff: 'linear' };
-
-      return {
-        values,
-        fit: () => ({ scale: 1, width: 1280, contentHeight: 560 }),
-        set: (_key: string, value: boolean) => {
-          values.orbit = value;
-          options.onChange('orbit', value, values);
-        },
-      };
-    },
+    getAudioContext: () => ({ currentTime: 0 }),
   }) as SpatialScene;
   Object.defineProperty(scene, 'app', {
     value: {
       audio,
       canvas: {},
-      interaction: { nodeAt: () => hit },
+      width: 1280,
+      height: 720,
       input: { onPointerDown: new Exo.Signal(), onPointerMove: new Exo.Signal(), onPointerUp: new Exo.Signal() },
     },
   });
-  Object.defineProperty(scene, 'inputs', { value: { attach() {} } });
+  Object.defineProperty(scene, 'inputs', { value: { attach() {}, onTrigger() {} } });
   scene.init();
   scenes.push(scene);
 
-  return { scene, audio, hitUI: () => (hit = new Exo.Container()) };
+  return { scene, play, unlock };
 };
 
-it('keeps orbiting when audio unlocks before its queued first pointer press is delivered', () => {
-  const { scene, audio } = createScene(true);
-  scene.update(Exo.Time.seconds(0));
-  audio.locked = false;
-  const before = { ...scene.source };
+it('places the source on the first press and starts playback once audio unlocks', async () => {
+  const { scene, play, unlock } = createScene(true);
+  scene.orbit = true;
   scene.onDown({}, 300, 200);
-  expect(scene.panel.values.orbit).toBe(true);
+  expect(scene.orbit).toBe(false);
+  expect(scene.source).toEqual({ x: 300, y: 200 });
+  expect(scene.dragging).toBe(true);
+  expect(play).not.toHaveBeenCalled();
+  unlock.dispatch();
+  await Promise.resolve();
+  expect(play).toHaveBeenCalledOnce();
+  expect(play.mock.calls[0]).toEqual([expect.anything(), expect.objectContaining({ position: scene.source })]);
+});
+
+it('taps the listener to mute a pending sound without moving the orbiting source', async () => {
+  const { scene, play, unlock } = createScene(true);
+  scene.orbit = true;
+  const before = { ...scene.source };
+  scene.onDown({}, scene.listener.x, scene.listener.y);
+  expect(scene.enabled).toBe(true);
+  scene.onDown({}, scene.listener.x, scene.listener.y);
+  unlock.dispatch();
+  await Promise.resolve();
+  expect(play).not.toHaveBeenCalled();
+  expect(scene.enabled).toBe(false);
+  expect(scene.orbit).toBe(true);
   expect(scene.source).toEqual(before);
   expect(scene.dragging).toBe(false);
-
-  scene.update(Exo.Time.seconds(0));
-  scene.onDown({}, 400, 250);
-  expect(scene.panel.values.orbit).toBe(false);
-  expect(scene.source).toEqual({ x: 400, y: 250 });
 });
 
-it('ignores a popup row above the control bar while orbiting', () => {
-  const { scene, hitUI } = createScene(false);
-  const popup = hitUI();
-  const before = { ...scene.source };
-
-  try {
-    scene.onDown({}, 380, 500);
-    expect(scene.panel.values.orbit).toBe(true);
-    expect(scene.source).toEqual(before);
-    expect(scene.dragging).toBe(false);
-  } finally {
-    popup.destroy();
-  }
-});
-
-it('places an already unlocked source, drags it, and stops moving after release', () => {
-  const { scene } = createScene(false);
+it('places an already unlocked source, drags it, and stops moving after release', async () => {
+  const { scene, play } = createScene(false);
   scene.onDown({}, 300, 200);
-  expect(scene.panel.values.orbit).toBe(false);
+  await Promise.resolve();
+  expect(play).toHaveBeenCalledOnce();
   expect(scene.source).toEqual({ x: 300, y: 200 });
   scene.onMove({}, 450, 250);
   expect(scene.source).toEqual({ x: 450, y: 250 });

@@ -114,11 +114,15 @@ Pass an explicit `scheduler` when the scene has several, or `scheduler: null` to
 
 ## Many actors heading to one goal
 
-In [Signal Yard](/ExoJS/playground/?version=current&example=pathfinding/signal-yard), switch the gate while the couriers are moving. Compare three shared fields with individual A* routes. Both use the same local steering and speed limits. The timer averages 30 fixed steps, including planning and movement and excluding rendering.
+In [Signal Yard](/ExoJS/playground/?version=current&example=pathfinding/signal-yard), choose **Beacon chase** and watch the three coloured fleets. **Rally / split** brings their moving targets together or separates them. **Reverse** sends the beacons to the other end. Close the gate and watch traffic drain before it becomes solid. For fixed deliveries, compare three shared fields with individual A* routes. Both use the same local steering and speed limits. The timer averages 30 fixed steps, including planning and movement and excluding rendering.
 
-Create one [FlowFieldCache](/ExoJS/api/flow-field-cache/) per grid or tile space. Resolve a [FlowField](/ExoJS/api/flow-field/) per goal node and footprint. Call `advance` once per group in the planning phase, then sample `targetAt` for each actor. A changed traversal cost invalidates old targets immediately. Stop actors whose cells have no settled target yet. Once the build completes, those cells are unreachable.
+Call [NavigationCrowd.createGroup](/ExoJS/api/navigation-crowd/) for actors that share orders. Register each live position and movement with `group.add(position, movement, { radius })`. Call `group.follow(target)` once for a moving point or `group.seek(x, y)` for a fixed point. Give the group a `goalRadius` to spread arrivals and a shared `policy` to price or forbid cells. An individual handle can take a manual waypoint or stop until the next group command. Use `group.destroy()` to stop and unregister all members.
 
-Register [NavigationCrowd](/ExoJS/api/navigation-crowd/) after planning and before physics. Send each handle a sampled target or an authored waypoint with `seek`. Give the crowd exclusive control of its movement adapters. Neighbour work is bounded and avoidance can still leave overlaps, especially in dense queues. Keep collision response in the movement adapter and decide how to distribute arrivals at the destination.
+The crowd shares reverse searches by target cell, policy identity and body width rounded up to whole cells. Both side footprints must fit on a diagonal. A cost or permission change invalidates the field immediately. A moving target can leave a build in progress until it finishes. Increase `planningBudget` if followers wait too long. Use `iterations` for local queue pressure. Increasing it spends more CPU per step. Slots require open space around the goal, and a saturated destination can still jam.
+
+For manual control, create one [FlowFieldCache](/ExoJS/api/flow-field-cache/) per grid or tile space. Resolve a [FlowField](/ExoJS/api/flow-field/) per goal node and footprint. Call `advance` once per group in the planning phase, then sample `targetAt` for each actor. A changed traversal cost invalidates old targets immediately. Stop actors whose cells have no settled target yet. Once the build completes, those cells are unreachable.
+
+Register [NavigationCrowd](/ExoJS/api/navigation-crowd/) after planning and before physics. Send each handle a sampled target or an authored waypoint with `seek`. Give the crowd exclusive control of its movement adapters. Neighbour work is bounded and avoidance can still leave overlaps, especially in dense queues. Keep collision response in the movement adapter. Grounded 3D agents still follow their own corridors. A shared avoidance step there needs a floor-aware corridor sweep that clips proposed displacement to legal portals and defers to traversal actions at links.
 
 ## Your own movement, your own space
 
@@ -131,7 +135,7 @@ Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-The [Tilemap Navigation](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation) example puts all of it together - a player on kinematic movement, hunters that follow it around walls you can open and close, and a patrol on a waypoint graph. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.
+In [Town Courier](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation), tap a house to set the courier's destination. Tap the lock or press G while moving to see a new path around the gate. The cart follows the courier. The guard patrols a waypoint graph. Walk with WASD or the arrow keys, deliver with Space or Enter, and reset with R. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.
 
 ## Navigate stacked 3D surfaces
 

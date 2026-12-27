@@ -4,6 +4,7 @@ import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like } from '#math/Vector3';
 
 import type { Camera3D } from './Camera3D';
+import type { SpatialOcclusion } from './rendering/SpatialOcclusion';
 import type { SpatialIllumination } from './SpatialIllumination';
 import type { TextureArray3D } from './TextureArray3D';
 
@@ -25,6 +26,8 @@ export enum InstanceFlag {
 /** Normalized viewport inside the destination. Camera picking uses pixel viewports explicitly. */
 export interface SpatialRenderView {
   readonly camera: Camera3D;
+  /** Borrowed opaque faces for conservative main-view rejection. */
+  readonly occlusion?: SpatialOcclusion | null;
   readonly illumination?: SpatialIllumination | null;
   readonly viewport: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   readonly clear: Color | null;
@@ -33,6 +36,8 @@ export interface SpatialRenderView {
 export interface SpatialTextureBindingSet {
   /** At most twelve textures per table; scene preparation splits larger material sets into tables. */
   readonly textures: ReadonlyArray<Texture | RenderTexture>;
+  /** @internal Vertex-only skin, morph and pose loads when a material needs slots 9..11. */
+  readonly deformationTextures?: readonly [Texture, Texture, Texture];
   readonly textureArray?: TextureArray3D | null;
   /** Independent sampling identity for each table slot; omitted entries use their native texture sampler. */
   readonly samplers?: ReadonlyArray<SpatialSamplerOptions | null>;
