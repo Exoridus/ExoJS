@@ -3,6 +3,7 @@ import { ProjectError, type ProjectErrorCode } from './project-errors';
 import { createProject, validateProject } from './project-files';
 import type { PlaygroundProject, ProjectEngine, ProjectFile, ProjectSummary } from './project-types';
 import { channelStorageKey } from './site-build-info';
+import { buildPublicUrl } from './url-builder';
 
 export interface ProjectListResult {
   projects: ProjectSummary[];
@@ -86,7 +87,8 @@ const persistedProject = (value: unknown, id: string): PlaygroundProject => {
  * WebKit deletes the files behind a record's blobs when the record is replaced, even when the replacement holds the same
  * blobs. Bytes in memory survive the next save.
  */
-const detachAssets = async (project: PlaygroundProject): Promise<PlaygroundProject> => {
+const detachAssets = async (project: PlaygroundProject): Promise<{ project: PlaygroundProject; lost: string[] }> => {
+  const lost: string[] = [];
   const files = await Promise.all(
     Object.entries(project.files).map(async ([path, file]): Promise<[string, ProjectFile]> => {
       if (file.kind === 'text') {
@@ -97,12 +99,29 @@ const detachAssets = async (project: PlaygroundProject): Promise<PlaygroundProje
         return [path, { ...file, blob: new Blob([await file.blob.arrayBuffer()], { type: file.blob.type }) }];
       } catch {
         // One lost asset must not lock the sources of its project away.
+        lost.push(path);
+
         return [path, file];
       }
     }),
   );
 
-  return { ...project, files: Object.fromEntries(files) };
+  return { project: { ...project, files: Object.fromEntries(files) }, lost };
+};
+
+/** Resources that examples share belong to the site, so a lost copy can be fetched again. */
+const shippedResource = async (path: string): Promise<Blob | null> => {
+  if (!path.startsWith('public/vendor/')) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(buildPublicUrl(path.slice('public/'.length)), { signal: AbortSignal.timeout(15_000) });
+
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
 };
 
 interface TransactionContext<T> {
@@ -378,11 +397,35 @@ export const createProjectStore = (options: ProjectStoreOptions = {}): ProjectSt
     },
     async load(id): Promise<PlaygroundProject | null> {
       const database = await open();
-      const value = await transact<unknown>(database, ['projects'], 'readonly', ({ transaction, success, result }) => {
-        success(transaction.objectStore('projects').get(id) as IDBRequest<unknown>, result);
-      });
 
-      return value === undefined ? null : detachAssets(persistedProject(value, id));
+      const read = async (): Promise<Awaited<ReturnType<typeof detachAssets>> | null> => {
+        const value = await transact<unknown>(database, ['projects'], 'readonly', ({ transaction, success, result }) => {
+          success(transaction.objectStore('projects').get(id) as IDBRequest<unknown>, result);
+        });
+
+        return value === undefined ? null : detachAssets(persistedProject(value, id));
+      };
+
+      let loaded = await read();
+
+      // Another tab may have replaced the record between reading it and reading its assets.
+      if (loaded?.lost.length) {
+        loaded = await read();
+      }
+
+      if (!loaded) {
+        return null;
+      }
+
+      for (const path of loaded.lost) {
+        const blob = await shippedResource(path);
+
+        if (blob) {
+          loaded.project.files[path] = { kind: 'asset', blob };
+        }
+      }
+
+      return loaded.project;
     },
     async save(project, expectedRevision = project.revision): Promise<PlaygroundProject> {
       validateProject(project);

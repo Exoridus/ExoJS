@@ -1,5 +1,12 @@
 import { ProjectError } from './project-errors';
-import { createProject, duplicateProject, projectTextFiles, validateProject, validateProjectPath } from './project-files';
+import {
+  createProject,
+  deleteProjectFile,
+  duplicateProject,
+  projectTextFiles,
+  validateProject,
+  validateProjectPath,
+} from './project-files';
 import { type PlaygroundProject, PROJECT_LIMITS, type ProjectEngine, type ProjectFile, type ProjectLimits } from './project-types';
 
 const MANIFEST_PATH = 'exo-playground.json';
@@ -47,7 +54,7 @@ export interface ProjectExportOptions {
   assetMedia?: Readonly<Record<string, Uint8Array>>;
   /** Verified release versions for content and tooling packages outside the engine's release line. */
   packageVersions?: Readonly<Record<string, string>>;
-  /** Preserve source when exact-build packages are unavailable; this archive makes no runnable claim. */
+  /** Preserve source when exact-build packages or assets are unavailable; this archive makes no runnable claim. */
   recoveryOnly?: boolean;
 }
 
@@ -193,14 +200,23 @@ if (workers.length) {
 }`}
 `;
 
-const scaffold = (project: PlaygroundProject, dependencies: Record<string, string>, recoveryOnly: boolean): Record<string, string> => {
+const scaffold = (
+  project: PlaygroundProject,
+  dependencies: Record<string, string>,
+  recoveryOnly: boolean,
+  unreadable: readonly string[],
+): Record<string, string> => {
   const source = project.engine.sourceSha || 'not recorded';
   const version = project.engine.packageVersion || project.engine.versionId;
   const heading = `# ${project.name}\n\nExoJS ${version}; source revision ${source}.\n\n`;
 
   if (recoveryOnly) {
+    const missing = unreadable.length
+      ? `\nThe browser could not read these files any more, so they are missing here:\n\n${unreadable.map(path => `- \`${path}\``).join('\n')}\n`
+      : '';
+
     return {
-      'PLAYGROUND-README.md': `${heading}This is a source recovery archive. Exact-build dependencies were unavailable, so this archive is not claimed to install or run independently. Import exo-playground.json and its files through the Playground ZIP importer, or obtain the ExoJS packages built from the source revision above before configuring a local application.\n`,
+      'PLAYGROUND-README.md': `${heading}This is a source recovery archive. Exact-build dependencies were unavailable, so this archive is not claimed to install or run independently. Import exo-playground.json and its files through the Playground ZIP importer, or obtain the ExoJS packages built from the source revision above before configuring a local application.\n${missing}`,
     };
   }
 
@@ -298,10 +314,18 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
   };
 };
 
+const readAsset = async (blob: Blob): Promise<Uint8Array<ArrayBuffer> | null> => {
+  try {
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch {
+    return null;
+  }
+};
+
 /** Export unchanged source files together with the dependencies required to run them locally. */
 export const exportProjectArchive = async (project: PlaygroundProject, options: ProjectExportOptions = {}): Promise<Blob> => {
   validateProject(project);
-  const snapshot = structuredClone(project);
+  let snapshot = structuredClone(project);
   const packages = getProjectPackageDependencies(snapshot);
   const current = snapshot.engine.versionId === 'current';
   const recoveryOnly = options.recoveryOnly === true;
@@ -343,8 +367,21 @@ export const exportProjectArchive = async (project: PlaygroundProject, options: 
     archivePaths.add(canonical);
   };
 
-  for (const [path, file] of Object.entries(snapshot.files)) {
-    const content = file.kind === 'text' ? encoder.encode(file.content) : new Uint8Array(await file.blob.arrayBuffer());
+  const unreadable: string[] = [];
+
+  for (const [path, file] of Object.entries(project.files)) {
+    const content = file.kind === 'text' ? encoder.encode(file.content) : await readAsset(file.blob);
+
+    if (!content) {
+      if (!recoveryOnly) {
+        failure(`The browser can no longer read ${path}. Replace or delete that file, or export a source recovery archive without it.`);
+      }
+
+      unreadable.push(path);
+      snapshot = deleteProjectFile(snapshot, path);
+      continue;
+    }
+
     const checksum = await sha256(content);
     descriptors[path] =
       file.kind === 'text'
@@ -390,7 +427,7 @@ export const exportProjectArchive = async (project: PlaygroundProject, options: 
     }
   }
 
-  const generated = scaffold(snapshot, dependencies, recoveryOnly);
+  const generated = scaffold(snapshot, dependencies, recoveryOnly, unreadable);
 
   for (const [path, content] of Object.entries(generated)) {
     if (Object.hasOwn(bytes, path)) {

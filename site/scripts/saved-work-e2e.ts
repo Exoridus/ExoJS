@@ -228,8 +228,13 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     checks.push('An edited example is saved by itself, listed once and reopened with its edits after a reload');
 
     await typeAtStart(page, '// a later change\n');
-    await page.locator('[data-project-id] > header [data-status="saved"]').waitFor({ state: 'detached' });
-    await saved.waitFor();
+
+    // The marker returns to "saved" too quickly to watch it leave; the store shows when the change arrived.
+    for (let attempt = 0; !JSON.stringify(await readStore(page)).includes('// a later change'); attempt++) {
+      assert(attempt < 100, 'The later change was not saved.');
+      await page.waitForTimeout(100);
+    }
+
     const assets = await readAssets(page);
     assert(assets.count > 0, 'The edited example must hold assets.');
     assert.deepEqual(assets.lost, [], 'Saving a reopened project must keep its assets.');
