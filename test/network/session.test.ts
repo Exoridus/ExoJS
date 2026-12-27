@@ -14,6 +14,7 @@ const join = (server: NetworkServer<[number, number], Reef>) => {
   server.advance(0, empty);
   client.poll(0);
   expect(client.state).toBe('active');
+
   return client;
 };
 
@@ -22,22 +23,34 @@ it.each([2, 3, 4])('runs deterministic authoritative rounds with %i peers', coun
     const server = new NetworkServer(protocol);
     const clients = Array.from({ length: count }, () => join(server));
     let reef = empty();
+
     for (let ms = 0; ms < 3000; ms += delta) {
-      for (const client of clients) client.send(client.id % 2 ? [260, 165] : [740, 330]);
+      for (const client of clients) {
+        client.send(client.id % 2 ? [260, 165] : [740, 330]);
+      }
+
       server.advance(delta, (tick, players) => (reef = simulate(reef, tick, players)));
-      for (const client of clients) client.poll(delta);
+
+      for (const client of clients) {
+        client.poll(delta);
+      }
     }
+
     expect(server.tick).toBe(90);
     expect(reef.pairs).toBe(1);
     expect(reef.divers).toHaveLength(count);
+
     for (const client of clients) {
       expect(client.latest).toEqual({ tick: 90, acknowledged: client.sequence, value: reef });
     }
+
     server.close();
     expect(server.connections).toBe(0);
     expect(clients.every(c => c.state === 'closed')).toBe(true);
+
     return reef;
   };
+
   expect(run(25)).toEqual(run(100));
 });
 
@@ -81,6 +94,7 @@ it.each([
   a.send(bad);
   server.advance(34, (tick, players) => {
     expect(players.map(p => p.id)).toEqual([healthy.id]);
+
     return simulate(empty(), tick, players);
   });
   expect(b.state).toBe('closed');
@@ -91,14 +105,22 @@ it.each([
 it('rejects duplicate commands and prevents packet-rate movement', () => {
   const server = new NetworkServer(protocol);
   const client = join(server);
-  for (let i = 0; i < 50; i++) client.send([900, 280]);
+
+  for (let i = 0; i < 50; i++) {
+    client.send([900, 280]);
+  }
+
   server.advance(34, (tick, players) => simulate(empty(), tick, players));
   client.poll(0);
   expect(client.latest?.value.divers[0].position).toEqual([382, 280]);
   expect(client.latest?.acknowledged).toBe(50);
   const [a, b] = MemoryConnection.pair();
   server.accept(b);
-  for (const frame of ['["hello",1]', '["input",1,[0,0]]', '["input",1,[0,0]]']) a.send(frame);
+
+  for (const frame of ['["hello",1]', '["input",1,[0,0]]', '["input",1,[0,0]]']) {
+    a.send(frame);
+  }
+
   server.advance(0, empty);
   expect(a.reason).toBe('invalid sequence');
   server.close();
@@ -126,11 +148,19 @@ it('interpolates server ticks, clamps, expires history and discards stale state'
   const client = new NetworkClient(a, protocol);
   client.poll(0);
   b.send('["welcome",1,1,30]');
-  for (const tick of [1, 5, 3, 5]) b.send(JSON.stringify(['state', tick, 0, { ...empty(), pairs: tick }]));
+
+  for (const tick of [1, 5, 3, 5]) {
+    b.send(JSON.stringify(['state', tick, 0, { ...empty(), pairs: tick }]));
+  }
+
   client.poll(0);
   const sample = (tick: number) => client.sample(tick, (x, y, t) => ({ ...x, pairs: x.pairs + (y.pairs - x.pairs) * t }))?.pairs;
   expect([sample(0), sample(2), sample(8), client.stale]).toEqual([1, 2, 5, 2]);
-  for (let tick = 6; tick <= 40; tick++) b.send(JSON.stringify(['state', tick, 0, { ...empty(), pairs: tick }]));
+
+  for (let tick = 6; tick <= 40; tick++) {
+    b.send(JSON.stringify(['state', tick, 0, { ...empty(), pairs: tick }]));
+  }
+
   client.poll(0);
   expect(sample(0)).toBe(9);
   b.send('["state",41,1,{}]');
@@ -144,7 +174,11 @@ it('bounds UTF-8 bytes and queues, drops only latest and releases on abort', () 
   const abort = new AbortController();
   const [a, b] = MemoryConnection.pair({ maxBytes: 3, capacity: 2, signal: abort.signal }, 2);
   expect(a.send('éé')).toBe(false);
-  for (const value of ['a', 'b']) expect(a.send(value, 'latest')).toBe(true);
+
+  for (const value of ['a', 'b']) {
+    expect(a.send(value, 'latest')).toBe(true);
+  }
+
   expect(a.send('c')).toBe(true);
   expect(a.send('d')).toBe(false);
   expect([b.receive()?.text, b.receive()?.text]).toEqual(['a', 'c']);
@@ -163,4 +197,27 @@ it('disconnects undrained peers on reliable backpressure', () => {
   server.advance(34, empty);
   expect(a.reason).toBe('send limit');
   expect(server.connections).toBe(0);
+});
+
+it('keeps all four pilots visible on join and after a replacement', () => {
+  const server = new NetworkServer(protocol);
+  const first = join(server);
+
+  for (let i = 0; i < 3; i++) {
+    join(server);
+  }
+
+  let reef = empty();
+
+  const step = (): void => {
+    server.advance(34, (tick, players) => (reef = simulate(reef, tick, players)));
+    expect(new Set(reef.divers.map(d => d.position.join(','))).size).toBe(4);
+  };
+
+  step();
+  first.close();
+  server.advance(0, empty);
+  join(server);
+  step();
+  server.close();
 });

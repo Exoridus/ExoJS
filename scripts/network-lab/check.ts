@@ -26,7 +26,7 @@ try {
   const errors: string[] = [];
 
   const join = async (width: number): Promise<Page> => {
-    const page = await browser.newPage({ viewport: { width, height: 840 }, recordVideo: { dir } });
+    const page = await browser.newPage({ viewport: { width, height: 840 }, hasTouch: width < 600, recordVideo: { dir } });
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') {
@@ -44,6 +44,16 @@ try {
   const b = await join(390);
   await a.getByText('2/4 online', { exact: false }).waitFor();
   await a.screenshot({ path: `${dir}/desktop.png` });
+  // Touch keeps implicit pointer capture when a finger crosses the canvas edge.
+  const touch = await b.context().newCDPSession(b);
+  const field = (await b.locator('canvas').boundingBox())!;
+  const x = field.x + field.width / 2;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: field.y + field.height - 8 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: field.y + field.height + 32 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.detach();
+  await b.waitForTimeout(400);
+  assert.match(await b.locator('#status').innerText(), /2\/4 online/u);
   await b.locator('summary').click();
 
   for (const [id, value] of [
@@ -58,7 +68,12 @@ try {
 
   const move = async (page: Page, x: number, y: number): Promise<void> => {
     const box = (await page.locator('canvas').boundingBox())!;
-    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+
+    if (page === b) {
+      await page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+    } else {
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    }
   };
 
   await move(a, 0.26, 0.33);

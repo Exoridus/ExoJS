@@ -35,7 +35,15 @@ let cursor = 0;
 
 const steer = (event: PointerEvent): void => {
   const r = canvas.getBoundingClientRect();
-  target = [Math.round(((event.clientX - r.left) * 1000) / r.width), Math.round(((event.clientY - r.top) * 500) / r.height)];
+
+  if (!r.width || !r.height) {
+    return;
+  }
+
+  target = [
+    Math.max(0, Math.min(1000, Math.round(((event.clientX - r.left) * 1000) / r.width))),
+    Math.max(0, Math.min(500, Math.round(((event.clientY - r.top) * 500) / r.height))),
+  ];
 };
 
 canvas.onpointerdown = steer;

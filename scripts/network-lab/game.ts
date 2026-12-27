@@ -72,21 +72,34 @@ export const protocol: NetworkProtocol<Point, Reef> = {
 
 export const occupied = (reef: Reef, [x, y]: Point): boolean => reef.divers.some(({ position: [a, b] }) => Math.hypot(x - a, y - b) < 43);
 
+const berths: Point[] = [
+  [375, 280],
+  [625, 215],
+  [410, 140],
+  [590, 360],
+];
+
 export const simulate = (reef: Reef, tick: number, players: ReadonlyArray<NetworkPlayer<Point>>): Reef => {
-  const divers = players.map(({ id, input, receivedTick }): Diver => {
+  const divers: Diver[] = [];
+
+  for (const { id, input, receivedTick } of players) {
     const old = reef.divers.find(d => d.id === id);
-    const [x, y] = old?.position ?? [id % 2 ? 375 : 625, id % 2 ? 280 : 215];
+    // Session iteration places incumbents before new arrivals. With at most
+    // three incumbents and four separated berths, one berth is always free.
+    const [x, y] = old?.position ?? berths.find(([a, b]) => divers.every(({ position: [u, v] }) => Math.hypot(u - a, v - b) > 64))!;
 
     if (!input || tick - receivedTick > 12) {
-      return { id, position: [x, y] };
+      divers.push({ id, position: [x, y] });
+      continue;
     }
 
     const dx = Math.max(30, Math.min(970, input[0])) - x;
     const dy = Math.max(35, Math.min(465, input[1])) - y;
     const scale = 7 / Math.max(7, Math.hypot(dx, dy));
 
-    return { id, position: [x + Math.round(dx * scale), y + Math.round(dy * scale)] };
-  });
+    divers.push({ id, position: [x + Math.round(dx * scale), y + Math.round(dy * scale)] });
+  }
+
   const result = { divers, pairs: reef.pairs, charge: 0 };
   const targets = gates[reef.pairs % gates.length]!;
 
