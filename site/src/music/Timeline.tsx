@@ -722,8 +722,8 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
     <div className="top-pane" onPointerDownCapture={() => s.setActivePane('arrange')} onFocusCapture={() => s.setActivePane('arrange')}>
       <div className="pane-bar arrange-bar">
         <h2>Arrangement</h2>
-        <Action label="Add track" icon="plus" onClick={e => show('Add track', e)} />
-        <div className="meter-group">
+        <Action disabled={s.bridge?.enabled} label="Add track" icon="plus" onClick={e => show('Add track', e)} />
+        <div className="meter-group" inert={s.bridge?.enabled}>
           {field('BPM', p.tempo[0].bpm, n => s.run({ name: 'set_tempo', bpm: n }), 20, 400, 1)}
           <select
             aria-label="Meter"
@@ -770,10 +770,11 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
           label="Split at cursor"
           title={splitAllowed ? shortcut('Split at cursor (Ctrl E)') : 'Select a clip or note covering the playhead to split'}
           icon="split"
-          disabled={!splitAllowed}
+          disabled={s.bridge?.enabled === true || !splitAllowed}
           onClick={() => s.editSelection('split')}
         />
         <Action
+          disabled={s.bridge?.enabled}
           label="Expression and tempo"
           title="Edit expression and tempo at the cursor"
           icon="wave"
@@ -887,7 +888,9 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                             }
 
                             if (e.key === 'F2') {
-                              setRename(i);
+                              if (!s.bridge?.enabled) {
+                                setRename(i);
+                              }
                             }
                           }}
                         >
@@ -897,6 +900,7 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                       <div className="row head-actions">
                         <MuteSolo s={s} index={i} />
                         <Action
+                          disabled={s.bridge?.enabled}
                           label={`Track options ${i + 1}`}
                           icon="more"
                           onClick={e => {
@@ -918,6 +922,7 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                         min={0}
                         max={1}
                         step={0.01}
+                        disabled={s.bridge?.enabled}
                         value={t.volume}
                         onPointerDown={e => e.stopPropagation()}
                         onChange={e =>
@@ -931,10 +936,18 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                 </div>
                 <div className="rail" data-current={s.selectedTracks.includes(i)}>
                   <GridLines p={p} length={length} zoom={z} />
+                  {s.bridge?.range?.tracks.includes(i) && (
+                    <i
+                      className="agent-range"
+                      aria-hidden="true"
+                      style={{ left: s.bridge.range.start * z, width: (s.bridge.range.end - s.bridge.range.start) * z }}
+                    />
+                  )}
                   {Array.from(t.clips.entries()).map(([j, c]) => (
                     <button
                       key={j}
                       className="clip"
+                      data-changed={s.bridge?.changes?.clips.has(c)}
                       aria-label={`${t.name} clip ${j + 1}`}
                       aria-pressed={marked.has(i * 512 + j)}
                       onKeyDown={e => {
@@ -976,7 +989,7 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                         const choice = mode(e);
                         s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
 
-                        if (choice !== 'replace') {
+                        if (s.bridge?.enabled || choice !== 'replace') {
                           return;
                         }
 
@@ -1764,7 +1777,8 @@ export const Piano = ({
               key={k}
               label={['Draw', 'Select notes', 'Erase notes'][i]}
               icon={k}
-              aria-pressed={tool === k}
+              disabled={s.bridge?.enabled && k !== 'cursor'}
+              aria-pressed={s.bridge?.enabled ? k === 'cursor' : tool === k}
               onClick={() => setTool(k)}
             />
           ))}
@@ -1776,7 +1790,13 @@ export const Piano = ({
           aria-pressed={s.auditionNotes}
           onClick={() => s.options({ auditionNotes: !s.auditionNotes })}
         />
-        <Action icon="quantize" label="Quantize" title="Quantize selected notes (Q)" disabled={!hasSelected} onClick={() => s.quantize()} />
+        <Action
+          icon="quantize"
+          label="Quantize"
+          title="Quantize selected notes (Q)"
+          disabled={s.bridge?.enabled === true || !hasSelected}
+          onClick={() => s.quantize()}
+        />
         <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => shared.setVelocityOpen(!velocity)} />
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
         {hasTrackOverlap && (
@@ -1817,6 +1837,7 @@ export const Piano = ({
               <button
                 className="paper"
                 data-tool={tool}
+                disabled={s.bridge?.enabled}
                 aria-label="Draw note"
                 onPointerDown={draw}
                 onClick={e => {
@@ -1852,6 +1873,13 @@ export const Piano = ({
                 );
               })}
               <GridLines p={p} length={length} zoom={zoom} />
+              {s.bridge?.range && displayedClips.some(ref => s.bridge?.range?.tracks.includes(ref.track)) && (
+                <i
+                  className="agent-range"
+                  aria-hidden="true"
+                  style={{ left: s.bridge.range.start * zoom, width: (s.bridge.range.end - s.bridge.range.start) * zoom }}
+                />
+              )}
               {displayedNotes.map(({ ref, clip: noteClip, tone }) => {
                 const n = noteClip.notes[ref.index];
                 const keyStr = `${ref.track}:${ref.clip}:${ref.index}`;
@@ -1879,6 +1907,7 @@ export const Piano = ({
                     )}
                     <button
                       className="note"
+                      data-changed={s.bridge?.changes?.notes.has(n)}
                       data-track={ref.track}
                       data-clip={ref.clip}
                       data-trimmed={isTrimmed}
@@ -1913,7 +1942,7 @@ export const Piano = ({
                           selectNoteRef(ref, mode(e));
                         }
 
-                        if (!e.key.startsWith('Arrow')) {
+                        if (s.bridge?.enabled || !e.key.startsWith('Arrow')) {
                           return;
                         }
 
@@ -1935,6 +1964,12 @@ export const Piano = ({
                       }}
                       onPointerDown={e => {
                         if (e.button !== 0) {
+                          return;
+                        }
+
+                        if (s.bridge?.enabled) {
+                          selectNoteRef(ref, mode(e));
+
                           return;
                         }
 

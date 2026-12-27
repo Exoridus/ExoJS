@@ -562,26 +562,61 @@ const Options = ({
               }, 'record')
             }
           />
-          <Item icon="plus" label="New project" run={run(() => s.replace(project()))} />
-          <Item icon="open" label="Open project or MIDI" shortcut="Ctrl O" run={run(() => pick('Open'))} />
+          <Item icon="plus" disabled={s.bridge?.enabled} label="New project" run={run(() => s.replace(project()))} />
+          <Item icon="open" disabled={s.bridge?.enabled} label="Open project or MIDI" shortcut="Ctrl O" run={run(() => pick('Open'))} />
           <Item icon="save" label="Save" shortcut="Ctrl S" run={run(() => void s.local(true).catch(s.report))} />
-          <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
-          <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
+          <Item icon="open" disabled={s.bridge?.enabled} label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
+          <Item
+            icon="undo"
+            disabled={s.bridge?.enabled}
+            label="Recover autosave"
+            run={run(() => void s.local(false, true).catch(s.report))}
+          />
           <Item icon="export" label="Project JSON" run={run(() => void s.export('JSON').catch(s.report))} />
           <Item icon="audio" label="Export…" shortcut="Ctrl Shift E" run={() => openMenu('Export')} />
           <hr />
           <h3>Reference score</h3>
           {demos.map(({ title, genre }, k) => (
-            <Item key={title} icon="note" label={title} shortcut={genre} run={run(() => s.replace(project(k)))} />
+            <Item
+              key={title}
+              disabled={s.bridge?.enabled}
+              icon="note"
+              label={title}
+              shortcut={genre}
+              run={run(() => s.replace(project(k)))}
+            />
           ))}
         </>
       );
     case 'Edit':
+      if (s.bridge?.enabled) {
+        return (
+          <>
+            <h3>Agent owns the score</h3>
+            <Item icon="cursor" label="Select all" run={run(() => s.editSelection('all'))} />
+            <Item icon="copy" label="Copy" disabled={selected.kind === 'none'} run={run(() => s.editSelection('copy'))} />
+            <Item icon="close" label="Take over to edit" run={run(() => s.bridge?.end())} />
+          </>
+        );
+      }
+
       return (
         <>
           <h3>Edit</h3>
-          <Item icon="undo" label="Undo" shortcut="Ctrl Z" disabled={!s.history.past.length} run={run(() => s.undo())} />
-          <Item icon="redo" label="Redo" shortcut="Ctrl Shift Z" disabled={!s.history.future.length} run={run(() => s.undo(true))} />
+          <Item
+            icon="undo"
+            label="Undo"
+            shortcut="Ctrl Z"
+            disabled={s.bridge?.enabled === true || !s.history.past.length}
+            run={run(() => s.undo())}
+          />
+          <Item
+            icon="redo"
+            label="Redo"
+            shortcut="Ctrl Shift Z"
+            disabled={s.bridge?.enabled === true || !s.history.future.length}
+            run={run(() => s.undo(true))}
+          />
           <hr />
           {common}
           <Item
@@ -732,7 +767,7 @@ const Options = ({
             <input
               type="checkbox"
               aria-label="Arm MIDI recording"
-              disabled={!s.engine.input}
+              disabled={s.bridge?.enabled === true || !s.engine.input}
               checked={s.recording}
               onChange={e => {
                 s.clearKeys();
@@ -1513,6 +1548,36 @@ export default function Studio() {
   }, [s, z, p.meter, p.tempo, s.extent, p.tracks.length, s.panel, inspect, theme, syncScroll]);
 
   const toggle = () => setInspect(!inspect);
+  const agent = s.bridge;
+  const activity = agent?.range ?? agent?.changes;
+  const following = agent?.follow;
+  useEffect(() => {
+    if (!following || !activity) {
+      return;
+    }
+
+    syncScroll(Math.max(0, activity.start * s.zoom - 60));
+    const lane = arrangeRef.current?.querySelectorAll<HTMLElement>('.lane')[activity.tracks[0]];
+    const viewport = arrangeRef.current;
+
+    if (lane && viewport) {
+      const offset = lane.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+
+      if (offset < 30 || offset + lane.offsetHeight > viewport.clientHeight) {
+        viewport.scrollTop += offset - 30;
+      }
+    }
+
+    const note = rollRef.current?.querySelector<HTMLElement>('.note[data-changed=true]');
+
+    if (note && rollRef.current) {
+      const offset = note.getBoundingClientRect().top - rollRef.current.getBoundingClientRect().top;
+
+      if (offset < 24 || offset + note.offsetHeight > rollRef.current.clientHeight) {
+        rollRef.current.scrollTop += offset - rollRef.current.clientHeight / 2;
+      }
+    }
+  }, [activity, following, s, syncScroll]);
   const playing = s.engine.playback?.state === 'playing';
 
   return (
@@ -1527,6 +1592,7 @@ export default function Studio() {
         }
       }}
       className="studio"
+      data-owned={agent?.enabled}
       data-focus={focus}
       data-inspect={inspect}
       style={{ '--tone': s.color, '--split': `${split}%`, '--inspector': `${width}px` } as CSSProperties}
@@ -1534,22 +1600,72 @@ export default function Studio() {
       {['Open', 'Layer', 'Sample / SFZ'].map(label => (
         <FileInput s={s} key={label} label={label} />
       ))}
-      {s.bridge?.connected && (
-        <div className="agent-audition">
-          <span role="status">{s.bridge.label}</span>
-          {!s.bridge.enabled && (
-            <button type="button" onClick={() => void s.bridge?.enable().catch(s.report)}>
-              Enable for 10 minutes
-            </button>
+      {agent?.disconnected && (
+        <div className="agent-audition" role="status">
+          <strong>Agent disconnected</strong>
+          <span className="agent-detail">You have control. Your project stays open. Reconnect and allow a new session to resume.</span>
+        </div>
+      )}
+      {agent?.connected && (
+        <div className="agent-audition" role="group" aria-label="Agent control" data-state={agent.label}>
+          <strong>Local agent · This session</strong>
+          {agent.enabled ? (
+            <>
+              <span role="status">
+                {agent.label}
+                {agent.comparison && ` · Score ${agent.comparison}`}
+              </span>
+              <span className="agent-detail" aria-live="polite">
+                {agent.detail}
+              </span>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={agent.follow}
+                  onChange={e => {
+                    agent.setFollow(e.target.checked);
+                  }}
+                />{' '}
+                Follow agent
+              </label>
+              {agent.comparison && (
+                <button
+                  type="button"
+                  disabled={agent.editing}
+                  onClick={() => agent.compare()}
+                  title="Compare the last gesture with the previous score"
+                >
+                  {agent.comparison === 'B' ? 'Undo to A' : 'Redo to B'}
+                </button>
+              )}
+              {agent.comparison === 'A' && (
+                <button type="button" disabled={!!agent.active} onClick={() => agent.selectRevision(s.revision, 'A')}>
+                  Keep A
+                </button>
+              )}
+              {agent.active && (
+                <button type="button" onClick={() => agent.invalidate()}>
+                  Cancel capture
+                </button>
+              )}
+              <button type="button" className="agent-primary" onClick={() => agent.end()}>
+                Take over
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="agent-detail">
+                {s.agentBlocked ? 'Finish recording or loading first' : `${p.title} · Edit score and audition isolated audio`}
+              </span>
+              {s.revision === 0 && <span>Previous draft? File &gt; Recover autosave before editing.</span>}
+              <button type="button" className="agent-primary" disabled={s.agentBlocked} onClick={() => void agent.enable().catch(s.report)}>
+                Allow this session
+              </button>
+              <button type="button" onClick={() => agent.end()}>
+                Disconnect
+              </button>
+            </>
           )}
-          {s.bridge.active && (
-            <button type="button" onClick={() => s.bridge?.invalidate()}>
-              Cancel capture
-            </button>
-          )}
-          <button type="button" onClick={s.bridge.close}>
-            Disconnect
-          </button>
         </div>
       )}
       <div className="transport">
@@ -1567,12 +1683,18 @@ export default function Studio() {
             View
           </button>
           <span className="bar-sep" aria-hidden="true" />
-          <Action icon="undo" label="Undo" title={shortcut('Undo (Ctrl Z)')} disabled={!s.history.past.length} onClick={() => s.undo()} />
+          <Action
+            icon="undo"
+            label="Undo"
+            title={shortcut('Undo (Ctrl Z)')}
+            disabled={s.bridge?.enabled === true || !s.history.past.length}
+            onClick={() => s.undo()}
+          />
           <Action
             icon="redo"
             label="Redo"
             title={shortcut('Redo (Ctrl Shift Z)')}
-            disabled={!s.history.future.length}
+            disabled={s.bridge?.enabled === true || !s.history.future.length}
             onClick={() => s.undo(true)}
           />
           <button
@@ -1602,7 +1724,7 @@ export default function Studio() {
             label="Record"
             aria-pressed={s.recording}
             title={s.engine.input ? 'Arm MIDI recording' : 'Open MIDI input to connect and record'}
-            disabled={!s.engine.input}
+            disabled={s.bridge?.enabled === true || !s.engine.input}
             onClick={() => {
               s.clearKeys();
               s.options({ recording: !s.recording });
@@ -1629,8 +1751,15 @@ export default function Studio() {
             <span className="clock-time" data-elapsed-time aria-label="Elapsed time" />
           </div>
           <div className="loop-controls">
-            <Action icon="loop" label="Loop" title="Project loop (Shift L)" aria-pressed={p.loop} onClick={() => s.toggleLoop()} />
-            <Action label="Loop range" icon="down" onClick={e => show('Loop', e)} />
+            <Action
+              icon="loop"
+              label="Loop"
+              disabled={agent?.enabled}
+              title="Project loop (Shift L)"
+              aria-pressed={p.loop}
+              onClick={() => s.toggleLoop()}
+            />
+            <Action label="Loop range" disabled={agent?.enabled} icon="down" onClick={e => show('Loop', e)} />
           </div>
           <Action icon="click" aria-pressed={s.engine.click} label="Metronome" onClick={() => s.metronome()} />
         </div>

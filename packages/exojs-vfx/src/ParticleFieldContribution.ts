@@ -178,8 +178,7 @@ export class ParticleFieldContribution {
     const uniforms = this._writeUniforms(transform, relativeX, relativeY, delta, population.instanceIndirectOffset / 4 + 1);
 
     // End and submit any prior draw before rewriting this reusable uniform buffer.
-    gpu.flush();
-    gpu.passCoordinator.endPass();
+    gpu.flushPending();
     gpu.device.queue.writeBuffer(uniformBuffer, 0, uniforms);
     const target = this.field.writeTexture;
 

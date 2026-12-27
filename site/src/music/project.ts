@@ -461,7 +461,7 @@ export class History {
 
   constructor(public current: Project) {}
 
-  edit(change: (draft: Project) => void) {
+  edit(change: (draft: Project) => void, beforeCommit?: () => void) {
     const draft = {
       ...structuredClone({ ...this.current, samples: undefined, sourceMidi: undefined }),
       samples: { ...this.current.samples },
@@ -469,6 +469,7 @@ export class History {
     };
     change(draft);
     validate(draft);
+    beforeCommit?.();
     this.past.push(this.current);
 
     if (this.past.length > 40) {

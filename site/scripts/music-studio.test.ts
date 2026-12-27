@@ -33,7 +33,7 @@ import {
 import { readMidi, samples, writeMidi } from '../src/music/files';
 import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
 import { defaultMixerFx, demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
-import { encodeWav } from '../src/music/render';
+import { encodeWav, renderOfflineAudio } from '../src/music/render';
 import {
   analyzeStereo,
   createVectorscopeState,
@@ -42,6 +42,16 @@ import {
   goniometerPoint,
   linearToDbfs,
 } from '../src/music/vectorscope';
+
+test('offline export rejects dense overlapping automation before allocating the audio graph', async () => {
+  const p = project();
+  const t = p.tracks[0];
+  t.clips[0].notes = Array.from({ length: 101 }, (_, i) => ({ beat: 0, duration: 4, velocity: 0.6, note: i + 12 }));
+  t.controls = Array.from({ length: 1000 }, (_, i) => ({ beat: (i + 1) / 256, expression: i / 1000 }));
+  const engine = {} as Parameters<typeof renderOfflineAudio>[1];
+
+  await assert.rejects(renderOfflineAudio(validate(p), engine, { format: 'wav', scope: 'whole' }), /Reduce overlapping expression/);
+});
 
 test('scheduling reserves voices for sounding notes and loop boundaries', () => {
   for (const index of demos.keys()) {

@@ -32,7 +32,9 @@ export const writeExercise = async ({ call }: Awaited<ReturnType<typeof connectS
     throw Error('Start with a new project');
   }
 
-  for (const [beat, note, duration, velocity] of exercise) {
-    await call({ name: 'add_note', track: 0, clip: 0, beat, note, duration, velocity });
-  }
+  return call({
+    name: 'edit_score',
+    revision: summary.revision,
+    changes: exercise.map(([beat, note, duration, velocity]) => ({ name: 'add_note', track: 0, clip: 0, beat, note, duration, velocity })),
+  });
 };

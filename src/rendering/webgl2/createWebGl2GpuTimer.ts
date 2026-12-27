@@ -11,9 +11,8 @@ interface DisjointTimerExtension {
  * the context does not expose it - browsers gate the extension behind a privacy
  * policy, so its absence is the common case rather than an error.
  *
- * One `TIME_ELAPSED` query brackets the whole frame's GL command stream, which
- * makes the result directly comparable to the CPU frame time and, unlike the
- * WebGPU timestamp path, includes the frame's uploads. Results resolve a frame
+ * One `TIME_ELAPSED` query brackets the frame's GL command stream, including
+ * uploads. CPU work can overlap this interval. Results resolve a frame
  * or more later, so each frame opens a query and publishes whichever earlier
  * queries have since become available.
  *
@@ -37,14 +36,16 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
 
   const timeElapsedTarget = extension.TIME_ELAPSED_EXT;
   const disjointParam = extension.GPU_DISJOINT_EXT;
-  const pending: WebGLQuery[] = [];
+  const pending: Array<{ query: WebGLQuery; frame: number }> = [];
+  let frame = 0;
+  let sourceFrame: number | null = null;
 
   let active: WebGLQuery | null = null;
   let lastFrameMs: number | null = null;
   let failed = false;
 
   const discard = (): void => {
-    for (const query of pending) {
+    for (const { query } of pending) {
       gl.deleteQuery(query);
     }
 
@@ -66,23 +67,29 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
 
   const drain = (): void => {
     while (pending.length > 0) {
-      const query = pending[0]!;
+      const item = pending[0]!;
+      const { query } = item;
 
       if (gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) !== true) {
         return;
       }
 
-      const disjoint = gl.getParameter(disjointParam) === true;
+      // Reading the flag can clear it. Discard the whole outstanding interval.
+      if (gl.getParameter(disjointParam) === true) {
+        lastFrameMs = null;
+        discard();
 
-      pending.shift();
-
-      // A disjoint interval means the GPU clock was interrupted (throttling, a
-      // context switch), so the elapsed value describes nothing that happened in
-      // this frame. Drop it rather than publish noise.
-      if (!disjoint) {
-        lastFrameMs = (gl.getQueryParameter(query, gl.QUERY_RESULT) as number) / 1e6;
+        return;
       }
 
+      const elapsed = gl.getQueryParameter(query, gl.QUERY_RESULT) as number;
+
+      if (Number.isFinite(elapsed) && elapsed > 0) {
+        lastFrameMs = elapsed / 1e6;
+        sourceFrame = item.frame;
+      }
+
+      pending.shift();
       gl.deleteQuery(query);
     }
   };
@@ -91,7 +98,16 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
     get lastFrameMs(): number | null {
       return lastFrameMs;
     },
-    beginFrame(): void {
+    get scope() {
+      return failed ? null : ('gl-stream' as const);
+    },
+    complete: true,
+    get sourceFrame() {
+      return lastFrameMs === null ? null : sourceFrame;
+    },
+    beginFrame(index = frame + 1): void {
+      frame = index;
+
       if (failed) {
         return;
       }
@@ -103,6 +119,14 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
           gl.endQuery(timeElapsedTarget);
           gl.deleteQuery(active);
           active = null;
+        }
+
+        if (pending.length >= 8) {
+          drain();
+
+          if (pending.length >= 8) {
+            return;
+          }
         }
 
         const query = gl.createQuery();
@@ -124,7 +148,7 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
 
       try {
         gl.endQuery(timeElapsedTarget);
-        pending.push(active);
+        pending.push({ query: active, frame });
         active = null;
         drain();
       } catch {
@@ -133,11 +157,12 @@ export const createWebGl2GpuTimer = (gl: WebGL2RenderingContext): GpuTimer | nul
     },
     destroy(): void {
       failed = true;
+      lastFrameMs = null;
 
       try {
         if (active !== null) {
           gl.endQuery(timeElapsedTarget);
-          pending.push(active);
+          pending.push({ query: active, frame });
         }
 
         discard();

@@ -58,10 +58,20 @@ const storage = (key: string, data?: Project) =>
     };
   });
 
+const localAudition = () =>
+  import.meta.env?.DEV &&
+  typeof window !== 'undefined' &&
+  window === window.top &&
+  location.origin === 'http://127.0.0.1:4321' &&
+  location.search === '?audition';
+
 export class Session {
   bridge?: AuditionBridge;
+  // A cancelled OfflineAudioContext can outlive the connection that started it.
+  renderingAudition = false;
   revision = 0;
-  history = new History(project(0));
+  private readonly recoveryKey = localAudition() ? 'audition-autosave' : 'autosave';
+  history = new History(localAudition() ? project() : project(0));
   engine = new Engine();
   index = 0;
   ci = 0;
@@ -86,6 +96,12 @@ export class Session {
   private preparing?: symbol;
   private switchAbort?: AbortController;
   private switchToken = 0;
+  private pendingPreset = false;
+
+  get agentBlocked() {
+    return this.pendingPreset || this.recording;
+  }
+
   private activeResync?: Promise<void>;
   private activeListen?: Promise<unknown>;
   private auditionScope?: Extract<Selection, { kind: 'time' }>;
@@ -666,6 +682,10 @@ export class Session {
   }
 
   move(beats: number, steps = 0, resize = false, edge: 'end' | 'start' = 'end') {
+    if (this.bridge?.enabled) {
+      return;
+    }
+
     if (edge === 'start') {
       try {
         this.transaction(d => shift(d, this.focus, beats, steps, resize, 'start'));
@@ -680,6 +700,10 @@ export class Session {
   }
 
   commitLoop(start: number, end: number) {
+    if (this.bridge?.enabled) {
+      return;
+    }
+
     const wasPlaying = this.engine.playback?.state === 'playing';
     this.auditionScope = undefined;
     this.hasAuthoredLoop = true;
@@ -757,6 +781,7 @@ export class Session {
   read = () => this.history.current;
   status = () => ({
     revision: this.revision,
+    comparison: this.bridge?.comparison,
     playing: this.engine.playback?.state ?? 'stopped',
     beat: this.engine.beat,
     selection:
@@ -804,6 +829,10 @@ export class Session {
   }
 
   switchPreset(trackIndex: number, instrument: string, lite = false) {
+    if (this.bridge?.enabled) {
+      return;
+    }
+
     const prevProject = this.read();
     const prevTrack = prevProject.tracks[trackIndex];
 
@@ -816,6 +845,7 @@ export class Session {
     const regions = preset(instrument, lite);
     this.switchAbort?.abort();
     const abort = new AbortController();
+    this.pendingPreset = false;
     this.switchAbort = abort;
     const token = ++this.switchToken;
     this.instrumentError = '';
@@ -838,6 +868,8 @@ export class Session {
       return;
     }
 
+    this.pendingPreset = true;
+    this.refresh();
     const nextProject = this.read();
     const nextTrack = nextProject.tracks[trackIndex];
     const probe = nextTrack.regions[0];
@@ -886,12 +918,17 @@ export class Session {
             void this.engine.listen(restored, this.track).catch(this.report);
           }
 
-          void storage('autosave', restored).catch(this.report);
+          void storage(this.recoveryKey, restored).catch(this.report);
         }
 
         const msg = e instanceof Error ? e.message : String(e);
         this.instrumentError = msg;
         this.report(e);
+      } finally {
+        if (this.switchToken === token) {
+          this.pendingPreset = false;
+          this.refresh();
+        }
       }
     })();
   }
@@ -1043,12 +1080,24 @@ export class Session {
 
     this.message = wasPlaying && mode !== 'mix' && mode !== 'tempo' && mode !== 'record' ? 'playing' : 'Edited';
     this.refresh();
-    void storage('autosave', p).catch(this.report);
+    void storage(this.recoveryKey, p).catch(this.report);
   }
 
   edit = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
+    if (this.bridge?.enabled) {
+      throw Error('Take over to edit the score');
+    }
+
+    this.commit(change, mode, beatOverride);
+  };
+
+  commitAgent(change: (p: Project) => void, guard: () => void) {
+    this.commit(change, 'edit', undefined, guard);
+  }
+
+  private commit(change: (p: Project) => void, mode: string, beatOverride?: number, guard?: () => void) {
     const before = this.captureViewContext();
-    this.history.edit(change);
+    this.history.edit(change, guard);
     const entry = { before, after: before };
     this.focusPast.push(entry);
 
@@ -1059,7 +1108,8 @@ export class Session {
     this.focusFuture = [];
     this.changed(mode, beatOverride);
     entry.after = this.captureViewContext();
-  };
+  }
+
   change = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
     try {
       this.edit(change, mode, beatOverride);
@@ -1068,7 +1118,24 @@ export class Session {
     }
   };
 
-  undo(redo = false) {
+  keepAgentPreview() {
+    // Committing A as the new baseline must leave B undoable after the next edit clears redo.
+    if (!this.history.future.length || !this.focusFuture.length) {
+      throw Error('Missing comparison revision');
+    }
+
+    const previous = this.history.future.pop()!;
+    const view = this.focusFuture.pop()!;
+    this.history.past.push(previous);
+    this.focusPast.push({ before: view.after, after: view.before });
+    this.changed();
+  }
+
+  undo(redo = false, review = false) {
+    if (this.bridge?.enabled && !review) {
+      return;
+    }
+
     if (!(redo ? this.history.future : this.history.past).length) {
       return;
     }
@@ -1125,6 +1192,12 @@ export class Session {
   replace(p: Project) {
     validate(p);
 
+    if (this.bridge?.enabled) {
+      this.bridge.end(true);
+
+      return;
+    }
+
     if (!window.confirm('Replace this session? Save a copy first to keep your current edits.')) {
       return;
     }
@@ -1148,8 +1221,12 @@ export class Session {
   }
 
   async local(save: boolean, recovery = false) {
+    if (!save && this.bridge?.enabled) {
+      return;
+    }
+
     const snapshot = this.read();
-    const result = await storage(recovery ? 'autosave' : 'saved', save ? snapshot : undefined);
+    const result = await storage(recovery ? this.recoveryKey : 'saved', save ? snapshot : undefined);
 
     if (save) {
       this.saved = snapshot;
@@ -1176,6 +1253,10 @@ export class Session {
   }
 
   async open(files: File[], kind: string) {
+    if (this.bridge?.enabled) {
+      return;
+    }
+
     const f = files[0];
 
     if (!f) {
@@ -1197,7 +1278,13 @@ export class Session {
       this.ri = 0;
       this.edit(d => Object.assign(d, next));
     } else if (/\.midi?$/i.test(f.name)) {
-      const { p, diagnostics } = readMidi(await f.arrayBuffer());
+      const bytes = await f.arrayBuffer();
+
+      if (this.bridge?.enabled) {
+        return;
+      }
+
+      const { p, diagnostics } = readMidi(bytes);
       p.title = f.name.slice(0, 128);
 
       if (
@@ -1432,7 +1519,7 @@ export class Session {
   }
 
   record = (event: MIDIMessageEvent) => {
-    if (!event.data || !this.recording || this.engine.playback?.state !== 'playing') {
+    if (this.bridge?.enabled || !event.data || !this.recording || this.engine.playback?.state !== 'playing') {
       return;
     }
 
@@ -1538,13 +1625,7 @@ export class Session {
     const chrome = (document as Document & { modelContext?: Manager }).modelContext;
     const api = manager ?? chrome;
 
-    if (
-      import.meta.env.DEV &&
-      api?.registerTool &&
-      window === window.top &&
-      location.origin === 'http://127.0.0.1:4321' &&
-      location.search === '?audition'
-    ) {
+    if (api?.registerTool && localAudition()) {
       this.bridge = new AuditionBridge(this);
     }
 
@@ -1564,6 +1645,24 @@ export class Session {
       }
 
       const target = e.target;
+
+      if (target instanceof HTMLElement && target.closest('.agent-audition')) {
+        return;
+      }
+
+      if (
+        this.bridge?.enabled &&
+        (k === 'delete' ||
+          k === 'backspace' ||
+          k === 'q' ||
+          (k === 'l' && e.shiftKey) ||
+          ((e.ctrlKey || e.metaKey) && ['o', 'z', 'y', 'x', 'v', 'd', 'e', 'l'].includes(k)))
+      ) {
+        e.preventDefault();
+
+        return;
+      }
+
       const isRange = target instanceof HTMLInputElement && target.type === 'range';
       const textField =
         (target instanceof HTMLElement && target.isContentEditable) ||
@@ -1674,7 +1773,7 @@ export class Session {
     return () => {
       this.switchAbort?.abort();
       off?.();
-      this.bridge?.close();
+      this.bridge?.destroy();
       this.disconnect();
       this.engine.destroy();
       window.removeEventListener('keydown', key);

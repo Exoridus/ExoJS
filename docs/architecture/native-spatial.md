@@ -50,6 +50,8 @@ Source disposal releases retained frame selections as well as native GPU objects
 
 ## Adaptive rigid geometry
 
+See [optional streaming admission](exopack-streaming-budget.md) for shared texture and geometry limits, ownership and timing.
+
 For static opaque triangle meshes, pass a standard 48-byte `Geometry3D` to
 `cookGeometryLods` from `@codexo/exojs-build` in a build script. This is opt-in.
 The glTF processor does not infer eligibility or rewrite animated models.

@@ -262,6 +262,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-skeleton/src/spine',
   },
   {
+    importPath: '@codexo/exojs/streaming',
+    subsystem: 'assets',
+    entryPoint: 'src/streaming.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/assets/StreamingBudget.ts',
+  },
+  {
     importPath: '@codexo/exojs/formats',
     subsystem: 'assets',
     entryPoint: 'src/formats.ts',
