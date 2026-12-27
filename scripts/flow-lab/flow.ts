@@ -26,8 +26,12 @@ export class Flow<A> {
   private busy = false;
 
   public constructor(json: string, registry: Registry<A>, hz = 60) {
+    if (!Number.isSafeInteger(hz) || hz <= 0 || hz > 1000) {
+      throw new RangeError('Invalid flow rate');
+    }
+
     this.delta = Time.seconds(1 / hz);
-    this.graph = compile(json, registry, this.scope, hz);
+    this.graph = compile(json, registry, this.scope);
   }
 
   public get status(): Status {
@@ -94,7 +98,9 @@ export class Flow<A> {
         return;
       }
 
-      this.clock.update(this.delta);
+      // A private virtual second represents exactly one fixed tick. Fractional
+      // additions can reorder a timer and a completion due on the same tick.
+      this.clock.update(Time.seconds(1));
       const outcome = this.task.outcome;
 
       if (!outcome) {

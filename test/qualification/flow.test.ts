@@ -1,4 +1,4 @@
-import { type CompletionOutcome, Time, TweenSystem } from '@codexo/exojs';
+import { type CompletionOutcome, Sequencer, Time, TweenSystem } from '@codexo/exojs';
 
 import { Flow, type FlowDefinition, type Registry, type SequenceDefinition } from '../../scripts/flow-lab/flow';
 
@@ -294,6 +294,103 @@ describe('Entry ownership and scheduling', () => {
     }
 
     expect(calls).toHaveLength(30);
+  });
+
+  test('a long deadline and a split deadline still meet on the exact integer tick', () => {
+    const { make, calls } = fixture();
+    const half = { op: 'wait', ticks: 45000 } as const;
+    const flow = make(
+      plan([
+        {
+          op: 'parallel',
+          join: 'all',
+          lanes: [
+            [{ op: 'wait', ticks: 90000 }, cue],
+            [half, half, { op: 'cue', name: 'low' }],
+          ],
+        },
+        cue,
+      ]),
+    );
+    flow.start();
+
+    for (let i = 0; i < 90000; i++) {
+      flow.step();
+    }
+
+    expect(calls).toEqual([]);
+    flow.step();
+    expect(calls).toEqual(['ring', 'low', 'ring']);
+    expect(flow.status).toBe('completed');
+  });
+
+  test('a timer and a completion tied at the same tick have a stable winner across entries', () => {
+    const { make, calls, jobs } = fixture();
+    const flow = make({
+      ...plan([
+        {
+          op: 'parallel',
+          join: 'race',
+          lanes: [
+            [beat, cue],
+            [move, { op: 'cue', name: 'low' }],
+          ],
+        },
+      ]),
+      states: { play: { invoke: 'demo', done: 'play' } },
+    });
+    flow.start();
+
+    for (let i = 0; i < 60; i++) {
+      flow.step();
+      flow.step();
+      jobs[i]!.outcome = { status: 'completed', value: undefined };
+      flow.step();
+    }
+
+    expect(calls.filter(item => item === 'ring')).toHaveLength(60);
+    expect(calls).not.toContain('low');
+    flow.cancel();
+  });
+
+  test('a handle from another Sequencer is polled on the next step even when it already ended', () => {
+    const { make, calls, registry } = fixture();
+    const host = new Sequencer();
+
+    registry.actions.move.start = () => {
+      const handle = host.play(ctx => ctx.wait(0));
+      host.update(Time.seconds(0));
+
+      return handle;
+    };
+
+    const flow = make(plan([move, cue]));
+    flow.start();
+    flow.step();
+    expect(calls).toEqual([]);
+    flow.step();
+    expect(calls).toEqual(['ring']);
+  });
+
+  test('an interrupted invocation cancels its foreign generator', () => {
+    const { make, calls, registry } = fixture();
+    const host = new Sequencer();
+    registry.actions.move.start = () =>
+      host.play(function* (context) {
+        try {
+          yield* context.wait(1);
+        } finally {
+          calls.push('closed');
+        }
+      });
+    const flow = make(plan([move, cue]));
+    flow.start();
+    flow.step();
+    host.update(Time.seconds(0.1));
+    flow.entry!.send('back');
+    flow.step();
+    host.update(Time.seconds(1));
+    expect(calls).toEqual(['closed']);
   });
 
   test('a cancelled host operation is distinct from failure and completion', () => {

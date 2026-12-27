@@ -155,11 +155,15 @@ class NightPost extends Scene {
     window.addEventListener(
       'keydown',
       event => {
-        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || inspect.open) return;
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || inspect.open) {
+          return;
+        }
+
         // The DOM controls can own focus between choices. ExoJS routes keys only to a focused surface.
         if (!this.app.input.canvasFocused && (event.key === '1' || event.key === '2')) {
           activate(event.key === '1' ? first : second);
         }
+
         if (event.key === 'Escape') {
           leave();
         }
@@ -236,12 +240,18 @@ class NightPost extends Scene {
 }
 
 const backend = new URLSearchParams(location.search).get('backend');
+// Match the initial surface to its host, including a cold start in portrait.
+const stage = document.querySelector<HTMLElement>('#stage')!;
+const width = Math.max(1, stage.clientWidth);
+const height = Math.max(1, stage.clientHeight);
 const app = new Application({
   backend: { type: backend === 'webgpu' || backend === 'webgl2' ? backend : 'auto' },
   scenes: { NightPost },
   fixedTimeStep: 1 / 60,
-  canvas: { mount: '#stage', width: 1280, height: 720, sizing: new ResponsiveCanvasSizing({ minAspect: 0.5 }) },
+  canvas: { mount: '#stage', width, height, sizing: new ResponsiveCanvasSizing({ minAspect: Math.min(width / height, 0.5) }) },
 });
+
+app.onError.add(error => console.error(error));
 
 try {
   await app.start(NightPost);

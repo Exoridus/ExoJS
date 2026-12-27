@@ -1,4 +1,11 @@
-import type { Cancelable, Completion, Sequence, SequenceContext, SequenceGenerator } from '@codexo/exojs';
+import {
+  type Cancelable,
+  type Completion,
+  type Sequence,
+  type SequenceContext,
+  type SequenceGenerator,
+  SequenceHandle,
+} from '@codexo/exojs';
 
 type Action<A> = { [K in keyof A]: { op: 'action'; name: K; args: A[K] } }[keyof A];
 
@@ -83,8 +90,7 @@ const lookup = <T extends object>(items: T, key: unknown, at: string): T[keyof T
 };
 
 /** Compile the finite tree once. No scheduler, expression evaluator or unchecked lookup on the tick path. */
-export const compile = <A>(json: string, registry: Registry<A>, scope: Scope, hz: number) => {
-  requireValid(Number.isSafeInteger(hz) && hz > 0 && hz <= 1000, 'hz');
+export const compile = <A>(json: string, registry: Registry<A>, scope: Scope) => {
   requireValid(json.length <= 262144, 'document size');
   const data = record(
     JSON.parse(json, (_, value: unknown) => {
@@ -117,7 +123,7 @@ export const compile = <A>(json: string, registry: Registry<A>, scope: Scope, hz
         const ticks = step.ticks;
         requireValid(typeof ticks === 'number' && Number.isSafeInteger(ticks) && ticks >= 0 && ticks <= 0x7fffffff, `${at}.ticks`);
 
-        return context => context.wait(ticks / hz);
+        return context => context.wait(ticks);
       }
       case 'cue': {
         fields(step, ['op', 'name'], at);
@@ -144,7 +150,24 @@ export const compile = <A>(json: string, registry: Registry<A>, scope: Scope, hz
           }
 
           try {
-            yield* context.waitFor(start(args), { cancelOnExit: true });
+            const operation = start(args);
+
+            // A foreign Sequencer handle would normally join by notification.
+            // Observe it at the same tick boundary as a tween or animation.
+            if (operation instanceof SequenceHandle) {
+              void operation.done;
+              yield* context.waitFor(
+                {
+                  get outcome() {
+                    return operation.outcome;
+                  },
+                  cancel: () => operation.cancel(),
+                },
+                { cancelOnExit: true },
+              );
+            } else {
+              yield* context.waitFor(operation, { cancelOnExit: true });
+            }
           } finally {
             if (channel !== undefined) {
               scope.channels.delete(channel);
