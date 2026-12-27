@@ -61,7 +61,7 @@ export class TransportTextures {
     return this._emitters;
   }
 
-  /** Per grid cell, where its ids begin and how many there are. */
+  /** Per grid cell, the start and count for each range, with a lone id stored directly. */
   public get cells(): DataTexture<TextureFormat.Rgba32F> {
     return this._cells;
   }

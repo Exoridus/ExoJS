@@ -791,7 +791,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
         scratchInstance.a_shadow[0] = noShadow;
       } else {
         scratchInstance.a_shadow[0] = shadowRow;
-        shadowRow += this._writeShadowRows(light, shadowRow, half, radius, segments, segmentCount, geometryRevision, epoch, marching);
+        shadowRow += this._writeShadowRows(light, shadowRow, half, radius, segments, segmentCount, epoch, marching);
       }
 
       scratchInstance.a_shadow[1] = light.softness;
@@ -925,7 +925,6 @@ export abstract class FrameLightingBackend implements LightingBackend {
     radius: number,
     segments: Float32Array,
     segmentCount: number,
-    geometryRevision: number,
     epoch: number,
     marching: boolean,
   ): number {
@@ -953,11 +952,11 @@ export abstract class FrameLightingBackend implements LightingBackend {
       if (marching) {
         this._filler!.write(row, x, y, reach, axisX, axisY);
         this._shadowRowsRebuilt++;
-      } else if (claimShadowRow(states!, sample, row, x, y, axisX, axisY, reach, geometryRevision, epoch)) {
+      } else if (claimShadowRow(states!, sample, row, x, y, axisX, axisY, reach, this._shadowGeometry, epoch)) {
         const stride = bins * shadowRowStride;
         const view = (this._shadowRowViews[row] ??= this._shadowMap.buffer.subarray(row * stride, (row + 1) * stride));
 
-        buildShadowRow(segments, segmentCount, x, y, axisX, axisY, reach, view, bins);
+        buildShadowRow(segments, segmentCount, x, y, axisX, axisY, reach, view, bins, this._shadowGeometry.blocks);
         this._shadowRowsRebuilt++;
         this._firstDirtyRow = Math.min(this._firstDirtyRow, row);
         this._lastDirtyRow = row;

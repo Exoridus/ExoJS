@@ -76,7 +76,7 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
 --record-motion                   Additional uninstrumented video run per cell; not a timing sample
---cpu-profile                     Additional uninstrumented V8 CPU-profiled run per cell (<id>.cpuprofile);
+--cpu-profile                     Additional V8 CPU and allocation profiles per cell (.cpuprofile, .heapprofile);
                                   not a timing sample; summarize with cpu-profile-summary.ts
 --executable-path <chromium> --headless --output <new directory>
 
@@ -557,6 +557,12 @@ try {
                               },
                               { ...settings, timing: false },
                             );
+                            const samplingInterval = 32768;
+                            await session.send('HeapProfiler.startSampling', {
+                              samplingInterval,
+                              includeObjectsCollectedByMajorGC: true,
+                              includeObjectsCollectedByMinorGC: true,
+                            });
                             await session.send('Profiler.start');
                             await page.goto(`http://127.0.0.1:${address.port}/?bundle=${bundle}`);
                             await page.waitForFunction(
@@ -569,18 +575,26 @@ try {
                               { timeout },
                             );
                             const { profile } = await session.send('Profiler.stop');
+                            const allocations = await session.send('HeapProfiler.stopSampling');
                             const result = await page.evaluate(
                               () => (window as unknown as { __EXO_LIGHTING_RESULT__: LightingObservation }).__EXO_LIGHTING_RESULT__,
                             );
                             assert(result.status === 'complete', result.error ?? 'Profiled run incomplete');
                             const path = join(output, `${id}.cpuprofile`);
+                            const heapPath = join(output, `${id}.heapprofile`);
+                            writeFileSync(heapPath, JSON.stringify(allocations.profile));
                             writeFileSync(path, JSON.stringify(profile));
                             cell.cpuProfile = {
                               file: path,
                               sha256: hash(readFileSync(path)),
                               samplingIntervalUs: 100,
+                              allocations: {
+                                file: heapPath,
+                                sha256: hash(readFileSync(heapPath)),
+                                samplingIntervalBytes: samplingInterval,
+                              },
                               scope:
-                                'Whole page lifetime including load and warmup, uninstrumented; sampling perturbs timing, so this is attribution, not a timing sample',
+                                'Includes load and warmup, GPU timing off. V8 allocation estimates include collected objects. Profiling perturbs timing.',
                             };
                           } catch (error) {
                             // Attribution only: a failed profile leaves the cell's timing result as it was.

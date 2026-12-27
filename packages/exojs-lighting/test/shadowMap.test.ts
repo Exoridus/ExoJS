@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { ShadowGeometryRevision } from '../src/backends/shadowRows';
 import { buildShadowRow, buildSunShadowRow, shadowRowStride, shadowSpanSteps } from '../src/occluders/shadowMap';
 
 const bins = 64;
@@ -88,6 +89,30 @@ const binWidth = (Math.PI * 2) / bins;
 const insideFirstBin = (fraction: number): number => fraction * binWidth;
 
 describe('buildShadowRow', () => {
+  test('block rejection matches a full walk after in-place edits, shrink and regrowth', () => {
+    const geometry = new ShadowGeometryRevision();
+    const data = segments(150, 0, 170, 20, 200, 30, 180, 90, 150, 20, 160, 10, 200, 0, 180, 10, 30, -40, 30, 40);
+    const row = new Float32Array(bins * shadowRowStride);
+
+    for (const [count, x] of [
+      [5, 150],
+      [5, 10],
+      [4, 150],
+      [5, 150],
+    ] as const) {
+      data[0] = x;
+      geometry.update(data, count);
+
+      for (const angle of [0, 0.7]) {
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+
+        buildShadowRow(data, count, 0, 0, cos, sin, 100, row, bins, geometry.blocks);
+        expect(row).toEqual(rowFor(data, count, 0, 0, cos, sin));
+      }
+    }
+  });
+
   test('an unoccluded direction reads as the full radius', () => {
     expect(isOpen(rowFor(segments(), 0))).toBe(true);
   });

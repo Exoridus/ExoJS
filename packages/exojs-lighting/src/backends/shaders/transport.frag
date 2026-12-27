@@ -14,7 +14,7 @@
 //   uSegments  - occluder segments, `(ax, ay, bx, by)` per texel
 //   uEmitters  - three texels each: `(cx, cy, radius, halfLength)`,
 //                `(axisX, axisY, cosOuter, cosInner)`, `(density.rgb, directional)`
-//   uCells     - per grid cell `(segmentOffset, segmentCount, emitterOffset, emitterCount)`
+//   uCells     - per grid cell `(segmentOffset, segmentCount, emitterOffset, emitterCount), lone ids replace offsets`
 //   uIndices   - the primitive ids those ranges point into, in the red channel
 //   uMask      - rasterised occluders, coverage in alpha, on a grid of its own
 //   uMaskCoarse - one texel per block of the mask, holding what that block holds
@@ -676,7 +676,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
             float blocked = leaving;
 
             for (int index = 0; index < segmentCount; index++) {
-                int id = int(transportTexel(uIndices, segmentOffset + index).x);
+                int id = segmentCount == 1 ? segmentOffset : int(transportTexel(uIndices, segmentOffset + index).x);
                 vec4 ends = transportTexel(uSegments, id);
                 float hit = segmentHit(a, direction, delta, span, blocked, ends.xy, ends.zw);
 
@@ -686,7 +686,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
             }
 
             for (int index = 0; index < emitterCount; index++) {
-                int id = int(transportTexel(uIndices, emitterOffset + index).x);
+                int id = emitterCount == 1 ? emitterOffset : int(transportTexel(uIndices, emitterOffset + index).x);
                 vec4 shape = transportTexel(uEmitters, id * 3);
                 vec4 cone = transportTexel(uEmitters, id * 3 + 1);
                 vec4 emission = transportTexel(uEmitters, id * 3 + 2);

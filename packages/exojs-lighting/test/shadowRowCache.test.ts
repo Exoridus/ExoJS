@@ -58,6 +58,34 @@ afterEach(() => {
 });
 
 describe('lightmap shadow row cache', () => {
+  test('only rebuilds rows in reach of the old or new wall, including consecutive edits', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    let wallX = 12;
+
+    for (const x of [8, 24, 56]) {
+      lighting.add(new PointLight({ radius: 10 })).setPosition(x, 32);
+    }
+
+    addWall(lighting, () => wallX);
+    lighting.update();
+    const maps = mapsOf(lighting);
+    const clear = polarRow(maps._shadowMap, 2).slice();
+
+    for (const x of [20, 12]) {
+      wallX = x;
+      lighting.update();
+      expect(maps.shadowRowsRebuilt).toBe(2);
+      expect(maps.shadowBytesUploaded).toBe(2 * clear.byteLength);
+      expect(polarRow(maps._shadowMap, x === 20 ? 0 : 1)).toEqual(clear);
+      expect(polarRow(maps._shadowMap, x === 20 ? 1 : 0)).not.toEqual(clear);
+    }
+
+    wallX = 52;
+    lighting.update();
+    expect(polarRow(maps._shadowMap, 2)).not.toEqual(clear);
+    lighting.destroy();
+  });
+
   test('reuses a point row when only its shading properties change', () => {
     const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
     const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);

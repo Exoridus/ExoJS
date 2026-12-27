@@ -126,6 +126,11 @@ export const installMeasurement = (
       probe?.end();
       const stats = backend.stats;
 
+      if (frame === 1) {
+        observation.metadata['firstFrameCpuMs'] = stats.frameTimeMs;
+        observation.metadata['firstFrameTextureUploadBytes'] = stats.textureUploadBytes;
+      }
+
       if (frame > settings.warmup) {
         const lightAssignment = frameMetrics();
         observation.samples.push({
@@ -164,6 +169,7 @@ export const installMeasurement = (
       void finished
         .then(() => {
           observation.queueDrainWallMs = performance.now() - started;
+          observation.metadata['firstFrameGpu'] = probe?.samples.find(sample => sample.frame === 1) ?? null;
           observation.gpuSamples = (probe?.samples ?? [])
             .filter(sample => sample.frame > settings.warmup)
             .sort((a, b) => a.frame - b.frame);
