@@ -180,7 +180,7 @@ A sixth or seventh layer map can share an earlier layer binding with identical t
 
 ## Transmission and volume
 
-Open `transmission` (Glass Studies) in the Playground. Follow a stripe through the clear sphere, then adjust the blue sphere's thickness. Set thickness to zero to see the same surface without absorption or displacement.
+Open [Glass Studies](https://exoridus.github.io/ExoJS/next/playground/?example=spatial/transmission) in the Playground. Follow a stripe through the clear sphere, then adjust the blue sphere's thickness. Set thickness to zero to see the same surface without absorption or displacement.
 
 ```ts
 const glass = new PbrMaterial3D({
