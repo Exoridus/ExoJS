@@ -67,6 +67,8 @@ const localAudition = () =>
 
 export class Session {
   bridge?: AuditionBridge;
+  // A cancelled OfflineAudioContext can outlive the connection that started it.
+  renderingAudition = false;
   revision = 0;
   private readonly recoveryKey = localAudition() ? 'audition-autosave' : 'autosave';
   history = new History(localAudition() ? project() : project(0));

@@ -32,8 +32,31 @@ try {
   await page.getByText('New project', { exact: true }).click();
   await page.locator('[data-project-title="Untitled"]').waitFor({ state: 'attached' });
   await grant();
+  await page.evaluate(async () => {
+    const api = Reflect.get(document, 'modelContext');
+    const tools = await api.getTools();
+
+    if (tools.some((t: { name: string }) => t.name === 'export_project')) {
+      throw Error('Local session exposed downloads');
+    }
+
+    const tool = tools.find((t: { name: string }) => t.name === 'edit_score');
+    const result = JSON.parse(
+      await api.executeTool(
+        tool,
+        JSON.stringify({ session: 'wrong', revision: 1, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 96 }] }),
+      ),
+    );
+
+    if (!result.error?.includes('grant')) {
+      throw Error('Unauthorized edit');
+    }
+  });
   const a = await writeExercise(studio);
   await page.getByLabel('Follow agent').uncheck();
+  await page.locator('.note').nth(6).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.note[aria-pressed=true]').count(), 1);
   const edit = await call({
     name: 'edit_score',
     revision: a.revision,
@@ -53,13 +76,16 @@ try {
   assert.equal((await summary()).cursor.track, 0);
   assert.equal((await call({ name: 'inspect_range', track: 1, start: 8, end: 9, offset: 0 })).notes[0].note, 52);
   assert.equal(await page.locator('.note').count(), 15);
+  assert.equal(await page.locator('.note[aria-pressed=true]').count(), 0);
   assert.ok(await button('Draw note').isDisabled());
   await page.keyboard.press('Control+z');
   assert.equal((await summary()).revision, edit.revision);
   await button('Undo to A').click();
   assert.equal((await summary()).tracks.length, 1);
   assert.equal(await page.locator('.note').count(), 16);
+  assert.equal(await page.locator('.note[aria-pressed=true]').count(), 1);
   await button('Redo to B').click();
+  assert.equal(await page.locator('.note[aria-pressed=true]').count(), 0);
   assert.equal((await summary()).tracks.length, 2);
   await page.setViewportSize({ width: 390, height: 780 });
   assert.ok(await button('Take over').evaluate(el => el.getBoundingClientRect().right <= innerWidth));
@@ -99,6 +125,29 @@ try {
   await assert.rejects(call({ name: 'get_project_summary' }));
   await grant();
   const req = { name: 'capture_audio', revision: 0, tracks: 'master', start: 0, end: 10 } as const;
+  await page.evaluate(() => {
+    const render = OfflineAudioContext.prototype.startRendering;
+
+    OfflineAudioContext.prototype.startRendering = function () {
+      OfflineAudioContext.prototype.startRendering = render;
+
+      return new Promise<AudioBuffer>((resolve, reject) => {
+        Object.assign(window, { renderPending: true });
+        window.addEventListener('finish-render', () => render.call(this).then(resolve, reject), { once: true });
+      });
+    };
+  });
+  const held = assert.rejects(fresh.call(req));
+  await page.waitForFunction(() => Reflect.has(window, 'renderPending'));
+  await button('Take over').click();
+  const next = await connectStudio(page);
+  await grant();
+  await assert.rejects(next.call(req), /busy/i);
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-render')));
+  await held;
+  const completed = await next.call(req);
+  await next.disconnect();
+  await assert.rejects(next.audio(completed.handle));
   await fresh.disconnect();
   await assert.rejects(fresh.call(req));
   await page.reload();

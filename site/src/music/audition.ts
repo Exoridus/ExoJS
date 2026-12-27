@@ -346,6 +346,10 @@ export class AuditionBridge {
         end = Math.max(end, b);
       };
 
+      const selection = this.host.selectedNotes;
+      const selectionShifted = changes.some(
+        c => c.name === 'remove_note' && selection.some(ref => ref.track === c.track && ref.clip === c.clip && ref.index >= c.index),
+      );
       this.host.commitAgent(
         d => {
           for (const c of changes) {
@@ -414,6 +418,11 @@ export class AuditionBridge {
         },
         () => this.ready(revision),
       );
+
+      if (selectionShifted) {
+        this.host.selection = [];
+      }
+
       this.changes = { clips, notes, tracks: [...tracks], start: Number.isFinite(start) ? start : 0, end, removed };
       this.comparison = 'B';
 
@@ -423,6 +432,7 @@ export class AuditionBridge {
         this.host.select(i, at < 0 ? undefined : at);
       }
 
+      this.host.syncHistoryAfter();
       this.fade = window.setTimeout(() => {
         this.changes = undefined;
         this.host.refresh();
@@ -448,7 +458,7 @@ export class AuditionBridge {
   async capture(request: Request) {
     this.ready(request.revision);
 
-    if (this.active || this.editing) {
+    if (this.host.renderingAudition || this.editing) {
       throw Error('Agent busy');
     }
 
@@ -456,6 +466,7 @@ export class AuditionBridge {
     const { range, seconds, startSeconds } = captureRange(p, request);
     const stop = new AbortController();
     this.invalidate();
+    this.host.renderingAudition = true;
     this.active = stop;
     this.range = range;
     this.host.refresh();
@@ -506,6 +517,7 @@ export class AuditionBridge {
       };
     } finally {
       window.clearTimeout(timer);
+      this.host.renderingAudition = false;
       this.active = undefined;
 
       if (this.pending) {

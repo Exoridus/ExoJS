@@ -549,7 +549,9 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
   const install = async (name: Name) => {
     const scoped = name === 'capture_audio' || name === 'edit_score';
 
-    if (scoped && !host.bridge) {
+    const readOnly = name.startsWith('inspect_') || ['get_project_summary', 'list_instruments', 'validate_project'].includes(name);
+
+    if ((scoped && !host.bridge) || (host.bridge && !scoped && !readOnly)) {
       return;
     }
 
@@ -587,7 +589,6 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
       properties.mode = { type: 'string', enum: ['live', 'offline'] };
     }
 
-    const readOnly = name.startsWith('inspect_') || ['get_project_summary', 'list_instruments', 'validate_project'].includes(name);
     const description = `${
       help[name] ?? ''
     }${name.replaceAll('_', ' ')} in ExoJS Music Studio. Zero-based indices, quarter-note beats, MIDI keys 0-127, velocity and volume 0-1. Playback actions are play, pause, stop and audition.`;
@@ -653,10 +654,6 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
             } catch (error) {
               return { error: error instanceof Error ? error.message : 'Agent request failed' };
             }
-          }
-
-          if (!readOnly && host.bridge) {
-            throw Error('Use edit_score in a local session');
           }
 
           const command = parse(name, input);

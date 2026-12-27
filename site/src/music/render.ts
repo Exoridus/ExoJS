@@ -2,7 +2,7 @@ import { Envelope } from '@codexo/exojs';
 
 import { expressionCurve } from './editing';
 import { DECODED_SAMPLE_CAP, type Engine, sampleBytes } from './engine';
-import { defaultMixerFx, type Project, type Region, score } from './project';
+import { defaultMixerFx, playbackLookAhead, type Project, type Region, score } from './project';
 
 export type AudioExportFormat = 'wav' | 'ogg';
 export type AudioExportScope = 'whole' | 'loop';
@@ -431,6 +431,7 @@ export const renderOfflineAudio = async (
   // Collect only the sample keys required by audible notes inside the export range.
   const requiredSamples = new Set<string>();
 
+  const reservation = options.audition ? playbackLookAhead(p, sequence) : 0;
   let voices = 0;
 
   for (const item of audibleTracks) {
@@ -449,7 +450,7 @@ export const renderOfflineAudio = async (
         const t = sequence.tempo.beatToTime(n.beat);
 
         for (let i = ends.length - 1; i >= 0; i--) {
-          if (ends[i] <= t) {
+          if (ends[i] <= t - reservation) {
             ends.splice(i, 1);
           }
         }
@@ -591,6 +592,8 @@ export const renderOfflineAudio = async (
   masterPanner.connect(masterGain);
   masterGain.connect(ctx.destination);
 
+  let automationEvents = 0;
+
   // Schedule each audible track's expression automation and notes.
   for (const item of audibleTracks) {
     if (!item.audible || !item.notes.length) {
@@ -600,60 +603,69 @@ export const renderOfflineAudio = async (
     const trackGain = ctx.createGain();
     trackGain.gain.setValueAtTime(item.track.volume, 0);
 
-    const exprGain = ctx.createGain();
-    const curve = expressionCurve(item.track, sequence.tempo);
-
-    if (curve.length) {
-      // Interpolate expression in score seconds over the tempo map to match live scheduling.
-      let initialExpr = 1;
-
-      for (const seg of curve) {
-        if (seg.end <= startBeat) {
-          initialExpr = seg.to;
-        } else if (seg.beat <= startBeat && startBeat < seg.end) {
-          const segStartSec = sequence.tempo.beatToTime(seg.beat);
-          const segEndSec = sequence.tempo.beatToTime(seg.end);
-          const spanSec = Math.max(1e-9, segEndSec - segStartSec);
-          initialExpr = seg.from + ((seg.to - seg.from) * (startSec - segStartSec)) / spanSec;
-          break;
-        }
-      }
-
-      exprGain.gain.setValueAtTime(initialExpr, lead);
-
-      for (const seg of curve) {
-        if (seg.end <= startBeat || seg.beat >= endBeat) {
-          continue;
-        }
-
-        const segStartSec = sequence.tempo.beatToTime(seg.beat);
-        const segEndSec = sequence.tempo.beatToTime(seg.end);
-        const spanSec = Math.max(1e-9, segEndSec - segStartSec);
-        const t0 = Math.max(0, segStartSec - startSec);
-        const t1 = Math.min(bodyDuration, segEndSec - startSec);
-
-        if (seg.beat >= startBeat) {
-          exprGain.gain.setValueAtTime(seg.from, lead + t0);
-        }
-
-        const targetVal = seg.end > endBeat ? seg.from + ((seg.to - seg.from) * (endSec - segStartSec)) / spanSec : seg.to;
-
-        if (t1 > t0) {
-          exprGain.gain.linearRampToValueAtTime(targetVal, lead + t1);
-        } else {
-          exprGain.gain.setValueAtTime(targetVal, lead + t0);
-        }
-      }
-    } else {
-      exprGain.gain.setValueAtTime(1, 0);
-    }
-
-    exprGain.connect(trackGain);
+    const curve = expressionCurve(item.track, sequence.tempo).map(segment => ({
+      start: lead + sequence.tempo.beatToTime(segment.beat) - startSec,
+      end: lead + sequence.tempo.beatToTime(segment.end) - startSec,
+      from: segment.from,
+      to: segment.to,
+    }));
     trackGain.connect(masterInput);
+
+    // TimelineControls initializes at attack and starts no further ramps after note-off.
+    // A ramp already in progress continues through release.
+    const expressionAt = (attack: number, release: number) => {
+      if (!curve.length) {
+        return trackGain;
+      }
+
+      let lo = 0,
+        hi = curve.length;
+
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+
+        if (curve[mid].start <= attack) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+
+      const node = ctx.createGain();
+      const last = curve[lo - 1];
+
+      if (last && last.end > attack) {
+        const fraction = (attack - last.start) / (last.end - last.start);
+        node.gain.setValueAtTime(last.from + (last.to - last.from) * fraction, attack);
+        node.gain.linearRampToValueAtTime(last.to, last.end);
+      } else {
+        node.gain.value = last?.to ?? 1;
+      }
+
+      for (let i = lo; i < curve.length && curve[i].start < release; i++) {
+        const point = curve[i];
+
+        if (point.end > point.start) {
+          node.gain.setValueAtTime(point.from, point.start);
+          node.gain.linearRampToValueAtTime(point.to, point.end);
+        } else {
+          node.gain.setValueAtTime(point.to, point.start);
+        }
+
+        if (options.audition && ++automationEvents > 100000) {
+          throw Error('Reduce overlapping expression automation');
+        }
+      }
+
+      node.connect(trackGain);
+
+      return node;
+    };
 
     for (const n of item.notes) {
       const noteStart = lead + Math.max(0, sequence.tempo.beatToTime(n.beat) - startSec);
       const noteEnd = Math.max(noteStart, lead + sequence.tempo.beatToTime(n.endBeat) - startSec);
+      const exprGain = expressionAt(noteStart, noteEnd);
       const regions = matchRegions(item.track.regions, n.note, n.velocity);
 
       for (const r of regions) {

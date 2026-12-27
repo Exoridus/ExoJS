@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 
+import { Time } from '@codexo/exojs';
 import { chromium } from 'playwright';
 
 import { defaultMixerFx, project, track } from '../src/music/project.ts';
@@ -23,11 +24,6 @@ try {
   p.fx.compressor.enabled = p.fx.limiter.enabled = true;
   p.pan = 0.12;
 
-  if (process.env.DRY) {
-    p.fx = undefined;
-    p.pan = 0;
-  }
-
   p.cutoff = 7500;
   p.tracks = ['Grand', 'Cello', 'Flute', 'Bell'].map((name, i) => {
     const t = track(name, i);
@@ -35,9 +31,17 @@ try {
     t.solo = i !== 3;
     t.muted = i === 2;
     t.clips[0].length = 26;
+
+    // The change after note-off must leave the preceding note's release audible.
+    for (const r of t.regions) {
+      r.envelope.release = Time.seconds(1);
+    }
+
     t.controls = [
       { beat: 0, expression: 0.46 },
       { beat: 1, expression: 0.94, transition: 9 },
+      { beat: 14.05, expression: 0 },
+      { beat: 14.9, expression: 0.94 },
       { beat: 17, expression: 0.31, transition: 9 },
     ];
     t.clips[0].notes = [
