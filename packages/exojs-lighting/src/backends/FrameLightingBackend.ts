@@ -27,7 +27,7 @@ import type { FieldEmission, FieldEmissionDraw } from '../FieldEmission';
 import type { LightingDebugView, LightingQuality } from '../Lighting';
 import type { LightingHost } from '../LightingHost';
 import type { Light } from '../lights/Light';
-import { lightFalloff, lightHalfLength, lightHeight, lightRadius } from '../lights/reach';
+import { lightFalloff, lightHalfLength, lightHeight } from '../lights/reach';
 import { SpotLight } from '../lights/SpotLight';
 import { SunLight } from '../lights/SunLight';
 import { assertNumericNormalTexture, normalGreenSign } from '../normals/NormalSource';
@@ -720,7 +720,17 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._ambient.copy(ambient);
     this._writeAmbientClear(ambient);
 
-    const marching = !this._cascading && this._writeLights(lights, occluders);
+    let marching: boolean;
+
+    try {
+      marching = !this._cascading && this._writeLights(lights, occluders);
+    } catch (error) {
+      // A claim can precede both the row write and the atlas commit.
+      this._shadowRows.clear();
+      this._sunShadowRows.clear();
+
+      throw error;
+    }
 
     this._publishSources(lights);
     this._writeWalk(lights, occluders);
@@ -763,6 +773,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
     let written = 0;
     let shadowRow = 0;
+    let plainBatch: RenderBatch | undefined;
 
     this._firstDirtyRow = Infinity;
     this._lastDirtyRow = -1;
@@ -772,14 +783,14 @@ export abstract class FrameLightingBackend implements LightingBackend {
         continue;
       }
 
-      const radius = lightRadius(light);
+      const falloff = lightFalloff(light);
 
-      if (radius <= 0) {
+      if (falloff <= 0) {
         continue;
       }
 
-      const falloff = lightFalloff(light);
       const half = lightHalfLength(light);
+      const radius = falloff + half;
 
       light.getWorldPosition(scratchPosition);
       light.getWorldDirection(scratchDirection);
@@ -791,7 +802,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
         scratchInstance.a_shadow[0] = noShadow;
       } else {
         scratchInstance.a_shadow[0] = shadowRow;
-        shadowRow += this._writeShadowRows(light, shadowRow, half, radius, segments, segmentCount, epoch, marching);
+        shadowRow += this._writeShadowRows(light, shadowRow, half, radius, occluders, epoch, marching);
       }
 
       scratchInstance.a_shadow[1] = light.softness;
@@ -817,7 +828,9 @@ export abstract class FrameLightingBackend implements LightingBackend {
         scratchPosition.y,
       );
       this._tint.set(light.color.r, light.color.g, light.color.b, 255);
-      this._lightBatch(light.cookie ?? whiteTexture()).add(this._transform, this._tint, scratchInstance);
+      const batch = light.cookie === null ? (plainBatch ??= this._lightBatch(whiteTexture())) : this._lightBatch(light.cookie);
+
+      batch.add(this._transform, this._tint, scratchInstance);
       written++;
     }
 
@@ -923,8 +936,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     firstRow: number,
     half: number,
     radius: number,
-    segments: Float32Array,
-    segmentCount: number,
+    occluders: OccluderField,
     epoch: number,
     marching: boolean,
   ): number {
@@ -956,7 +968,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
         const stride = bins * shadowRowStride;
         const view = (this._shadowRowViews[row] ??= this._shadowMap.buffer.subarray(row * stride, (row + 1) * stride));
 
-        buildShadowRow(segments, segmentCount, x, y, axisX, axisY, reach, view, bins, this._shadowGeometry.blocks);
+        buildShadowRow(occluders.segments, occluders.count, x, y, axisX, axisY, reach, view, bins, this._shadowGeometry.blocks);
         this._shadowRowsRebuilt++;
         this._firstDirtyRow = Math.min(this._firstDirtyRow, row);
         this._lastDirtyRow = row;
