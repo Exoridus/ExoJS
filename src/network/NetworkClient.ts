@@ -36,6 +36,10 @@ export class NetworkClient<Input, State> {
     return this._tickRate;
   }
 
+  public get stepped(): boolean {
+    return this._protocol.inputMode === 'step';
+  }
+
   public get sequence(): number {
     return this._sequence;
   }
@@ -63,7 +67,10 @@ export class NetworkClient<Input, State> {
     this._idle += ms;
 
     if (this._connection.state === 'open' && !this._hello) {
-      this._hello = writeFrame(this._connection, ['hello', this._protocol.version]);
+      this._hello = writeFrame(
+        this._connection,
+        this.stepped ? ['hello', this._protocol.version, 'step'] : ['hello', this._protocol.version],
+      );
     }
 
     try {
@@ -79,9 +86,15 @@ export class NetworkClient<Input, State> {
     }
   }
 
-  /** Send replaceable control state. Acknowledgements refer to these sequence numbers. */
+  /** Send a control or one fixed-step command. Acknowledgements refer to these sequence numbers. */
   public send(input: Input): boolean {
     if (this.state !== 'active') {
+      return false;
+    }
+
+    if (this._sequence === Number.MAX_SAFE_INTEGER) {
+      this._connection.close('sequence exhausted');
+
       return false;
     }
 
@@ -119,6 +132,14 @@ export class NetworkClient<Input, State> {
     this._history.length = 0;
   }
 
+  private _validateAck(tick: number, sequence: number): void {
+    const delta = sequence - (this.latest?.acknowledged ?? 0);
+
+    if (delta < 0 || (this.stepped && delta > tick - (this.latest?.tick ?? 0))) {
+      throw new Error('Invalid acknowledgement');
+    }
+  }
+
   private _read(): void {
     const frame = readFrame(this._connection);
     const [kind, a, b, c] = frame;
@@ -145,10 +166,7 @@ export class NetworkClient<Input, State> {
         return;
       }
 
-      if (this.latest && b < this.latest.acknowledged) {
-        throw new Error('Invalid acknowledgement');
-      }
-
+      this._validateAck(a, b);
       this._history.push({ tick: a, acknowledged: b, value: this._protocol.snapshot.decode(c) });
 
       if (this._history.length > 32) {

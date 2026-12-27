@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2309233d'/%3E%3Ccircle cx='16' cy='16' r='10' stroke='%2370f4e4' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ffc16a'/%3E%3C/svg%3E"
+    />
     <title>Undertow · ExoJS Network Lab</title>
     <style>
       * {
@@ -17,8 +21,8 @@
           sans-serif;
       }
       main {
-        width: min(1120px, 94%);
-        margin: clamp(16px, 4vh, 52px) auto;
+        width: min(1040px, 94%);
+        margin: clamp(16px, 2.3vh, 32px) auto;
       }
       header,
       footer,
@@ -145,6 +149,24 @@
       p {
         margin: 0;
       }
+      #mode {
+        min-width: 144px;
+      }
+      #mode[aria-pressed='true'] {
+        color: #85ffcf;
+        border-color: #52b69c;
+        background: #103932;
+      }
+      .alert {
+        color: #ff9a91;
+        font-weight: bold;
+      }
+      #response {
+        color: #acf7df;
+      }
+      #metrics {
+        background: #0c2e40;
+      }
       @media (max-width: 620px) {
         main {
           width: 96%;
@@ -185,6 +207,7 @@
           <small>EXOJS / NETWORK LAB</small>
           <h1>Undertow</h1>
         </div>
+        <nav><button id="mode" aria-pressed="true">Prediction on</button><button id="boost">Test boost</button></nav>
         <nav><button id="leave">Disconnect</button><a href="/" target="_blank" rel="noopener">Open second pilot ↗︎</a></nav>
       </header>
       <figure>
@@ -195,17 +218,26 @@
           tabindex="0"
         ></canvas>
         <section><span id="status" role="status">Joining…</span><strong id="score">0 pairs</strong></section>
+        <section id="metrics">
+          <aside id="response"></aside>
+          <aside id="latency"></aside>
+          <aside id="correction"></aside>
+        </section>
       </figure>
       <footer>
         <p>Tap to steer or use WASD. Hold both rings together for one second.</p>
         <aside id="stats"></aside>
       </footer>
       <details>
-        <summary>Simulate input conditions</summary>
-        <p>WebSocket delivers ordered messages reliably. These controls delay or drop target samples before sending.</p>
+        <summary>Compare response & tune latency</summary>
+        <p>
+          The dashed outline shows the other mode on the same input stream. Steer from rest to compare first motion, or test a boost denied
+          by the server. Delay and jitter hold outgoing messages in order. Sample loss skips controls before sequencing. WebSocket stays
+          reliable.
+        </p>
         <article>
-          <label>Latency <output></output><input id="delay" type="range" min="0" max="600" step="10" value="0" /></label>
-          <label>Jitter <output></output><input id="jitter" type="range" min="0" max="250" step="5" value="0" /></label>
+          <label>Latency <output></output><input id="delay" type="range" min="0" max="600" step="10" value="180" /></label>
+          <label>Jitter <output></output><input id="jitter" type="range" min="0" max="250" step="5" value="30" /></label>
           <label>Sample loss <output></output><input id="loss" type="range" min="0" max="100" value="0" /></label>
         </article>
         <aside id="sim"></aside>

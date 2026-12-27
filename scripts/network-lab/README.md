@@ -13,7 +13,7 @@ pnpm network:lab
 
 Open [the reef](http://127.0.0.1:8787/) and choose **Open second pilot**. Keep the two windows visible. Click or tap a destination, or steer with WASD or the arrow keys. Use **Disconnect** followed by **Reconnect** to join as a new pilot. Closing the server with Ctrl+C ends the session.
 
-The simulation controls affect **outgoing targets in this window only**. They apply seeded random loss before sequencing, then one-way delay with symmetric jitter, clamped to zero and FIFO order. At most 20 samples wait for dispatch. A sample dropped here never enters the WebSocket. The display shows server tick, presentation tick, acknowledged/sent sequences, queued and discarded samples, socket bytes waiting to send and discarded stale snapshots. A 100% setting eventually trips the idle timeout. A throttled background tab can also lose its connection.
+Choose **Test boost** from rest to see the server deny extra thrust. A coral ring marks the correction. Toggle **Prediction on / off** to exchange the solid pilot and the dashed comparison outline. Open **Compare response & tune latency** to change the outbound delay and jitter (initially 180 and 30 ms). These controls affect only this window. [LabLink](link.ts) skips seeded control samples before sequencing and holds up to 64 outgoing frames in FIFO order with symmetric jitter and nonnegative delay. No ordered WebSocket messages are deliberately lost. At 100% sample loss the server eventually times out. A throttled background tab can also lose its connection.
 
 [Client](client.ts) · [Authority and listener](server.ts) · [Rules and codecs](game.ts) · [Canvas presentation](scene.ts). This standalone two-window example requires a listener, so it runs outside the static Playground. The server bundles the browser module once on startup. Restart after editing.
 
@@ -79,13 +79,69 @@ const client = new NetworkClient(new WebSocketConnection(socket, { signal: lifet
 
 On the server, after admission, call `server.accept(new WebSocketConnection(ws))` on each accepted socket. See [server.ts](server.ts) for the complete timer, upgrade, size limits and shutdown path. Socket construction errors such as invalid URLs throw synchronously. Asynchronous failures close the connection. Inspect `reason` locally. The remote side may see only a disconnect.
 
+## Predict one local actor
+
+Start with the same validated `protocol` from the first session. Change the version on both ends and opt into step commands. The following ES module code replaces the example from `MemoryConnection.pair()` onward. Add `NetworkPrediction` to the import.
+
+```js
+const stepped = { ...protocol, version: 2, inputMode: 'step' };
+const [local, remote] = MemoryConnection.pair();
+const server = new NetworkServer(stepped, { tickRate: 20, commandCapacity: 32 });
+server.accept(remote);
+const client = new NetworkClient(local, stepped);
+const move = (position, direction) => position + direction;
+const prediction = new NetworkPrediction(client, {
+  capacity: 32,
+  select: position => position,
+  step: move,
+  distance: (before, after) => Math.abs(before - after),
+  present: (current, before, after, ms) => current + (before - after) * Math.max(0, 1 - ms / 100),
+});
+
+let position = 0;
+const turn = (tick, players) => {
+  const direction = players[0]?.input ?? 0;
+  // Only the authority knows the gate is closed on tick 2.
+  if (tick !== 2) position = move(position, direction);
+  return position;
+};
+prediction.advance(0); // hello
+server.advance(50, turn); // welcome and first world
+prediction.advance(100, () => 1); // two steps ahead
+console.log(prediction.current, prediction.pending); // 2, 2
+server.advance(50, turn); // consume and reject the first move
+prediction.advance(0); // restore 0, replay the second move
+console.log(prediction.current, prediction.visible, prediction.replayed); // 1, 2, 1
+server.advance(100, turn);
+prediction.advance(100); // poll without sending
+console.log(prediction.current, prediction.visible, prediction.pending); // 1, 1, 0
+prediction.close();
+server.close();
+```
+
+[Undertow's shared mission and reducer](game.ts) show the multi-actor version. The selector extracts the local actor by server ID. The input codec accepts a bounded target and a boolean boost request. Only the server chooses speed, spawn, charge and score. This mission disables boost, so the server consumes the request at normal thrust. A rejected action must still advance the acknowledgement. Invalid payloads instead close the offending connection.
+
+### Two clocks and one owner
+
+1. Give the predictor exclusive ownership of an unused step-mode client. Call `prediction.advance(frameMs, sample)` once per frame. Read `client.latest` and `client.sample(...)` freely. Never call `client.send` or `client.poll` separately. The negotiated rate drives the same five-step fixed accumulator on each side, without assuming matching frame phases. The client starts from its first world. Return `undefined` to skip a command. Keep live connections active with periodic valid input.
+2. Keep inputs, selected state and snapshots immutable. Supply canonical inputs that survive codec round trips, including quantization. Return a new local state from a pure `step(state, input, sequence)`. Share rules, rounding and any seeded randomness. Never depend on wall time, side effects, a mutable scene or a guessed server tick. A single input represents one fixed turn. Idle turns must not require predicted commands. The server may apply additional constraints. External contacts, other players, nondeterministic physics, changing obstacles and unsynchronized random events can still cause corrections. Predict only reproducible state. Leave irreversible effects to the authority.
+3. On each poll the newest valid world subsumes earlier ones. Drop the acknowledged prefix, select fresh state even when the ack is unchanged, and replay the pending suffix exactly once in order. `current` changes immediately. By default `visible` snaps to it. An optional pure `present` uses the latest nonzero correction and its age for drawing. A later correction replaces that offset. Decay it to zero or snap for teleports. Never feed it into simulation.
+4. Sample remote actors separately in server ticks. Undertow uses a fractional cursor up to four ticks behind the latest snapshot, clamped to history. Only matching remote IDs are interpolated. The local actor bypasses that delay in both modes. Keep authoritative scores on the latest server clock.
+5. The connection is the epoch. Close the predictor and discard simulated queues, timers and UI state before creating a new connection, client and predictor. Never move a pending suffix between sessions, even if an ID repeats after a server restart.
+
+### Limits and measurements
+
+Step mode uses `["hello",version,"step"]` and rejects a held-mode mismatch. All other frame layouts stay the same. The server drains ordered frames into a FIFO of at most `commandCapacity` per peer (default 64). Each turn consumes at most one, retaining its original receipt tick. Empty turns expose undefined input and retain the last ack. Late contiguous commands wait their turn. Bursts can increase queueing delay until idle turns drain the backlog. Gaps, duplicates, reordered commands and overflow disconnect only the offending peer. Sequence zero means no commands. Safe integer counters never wrap. Reconnect before exhaustion. A newer snapshot cannot regress the ack, acknowledge unsent input or advance by more commands than elapsed ticks. Duplicate and stale ticks are ignored. Full prediction history (default 64) pauses sampling without sending or evicting any commands. Monitor `stalls` and size both budgets for the expected round trip.
+
+`correction` measures distance between the old and rebased simulation **after** replay. `replayed` counts those reducer calls, `pending` includes new commands from the current frame. `rttMs` samples the newest newly acknowledged command from submission to poll, including simulated delay, queueing, server tick and frame scheduling. It is not a transport ping. The lab records pointer or key handling to the first changed local position drawn by each path, before display scanout. Start from rest. Both positions use identical inputs, acknowledgements and network conditions. The toggle selects which path draws the solid pilot. The other path runs as a dashed outline, so this measures responsiveness without comparing CPU cost.
+
 ## Time, ownership and delivery
 
 - Give each connection to exactly one server or client. Pump it from one non-reentrant owner. The transport queues incoming text and exposes its state. No library timers, reconnect loops or global registrations run in the background. Use monotonic elapsed milliseconds. Close the client, server and your listener separately.
 - The server admits up to four endpoints including pending joins. It assigns increasing IDs after an exact positive integer version match. A fresh client starts at sequence zero. Rejoining creates a fresh identity and history. No resume token or identity persistence exists.
-- Each `advance` drains input before stepping ExoJS's fixed accumulator. At 30 Hz by default, at most five steps run per pump. Excess whole steps are discarded. The callback receives only current peers, with the most recent validated control, its sequence and the tick at which it was read. The actor list is rebuilt from live peers. Multiple commands cannot buy extra simulation turns. The lab stops following a target after 12 ticks without input. Send controls periodically even at rest. Both sides default to 10 seconds of silence before expiry, checked on pump.
-- The ordered JSON frames are `["hello",version]`, `["welcome",version,id,hz]`, `["input",sequence,payload]` and `["state",tick,ack,payload]`. Require contiguous input sequences starting at one. Acknowledgement covers the latest command available to that simulation step. Intermediate controls can be superseded. Do not model one-shot purchases or other durable events as held controls. Codecs supply JSON-safe payloads, validate unknown input and throw on invalid data. Errors in local simulation and encoding are application errors and propagate to the owner.
-- Treat decoded snapshots as immutable. The client keeps 32 ascending ticks, ignores stale ones and clamps outside history. The lab advances a fractional presentation clock using the negotiated rate, bounded to the last four ticks. It interpolates matching actor IDs. The server never uses the display clock. Prediction can later retain unacknowledged controls and replay them against the local actor after a snapshot. There is no prediction here.
+- Each `advance` drains input before stepping ExoJS's fixed accumulator. At 30 Hz by default, at most five steps run per pump. Excess whole steps are discarded. In default held mode the callback receives only current peers, with the most recent validated control, its sequence and the tick at which it was read. The actor list is rebuilt from live peers. Multiple commands cannot buy extra simulation turns. The default example expires held targets after 12 ticks in its game rules. Send controls periodically even at rest. Both sides default to 10 seconds of silence before expiry, checked on pump.
+- The default held-mode ordered JSON frames are `["hello",version]`, `["welcome",version,id,hz]`, `["input",sequence,payload]` and `["state",tick,ack,payload]`. Require contiguous input sequences starting at one. Acknowledgement covers the latest command available to that simulation step. Intermediate controls can be superseded. Do not model one-shot purchases or other durable events as held controls. Codecs supply JSON-safe payloads, validate unknown input and throw on invalid data. Errors in local simulation and encoding are application errors and propagate to the owner.
+- Treat decoded snapshots as immutable. The client keeps 32 ascending ticks, ignores stale ones and clamps outside history. The lab advances a fractional presentation clock using the negotiated rate, bounded to the last four ticks. It interpolates matching actor IDs. The server never uses the display clock.
 - The raw `NetworkConnection` contract requires reliable ordered traffic. Check `latest` before requesting optional lossy delivery. The memory pair can drop every Nth latest message deterministically. WebSocket always reports false and refuses latest sends. The session protocol uses only ordered frames. A future WebTransport adapter would need explicit channel negotiation, packet size checks and tick-based stale rejection before moving snapshots off the ordered stream.
 - Default ceilings are 16 KiB UTF-8 per frame, 64 received frames per endpoint and 64 KiB of outbound WebSocket buffering. Raw sends return false on rejection. A rejected session write closes that peer. The receiving WebSocket adapter closes on binary, oversized or overflowing traffic. Browser receive buffering before delivery is outside this bound. Enforce a frame limit at the listener too.
 
@@ -102,9 +158,10 @@ Packaged CEF uses [a restrictive connect-src](../../native/runtime/src/runtime.c
 ```sh
 pnpm exec vitest run --project=exojs test/network
 pnpm exec playwright install chromium
-pnpm exec tsx scripts/network-lab/check.ts
+node --import tsx scripts/network-lab/check.ts
+node --conditions=@codexo/exojs-source --import tsx scripts/network-lab/measure.ts
 ```
 
-The browser check starts its own loopback server on port 18787 and records desktop and compact clients under `.workspace/visual-review/current/network`. It checks scoring under artificial impairment and a new identity on rejoin. Local checks cover neither public WSS infrastructure nor WAN latency, device performance, native hosts or hostile traffic at scale.
+The browser check starts its own loopback server on port 18787 and records desktop and compact clients under `.workspace/visual-review/current/network`. It checks scoring under artificial impairment, 12 paired first-motion probes, a denied boost and a new identity on rejoin. The deterministic memory run reports nearest-rank percentiles across 100 departures per condition, with a denied boost every fifth departure and 10 ms render frames. It asserts final convergence and reports the peak reconciliation per departure. Local checks cover neither public WSS infrastructure nor WAN latency, device performance, native hosts or hostile traffic at scale.
 
-Follow-up packages can qualify authenticated WSS admission and operational limits, add local prediction with reconciliation, then evaluate WebTransport with a negotiated latest channel. Treat native permissions as an independent host change.
+Follow-up packages can qualify authenticated WSS admission and operational limits, then evaluate WebTransport with a negotiated latest channel. Treat native permissions as an independent host change.

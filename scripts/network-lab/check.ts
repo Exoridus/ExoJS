@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { chromium, type Page } from 'playwright';
 
@@ -26,11 +26,15 @@ try {
   const errors: string[] = [];
 
   const join = async (width: number): Promise<Page> => {
-    const page = await browser.newPage({ viewport: { width, height: 840 }, hasTouch: width < 600, recordVideo: { dir } });
+    const page = await browser.newPage({
+      viewport: { width, height: 840 },
+      hasTouch: width < 600,
+      recordVideo: { dir, size: { width, height: 840 } },
+    });
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') {
-        errors.push(message.text());
+        errors.push(`${message.location().url} ${message.text()}`);
       }
     });
     await page.goto(address);
@@ -44,6 +48,7 @@ try {
   const b = await join(390);
   await a.getByText('2/4 online', { exact: false }).waitFor();
   await a.screenshot({ path: `${dir}/desktop.png` });
+  await b.screenshot({ path: `${dir}/touch.png` });
   // Touch keeps implicit pointer capture when a finger crosses the canvas edge.
   const touch = await b.context().newCDPSession(b);
   const field = (await b.locator('canvas').boundingBox())!;
@@ -64,7 +69,8 @@ try {
     await b.locator(`#${id}`).fill(value);
   }
 
-  await b.screenshot({ path: `${dir}/compact.png` });
+  await b.screenshot({ path: `${dir}/compact.png`, fullPage: true });
+  await b.locator('summary').click();
 
   const move = async (page: Page, x: number, y: number): Promise<void> => {
     const box = (await page.locator('canvas').boundingBox())!;
@@ -84,10 +90,42 @@ try {
     console.log(await page.locator('main').innerText());
   }
 
+  const samples: Array<{ on: number; off: number }> = [];
+  const settled = async () => a.locator('canvas[data-settled="true"]').waitFor({ timeout: 5000 });
+  await settled();
+
+  for (let i = 0; i < 12; i++) {
+    if (i === 6) {
+      await a.locator('#mode').click();
+      assert.equal(await a.locator('#mode').getAttribute('aria-pressed'), 'false');
+    }
+
+    await move(a, i % 2 ? 0.26 : 0.328, 0.33);
+    await a.locator('canvas[data-settled="false"]').waitFor({ timeout: 3000 });
+
+    if (i === 6) {
+      await a.screenshot({ path: `${dir}/off.png` });
+    }
+
+    await settled();
+    const [on, off] = (await a.locator('#response').innerText()).match(/\d+/gu)!.map(Number);
+    assert.ok(on !== undefined && off !== undefined && off > on);
+    samples.push({ on, off });
+  }
+
+  console.log('First motion (ms)', samples);
+  writeFileSync(`${dir}/response.json`, JSON.stringify(samples));
+  await a.locator('#mode').click();
+  await a.locator('#boost').click();
+  await a.locator('#correction').filter({ hasText: 'Boost denied' }).waitFor({ timeout: 4000 });
+  assert.match(await a.locator('#correction').innerText(), /70\.0/u);
+  await a.screenshot({ path: `${dir}/correction.png` });
+  await a.waitForTimeout(600);
   await a.getByRole('button', { name: 'Disconnect' }).click();
   await b.getByText('1/4 online', { exact: false }).waitFor();
   await a.getByRole('button', { name: 'Reconnect' }).click();
   await a.getByText('Pilot 3', { exact: false }).waitFor();
+  await a.locator('#correction').filter({ hasText: 'Last fix 0.0' }).waitFor();
   await a.keyboard.down('ArrowLeft');
   await a.waitForTimeout(500);
   await a.keyboard.up('ArrowLeft');

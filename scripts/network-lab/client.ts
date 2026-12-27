@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
-import { NetworkClient, WebSocketConnection } from '@codexo/exojs/network';
+import { NetworkPrediction, WebSocketConnection } from '@codexo/exojs/network';
 
-import { type Point, protocol, type Reef } from './game.ts';
+import { distance, type Helm, joinMission, pilot, type Point, type Reef, swim } from './game.ts';
+import { LabLink } from './link.ts';
 import { paint } from './scene.ts';
 
 const canvas = document.querySelector('canvas')!;
@@ -19,18 +20,50 @@ for (const input of controls) {
 }
 
 const setting = (id: string): number => (element(id) as HTMLInputElement).valueAsNumber;
-const connect = (): WebSocketConnection =>
-  new WebSocketConnection(new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`));
-let wire = connect();
-let client = new NetworkClient(wire, protocol);
+
+const connect = () => {
+  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`);
+  const link = new LabLink(new WebSocketConnection(socket));
+  const client = joinMission(link);
+
+  return { link, client, prediction: new NetworkPrediction(client, pilot) };
+};
+
+let { link, client, prediction } = connect();
 let target: Point | undefined;
-let dropped = 0;
-let seed = 47;
-const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const pending: Array<{ at: number; value: Point }> = [];
+let boost = false;
+let predicted = true;
+let lastChange = 0;
+let correction = 0;
+let probe: { start: number; origin: Point; on?: number; off?: number } | undefined;
+
+const startProbe = (): void => {
+  const origin = prediction.current;
+  const snapshot = client.latest;
+
+  if (origin && snapshot && !distance(origin, pilot.select(snapshot.value, client.id)) && !distance(origin, prediction.visible!)) {
+    probe = { start: performance.now(), origin };
+  }
+};
+
+element('mode').onclick = () => {
+  predicted = !predicted;
+  element('mode').setAttribute('aria-pressed', String(predicted));
+  element('mode').textContent = predicted ? 'Prediction on' : 'Prediction off';
+};
+
+element('boost').onclick = () => {
+  if (prediction.current) {
+    startProbe();
+    const [x, y] = prediction.current;
+    target = [x < 500 ? 950 : 50, y];
+    boost = true;
+  }
+};
+
 const keys = new Set<string>();
 let last = performance.now();
-let sampleAt = 0;
+let heartbeat = 0;
 let cursor = 0;
 
 const steer = (event: PointerEvent): void => {
@@ -40,6 +73,7 @@ const steer = (event: PointerEvent): void => {
     return;
   }
 
+  startProbe();
   target = [
     Math.max(0, Math.min(1000, Math.round(((event.clientX - r.left) * 1000) / r.width))),
     Math.max(0, Math.min(500, Math.round(((event.clientY - r.top) * 500) / r.height))),
@@ -63,6 +97,11 @@ window.onkeydown = event => {
 
   if (['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(key)) {
     event.preventDefault();
+
+    if (!keys.size) {
+      startProbe();
+    }
+
     keys.add(key);
   }
 };
@@ -72,21 +111,22 @@ window.onkeyup = event => {
 };
 
 window.onblur = () => keys.clear();
-window.onpagehide = () => client.close();
+window.onpagehide = () => prediction.close();
 
 element('leave').onclick = () => {
   if (client.state === 'closed') {
-    wire = connect();
-    client = new NetworkClient(wire, protocol);
+    ({ link, client, prediction } = connect());
     last = performance.now();
     cursor = 0;
-    dropped = 0;
+    heartbeat = 0;
   } else {
-    client.close();
+    prediction.close();
   }
 
+  lastChange = correction = 0;
+  probe = undefined;
+  boost = false;
   target = undefined;
-  pending.length = 0;
   keys.clear();
 };
 
@@ -110,36 +150,38 @@ const down = (key: string, arrow: string): number => Number(keys.has(key) || key
 const update = (now: number): void => {
   const ms = Math.max(0, now - last);
   last = now;
-  client.poll(ms);
-  const state = client.latest;
-  const self = state?.value.divers.find(d => d.id === client.id);
-
-  if (self && client.state === 'active' && now >= sampleAt) {
-    sampleAt = now + 50;
-    const [x, y] = self.position;
+  link.delay = setting('delay');
+  link.jitter = setting('jitter');
+  link.advance(ms);
+  const previous = client.latest;
+  prediction.advance(ms, (position): Helm | undefined => {
+    const [x, y] = position;
     const dx = down('d', 'right') - down('a', 'left');
     const dy = down('s', 'down') - down('w', 'up');
 
-    if (dx || dy) {
+    if (!boost && (dx || dy)) {
       target = [Math.max(0, Math.min(1000, x + 32 * dx)), Math.max(0, Math.min(500, y + 32 * dy))];
     }
 
-    if (random() * 100 < setting('loss')) {
-      dropped++;
-    } else {
-      const delay = Math.max(0, setting('delay') + (random() * 2 - 1) * setting('jitter'));
+    const goal = target ?? position;
 
-      if (pending.length >= 20) {
-        pending.shift();
-        dropped++;
-      }
-
-      pending.push({ at: Math.max(now + delay, pending.at(-1)?.at ?? 0), value: target ?? self.position });
+    if ((!boost && !distance(position, swim(position, goal)) && now < heartbeat) || link.drop(setting('loss'))) {
+      return undefined;
     }
-  }
 
-  while (pending[0] && pending[0].at <= now) {
-    client.send(pending.shift()!.value);
+    heartbeat = now + 500;
+    const command = { target: goal, boost };
+    boost = false;
+
+    return command;
+  });
+  link.advance(0);
+  const state = client.latest;
+  const visible = prediction.visible;
+
+  if (state !== previous && prediction.correction > 0) {
+    lastChange = now;
+    correction = prediction.correction;
   }
 
   const closed = client.state === 'closed';
@@ -149,10 +191,39 @@ const update = (now: number): void => {
     element('leave').textContent = label;
   }
 
-  if (state && !closed) {
+  element('boost').toggleAttribute('disabled', !visible);
+
+  if (state && visible && !closed) {
     cursor = Math.max(state.tick - 4, Math.min(state.tick, cursor + (ms * client.tickRate) / 1000));
     const reef = client.sample(cursor, mix)!;
-    paint(ctx, reef, client.id, target, now / 1000);
+    const confirmed = pilot.select(state.value, client.id);
+    const local = predicted ? visible : confirmed;
+    const ghost = predicted ? confirmed : visible;
+    const divers = reef.divers.filter(d => d.id !== client.id);
+    divers.push({ id: client.id, position: local });
+    const correcting = correction > 0 && now - lastChange < 2000;
+    paint(ctx, { ...state.value, divers }, client.id, target, now / 1000, ghost, correcting);
+
+    if (probe) {
+      const elapsed = Math.round(performance.now() - probe.start);
+
+      if (distance(probe.origin, visible) > 0) {
+        probe.on ??= elapsed;
+      }
+
+      if (distance(probe.origin, confirmed) > 0) {
+        probe.off ??= elapsed;
+      }
+    }
+
+    canvas.dataset.settled = String(
+      !distance(confirmed, local) && !distance(confirmed, visible) && !distance(confirmed, swim(confirmed, target ?? confirmed)),
+    );
+    element('response').textContent = `On ${probe?.on ?? '–'} ms  /  Off ${probe?.off ?? '–'} ms`;
+    element('correction').textContent = correcting ? `Boost denied · −${correction.toFixed(1)} u` : `Last fix ${correction.toFixed(1)} u`;
+    element('correction').classList.toggle('alert', correcting);
+    element('latency').textContent =
+      `Ack RTT ${prediction.rttMs === undefined ? '–' : Math.round(prediction.rttMs)} ms · Replay ${prediction.replayed} · Pending ${prediction.pending}`;
     const count = state.value.divers.length;
     element('status').textContent =
       `Pilot ${client.id}  ·  ${count}/4 online  ·  ${count < 2 ? 'Waiting for a partner' : state.value.charge ? 'Charging…' : 'Linked'}`;
@@ -163,11 +234,14 @@ const update = (now: number): void => {
     element('status').textContent = closed ? `Offline · ${client.reason ?? 'disconnected'}` : 'Joining…';
     element('stats').textContent = '';
     element('score').textContent = '';
+    element('latency').textContent = '';
+    element('response').textContent = '';
+    element('correction').textContent = '';
     paint(ctx, { pairs: 0, charge: 0, divers: [] }, 0, undefined, now / 1000);
   }
 
   element('sim').textContent =
-    `${pending.length} pending · ${dropped} dropped · ${wire.bufferedBytes} B buffered · ${client.stale} stale snapshots`;
+    `${link.waiting} delayed · ${link.dropped} dropped · ${prediction.stalls} stalled · ${link.bufferedBytes} B buffered · ${client.stale} stale snapshots`;
   requestAnimationFrame(update);
 };
 

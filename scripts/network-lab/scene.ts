@@ -81,7 +81,15 @@ const backdrop = (): HTMLCanvasElement => {
 const background = backdrop();
 const colors = ['#ffc16a', '#70f4e4', '#f39aff', '#b5fa84'];
 
-export const paint = (g: CanvasRenderingContext2D, reef: Reef, me: number, target: Point | undefined, t: number): void => {
+export const paint = (
+  g: CanvasRenderingContext2D,
+  reef: Reef,
+  me: number,
+  target: Point | undefined,
+  t: number,
+  ghost?: Point,
+  correcting = false,
+): void => {
   g.setTransform(1.6, 0, 0, 1.6, 0, 0);
   g.drawImage(background, 0, 0, 1000, 500);
 
@@ -140,6 +148,27 @@ export const paint = (g: CanvasRenderingContext2D, reef: Reef, me: number, targe
     const mine = me === id;
     const color = colors[(id - 1) % 4]!;
     g.save();
+
+    if (mine && ghost && Math.hypot(ghost[0] - x, ghost[1] - y) > 2) {
+      g.strokeStyle = correcting ? '#ff8e88' : '#c8fff4';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(...ghost);
+      g.stroke();
+      g.setLineDash([5, 4]);
+      g.beginPath();
+      g.ellipse(...ghost, 23, 14, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+    }
+
+    if (mine && correcting) {
+      g.lineWidth = 3;
+      g.strokeStyle = '#ff9189';
+      circle(g, x, y, 34 + Math.sin(t * 14) * 4, '#fa665425');
+      g.stroke();
+    }
 
     if (mine && target && Math.hypot(target[0] - x, target[1] - y) > 10) {
       g.strokeStyle = '#ffffff88';

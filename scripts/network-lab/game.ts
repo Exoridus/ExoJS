@@ -1,4 +1,4 @@
-import type { NetworkPlayer, NetworkProtocol } from '@codexo/exojs/network';
+import { NetworkClient, type NetworkConnection, type NetworkPlayer, type NetworkProtocol } from '@codexo/exojs/network';
 
 export type Point = [number, number];
 export interface Diver {
@@ -79,6 +79,58 @@ const berths: Point[] = [
   [590, 360],
 ];
 
+export const swim = ([x, y]: Point, input: Point, boost = false): Point => {
+  const dx = Math.max(30, Math.min(970, input[0])) - x;
+  const dy = Math.max(35, Math.min(465, input[1])) - y;
+  const speed = boost ? 77 : 7;
+  const scale = speed / Math.max(speed, Math.hypot(dx, dy));
+
+  return [x + Math.round(dx * scale), y + Math.round(dy * scale)];
+};
+
+export interface Helm {
+  target: Point;
+  boost: boolean;
+}
+
+export const mission: NetworkProtocol<Helm, Reef> = {
+  version: 2,
+  inputMode: 'step',
+  input: {
+    encode: ({ target, boost }) => [target, boost],
+    decode(data) {
+      if (!Array.isArray(data) || data.length !== 2 || typeof data[1] !== 'boolean') {
+        throw new Error('Bad helm');
+      }
+
+      return { target: point(data[0]), boost: data[1] };
+    },
+  },
+  snapshot: protocol.snapshot,
+};
+
+/** Check membership before admitting each snapshot to interpolation history. */
+export const joinMission = (wire: NetworkConnection): NetworkClient<Helm, Reef> => {
+  const client = new NetworkClient<Helm, Reef>(wire, {
+    ...mission,
+    snapshot: {
+      encode: mission.snapshot.encode,
+      decode(data): Reef {
+        const reef = mission.snapshot.decode(data);
+        const ids = new Set(reef.divers.map(d => d.id));
+
+        if (!ids.has(client.id) || ids.size !== reef.divers.length) {
+          throw new Error('Invalid pilot roster');
+        }
+
+        return reef;
+      },
+    },
+  });
+
+  return client;
+};
+
 export const simulate = (reef: Reef, tick: number, players: ReadonlyArray<NetworkPlayer<Point>>): Reef => {
   const divers: Diver[] = [];
 
@@ -93,11 +145,7 @@ export const simulate = (reef: Reef, tick: number, players: ReadonlyArray<Networ
       continue;
     }
 
-    const dx = Math.max(30, Math.min(970, input[0])) - x;
-    const dy = Math.max(35, Math.min(465, input[1])) - y;
-    const scale = 7 / Math.max(7, Math.hypot(dx, dy));
-
-    divers.push({ id, position: [x + Math.round(dx * scale), y + Math.round(dy * scale)] });
+    divers.push({ id, position: swim([x, y], input) });
   }
 
   const result = { divers, pairs: reef.pairs, charge: 0 };
@@ -113,4 +161,25 @@ export const simulate = (reef: Reef, tick: number, players: ReadonlyArray<Networ
   }
 
   return result;
+};
+
+/** Boost is locked in this mission. Consume the request, allowing only normal thrust. */
+export const authority = (reef: Reef, tick: number, players: ReadonlyArray<NetworkPlayer<Helm>>): Reef =>
+  simulate(
+    reef,
+    tick,
+    players.map(player => ({ ...player, receivedTick: tick, input: player.input?.target })),
+  );
+
+export const distance = (a: Point, b: Point): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+export const pilot = {
+  select: (reef: Reef, id: number): Point => reef.divers.find(d => d.id === id)!.position,
+  step: (state: Point, input: Helm): Point => swim(state, input.target, input.boost),
+  distance,
+  present(state: Point, before: Point, after: Point, ms: number): Point {
+    const weight = Math.max(0, 1 - ms / 160) ** 2;
+
+    return [state[0] + (before[0] - after[0]) * weight, state[1] + (before[1] - after[1]) * weight];
+  },
 };
