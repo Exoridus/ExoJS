@@ -15,12 +15,22 @@ import {
   TransportGeometry,
   transportMaxCellSteps,
   type TransportTables,
+  transportTableWidth,
 } from '../src/backends/transportGeometry';
 import { LineLight } from '../src/lights/LineLight';
 import { PointLight } from '../src/lights/PointLight';
 import { SpotLight } from '../src/lights/SpotLight';
 
 const region = new Rectangle(0, 0, 100, 100);
+
+test('transport shader address bits match the table width', () => {
+  for (const file of ['transport.frag', 'transport.wgsl']) {
+    const source = readFileSync(resolve(__dirname, '../src/backends/shaders', file), 'utf8');
+    const bits = Number(/rowBits = (\d+)/.exec(source)?.[1]);
+
+    expect(2 ** bits).toBe(transportTableWidth);
+  }
+});
 
 test('mask hierarchy constants agree across CPU and shader implementations', () => {
   for (const [name, expected, files] of [
