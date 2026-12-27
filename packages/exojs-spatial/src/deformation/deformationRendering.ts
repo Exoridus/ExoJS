@@ -28,8 +28,11 @@ interface ShaderLease {
 const skinTextures = new WeakMap<SkinWeights3D, SharedTexture>();
 const morphTextures = new WeakMap<MorphTargets3D, SharedTexture>();
 type ShaderCache = Map<SpatialShader | null, { shader: SpatialShader; references: number }>;
-const sharedTables: ShaderCache = new Map();
-const splitTables: ShaderCache = new Map();
+const createShaderCache = (): ShaderCache => new Map();
+
+// Within each binding layout, separate the single-pose and per-instance vertex variants.
+const sharedTables = { individual: createShaderCache(), atlas: createShaderCache() };
+const splitTables = { individual: createShaderCache(), atlas: createShaderCache() };
 
 const numericTexture = (texels: number): NumericTexture => {
   if (!Number.isSafeInteger(texels) || texels < 1 || texels > 4096 * 4096) {
@@ -137,22 +140,23 @@ const createMorphTexture = (source: MorphTargets3D): NumericTexture => {
   return texture;
 };
 
-const acquireShader = (source: SpatialShader | null, split: boolean): ShaderLease => {
-  const shaderResources = split ? splitTables : sharedTables;
-  let shared = shaderResources.get(source);
+const acquireShader = (source: SpatialShader | null, split: boolean, atlas: boolean): ShaderLease => {
+  const layout = split ? splitTables : sharedTables;
+  const cache = atlas ? layout.atlas : layout.individual;
+  let shared = cache.get(source);
 
   if (shared === undefined) {
     shared = {
       references: 0,
       shader: new SpatialShader({
-        ...createDeformationShaderSources(source, split),
+        ...createDeformationShaderSources(source, split, atlas),
         attributes: source?.attributes ?? [],
         castShadow: source?.castShadow ?? true,
         weighted: source?.weighted ?? true,
         label: `${source?.label ?? 'spatial'}-deformation`,
       }),
     };
-    shaderResources.set(source, shared);
+    cache.set(source, shared);
   }
 
   const resource = shared;
@@ -169,15 +173,15 @@ const acquireShader = (source: SpatialShader | null, split: boolean): ShaderLeas
       released = true;
 
       if (--resource.references === 0) {
-        shaderResources.delete(source);
+        cache.delete(source);
         resource.shader.destroy();
       }
     },
   };
 };
 
-/** Internal per-instance binding, with shared immutable skin/morph GPU resources. */
-class DeformationMaterial extends Material3D {
+/** One binding per independent mesh or compatible atlas. */
+export class DeformationMaterial extends Material3D {
   private readonly _pose: NumericTexture;
   private readonly _textures: Array<Texture | RenderTexture> = Array.from({ length: 12 }, () => Texture.white);
   private _bindings: SpatialTextureBindingSet;
@@ -187,25 +191,29 @@ class DeformationMaterial extends Material3D {
   private _sourceShader: SpatialShader | null | undefined;
   private _sourceVersion = -1;
   private _deformationVersion = -1;
+  private readonly _individual: MeshDeformation3D | null;
 
   public constructor(
-    private readonly _mesh: Mesh3D,
-    private readonly _deformation: MeshDeformation3D,
+    private readonly _source: Material3D,
+    deformation: MeshDeformation3D,
+    private readonly _mesh: Mesh3D | null,
+    atlas?: NumericTexture,
   ) {
     super();
-    this._pose = numericTexture(4 + _deformation.palette.length / 4 + (_deformation.morph?.weights.count ?? 0));
+    this._pose = atlas ?? numericTexture(4 + deformation.palette.length / 4 + (deformation.morph?.weights.count ?? 0));
+    this._individual = _mesh === null ? null : deformation;
     this._textures[11] = this._pose;
     this._bindings = { textures: this._textures };
 
     try {
-      if (_deformation.skin !== null) {
-        const resource = acquireTexture(skinTextures, _deformation.skin.weights, createSkinTexture);
+      if (deformation.skin !== null) {
+        const resource = acquireTexture(skinTextures, deformation.skin.weights, createSkinTexture);
         this._textures[9] = resource.texture;
         this._releases.push(resource.release);
       }
 
-      if (_deformation.morph !== null) {
-        const resource = acquireTexture(morphTextures, _deformation.morph.targets, createMorphTexture);
+      if (deformation.morph !== null) {
+        const resource = acquireTexture(morphTextures, deformation.morph.targets, createMorphTexture);
         this._textures[10] = resource.texture;
         this._releases.push(resource.release);
       }
@@ -227,15 +235,15 @@ class DeformationMaterial extends Material3D {
   }
 
   public override writeColor(out: Float32Array, offset = 0): void {
-    this._mesh.material.writeColor(out, offset);
+    this._source.writeColor(out, offset);
   }
 
   public override writeUvRect(out: Float32Array, offset: number): void {
-    this._mesh.material.writeUvRect(out, offset);
+    this._source.writeUvRect(out, offset);
   }
 
   public update(): void {
-    const source = this._mesh.material;
+    const source = this._source;
 
     if (source.destroyed || source.shader?.destroyed === true) {
       throw new Error('Deformed meshes require a live material and shader.');
@@ -246,11 +254,17 @@ class DeformationMaterial extends Material3D {
       this._sourceVersion = source.version;
     }
 
-    this._deformation.update(this._mesh.getRenderMatrix(this._matrix));
+    const deformation = this._individual;
 
-    if (this._deformationVersion !== this._deformation.version) {
-      this._syncPose();
-      this._deformationVersion = this._deformation.version;
+    if (this._mesh === null || deformation === null) {
+      return;
+    }
+
+    deformation.update(this._mesh.getRenderMatrix(this._matrix));
+
+    if (this._deformationVersion !== deformation.version) {
+      this.writePose(deformation, 0);
+      this._deformationVersion = deformation.version;
       this.invalidateCache();
     }
   }
@@ -285,7 +299,7 @@ class DeformationMaterial extends Material3D {
   }
 
   public override get _sceneColorPass(): SceneColorPass | null {
-    return this._mesh.material._sceneColorPass;
+    return this._source._sceneColorPass;
   }
 
   private _syncMaterial(source: Material3D): void {
@@ -320,7 +334,7 @@ class DeformationMaterial extends Material3D {
     this.color = source.color;
 
     if (layoutChanged || this._sourceShader !== source.shader) {
-      const next = acquireShader(source.shader, split);
+      const next = acquireShader(source.shader, split, this._mesh === null);
       const previous = this._shaderLease;
       this._shaderLease = next;
       this._sourceShader = source.shader;
@@ -333,13 +347,13 @@ class DeformationMaterial extends Material3D {
     }
   }
 
-  private _syncPose(): void {
-    const deformation = this._deformation;
+  public writePose(deformation: MeshDeformation3D, row: number): void {
+    const start = row * this._pose.width * 4;
     const data = this._pose.buffer;
-    data[0] = deformation.geometry.vertexCount;
-    data[1] = deformation.skin?.weights.influences ?? 0;
-    data[2] = deformation.skin?.pose.jointCount ?? 0;
-    data.set(deformation.palette, 16);
+    data[start] = deformation.geometry.vertexCount;
+    data[start + 1] = deformation.skin?.weights.influences ?? 0;
+    data[start + 2] = deformation.skin?.pose.jointCount ?? 0;
+    data.set(deformation.palette, start + 16);
     let active = 0;
     const weights = deformation.morph?.weights.values;
 
@@ -348,20 +362,25 @@ class DeformationMaterial extends Material3D {
         const weight = weights[target] ?? 0;
 
         if (weight !== 0) {
-          const offset = 16 + deformation.palette.length + active++ * 4;
+          const offset = start + 16 + deformation.palette.length + active++ * 4;
           data[offset] = target;
           data[offset + 1] = weight;
         }
       }
     }
 
-    data[3] = active;
-    this._pose.commit();
+    data[start + 3] = active;
+
+    if (this._mesh === null) {
+      this._pose.commitRect(0, row, this._pose.width, 1);
+    } else {
+      this._pose.commit();
+    }
   }
 }
 
 export const createDeformationMaterial = (mesh: Mesh3D, deformation: MeshDeformation3D): Material3D =>
-  new DeformationMaterial(mesh, deformation);
+  new DeformationMaterial(mesh.material, deformation, mesh);
 
 export const updateDeformationMaterial = (material: Material3D): void => {
   if (!(material instanceof DeformationMaterial)) {

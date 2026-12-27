@@ -1062,7 +1062,7 @@ export class SpatialPreparation {
     this._dirty(entry.group);
   }
 
-  private _appearance(mesh: Mesh3D, material: Material3D, entry: MeshEntry): void {
+  private _appearance(mesh: Mesh3D & { readonly _poseRow?: number }, material: Material3D, entry: MeshEntry): void {
     const layer = entry.group.layer;
     material.writeColor(this._color, 0);
     layer.setColor(entry.slot, this._color[0] ?? 1, this._color[1] ?? 1, this._color[2] ?? 1, this._color[3] ?? 1);
@@ -1082,6 +1082,6 @@ export class SpatialPreparation {
     }
 
     layer.setMaterialMeta(entry.slot, entry.textureSlot, flags, material.emissive, material.specular);
-    layer.setBillboardRoll(entry.slot, sprite?.billboardRoll ?? 0);
+    layer._setInstancePayload(entry.slot, sprite?.billboardRoll, mesh._poseRow);
   }
 }
