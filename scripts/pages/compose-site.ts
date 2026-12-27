@@ -53,12 +53,12 @@ export interface CrossChannelReference {
   url: string;
 }
 
-const URL_ATTRIBUTE = /\b(?:href|src|action|poster|content)=(["'])([^"']*)\1/g;
+const URL_ATTRIBUTE = /\b(href|src|action|poster|content)=(["'])([^"']*)\2/g;
 
 /**
  * URLs in the HTML of the channel tree at `dir` that point into the other
- * channel. The bare base of the other channel is allowed: it is the explicit
- * channel switch.
+ * channel. Navigation can switch to the other channel's home or matching
+ * page. Resources and unrelated deep links must remain within their channel.
  */
 export const findCrossChannelReferences = (dir: string, ownBase: string, otherBase: string): CrossChannelReference[] => {
   const hits: CrossChannelReference[] = [];
@@ -78,10 +78,22 @@ export const findCrossChannelReferences = (dir: string, ownBase: string, otherBa
         continue;
       }
 
-      for (const match of readFileSync(abs, 'utf8').matchAll(URL_ATTRIBUTE)) {
-        const url = match[2]!;
+      const html = readFileSync(abs, 'utf8');
+      const route = rel.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '/');
+      const counterpart = otherBase + route;
+
+      for (const match of html.matchAll(URL_ATTRIBUTE)) {
+        const url = match[3]!;
 
         if (url.startsWith(otherBase) && url.length > otherBase.length && !(nested && url.startsWith(ownBase))) {
+          if (match[1] === 'href' && url.split(/[?#]/, 1)[0] === counterpart) {
+            const tag = html.lastIndexOf('<', match.index);
+
+            if (tag !== -1 && /^<a\s/i.test(html.slice(tag, match.index))) {
+              continue;
+            }
+          }
+
           hits.push({ file: rel, url });
         }
       }
