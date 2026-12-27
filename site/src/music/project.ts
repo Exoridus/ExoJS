@@ -29,6 +29,7 @@ export const region = (sample: string, rootNote = 60, low = 0, high = 127) => ({
   transpose: 0,
   gain: 1,
   pan: 0,
+  start: 0,
   oneShot: false,
   fixedPitch: false,
   loop: undefined as [number, number] | undefined,
@@ -39,7 +40,7 @@ export type Region = ReturnType<typeof region>;
 type Mapping = {
   group: string;
   release: number;
-  zones: { sample: string; root: number; cents: number; loop?: number[] }[];
+  zones: { sample: string; root: number; cents: number; start?: number; loop?: number[] }[];
 };
 const banks: Record<string, Mapping> = mappings;
 const classic: Record<string, number[]> = { Percussion: [36, 38, 42], Circuit: [36, 38, 42], Synth: [36, 29], Bell: [60] };
@@ -92,6 +93,13 @@ export const preset = (name: string, lite = false) => {
       const r = region(z.sample, root, kit ? root : low, kit ? root : high);
       r.fixedPitch = r.oneShot = kit;
       r.tune = z.cents;
+
+      if (z.start) {
+        // Fade into the recorded attack when skipping the slow lead-in.
+        r.start = z.start;
+        r.envelope.attack = Time.seconds(0.018);
+      }
+
       r.envelope.release = Time.seconds(bank.release);
 
       if (z.loop) {
@@ -401,6 +409,10 @@ export const validate = (p: Project) => {
       }
 
       const regions = t.regions.map(r => {
+        if (r.start !== undefined) {
+          num(r.start, 0, 600);
+        }
+
         num(r.rootNote, 0, 127, true);
         num(r.pan, -1);
         num(r.gain);

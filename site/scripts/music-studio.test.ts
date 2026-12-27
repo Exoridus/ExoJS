@@ -149,7 +149,7 @@ test('shared commands are atomic and abort removes every tool', async () => {
     true,
     e => assert.fail(String(e)),
   );
-  assert.equal(tools.size, 35);
+  assert.equal(tools.size, 36);
   assert.ok(!tools.has('capture_audio'));
   await assert.rejects(tools.get('inspect_range')!.execute({ track: 0, start: 4, end: 3, offset: 0 }));
   const summary = tools.get('get_project_summary')!;
@@ -184,9 +184,55 @@ test('shared commands are atomic and abort removes every tool', async () => {
   const range = await execute(host, { name: 'inspect_range', track: 0, start: 5, end: 6, offset: 0 });
   assert.ok('notes' in range && range.notes?.length === 1 && range.notes[0].clip === 1);
   assert.equal(range.notes[0].playback?.beat, 2);
+  host.edit(p => {
+    p.tempo = [
+      { beat: 0, bpm: 120 },
+      { beat: 4, bpm: 60 },
+    ];
+    p.tracks[1].clips[0].notes = [
+      { beat: 4.5, note: 62, duration: 0.5, velocity: 0.6 },
+      { beat: 4, note: 61, duration: 0.5, velocity: 0.6 },
+    ];
+  });
+  const inspectHarmony = (offset: number) => tools.get('inspect_harmony')!.execute({ start: 3, end: 7, offset });
+  const columns = ['beat', 'duration', 'seconds', 'attacks', 'held', 'intervals'];
+  const frames = [
+    [3, 1, 1.5, [], [[0, 60]], []],
+    [4, 0.5, 2, [[1, 61]], [[0, 60]], [1]],
+    [4.5, 0.5, 2.5, [[1, 62]], [[0, 60]], [2]],
+    [5, 1, 3, [], [[0, 60]], []],
+    [6, 1, 4, [], [], []],
+  ];
+  assert.deepEqual(await inspectHarmony(0), { revision: undefined, columns, count: 5, frames });
+  assert.deepEqual(await inspectHarmony(3), { revision: undefined, columns, count: 5, frames: frames.slice(3) });
+  host.edit(p => {
+    p.tracks[0].solo = true;
+  });
+  assert.deepEqual(await inspectHarmony(0), {
+    revision: undefined,
+    columns,
+    count: 2,
+    frames: [[3, 3, 1.5, [], [[0, 60]], []], frames[4]],
+  });
   dispose();
   assert.equal(tools.size, 0);
   await assert.rejects(summary.execute({}));
+});
+
+test('sustained presets keep their attack offsets inside the first loop and survive project import', () => {
+  const p = project();
+
+  for (const name of ['Clarinet', 'Cello', 'Solo violin']) {
+    const regions = preset(name);
+    assert.ok(regions.some(r => r.start > 0.1));
+
+    for (const r of regions) {
+      assert.ok((r.start ?? 0) < r.loop![0]);
+    }
+
+    p.tracks[0].regions = regions;
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(p))).tracks[0].regions, regions);
+  }
 });
 
 test('SFZ mappings resolve selected samples only and keep region controls', async () => {

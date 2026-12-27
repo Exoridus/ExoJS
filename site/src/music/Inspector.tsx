@@ -508,7 +508,7 @@ const InteractiveWave = ({ s, region: r, patch }: { s: Session; region: Region; 
       const sec = Number(clamp(((ev.clientX - rect.left) / Math.max(1, rect.width)) * maxSec, 0, maxSec).toFixed(3));
       latest =
         edge === 'start'
-          ? [Math.max(0, Math.min(sec, origEnd - 0.01)), origEnd]
+          ? [Math.max(r.start ?? 0, Math.min(sec, origEnd - 0.01)), origEnd]
           : [origStart, Math.min(maxSec, Math.max(sec, origStart + 0.01))];
       setDragLoop(latest);
     };
@@ -1049,7 +1049,7 @@ const Instrument = ({ s }: { s: Session }) => {
             <h3>Layer dynamics &amp; loop</h3>
             {r.loop && (
               <div className="pair">
-                {field('Start s', Number(r.loop[0].toFixed(3)), n => patch({ loop: [n, r.loop![1]] }), 0, 600, 0.001)}
+                {field('Start s', Number(r.loop[0].toFixed(3)), n => patch({ loop: [n, r.loop![1]] }), r.start ?? 0, 600, 0.001)}
                 {field('End s', Number(r.loop[1].toFixed(3)), n => patch({ loop: [r.loop![0], n] }), 0, 600, 0.001)}
               </div>
             )}
