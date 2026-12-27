@@ -519,6 +519,8 @@ export const runGalleryChecks = async (
     const first = await cards.nth(0).boundingBox();
     const second = await cards.nth(1).boundingBox();
     assert.ok(first && second && second.y >= first.y + first.height, 'Phone cards must form one column.');
+    const phoneTop = await page.evaluate(() => window.scrollY);
+    assert.ok(first.y + phoneTop < 480, 'On a phone, the first picture must show without scrolling.');
     await screenshot('gallery-mobile');
     await gallery.getByRole('button', { name: 'New project', exact: true }).click();
     await screenshot('gallery-template-mobile');

@@ -32,7 +32,7 @@ const searchTerms = (query: string): string[] =>
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean)
-    .map(term => (term.length > 3 ? term.replace(/s$/, '') : term));
+    .map(term => (term.length > 3 ? term.replace(/([xsz]|ch|sh)es$|s$/, '$1') : term));
 
 /** Keeps the given order, except that a search lists the titles it matches first. */
 export const filterGalleryExamples = (examples: readonly Example[], { topic = '', query = '' }: GalleryFilters = {}): Example[] => {

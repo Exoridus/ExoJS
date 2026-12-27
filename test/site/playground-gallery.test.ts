@@ -76,6 +76,8 @@ describe('gallery discovery', () => {
 
   it('finds what a developer types: plurals, requirements and two-letter words', () => {
     expect(paths({ query: 'shaders' })).toEqual(['filters/ripple.js', 'particles/particles.js']);
+    const mesh = { ...examples[0]!, title: 'Mesh inside a box' };
+    expect(filterGalleryExamples([mesh], { query: 'meshes boxes' })).toEqual([mesh]);
     expect(paths({ query: 'webgpu' })).toEqual(['particles/particles.js']);
     // Not the "id" inside of "grid" and "field".
     expect(paths({ query: 'id' })).toEqual([]);

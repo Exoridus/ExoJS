@@ -117,6 +117,12 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const saved = page.locator('[data-project-id] > header [data-status="saved"]');
   const [first, second] = ['spatial/tide-runner.js', 'vfx/arcane-portal.js'] as const;
 
+  /** The section can only appear once the stored projects are read and earlier copies are compared with the shipped files. */
+  const settle = async (): Promise<void> => {
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+  };
+
   const openGallery = async (): Promise<void> => {
     await page.goto(new URL('playground/', baseUrl).href, { waitUntil: 'domcontentloaded' });
     await card(first).waitFor();
@@ -131,8 +137,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const back = async (): Promise<void> => {
     await page.goBack();
     await card(first).waitFor();
-    // Longer than the listing takes, so that an absent section is one that stays absent.
-    await page.waitForTimeout(700);
+    await settle();
   };
 
   try {
@@ -161,7 +166,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await card(first).waitFor();
-    await page.waitForTimeout(700);
+    await settle();
     assert.equal(await section.count(), 0);
     assert.deepEqual(await readStore(page), [], 'Browsing must not store projects.');
     checks.push('Opening, running, reading and switching examples stores nothing and offers nothing to continue');
@@ -194,7 +199,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     // The stored copy equals the example now: exactly what earlier builds saved for everyone who only looked.
     await ageStore(page);
     await openGallery();
-    await page.waitForTimeout(1500);
+    await settle();
     assert.equal(await section.count(), 0, 'Copies that an earlier build stored on opening are not work either.');
     await openExample(second);
     await typeAtStart(page, '// another change\n');
@@ -216,6 +221,31 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     await section.getByRole('button', { name: 'Delete Untitled project', exact: true }).click();
     await section.waitFor({ state: 'detached' });
     checks.push('A created project is listed without an edit, and deleting the last one removes the whole section');
+
+    // From here on nothing can be written any more, as in a full storage.
+    await page.addInitScript(() => {
+      IDBObjectStore.prototype.put = () => {
+        throw new DOMException('Full.', 'QuotaExceededError');
+      };
+    });
+    await openGallery();
+    const unsaved = gallery.getByText(/^Your changes to .* are not saved\.$/);
+    const warning = page.locator('[data-project-id] > header [data-status="unsaved"]');
+    await openExample(first);
+    await typeAtStart(page, '// cannot be saved\n');
+    await warning.waitFor();
+    await back();
+    assert.equal(await section.count(), 0, 'What is not saved does not appear among the saved projects.');
+    await unsaved.waitFor();
+    await gallery.getByRole('button', { name: 'Open project', exact: true }).click();
+    await waitForSource(page, '// cannot be saved');
+    await warning.waitFor();
+    await page.getByRole('button', { name: 'Editor options', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete project...', exact: true }).click();
+    await card(first).waitFor();
+    await settle();
+    assert.equal(await unsaved.count(), 0);
+    checks.push('Changes that cannot be saved are named as such, stay within reach and can be discarded');
     assert.deepEqual(errors, [], 'Working with projects must not raise uncaught page errors.');
 
     return checks;

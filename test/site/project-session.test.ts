@@ -12,6 +12,7 @@ import {
   getRetainedProjects,
   hasUnsavedProjects,
   type ProjectSession,
+  type ProjectSessionOptions,
   releaseProjectSession,
 } from '../../site/src/lib/project-session';
 import { playgroundProjects, type ProjectChange } from '../../site/src/lib/project-store';
@@ -29,8 +30,8 @@ const fixture = (revision = 1) => ({
   revision,
 });
 
-const acquire = (project = fixture(), pristine = false): ProjectSession => {
-  const session = acquireProjectSession(project, pristine);
+const acquire = (project = fixture(), options?: ProjectSessionOptions): ProjectSession => {
+  const session = acquireProjectSession(project, options);
   sessions.push(session);
 
   return session;
@@ -309,7 +310,7 @@ it('keeps an opened example out of storage until its content changes', async () 
     revision: expectedRevision + 1,
   }));
   const project = fixture(0);
-  const session = acquire(project, true);
+  const session = acquire(project, { pristine: true });
   session.update({ ...session.getSnapshot().project, viewStates: { 'main.ts': { cursor: 4 } }, preferences: { layout: 'stacked' } });
   // An edit that is typed and taken back leaves the same text behind.
   session.update({ ...session.getSnapshot().project, files: structuredClone(session.getSnapshot().project.files) });
@@ -330,7 +331,7 @@ it('keeps an opened example out of storage until its content changes', async () 
 it('forgets a pristine example once nobody shows it', async () => {
   const save = vi.spyOn(playgroundProjects, 'save');
   const project = fixture(0);
-  const session = acquire(project, true);
+  const session = acquire(project, { pristine: true });
   releaseProjectSession(session);
   await session.flush();
   expect(getRetainedProject(project.id)).toBeNull();
@@ -345,10 +346,39 @@ it('has no conflict to report while an example is pristine and finds it with the
     return () => undefined;
   });
   vi.spyOn(playgroundProjects, 'save').mockRejectedValue(new ProjectError('conflict', 'Changed in another tab.'));
-  const session = acquire(fixture(0), true);
+  const session = acquire(fixture(0), { pristine: true });
   external({ type: 'saved', id: session.getSnapshot().project.id, revision: 1, external: true });
   expect(session.getSnapshot().status).toBe('pristine');
   session.update({ ...session.getSnapshot().project, name: 'Mine' });
   expect(await session.flush()).toBe(false);
   expect(session.getSnapshot()).toMatchObject({ status: 'conflict', project: { name: 'Mine' } });
+});
+
+it('has nothing to warn about once an edit that could not be saved is taken back', async () => {
+  vi.spyOn(playgroundProjects, 'save').mockRejectedValue(new ProjectError('unavailable', 'Denied.'));
+  const picture = new Blob(['ship']);
+  const project = fixture(0);
+  const session = acquire({ ...project, files: { ...project.files, 'ship.png': { kind: 'asset', blob: picture } } }, { pristine: true });
+  const { files } = session.getSnapshot().project;
+
+  const write = (content: string): void =>
+    session.update({
+      ...session.getSnapshot().project,
+      files: { ...session.getSnapshot().project.files, 'main.ts': { kind: 'text', content } },
+    });
+
+  write('const mine = 1;');
+  expect(await session.flush()).toBe(false);
+  expect(session.getSnapshot().status).toBe('unsaved');
+  expect(hasUnsavedProjects()).toBe(true);
+  write(files['main.ts']!.kind === 'text' ? files['main.ts']!.content : '');
+  expect(session.getSnapshot()).toMatchObject({ status: 'pristine', error: null });
+  expect(hasUnsavedProjects()).toBe(false);
+  expect(getRetainedProjects()).toEqual([]);
+  // The same size, but not the same picture.
+  session.update({
+    ...session.getSnapshot().project,
+    files: { ...session.getSnapshot().project.files, 'ship.png': { kind: 'asset', blob: new Blob(['phis']) } },
+  });
+  expect(session.getSnapshot().status).toBe('saving');
 });

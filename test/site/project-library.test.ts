@@ -17,6 +17,10 @@ const example: Example = {
 };
 const COPY_ID = `example-${'a'.repeat(64)}`;
 
+const catalog: Example[] = [];
+let catalogLoaded = true;
+const requests: string[] = [];
+/** What the deployment serves below its examples and public directories. */
 const shipped = new Map<string, string>();
 const stored = new Map<string, PlaygroundProject>();
 const load = vi.fn(async (id: string) => structuredClone(stored.get(id) ?? null));
@@ -24,18 +28,9 @@ const load = vi.fn(async (id: string) => structuredClone(stored.get(id) ?? null)
 const importLibrary = async () => {
   vi.resetModules();
   vi.doMock('../../site/src/lib/example-store', () => ({
-    hasExamplesFor: () => true,
+    hasExamplesFor: () => catalogLoaded,
     loadExamples: vi.fn(),
-    getExampleByPath: (_version: string, path: string) => (path === example.path ? example : null),
-    loadExampleSource: async (_version: string, path: string) => {
-      const source = shipped.get(path);
-
-      if (source === undefined) {
-        throw new Error(`No source: ${path}`);
-      }
-
-      return source;
-    },
+    getExampleByPath: (_version: string, path: string) => catalog.find(entry => entry.path === path) ?? null,
   }));
   vi.doMock('../../site/src/lib/project-store', () => ({
     playgroundProjects: {
@@ -47,6 +42,8 @@ const importLibrary = async () => {
     },
   }));
 
+  const { configureUrls } = await import('../../site/src/lib/url-builder');
+  configureUrls({ baseUrl: 'https://example.test/' });
   const { listSavedWork } = await import('../../site/src/lib/project-library');
   const { createProject, projectDigest } = await import('../../site/src/lib/project-files');
 
@@ -63,7 +60,6 @@ const copyOfExample = (sourceSha = 'this-build'): PlaygroundProject => ({
     files: {
       'spatial/tide.ts': { kind: 'text', content: SOURCE, ownership: 'editable' },
       'shared/runtime.ts': { kind: 'text', content: RUNTIME, ownership: 'editable' },
-      'public/vendor/fonts/font.woff2': { kind: 'asset', blob: new Blob(['font']) },
     },
     origin: { examplePath: example.path },
   }),
@@ -85,12 +81,29 @@ const edit = (project: PlaygroundProject, content: string): PlaygroundProject =>
 const listed = async (): Promise<string[]> => (await library.listSavedWork()).projects.map(project => project.name);
 
 beforeEach(async () => {
-  shipped.set('spatial/tide.ts', SOURCE);
-  shipped.set('shared/runtime.ts', RUNTIME);
+  catalog.push(example);
+  shipped.set('examples/spatial/tide.ts', SOURCE);
+  shipped.set('examples/shared/runtime.ts', RUNTIME);
+
+  // The same address again and again, answered late: what many stored copies ask for at once.
+  vi.stubGlobal('fetch', (url: string, { signal }: RequestInit = {}) => {
+    const path = new URL(url).pathname.slice(1);
+    requests.push(path);
+
+    return new Promise<Response>((resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason as Error));
+      const source = shipped.get(path);
+      setTimeout(() => resolve(new Response(source, { status: source === undefined ? 404 : 200 })), 5);
+    });
+  });
   library = await importLibrary();
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
+  catalog.length = 0;
+  catalogLoaded = true;
+  requests.length = 0;
   shipped.clear();
   stored.clear();
   load.mockClear();
@@ -115,11 +128,11 @@ it.each<[string, (project: PlaygroundProject) => PlaygroundProject]>([
   ['an edited file', project => edit(project, 'changed();\n')],
   ['a new name', project => ({ ...project, name: 'My tide' })],
   ['an added file', project => ({ ...project, files: { ...project.files, 'spatial/own.ts': { kind: 'text', content: '' } } })],
-  ['an added folder', project => ({ ...project, folders: ['notes'] })],
+  ['an added empty folder', project => ({ ...project, folders: ['notes'] })],
   ['another entry', project => ({ ...project, entryPath: 'shared/runtime.ts' })],
   [
-    'a replaced asset of the same size',
-    project => ({ ...project, files: { ...project.files, 'public/vendor/fonts/font.woff2': { kind: 'asset', blob: new Blob(['tnof']) } } }),
+    'an added picture',
+    project => ({ ...project, files: { ...project.files, 'public/ship.png': { kind: 'asset', blob: new Blob(['ship']) } } }),
   ],
 ])('lists an example with %s', async (_change, change) => {
   const project = change(await withDigest(copyOfExample()));
@@ -152,7 +165,7 @@ it('recognizes the untouched copies that earlier builds saved on opening', async
 
 it('keeps an earlier copy within reach when nothing proves it untouched', async () => {
   stored.set(COPY_ID, copyOfExample('earlier-build'));
-  shipped.delete('shared/runtime.ts');
+  shipped.delete('examples/shared/runtime.ts');
   expect(await listed()).toEqual(['Tide']);
   library = await importLibrary();
   stored.set(COPY_ID, { ...copyOfExample('earlier-build'), origin: { examplePath: 'removed/example.js' } });
@@ -164,4 +177,51 @@ it('compares each stored revision once', async () => {
   await listed();
   await listed();
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+it('tells a replaced asset from the shipped one of the same size', async () => {
+  const withPicture = (content: string): PlaygroundProject => {
+    const copy = copyOfExample();
+
+    return { ...copy, files: { ...copy.files, 'public/ship.png': { kind: 'asset', blob: new Blob([content]) } } };
+  };
+
+  const original = await withDigest(withPicture('ship'));
+  stored.set(COPY_ID, original);
+  expect(await listed()).toEqual([]);
+  stored.set(COPY_ID, { ...withPicture('phis'), updatedAt: original.updatedAt + 1, origin: original.origin });
+  expect(await listed()).toEqual(['Tide']);
+});
+
+it('judges a long history of earlier copies at once and asks for each shipped file only once', async () => {
+  for (let index = 0; index < 30; index++) {
+    const entry = { ...example, slug: `scene-${index}`, path: `spatial/scene-${index}.js`, title: `Scene ${index}` };
+    const entryPath = `spatial/scene-${index}.ts`;
+    const source = `${SOURCE}// ${index}\n`;
+    const copy = copyOfExample('earlier-build');
+    catalog.push(entry);
+    shipped.set(`examples/${entryPath}`, source);
+    stored.set(`example-${index}`, {
+      ...copy,
+      id: `example-${index}`,
+      name: entry.title,
+      entryPath,
+      files: {
+        [entryPath]: { kind: 'text', content: index === 7 ? 'mine();' : source },
+        'shared/runtime.ts': copy.files['shared/runtime.ts']!,
+      },
+      origin: { examplePath: entry.path },
+    });
+  }
+
+  expect(await listed()).toEqual(['Scene 7']);
+  expect(requests.filter(path => path === 'examples/shared/runtime.ts')).toHaveLength(1);
+});
+
+it('judges again once the examples to compare with are there', async () => {
+  stored.set(COPY_ID, copyOfExample('earlier-build'));
+  catalogLoaded = false;
+  expect(await listed()).toEqual(['Tide']);
+  catalogLoaded = true;
+  expect(await listed()).toEqual([]);
 });

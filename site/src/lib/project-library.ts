@@ -1,6 +1,6 @@
 import { getExampleByPath, hasExamplesFor, loadExamples } from './example-store';
 import { projectDigest } from './project-files';
-import { EXAMPLE_COPY_PREFIX, matchesShippedExample } from './project-source';
+import { EXAMPLE_COPY_PREFIX, shippedExampleDigest } from './project-source';
 import { playgroundProjects, type ProjectListResult } from './project-store';
 import type { PlaygroundProject, ProjectSummary } from './project-types';
 
@@ -8,18 +8,24 @@ import type { PlaygroundProject, ProjectSummary } from './project-types';
 const verdicts = new Map<string, boolean>();
 
 const isUnchanged = async (project: PlaygroundProject): Promise<boolean> => {
+  const digest = await projectDigest(project);
+
   if (project.origin?.digest) {
-    return (await projectDigest(project)) === project.origin.digest;
+    return digest === project.origin.digest;
   }
 
   // Earlier builds saved every example they opened and did not note its original.
   if (!hasExamplesFor('current')) {
     await loadExamples('current');
+
+    if (!hasExamplesFor('current')) {
+      throw new Error('The examples to compare with are unavailable.');
+    }
   }
 
   const example = project.origin && getExampleByPath('current', project.origin.examplePath);
 
-  return example ? matchesShippedExample(project, example) : false;
+  return example ? digest === (await shippedExampleDigest(example)) : false;
 };
 
 const isOwnWork = async ({ id, updatedAt }: ProjectSummary): Promise<boolean> => {

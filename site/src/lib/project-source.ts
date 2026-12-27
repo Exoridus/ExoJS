@@ -6,9 +6,10 @@ import { prepareExampleAssets } from './project-example-assets';
 import { createProject, projectDigest } from './project-files';
 import { acquireProjectSession, acquireStoredProjectSession, type ProjectSession } from './project-session';
 import type { PlaygroundProject, ProjectEngine, ProjectFile } from './project-types';
+import { createRequest } from './request-manager';
 import { siteBuild } from './site-build-info';
 import type { Example } from './types';
-import { buildPublicUrl } from './url-builder';
+import { buildExampleUrl, buildPublicUrl } from './url-builder';
 
 export const projectEngine = (versionId: string): ProjectEngine => ({
   versionId,
@@ -21,9 +22,34 @@ export const EXAMPLE_COPY_PREFIX = 'example-';
 
 const entryPathOf = (example: Example): string => (example.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example.path);
 
-/** The entry and everything it imports from the examples, as shipped. */
-const loadExampleFiles = async (entryPath: string, versionId: string, signal?: AbortSignal): Promise<Record<string, ProjectFile>> => {
+/** Where shipped files come from: fresh for the visitor who opens an example, or shared between many comparisons. */
+interface ExampleReader {
+  source(path: string): Promise<string>;
+  asset(path: string): Promise<ProjectFile>;
+}
+
+const readAsset = async (asset: string, signal?: AbortSignal): Promise<ProjectFile> => {
+  const response = await fetch(buildPublicUrl(asset), { signal });
+
+  if (!response.ok) {
+    throw new Error(`Could not copy the example resource ${asset} (${response.status}). Retry opening the example.`);
+  }
+
+  return asset.endsWith('.txt')
+    ? { kind: 'text', content: await response.text(), ownership: 'version' }
+    : { kind: 'asset', blob: await response.blob() };
+};
+
+/** The example as shipped: its entry, everything it imports from the examples, and the resources these need. */
+const loadShippedExample = async (
+  example: Example,
+  versionId: string,
+  reader: ExampleReader,
+  signal?: AbortSignal,
+): Promise<PlaygroundProject> => {
+  const entryPath = entryPathOf(example);
   const files: Record<string, ProjectFile> = {};
+  const assets: string[] = [];
   const queue = [entryPath];
   const seen = new Set<string>();
 
@@ -41,8 +67,10 @@ const loadExampleFiles = async (entryPath: string, versionId: string, signal?: A
       throw new Error('This example has too many companion files to open as a local project.');
     }
 
-    const source = await loadExampleSource(versionId, file);
-    files[file] = { kind: 'text', content: source, ownership: 'editable' };
+    const source = await reader.source(file);
+    const prepared = prepareExampleAssets(file, source);
+    files[file] = { kind: 'text', content: prepared.source, ownership: 'editable' };
+    assets.push(...prepared.assets);
 
     for (const companion of findExampleCompanions(source, file)) {
       if (!seen.has(companion)) {
@@ -51,40 +79,41 @@ const loadExampleFiles = async (entryPath: string, versionId: string, signal?: A
     }
   }
 
-  return files;
-};
-
-/** Points the sources at project-local resources and lists the ones to copy. */
-const prepareExampleFiles = (files: Record<string, ProjectFile>): { files: Record<string, ProjectFile>; assets: string[] } => {
-  const prepared: Record<string, ProjectFile> = {};
-  const assets: string[] = [];
-
-  for (const [path, file] of Object.entries(files)) {
-    const result = file.kind === 'text' ? prepareExampleAssets(path, file.content) : null;
-    prepared[path] = result && file.kind === 'text' ? { ...file, content: result.source } : file;
-    assets.push(...(result?.assets ?? []));
+  for (const asset of assets) {
+    signal?.throwIfAborted();
+    files[`public/${asset}`] = await reader.asset(asset);
   }
 
-  return { files: prepared, assets };
+  return createProject({ name: example.title, engine: projectEngine(versionId), entryPath, files, origin: { examplePath: example.path } });
 };
 
-/** Whether a stored copy still has the sources this deployment ships. */
-export const matchesShippedExample = async (project: PlaygroundProject, example: Example): Promise<boolean> => {
-  if (project.name !== example.title || project.entryPath !== entryPathOf(example)) {
-    return false;
-  }
+/** One request for each file, however many stored copies are compared with it. A failure is not kept. */
+const remember = <T>(read: (path: string) => Promise<T>): ((path: string) => Promise<T>) => {
+  const results = new Map<string, Promise<T>>();
 
-  const { files } = prepareExampleFiles(await loadExampleFiles(project.entryPath, 'current'));
-  const stored = Object.entries(project.files).filter(([, file]) => file.kind === 'asset' || file.ownership !== 'version');
+  return path => {
+    const known = results.get(path);
 
-  return (
-    stored.every(([path, file]) => {
-      const shipped = files[path];
+    if (known) {
+      return known;
+    }
 
-      return path.startsWith('public/vendor/') || (file.kind === 'text' && shipped?.kind === 'text' && shipped.content === file.content);
-    }) && Object.keys(files).every(path => Object.hasOwn(project.files, path))
-  );
+    const result = read(path);
+    results.set(path, result);
+    result.catch(() => results.delete(path));
+
+    return result;
+  };
 };
+
+const sharedReader: ExampleReader = {
+  source: remember(path => createRequest(buildExampleUrl(path)).getText()),
+  asset: remember(path => readAsset(path)),
+};
+
+/** The digest of the example that this deployment ships. */
+export const shippedExampleDigest = async (example: Example): Promise<string> =>
+  projectDigest(await loadShippedExample(example, 'current', sharedReader));
 
 /** The caller owns the returned session until its acquisition or mounted workspace ends. */
 export const loadExampleProjectSession = async (example: Example, versionId: string, signal?: AbortSignal): Promise<ProjectSession> => {
@@ -93,6 +122,8 @@ export const loadExampleProjectSession = async (example: Example, versionId: str
   const draftKey = playgroundDraftKey(versionId, entryPath);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(draftKey));
   const id = `${EXAMPLE_COPY_PREFIX}${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}`;
+
+  let unreadable: string | null = null;
 
   try {
     const stored = await acquireStoredProjectSession(id, signal);
@@ -106,42 +137,26 @@ export const loadExampleProjectSession = async (example: Example, versionId: str
     if (error instanceof ProjectError && (error.code === 'corrupt' || error.code === 'schema')) {
       throw error;
     }
-    // Editing remains available when durable storage is denied; the save UI reports that failure.
+
+    // The example still opens, but nobody may take it for the edits they expected here.
+    unreadable = `Your saved changes to this example, if any, could not be read. This is the original. ${error instanceof Error ? error.message : ''}`;
   }
 
-  const shipped = prepareExampleFiles(await loadExampleFiles(entryPath, versionId, signal));
-
-  for (const asset of shipped.assets) {
-    const response = await fetch(buildPublicUrl(asset), { signal });
-
-    if (!response.ok) {
-      throw new Error(`Could not copy the example resource ${asset} (${response.status}). Retry opening the example.`);
-    }
-
-    shipped.files[`public/${asset}`] = asset.endsWith('.txt')
-      ? { kind: 'text', content: await response.text(), ownership: 'version' }
-      : { kind: 'asset', blob: await response.blob() };
-  }
-
-  const original = createProject({
-    name: example.title,
-    engine: projectEngine(versionId),
-    entryPath,
-    files: shipped.files,
-    origin: { examplePath: example.path, draftKey },
-  });
-  const origin = { ...original.origin!, digest: await projectDigest(original) };
+  const reader = { source: (path: string) => loadExampleSource(versionId, path), asset: (path: string) => readAsset(path, signal) };
+  const original = await loadShippedExample(example, versionId, reader, signal);
+  const origin = { examplePath: example.path, draftKey, digest: await projectDigest(original) };
   const draft = playgroundDrafts.load(draftKey);
-  const files = { ...shipped.files };
+  const files = { ...original.files };
 
   if (draft) {
-    const edited: Record<string, ProjectFile> = { [entryPath]: { kind: 'text', content: draft.entry, ownership: 'editable' } };
+    const edited = {
+      [entryPath]: draft.entry,
+      ...Object.fromEntries(Object.entries(draft.helpers).map(([path, file]) => [path, file.source])),
+    };
 
-    for (const [file, helper] of Object.entries(draft.helpers)) {
-      edited[file] = { kind: 'text', content: helper.source, ownership: 'editable' };
+    for (const [path, source] of Object.entries(edited)) {
+      files[path] = { kind: 'text', content: prepareExampleAssets(path, source).source, ownership: 'editable' };
     }
-
-    Object.assign(files, prepareExampleFiles(edited).files);
   }
 
   const project = { ...original, files, origin };
@@ -155,5 +170,8 @@ export const loadExampleProjectSession = async (example: Example, versionId: str
     project.activeFile = project.openFiles[0]!;
   }
 
-  return acquireProjectSession({ ...project, id, preferences: { autoRun: !draft, layout: 'split', order: 'editor-first' } }, !draft);
+  return acquireProjectSession(
+    { ...project, id, preferences: { autoRun: !draft, layout: 'split', order: 'editor-first' } },
+    { pristine: !draft, error: unreadable },
+  );
 };

@@ -28,6 +28,8 @@ export interface GalleryProps {
   loadError: string | null;
   baseUrl: string;
   projects?: readonly ProjectSummary[];
+  /** Projects of this page visit whose changes could not be saved. */
+  unsavedProjects?: readonly ProjectSummary[];
   onSelectExample(path: string): void;
   onRetryCatalog(): void;
   onNewProject(template?: string): void;
@@ -63,6 +65,7 @@ export const PlaygroundGallery = ({
   loadError,
   baseUrl,
   projects = EMPTY_PROJECTS,
+  unsavedProjects = EMPTY_PROJECTS,
   onSelectExample,
   onRetryCatalog,
   onNewProject,
@@ -74,6 +77,8 @@ export const PlaygroundGallery = ({
   const id = useId();
   const searchRef = useRef<HTMLInputElement | null>(null);
   const allTopicsRef = useRef<HTMLButtonElement | null>(null);
+  const projectListRef = useRef<HTMLUListElement | null>(null);
+  const deletingRef = useRef(false);
   const newProjectRef = useRef<HTMLButtonElement | null>(null);
   const templateDialogRef = useRef<HTMLDialogElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -161,7 +166,16 @@ export const PlaygroundGallery = ({
   // Saved projects arrive above the examples after the catalog, so the place is found again until the visitor moves on.
   useLayoutEffect(() => {
     returnToAnchor();
-  }, [view, loaded, visibleProjects.length, returnToAnchor]);
+  }, [view, loaded, visibleProjects.length, unsavedProjects.length, returnToAnchor]);
+
+  // Deleting a project removes the button that had the focus.
+  useEffect(() => {
+    if (deletingRef.current && document.activeElement === document.body) {
+      (projectListRef.current?.querySelector('a') ?? newProjectRef.current)?.focus();
+    }
+
+    deletingRef.current = false;
+  }, [projects]);
 
   // Safari brings a page back from its page cache at the top when the position is not its own to restore.
   useEffect(() => {
@@ -289,6 +303,15 @@ export const PlaygroundGallery = ({
         </button>
       </header>
 
+      {unsavedProjects.map(project => (
+        <div key={project.id} className={css(styles, 'unsaved')} role="status">
+          <p>Your changes to “{project.name}” are not saved.</p>
+          <button type="button" className={css(styles, 'text-button')} onClick={() => onOpenProject(project.id)}>
+            Open project
+          </button>
+        </div>
+      ))}
+
       {projects.length > 0 && (
         <section className={css(styles, 'projects')} aria-labelledby={`${id}-projects`}>
           <div className={css(styles, 'section-heading')}>
@@ -302,7 +325,7 @@ export const PlaygroundGallery = ({
               </button>
             )}
           </div>
-          <ul className={css(styles, 'project-list')}>
+          <ul ref={projectListRef} className={css(styles, 'project-list')}>
             {visibleProjects.map(project => (
               <li key={project.id} className={css(styles, 'project')}>
                 <a
@@ -332,7 +355,14 @@ export const PlaygroundGallery = ({
                       </button>
                     )}
                     {onDeleteProject && (
-                      <button type="button" aria-label={`Delete ${project.name}`} onClick={() => onDeleteProject(project.id)}>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${project.name}`}
+                        onClick={() => {
+                          deletingRef.current = true;
+                          onDeleteProject(project.id);
+                        }}
+                      >
                         Delete
                       </button>
                     )}

@@ -26,12 +26,6 @@ import { ExampleBrowser } from './ExampleBrowser';
 import { PlaygroundGallery } from './PlaygroundGallery';
 
 type Route = { kind: 'gallery' | 'example'; version: string } | { kind: 'project'; version: string; projectId: string; run: boolean };
-const NOTICE_STYLE = {
-  padding: '12px 16px',
-  color: 'var(--fg)',
-  background: 'var(--bg-elevated)',
-  border: '1px solid var(--line)',
-};
 const summaryOf = ({ id, name, updatedAt, engine }: ProjectSummary): ProjectSummary => ({
   id,
   name,
@@ -139,7 +133,8 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
           setNotice('Some session drafts could not be migrated. The original drafts were preserved.');
         }
 
-        return reloadProjects();
+        // Other routes list them when the visitor comes to the gallery.
+        return routeRef.current.kind === 'gallery' ? reloadProjects() : undefined;
       })
       .catch(error => setNotice(error instanceof Error ? error.message : String(error)));
 
@@ -226,6 +221,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             const path = readUrlState().example;
             writeUrlState({ version: 'current', example: path });
             setRoute({ kind: path ? 'example' : 'gallery', version: 'current' });
+            void reloadProjects();
           }}
         >
           Open this deployment instead
@@ -240,7 +236,10 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
         <div
           role="status"
           style={{
-            ...NOTICE_STYLE,
+            padding: '12px 16px',
+            color: 'var(--fg)',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--line)',
             ...(route.kind === 'gallery'
               ? {}
               : {
@@ -261,14 +260,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
       )}
       {route.kind === 'gallery' && (
         <>
-          {unsaved.map(project => (
-            <div key={project.id} role="status" style={NOTICE_STYLE}>
-              Your changes to “{project.name}” are not saved.{' '}
-              <button type="button" onClick={() => openProject(project.id)}>
-                Open project
-              </button>
-            </div>
-          ))}
           <PlaygroundGallery
             baseUrl={baseUrl}
             examples={examples}
@@ -276,8 +267,9 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             loaded={loaded}
             loadError={loadError}
             projects={projects}
+            unsavedProjects={unsaved}
             onSelectExample={selectExample}
-            onRetryCatalog={() => void loadExamples(route.version)}
+            onRetryCatalog={() => void loadExamples(route.version).then(reloadProjects)}
             onNewProject={template => void create(template)}
             onImportProject={() => inputRef.current?.click()}
             onOpenProject={openProject}
@@ -298,10 +290,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
                 void Promise.resolve(getRetainedProject(id) ?? playgroundProjects.load(id))
                   .then(async project => {
                     if (project) {
-                      if (project.revision > 0) {
-                        await playgroundProjects.remove(id, project.revision);
-                      }
-
+                      await playgroundProjects.remove(id, project.revision);
                       await discardProjectSession(id);
                       await reloadProjects();
                     }

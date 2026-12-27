@@ -52,8 +52,7 @@
 
 .root button:focus-visible,
 .root a:focus-visible,
-.root input:focus-visible,
-.root select:focus-visible {
+.root input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
@@ -94,6 +93,22 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.unsaved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 20px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+  }
 }
 
 .projects {

@@ -356,12 +356,16 @@ const LoadedWorkspace = ({
             if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
               void session
                 .flush()
-                .then(async saved => {
-                  if (saved) {
-                    await playgroundProjects.remove(project.id, session.getSnapshot().project.revision);
-                    await discardProjectSession(project.id);
-                    props.onBack?.();
+                .then(async () => {
+                  const { revision } = session.getSnapshot().project;
+
+                  // A project whose saving failed from the start has nothing in storage.
+                  if (revision > 0) {
+                    await playgroundProjects.remove(project.id, revision);
                   }
+
+                  await discardProjectSession(project.id);
+                  props.onBack?.();
                 })
                 .catch(failure => setOperationError(String(failure)));
             }
@@ -458,7 +462,7 @@ const LoadedWorkspace = ({
       {(error ?? operationError) && (
         <div className={css(styles, 'recovery')} role="alert">
           <p>{operationError ?? error}</p>
-          {status === 'conflict' ? (
+          {status === 'conflict' && (
             <>
               <button type="button" onClick={() => void saveCopy()}>
                 Save my edits as a copy
@@ -474,14 +478,22 @@ const LoadedWorkspace = ({
                 Reload saved version
               </button>
             </>
-          ) : (
+          )}
+          {status === 'pristine' && error && (
+            <button type="button" onClick={() => void discardProjectSession(project.id).then(onReload)}>
+              Try again
+            </button>
+          )}
+          {status !== 'conflict' && status !== 'pristine' && (
             <button type="button" onClick={() => void session.flush()}>
               Retry save
             </button>
           )}
-          <button type="button" onClick={() => void exportArchive(true)}>
-            Download recovery archive
-          </button>
+          {status !== 'pristine' && (
+            <button type="button" onClick={() => void exportArchive(true)}>
+              Download recovery archive
+            </button>
+          )}
           {operationError && (
             <button type="button" onClick={() => setOperationError(null)}>
               Dismiss
