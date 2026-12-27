@@ -46,7 +46,7 @@
       "@codexo/exojs/physics/3d": ["CharacterTraversal3D", "Cloth3D", "Fracture3D"],
       "@codexo/exojs/spatial/gltf": [],
       "@codexo/exojs/spatial/pbr": [],
-      "@codexo/exojs/spatial/animation": ["RootMotion3D", "TwoBoneIk3D"],
+      "@codexo/exojs/spatial/animation": ["RootMotion3D", "TwoBoneIk3D", "PoseModifierStack3D", "LimbAnchor3D", "MotionWarp3D"],
       "@codexo/exojs/spatial/lighting": [],
       "@codexo/exojs/spatial/clustered-lights": [],
       "@codexo/exojs/vfx": []

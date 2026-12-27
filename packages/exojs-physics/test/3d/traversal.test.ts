@@ -1,4 +1,5 @@
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
+import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
 import { describe, expect, it } from 'vitest';
 
 import { box, floor, v } from './fixtures';
@@ -206,5 +207,76 @@ describe('capsule traversal', () => {
     };
 
     expect(run()).toEqual(run());
+  });
+});
+
+const climb = new SpatialAnimationClip({
+  channels: [
+    {
+      nodeIndex: 0,
+      path: 'translation',
+      itemSize: 3,
+      times: [0, 0.2, 0.5, 0.7, 0.9, 1],
+      values: [0, 0, 0, 0, 0.1, 0, 0, 1.2, 0, 0.55, 1.2, 0, 1, 1.13, 0, 1, 1, 0],
+    },
+  ],
+});
+const bounds = { begin: 0.1, end: 0.85, maxCorrection: 0.4, maxCorrectionSpeed: 0.8, maxSpeed: 5, maxYaw: 0.5, maxYawSpeed: 1 };
+const warp = new MotionWarp3D(climb, 0, bounds);
+
+describe('matched root motion', () => {
+  it('uses the same track at multiple heights, distances and fixed rates', () => {
+    for (const hz of [30, 60, 120]) {
+      for (const h of [0.85, 1.13]) {
+        const { actor, motion } = course(h);
+        const x = h + 0.07;
+        expect(motion.startWarped('mantle', v(x, h), warp, 0.3)).toBe(true);
+
+        for (let i = 1; i <= hz; i++) {
+          const p = { ...actor.position };
+          expect(motion.step(1 / hz)).toBe(i === hz ? 'complete' : 'running');
+          expect(Math.hypot(actor.position.x - p.x, actor.position.y - p.y) * hz).toBeLessThanOrEqual(5);
+        }
+
+        expect(actor.position.x).toBeCloseTo(x, 7);
+        expect(actor.position.y).toBeCloseTo(h + actor.centerHeight + actor.skinWidth, 6);
+        expect(motion.yawOffset).toBeCloseTo(0.3);
+      }
+    }
+  });
+  it('rejects unreachable, excessive, discontinuous and obstructed motion before moving', () => {
+    const { actor, motion, block } = course(1);
+    const start = { ...actor.position };
+    expect(motion.startWarped('mantle', v(1.5, 1), warp)).toBe(false);
+    expect(motion.startWarped('mantle', v(1, 1), warp, 0.6)).toBe(false);
+    expect(motion.startWarped('mantle', v(1, 1), new MotionWarp3D(climb, 0, { ...bounds, maxSpeed: 1 }))).toBe(false);
+    block(0.7, 2.7, 1, 0.1);
+    expect(motion.startWarped('mantle', v(1, 1), warp)).toBe(false);
+    expect({ ...actor.position }).toEqual(start);
+  });
+  it('restarts from support, refuses a competing start and stops at a new blocker', () => {
+    const { motion, actor } = course(1);
+    const begin = () => motion.startWarped('mantle', v(1, 1), warp);
+    expect(begin()).toBe(true);
+    motion.cancel();
+    expect(begin()).toBe(true);
+    expect(begin()).toBe(false);
+    expect(motion.step(dt)).toBe('running');
+    motion.cancel();
+    expect(begin()).toBe(false);
+    expect(motion.step(dt)).toBe('failed');
+    const fresh = course(1);
+    expect(fresh.motion.startWarped('mantle', v(1, 1), warp)).toBe(true);
+    fresh.motion.step(dt);
+    expect({ ...fresh.actor.position }).toEqual({ ...actor.position });
+    fresh.block(0.7, 2.7, 1, 0.1);
+
+    for (let i = 0; i < 60 && fresh.motion.active; i++) {
+      fresh.motion.step(dt);
+    }
+
+    expect(fresh.motion.active).toBeNull();
+    expect(fresh.actor.position.x).toBeCloseTo(0);
+    expect(fresh.actor.position.y).toBeLessThan(1.8);
   });
 });
