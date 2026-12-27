@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContextOptions, chromium, firefox, type Page, webkit } from 'playwright';
 
+import { CHROMIUM_WEBGL2_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { serveBuiltSite } from './serve-built-site';
 
 type Renderer = 'webgpu' | 'webgl2';
@@ -187,15 +188,14 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       document.dispatchEvent(new Event('visibilitychange'));
     }, value);
 
-  /** Work for the GPU per frame of the browser, over some frames. */
-  const pace = (page: Page): Promise<number> =>
-    page.evaluate(
-      () =>
-        new Promise<number>(done => {
-          const { draws, frames } = window.__home;
-          setTimeout(() => done((window.__home.draws - draws) / Math.max(1, window.__home.frames - frames)), 700);
-        }),
-    );
+  /** Work for the GPU per frame of the browser, over 700 ms and at least twelve frames. */
+  const pace = async (page: Page): Promise<number> => {
+    const from = await page.evaluate(() => ({ draws: window.__home.draws, frames: window.__home.frames }));
+    await page.waitForTimeout(700);
+    await page.waitForFunction(frames => window.__home.frames >= frames + 12, from.frames);
+
+    return page.evaluate(({ draws, frames }) => (window.__home.draws - draws) / (window.__home.frames - frames), from);
+  };
 
   /** Waits for the camera and the lamps to settle, so that two measurements can be compared. */
   const rest = (page: Page): Promise<void> => page.waitForTimeout(1500);
@@ -233,6 +233,20 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       },
       [first, second],
     );
+
+  /** The picture once nothing but the figure moves. A slow machine first draws fewer and fewer pixels. */
+  const settle = async (page: Page): Promise<string> => {
+    let last = await look(page);
+
+    for (let quiet = 0, i = 0; quiet < 3 && i < 60; i++) {
+      await page.waitForTimeout(500);
+      const next = await look(page);
+      quiet = (await difference(page, last, next)) < 0.0005 ? quiet + 1 : 0;
+      last = next;
+    }
+
+    return last;
+  };
 
   await check('the picture stays until the first frame, then the scene runs', {}, async page => {
     await reach(page, 'live');
@@ -511,19 +525,13 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       {},
       async page => {
         await reach(page, 'live');
-        await rest(page);
-        const before = await look(page);
-        const moving = await difference(page, before, await look(page));
+        const before = await settle(page);
         const states = statesUntilLive(page);
         const session = await browser.newBrowserCDPSession();
         await session.send('Browser.crashGpuProcess').catch(() => undefined);
         assert.deepEqual(await states, ['lost', 'loading', 'live']);
-        await rest(page);
-        const change = await difference(page, before, await look(page));
-        assert.ok(
-          change < moving + 0.002,
-          `${(change * 100).toFixed(2)} % of the picture changed, ${(moving * 100).toFixed(2)} % without a loss`,
-        );
+        const change = await difference(page, before, await settle(page));
+        assert.ok(change < 0.002, `${(change * 100).toFixed(2)} % of the picture changed`);
       },
       [...LEFTOVERS, /context|device|gpu/i],
     );
@@ -540,6 +548,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       browser: { type: 'string', default: 'chromium' },
       renderer: { type: 'string', multiple: true },
       only: { type: 'string' },
+      /** Draws on the processor, like the machines of CI. */
+      software: { type: 'boolean', default: false },
     },
   });
   const type = { chromium, firefox, webkit }[values.browser];
@@ -549,10 +559,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const served = values.origin ? null : await serveBuiltSite(dist, base);
   const baseUrl = values.origin ?? `http://127.0.0.1:${served?.port}${base}/`;
   const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
+  const hardware = ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle];
   const browser = await type.launch(
-    values.browser === 'chromium'
-      ? { channel: 'chromium', args: ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle] }
-      : {},
+    values.browser === 'chromium' ? { channel: 'chromium', args: values.software ? [...CHROMIUM_WEBGL2_ARGS] : hardware } : {},
   );
 
   try {

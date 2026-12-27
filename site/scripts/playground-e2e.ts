@@ -45,6 +45,7 @@ import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
+import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
@@ -3688,6 +3689,13 @@ const workspaceChecks = async (browser: Browser, origin: string, base: string): 
   });
 };
 
+const homeChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('homepage scene start, suspension, loss, recovery and play', async () => {
+    const passed = await runHomeChecks(browser, `${origin}${base}/`, 'webgl2');
+    console.log(`[e2e] Homepage: ${passed.length} checks`);
+  });
+};
+
 const main = async (): Promise<void> => {
   const build = options.origin ? resolveSiteChannel(process.env) : readSiteBuildManifest(distDir);
   const base = build.basePath.replace(/\/$/, '');
@@ -3726,6 +3734,7 @@ const main = async (): Promise<void> => {
       console: () => consoleChecks(browser, origin, base),
       'widget-lab': () => widgetLabChecks(browser, origin, base),
       assets: async () => typecheckSnippets(await assetChecks(browser, origin, base)),
+      home: () => homeChecks(browser, origin, base),
     };
 
     await runPlaygroundGroups(selectedGroups, groups);

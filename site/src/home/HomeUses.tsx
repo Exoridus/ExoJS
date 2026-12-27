@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { Glyph } from '../components/Glyph';
 import { css } from '../components/react-utils';
@@ -27,6 +27,8 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
   const [picked, setPicked] = useState(0);
   const [source, setSource] = useState<string | null>(null);
   const [state, setState] = useState<'still' | 'loading' | 'running' | 'failed'>('still');
+  /** The example that was asked to run last. An answer for any other one comes too late. */
+  const wantedRef = useRef('');
   const examples = uses[use]?.examples ?? [];
   const example = examples[picked];
 
@@ -39,10 +41,12 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
     setPicked(nextPicked);
     setSource(null);
     setState('still');
+    wantedRef.current = '';
   };
 
   const run = async (path: string): Promise<void> => {
     setState('loading');
+    wantedRef.current = path;
 
     try {
       const response = await fetch(`${baseUrl}examples/${path}`);
@@ -51,11 +55,18 @@ export const HomeUses = ({ baseUrl, uses }: HomeUsesProps): JSX.Element => {
         throw new Error(`${path} answered ${response.status}.`);
       }
 
-      setSource(await response.text());
-      setState('running');
+      const text = await response.text();
+
+      if (wantedRef.current === path) {
+        setSource(text);
+        setState('running');
+      }
     } catch (error) {
       console.error('The example could not be loaded.', error);
-      setState('failed');
+
+      if (wantedRef.current === path) {
+        setState('failed');
+      }
     }
   };
 
