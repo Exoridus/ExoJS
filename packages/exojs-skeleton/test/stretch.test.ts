@@ -40,7 +40,7 @@ describe('rotation-free stretch at the scale boundary', () => {
     const data = new SkeletonData({
       bones: [
         { name: 'base', scaleX: -3, scaleY: 0 },
-        { name: 'pivot', parent: 'base', rotation: 90 },
+        { name: 'pivot', parent: 'base', rotation: 90, scaleX: 4 },
         { name: 'tool', parent: 'pivot', inherit },
       ],
     });
@@ -147,6 +147,41 @@ describe('rotation-free stretch at the scale boundary', () => {
     // (6,14) with (10,6). The shape adds one local unit along y.
     expect([...mesh.vertices]).toEqual([6, 22, 8, 10, 6, 10]);
     expect([socket.x, socket.y]).toEqual([6, 18]);
+    rig.destroy();
+  });
+
+  test('a rotated and scaled child retains a rank-one bind despite determinant roundoff', () => {
+    // Project the rotated local point (7,10) onto the reflected parent's
+    // surviving line. A second rotation makes the computed determinant nonzero.
+    const expected = [15.529890194972374, 23.913933803125573];
+    const data = new SkeletonData(
+      {
+        bones: [
+          { name: 'frame', rotation: 33, scaleX: 0, scaleY: -2 },
+          { name: 'tool', parent: 'frame', rotation: 24, scaleX: 4, inherit },
+        ],
+        slots: [{ name: 'panel', bone: 'tool', attachment: 'panel' }],
+        skins: {
+          default: {
+            panel: {
+              panel: {
+                type: 'mesh',
+                vertices: [...expected, 0, 0, 0, 0],
+                uvs: [0, 0, 1, 0, 0, 1],
+                triangles: [0, 1, 2],
+                weights: [[['tool', 1]], [['tool', 1]], [['tool', 1]]],
+              },
+            },
+          },
+        },
+      },
+      { regions: { panel: { texture: new Texture(), frame: new Rectangle(0, 0, 8, 8) } } },
+    );
+    const rig = new Skeleton(data);
+    const mesh = rig.children[0] as Mesh;
+
+    expect(mesh.vertices[0]).toBeCloseTo(expected[0]!, 5);
+    expect(mesh.vertices[1]).toBeCloseTo(expected[1]!, 5);
     rig.destroy();
   });
 

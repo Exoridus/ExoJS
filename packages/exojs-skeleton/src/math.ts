@@ -41,6 +41,10 @@ export const apply = (m: Float64Array, o: number, x: number, y: number, out: Flo
   out[offset + 1] = m[o + 2]! * x + m[o + 3]! * y + m[o + 5]!;
 };
 
+// Allow for accumulated roundoff from rotating, stretching and composing
+// the two columns. Scale both rank tests relative to the frame itself.
+const rankTolerance = 32 * Number.EPSILON;
+
 /** Remove translation before mapping a point into the bone frame. */
 export const applyInverse = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, inherit?: BoneInherit): void => {
   applyInverseLinear(m, o, x - m[o + 4]!, y - m[o + 5]!, out, 0, inherit, true);
@@ -68,7 +72,7 @@ export const applyInverseLinear = (
     // Its minimum-norm inverse is the transpose divided by the squared Frobenius norm.
     const norm = a * a + b * b + c * c + d * d;
 
-    if (Math.abs(det) <= Number.EPSILON * norm) {
+    if (Math.abs(det) <= rankTolerance * norm) {
       out[offset] = (a * x + c * y) / (norm || 1);
       out[offset + 1] = (b * x + d * y) / (norm || 1);
 
@@ -124,7 +128,7 @@ export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInhe
       const n = Math.hypot(a, c);
       const m = Math.hypot(b, d);
       // A quarter turn under a singular ancestor can leave cos(pi/2) residue.
-      const useX = n > Number.EPSILON * m;
+      const useX = n > rankTolerance * m;
       const length = useX ? n : m;
       const u = (useX ? a : b) / (length || 1);
       const v = (useX ? c : d) / (length || 1);
