@@ -1,0 +1,58 @@
+---
+title: Who keeps the compass alive?
+description: Close a level while the inventory is still open. One small texture tells you where to put your next loading request.
+topic: Assets
+release: v0.20.0
+date: '2026-11-27'
+cover: last-claim.webp
+---
+
+import Claims from '../../components/blog/Claims.astro';
+
+<Claims />
+
+## Start with the screen that disappears first
+
+A ship’s compass appears above the helm and in a separate inventory. If you give the level sole ownership, the inventory depends on a scene that can disappear underneath it. Put every icon on the application instead and your shortest visit can leave a claim for the rest of the session.
+
+Version 0.20 brought one `load()` surface to application, scene and child scopes. Give the two screens sibling scopes under a longer-lived owner. Both can ask for the same texture by path. Try closing them in either order above.
+
+```ts
+const level = app.assets.createScope({ name: 'harbour' });
+const bag = app.assets.createScope({ name: 'inventory' });
+
+const compass = await level.load('compass.png');
+const icon = await bag.load('compass.png');
+level.destroy();
+// The inventory still holds its own claim on icon.
+```
+
+Call `bag.destroy()` when the inventory closes. The [scope example](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/guides/loading-and-resources/basic-loading.ts) walks through the same lifetime with a placeholder.
+
+## Give the map a contract
+
+The compass is a straightforward image. A JSON map needs a decision about what counts as a valid destination. The new plain descriptor lets you keep the parser beside the source. A named batch returns the same keys you gave it, so there’s no numeric index to update when you add a second file.
+
+```ts
+const assets = await this.assets.load({
+  compass: 'compass.png',
+  port: {
+    type: 'json',
+    source: 'port.json',
+    parse(raw: unknown) {
+      if (typeof raw !== 'string' || !raw.trim()) {
+        throw new Error('Expected a port name');
+      }
+      return raw.trim();
+    },
+  },
+});
+```
+
+Here the entire JSON document is a string such as `"Port Amber"`. A malformed destination fails during loading, while the loading screen still has a useful place to report it. See [the catalog declarations](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/guides/loading-and-resources/level-catalogs.ts).
+
+## What if the player backs out early?
+
+The return value of `load()` is an awaitable queue. Keep it around to report progress and call `cancel()` while the trip is pending. The cancelled queue rejects with `AbortError`. A separate owner can still need that same request. After success, release the scope’s claim instead. The [preload example](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/application-scenes/explicit-preload.ts) and [queue tests](https://github.com/Exoridus/ExoJS/blob/v0.20.0/test/assets/loading-queue.test.ts) show the two paths.
+
+**Upgrade check.** The object descriptor replaces the old asset builders and tuples. This release also moves modules such as tilemap and physics to `@codexo/exojs` subpaths and switches classic script bundles to ESM. The [0.20 loading guide](https://github.com/Exoridus/ExoJS/blob/v0.20.0/site/src/content/guide/assets/loading-and-resources.mdx) records the API used here.

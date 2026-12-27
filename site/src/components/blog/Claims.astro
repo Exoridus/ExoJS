@@ -1,0 +1,98 @@
+---
+import Diagram from './Diagram.astro';
+---
+
+<Diagram id="claims">
+  <svg
+    viewBox="0 0 960 540"
+    role="img"
+    aria-label="One compass texture connects to a ship and to its inventory. Either owner can keep it alive."
+  >
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="#312357" />
+        <stop offset="1" stop-color="#b35c77" />
+      </linearGradient>
+      <g id="needle">
+        <circle r="87" fill="#1e1533" stroke="#f6ad3a" stroke-width="9" />
+        <circle r="71" fill="#433062" stroke="#b37c55" stroke-width="3" />
+        {Array.from({ length: 16 }, (_, i) => (
+          <path d="M0 -70v9" transform={`rotate(${i * 22.5})`} stroke="#fff1d2" stroke-width="3" />
+        ))}
+        <path d="M-39 44L-14 -14L39 -44L14 14Z" fill="#ff8563" />
+        <path d="M-39 44L-14 -14L14 14Z" fill="#fff1d2" />
+        <circle r="8" fill="#201736" />
+      </g>
+    </defs>
+    <rect width="960" height="540" fill="url(#sky)" />
+    <circle cx="142" cy="324" r="118" fill="#ffbb5a" />
+    <path d="M0 370L130 315L228 352L414 242L520 304L700 198L960 359V540H0" fill="#503367" />
+    <path d="M0 364H960V540H0" fill="#253152" />
+    {Array.from({ length: 36 }, (_, i) => (
+      <path
+        d={`M${(i * 173) % 960} ${370 + ((i * 61) % 172)}h${22 + (i % 5) * 11}`}
+        stroke={i % 3 ? '#3c5371' : '#427d8c'}
+        stroke-width="4"
+      />
+    ))}
+    <g data-owner>
+      <path d="M398 160 L181 160V257" fill="none" stroke="#ffe0a2" stroke-width="5" stroke-dasharray="12 9" />
+      <path d="M62 342H297L252 398H103Z" fill="#170f2d" />
+      <path d="M177 223V341H74Z" fill="#fff0d4" />
+      <path d="M190 238V341H274Z" fill="#f5895c" />
+      <path d="M63 353H286" stroke="#ffc21c" stroke-width="7" />
+    </g>
+    <g data-owner>
+      <path d="M562 160H770V272" fill="none" stroke="#ffe0a2" stroke-width="5" stroke-dasharray="12 9" />
+      <rect x="637" y="249" width="264" height="153" fill="#19132f" stroke="#f6bb83" stroke-width="5" />
+      {Array.from({ length: 3 }, (_, i) => (
+        <rect x={655 + i * 79} y="291" width="70" height="70" fill="#392c58" />
+      ))}
+      <use href="#needle" transform="translate(769 326) scale(.34)" />
+    </g>
+    <use data-texture href="#needle" transform="translate(480 160)" />
+    <g fill="#fff6e6" font-size="33" font-weight="700" text-anchor="middle">
+      <text x="480" y="305">
+        compass.png
+      </text>
+      <text x="179" y="476">
+        Level
+      </text>
+      <text x="769" y="476">
+        Inventory
+      </text>
+    </g>
+  </svg>
+  <Fragment slot="controls">
+    <label>
+      <input type="checkbox" checked /> Level open
+    </label>
+    <label>
+      <input type="checkbox" checked /> Inventory open
+    </label>
+    <output>2 claims · texture held</output>
+  </Fragment>
+  <Fragment slot="caption">
+    Scope diagram after loading. Close the level first, then the inventory. The last release leaves the texture eligible for eviction. Cache
+    policy decides when it goes.
+  </Fragment>
+</Diagram>
+<script>
+  const claims = document.querySelector<HTMLElement>('#claims')!;
+  const owners = claims.querySelectorAll('[data-owner]');
+  const toggles = claims.querySelectorAll('input');
+  const update = () => {
+    let n = 0;
+    toggles.forEach((box, i) => {
+      owners[i]!.setAttribute('opacity', box.checked ? '1' : '0.18');
+      if (box.checked) {
+        n++;
+      }
+    });
+    claims.querySelector('[data-texture]')!.setAttribute('opacity', n ? '1' : '0.25');
+    claims.querySelector('output')!.value = n ? `${n} claim${n === 1 ? '' : 's'} · texture held` : '0 claims · eligible for eviction';
+  };
+  claims.querySelector<HTMLElement>('.controls')!.hidden = false;
+  claims.addEventListener('change', update);
+  update();
+</script>
