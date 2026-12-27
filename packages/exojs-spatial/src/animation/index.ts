@@ -1,5 +1,6 @@
 export { createSpatialAnimationController, type SpatialAnimationControllerOptions } from './createSpatialAnimationController';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';
+export * from './RootMotion3D';
 export {
   type SpatialAnimationChannel,
   SpatialAnimationClip,
@@ -9,6 +10,7 @@ export {
 } from './SpatialAnimationClip';
 export { SpatialAnimationTarget } from './SpatialAnimationTarget';
 export { SpatialModelAnimationTarget } from './SpatialModelAnimationTarget';
+export * from './TwoBoneIk3D';
 export { DeformedMesh3D } from '#deformation/DeformedMesh3D';
 export {
   MeshDeformation3D,

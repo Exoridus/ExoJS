@@ -666,6 +666,17 @@
       "level": "advanced"
     },
     {
+      "slug": "sunbreak",
+      "path": "spatial/sunbreak.js",
+      "language": "typescript",
+      "title": "Sunbreak Pass",
+      "description": "Tap or press I to compare hand and foot placement on the mountain course. Space pauses, T shows targets and R restarts. Press M for manual traversal, then E to vault, jump or climb.",
+      "backend": "core",
+      "tags": ["spatial", "animation", "physics", "interaction"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "tide-runner",
       "path": "spatial/tide-runner.js",
       "language": "typescript",
