@@ -96,13 +96,15 @@ const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
     angle = 0;
   }
 
-  applyInverseLinear(basis, 0, dx, dy, scratch, 0, inherit);
+  scratch[0] = dx;
+  scratch[1] = dy;
+  applyInverseLinear(basis, 0, scratch, inherit);
 
   if (scratch[0] === 0 && scratch[1] === 0) {
     return;
   }
 
-  const target = (angle - Math.atan2(scratch[1]!, scratch[0]!)) * degrees;
+  const target = (angle - Math.atan2(scratch[1], scratch[0])) * degrees;
 
   pose.local[r] = pose.local[r]! + shortestArc(pose.local[r]!, target) * mix;
 };

@@ -721,7 +721,10 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent, Schem
         for (let i = starts[vertex]!; i < starts[vertex + 1]!; i++) {
           const bone = bones[i]!;
 
-          applyInverseLinear(this.setupWorld, bone * 6, delta[vertex * 2]!, delta[vertex * 2 + 1]!, out, i * 2, this.bones[bone]!.inherit);
+          point[0] = delta[vertex * 2]!;
+          point[1] = delta[vertex * 2 + 1]!;
+          applyInverseLinear(this.setupWorld, bone * 6, point, this.bones[bone]!.inherit);
+          out.set(point, i * 2);
         }
       }
 

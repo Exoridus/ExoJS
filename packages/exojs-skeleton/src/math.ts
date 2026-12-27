@@ -47,20 +47,15 @@ const rankTolerance = 32 * Number.EPSILON;
 
 /** Remove translation before mapping a point into the bone frame. */
 export const applyInverse = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, inherit?: BoneInherit): void => {
-  applyInverseLinear(m, o, x - m[o + 4]!, y - m[o + 5]!, out, 0, inherit, true);
+  out[0] = x - m[o + 4]!;
+  out[1] = y - m[o + 5]!;
+  applyInverseLinear(m, o, out, inherit, true);
 };
 
-/** Invert the basis for both constraint directions and bind offsets. */
-export const applyInverseLinear = (
-  m: Float64Array,
-  o: number,
-  x: number,
-  y: number,
-  out: Float64Array,
-  offset = 0,
-  inherit?: BoneInherit,
-  point = false,
-): void => {
+/** Invert in place so non-inlined IK calls never box direction components. */
+export const applyInverseLinear = (m: Float64Array, o: number, out: Float64Array, inherit?: BoneInherit, point = false): void => {
+  const x = out[0]!;
+  const y = out[1]!;
   const a = m[o]!;
   const b = m[o + 1]!;
   const c = m[o + 2]!;
@@ -78,22 +73,23 @@ export const applyInverseLinear = (
       // A perpendicular target has no reachable direction for IK.
       const factor = Math.hypot(u, v) > rankTolerance * Math.sqrt(norm * (x * x + y * y)) ? 1 / norm : 0;
 
-      out[offset] = u * factor;
-      out[offset + 1] = v * factor;
+      out[0] = u * factor;
+      out[1] = v * factor;
 
       return;
     }
   }
 
   if (det === 0) {
-    out[offset] = point ? 0 : x;
-    out[offset + 1] = point ? 0 : y;
+    if (point) {
+      out[0] = out[1] = 0;
+    }
 
     return;
   }
 
-  out[offset] = (d * x - b * y) / det;
-  out[offset + 1] = (a * y - c * x) / det;
+  out[0] = (d * x - b * y) / det;
+  out[1] = (a * y - c * x) / det;
 };
 
 /** Rotation in degrees of the transform's local +x axis. */
