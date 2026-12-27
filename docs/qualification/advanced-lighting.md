@@ -134,6 +134,18 @@ node --import tsx scripts/qualification/lighting/run.ts --compare-lists --scenar
 
 `--compare-lists` selects `linear` (independent clusters), `clustered` (adaptive sharing, forced clusters) and `auto` (production dispatch). Compare the first two for overflow parity. Automatic full-list shading can differ when a forced cluster drops lights.
 
+### Shared-list desktop check
+
+On an RTX 5070 Ti (621.47, Windows, headless Chromium 153.0.8010.12), the comparison above ran at 1920 x 1080 with 256 lights, 30 warmup and 90 measured frames per run, twice per layout and backend. Within each backend and repeat, all three arms matched workload and final screenshot hashes. All 3,240 measured frames had matching timestamps. The table shows median assignment upload bytes per frame on both backends and the range of the two WebGPU median render-pass sums in ms.
+
+| Layout   | Independent bytes | Shared bytes | Auto bytes | Independent ms | Shared ms   | Auto ms |
+| -------- | ----------------- | ------------ | ---------- | -------------- | ----------- | ------- |
+| mixed-10 | 426,144           | 96,128       | 96,128     | 0.369          | 0.368-0.370 | 0.369   |
+| uniform  | 81,808            | 81,808       | 81,808     | 0.227-0.233    | 0.228       | 0.229   |
+| pulse    | 2,619,072         | 93,504       | 8,224      | 1.772-1.774    | 1.772-1.973 | 1.408   |
+
+For mixed-10, median assignment CPU time fell from 0.8-1.0 to 0.1-0.2 ms across both APIs. The WebGPU direct pass stayed near 0.333 ms. WebGL2 whole-frame medians varied from 0.392 to 4.149 ms for the shared arm alone. Avoid inferring a shading speedup from upload bytes or queue spans. Auto used full lists on 65 of 90 pulse frames in each repeat. Final screenshots do not prove equality at every transition. This short desktop check does not change the dispatch thresholds or establish mobile performance.
+
 ### Desktop baseline and selection thresholds before sharing
 
 RTX 5070 Ti, driver 621.47, headless Chromium, 1920x1080, moving camera, 3 repeats x 180 frames, WebGPU render-pass sums (median of repeat medians). WebGL2 reports only whole-frame spans, which jump between about 0.2 and 6 ms between cells; it was measured at the decision boundary only and agrees in direction.
