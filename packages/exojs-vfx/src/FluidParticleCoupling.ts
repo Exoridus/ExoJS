@@ -176,8 +176,7 @@ export class FluidParticleCoupling {
     this.particles.gpuPopulation?.publish();
     const [velocity, scalars] = this._pipelines(gpu.device);
 
-    gpu.flush();
-    gpu.passCoordinator.endPass();
+    gpu.flushPending();
     this._pass(gpu, velocity, this._groups, this.fluid.velocity);
     this._pass(gpu, scalars, this._scalarGroups, this.fluid.scalars);
 
@@ -269,7 +268,7 @@ export class FluidParticleCoupling {
 
     // Both the particle step and the fluid publication can have recorded work using this buffer.
     this.particles.gpuPopulation?.publish();
-    this._backend?.flush();
+    this._backend?.flushPending();
     this._accumulator.destroy();
     this._accumulator = null;
   }
