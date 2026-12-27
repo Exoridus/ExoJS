@@ -113,6 +113,8 @@ export type FontWeight = 'normal' | 'bold' | '100' | '200' | '300' | '400' | '50
  * merging. Register loaded font families in your app's `.d.ts`:
  *
  * ```ts
+ * import '@codexo/exojs';
+ *
  * declare module '@codexo/exojs' {
  *   interface FontRegistry {
  *     'Kenney Future': true;

@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "Type-level twin of the built-in suffix table: file suffix to asset type, for bare-string path inference in `Assets.from()`/`get()`/`load()`. Restricted to types that hand out a catalog leaf, exactly mirroring the runtime table built from the built-in types' own `extensions`. This is the single declaration-merging surface for bare-path suffix inference:",
-        "```ts\ndeclare module '@codexo/exojs' {\n  interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }\n}\n```"
+        "```ts\nimport '@codexo/exojs';\n\ndeclare module '@codexo/exojs' {\n  interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }\n}\n```"
       ],
       "importLine": "import { ExtensionKindMap } from '@codexo/exojs'",
       "sourceLink": null

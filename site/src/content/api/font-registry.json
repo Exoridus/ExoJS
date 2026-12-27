@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "Open interface for compile-time font-family autocomplete via declaration merging. Register loaded font families in your app's `.d.ts`:",
-        "```ts\ndeclare module '@codexo/exojs' {\n  interface FontRegistry {\n    'Kenney Future': true;\n  }\n}\n```"
+        "```ts\nimport '@codexo/exojs';\n\ndeclare module '@codexo/exojs' {\n  interface FontRegistry {\n    'Kenney Future': true;\n  }\n}\n```"
       ],
       "importLine": "import { FontRegistry } from '@codexo/exojs'",
       "sourceLink": null

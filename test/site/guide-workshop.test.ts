@@ -39,11 +39,15 @@ describe('guide workshop', () => {
         description: string;
         sections: { paragraphs: string[] }[];
       };
-      expect(page.description, file).not.toContain('```');
+      expect(page.description).not.toContain('```');
       const blocks = page.sections.flatMap(section => section.paragraphs.filter(text => text.includes('```')));
 
       for (const block of blocks) {
-        expect(block, file).toMatch(/^```\w*\n[\s\S]+\n```$/u);
+        if (block.includes("declare module '@codexo/exojs'")) {
+          expect(block).toContain("import '@codexo/exojs';");
+        }
+
+        expect(block).toMatch(/^```\w*\n[\s\S]+\n```$/u);
       }
 
       if (blocks.length) {

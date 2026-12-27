@@ -296,7 +296,11 @@ const render = async (container: HTMLElement): Promise<void> => {
       }
 
       for (const paragraph of section.paragraphs) {
-        body.append(element('p', paragraph));
+        if (paragraph.startsWith('```') && paragraph.includes('\n')) {
+          code(body, paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd());
+        } else {
+          body.append(element('p', paragraph));
+        }
       }
     }
 

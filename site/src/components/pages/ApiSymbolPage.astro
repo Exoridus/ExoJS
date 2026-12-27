@@ -247,7 +247,7 @@ const sidebarGroups = [
             <div class="api-paragraphs">
               {section.paragraphs.map(paragraph =>
                 paragraph.startsWith('```') && paragraph.includes('\n') ? (
-                  <pre tabindex="0" aria-label="API example"><code>{paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd()}</code></pre>
+                  <pre><code>{paragraph.slice(paragraph.indexOf('\n') + 1, -3).trimEnd()}</code></pre>
                 ) : (
                   <p>{paragraph}</p>
                 ),
