@@ -1441,6 +1441,17 @@
       "level": "advanced"
     },
     {
+      "slug": "solstice",
+      "path": "spatial/solstice.js",
+      "language": "typescript",
+      "title": "Solstice",
+      "description": "Conduct 128 lights through a brass observatory. Tap to change the formation, pause with Space and open diagnostics with D. Press L to compare independent lists.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "clustered"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "material-layers",
       "path": "spatial/material-layers.js",
       "language": "typescript",
