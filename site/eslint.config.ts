@@ -35,6 +35,12 @@ export default defineConfig([
     ignores: ['**/*.astro/**'],
   })),
 
+  // The scene uses the engine's types, which exist only as sources until the engine is built.
+  {
+    files: ['src/home/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.lint.json' } },
+  },
+
   // Astro components: frontmatter, template expressions and inline scripts.
   // Type information is not available for them (`astro check` owns that), so
   // the type-aware baseline is switched off for exactly these files.

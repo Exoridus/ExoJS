@@ -45,7 +45,6 @@
   gap: 9px;
   min-height: 34px;
   padding: 0.4rem 0.5rem;
-  border-radius: var(--r-2);
   color: var(--fg-muted);
   font-size: var(--text-sm);
   text-decoration: none;
@@ -76,7 +75,6 @@
   width: min(264px, calc(100vw - 24px));
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--r-3);
   background: var(--bg-elevated);
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
   pointer-events: none;

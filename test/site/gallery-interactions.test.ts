@@ -55,6 +55,7 @@ beforeEach(() => {
   reduced = false;
   finePointer = true;
   hidden = false;
+  window.history.replaceState(null, '');
   vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {

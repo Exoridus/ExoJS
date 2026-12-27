@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Exoridus/ExoJS/main/site/public/brand/wordmark-ExoJS.svg">
-  <img src="https://raw.githubusercontent.com/Exoridus/ExoJS/main/site/public/brand/wordmark-ExoJS-mono.svg" alt="ExoJS" width="284" height="86">
+  <img src="https://raw.githubusercontent.com/Exoridus/ExoJS/main/site/public/brand/wordmark-ExoJS-mono.svg" alt="ExoJS" width="284" height="88">
 </picture>
 
 [![Latest release](https://img.shields.io/github/v/release/Exoridus/ExoJS?style=for-the-badge&label=Latest&logo=github&color=44cc11)](https://github.com/Exoridus/ExoJS/releases/latest)
@@ -11,7 +11,7 @@
 [![Coverage on main](https://img.shields.io/codecov/c/github/Exoridus/ExoJS/main?style=for-the-badge&logo=codecov&logoColor=fff&label=Coverage)](https://app.codecov.io/gh/Exoridus/ExoJS/tree/main)
 [![MIT license](https://img.shields.io/github/license/Exoridus/ExoJS?style=for-the-badge&color=44cc11)](https://github.com/Exoridus/ExoJS/blob/main/LICENSE)
 
-**A TypeScript-first 2D runtime for browser games and interactive apps.**
+**The TypeScript engine for 2D and 3D games and interactive applications, on WebGPU and WebGL2.**
 
 **[Try the Playground](https://exoridus.github.io/ExoJS/playground/)** · **[Read the Guide](https://exoridus.github.io/ExoJS/guide/)** · **[Browse the API](https://exoridus.github.io/ExoJS/api/)**
 
@@ -82,13 +82,14 @@ ExoJS is a code-first runtime, not a visual game editor. Its benchmarks describe
 
 ## Packages
 
-Core owns the application, scenes, scene graph, rendering, input, UI, asset loading, and basic audio. The seven optional runtime modules ship in `@codexo/exojs` and are imported through subpaths; the root entry does not import them. Install format adapters and framework integrations separately, checking their Core peer dependencies.
+Core owns the application, scenes, scene graph, rendering, input, UI, asset loading, and basic audio. The optional runtime modules ship in `@codexo/exojs` and are imported through subpaths; the root entry does not import them. Install format adapters and framework integrations separately, checking their Core peer dependencies.
 
 ### Runtime and integrations
 
 | Package                                                                          | Purpose                                                              | Documentation                                                                                  |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [`@codexo/exojs`](https://www.npmjs.com/package/@codexo/exojs)                   | Core runtime: scenes, rendering, input, UI, assets, and audio        | [Guide](https://exoridus.github.io/ExoJS/guide/)                                               |
+| `@codexo/exojs/spatial`                                                          | 3D scenes: meshes, materials, lights, shadows, and glTF models       | [Guide](https://exoridus.github.io/ExoJS/guide/rendering/native-spatial/)                      |
 | `@codexo/exojs/physics`                                                          | 2D rigid bodies, colliders, joints, and queries                      | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/README.md)         |
 | `@codexo/exojs/particles`                                                        | Particle emitters, CPU simulation, and eligible WebGPU compute paths | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/README.md)       |
 | `@codexo/exojs/tilemap`                                                          | Format-neutral tilemaps, chunk rendering, and world loading          | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap/README.md)         |

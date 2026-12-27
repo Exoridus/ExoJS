@@ -572,7 +572,6 @@ const isWideVariant = variant === 'wide';
 
   .docs-shell--wide .docs-shell__content {
     border: 0;
-    border-radius: 0;
     box-shadow: none;
     background: transparent;
     padding: 0;
@@ -585,16 +584,15 @@ const isWideVariant = variant === 'wide';
 
   .docs-shell__sidebar {
     position: sticky;
-    top: 76px;
+    top: calc(var(--header-height) + 13px);
     align-self: start;
-    max-height: calc(100vh - 88px);
+    max-height: calc(100vh - var(--header-height) - 25px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .docs-shell__content {
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-card);
     padding: 1.3rem;
     background: var(--color-card);
     box-shadow: var(--shadow-sm);
@@ -620,7 +618,6 @@ const isWideVariant = variant === 'wide';
 
   .docs-shell--guide .docs-shell__content {
     border: 0;
-    border-radius: 0;
     box-shadow: none;
     background: transparent;
     padding: 0;
@@ -631,11 +628,11 @@ const isWideVariant = variant === 'wide';
   .docs-shell--guide .docs-shell__rail {
     display: block;
     position: sticky;
-    top: 76px;
+    top: calc(var(--header-height) + 13px);
     align-self: start;
     border-left: 1px solid var(--color-border-soft);
     padding-left: var(--s-3);
-    max-height: calc(100vh - 88px);
+    max-height: calc(100vh - var(--header-height) - 25px);
     overflow: auto;
     min-width: 0;
   }
@@ -655,7 +652,6 @@ const isWideVariant = variant === 'wide';
 
   .docs-shell--api .docs-shell__content {
     border: 0;
-    border-radius: 0;
     box-shadow: none;
     background: transparent;
     padding: 0;
@@ -665,11 +661,11 @@ const isWideVariant = variant === 'wide';
   .docs-shell--api .docs-shell__rail {
     display: block;
     position: sticky;
-    top: 76px;
+    top: calc(var(--header-height) + 13px);
     align-self: start;
     border-left: 1px solid var(--line-soft);
     padding-left: var(--s-3);
-    max-height: calc(100vh - 88px);
+    max-height: calc(100vh - var(--header-height) - 25px);
     overflow: auto;
     min-width: 0;
   }
@@ -678,7 +674,6 @@ const isWideVariant = variant === 'wide';
     display: none;
     min-height: 44px;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--r-3);
     background: var(--color-surface);
     color: var(--color-text);
     padding: 0.5rem 0.9rem;
@@ -738,7 +733,6 @@ const isWideVariant = variant === 'wide';
     overflow: auto;
     border: 1px solid var(--color-border-soft);
     border-bottom: 0;
-    border-radius: var(--r-4) var(--r-4) 0 0;
     background: var(--color-panel);
     box-shadow: var(--shadow-2);
     padding: var(--s-3);
@@ -753,7 +747,6 @@ const isWideVariant = variant === 'wide';
     width: 2.4rem;
     height: 0.25rem;
     margin: 0 auto var(--s-3);
-    border-radius: var(--r-pill);
     background: var(--color-border);
   }
 
@@ -774,7 +767,6 @@ const isWideVariant = variant === 'wide';
   .guide-bottom-sheet__head button {
     min-height: 38px;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
     padding: 0 0.75rem;
@@ -800,7 +792,6 @@ const isWideVariant = variant === 'wide';
   .guide-mobile-sheet__tab {
     min-height: 44px;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text-muted);
     font-weight: 600;
@@ -855,7 +846,6 @@ const isWideVariant = variant === 'wide';
   .guide-mobile-onpage__link {
     min-height: 44px;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
     text-decoration: none;
@@ -934,7 +924,6 @@ const isWideVariant = variant === 'wide';
       min-height: 38px;
       padding: 0 0.7rem;
       border: 1px solid var(--line-soft);
-      border-radius: var(--r-2);
       background: transparent;
       color: var(--fg);
     }
@@ -987,7 +976,6 @@ const isWideVariant = variant === 'wide';
       justify-content: space-between;
       gap: var(--s-3);
       border: 1px solid var(--color-border-soft);
-      border-radius: var(--radius-control);
       background: var(--color-surface);
       padding: 0.55rem 0.65rem;
     }
@@ -1005,7 +993,6 @@ const isWideVariant = variant === 'wide';
     .guide-mobile-control__open {
       min-height: 44px;
       border: 1px solid var(--color-border-soft);
-      border-radius: var(--radius-control);
       background: var(--color-panel);
       color: var(--color-text);
       padding: 0 0.9rem;

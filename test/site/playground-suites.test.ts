@@ -32,6 +32,7 @@ const full = [
   'console',
   'widget-lab',
   'assets',
+  'home',
 ];
 
 describe('Playground CI suites', () => {
@@ -67,7 +68,7 @@ describe('Playground CI suites', () => {
       ],
     ],
     ['rendering', ['crt', 'mask', 'worker']],
-    ['lifecycle', ['audio-bus', 'example-lifecycle']],
+    ['lifecycle', ['audio-bus', 'example-lifecycle', 'home']],
     ['assets', ['assets']],
   ])('selects whole stateful groups for %s', (suite, groups) => {
     expect(selectPlaygroundGroups(suite as string)).toEqual(groups);

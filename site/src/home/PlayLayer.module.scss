@@ -1,0 +1,137 @@
+.play {
+  position: absolute;
+  inset: 0;
+  color: var(--color-night-text);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.play:focus {
+  outline: none;
+}
+
+.play kbd {
+  margin-right: 0.35em;
+  padding: 0.15em 0.5em;
+  border: 1px solid currentcolor;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.top {
+  position: absolute;
+  top: 18px;
+  left: var(--gutter);
+  display: flex;
+  gap: 8px;
+}
+
+.top button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--color-night);
+  color: var(--color-night-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.top button:hover {
+  background: var(--color-night-raised);
+}
+
+.stuck {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 12px 18px;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+// The scene behind it can be any colour, at any hour.
+.goal {
+  position: absolute;
+  inset: 18px var(--gutter) auto auto;
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+  padding: 12px 18px;
+  background: var(--color-night);
+  text-align: right;
+  pointer-events: none;
+}
+
+.goal p {
+  margin: 0;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.keys {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  display: flex;
+  gap: 26px;
+  width: max-content;
+  translate: -50%;
+  padding: 9px 16px;
+  background: var(--color-night);
+  color: inherit;
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+
+.stick {
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: max(24px, env(safe-area-inset-left));
+  width: 124px;
+  height: 124px;
+  background: rgb(22 16 38 / 0.45);
+  touch-action: none;
+}
+
+.stick i {
+  position: absolute;
+  inset: 37px;
+  background: var(--color-sun);
+}
+
+.jump {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  width: 92px;
+  height: 92px;
+  border: 0;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 640;
+  touch-action: none;
+}
+
+@media (width <= 760px) {
+  .play kbd {
+    display: none;
+  }
+
+  .goal {
+    top: 72px;
+  }
+}

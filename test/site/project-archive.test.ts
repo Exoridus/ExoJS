@@ -97,6 +97,28 @@ it('preserves recovery source even when a historical package version can no long
   await expect(importProjectArchive(archive)).resolves.toMatchObject({ engine: project.engine, files: project.files });
 });
 
+it('exports the sources of a project whose asset can no longer be read, and names the missing file', async () => {
+  const project = fixture();
+  const asset = project.files['public/assets/pixel.bin'];
+
+  if (asset?.kind !== 'asset') {
+    throw new Error('The test project needs an asset.');
+  }
+
+  asset.blob.arrayBuffer = () => Promise.reject(new DOMException('The object can not be found here.', 'NotFoundError'));
+  await expect(exportProjectArchive(project)).rejects.toMatchObject({
+    code: 'archive',
+    message: expect.stringContaining('public/assets/pixel.bin'),
+  });
+  const archive = await exportProjectArchive(project, { recoveryOnly: true });
+  const { unzipSync, strFromU8 } = await import('../../site/node_modules/fflate');
+  const files = unzipSync(new Uint8Array(await archive.arrayBuffer()));
+  expect(strFromU8(files['PLAYGROUND-README.md'])).toContain('- `public/assets/pixel.bin`');
+  const imported = await importProjectArchive(archive);
+  expect(Object.keys(imported.files)).toEqual(['src/main.tsx', 'src/value.ts']);
+  expect(imported.files['src/main.tsx']).toEqual(project.files['src/main.tsx']);
+});
+
 it('collects module dependencies including runtime subpaths, adapters and inline-source tooling', () => {
   const project = fixture();
   project.files['src/value.ts'] = {

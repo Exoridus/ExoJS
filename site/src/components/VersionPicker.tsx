@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { type VersionRegistry } from '../lib/version-content';
 import { versionContent, VersionContentClient } from '../lib/version-content-client';
 import { previewNumber, STABLE_SITE } from '../lib/version-notice';
+import { Glyph } from './Glyph';
+import { usePopover } from './usePopover';
 
 interface Props {
   baseUrl: string;
@@ -14,6 +16,8 @@ const stableVersions = new VersionContentClient(new URL('_versions/', STABLE_SIT
 
 /** The live application never installs another runtime in place. */
 export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Element => {
+  const panelRef = useRef<HTMLDetailsElement>(null);
+  const closeOnEscape = usePopover(panelRef);
   const [registry, setRegistry] = useState<VersionRegistry | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -38,6 +42,8 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
 
   return (
     <details
+      ref={panelRef}
+      onKeyDown={closeOnEscape}
       onToggle={event => {
         if (event.currentTarget.open) {
           setLocationSuffix(window.location.search + window.location.hash);
@@ -46,7 +52,9 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
       }}
       className="version-picker"
     >
-      <summary aria-label={`ExoJS version: ${label}`}>{label}</summary>
+      <summary aria-label={`ExoJS version: ${label}`}>
+        {label} <Glyph name="down" size={14} />
+      </summary>
       <div className="version-picker-links">
         <a href={href(stableBase)}>Stable{registry?.stable ? ` · ${registry.stable}` : ' (latest release)'}</a>
         <a href={href(`${stableBase}next/`)}>Next (development preview)</a>

@@ -77,7 +77,7 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads only after the site gate, the build and the candidate verification have passed', () => {
     const gateIndex = site.indexOf('pnpm gates site');
     const buildIndex = site.indexOf('pnpm site:build');
-    const captureIndex = site.indexOf('scripts/capture-gallery.ts --built-site dist --recipe featured');
+    const captureIndex = site.indexOf('scripts/capture-gallery.ts --built-site dist --recipe gallery');
     const verifyIndex = site.indexOf('node scripts/pages/channel-artifact.ts verify --dir site/dist');
     const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: ${{ steps.candidate.outputs.name }}');
     expect(gateIndex).toBeGreaterThan(-1);

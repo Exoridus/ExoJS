@@ -8,5 +8,6 @@
  */
 export const SHIKI_THEMES = {
   light: 'github-light',
-  dark: 'github-dark',
+  // Its comments are bright enough to be read on `--color-code-bg`, those of `github-dark` are not.
+  dark: 'github-dark-default',
 } as const;
