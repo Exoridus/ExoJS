@@ -172,3 +172,26 @@ export const selectGalleryRecipes = (catalog: Readonly<Record<string, ReadonlyAr
   Object.values(catalog)
     .flat()
     .map(({ path }) => GALLERY_CAPTURE_RECIPES.find(recipe => recipe.path === path) ?? still(path));
+
+/** Qualification exercises motion, WebGPU readback and the edited catalog entries. */
+export const qualificationRecipes = (changed: readonly string[]): GalleryCaptureRecipe[] => {
+  const selected = GALLERY_CAPTURE_RECIPES.filter(
+    recipe => recipe.path === 'sprites-textures/sprite-basics.js' || recipe.renderer === 'webgpu' || changed.includes(recipe.path),
+  );
+
+  if (!selected.some(recipe => recipe.durationMs > 0) || !selected.some(recipe => recipe.renderer === 'webgpu')) {
+    throw new Error('Gallery qualification requires both a motion clip and a WebGPU picture.');
+  }
+
+  return selected;
+};
+
+export const changedExamples = (): string[] => {
+  const paths: unknown = JSON.parse(process.env['EXOJS_CHANGED_EXAMPLES'] ?? '[]');
+
+  if (!Array.isArray(paths) || !paths.every(path => typeof path === 'string')) {
+    throw new Error('Expected the planned example paths.');
+  }
+
+  return paths;
+};

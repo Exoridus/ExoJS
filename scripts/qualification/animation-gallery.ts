@@ -168,6 +168,7 @@ const main = async (): Promise<void> => {
       sha: { type: 'string' },
       batch: { type: 'string' },
       combine: { type: 'string' },
+      'animation-only': { type: 'boolean' },
       out: { type: 'string', default: '.workspace/visual-review/current/animation-qualification' },
       help: { type: 'boolean', default: false },
     },
@@ -175,7 +176,7 @@ const main = async (): Promise<void> => {
 
   if (values.help) {
     console.log(
-      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--batch examples|stills|spatial|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
+      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--animation-only | --batch examples|stills|spatial|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
     );
 
     return;
@@ -195,12 +196,16 @@ const main = async (): Promise<void> => {
   const runtimeFingerprint = getGalleryRuntimeFingerprint(repoRoot);
   const { version: packageVersion } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string };
 
-  if (values.batch !== undefined && values.combine !== undefined) {
-    throw new Error('Choose a capture batch or combine existing batches.');
+  if ([values.batch, values.combine, values['animation-only']].filter(value => value !== undefined).length > 1) {
+    throw new Error('Choose animation examples, a capture batch or existing batches.');
   }
 
   const all = selectGalleryCaptures(GALLERY_CAPTURE_RECIPES, ANIMATION_EXAMPLES);
-  const recipes = values.batch === undefined ? all : selectGalleryBatch(all, values.batch);
+  const recipes = values['animation-only']
+    ? all.filter(recipe => ANIMATION_EXAMPLES.some(path => path === recipe.path))
+    : values.batch === undefined
+      ? all
+      : selectGalleryBatch(all, values.batch);
   const report = {
     sourceHead: sourceSha,
     expectedHead: values.sha,
