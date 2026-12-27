@@ -14,10 +14,7 @@ interface Props {
   noindex?: boolean;
   fillViewport?: boolean;
   compact?: boolean;
-  /**
-   * The page begins with a scene behind the header. It opens in the dark theme until the visitor
-   * chooses one, and places the version status itself.
-   */
+  /** The page begins with a scene behind the header, and places the version status itself. */
   scenic?: boolean;
 }
 
@@ -41,17 +38,30 @@ const currentPath = Astro.url.pathname;
     <link rel="manifest" href={`${import.meta.env.BASE_URL}site.webmanifest`} />
     <title>{title}</title>
     <script is:inline>
+      // Before the first paint: the choice of the visitor, or else what the system prefers, or else
+      // dark. Without a choice the page goes on following the system. `lib/theme.ts` saves choices.
       (() => {
-        try {
-          const root = document.documentElement;
-          const storedTheme = localStorage.getItem('exo-theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const fallback = root.dataset.scene || prefersDark ? 'dark' : 'light';
-          const theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : fallback;
-          root.setAttribute('data-theme', theme);
-        } catch {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
+        const root = document.documentElement;
+        const light = window.matchMedia?.('(prefers-color-scheme: light)');
+
+        const apply = () => {
+          let chosen = root.dataset.themeChoice;
+
+          try {
+            chosen = localStorage.getItem('exo-theme') ?? chosen;
+          } catch {
+            // Storage can be unavailable. A choice then lasts until the page is left.
+          }
+
+          const system = light?.matches ? 'light' : 'dark';
+          root.dataset.theme = chosen === 'light' || chosen === 'dark' ? chosen : system;
+        };
+
+        apply();
+        light?.addEventListener('change', apply);
+        // Chosen in another tab, or on the page this one was left for.
+        window.addEventListener('storage', apply);
+        window.addEventListener('pageshow', event => event.persisted && apply());
       })();
     </script>
   </head>

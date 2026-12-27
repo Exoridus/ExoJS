@@ -46,6 +46,9 @@
 .poster {
   position: absolute;
   inset: 0;
+
+  // The rule for reduced motion gives everything a very short transition, which can last a frame.
+  transition-property: none;
   background: var(--ground) var(--picture) center bottom / cover;
 
   // The element itself carries the address of each.

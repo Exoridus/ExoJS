@@ -19,9 +19,10 @@ const read = (): Theme => (document.documentElement.getAttribute('data-theme') =
  */
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, read, () => 'dark');
 
-/** Shows a theme and remembers it as the choice of the visitor. */
+/** Shows a theme and remembers it as the choice of the visitor. The page stops following the system. */
 export const chooseTheme = (theme: Theme): void => {
   document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.dataset.themeChoice = theme;
 
   try {
     localStorage.setItem(STORAGE_KEY, theme);

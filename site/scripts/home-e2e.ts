@@ -477,10 +477,15 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     assert.ok(await step.evaluate(button => button === document.activeElement));
   });
 
-  await check('the hour and the theme are one setting', {}, async page => {
+  await check('the hour and the theme are one setting', { colorScheme: 'dark' }, async page => {
     await reach(page, 'live');
     const theme = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.theme);
     assert.equal(await theme(), 'dark', 'the page opens at dusk');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('input[aria-label="Time of day"]')?.value !== '20');
+    assert.equal(await theme(), 'light', 'the scene follows the system');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('input[aria-label="Time of day"]')?.value === '20');
     const slider = page.getByRole('slider', { name: 'Time of day' });
     await slider.fill('12');
     assert.equal(await theme(), 'light');
@@ -492,6 +497,80 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     assert.equal(await theme(), 'light');
     await page.waitForFunction(() => document.querySelector<HTMLInputElement>('input[aria-label="Time of day"]')?.value === '12');
   });
+
+  if (renderer === 'webgl2') {
+    await check('every page opens in the chosen theme, or else in the one of the system', {}, async page => {
+      const theme = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.theme);
+      // Themes the page had whenever the browser was about to paint.
+      await page.addInitScript(() => {
+        const painted = new Set<string | undefined>();
+        Object.assign(window, { __painted: painted });
+
+        const note = (): void => {
+          if (document.body) {
+            painted.add(document.documentElement.dataset.theme);
+          }
+
+          requestAnimationFrame(note);
+        };
+
+        note();
+      });
+      const painted = (): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __painted: Set<string> }).__painted]);
+
+      for (const path of ['', 'guide/', 'api/sprite/', 'playground/', 'tools/music-studio/', '404.html']) {
+        await page.goto(baseUrl + path);
+        await page.evaluate(() => localStorage.removeItem('exo-theme'));
+
+        for (const [system, other] of [
+          ['light', 'dark'],
+          ['dark', 'light'],
+        ] as const) {
+          await page.emulateMedia({ colorScheme: system });
+          await page.reload();
+          await page.waitForTimeout(300);
+          assert.deepEqual(await painted(), [system], `${path} opens in the theme of the system`);
+          await page.emulateMedia({ colorScheme: other });
+          await page.waitForFunction(value => document.documentElement.dataset.theme === value, other);
+          await page.evaluate(value => localStorage.setItem('exo-theme', value), system);
+          await page.reload();
+          await page.waitForTimeout(300);
+          assert.deepEqual(await painted(), [system], `${path} opens in the chosen theme`);
+          await page.emulateMedia({ colorScheme: system });
+          await page.emulateMedia({ colorScheme: other });
+          assert.equal(await theme(), system, `${path} keeps the chosen theme`);
+          await page.evaluate(() => localStorage.removeItem('exo-theme'));
+        }
+      }
+
+      await page.addInitScript(() => Object.assign(window, { matchMedia: undefined }));
+      await page.goto(`${baseUrl}404.html`);
+      assert.equal(await theme(), 'dark', 'dark is the fallback without a known preference');
+    });
+
+    await check('a chosen theme lasts without storage, and reaches other tabs with it', { colorScheme: 'dark' }, async page => {
+      const theme = (tab: Page): Promise<string | undefined> => tab.evaluate(() => document.documentElement.dataset.theme);
+      const other = await page.context().newPage();
+      await other.goto(`${baseUrl}guide/`);
+      await page.goto(`${baseUrl}guide/`);
+      await page.getByRole('button', { name: 'Use light theme' }).click();
+      await other.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await other.close();
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+          get: () => {
+            throw new Error('Storage is blocked.');
+          },
+        });
+      });
+      await page.reload();
+      assert.equal(await theme(page), 'dark', 'the system decides without storage');
+      await page.getByRole('button', { name: 'Use light theme' }).click();
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      assert.equal(await theme(page), 'light');
+    });
+  }
 
   await check('with reduced motion the scene waits to be asked for', { reducedMotion: 'reduce' }, async page => {
     await page.waitForTimeout(2500);
