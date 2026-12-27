@@ -21,6 +21,7 @@ import type { Geometry } from '#rendering/geometry/Geometry';
 import { dataTextureBytesPerPixel, estimateTextureBytes, GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 import type { GpuTimer } from '#rendering/GpuTimer';
+import { publishGpuTiming } from '#rendering/GpuTimer';
 import { attachmentBlendModesDiffer } from '#rendering/material/MeshMaterial';
 import { defaultPipelineState, type PipelineState } from '#rendering/material/pipelineState';
 import type { Mesh } from '#rendering/mesh/Mesh';
@@ -733,7 +734,7 @@ export class WebGl2Backend implements RenderBackend {
     // The transform buffer is frame-scoped: reset it once per frame here (was
     // previously reset per render() call in _beginDrawPlan).
     this._transformBuffer.begin();
-    this._gpuTimer?.beginFrame();
+    this._gpuTimer?.beginFrame(this._stats.frame);
     releaseOpaqueContent(this._opaqueClearedTargets);
 
     // Frame start rather than frame end: a fence never signals in the task
@@ -752,14 +753,15 @@ export class WebGl2Backend implements RenderBackend {
     if (!enabled) {
       this._gpuTimer?.destroy();
       this._gpuTimer = null;
-      this._stats.gpuFrameTimeMs = null;
+      publishGpuTiming(this._stats, null);
 
       return false;
     }
 
     this._gpuTimer ??= createWebGl2GpuTimer(this._context);
+    this._stats.gpuTimingScope = this._gpuTimer?.scope ?? null;
 
-    return this._gpuTimer !== null;
+    return this._stats.gpuTimingScope !== null;
   }
 
   /** Frame-global slot base the plan builder indexes from. @internal */
@@ -2595,7 +2597,7 @@ export class WebGl2Backend implements RenderBackend {
 
     if (this._gpuTimer !== null) {
       this._gpuTimer.endFrame();
-      this._stats.gpuFrameTimeMs = this._gpuTimer.lastFrameMs;
+      publishGpuTiming(this._stats, this._gpuTimer);
     }
 
     return this;
@@ -3040,6 +3042,7 @@ export class WebGl2Backend implements RenderBackend {
     this._gpuTimingRequested = false;
     this._gpuTimer?.destroy();
     this._gpuTimer = null;
+    publishGpuTiming(this._stats, null);
 
     if (this._pendingRestore !== null) {
       clearTimeout(this._pendingRestore);
@@ -3234,7 +3237,7 @@ export class WebGl2Backend implements RenderBackend {
     // fresh timer against the restored one if timing is still wanted.
     this._gpuTimer?.destroy();
     this._gpuTimer = null;
-    this._stats.gpuFrameTimeMs = null;
+    publishGpuTiming(this._stats, null);
     this.onContextLost.dispatch();
     this._restoreContext();
   }
@@ -3271,6 +3274,7 @@ export class WebGl2Backend implements RenderBackend {
     // Same reason: the timer's extension and its queries died with the context.
     if (this._gpuTimingRequested) {
       this._gpuTimer = createWebGl2GpuTimer(gl);
+      publishGpuTiming(this._stats, this._gpuTimer);
     }
 
     this._maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;

@@ -21,6 +21,7 @@ import {
   GpuResourceAccountant,
 } from '#rendering/GpuResourceAccountant';
 import type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
+import { publishGpuTiming } from '#rendering/GpuTimer';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import { assertBatchSingleAttachment, assertDrawsAllAttachments, assertSingleAttachmentCompose } from '#rendering/multiAttachmentGuard';
 import { isMultiAttachmentTarget, MultiRenderTarget } from '#rendering/MultiRenderTarget';
@@ -741,7 +742,7 @@ export class WebGpuBackend implements RenderBackend {
     // The transform buffer is frame-scoped: reset it once per frame here (was
     // previously reset per render() call in _beginDrawPlan).
     this._getTransformStorage().buffer.begin();
-    this._gpuTimer?.beginFrame();
+    this._gpuTimer?.beginFrame(this._stats.frame);
     releaseOpaqueContent(this._opaqueClearedTargets);
 
     // Frame start rather than frame end: a map never settles in the task that
@@ -760,7 +761,6 @@ export class WebGpuBackend implements RenderBackend {
     if (!enabled) {
       this._gpuTimer?.destroy();
       this._setGpuTimer(null);
-      this._stats.gpuFrameTimeMs = null;
 
       return false;
     }
@@ -1617,7 +1617,7 @@ export class WebGpuBackend implements RenderBackend {
       // After the passes above have been submitted, so the resolve this queues
       // lands behind every pass it reads timestamps from.
       this._gpuTimer.endFrame();
-      this._stats.gpuFrameTimeMs = this._gpuTimer.lastFrameMs;
+      publishGpuTiming(this._stats, this._gpuTimer);
     }
 
     return this;
@@ -2934,6 +2934,9 @@ export class WebGpuBackend implements RenderBackend {
 
   private _handleDeviceLoss(info: GPUDeviceLostInfo): void {
     this._deviceLost = true;
+    // Even intentional device loss bypassing recovery invalidates pending samples.
+    this._gpuTimer?.destroy();
+    this._setGpuTimer(null);
     this.onDeviceLost.dispatch(info);
 
     // Reason 'destroyed' means destroy() was called explicitly (by us or by
@@ -3035,6 +3038,7 @@ export class WebGpuBackend implements RenderBackend {
   /** Keep the timer and the coordinator that feeds it timestamp slots in step. */
   private _setGpuTimer(timer: WebGpuGpuTimer | null): void {
     this._gpuTimer = timer;
+    publishGpuTiming(this._stats, timer);
 
     if (this._passCoordinatorInstance !== null) {
       this._passCoordinatorInstance.gpuTimer = timer;
@@ -3056,7 +3060,6 @@ export class WebGpuBackend implements RenderBackend {
     // re-arms a fresh timer if timing is still wanted.
     this._gpuTimer?.destroy();
     this._setGpuTimer(null);
-    this._stats.gpuFrameTimeMs = null;
 
     // Detach destroy listeners from cached textures, then drop the cache.
     // The underlying GPUTexture objects belonged to the dead device, so we
