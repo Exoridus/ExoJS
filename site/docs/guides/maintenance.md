@@ -82,6 +82,6 @@ pnpm gates site
 EXOJS_SITE_CHANNEL=next pnpm site:build
 ```
 
-The snippet scan permits zero `no-check` blocks and rejects an empty guide corpus. Do not add an exemption to hide a missing import, an obsolete option or a lifetime error. A typecheck cannot establish shader compilation, visible output, correct input focus, scene activation or cleanup, so also run representative complete examples and inspect their output.
+The snippet scan permits zero `no-check` blocks without a recorded reason and rejects an empty guide corpus. Do not add an exemption to hide a missing import, an obsolete option or a lifetime error. A typecheck cannot establish shader compilation, visible output, correct input focus, scene activation or cleanup, so also run representative complete examples and inspect their output.
 
 Review the learning-path page and diagrams at desktop and narrow viewports in both themes, use a keyboard to expand paths, follow a guide-to-Playground link, check a German fallback route, and exercise an old redirected URL with its fragment. Capture static page evidence as PNG and moving behavior as a short video. Keep evidence outside the source tree and publish it on the Draft PR; human visual acceptance remains a separate requirement.

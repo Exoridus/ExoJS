@@ -1,6 +1,6 @@
 {
   "title": "ChorusEffect",
-  "description": "Chorus effect using native WebAudio nodes (no worklet required). The signal splits into a dry path and a wet path. The wet path passes through a DelayNode whose delay time is modulated by a sine-wave LFO, producing the characteristic pitch-wobble / thickening of chorus. Node graph: ``` inputGain ┬── dryGain ────────────────┐ │ ├── outputGain └── delayNode ── wetGain ────┘ lfoOscillator ── lfoGain (depth) ── delayNode.delayTime ```",
+  "description": "Chorus effect using native WebAudio nodes (no worklet required). The signal splits into a dry path and a wet path. The wet path passes through a DelayNode whose delay time is modulated by a sine-wave LFO, producing the characteristic pitch-wobble / thickening of chorus. Node graph:",
   "symbol": "ChorusEffect",
   "kind": "class",
   "subsystem": "audio",
@@ -21,8 +21,8 @@
       "paragraphs": [
         "Chorus effect using native WebAudio nodes (no worklet required).",
         "The signal splits into a dry path and a wet path. The wet path passes through a DelayNode whose delay time is modulated by a sine-wave LFO, producing the characteristic pitch-wobble / thickening of chorus.",
-        "Node graph: ``` inputGain ┬── dryGain ────────────────┐ │ ├── outputGain └── delayNode ── wetGain ────┘",
-        "lfoOscillator ── lfoGain (depth) ── delayNode.delayTime ```"
+        "Node graph:",
+        "```\ninputGain ┬── dryGain ────────────────┐\n          │                            ├── outputGain\n          └── delayNode ── wetGain ────┘\n\nlfoOscillator ── lfoGain (depth) ── delayNode.delayTime\n```"
       ],
       "importLine": "import { ChorusEffect } from '@codexo/exojs/audio-fx'",
       "sourceLink": null

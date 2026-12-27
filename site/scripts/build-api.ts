@@ -374,12 +374,16 @@ const toAnchor = (value: string): string =>
 /** Collapse a raw JSDoc summary to a single line (multi-line comments -> one). */
 const toSingleLine = (value: string): string => value.replaceAll(/\s+/g, ' ').trim();
 
-/** Split a raw JSDoc summary into paragraphs on blank lines, each collapsed. */
+/** Preserve line comments, shader directives and blank lines inside JSDoc examples. */
 const toParagraphs = (value: string): string[] =>
-  value
-    .split(/\n\s*\n/)
-    .map(part => toSingleLine(part))
-    .filter(part => part.length > 0);
+  value.split(/(```[\s\S]*?```)/u).flatMap((part, index) =>
+    index % 2
+      ? [part]
+      : part
+          .split(/\n\s*\n/u)
+          .map(toSingleLine)
+          .filter(Boolean),
+  );
 
 const punct = (text: string): ApiToken => ({ text, kind: 'punctuation' });
 const keyword = (text: string): ApiToken => ({ text, kind: 'keyword' });
@@ -975,7 +979,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
 
   const data: ApiSymbolData = {
     title: reflection.name,
-    description: toSingleLine(description),
+    description: toSingleLine(description.replaceAll(/```[\s\S]*?```/gu, ' ')),
     symbol: reflection.name,
     kind,
     subsystem,

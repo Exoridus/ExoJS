@@ -1,6 +1,6 @@
 {
   "title": "SpotLight",
-  "description": "A cone of light. The cone points along the node's own rotation, so aiming a spot is rotating it - a headlight parented to a car needs no direction of its own. ```ts lamp.addChild(new SpotLight({ radius: 400, angle: 35, coneSoftness: 0.3 })); ```",
+  "description": "A cone of light. The cone points along the node's own rotation, so aiming a spot is rotating it - a headlight parented to a car needs no direction of its own.",
   "symbol": "SpotLight",
   "kind": "class",
   "subsystem": "lighting",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "A cone of light. The cone points along the node's own rotation, so aiming a spot is rotating it - a headlight parented to a car needs no direction of its own.",
-        "```ts lamp.addChild(new SpotLight({ radius: 400, angle: 35, coneSoftness: 0.3 })); ```"
+        "```ts\nlamp.addChild(new SpotLight({ radius: 400, angle: 35, coneSoftness: 0.3 }));\n```"
       ],
       "importLine": "import { SpotLight } from '@codexo/exojs/lighting'",
       "sourceLink": null

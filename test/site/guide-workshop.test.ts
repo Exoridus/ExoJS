@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -29,6 +29,31 @@ describe('guide workshop', () => {
       expect(body).not.toMatch(/npm (?:i|install) [^\n]*@codexo\/exojs-(?:demo-)?assets\b/u);
     });
   }
+
+  it('keeps fenced API examples separate from prose and preserves line comments', () => {
+    const directory = 'site/src/content/api';
+    const examples = new Map<string, string[]>();
+
+    for (const file of readdirSync(directory).filter(name => name.endsWith('.json'))) {
+      const page = JSON.parse(readFileSync(`${directory}/${file}`, 'utf8')) as {
+        description: string;
+        sections: { paragraphs: string[] }[];
+      };
+      expect(page.description, file).not.toContain('```');
+      const blocks = page.sections.flatMap(section => section.paragraphs.filter(text => text.includes('```')));
+
+      for (const block of blocks) {
+        expect(block, file).toMatch(/^```\w*\n[\s\S]+\n```$/u);
+      }
+
+      if (blocks.length) {
+        examples.set(file, blocks);
+      }
+    }
+
+    expect(examples.get('audio-generator.json')?.join('\n')).toMatch(/\/\/ \.\.\.later\nif \('detune' in voice\)/u);
+    expect(examples.get('shader-filter.json')?.join('\n')).toContain('#version 300 es\n');
+  });
 
   it('resolves former chapter paths directly and keeps them out of navigation', () => {
     for (const [from, to] of Object.entries(GUIDE_REDIRECTS)) {

@@ -1,6 +1,6 @@
 {
   "title": "ForwardLighting",
-  "description": "Lighting shaded inside the sprite fragment stage, against one packed light texture. ```ts // In Scene.init(): const lighting = this.systems.add(new ForwardLighting({ maxLights: 16, ambient: new Color(20, 20, 24) })); ``` Without a `post` chain it adds no draw of its own and no extra render targets, which is what makes it the floor renderer; a chain adds a filter pass over the finished frame. It is the only renderer that takes its normals from a material (LitMaterial) rather than from registered surfaces, which `lightmap` reads through its normal prepass. The price is the cap: every lit fragment walks every light, so ForwardLightingOptions.maxLights bounds how many there may be, and it casts no shadows at all. It is the one system that can be built without a host, because its light data is a texture a material samples rather than anything the frame slot runs: ```ts const lighting = new ForwardLighting({ maxLights: 16 }); ``` Without a `post` chain its renderer exists from construction, so a LitMaterial can bind to it before the system is registered. A filter chain is a frame pass and needs an application: built from options alone, the renderer is then created when the system is added to a registry.",
+  "description": "Lighting shaded inside the sprite fragment stage, against one packed light texture. Without a `post` chain it adds no draw of its own and no extra render targets, which is what makes it the floor renderer; a chain adds a filter pass over the finished frame. It is the only renderer that takes its normals from a material (LitMaterial) rather than from registered surfaces, which `lightmap` reads through its normal prepass. The price is the cap: every lit fragment walks every light, so ForwardLightingOptions.maxLights bounds how many there may be, and it casts no shadows at all. It is the one system that can be built without a host, because its light data is a texture a material samples rather than anything the frame slot runs: Without a `post` chain its renderer exists from construction, so a LitMaterial can bind to it before the system is registered. A filter chain is a frame pass and needs an application: built from options alone, the renderer is then created when the system is added to a registry.",
   "symbol": "ForwardLighting",
   "kind": "class",
   "subsystem": "lighting",
@@ -20,10 +20,10 @@
       "members": [],
       "paragraphs": [
         "Lighting shaded inside the sprite fragment stage, against one packed light texture.",
-        "```ts // In Scene.init(): const lighting = this.systems.add(new ForwardLighting({ maxLights: 16, ambient: new Color(20, 20, 24) })); ```",
+        "```ts\n// In Scene.init():\nconst lighting = this.systems.add(new ForwardLighting({ maxLights: 16, ambient: new Color(20, 20, 24) }));\n```",
         "Without a `post` chain it adds no draw of its own and no extra render targets, which is what makes it the floor renderer; a chain adds a filter pass over the finished frame. It is the only renderer that takes its normals from a material (LitMaterial) rather than from registered surfaces, which `lightmap` reads through its normal prepass. The price is the cap: every lit fragment walks every light, so ForwardLightingOptions.maxLights bounds how many there may be, and it casts no shadows at all.",
         "It is the one system that can be built without a host, because its light data is a texture a material samples rather than anything the frame slot runs:",
-        "```ts const lighting = new ForwardLighting({ maxLights: 16 }); ```",
+        "```ts\nconst lighting = new ForwardLighting({ maxLights: 16 });\n```",
         "Without a `post` chain its renderer exists from construction, so a LitMaterial can bind to it before the system is registered. A filter chain is a frame pass and needs an application: built from options alone, the renderer is then created when the system is added to a registry."
       ],
       "importLine": "import { ForwardLighting } from '@codexo/exojs/lighting'",

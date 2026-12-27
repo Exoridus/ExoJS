@@ -25,7 +25,7 @@ export interface OccluderTileCell<Tile> {
  * cells do.
  *
  * Structural on purpose, and generic over whatever a layer calls a tile, so
- * `@codexo/exojs-tilemap`'s `TileLayer` satisfies it as it stands while this
+ * `@codexo/exojs/tilemap`'s `TileLayer` satisfies it as it stands while this
  * package depends on neither it nor physics. Anything else that can answer
  * "which cells are occupied around here" works as well.
  */
@@ -77,7 +77,8 @@ const maxBlocks = 256;
  * Shadows from the occupied cells of a tile layer.
  *
  * ```ts
- * lighting.occludeFrom(new TilemapOccluder(tilemap.layer('walls')));
+ * const walls = tilemap.getTileLayer('walls');
+ * if (walls) lighting.occludeFrom(new TilemapOccluder(walls));
  * ```
  *
  * Only the boundary between occupied and empty cells is emitted, and runs of

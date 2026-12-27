@@ -1,6 +1,6 @@
 {
   "title": "PointLight",
-  "description": "A point light: equal in every direction, falling off quadratically to nothing at radius. ```ts player.addChild(new PointLight({ radius: 260, color: Color.amber, intensity: 1.4 })); ```",
+  "description": "A point light: equal in every direction, falling off quadratically to nothing at radius.",
   "symbol": "PointLight",
   "kind": "class",
   "subsystem": "lighting",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "A point light: equal in every direction, falling off quadratically to nothing at radius.",
-        "```ts player.addChild(new PointLight({ radius: 260, color: Color.amber, intensity: 1.4 })); ```"
+        "```ts\nplayer.addChild(new PointLight({ radius: 260, color: new Color(255, 191, 0), intensity: 1.4 }));\n```"
       ],
       "importLine": "import { PointLight } from '@codexo/exojs/lighting'",
       "sourceLink": null
