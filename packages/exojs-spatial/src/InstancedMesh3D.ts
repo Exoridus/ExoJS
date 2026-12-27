@@ -25,7 +25,10 @@ import { DirtyRangeTracker } from './DirtyRangeTracker';
 import type { Geometry3D } from './Geometry3D';
 import {
   assertAffine,
+  assertInstanceBounds,
+  assertInstanceColor,
   assertInstanceInit,
+  assertInstanceMaterialMeta,
   assertInstanceMatrix,
   assertInstanceResources,
   assertStorable,
@@ -586,19 +589,7 @@ export class InstancedMesh3D extends Node3D {
       return;
     }
 
-    const { min, max } = bounds;
-
-    if (
-      bounds.empty ||
-      !Number.isFinite(min.x) ||
-      !Number.isFinite(min.y) ||
-      !Number.isFinite(min.z) ||
-      !Number.isFinite(max.x) ||
-      !Number.isFinite(max.y) ||
-      !Number.isFinite(max.z)
-    ) {
-      throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
-    }
+    assertInstanceBounds(bounds);
 
     this._worldBounds ??= new Map();
     let stored = this._worldBounds.get(slot);
@@ -636,14 +627,7 @@ export class InstancedMesh3D extends Node3D {
 
   public setColor(slot: number, r: number, g: number, b: number, a = 1): void {
     this._checkSlot(slot);
-    assertStorable(r);
-    assertStorable(g);
-    assertStorable(b);
-    assertStorable(a);
-
-    if (r < 0 || g < 0 || b < 0 || a < 0 || a > 1) {
-      throw new RangeError('Invalid linear instance color.');
-    }
+    assertInstanceColor(r, g, b, a);
 
     this._inherited[slot] = this._inherited[slot]! & ~1;
     const offset = slot * INSTANCE_FLOATS + 12;
@@ -671,17 +655,7 @@ export class InstancedMesh3D extends Node3D {
 
   public setMaterialMeta(slot: number, textureSlot: number, flags: number, emissive = 0, specular = 0.2): void {
     this._checkSlot(slot);
-
-    if (!Number.isInteger(textureSlot) || textureSlot < 0 || textureSlot >= 2048 || !Number.isInteger(flags) || flags < 0 || flags > 63) {
-      throw new RangeError('Invalid spatial texture slot or instance flags.');
-    }
-
-    assertStorable(emissive);
-    assertStorable(specular);
-
-    if (emissive < 0 || specular < 0) {
-      throw new RangeError('Material strength must be nonnegative.');
-    }
+    assertInstanceMaterialMeta(textureSlot, flags, emissive, specular);
 
     this._inherited[slot] = this._inherited[slot]! & ~28;
     const offset = slot * INSTANCE_FLOATS + 20;
