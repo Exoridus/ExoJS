@@ -1348,7 +1348,7 @@ export class Engine {
 
     const now = getAudioContext().currentTime;
     const rate = region.fixedPitch ? 1 : 2 ** ((voice.note - region.rootNote + region.transpose + region.tune / 100) / 12);
-    let pos = Math.max(0, (now - voice.startedAt) * rate);
+    let pos = (region.start ?? 0) + Math.max(0, (now - voice.startedAt) * rate);
 
     if (region.loop && region.loop[1] > region.loop[0]) {
       const [loopStart, loopEnd] = region.loop;

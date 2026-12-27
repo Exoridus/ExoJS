@@ -73,6 +73,8 @@ try {
     ],
   });
   assert.equal(edit.revision, a.revision + 1);
+  const mapping = await call({ name: 'inspect_instrument', track: 1 });
+  assert.equal(mapping.layers[mapping.roots.indexOf(50)].start, 0.42);
   assert.equal((await summary()).cursor.track, 0);
   assert.equal((await call({ name: 'inspect_range', track: 1, start: 8, end: 9, offset: 0 })).notes[0].note, 52);
   assert.equal(await page.locator('.note').count(), 15);
@@ -152,6 +154,34 @@ try {
   await grant();
   await assert.rejects(call({ name: 'edit_score', revision: resumed.revision, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 123 }] }));
   assert.equal((await again.call({ name: 'get_project_summary' })).bpm, 120);
+  const shape = {
+    name: 'shape_phrase',
+    track: 0,
+    clip: 0,
+    start: 0,
+    end: 2,
+    low: 65,
+    high: 68,
+    transpose: 2,
+    offsetBeats: 0.125,
+    gate: 0.5,
+    fromGain: 1,
+    toGain: 0.5,
+  } as const;
+  const gesture = { name: 'edit_score', revision: resumed.revision } as const;
+  await assert.rejects(again.call({ ...gesture, changes: [shape, { ...shape, gate: 0 }] }), /Invalid phrase shape/);
+  const shaped = await again.call({ ...gesture, changes: [shape] });
+  const harmony = await again.call({ name: 'inspect_harmony', start: 0, end: 2, offset: 0 });
+  assert.equal(harmony.revision, shaped.revision);
+  const pattern = await again.call({ name: 'inspect_pattern', track: 0, clip: 0, offset: 0 });
+  const [bass, upper, answer] = pattern.notes;
+  assert.equal(bass.note, 46);
+  assert.equal(bass.duration, 1.4);
+  assert.equal(upper.beat, 0.625);
+  assert.equal(upper.duration, 0.175);
+  assert.equal(upper.note, 67);
+  assert.equal(upper.velocity, 0.68 * 0.875);
+  assert.equal(answer.velocity, 0.74 * 0.75);
   await again.disconnect();
   await page.getByText('Agent disconnected', { exact: true }).waitFor();
   assert.equal(await page.locator('.note').count(), 16);

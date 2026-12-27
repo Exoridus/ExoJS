@@ -714,7 +714,11 @@ export const renderOfflineAudio = async (
           voiceGain.connect(exprGain);
         }
 
-        source.start(noteStart);
+        if ((r.start ?? 0) >= buf.duration) {
+          throw Error('Sample start exceeds recording length');
+        }
+
+        source.start(noteStart, r.start ?? 0);
 
         if (!r.oneShot) {
           source.stop(noteEnd + envelope.release);

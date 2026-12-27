@@ -1249,6 +1249,7 @@
     "zones": [
       {
         "sample": "soloviolin-55-0.ogg",
+        "start": 0.24,
         "root": 55,
         "cents": 3,
         "loop": [1.9739909, 4.7]
@@ -1261,6 +1262,7 @@
       },
       {
         "sample": "soloviolin-60-0.ogg",
+        "start": 0.54,
         "root": 60,
         "cents": -26,
         "loop": [1.9739909, 4.7]
@@ -1273,6 +1275,7 @@
       },
       {
         "sample": "soloviolin-64-0.ogg",
+        "start": 0.23,
         "root": 64,
         "cents": -5,
         "loop": [1.9739909, 4.7]
@@ -1285,6 +1288,7 @@
       },
       {
         "sample": "soloviolin-69-0.ogg",
+        "start": 0.62,
         "root": 69,
         "cents": -3,
         "loop": [1.9739909, 4.7]
@@ -1297,6 +1301,7 @@
       },
       {
         "sample": "soloviolin-72-0.ogg",
+        "start": 0.18,
         "root": 72,
         "cents": 0,
         "loop": [1.9739909, 4.7]
@@ -1309,6 +1314,7 @@
       },
       {
         "sample": "soloviolin-79-0.ogg",
+        "start": 1.73,
         "root": 79,
         "cents": -4,
         "loop": [1.9739909, 4.7]
@@ -1321,6 +1327,7 @@
       },
       {
         "sample": "soloviolin-81-0.ogg",
+        "start": 0.95,
         "root": 81,
         "cents": 3,
         "loop": [1.9739909, 4.7]
@@ -1333,18 +1340,21 @@
       },
       {
         "sample": "soloviolin-88-0.ogg",
+        "start": 0.76,
         "root": 88,
         "cents": 0,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "soloviolin-88-1.ogg",
+        "start": 0.08,
         "root": 88,
         "cents": -10,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "soloviolin-91-0.ogg",
+        "start": 0.18,
         "root": 91,
         "cents": -3,
         "loop": [1.9739909, 4.7]
@@ -1456,18 +1466,21 @@
     "zones": [
       {
         "sample": "cello-36-0.ogg",
+        "start": 0.88,
         "root": 36,
         "cents": 0,
         "loop": [2.5051247, 5.9645805]
       },
       {
         "sample": "cello-36-1.ogg",
+        "start": 0.05,
         "root": 36,
         "cents": 2,
         "loop": [2.5619955, 6.1]
       },
       {
         "sample": "cello-40-0.ogg",
+        "start": 0.17,
         "root": 40,
         "cents": 2,
         "loop": [2.5619955, 6.1]
@@ -1480,6 +1493,7 @@
       },
       {
         "sample": "cello-47-0.ogg",
+        "start": 0.14,
         "root": 47,
         "cents": -3,
         "loop": [2.5151474, 5.988458]
@@ -1492,6 +1506,7 @@
       },
       {
         "sample": "cello-50-0.ogg",
+        "start": 0.42,
         "root": 50,
         "cents": -5,
         "loop": [2.5619955, 6.1]
@@ -1504,6 +1519,7 @@
       },
       {
         "sample": "cello-53-0.ogg",
+        "start": 0.07,
         "root": 53,
         "cents": -3,
         "loop": [2.3266893, 5.5397279]
@@ -1516,6 +1532,7 @@
       },
       {
         "sample": "cello-60-0.ogg",
+        "start": 0.24,
         "root": 60,
         "cents": -2,
         "loop": [2.5619955, 6.1]
@@ -1528,6 +1545,7 @@
       },
       {
         "sample": "cello-64-0.ogg",
+        "start": 0.05,
         "root": 64,
         "cents": 0,
         "loop": [2.5619955, 6.1]
@@ -1540,6 +1558,7 @@
       },
       {
         "sample": "cello-67-0.ogg",
+        "start": 0.31,
         "root": 67,
         "cents": -6,
         "loop": [2.5619955, 6.1]
@@ -1552,18 +1571,21 @@
       },
       {
         "sample": "cello-74-0.ogg",
+        "start": 0.31,
         "root": 74,
         "cents": 0,
         "loop": [2.2813379, 5.4317234]
       },
       {
         "sample": "cello-74-1.ogg",
+        "start": 0.01,
         "root": 74,
         "cents": -3,
         "loop": [2.5619955, 6.1]
       },
       {
         "sample": "cello-77-0.ogg",
+        "start": 0.35,
         "root": 77,
         "cents": 0,
         "loop": [2.0612698, 4.9077778]
@@ -2168,54 +2190,63 @@
     "zones": [
       {
         "sample": "clarinet-50-0.ogg",
+        "start": 0.07,
         "root": 50,
         "cents": -1,
         "loop": [1.3030385, 3.102449]
       },
       {
         "sample": "clarinet-50-1.ogg",
+        "start": 0.11,
         "root": 50,
         "cents": -5,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-53-0.ogg",
+        "start": 0.1,
         "root": 53,
         "cents": -2,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-53-1.ogg",
+        "start": 0.06,
         "root": 53,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-58-0.ogg",
+        "start": 0.08,
         "root": 58,
         "cents": -2,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-58-1.ogg",
+        "start": 0.02,
         "root": 58,
         "cents": -1,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-62-0.ogg",
+        "start": 0.07,
         "root": 62,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-62-1.ogg",
+        "start": 0.03,
         "root": 62,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-65-0.ogg",
+        "start": 0.02,
         "root": 65,
         "cents": -1,
         "loop": [1.9739909, 4.7]
@@ -2228,30 +2259,35 @@
       },
       {
         "sample": "clarinet-74-0.ogg",
+        "start": 0.15,
         "root": 74,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-74-1.ogg",
+        "start": 0.01,
         "root": 74,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-77-0.ogg",
+        "start": 0.05,
         "root": 77,
         "cents": -2,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-77-1.ogg",
+        "start": 0.01,
         "root": 77,
         "cents": -3,
         "loop": [1.9739909, 4.7]
       },
       {
         "sample": "clarinet-82-0.ogg",
+        "start": 0.03,
         "root": 82,
         "cents": -4,
         "loop": [1.9739909, 4.7]

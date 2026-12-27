@@ -7,6 +7,7 @@ const schema = {
   get_project_summary: {},
   select_revision: { revision: 0, target: '' },
   capture_audio: { revision: 0, start: 0, end: 0, tracks: 'master' },
+  inspect_harmony: { start: 0, end: 4, offset: 0 },
   inspect_range: { track: 0, start: 0, end: 0, offset: 0 },
   list_instruments: {},
   inspect_instrument: { track: 0 },
@@ -45,6 +46,7 @@ const schema = {
 const extra = {
   remove_note: { track: 0, clip: 0, index: 0 },
   arrange_clip: { track: 0, clip: 0, start: 0, length: 4 },
+  shape_phrase: { track: 0, clip: 0, start: 0, end: 4, low: 0, high: 127, offsetBeats: 0, transpose: 0, gate: 1, fromGain: 1, toGain: 1 },
   transform_phrase: { track: 0, clip: 0, start: 0, end: 4, transpose: 0, offsetBeats: 0, gain: 1 },
 };
 const fields = { ...schema, ...extra };
@@ -58,6 +60,7 @@ const edits = [
   'update_note',
   'remove_note',
   'transform_phrase',
+  'shape_phrase',
   'set_track_mix',
   'set_expression',
   'remove_expression',
@@ -158,7 +161,71 @@ const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>[
   };
 };
 
-const applyEdit = (d: Project, c: ScoreEdit | Flat['set_loop' | 'set_tempo']) => {
+const harmony = (p: Project, start: number, end: number, offset: number) => {
+  const { tracks, tempo } = score(p);
+  const solo = p.tracks.some(t => t.solo);
+  // Adding a gate to its onset can round past the next attack (0.1 + 0.2 vs 0.3).
+  const epsilon = 1e-9;
+  const boundaries = new Set<number>();
+  const events = tracks.flatMap((t, track) => {
+    const part = p.tracks[track];
+
+    if (part.muted || (solo && !part.solo)) {
+      return [];
+    }
+
+    return t.notes
+      .filter(n => n.beat < end && n.beat + n.duration > start)
+      .map(n => {
+        const off = n.beat + n.duration;
+        boundaries.add(Math.max(start, n.beat));
+        boundaries.add(Math.min(end, off));
+
+        return { track, note: n.note, beat: n.beat, off };
+      });
+  });
+  events.sort((a, b) => a.note - b.note);
+  const beats = [start];
+
+  for (const beat of [...boundaries].sort((a, b) => a - b)) {
+    if (beat > beats.at(-1)! + epsilon && beat < end - epsilon) {
+      beats.push(beat);
+    }
+  }
+
+  beats.push(end);
+  const count = beats.length - 1;
+  const frames = beats.slice(offset, Math.min(count, offset + 32)).map((beat, i) => {
+    const attacks: number[][] = [],
+      held: number[][] = [],
+      intervals: number[] = [];
+    let bass: number | undefined;
+
+    for (const n of events) {
+      if (n.beat > beat + epsilon || n.off <= beat + epsilon) {
+        continue;
+      }
+
+      if (attacks.length + held.length >= 32) {
+        throw Error('More than 32 simultaneous notes. Solo fewer parts.');
+      }
+
+      (Math.abs(n.beat - beat) <= epsilon ? attacks : held).push([n.track, n.note]);
+
+      if (bass === undefined) {
+        bass = n.note;
+      } else {
+        intervals.push(n.note - bass);
+      }
+    }
+
+    return [beat, beats[offset + i + 1] - beat, tempo.beatToTime(beat), attacks, held, intervals] as const;
+  });
+
+  return { count, columns: ['beat', 'duration', 'seconds', 'attacks', 'held', 'intervals'], frames };
+};
+
+const applyEdit = (d: Project, c: ScoreEdit | Flat['set_loop' | 'set_tempo'], changed?: (n: Note) => void) => {
   switch (c.name) {
     case 'arrange_clip': {
       const clip = d.tracks[c.track]?.clips[c.clip];
@@ -198,11 +265,26 @@ const applyEdit = (d: Project, c: ScoreEdit | Flat['set_loop' | 'set_tempo']) =>
       clip.notes.splice(c.index, 1);
       break;
     }
+    case 'shape_phrase':
     case 'transform_phrase': {
       const clip = d.tracks[c.track]?.clips[c.clip];
 
       if (!clip || c.start < 0 || c.end > clip.length || c.start >= c.end || !Number.isInteger(c.transpose)) {
         throw Error('Invalid phrase');
+      }
+
+      if (
+        c.name === 'shape_phrase' &&
+        (!Number.isInteger(c.low) ||
+          !Number.isInteger(c.high) ||
+          c.low < 0 ||
+          c.high > 127 ||
+          c.low > c.high ||
+          c.gate <= 0 ||
+          c.fromGain <= 0 ||
+          c.toGain <= 0)
+      ) {
+        throw Error('Invalid phrase shape');
       }
 
       let count = 0;
@@ -212,9 +294,24 @@ const applyEdit = (d: Project, c: ScoreEdit | Flat['set_loop' | 'set_tempo']) =>
           continue;
         }
 
+        if (c.name === 'shape_phrase') {
+          if (n.note < c.low || n.note > c.high) {
+            continue;
+          }
+
+          if (n.tie) {
+            throw Error('Shape untied notes only');
+          }
+
+          n.duration *= c.gate;
+          n.velocity *= c.fromGain + (c.toGain - c.fromGain) * ((n.beat - c.start) / (c.end - c.start));
+        } else {
+          n.velocity *= c.gain;
+        }
+
         n.note += c.transpose;
         n.beat += c.offsetBeats;
-        n.velocity *= c.gain;
+        changed?.(n);
 
         if (++count > 256 || n.beat < 0 || n.beat >= clip.length) {
           throw Error('Phrase exceeds bounds');
@@ -371,9 +468,14 @@ export const execute = async (host: Host, c: Command) => {
       }
 
       return host.bridge.capture(c);
+    case 'inspect_harmony':
     case 'inspect_range': {
       if (!(c.start >= 0 && c.start < c.end && c.end <= 4096)) {
         throw Error('Invalid beat range');
+      }
+
+      if (c.name === 'inspect_harmony') {
+        return { revision: host.status().revision, ...harmony(p, c.start, c.end, c.offset) };
       }
 
       const t = p.tracks[c.track];
@@ -439,7 +541,18 @@ export const execute = async (host: Host, c: Command) => {
     case 'inspect_instrument': {
       const t = p.tracks[c.track];
 
-      return { name: t.instrument, roots: t.regions.map(r => r.rootNote) };
+      return {
+        name: t.instrument,
+        roots: t.regions.map(r => r.rootNote),
+        layers: t.regions.map(r => ({
+          keyRange: r.keyRange,
+          velocityRange: r.velocityRange,
+          start: r.start ?? 0,
+          gain: r.gain,
+          attack: r.envelope.attack,
+          release: r.envelope.release,
+        })),
+      };
     }
     case 'inspect_track': {
       const t = p.tracks[c.track];
@@ -529,6 +642,8 @@ export interface Manager {
 const help: Partial<Record<Name, string>> = {
   edit_score:
     'Local session only. One undo step, 1-256 ordered native edits. Reinspect indices after each revision. Note and phrase beats are clip-relative. ',
+  inspect_harmony:
+    'Up to 32 chronological spans of unmuted score gates. Attacks and held are [track,key] pairs, intervals in semitones above bass. ',
   inspect_range: 'Up to 32 notes overlapping [start,end) in project beats, in clip/index order. ',
   select_revision: 'Choose A to keep the previous score with B undoable, or B to resume the latest gesture. Requires current revision. ',
   capture_audio:
