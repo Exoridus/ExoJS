@@ -77,6 +77,26 @@ try {
   await aborted;
   await cancel.waitFor({ state: 'hidden' });
 
+  // Hold timeline setup past its scheduled start while the audio thread keeps filling the block pool.
+  await page.evaluate(() => {
+    const send = MessagePort.prototype.postMessage;
+
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+      Reflect.apply(send, this, args);
+      const state = args[0] as { active?: boolean; earliestFrame?: number } | null;
+
+      if (state?.active && state.earliestFrame !== undefined) {
+        MessagePort.prototype.postMessage = send;
+        const until = performance.now() + 200;
+
+        while (performance.now() < until) {
+          // Stall only this test page's main thread.
+        }
+      }
+    };
+  });
+  await assert.rejects(call(selected));
+
   const transport = (action: string) => call({ name: 'playback_control', action });
   await transport('play');
   const routes = await outputs();

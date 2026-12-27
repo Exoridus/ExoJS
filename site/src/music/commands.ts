@@ -160,9 +160,10 @@ export const execute = async (host: Host, c: Command) => {
 
       for (const [clip, pattern] of t.clips.entries()) {
         for (const [index, n] of pattern.notes.entries()) {
-          const event = timing.get(n);
+          const start = pattern.start + n.beat;
+          const end = Math.min(start + n.duration, pattern.start + pattern.length);
 
-          if (!event || event.beat >= c.end || event.beat + event.duration <= c.start) {
+          if (end <= start || start >= c.end || end <= c.start) {
             continue;
           }
 

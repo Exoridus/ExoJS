@@ -167,6 +167,13 @@ test('shared commands are atomic and abort removes every tool', async () => {
   assert.deepEqual(await inspect(), first);
   await execute(host, { name: 'redo' });
   assert.deepEqual(await inspect(), changed);
+  host.edit(p => {
+    p.tracks[0].clips[0].notes.push({ beat: 2, duration: 4, velocity: 0.6, note: 60 });
+    split(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, 4);
+  });
+  const range = await execute(host, { name: 'inspect_range', track: 0, start: 5, end: 6, offset: 0 });
+  assert.ok('notes' in range && range.notes?.length === 1 && range.notes[0].clip === 1);
+  assert.equal(range.notes[0].playback?.beat, 2);
   dispose();
   assert.equal(tools.size, 0);
   await assert.rejects(summary.execute({}));

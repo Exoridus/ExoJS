@@ -58,6 +58,7 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
     await new Promise<void>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(new DOMException('Capture cancelled', 'AbortError')), { once: true });
       capture.onError.add(reject);
+      let startAt = 0;
 
       const schedule = () => {
         signal.throwIfAborted();
@@ -100,14 +101,20 @@ const record = async (project: Project, seconds: number, signal: AbortSignal) =>
           }
         });
 
-        return first / rate;
+        startAt = first / rate;
+
+        return startAt;
       };
 
       void capture.ready
-        .then(() => {
+        .then(async () => {
           signal.throwIfAborted();
+          await engine.play(project, reject, project.start, schedule);
 
-          return engine.play(project, reject, project.start, schedule);
+          // A late timeline clamps its start to the audio clock even when no PCM block was lost.
+          if (ctx.currentTime >= startAt) {
+            throw Error('Missed scheduled capture start');
+          }
         })
         .catch(reject);
     });
