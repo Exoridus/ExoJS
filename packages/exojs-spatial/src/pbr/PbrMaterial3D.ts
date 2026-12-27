@@ -2,6 +2,7 @@ import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
 import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import { Material3D } from '#Material3D';
+import type { SpatialShader } from '#SpatialShader';
 import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#spatialTypes';
 
 import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
@@ -107,12 +108,8 @@ export class PbrMaterial3D extends Material3D {
   private readonly _releaseNeutral: () => void;
   private readonly _bindings: PbrBindings;
   private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
-  private readonly _nativeShader;
-
   /** @internal */
-  public override get _supportsPoseAtlas(): boolean {
-    return this.shader === this._nativeShader;
-  }
+  public override readonly _nativeShader: SpatialShader;
 
   private readonly _releasePbrShader: () => void;
   private _releaseEnvironment: (() => void) | null = null;

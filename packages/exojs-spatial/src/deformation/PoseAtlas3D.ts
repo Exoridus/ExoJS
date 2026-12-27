@@ -198,7 +198,8 @@ export class PoseAtlas3D {
     const material = mesh.material;
 
     return (
-      material._supportsPoseAtlas &&
+      // A replacement shader can repurpose the upper flag bits or the instance index.
+      material.shader === (material._nativeShader ?? null) &&
       (material.transparency === 'opaque' || material.transparency === 'cutout') &&
       (layout === null ||
         (mesh.geometry === layout.geometry &&

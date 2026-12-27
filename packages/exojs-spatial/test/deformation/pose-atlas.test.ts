@@ -11,6 +11,7 @@ import { SkinWeights3D } from '#deformation/SkinWeights3D';
 import { createQuad3D } from '#geometryPrimitives';
 import { Material3D } from '#Material3D';
 import { Node3D } from '#Node3D';
+import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';
 
 const fixture = () => {
@@ -147,6 +148,27 @@ test('rejects incompatible groups and automatically leaves when a material chang
   f.destroy();
   foreign.destroy();
   replacement.destroy();
+});
+
+test('only the original native shader may use the atlas instance payload', () => {
+  const f = fixture();
+  const atlas = new PoseAtlas3D(1);
+  const pbr = new PbrMaterial3D();
+  const { mesh } = f.create(1);
+  const native = pbr.shader;
+  f.material.shader = native;
+  expect(atlas.tryAdd(mesh)).toBe(false);
+  mesh.material = pbr;
+  expect(atlas.tryAdd(mesh)).toBe(true);
+  pbr.shader = null;
+  expect(texture(mesh).buffer[28]).toBe(-1);
+  expect(atlas.size).toBe(0);
+  expect(atlas.tryAdd(mesh)).toBe(false);
+  pbr.shader = native;
+  expect(atlas.tryAdd(mesh)).toBe(true);
+  atlas.destroy();
+  f.destroy();
+  pbr.destroy();
 });
 
 test('growth publishes the new member before retiring the previous binding', () => {
