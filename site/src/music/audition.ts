@@ -131,11 +131,10 @@ export class AuditionBridge {
   editing = false;
   follow = true;
   active?: AbortController;
-  range?: ReturnType<typeof slice>;
+  range?: ReturnType<typeof slice> & { version?: 'A' | 'B'; trackName?: string };
   changes?: { clips: Set<Clip>; notes: Set<Note>; start: number; end: number; tracks: number[]; removed: number };
   comparison?: 'A' | 'B';
   private token = '';
-  private auditionVersion?: 'A' | 'B';
   disconnected = false;
   private lastContact = 0;
   private timer?: number;
@@ -180,7 +179,7 @@ export class AuditionBridge {
     const parts = [tracks.length ? `${tracks.length} tracks` : 'Tempo'];
 
     if (tracks.length === 1) {
-      parts[0] = project.tracks[tracks[0]].name;
+      parts[0] = this.range?.trackName ?? project.tracks[tracks[0]].name;
     }
 
     if (end) {
@@ -188,8 +187,8 @@ export class AuditionBridge {
     }
 
     if (this.range) {
-      if (this.auditionVersion) {
-        parts.push(`Audition ${this.auditionVersion}`);
+      if (this.range.version) {
+        parts.push(`Audition ${this.range.version}`);
       }
 
       parts.push(this.active ? 'isolated · silent' : 'rendered · silent');
@@ -518,8 +517,8 @@ export class AuditionBridge {
     this.invalidate();
     this.host.renderingAudition = true;
     this.active = stop;
-    this.range = range;
-    this.auditionVersion = version;
+    // A compared version may have tracks absent from the visible score.
+    this.range = { ...range, version, trackName: range.tracks.length === 1 ? p.tracks[range.tracks[0]].name : undefined };
     this.host.refresh();
     const timer = window.setTimeout(() => stop.abort(), 30000);
 

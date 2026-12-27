@@ -104,8 +104,9 @@ try {
     call({ name: 'edit_score', revision: reviewing.revision, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 107 }] }),
     /select_revision/,
   );
-  const latest = await call({ ...preview, revision: reviewing.revision, version: 'B' });
+  const latest = await call({ ...preview, revision: reviewing.revision, version: 'B', tracks: '1' });
   assert.ok(latest.duration > previous.duration);
+  assert.match(await page.locator('.agent-detail').innerText(), /Cello.*Audition B/);
   await choose(reviewing.revision, 'B');
   await assert.rejects(studio.audio(latest.handle));
   assert.equal(await page.locator('.note[aria-pressed=true]').count(), 0);
