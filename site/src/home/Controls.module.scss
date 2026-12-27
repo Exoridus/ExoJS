@@ -89,6 +89,15 @@
   line-height: 1;
 }
 
+// The letters reach down to it there.
+@media (height <= 600px) {
+  .time-now {
+    justify-self: start;
+    padding: 2px 8px;
+    background: var(--ground);
+  }
+}
+
 .time-sky {
   position: relative;
   height: 40px;

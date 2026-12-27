@@ -177,7 +177,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
   const [entering, setEntering] = useState(false);
   const handle = useScene(canvasRef, baseUrl, hour);
   const { scene, status, mode, start, page, attempt } = handle;
-  /** An hour written into the live code. It counts while that chapter is read. */
+  /** An hour written into the live code. It counts around that chapter. */
   const [typed, setTyped] = useState<number | null>(null);
   const [stepping, setStepping] = useState<'no' | 'loading' | 'failed'>('no');
   const live = status === 'live';
@@ -187,7 +187,8 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     setStill(chapter);
   }
 
-  if (typed !== null && chapter !== CODE_CHAPTER) {
+  // On a phone the field can still be in view, and in use, when the next chapter has begun.
+  if (typed !== null && Math.abs(chapter - CODE_CHAPTER) > 1) {
     setTyped(null);
   }
 

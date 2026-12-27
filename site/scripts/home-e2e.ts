@@ -529,14 +529,17 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     await typed.fill('12.1');
     await theme('light');
     assert.equal(await typed.inputValue(), '12.1');
-    await typed.fill('12');
-    // Leaving the chapter with the field still focused lets the sun go on, in the field as well.
+    // The field can be typed into while the page already counts as the next chapter.
     await page.mouse.wheel(0, 900);
     await page.waitForFunction(() => document.querySelector('nav[aria-label="Chapters"] button[aria-current]')?.textContent === 'S');
-    assert.equal(await typed.inputValue(), await typed.getAttribute('aria-valuenow'));
+    await typed.fill('12');
+    assert.equal(await typed.inputValue(), '12');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForFunction(() => document.documentElement.dataset.scene === 'top');
     assert.equal(await page.getByRole('slider', { name: 'Time of day' }).inputValue(), '12');
+    // Far away the sun goes on, and the field says so although it was never left.
+    assert.equal(await typed.inputValue(), await typed.getAttribute('aria-valuenow'));
+    assert.equal(await typed.inputValue(), '18');
   });
 
   await check('both worlds can be entered and left with the keyboard', {}, async page => {
