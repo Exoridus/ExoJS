@@ -60,7 +60,10 @@ This bounded prototype accepts at most 262,144 UTF-16 code units, 960 operations
 
 ## Verify
 
+The lab project checks the client, benchmark and their imports with the engine's strict settings. The repository scripts project covers the entire lab, including the Node build and browser harness with its shared PNG decoder.
+
 ```sh
+pnpm typecheck:scripts
 pnpm exec tsc -p scripts/flow-lab
 pnpm exec vitest run --project=exojs test/qualification/flow.test.ts test/core/sequencer.test.ts test/core/sequencer-integration.test.ts test/site/playground-design.test.ts
 node .workspace/flow-lab/benchmark.mjs

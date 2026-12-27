@@ -12,5 +12,5 @@
     ],
     "types": ["node", "@webgpu/types"]
   },
-  "include": ["./*.ts", "../../src/typings.d.ts"]
+  "include": ["client.ts", "benchmark.ts", "../../src/typings.d.ts"]
 }
