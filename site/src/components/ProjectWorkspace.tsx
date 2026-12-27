@@ -347,27 +347,29 @@ const LoadedWorkspace = ({
       <button type="button" role="menuitem" tabIndex={-1} onClick={() => void exportArchive(true)}>
         Download recovery archive
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        tabIndex={-1}
-        onClick={() => {
-          if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
-            void session
-              .flush()
-              .then(async saved => {
-                if (saved) {
-                  await playgroundProjects.remove(project.id, session.getSnapshot().project.revision);
-                  await discardProjectSession(project.id);
-                  props.onBack?.();
-                }
-              })
-              .catch(failure => setOperationError(String(failure)));
-          }
-        }}
-      >
-        Delete project...
-      </button>
+      {status !== 'pristine' && (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          onClick={() => {
+            if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
+              void session
+                .flush()
+                .then(async saved => {
+                  if (saved) {
+                    await playgroundProjects.remove(project.id, session.getSnapshot().project.revision);
+                    await discardProjectSession(project.id);
+                    props.onBack?.();
+                  }
+                })
+                .catch(failure => setOperationError(String(failure)));
+            }
+          }}
+        >
+          Delete project...
+        </button>
+      )}
     </>
   );
 
@@ -416,12 +418,24 @@ const LoadedWorkspace = ({
           className={css(styles, 'save')}
           role="status"
           data-status={status}
-          title={{ saving: 'Saving...', saved: 'Saved in this browser', unsaved: 'Not saved', conflict: 'Changed in another tab' }[status]}
+          title={
+            {
+              pristine: undefined,
+              saving: 'Saving...',
+              saved: 'Saved in this browser',
+              unsaved: 'Not saved',
+              conflict: 'Changed in another tab',
+            }[status]
+          }
         >
-          <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
-          <span className={css(styles, 'save-label')}>
-            {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
-          </span>
+          {status !== 'pristine' && (
+            <>
+              <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
+              <span className={css(styles, 'save-label')}>
+                {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
+              </span>
+            </>
+          )}
         </span>
       </header>
       {incompatible && (

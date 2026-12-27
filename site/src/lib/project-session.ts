@@ -2,7 +2,8 @@ import { ProjectError } from './project-errors';
 import { playgroundProjects } from './project-store';
 import type { PlaygroundProject } from './project-types';
 
-export type ProjectSaveState = 'saving' | 'saved' | 'unsaved' | 'conflict';
+/** `pristine` is an example nobody has changed yet: there is nothing to save, and nothing to lose. */
+export type ProjectSaveState = 'pristine' | 'saving' | 'saved' | 'unsaved' | 'conflict';
 
 export interface ProjectSessionSnapshot {
   project: PlaygroundProject;
@@ -11,6 +12,36 @@ export interface ProjectSessionSnapshot {
 }
 
 const sessions = new Map<string, ProjectSession>();
+
+const isSettled = (status: ProjectSaveState): boolean => status === 'saved' || status === 'pristine';
+
+/** Compares what a person changes on purpose. Tabs, cursors and layout are not part of it. */
+const sameContent = (left: PlaygroundProject, right: PlaygroundProject): boolean => {
+  if (left.name !== right.name || left.entryPath !== right.entryPath || left.folders.join('\n') !== right.folders.join('\n')) {
+    return false;
+  }
+
+  if (left.files === right.files) {
+    return true;
+  }
+
+  const paths = Object.keys(right.files);
+
+  return (
+    paths.length === Object.keys(left.files).length &&
+    paths.every(path => {
+      const before = left.files[path];
+      const after = right.files[path];
+
+      // A replaced asset can have the size of the old one, so only the same object counts as unchanged.
+      return (
+        before === after ||
+        (before?.kind === 'text' && after.kind === 'text' && before.content === after.content) ||
+        (before?.kind === 'asset' && after.kind === 'asset' && before.blob === after.blob)
+      );
+    })
+  );
+};
 
 const workingCopy = (project: PlaygroundProject, previous?: PlaygroundProject): PlaygroundProject => {
   const copy = structuredClone(project);
@@ -45,17 +76,18 @@ export class ProjectSession {
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   /** Prefer acquireProjectSession so reopening a project reuses any unsaved working copy. */
-  public constructor(project: PlaygroundProject) {
+  public constructor(project: PlaygroundProject, pristine = false) {
     if (sessions.has(project.id)) {
       throw new ProjectError('invalid', 'This project already has a working session. Reopen the existing session instead.');
     }
 
     this.revision = project.revision;
-    this.snapshot = { project: workingCopy(project), status: project.revision ? 'saved' : 'saving', error: null };
+    this.snapshot = { project: workingCopy(project), status: project.revision ? 'saved' : 'pristine', error: null };
     sessions.set(project.id, this);
     this.unsubscribe = playgroundProjects.subscribe(change => {
       if (
         !this.retired &&
+        this.snapshot.status !== 'pristine' &&
         change.external &&
         (change.type === 'invalidated' || change.id === this.snapshot.project.id) &&
         !(change.type === 'saved' && change.revision !== undefined && change.revision <= this.revision)
@@ -70,7 +102,9 @@ export class ProjectSession {
       }
     });
 
-    if (!project.revision) {
+    if (!project.revision && !pristine) {
+      this.pending = true;
+      this.snapshot = { ...this.snapshot, status: 'saving' };
       this.update(project);
     }
   }
@@ -118,6 +152,12 @@ export class ProjectSession {
 
   public update = (project: PlaygroundProject): void => {
     if (this.retired || project.id !== this.snapshot.project.id) {
+      return;
+    }
+
+    if (this.snapshot.status === 'pristine' && sameContent(this.snapshot.project, project)) {
+      this.publish({ ...this.snapshot, project: { ...workingCopy(project, this.snapshot.project), revision: this.revision } });
+
       return;
     }
 
@@ -217,11 +257,11 @@ export class ProjectSession {
       }
     }
 
-    return this.snapshot.status === 'saved' || this.retired;
+    return isSettled(this.snapshot.status) || this.retired;
   }
 
   private retireIfSaved(): void {
-    if (this.owners === 0 && !this.pending && !this.inFlight && this.snapshot.status === 'saved') {
+    if (this.owners === 0 && !this.pending && !this.inFlight && isSettled(this.snapshot.status)) {
       this.retire();
     }
   }
@@ -259,7 +299,8 @@ export class ProjectSession {
   }
 }
 
-export const acquireProjectSession = (project: PlaygroundProject): ProjectSession => {
+/** A pristine project stays in memory until its first change of content. */
+export const acquireProjectSession = (project: PlaygroundProject, pristine = false): ProjectSession => {
   const existing = sessions.get(project.id);
 
   if (existing) {
@@ -268,7 +309,7 @@ export const acquireProjectSession = (project: PlaygroundProject): ProjectSessio
     return existing;
   }
 
-  return new ProjectSession(project);
+  return new ProjectSession(project, pristine);
 };
 
 /** Holds the live working copy across storage, promise and editor-mount boundaries. */
@@ -300,9 +341,10 @@ export const getRetainedProject = (id: string): PlaygroundProject | null => {
   return project ? structuredClone(project) : null;
 };
 
+/** Working copies whose changes could not be saved. */
 export const getRetainedProjects = (): PlaygroundProject[] =>
   [...sessions.values()]
-    .filter(session => session.getSnapshot().status !== 'saved')
+    .filter(session => ['unsaved', 'conflict'].includes(session.getSnapshot().status))
     .map(session => structuredClone(session.getSnapshot().project));
 
 export const flushProjectSessions = async (): Promise<boolean> => {
@@ -311,4 +353,4 @@ export const flushProjectSessions = async (): Promise<boolean> => {
   return results.every(Boolean);
 };
 
-export const hasUnsavedProjects = (): boolean => [...sessions.values()].some(session => session.getSnapshot().status !== 'saved');
+export const hasUnsavedProjects = (): boolean => [...sessions.values()].some(session => !isSettled(session.getSnapshot().status));

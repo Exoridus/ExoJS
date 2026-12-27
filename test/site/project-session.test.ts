@@ -29,8 +29,8 @@ const fixture = (revision = 1) => ({
   revision,
 });
 
-const acquire = (project = fixture()): ProjectSession => {
-  const session = acquireProjectSession(project);
+const acquire = (project = fixture(), pristine = false): ProjectSession => {
+  const session = acquireProjectSession(project, pristine);
   sessions.push(session);
 
   return session;
@@ -301,4 +301,54 @@ it('releases a retained failed snapshot only after an explicit discard', async (
   const reloaded = acquire(original);
   expect(reloaded).not.toBe(session);
   expect(reloaded.getSnapshot()).toMatchObject({ project: { name: 'Keep my work' }, status: 'saved' });
+});
+
+it('keeps an opened example out of storage until its content changes', async () => {
+  const save = vi.spyOn(playgroundProjects, 'save').mockImplementation(async (project, expectedRevision = project.revision) => ({
+    ...structuredClone(project),
+    revision: expectedRevision + 1,
+  }));
+  const project = fixture(0);
+  const session = acquire(project, true);
+  session.update({ ...session.getSnapshot().project, viewStates: { 'main.ts': { cursor: 4 } }, preferences: { layout: 'stacked' } });
+  // An edit that is typed and taken back leaves the same text behind.
+  session.update({ ...session.getSnapshot().project, files: structuredClone(session.getSnapshot().project.files) });
+  expect(session.getSnapshot()).toMatchObject({ status: 'pristine', project: { revision: 0, preferences: { layout: 'stacked' } } });
+  expect(await session.flush()).toBe(true);
+  expect(hasUnsavedProjects()).toBe(false);
+  expect(getRetainedProjects()).toEqual([]);
+  expect(save).not.toHaveBeenCalled();
+
+  session.update({ ...session.getSnapshot().project, files: { 'main.ts': { kind: 'text', content: 'const mine = 1;' } } });
+  expect(session.getSnapshot().status).toBe('saving');
+  expect(hasUnsavedProjects()).toBe(true);
+  expect(await session.flush()).toBe(true);
+  expect(session.getSnapshot()).toMatchObject({ status: 'saved', project: { revision: 1, viewStates: { 'main.ts': { cursor: 4 } } } });
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('forgets a pristine example once nobody shows it', async () => {
+  const save = vi.spyOn(playgroundProjects, 'save');
+  const project = fixture(0);
+  const session = acquire(project, true);
+  releaseProjectSession(session);
+  await session.flush();
+  expect(getRetainedProject(project.id)).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('has no conflict to report while an example is pristine and finds it with the first edit', async () => {
+  let external!: (change: ProjectChange) => void;
+  vi.spyOn(playgroundProjects, 'subscribe').mockImplementation(listener => {
+    external = listener;
+
+    return () => undefined;
+  });
+  vi.spyOn(playgroundProjects, 'save').mockRejectedValue(new ProjectError('conflict', 'Changed in another tab.'));
+  const session = acquire(fixture(0), true);
+  external({ type: 'saved', id: session.getSnapshot().project.id, revision: 1, external: true });
+  expect(session.getSnapshot().status).toBe('pristine');
+  session.update({ ...session.getSnapshot().project, name: 'Mine' });
+  expect(await session.flush()).toBe(false);
+  expect(session.getSnapshot()).toMatchObject({ status: 'conflict', project: { name: 'Mine' } });
 });
