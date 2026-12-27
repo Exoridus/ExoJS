@@ -67,7 +67,7 @@ const { values } = parseArgs({
     'stills-only': { type: 'boolean', default: false },
     serve: { type: 'boolean', default: false },
     'run-before-capture': { type: 'boolean', default: false },
-    'timeout-ms': { type: 'string', default: '60000' },
+    'timeout-ms': { type: 'string', default: '120000' },
     help: { type: 'boolean', default: false },
   },
 });

@@ -98,8 +98,8 @@ export const verifyGalleryCaptures = (directory: string, value: unknown, expecte
   });
 };
 
-// One runner cannot record everything in time: the stills and the two expensive software WebGL simulations have their own.
-const batches = ['examples', 'stills', 'simulation'] as const;
+// One runner cannot record everything in time: the stills, the 3D scenes and the two most expensive simulations have their own.
+const batches = ['examples', 'stills', 'spatial', 'simulation'] as const;
 const simulations = new Set(['vfx/fluid-playground.js', 'spatial/ragdoll-lab.js']);
 
 export const selectGalleryBatch = (recipes: readonly GalleryCaptureRecipe[], batch: string): GalleryCaptureRecipe[] => {
@@ -112,7 +112,11 @@ export const selectGalleryBatch = (recipes: readonly GalleryCaptureRecipe[], bat
       return batch === 'simulation';
     }
 
-    return batch === (recipe.durationMs > 0 ? 'examples' : 'stills');
+    if (recipe.durationMs === 0) {
+      return batch === 'stills';
+    }
+
+    return batch === (recipe.path.startsWith('spatial/') ? 'spatial' : 'examples');
   });
 };
 
@@ -171,7 +175,7 @@ const main = async (): Promise<void> => {
 
   if (values.help) {
     console.log(
-      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--batch examples|stills|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
+      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--batch examples|stills|spatial|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
     );
 
     return;
@@ -246,8 +250,6 @@ const main = async (): Promise<void> => {
           evidence,
           '--renderer',
           'webgl2',
-          '--timeout-ms',
-          '120000',
           '--serve',
           '--run-before-capture',
         ],

@@ -86,7 +86,7 @@ jobs:
     if: inputs.independent_package == ''
     needs: qualify-source
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 90
     permissions:
       contents: read
       actions: read
