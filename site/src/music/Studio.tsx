@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import { chooseTheme, useTheme } from '../lib/theme';
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
 import { canSplit, formatElapsedTime, shift } from './editing';
 import { download } from './files';
@@ -946,9 +947,7 @@ export default function Studio() {
   const [velocityOpen, setVelocityOpen] = useState(() => readStoredBool('studio-vel-open', true));
   const [pitchFitNonce, setPitchFitNonce] = useState(0);
   const [centerC4Nonce, setCenterC4Nonce] = useState(0);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
-  );
+  const theme = useTheme();
   const [split, setSplit] = useState(() => dimension('rows', 40, 18, 82)),
     [width, setWidth] = useState(() => dimension('side', 368, 300, 640));
   const [availWidth, setAvailWidth] = useState(0);
@@ -972,17 +971,7 @@ export default function Studio() {
   const requestPitchFit = useCallback(() => setPitchFitNonce(n => n + 1), []);
   const requestCenterC4 = useCallback(() => setCenterC4Nonce(n => n + 1), []);
 
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    document.documentElement.setAttribute('data-theme', next);
-
-    try {
-      localStorage.setItem('exo-theme', next);
-    } catch {
-      return;
-    }
-  };
+  const toggleTheme = () => chooseTheme(theme === 'dark' ? 'light' : 'dark');
 
   const getMaxScroll = useCallback(() => {
     const scroller = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;

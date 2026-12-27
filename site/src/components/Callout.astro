@@ -75,7 +75,7 @@ const spriteFile = side === 'right' && type === 'pitfall' ? 'pitfall-flipped' : 
   .callout {
     /* State colour (fixed hues — not the user-selectable --accent — so they
          stay stable across accent themes and keep carrying meaning). */
-    --ca: oklch(80% 0.1 195); /* companion cyan #52D9D4 */
+    --ca: var(--cyan);
 
     display: flex;
     align-items: stretch;
@@ -84,7 +84,6 @@ const spriteFile = side === 'right' && type === 'pitfall' ? 'pitfall-flipped' : 
     margin: var(--s-5) 0;
     padding: 17px 22px;
     border: 1.5px solid color-mix(in oklab, var(--ca), transparent 46%);
-    border-radius: var(--r-4);
     background: color-mix(in oklab, var(--ca), var(--bg-elevated) 91%);
 
     /* companion sits on the bottom edge and rises past the top; overflow
@@ -160,19 +159,19 @@ const spriteFile = side === 'right' && type === 'pitfall' ? 'pitfall-flipped' : 
 
   /* State colours. */
   .callout[data-callout='warning'] {
-    --ca: oklch(78% 0.14 75); /* amber #F2A93B */
+    --ca: var(--amber);
   }
 
   .callout[data-callout='success'] {
-    --ca: oklch(78% 0.12 162); /* mint-green #62D29A */
+    --ca: var(--mint);
   }
 
   .callout[data-callout='invalid'] {
-    --ca: oklch(70% 0.02 210); /* neutral gray #9AA1A1 */
+    --ca: var(--color-text-faint);
   }
 
   .callout[data-callout='broken'] {
-    --ca: oklch(64% 0.19 27); /* red #E0463B */
+    --ca: var(--rose);
   }
 
   @media (width <= 560px) {

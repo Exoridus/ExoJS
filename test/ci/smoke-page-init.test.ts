@@ -28,7 +28,6 @@ const installPreview = (gateFrames: boolean, canvas: object | null = null) => {
 
   vi.stubGlobal('window', preview);
   vi.stubGlobal('document', { querySelector: () => canvas });
-  vi.stubGlobal('location', { pathname: '/ExoJS/preview.html' });
   captureDiagnostics(gateFrames);
 
   const present = (): void => {

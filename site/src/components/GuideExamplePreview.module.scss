@@ -1,6 +1,5 @@
 .root {
   display: block;
-  border-radius: var(--r-3);
   overflow: hidden;
   border: 0;
   background: var(--color-code-bg);
@@ -37,8 +36,7 @@
   background: var(--accent-soft);
 
   /* The paused stage is dark in both themes, so the label cannot follow --fg. */
-  color: oklch(95% 0.005 245);
-  border-radius: var(--r-pill);
+  color: var(--color-night-text);
   font: inherit;
   font-weight: 600;
   padding: 10px 18px;
@@ -66,7 +64,7 @@
 .preview-hint {
   margin: 0;
   text-align: center;
-  color: oklch(75% 0.012 245);
+  color: var(--color-night-muted);
   font-size: 12px;
   line-height: 1.5;
 }

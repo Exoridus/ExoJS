@@ -47,13 +47,11 @@ const COMMANDS = [
     padding: 2px;
     background: var(--bg-canvas);
     border: 1px solid var(--line-soft);
-    border-radius: var(--r-2);
   }
 
   .tabs button {
     padding: 3px 10px;
     border: 0;
-    border-radius: 4px;
     background: transparent;
     color: var(--fg-muted);
     font-family: var(--f-mono);
@@ -81,7 +79,6 @@ const COMMANDS = [
     padding: 0 6px 0 0;
     background: var(--bg-code);
     border: 1px solid var(--line);
-    border-radius: var(--r-2);
   }
 
   .line[hidden] {
@@ -94,7 +91,6 @@ const COMMANDS = [
     /* stylelint-disable declaration-no-important -- Shiki writes inline styles on the generated <pre>, which only !important can outrank */
     padding: 9px 14px !important;
     border: 0 !important;
-    border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
     /* stylelint-enable declaration-no-important */
@@ -105,10 +101,9 @@ const COMMANDS = [
   .copy {
     flex: none;
     padding: 4px 9px;
-    border: 1px solid oklch(32% 0.014 245);
-    border-radius: 4px;
+    border: 1px solid var(--color-night-line);
     background: transparent;
-    color: oklch(70% 0.012 245);
+    color: var(--color-night-muted);
     font-family: var(--f-mono);
     font-size: 11px;
     letter-spacing: 0.04em;
@@ -120,8 +115,8 @@ const COMMANDS = [
   }
 
   .copy:hover {
-    color: oklch(92% 0.02 245);
-    border-color: oklch(45% 0.014 245);
+    color: var(--color-night-text);
+    border-color: var(--color-night-muted);
   }
 
   .copy[data-copied] {

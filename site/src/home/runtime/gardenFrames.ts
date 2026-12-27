@@ -1,0 +1,35 @@
+/** Position and edge length of the frames the garden uses, as in the atlases beside the pictures. */
+export const SHEETS = {
+  tiles: {
+    door_closed: [325, 130, 64],
+    door_closed_top: [390, 130, 64],
+    door_open: [455, 130, 64],
+    door_open_top: [520, 130, 64],
+    fence: [585, 130, 64],
+    grass_purple: [520, 195, 64],
+    mushroom_red: [455, 390, 64],
+    rock: [585, 390, 64],
+    star: [195, 455, 64],
+    terrain_purple_block_center: [0, 715, 64],
+    terrain_purple_block_left: [65, 715, 64],
+    terrain_purple_block_right: [130, 715, 64],
+    terrain_purple_block_top: [195, 715, 64],
+    terrain_purple_block_top_left: [260, 715, 64],
+    terrain_purple_block_top_right: [325, 715, 64],
+    terrain_purple_cloud_left: [520, 715, 64],
+    terrain_purple_cloud_middle: [585, 715, 64],
+    terrain_purple_cloud_right: [650, 715, 64],
+    torch_on_a: [65, 1105, 64],
+    torch_on_b: [130, 1105, 64],
+  },
+  backgrounds: {
+    background_color_trees: [0, 257, 256],
+    background_fade_trees: [0, 514, 256],
+  },
+  characters: {
+    character_yellow_idle: [774, 645, 128],
+    character_yellow_jump: [0, 774, 128],
+    character_yellow_walk_a: [129, 774, 128],
+    character_yellow_walk_b: [258, 774, 128],
+  },
+} as const;

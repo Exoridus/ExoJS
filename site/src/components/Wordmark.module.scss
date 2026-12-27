@@ -1,0 +1,22 @@
+.wordmark {
+  display: block;
+  width: auto;
+  height: calc(var(--wordmark-height, 24px) * 6.3 / 5.3);
+  margin-top: calc(var(--wordmark-height, 24px) / -5.3);
+  fill: currentcolor;
+}
+
+.wordmark path {
+  stroke: currentcolor;
+  stroke-width: 0;
+  transition: fill 400ms ease;
+}
+
+.wordmark path[data-lit='false'] {
+  fill: transparent;
+  stroke-width: 0.14;
+}
+
+.wordmark path[data-lit='true'] {
+  fill: var(--color-sun);
+}

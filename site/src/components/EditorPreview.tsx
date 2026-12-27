@@ -605,6 +605,8 @@ export const EditorPreview = ({
   return (
     <div ref={rootRef} className={css(styles, 'root')}>
       <iframe
+        // Navigating one frame again would add a history entry per run, and Back would replay runs instead of leaving the example.
+        key={previewRequest.id}
         ref={iframeRef}
         title={`Live demo: ${exampleMeta?.title ?? 'ExoJS example'}`}
         className={css(styles, 'preview')}
@@ -1006,7 +1008,7 @@ const renderCapabilityOverlay = (
       background: isMissing ? 'rgba(248, 113, 113, 0.15)' : 'rgba(34, 197, 94, 0.12)',
       color: isMissing ? '#fecaca' : '#bbf7d0',
       fontSize: '0.88rem',
-      fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+      fontFamily: '"Martian Mono", ui-monospace, monospace',
     });
     const dot = doc.createElement('span');
     dot.setAttribute('aria-hidden', 'true');

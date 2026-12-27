@@ -8,7 +8,6 @@
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
   background: var(--bg-panel);
   color: var(--fg);
   cursor: pointer;
@@ -24,7 +23,6 @@
   overflow: auto;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 6px;
   background: var(--bg-panel);
   color: var(--fg);
   box-shadow: 0 12px 32px #0003;
@@ -57,7 +55,6 @@
   min-width: 0;
   padding: 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
   background: var(--bg-canvas);
   color: var(--fg);
   font: inherit;

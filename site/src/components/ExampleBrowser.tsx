@@ -31,7 +31,6 @@ export interface ExampleBrowserProps {
   onBackToGallery?(): void;
   onImportProject?(): void;
   onOpenProject?(id: string): void;
-  onExampleOpened?(path: string, version: string): void;
 }
 
 const NAVIGATION_KEY = channelStorageKey('playground-navigation');
@@ -44,7 +43,6 @@ export const ExampleBrowser = ({
   onBackToGallery,
   onImportProject,
   onOpenProject,
-  onExampleOpened,
 }: ExampleBrowserProps): JSX.Element => {
   const [examples, setExamples] = useState<ExamplesMap>(() => new Map());
   const [activeExample, setActiveExample] = useState<Example | null>(null);
@@ -103,12 +101,6 @@ export const ExampleBrowser = ({
       window.removeEventListener('hashchange', synchronize);
     };
   }, [baseUrl, synchronize]);
-
-  useEffect(() => {
-    if (activeExample) {
-      onExampleOpened?.(activeExample.path, 'current');
-    }
-  }, [activeExample, onExampleOpened]);
 
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)');

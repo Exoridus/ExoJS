@@ -119,14 +119,26 @@ try {
     const base = `${origin}/ExoJS/${channel}`;
     const examplePath = 'getting-started/hello-world.js';
     const catalogResponse = await target.request.get(`${base}examples/examples.json`);
-    const catalog = (await catalogResponse.json()) as Record<string, Array<{ path: string }>>;
-    const category = Object.entries(catalog).find(([, entries]) => entries.some(example => example.path === examplePath))?.[0];
-    assert.ok(category, `Missing composed gallery example: ${examplePath}`);
+    const catalog = (await catalogResponse.json()) as Record<string, Array<{ path: string; title: string }>>;
+    const [category, title] =
+      Object.entries(catalog).flatMap(([section, entries]) =>
+        entries.filter(example => example.path === examplePath).map(example => [section, example.title]),
+      )[0] ?? [];
+    assert.ok(category && title, `Missing composed gallery example: ${examplePath}`);
 
     await target.goto(`${base}playground/`);
     const gallery = target.locator('[data-playground-gallery]');
-    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
-    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption(category);
+    await gallery.locator('[data-gallery-example]').first().waitFor();
+    const search = gallery.getByRole('searchbox', { name: 'Search examples', exact: true });
+
+    if (await search.count()) {
+      await search.fill(title);
+    } else {
+      // A repaired Stable release keeps the gallery it was published with.
+      await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+      await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption(category);
+    }
+
     const card = gallery.locator(`[data-gallery-example="${examplePath}"]`);
     await card.scrollIntoViewIfNeeded();
     await card.locator('img').evaluate((image: HTMLImageElement) => image.decode());

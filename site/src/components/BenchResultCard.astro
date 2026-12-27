@@ -226,7 +226,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
 <style>
   .card {
     border: 1px solid var(--color-border);
-    border-radius: 0.75rem;
     padding: 1rem 1.1rem 1.1rem;
     background: var(--color-card);
     display: flex;
@@ -257,7 +256,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
     font: inherit;
     font-size: 0.76rem;
     padding: 0.2rem 0.55rem;
-    border-radius: 999px;
     border: 1px solid var(--color-border);
     background: transparent;
     color: var(--color-text-muted);
@@ -300,7 +298,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
     font: inherit;
     font-size: 0.72rem;
     padding: 0.1rem 0.4rem;
-    border-radius: 0.3rem;
     border: 1px solid var(--color-border);
     background: transparent;
     color: var(--color-text-muted);
@@ -352,7 +349,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
 
   .track {
     height: 0.5rem;
-    border-radius: 999px;
     background: color-mix(in srgb, var(--color-border) 55%, transparent);
     overflow: hidden;
   }
@@ -360,7 +356,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
   .bar {
     display: block;
     height: 100%;
-    border-radius: inherit;
     background: color-mix(in srgb, var(--color-text-muted) 65%, transparent);
   }
 
@@ -438,7 +433,6 @@ const statesOf = (load: BenchCard['loads'][number]): readonly CellOutcome[] => [
   @media (width <= 52rem) {
     .card {
       border: 0;
-      border-radius: 0;
       padding: 0.75rem 0 0;
       background: none;
       box-shadow: none;

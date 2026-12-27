@@ -68,12 +68,12 @@ pnpm --filter @codexo/exojs-examples preview
 
 ## Playground workspace
 
-The Playground index is an example-first gallery. Whole cards open examples directly. Genuine motion captures play on fine-pointer hover or keyboard focus, restore their posters on exit, and respect visibility and reduced motion. Site search includes example metadata and direct links. Categories and capability filters remain in the Gallery. Inside a workspace, a compact category navigation opens other examples. Narrow screens use the collapsible navigation sheet.
+The Playground index is an example-first gallery. Whole cards open examples directly. Genuine motion captures play on fine-pointer hover or keyboard focus, restore their posters on exit, and respect visibility and reduced motion. Every example is in one list: `PLAYGROUND_LEADING_PATHS` in `src/lib/curation-catalog.ts` decides what it opens with, the rest follows in catalog order. `src/lib/playground-topics.ts` maps catalog sections and tags to the few topics a visitor can choose, and the search beside them covers titles, descriptions and tags. Site search includes the same examples with direct links. Inside a workspace, a compact category navigation opens other examples. Narrow screens use the collapsible navigation sheet.
 
-CI and the release site job capture the featured recipe against the verified built site using software Chromium and the deterministic frame clock. The completed gallery replaces the previous gallery directory and its files enter the build manifest. To prepare a Pages-only gallery repair for an existing Stable release, make a copy of its verified site artifact and use the exact source checkout recorded in the manifest:
+CI and the release site job capture every public example against the verified built site using software Chromium and the deterministic frame clock. The completed gallery replaces the previous gallery directory and its files enter the build manifest. To prepare a Pages-only gallery repair for an existing Stable release, make a copy of its verified site artifact and use the exact source checkout recorded in the manifest:
 
 ```bash
-node --import tsx site/scripts/capture-gallery.ts --built-site <verified-stable-copy> --source-root <exact-release-checkout> --recipe featured
+node --import tsx site/scripts/capture-gallery.ts --built-site <verified-stable-copy> --source-root <exact-release-checkout> --recipe gallery
 ```
 
 Qualify the repaired site in the composed Pages tree before requesting publication. The command keeps the original build identity and replaces only the gallery and its hashed inventory.
@@ -91,6 +91,14 @@ transaction; BroadcastChannel notifications are advisory, and an old tab cannot
 silently replace a newer revision. Conflict recovery offers reload, a copy of
 the local edits, and a source recovery archive. A failed save remains visible
 and its working session survives navigation inside the Playground.
+
+An opened example stays in memory until its content changes: its name, entry,
+folders or files, but not its tabs, cursors or layout. The first change stores
+it with a digest of the shipped original. "Pick up where you left off" lists
+`listSavedWork()`: created, imported and duplicated projects, and examples that
+differ from their original. Earlier builds stored every opened example without
+a digest; those copies are compared with the shipped sources and stay listed
+when that proves nothing. Nothing is deleted.
 
 Legacy session drafts are migrated additively. Their exact contents identify a
 migration, and their original records remain available. Corrupt records and
@@ -169,15 +177,17 @@ Shipped gallery media lives in `public/playground-media`; it is product content,
 separate from untracked review evidence. Posters and short WebM clips are
 captured from actual examples. The capture recipes record deliberate pointer,
 drag and keyboard input where an idle scene would not demonstrate the feature.
+Every public catalog entry has a recipe in `scripts/gallery-capture-recipes.ts`;
+a unit test fails for an entry without one.
 
 Capture requires Chromium; motion recipes also require FFmpeg on `PATH`.
 Install Playwright's Chromium from the repository root, then build and sync the
-current runtime before capturing a bounded curated set:
+current runtime before capturing the gallery:
 
 ```bash
 pnpm exec playwright install chromium
 EXOJS_SITE_CHANNEL=next pnpm --filter @codexo/exojs-examples gallery:capture \
-  --serve --base-url http://127.0.0.1:4321/ExoJS/next/ --recipe featured
+  --serve --base-url http://127.0.0.1:4321/ExoJS/next/ --recipe gallery
 ```
 
 Use `--only <example-path>` for a focused refresh and `--stills-only` when motion
@@ -196,7 +206,10 @@ release, and stale media fails closed after runtime changes.
 Cards initially render posters. Only one visible card may play a lazy-loaded,
 muted clip. Hover/focus, an explicit touch control, reduced-motion preference,
 visibility changes and pointer exit control playback. The gallery does not
-instantiate an Engine for each card and initially renders a bounded page.
+instantiate an Engine for each card and initially renders a bounded page. Further
+pages are added as the visitor approaches the end of the list, or through **Show
+more examples**. The filters, the page count and the position belong to the
+browser history entry, so returning from an example restores them.
 
 ### Regression coverage
 

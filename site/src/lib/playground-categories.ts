@@ -15,9 +15,9 @@ export const PLAYGROUND_CATEGORIES: ReadonlyArray<PlaygroundCategory> = [
   { slug: 'lighting', title: 'Lighting', order: 8 },
   { slug: 'particles', title: 'Particles', order: 9 },
   { slug: 'audio', title: 'Audio', order: 10 },
-  { slug: 'worlds-navigation', title: 'Worlds & navigation', order: 11 },
+  { slug: 'worlds-navigation', title: 'Tilemaps & pathfinding', order: 11 },
   { slug: 'physics-collision', title: 'Physics & collision', order: 12 },
-  { slug: 'spatial', title: 'Native spatial worlds', order: 13 },
+  { slug: 'spatial', title: '3D worlds', order: 13 },
 ];
 
 export const PLAYGROUND_CATEGORY_BY_SLUG = new Map(PLAYGROUND_CATEGORIES.map(category => [category.slug, category]));
