@@ -274,12 +274,19 @@ describe('buildChannelsDocument and parseChannelsDocument', () => {
 });
 
 describe('findCrossChannelReferences (W01)', () => {
-  it('flags a Next page that links deep into Stable, but not the explicit switch to the Stable root', () => {
+  it('allows version navigation to the matching page and flags unrelated links and resources', () => {
     const dir = buildChannel('next', '2', {
       'ok.html': '<a href="/ExoJS/next/en/">x</a><a href="/ExoJS/">Stable</a>',
       'bad.html': '<script src="/ExoJS/_astro/app.js"></script><img src="/ExoJS/brand/x.svg">',
+      'api/sprite/index.html':
+        '<a href="/ExoJS/api/sprite/?retain=1#methods">Stable</a><a href="/ExoJS/api/scene/">Scene</a><link href="/ExoJS/api/sprite/">',
     });
     const hits = findCrossChannelReferences(dir, '/ExoJS/next/', '/ExoJS/');
-    expect(hits.map(hit => hit.file)).toEqual(['bad.html', 'bad.html']);
+    expect(hits).toEqual([
+      { file: 'api/sprite/index.html', url: '/ExoJS/api/scene/' },
+      { file: 'api/sprite/index.html', url: '/ExoJS/api/sprite/' },
+      { file: 'bad.html', url: '/ExoJS/_astro/app.js' },
+      { file: 'bad.html', url: '/ExoJS/brand/x.svg' },
+    ]);
   });
 });
