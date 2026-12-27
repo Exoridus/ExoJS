@@ -1,4 +1,4 @@
-import type { NetworkPlayer, NetworkProtocol } from '@codexo/exojs/network';
+import { NetworkClient, type NetworkConnection, type NetworkPlayer, type NetworkProtocol } from '@codexo/exojs/network';
 
 export type Point = [number, number];
 export interface Diver {
@@ -107,6 +107,28 @@ export const mission: NetworkProtocol<Helm, Reef> = {
     },
   },
   snapshot: protocol.snapshot,
+};
+
+/** Check membership before admitting each snapshot to interpolation history. */
+export const joinMission = (wire: NetworkConnection): NetworkClient<Helm, Reef> => {
+  const client = new NetworkClient<Helm, Reef>(wire, {
+    ...mission,
+    snapshot: {
+      encode: mission.snapshot.encode,
+      decode(data): Reef {
+        const reef = mission.snapshot.decode(data);
+        const ids = new Set(reef.divers.map(d => d.id));
+
+        if (!ids.has(client.id) || ids.size !== reef.divers.length) {
+          throw new Error('Invalid pilot roster');
+        }
+
+        return reef;
+      },
+    },
+  });
+
+  return client;
 };
 
 export const simulate = (reef: Reef, tick: number, players: ReadonlyArray<NetworkPlayer<Point>>): Reef => {

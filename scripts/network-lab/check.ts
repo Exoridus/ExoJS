@@ -34,7 +34,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') {
-        errors.push(message.text());
+        errors.push(`${message.location().url} ${message.text()}`);
       }
     });
     await page.goto(address);

@@ -1,7 +1,7 @@
 import { MemoryConnection, NetworkClient, NetworkPrediction, type NetworkProtocol, NetworkServer } from '@codexo/exojs/network';
 import { expect, it } from 'vitest';
 
-import { authority, mission, pilot, type Reef } from '../../scripts/network-lab/game.ts';
+import { authority, joinMission, mission, pilot, type Reef } from '../../scripts/network-lab/game.ts';
 import { LabLink } from '../../scripts/network-lab/link.ts';
 
 const codec = {
@@ -133,7 +133,7 @@ it('consumes only one input per tick, never repeats an idle turn and keeps smoot
   const server = new NetworkServer(mission);
   const [a, b] = MemoryConnection.pair();
   server.accept(b);
-  const client = new NetworkClient(a, mission);
+  const client = joinMission(a);
   const prediction = new NetworkPrediction(client, pilot);
   let reef: Reef = { divers: [], pairs: 0, charge: 0 };
   const turn = () => server.advance(34, (tick, players) => (reef = authority(reef, tick, players)));
@@ -167,7 +167,7 @@ it.each([2, 3, 4])('converges deterministically through jitter, sample loss and 
       const link = new LabLink(a);
       link.delay = 80 + i * 35;
       link.jitter = 55;
-      const client = new NetworkClient(link, mission);
+      const client = joinMission(link);
 
       return { client, link, prediction: new NetworkPrediction(client, pilot) };
     });
@@ -210,4 +210,27 @@ it.each([2, 3, 4])('converges deterministically through jitter, sample loss and 
   };
 
   expect(run()).toEqual(run());
+});
+
+it('rejects missing or ambiguous local actors even before a valid snapshot in the same poll', () => {
+  const local = { id: 1, position: [10, 20] };
+  const remote = { id: 2, position: [20, 30] };
+
+  for (const divers of [[], [remote], [local, local], [local, remote, remote]]) {
+    const [a, b] = MemoryConnection.pair();
+    const client = joinMission(a);
+    const prediction = new NetworkPrediction(client, pilot);
+    prediction.advance(0);
+    b.send('["welcome",2,1,30]');
+    b.send(JSON.stringify(['state', 1, 0, { pairs: 0, charge: 0, divers: [local] }]));
+    prediction.advance(34, () => ({ target: [100, 100], boost: false }));
+    expect(prediction.pending).toBe(1);
+    b.send(JSON.stringify(['state', 2, 1, { pairs: 0, charge: 0, divers }]));
+    b.send(JSON.stringify(['state', 3, 1, { pairs: 0, charge: 0, divers: [local] }]));
+    prediction.advance(34);
+    expect(client.reason).toBe('invalid server message');
+    expect(client.latest).toBeUndefined();
+    expect(prediction.current).toBeUndefined();
+    expect(prediction.pending).toBe(0);
+  }
 });

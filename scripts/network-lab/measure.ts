@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 
-import { MemoryConnection, NetworkClient, NetworkPrediction, NetworkServer } from '@codexo/exojs/network';
+import { MemoryConnection, NetworkPrediction, NetworkServer } from '@codexo/exojs/network';
 
-import { authority, distance, mission, pilot, type Point, type Reef } from './game.ts';
+import { authority, distance, joinMission, mission, pilot, type Point, type Reef } from './game.ts';
 import { LabLink } from './link.ts';
 
 const distribution = (values: number[]) => {
@@ -17,7 +17,7 @@ const measure = (delay: number, jitter: number, loss: number) => {
   const [a, b] = MemoryConnection.pair();
   server.accept(b);
   const link = new LabLink(a);
-  const client = new NetworkClient(link, mission);
+  const client = joinMission(link);
   const prediction = new NetworkPrediction(client, pilot);
   let reef: Reef = { pairs: 0, charge: 0, divers: [] };
   const turn = (ms: number) => server.advance(ms, (tick, players) => (reef = authority(reef, tick, players)));

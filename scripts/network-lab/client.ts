@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
-import { NetworkClient, NetworkPrediction, WebSocketConnection } from '@codexo/exojs/network';
+import { NetworkPrediction, WebSocketConnection } from '@codexo/exojs/network';
 
-import { distance, type Helm, mission, pilot, type Point, type Reef, swim } from './game.ts';
+import { distance, type Helm, joinMission, pilot, type Point, type Reef, swim } from './game.ts';
 import { LabLink } from './link.ts';
 import { paint } from './scene.ts';
 
@@ -24,7 +24,7 @@ const setting = (id: string): number => (element(id) as HTMLInputElement).valueA
 const connect = () => {
   const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`);
   const link = new LabLink(new WebSocketConnection(socket));
-  const client = new NetworkClient(link, mission);
+  const client = joinMission(link);
 
   return { link, client, prediction: new NetworkPrediction(client, pilot) };
 };
