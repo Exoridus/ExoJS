@@ -438,11 +438,14 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     // A canvas that takes a new size between two frames is shown empty.
     await page.evaluate(() => {
       const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
-      const seen = { width: 0, observed: 0, emptied: 0 };
+      const seen = { width: 0, observed: 0, emptied: 0, stretched: 0, longest: 0 };
       Object.assign(window, { __resize: seen });
 
       const note = (): void => {
+        const stretched = Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) >= 0.02;
         seen.width = canvas.width;
+        seen.stretched = stretched ? seen.stretched + 1 : 0;
+        seen.longest = Math.max(seen.longest, seen.stretched);
         requestAnimationFrame(note);
       };
 
@@ -480,9 +483,12 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       assert.equal(await status(page), 'live');
     }
 
-    const seen = await page.evaluate(() => (window as unknown as { __resize: { observed: number; emptied: number } }).__resize);
+    const seen = await page.evaluate(
+      () => (window as unknown as { __resize: { observed: number; emptied: number; longest: number } }).__resize,
+    );
     assert.ok(seen.observed >= 4);
     assert.equal(seen.emptied, 0);
+    assert.ok(seen.longest <= 3, `the old picture stays stretched for ${seen.longest} frames`);
   });
 
   await check('every chapter keeps its content to itself on small windows', {}, async page => {
