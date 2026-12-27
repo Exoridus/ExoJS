@@ -1,4 +1,4 @@
-import { Vector } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 import type { PhysicsBody } from '@codexo/exojs/physics';
 
 import type { Node3D } from '#Node3D';

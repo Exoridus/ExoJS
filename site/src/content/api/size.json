@@ -4,7 +4,7 @@
   "symbol": "Size",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -22,7 +22,7 @@
         "Mutable 2D size (width × height) value type. All arithmetic methods mutate in place and return `this` for chaining. When `height` is omitted from `set`, `add`, `subtract`, `scale`, or `divide` it defaults to the same value as `width` (uniform operation).",
         "`Size.temp` provides a shared scratch instance. `Size.zero` is a read-only sentinel."
       ],
-      "importLine": "import { Size } from '@codexo/exojs'",
+      "importLine": "import { Size } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AudioOutputClock",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -26,7 +26,7 @@
         "Every reading is taken fresh, so long-lived instances track drift between the two clocks rather than accumulating it. Two conversions therefore need not use the identical correlation; where exactness matters more than currency, take one snapshot and do the arithmetic against it.",
         "The wall clock is never consulted - a user changing the system time cannot move an ExoJS audio correlation."
       ],
-      "importLine": "import { AudioOutputClock } from '@codexo/exojs'",
+      "importLine": "import { AudioOutputClock } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AudioStreamAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "A live or unbounded audio source played through an `<audio>` element.",
         "Always streamed from its URL: an unbounded response can neither be acquired whole nor cached, so with the network disallowed the load fails instead of consulting a cache."
       ],
-      "importLine": "import { AudioStreamAssetType } from '@codexo/exojs'",
+      "importLine": "import { AudioStreamAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

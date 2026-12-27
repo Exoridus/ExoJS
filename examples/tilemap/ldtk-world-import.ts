@@ -1,4 +1,5 @@
-import { Application, Color, Container, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { getLdtkIntGridValueAt, LdtkMap } from '@codexo/exojs-ldtk';

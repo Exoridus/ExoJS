@@ -4,7 +4,7 @@
   "symbol": "ImageAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "Raster images decoded without a Texture wrapper - an `ImageBitmap` where the environment has one.",
         "It claims no file suffixes: those belong to `texture`, which is what a bare image path should resolve to. Name an image asset explicitly to get the undecorated bitmap instead."
       ],
-      "importLine": "import { ImageAssetType } from '@codexo/exojs'",
+      "importLine": "import { ImageAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

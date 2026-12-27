@@ -1,4 +1,4 @@
-import { Container, RenderTexture, RetainedContainer, Texture, TextureRegion } from '@codexo/exojs';
+import { Container, RenderTexture, RetainedContainer, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { TileLayer } from '../src/TileLayer';

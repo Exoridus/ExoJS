@@ -4,7 +4,7 @@
   "symbol": "UISkinPatch",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Skin fields to override; an omitted field keeps the inherited one."
       ],
-      "importLine": "import { UISkinPatch } from '@codexo/exojs'",
+      "importLine": "import { UISkinPatch } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

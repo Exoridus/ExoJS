@@ -4,7 +4,7 @@
   "symbol": "GltfAccessorLayout",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Source layout is retained even when the native vertex format requires repacking."
       ],
-      "importLine": "import { GltfAccessorLayout } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfAccessorLayout } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

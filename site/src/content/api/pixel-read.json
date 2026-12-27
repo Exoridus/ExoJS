@@ -4,7 +4,7 @@
   "symbol": "PixelRead",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -23,7 +23,7 @@
         "A read is never ready in the frame that requested it. It becomes ready a frame or more later, or failed if the device was lost, the source was resized or the reader destroyed underneath it. Both are terminal, and `release()` is the caller's job in either case.",
         "Handles are pooled per slot: after `release()` the same object is handed out again by a later request, so keep no reference past the release."
       ],
-      "importLine": "import { PixelRead } from '@codexo/exojs'",
+      "importLine": "import { PixelRead } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

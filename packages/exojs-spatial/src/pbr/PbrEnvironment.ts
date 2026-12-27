@@ -1,4 +1,5 @@
-import { DataTexture, Signal, TextureFormat } from '@codexo/exojs';
+import { Signal } from '@codexo/exojs';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import { dispatchResourceSignal } from '#resourceSignals';
 

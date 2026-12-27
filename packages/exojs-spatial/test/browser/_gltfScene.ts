@@ -1,5 +1,7 @@
-import { Color, Loader, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
 import { Camera3D } from '#Camera3D';

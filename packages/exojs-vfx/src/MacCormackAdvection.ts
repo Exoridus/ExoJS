@@ -1,5 +1,5 @@
-import { ShaderFilter } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { ShaderFilter } from '@codexo/exojs/rendering';
 
 import glslChunk from '#shaders/chunks/fluid-maccormack.frag';
 import wgslChunk from '#shaders/chunks/fluid-maccormack.wgsl';

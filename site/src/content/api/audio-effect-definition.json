@@ -4,7 +4,7 @@
   "symbol": "AudioEffectDefinition",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Captured effect settings for one accepted playback request. Each call to instantiate creates a fresh effect and graph, owned by that voice. Implementations retain copied parameter values, never a live configuration object or previously created runtime. Shared resources keep their own owner."
       ],
-      "importLine": "import { AudioEffectDefinition } from '@codexo/exojs'",
+      "importLine": "import { AudioEffectDefinition } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

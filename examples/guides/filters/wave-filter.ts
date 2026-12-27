@@ -1,4 +1,5 @@
-import { Color, Graphics, Scene, type Seconds, ShaderFilter } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, ShaderFilter } from '@codexo/exojs/rendering';
 
 class WaveFilterScene extends Scene {
   private time = 0;

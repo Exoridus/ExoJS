@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ScaleModes } from '@codexo/exojs';
+import { ScaleModes } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { GltfAssetType } from '#gltf/GltfAssetType';

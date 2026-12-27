@@ -4,7 +4,7 @@
   "symbol": "ManifestPack",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One pack a manifest carries."
       ],
-      "importLine": "import { ManifestPack } from '@codexo/exojs'",
+      "importLine": "import { ManifestPack } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

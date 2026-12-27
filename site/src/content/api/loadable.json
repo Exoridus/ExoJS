@@ -4,7 +4,7 @@
   "symbol": "Loadable",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Any abstract or concrete constructor that can be used as an asset type token with Loader.load and related methods."
       ],
-      "importLine": "import { Loadable } from '@codexo/exojs'",
+      "importLine": "import { Loadable } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

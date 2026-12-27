@@ -1,9 +1,10 @@
+import type { Box3 } from '@codexo/exojs/math';
+import type { Ray3 } from '@codexo/exojs/math';
+import type { Sphere3 } from '@codexo/exojs/math';
+import type { Vector3 } from '@codexo/exojs/math';
+
 import type { Geometry3D } from '#Geometry3D';
 import { composableParentLengthSquared } from '#instanceValidation';
-import type { Box3 } from '#math/Box3';
-import type { Ray3 } from '#math/Ray3';
-import type { Sphere3 } from '#math/Sphere3';
-import type { Vector3 } from '#math/Vector3';
 
 /** Parent distance, in smallest scaled geometry radii, up to which single-precision composition stays below a thousandth of a radius. */
 const maximumPopulationOffset = 4096;

@@ -1,5 +1,5 @@
-import { type Texture, TextureRegion } from '@codexo/exojs';
 import { ChainShape, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type { TileLayer } from '@codexo/exojs/tilemap';
 import type { LdtkData } from '@codexo/exojs-ldtk';
 import { createLdtkIntGridCellSource, ldtkToTileMap } from '@codexo/exojs-ldtk';

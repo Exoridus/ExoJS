@@ -1,4 +1,5 @@
-import { Component, type PointLike, type SceneNode, Vector } from '@codexo/exojs';
+import { Component, type SceneNode } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 
 import type { Collider } from './Collider';
 import type { PhysicsBody } from './PhysicsBody';

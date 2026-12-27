@@ -40,7 +40,8 @@ A [`Tween`](/ExoJS/api/tween/) interpolates numeric properties on any target obj
 Use `.start()` when an action depends on the outcome of this particular playback. For example, a panel should disappear only if its exit animation reaches the end. Call this function from an active scene's dismissal handler:
 
 ```ts
-import { type Scene, SceneAvailability, type Sprite } from '@codexo/exojs';
+import { type Scene, SceneAvailability } from '@codexo/exojs';
+import { type Sprite } from '@codexo/exojs/rendering';
 
 const dismissPanel = async (scene: Scene, panel: Sprite): Promise<void> => {
     const slide = scene.tweens.create(panel.position, { when: SceneAvailability.Active })
@@ -102,7 +103,9 @@ For example, `Ease.cubicOut` decelerates a panel into place. `Ease.backOut` over
 Chain tweens to build sequenced motion without nesting callbacks:
 
 ```ts
-import { type Application, Ease, Sprite } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const sprite: Sprite;
@@ -131,7 +134,9 @@ The fade mutates the alpha component of the existing tint. Its update callback m
 `chain()` links exactly one tween to exactly one successor — fine for a short relay, but it can't express "run these two tweens together, then move on" or "pause for a beat between steps" without extra bookkeeping. [`TweenSequencer`](/ExoJS/api/tween-sequencer/) covers those cases. Create one with `app.tweens.createSequencer()` and build it up with `.then()` and `.wait()`:
 
 ```ts
-import { type Application, Ease, Sprite } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const sprite: Sprite;
@@ -191,7 +196,8 @@ Tween interpolation is purely numeric. Attempting to tween a non-number property
 ### Defining clips
 
 ```ts
-import { AnimatedSprite, Rectangle, Texture } from '@codexo/exojs';
+import { AnimatedSprite, Texture } from '@codexo/exojs/rendering';
+import { Rectangle } from '@codexo/exojs/math';
 
 declare const spriteTexture: Texture;
 
@@ -214,7 +220,8 @@ player.addClip('walk', {
 Multiple clips can be registered on the same `AnimatedSprite`:
 
 ```ts
-import { AnimatedSprite, Rectangle } from '@codexo/exojs';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
+import { Rectangle } from '@codexo/exojs/math';
 
 declare const player: AnimatedSprite;
 
@@ -233,7 +240,9 @@ Optional clip fields cover timing and trimmed-frame geometry:
 - **`sourceSize`** - the original untrimmed `{ width, height }` in local logical pixels before node scale. Anchors use this canvas size, and metadata-bearing clips keep node scale across frame/tag changes. Give clips from the same authored canvas the same size. Without this optional field, existing clips retain the inferred-size and display-size fallback.
 
 ```ts
-import { AnimatedSprite, Rectangle, Time } from '@codexo/exojs';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
+import { Rectangle } from '@codexo/exojs/math';
+import { Time } from '@codexo/exojs';
 
 declare const player: AnimatedSprite;
 declare const frame0: Rectangle;
@@ -252,7 +261,7 @@ Both arrays are usually populated automatically rather than written by hand: the
 ### Playback control
 
 ```ts
-import { AnimatedSprite } from '@codexo/exojs';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
 
 declare const player: AnimatedSprite;
 
@@ -268,7 +277,7 @@ player.stop();     // stop and rewind to frame 0
 Call `play` when the state changes. Calling `play('walk')` from every update resets the clip to frame zero. A long update can cross several clip frames before the screen is drawn. The `onFrame` signal fires on restart and for each crossed frame; `onComplete` fires when the clip completes its final `repeat` cycle:
 
 ```ts
-import { AnimatedSprite } from '@codexo/exojs';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
 
 declare const player: AnimatedSprite;
 
@@ -293,7 +302,7 @@ Playback advances by itself. Choose `scene.animations.add(sprite, { when: SceneA
 A sprite you never add to the tree — one drawn immediate-mode via `context.render(sprite)` — has no owning application to reach, so drive it yourself with `update(deltaSeconds)`. The argument is **seconds**, the same unit as `Tween.update`:
 
 ```ts
-import { AnimatedSprite } from '@codexo/exojs';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
 
 declare const detached: AnimatedSprite;
 declare const frameSeconds: number;
@@ -306,7 +315,7 @@ detached.update(frameSeconds);
 If a `Spritesheet` has animation data, `AnimatedSprite.fromSpritesheet()` creates a configured instance directly:
 
 ```ts
-import { AnimatedSprite, Spritesheet, type SpritesheetData, Texture } from '@codexo/exojs';
+import { AnimatedSprite, Spritesheet, type SpritesheetData, Texture } from '@codexo/exojs/rendering';
 
 declare const spriteTexture: Texture;
 declare const sheetData: SpritesheetData;
@@ -341,7 +350,8 @@ An `AnimationController` plays immutable, shareable `AnimationClip`s on one targ
 A clip is plain data. Tracks map a channel path to keys of `[time, value, interpolation?]`; numeric tracks interpolate, any other value type holds until the next key. On an ordinary node a path is a property path (`'x'`, `'scale.y'`, `'tint.a'`), and `'frame'` is a sprite's texture frame.
 
 ```ts
-import { AnimationClip, Rectangle } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
 
 const bob = new AnimationClip({
   loop: true,
@@ -369,7 +379,9 @@ Interpolations are `'linear'` (default), `'stepped'`, any `Ease` name or an easi
 ### States, parameters and transitions
 
 ```ts
-import { AnimationClip, AnimationController, Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { AnimationClip, AnimationController } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 declare const sheet: Texture;
 
@@ -414,7 +426,8 @@ State names are typed: `play('jupm')` and a transition to an undeclared state ar
 Layers evaluate on top of the base layer. A `mask` limits a layer to some channels (path prefixes, or a function returning a weight); `blend: 'additive'` adds a layer's values as offsets, for recoil or breathing authored as deltas.
 
 ```ts
-import { AnimationClip, AnimationController, Container } from '@codexo/exojs';
+import { AnimationClip, AnimationController } from '@codexo/exojs/animation';
+import { Container } from '@codexo/exojs/rendering';
 
 declare const walk: AnimationClip;
 declare const shoot: AnimationClip;
@@ -468,7 +481,7 @@ Types do not validate serialized data. The skeleton loader and Spine importer re
 After decoding the animation structure, check the event schema at that boundary. This adapter accepts only hit-open markers with a non-negative integer window and a finite damage scale, then builds the existing native clip. A real rig's adapter should cover every variant of its full union.
 
 ```ts
-import { AnimationClip, type AnimationClipDefinition, type AnimationEvent } from '@codexo/exojs';
+import { AnimationClip, type AnimationClipDefinition, type AnimationEvent } from '@codexo/exojs/animation';
 
 type CheckedHit = { name: 'hit-open'; time: number; data: { window: number; damageScale: number } };
 
@@ -505,7 +518,8 @@ This check runs once when accepting external data. Playback uses the same event 
 `play()` returns an `AnimationPlayback`, a `Completion`. A non-looping run completes after the update that crosses its end successfully applies and finalizes the controller pose, before system timeline notifications are delivered. It is cancelled when the layer moves on before the endpoint, when priority refuses the request, when its handle is cancelled, or when the controller is destroyed before completion. An automatic `next` transition can advance through several states in one update; the resulting pose is finalized once, without sampling every predecessor's terminal pose separately. Sequences wait for it like any other completion:
 
 ```ts
-import { AnimationController, type SequenceContext, type SequenceGenerator } from '@codexo/exojs';
+import { AnimationController } from '@codexo/exojs/animation';
+import { type SequenceContext, type SequenceGenerator } from '@codexo/exojs';
 
 declare const boss: AnimationController<{ enraged: boolean }, 'idle' | 'roar' | 'slam'>;
 
@@ -528,7 +542,8 @@ After successful finalization, all eligible runs settle before the system dispat
 A state can play anything that implements `AnimationSource`. A source binds once per controller and contributes values while sampling:
 
 ```ts
-import { AnimationController, type AnimationSource, Container } from '@codexo/exojs';
+import { AnimationController, type AnimationSource } from '@codexo/exojs/animation';
+import { Container } from '@codexo/exojs/rendering';
 
 const sway: AnimationSource = {
   duration: Infinity,
@@ -557,7 +572,7 @@ new Container().addComponent(new AnimationController({ states: { sway } }));
 A `SkeletonData` is a validated, immutable rig built from a JSON-compatible `SkeletonDefinition`. Bones are positioned relative to their parent, in pixels and degrees (counter-clockwise on screen, like `SceneNode.rotation`). Slots draw in declaration order and show one attachment at a time. Build the data once and create any number of `Skeleton` instances from it.
 
 ```ts
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 declare const parts: Texture;
@@ -639,7 +654,7 @@ Every slot with an attachment renders as an ordinary `Sprite` (or `Mesh`) child 
 `skeleton.attach(bone, node, options)` puts `node` into a `BoneSocket` that follows the bone's final pose: weapons, point lights, particle systems, sensors, gameplay markers.
 
 ```ts
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { PointLight } from '@codexo/exojs/lighting';
 import type { Skeleton } from '@codexo/exojs/skeleton';
 
@@ -659,7 +674,9 @@ Destroying a socket, or removing it from the skeleton, detaches everything in it
 Keep a `PhysicsBodyComponent` on a separate node so its body remains that node's transform authority. For a short hit window, leave the component active and change the collider's collision mask: re-enabling a component during a frame takes effect at the next frame boundary. In this example, enemy hurt boxes use collision category `0x0002`, and the fixed-clock rig has a `hand` bone.
 
 ```ts
-import { AnimationClip, Container, type Scene, SystemOrder } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Container } from '@codexo/exojs/rendering';
+import { type Scene, SystemOrder } from '@codexo/exojs';
 import { CircleShape, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 import type { Skeleton } from '@codexo/exojs/skeleton';
 
@@ -726,7 +743,7 @@ A `mesh` attachment is a textured triangle mesh. Without `weights` its vertices 
 A mesh can carry named `shapes` (blend shapes): one `x, y` offset per vertex, in the same space as its `vertices`. The slot channel `'<slot>/shape:<name>'` weights a shape like any other numeric channel, so shapes cross-fade, layer and blend additively with the rest of the pose; `slot.setShapeWeight()` sets a weight procedurally, for example in `onPose`. Every pose rebuilds the mesh from its setup geometry plus the weighted offsets, so nothing accumulates, and a weight no animation owns returns to 0 when the slot is reset with `setToSetupPose()`. Weights are not clamped: a negative `squash` stretches. On a weighted mesh the offsets are in setup skeleton space and then follow the influencing bones.
 
 ```ts
-import { AnimationClip } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import type { SkeletonRegion } from '@codexo/exojs/skeleton';
 
@@ -787,7 +804,7 @@ export const framedView: SkeletonDefinition = {
 The importer is its own entry, `@codexo/exojs/skeleton/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
 
 ```ts
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
 

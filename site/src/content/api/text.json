@@ -4,7 +4,7 @@
   "symbol": "Text",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 147,
   "counts": {
@@ -28,7 +28,7 @@
         "Enable colour-glyph (emoji) mode via `colorGlyphs: true` in the constructor options. Colour-glyph nodes use the `text-color` shader instead of `text-sdf`.",
         "Glyphs are rasterized at the Application's `pixelRatio`, oversampled for small text, so text is crisp on a HiDPI surface without any opt-in. TextOptions.pixelRatio decouples one node's glyph raster from the surface without changing its layout by so much as a line break."
       ],
-      "importLine": "import { Text } from '@codexo/exojs'",
+      "importLine": "import { Text } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

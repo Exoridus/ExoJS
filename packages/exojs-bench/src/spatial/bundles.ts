@@ -101,7 +101,9 @@ export const buildBundles = async (out: string, plan: Plan, checkout: string | u
   const candidateEntries: Record<string, string> = {
     '@codexo/exojs': 'index.js',
     '@codexo/exojs/spatial': 'spatial/index.js',
-    '@codexo/exojs/spatial/gpu': 'spatial/gpu.js',
+    '@codexo/exojs/math': 'math/index.js',
+    '@codexo/exojs/rendering': 'rendering/public.js',
+    '@codexo/exojs/lighting/3d': 'spatial/lighting/index.js',
   };
   const buildSettings = {
     target: 'chrome130',

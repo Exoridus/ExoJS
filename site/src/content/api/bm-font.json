@@ -4,7 +4,7 @@
   "symbol": "BmFont",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -23,7 +23,7 @@
         "Loaded by the built-in BMFont factory - no extra setup required. Pass directly to BitmapText.",
         "```ts const font = await loader.load({ type: 'bmFont', source: 'fonts/ui.fnt' }); const label = new BitmapText('Score: 0', font); ```"
       ],
-      "importLine": "import { BmFont } from '@codexo/exojs'",
+      "importLine": "import { BmFont } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

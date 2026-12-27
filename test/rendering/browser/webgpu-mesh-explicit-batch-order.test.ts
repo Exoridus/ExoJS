@@ -1,5 +1,7 @@
-import { Color, Geometry, Matrix, Mesh, RenderBatch, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Geometry, Mesh, RenderBatch, RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import { createContactHost } from './_lightmapContact';

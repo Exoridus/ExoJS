@@ -32,9 +32,9 @@ const uniqueNames = (entries: readonly GltfRecord[], path: string): string[] => 
 /** glTF/GLB descriptors narrow model and instance helpers to authored, unambiguous names. */
 export const gltfImport: AssetImportFormat = {
   ...gltfFormat,
-  runtime: { module: '@codexo/exojs/spatial/gltf', name: 'GltfAssetType' },
+  runtime: { module: '@codexo/exojs/gltf', name: 'GltfAssetType' },
   resource: {
-    imports: [{ module: '@codexo/exojs/spatial/gltf', name: 'GltfModel' }],
+    imports: [{ module: '@codexo/exojs/gltf', name: 'GltfModel' }],
     type: schema => `GltfModel<${schema}>`,
   },
   analyze(context) {

@@ -4,7 +4,7 @@
   "symbol": "TweenLifecycleCallback",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Callback fired at one of the tween lifecycle points (start, complete, each repeat cycle). No arguments - use a closure to access related state."
       ],
-      "importLine": "import { TweenLifecycleCallback } from '@codexo/exojs'",
+      "importLine": "import { TweenLifecycleCallback } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

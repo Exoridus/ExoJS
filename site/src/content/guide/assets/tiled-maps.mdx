@@ -230,13 +230,13 @@ for (const shape of definition?.collision ?? []) {
 
 `buildTileCollisionGeometry(layer)` does that placement for a whole layer, applying each tile's flip/rotation transform plus the tileset and layer offsets and merging adjacent whole-cell boxes into as few rectangles as it can. It returns plain geometry — this package has no physics dependency.
 
-To go straight to colliders, `@codexo/exojs/tilemap-physics` builds and streams static bodies from that geometry:
+To go straight to colliders, `@codexo/exojs/tilemap/physics` builds and streams static bodies from that geometry:
 
 ```ts
 import { Scene, SystemOrder } from '@codexo/exojs';
 import { PhysicsWorld } from '@codexo/exojs/physics';
 import type { TileLayer } from '@codexo/exojs/tilemap';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
 declare const ground: TileLayer;
 

@@ -4,7 +4,7 @@
   "symbol": "FrameTexture",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 49,
   "counts": {
@@ -23,7 +23,7 @@
         "The texture keeps one GPU texture for its whole life. A new source revision is uploaded once, the next time a renderer binds the texture, however many consumers draw it that frame; an unchanged revision uploads nothing. A size change reallocates the GPU texture at the new size.",
         "The texture does not own its source unless constructed with `{ ownsSource: true }`; destroying the texture frees its GPU memory and, when it owns the source, destroys the source too."
       ],
-      "importLine": "import { FrameTexture } from '@codexo/exojs'",
+      "importLine": "import { FrameTexture } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

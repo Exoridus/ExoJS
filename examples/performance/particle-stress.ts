@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, Texture } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -11,7 +12,7 @@ import {
   ScaleOverLifetime,
   UpdateModule,
   VectorRange,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 
 /** One emitter's tuning, as `buildSystem` reads it. */
 interface EmitterConfig {

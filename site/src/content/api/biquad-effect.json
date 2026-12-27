@@ -4,7 +4,7 @@
   "symbol": "BiquadEffect",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -22,7 +22,7 @@
         "Native biquad filter effect backed by a single `BiquadFilterNode` - the most common audio-shaping need, covering `lowpass` / `highpass` / `bandpass` / `notch` / `peaking` / `lowshelf` / `highshelf` / `allpass` via one `type` parameter. Insert it on an AudioBus (`bus.addEffect`) or a Voice (`voice.addEffect`).",
         "The single node serves as both inputNode and outputNode."
       ],
-      "importLine": "import { BiquadEffect } from '@codexo/exojs'",
+      "importLine": "import { BiquadEffect } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "UniformBlockDataRecord",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The live block values a schema's instance owns, keyed as declared."
       ],
-      "importLine": "import { UniformBlockDataRecord } from '@codexo/exojs'",
+      "importLine": "import { UniformBlockDataRecord } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

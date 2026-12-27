@@ -1,4 +1,7 @@
-import { type Application, type AssetLoadHandle, type AssetRef, type LoadingQueue, type Scene, Sound, type Texture } from '../../src/index';
+import { type Application, type Scene } from '@codexo/exojs';
+import { type AssetLoadHandle, type AssetRef, type LoadingQueue } from '@codexo/exojs/assets';
+import { Sound } from '@codexo/exojs/audio';
+import { type Texture } from '@codexo/exojs/rendering';
 
 declare const app: Application;
 declare const scene: Scene;

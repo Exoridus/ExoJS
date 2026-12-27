@@ -4,7 +4,7 @@
   "symbol": "UIBackgroundInput",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What a background can be stated as. A texture or region becomes a textured descriptor, a colour becomes a fill; a descriptor is taken as it is."
       ],
-      "importLine": "import { UIBackgroundInput } from '@codexo/exojs'",
+      "importLine": "import { UIBackgroundInput } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

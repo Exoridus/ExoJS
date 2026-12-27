@@ -1,4 +1,5 @@
-import { type Application, Color, Container, Graphics, LoadingSceneTransition, Scene } from '@codexo/exojs';
+import { type Application, Color, LoadingSceneTransition, Scene } from '@codexo/exojs';
+import { Container, Graphics } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {}
 

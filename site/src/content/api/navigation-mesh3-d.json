@@ -4,7 +4,7 @@
   "symbol": "NavigationMesh3D",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable walking topology plus an independently owned blocker overlay."
       ],
-      "importLine": "import { NavigationMesh3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationMesh3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

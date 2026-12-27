@@ -4,7 +4,7 @@
   "symbol": "InputToken",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -24,7 +24,7 @@
         "Tokens are the only representation of a control that may be written to disk or sent over a network. They deliberately carry no gamepad slot, no browser device index, no enum number, no vendor name and no localized label: a slot is runtime context (see ActionMapOptions.gamepad), and everything else would change meaning between builds, browsers or players.",
         "Keyboard tokens are the kebab-cased `KeyboardEvent.code` of the physical key, so `keyboard.key-w` is the key an AZERTY keyboard prints \"Z\" on - the same layout-independent identity Keyboard itself uses. The four aggregate modifier channels have no `code` of their own and take the unsided name (`keyboard.shift`)."
       ],
-      "importLine": "import { InputToken } from '@codexo/exojs'",
+      "importLine": "import { InputToken } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

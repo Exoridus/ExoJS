@@ -4,7 +4,7 @@
   "symbol": "UniformFieldType",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A field's type: a scalar/vector/matrix, a nested struct, or an array."
       ],
-      "importLine": "import { UniformFieldType } from '@codexo/exojs'",
+      "importLine": "import { UniformFieldType } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

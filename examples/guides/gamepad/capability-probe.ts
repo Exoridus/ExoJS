@@ -1,4 +1,5 @@
-import { type Gamepad, GamepadAxis, GamepadButton, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { type Gamepad, GamepadAxis, GamepadButton } from '@codexo/exojs/input';
 
 // #region guide:capability-probe
 const controlsFor = (pad: Gamepad): string[] => {

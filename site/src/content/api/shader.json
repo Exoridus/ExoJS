@@ -4,7 +4,7 @@
   "symbol": "Shader",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 11,
   "counts": {
@@ -45,7 +45,7 @@
         "User uniforms live in `@group(2)`:",
         "- `@group(2) @binding(0) var<uniform> u_user: <UserUniformsStruct>;` for the packed scalar/vector/matrix uniforms, each in its own 16-byte slot in declaration order. - `@group(2) @binding(N)` for each `Texture`/`RenderTexture` uniform, in declaration order, alongside its sampler at `@binding(N+1)`."
       ],
-      "importLine": "import { Shader } from '@codexo/exojs'",
+      "importLine": "import { Shader } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

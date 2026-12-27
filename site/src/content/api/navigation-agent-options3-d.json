@@ -4,7 +4,7 @@
   "symbol": "NavigationAgentOptions3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { NavigationAgentOptions3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationAgentOptions3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

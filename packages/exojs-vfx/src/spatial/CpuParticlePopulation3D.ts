@@ -1,4 +1,4 @@
-import { Vector3, type Vector3Like } from '@codexo/exojs/spatial';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 
 import { type ParticleColliders3D, ParticleCollisionFlag3D } from './collision/ParticleColliders3D';
 import type { MorphToShape3D } from './MorphToShape3D';

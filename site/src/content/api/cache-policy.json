@@ -4,7 +4,7 @@
   "symbol": "CachePolicy",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 1,
   "counts": {
@@ -23,7 +23,7 @@
         "This is the extension point for custom caching behaviour. Implementations are stateless policy objects, free to be shared between routes and loaders: everything one call needs arrives in its CacheContext, and diagnostics travel with that context rather than with the policy.",
         "ExoJS ships CacheFirstPolicy (the default), NetworkFirstPolicy, NetworkOnlyPolicy and CacheOnlyPolicy."
       ],
-      "importLine": "import { CachePolicy } from '@codexo/exojs'",
+      "importLine": "import { CachePolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

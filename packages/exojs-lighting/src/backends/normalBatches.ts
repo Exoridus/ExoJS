@@ -8,7 +8,7 @@ import {
   type RenderTexture,
   Shader,
   type Texture,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import normalPrepassFragment from './shaders/normal-prepass.frag';
 import normalPrepassVertex from './shaders/normal-prepass.vert';

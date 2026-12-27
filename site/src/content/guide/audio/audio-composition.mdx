@@ -34,8 +34,8 @@ Selection happens once, when a playback request is accepted, including a request
 An omitted or `undefined` list inherits. `[]` selects no voice inserts. Bus inserts still apply. The layers do not concatenate automatically. Ordinary array spread is sufficient when you want to extend a reusable list explicitly:
 
 ```ts
-import { type AudioSystem, LowpassFilter, type Sound } from '@codexo/exojs';
-import { DelayEffect } from '@codexo/exojs/audio-fx';
+import { type AudioSystem, LowpassFilter, type Sound } from '@codexo/exojs/audio';
+import { DelayEffect } from '@codexo/exojs/audio/dsp';
 
 declare const audio: AudioSystem;
 declare const sound: Sound; // Already loaded; audio is unlocked by a user gesture.
@@ -60,7 +60,7 @@ Default objects are borrowed, including their original unused nodes. Destroy tho
 `voice.effects` is a readonly ordered view of the effective runtime instances, including pending and failed slots. These identities differ from the objects supplied in defaults. Select a runtime with a type check and edit that one voice:
 
 ```ts
-import { BiquadEffect, type Voice } from '@codexo/exojs';
+import { BiquadEffect, type Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice;
 const filter = voice.effects.find(effect => effect instanceof BiquadEffect);
@@ -83,7 +83,9 @@ Voices release owned inserts on stop, natural end, failed construction and pool 
 An emitter accepts a default playable source and playback defaults. It never autoplays or asks for microphone permission. A source may also be supplied for an individual call.
 
 ```ts
-import { AudioEmitterComponent, Container, LowpassFilter, type Scene, type Sound } from '@codexo/exojs';
+import { AudioEmitterComponent, LowpassFilter, type Sound } from '@codexo/exojs/audio';
+import { Container } from '@codexo/exojs/rendering';
+import { type Scene } from '@codexo/exojs';
 
 declare const scene: Scene;
 declare const engine: Sound;
@@ -129,8 +131,8 @@ Three readiness concepts are distinct:
 A normal play can emit bypassed samples before an asynchronous effect is ready. To process the first source sample, prepare the actual graph while its source is silent:
 
 ```ts
-import { type AudioSystem, type Sound } from '@codexo/exojs';
-import { BitCrusherEffect } from '@codexo/exojs/audio-fx';
+import { type AudioSystem, type Sound } from '@codexo/exojs/audio';
+import { BitCrusherEffect } from '@codexo/exojs/audio/dsp';
 
 declare const audio: AudioSystem;
 declare const sound: Sound;

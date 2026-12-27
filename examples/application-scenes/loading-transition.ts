@@ -1,16 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  LoadingSceneTransition,
-  Scene,
-  Sprite,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, LoadingSceneTransition, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

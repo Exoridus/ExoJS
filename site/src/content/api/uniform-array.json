@@ -4,7 +4,7 @@
   "symbol": "UniformArray",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 4,
   "counts": {
@@ -22,7 +22,7 @@
         "A fixed-length array of `length` elements of one type.",
         "Element types are restricted to those whose stride is already a multiple of 16 bytes - `vec4<f32>`, the matrices, and structs. A smaller element would need a 16-byte stride the two languages cannot spell the same way: std140 applies it silently, while WGSL rejects the array outright in the uniform address space. Declare `Vec4` and use its components instead of an array of four floats."
       ],
-      "importLine": "import { UniformArray } from '@codexo/exojs'",
+      "importLine": "import { UniformArray } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -87,7 +87,7 @@ When a compact shift occurs, `pad.onPadReassigned` fires on the receiving slot w
 The [`GamepadButton`](/ExoJS/api/gamepad-button/) namespace provides 24 named button channels. Buttons use cross-platform semantic names rather than per-console labels:
 
 ```ts
-import { Gamepad, GamepadButton } from '@codexo/exojs';
+import { Gamepad, GamepadButton } from '@codexo/exojs/input';
 
 declare const pad: Gamepad;
 declare const player: {
@@ -162,7 +162,7 @@ GamepadAxis.RightStickX     GamepadAxis.RightStickY
 A single signed value per axis — negative is left/up, positive is right/down. The callback receives the full -1..1 range, making a single line of code drive 2D movement:
 
 ```ts
-import { Gamepad, GamepadAxis } from '@codexo/exojs';
+import { Gamepad, GamepadAxis } from '@codexo/exojs/input';
 
 declare const pad: Gamepad;
 const move = { x: 0, y: 0 };
@@ -222,7 +222,7 @@ Keyboard and gamepad multiplayer works the same way, with one map per player: on
 Gameplay binds `GamepadButton.South` regardless of hardware. A prompt UI needs the opposite: what does THIS device print on that button, and which icon set should it draw?
 
 ```ts
-import type { Gamepad, GamepadMappingFamily } from '@codexo/exojs';
+import type { Gamepad, GamepadMappingFamily } from '@codexo/exojs/input';
 
 declare const pad: Gamepad;
 declare const icons: Partial<Record<GamepadMappingFamily, string>>;
@@ -240,7 +240,7 @@ ExoJS ships no glyph assets. Choosing and drawing the artwork stays yours; `fami
 A mapping is data: a family, an index space, and the buttons and axes that device reports. Describe a controller the built-in definitions do not cover by writing one and registering a `GamepadDefinition` for it — no subclassing is involved.
 
 ```ts
-import { GamepadAxis, GamepadButton, GamepadMapping, GamepadMappingFamily } from '@codexo/exojs';
+import { GamepadAxis, GamepadButton, GamepadMapping, GamepadMappingFamily } from '@codexo/exojs/input';
 
 const dancePad = new GamepadMapping({
     family: GamepadMappingFamily.GenericDualAnalog,

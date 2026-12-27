@@ -1,6 +1,7 @@
+import type { ClipDepthMode } from '@codexo/exojs/math';
+
 import type { Camera3D } from '#Camera3D';
 import { INSTANCE_FLOATS, type InstancedMesh3D } from '#InstancedMesh3D';
-import type { ClipDepthMode } from '#math/Matrix4';
 import { linearDeterminant } from '#rendering/populationTransform';
 import { InstanceFlag } from '#spatialTypes';
 

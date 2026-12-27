@@ -1,21 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Spritesheet,
-  Text,
-  VectorAction,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, type Pointer, VectorAction } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Sprite, Spritesheet, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, insetAtlasFrame, startExample, toggle } from '@examples/runtime';
 

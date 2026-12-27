@@ -39,7 +39,8 @@ The starter is a Vite + TypeScript project with a visible, animated scene. Choos
 A scene contains ordinary TypeScript state and renders whatever is attached to its root; override `draw` when it should render something else. This example needs no external assets:
 
 ```ts
-import { Application, Color, Graphics, Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class MainScene extends Scene {
   private readonly box = new Graphics();
@@ -82,25 +83,41 @@ ExoJS is a code-first runtime, not a visual game editor. Its benchmarks describe
 
 ## Packages
 
-Core owns the application, scenes, scene graph, rendering, input, UI, asset loading, and basic audio. The optional runtime modules ship in `@codexo/exojs` and are imported through subpaths; the root entry does not import them. Install format adapters and framework integrations separately, checking their Core peer dependencies.
+Install `@codexo/exojs` once. Import `Application`, `Scene`, `Component`, `Color` and time primitives from the root. Use named imports from the following domains. Add each optional system explicitly to your application or scene.
+
+| Domain                                                            | Imports under `@codexo/exojs`                                                              |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Input and host environment                                        | `/input`, `/platform`                                                                      |
+| Vectors, matrices, transforms and geometry in both dimensions     | `/math`                                                                                    |
+| Drawing, textures, widgets and backend integrations               | `/rendering`, `/ui`, `/renderer-sdk`                                                       |
+| Spatial scenes, meshes, LOD, visibility and PBR                   | `/spatial`, `/spatial/pbr`                                                                 |
+| Lights and shadows, including clustered and screen-space lighting | `/lighting`, `/lighting/3d`                                                                |
+| Animation, skeletal rigs and importers                            | `/animation`, `/animation/3d`, `/skeleton`, `/skeleton/spine`, `/skeleton/formats`         |
+| Physics, navigation and maps                                      | `/physics`, `/physics/3d`, `/navigation`, `/navigation/3d`, `/tilemap`, `/tilemap/physics` |
+| Loading, manifests, streaming and glTF                            | `/assets`, `/formats`, `/exopack`, `/streaming`, `/gltf`, `/gltf/formats`                  |
+| Sound, effects and musical tools                                  | `/audio`, `/audio/dsp`, `/audio/music`, `/audio/formats`                                   |
+| Particles and visual effects                                      | `/vfx`, `/vfx/formats`, `/vfx/lighting`                                                    |
+| Networking and extension contracts                                | `/network`, `/extensions`                                                                  |
+| Debug overlays                                                    | `/debug`, `/debug/physics-2d`, `/debug/physics-3d`                                         |
+| JSX types and compiler entries                                    | `/jsx`, `/jsx-runtime`, `/jsx-dev-runtime`                                                 |
 
 ### Runtime and integrations
 
 | Package                                                                          | Purpose                                                              | Documentation                                                                                  |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`@codexo/exojs`](https://www.npmjs.com/package/@codexo/exojs)                   | Core runtime: scenes, rendering, input, UI, assets, and audio        | [Guide](https://exoridus.github.io/ExoJS/guide/)                                               |
-| `@codexo/exojs/spatial`                                                          | 3D scenes: meshes, materials, lights, shadows, and glTF models       | [Guide](https://exoridus.github.io/ExoJS/guide/rendering/native-spatial/)                      |
+| [`@codexo/exojs`](https://www.npmjs.com/package/@codexo/exojs)                   | Application, scenes, composition and shared primitives               | [Guide](https://exoridus.github.io/ExoJS/guide/)                                               |
+| `@codexo/exojs/spatial`                                                          | 3D scenes, meshes, materials, LOD and visibility                     | [Guide](https://exoridus.github.io/ExoJS/guide/rendering/native-spatial/)                      |
 | `@codexo/exojs/physics`                                                          | 2D rigid bodies, colliders, joints, and queries                      | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/README.md)         |
-| `@codexo/exojs/particles`                                                        | Particle emitters, CPU simulation, and eligible WebGPU compute paths | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/README.md)       |
+| `@codexo/exojs/vfx`                                                              | Particle emitters, CPU simulation, and eligible WebGPU compute paths | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/README.md)       |
 | `@codexo/exojs/tilemap`                                                          | Format-neutral tilemaps, chunk rendering, and world loading          | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap/README.md)         |
 | [`@codexo/exojs-tiled`](https://www.npmjs.com/package/@codexo/exojs-tiled)       | Tiled JSON maps, tilesets, and authored objects                      | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/README.md)           |
 | [`@codexo/exojs-ldtk`](https://www.npmjs.com/package/@codexo/exojs-ldtk)         | LDtk worlds, levels, IntGrid data, and level streaming               | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/README.md)            |
 | [`@codexo/exojs-aseprite`](https://www.npmjs.com/package/@codexo/exojs-aseprite) | Aseprite sprite sheets and tagged animations                         | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/README.md)        |
-| `@codexo/exojs/tilemap-physics`                                                  | Static physics colliders from tilemap geometry                       | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap-physics/README.md) |
+| `@codexo/exojs/tilemap/physics`                                                  | Static physics colliders from tilemap geometry                       | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap-physics/README.md) |
 | `@codexo/exojs/lighting`                                                         | Forward, shadowed lightmap, and radiance-cascade lighting            | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-lighting/README.md)        |
-| `@codexo/exojs/pathfinding`                                                      | A* search over weighted grids and waypoint graphs                    | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/README.md)     |
+| `@codexo/exojs/navigation`                                                       | A* search over weighted grids and waypoint graphs                    | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/README.md)     |
 | `@codexo/exojs/skeleton`                                                         | Skeletal and cutout animation, bone sockets, IK and weighted meshes  | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/README.md)        |
-| `@codexo/exojs/audio-fx`                                                         | Audio effects, analysis, worklets, and beat detection                | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/README.md)        |
+| `@codexo/exojs/audio/dsp`                                                        | Audio effects, analysis and worklets                                 | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/README.md)        |
 | [`@codexo/exojs-react`](https://www.npmjs.com/package/@codexo/exojs-react)       | React canvas hosting, declarative scenes, and hooks                  | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-react/README.md)           |
 
 ### Project tooling

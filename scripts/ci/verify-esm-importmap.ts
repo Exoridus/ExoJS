@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
 
 import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
+import { runtimeEntries } from '../lib/runtime-entries.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..');
@@ -44,28 +45,12 @@ const MIME: Readonly<Record<string, string>> = {
   '.d.ts': 'text/plain',
 };
 
-const SUBPATHS = [
-  'tilemap',
-  'particles',
-  'audio-fx',
-  'physics',
-  'tilemap-physics',
-  'lighting',
-  'pathfinding',
-  'vfx',
-  'spatial',
-  'physics/3d',
-  'spatial/lighting',
-  'spatial/clustered-lights',
-] as const;
-
-const importMap = Object.fromEntries([
-  ['@codexo/exojs', '/esm/index.js'],
-  ['@codexo/exojs/physics/3d/debug', '/esm/physics/3d/debug.js'],
-  ['@codexo/exojs/debug', '/esm/debug/index.js'],
-  ['@codexo/exojs/jsx-runtime', '/esm/jsx/runtime.js'],
-  ...SUBPATHS.map(subpath => [`@codexo/exojs/${subpath}`, `/esm/${subpath}/index.js`]),
-]);
+const importMap = Object.fromEntries(
+  runtimeEntries.flatMap(entry => (entry.import ? [[entry.name, entry.import.replace('./dist/', '/')]] : [])),
+);
+const SUBPATHS = Object.keys(importMap)
+  .filter(name => name !== '@codexo/exojs')
+  .map(name => name.slice('@codexo/exojs/'.length));
 
 const probeScript = `
 (async () => {
@@ -80,21 +65,21 @@ const probeScript = `
     // export the debug tree, so the debug check is between the two module
     // trees that do share DebugLayer (debug and physics).
     report.imports.root = typeof core.Application === 'function';
-    report.identity.physicsDebugDraw = debug.PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
-    report.identity.tilemapNode = subpaths.tilemap.TileMapNode.prototype instanceof core.Container;
-    report.identity.particles = subpaths.particles.ParticleSystem.prototype instanceof core.Drawable;
+    report.identity.physicsDebugDraw = subpaths['debug/physics-2d'].PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
+    report.identity.tilemapNode = subpaths.tilemap.TileMapNode.prototype instanceof subpaths.rendering.Container;
+    report.identity.particles = subpaths.vfx.ParticleSystem.prototype instanceof subpaths.rendering.Drawable;
     const spatialNode = new subpaths.spatial.Node3D();
     report.identity.spatialSignal = spatialNode.onDestroy instanceof core.Signal;
     spatialNode.destroy();
-    const {PhysicsDebug3D}=await import('@codexo/exojs/physics/3d/debug');
+    const {PhysicsDebug3D}=await import('@codexo/exojs/debug/physics-3d');
     report.imports.physics3D=typeof subpaths['physics/3d'].PhysicsWorld3D==='function' && typeof PhysicsDebug3D==='function';
-    report.imports.spatialLighting = typeof subpaths['spatial/lighting'].ScreenSpaceLighting === 'function';
-    report.imports.spatialClusteredLights = typeof subpaths['spatial/clustered-lights'].enableClusteredLights === 'function';
+    report.imports.spatialLighting = typeof subpaths['lighting/3d'].ScreenSpaceLighting === 'function';
+    report.imports.spatialClusteredLights = typeof subpaths['lighting/3d'].enableClusteredLights === 'function';
 
     // Compiled JSX imports the runtime by its own specifier; the nodes it builds
     // must be the root entry's classes.
     const jsxRuntime = await import('@codexo/exojs/jsx-runtime');
-    report.identity.jsxRuntime = jsxRuntime.jsx(core.Container, { children: jsxRuntime.jsx(core.Sprite, {}) }).children[0] instanceof core.Sprite;
+    report.identity.jsxRuntime = jsxRuntime.jsx(subpaths.rendering.Container, { children: jsxRuntime.jsx(subpaths.rendering.Sprite, {}) }).children[0] instanceof subpaths.rendering.Sprite;
 
     // The engine derives the KTX2/Basis worker from import.meta.url; the files
     // must be at those derived URLs with a served MIME type.
@@ -205,11 +190,11 @@ const main = async (): Promise<void> => {
     }
 
     if (!result.imports.spatialLighting) {
-      failures.push('spatial/lighting import did not expose ScreenSpaceLighting');
+      failures.push('lighting/3d import did not expose ScreenSpaceLighting');
     }
 
     if (!result.imports.spatialClusteredLights) {
-      failures.push('spatial/clustered-lights import did not expose enableClusteredLights');
+      failures.push('lighting/3d import did not expose enableClusteredLights');
     }
 
     for (const [name, ok] of Object.entries(result.identity)) {
@@ -238,7 +223,7 @@ const main = async (): Promise<void> => {
       console.error(`verify-esm-importmap: ${failures.length} failure(s):\n  ${failures.join('\n  ')}`);
       process.exitCode = 1;
     } else {
-      console.log(`verify-esm-importmap: root + debug + ${SUBPATHS.length} subpaths share one Core; native worker served.`);
+      console.log(`verify-esm-importmap: root + ${SUBPATHS.length} subpaths share one Core; native worker served.`);
     }
   } finally {
     await browser.close();

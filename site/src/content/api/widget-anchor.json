@@ -4,7 +4,7 @@
   "symbol": "WidgetAnchor",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Anchor position of a widget within its container's box."
       ],
-      "importLine": "import { WidgetAnchor } from '@codexo/exojs'",
+      "importLine": "import { WidgetAnchor } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "SequenceAction",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -26,7 +26,7 @@
         "A string pattern resolves tokens as case-insensitive Keyboard enum names (`'Down>Down+Right>Right>A'`). This is a shortcut list syntax for enum lookups, not text or IME input - it never decodes typed characters, dead keys, or composed input, and rejects any token that is not a known `Keyboard` member. Use an InputSequence array of channels/chords/ alternations directly to include pointer or gamepad channels.",
         "A string LITERAL is additionally checked at compile time, so a typo (`'Up>Up>Dwon'`) or a stray separator (`'A>>B'`) is a type error naming the reason rather than a throw on the first frame that constructs the action. A pattern that is only known at runtime - read from a config file, assembled from parts, or passed in from JavaScript - types as plain `string` and is checked by the parser alone, exactly as before."
       ],
-      "importLine": "import { SequenceAction } from '@codexo/exojs'",
+      "importLine": "import { SequenceAction } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,17 +1,16 @@
+import { Color, Scene } from '@codexo/exojs';
 import {
   BlendModes,
   BlurFilter,
-  Color,
   FilterPass,
   Graphics,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 // #region guide:bloom-pipeline
 class BloomScene extends Scene {

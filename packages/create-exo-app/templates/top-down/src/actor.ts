@@ -1,6 +1,7 @@
-import { Container, type PointLike, Vector } from '@codexo/exojs';
-import { NavigationAgentComponent, type TileNavigationSpace } from '@codexo/exojs/pathfinding';
+import { type PointLike, Vector } from '@codexo/exojs/math';
+import { NavigationAgentComponent, type TileNavigationSpace } from '@codexo/exojs/navigation';
 import { CircleShape, KinematicMovementComponent, type PhysicsBody, PhysicsBodyComponent, type PhysicsWorld } from '@codexo/exojs/physics';
+import { Container } from '@codexo/exojs/rendering';
 import type { ResolvedTile } from '@codexo/exojs/tilemap';
 
 export interface ActorOptions {

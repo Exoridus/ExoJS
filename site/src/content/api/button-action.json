@@ -4,7 +4,7 @@
   "symbol": "ButtonAction",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A named on/off input, fed by one source or by several interchangeable ones. Sources may be digital (a key) or analog (a trigger) - the action reports the strongest of them and compares it against its own threshold."
       ],
-      "importLine": "import { ButtonAction } from '@codexo/exojs'",
+      "importLine": "import { ButtonAction } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

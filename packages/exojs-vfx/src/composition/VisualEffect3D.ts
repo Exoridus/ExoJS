@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { CustomEffectLayer, EffectParameterDeclarations } from './EffectDefinition';
 import type { EffectTimelineEntry3D, VisualEffectDocument3D } from './EffectDefinition3D';

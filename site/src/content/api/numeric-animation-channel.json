@@ -4,7 +4,7 @@
   "symbol": "NumericAnimationChannel",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A numeric animatable value of a target."
       ],
-      "importLine": "import { NumericAnimationChannel } from '@codexo/exojs'",
+      "importLine": "import { NumericAnimationChannel } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

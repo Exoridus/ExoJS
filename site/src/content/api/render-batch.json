@@ -4,7 +4,7 @@
   "symbol": "RenderBatch",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -24,7 +24,7 @@
         "Each add **copies** the transform and tint into internal storage, so the caller may mutate or reuse the passed `Matrix`/`Color` immediately afterwards without affecting the batch.",
         "This is the explicit instanced submission path - distinct from the internal automatic sprite batcher: every instance shares the one geometry and material, and the whole batch is a single instanced draw call."
       ],
-      "importLine": "import { RenderBatch } from '@codexo/exojs'",
+      "importLine": "import { RenderBatch } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

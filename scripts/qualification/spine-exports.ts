@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { buildInfo, Texture } from '@codexo/exojs';
+import { buildInfo } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { parseSpineAtlas } from '@codexo/exojs/skeleton/spine';
 import { build } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
@@ -172,7 +173,7 @@ const convertCases = (): void => {
   }
 };
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Spine native export qualification</title><style>html,body{margin:0;background:#161e2a}canvas{display:block}</style><script type="importmap">{"imports":{"@codexo/exojs":"/runtime/index.js","@codexo/exojs/skeleton":"/runtime/skeleton/index.js","@codexo/exojs/skeleton/spine":"/runtime/skeleton/spine.js"}}</script></head><body><script type="module" src="/browser.js"></script></body></html>`;
+const html = `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Spine native export qualification</title><style>html,body{margin:0;background:#161e2a}canvas{display:block}</style><script type="importmap">{"imports":{"@codexo/exojs":"/runtime/index.js","@codexo/exojs/rendering":"/runtime/rendering/public.js","@codexo/exojs/platform":"/runtime/platform/index.js","@codexo/exojs/skeleton":"/runtime/skeleton/index.js","@codexo/exojs/skeleton/spine":"/runtime/skeleton/spine.js"}}</script></head><body><script type="module" src="/browser.js"></script></body></html>`;
 
 const openCase = async (page: Page, origin: string, fixture: SpineCase, backend: 'webgl2' | 'webgpu') => {
   await page.goto(origin, { waitUntil: 'load' });

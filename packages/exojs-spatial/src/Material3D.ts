@@ -1,4 +1,5 @@
-import { Color, RenderTexture, Signal, Texture, TextureRegion } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { RenderTexture, Texture, TextureRegion } from '@codexo/exojs/rendering';
 
 import type { SceneColorPass } from './rendering/sceneColor';
 import { dispatchResourceSignal } from './resourceSignals';

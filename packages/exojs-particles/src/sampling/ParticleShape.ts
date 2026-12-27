@@ -1,4 +1,4 @@
-import { Random, Vector } from '@codexo/exojs';
+import { Random, Vector } from '@codexo/exojs/math';
 
 /** CPU-owned, straight-alpha sRGB pixels, including an ordinary ImageData. No texture readback is performed. */
 export interface ParticlePixelSource {

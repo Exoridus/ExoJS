@@ -1,18 +1,17 @@
+import { Color, type Signal } from '@codexo/exojs';
+import { Ray3 } from '@codexo/exojs/math';
+import { type Vector3, type Vector3Like } from '@codexo/exojs/math';
+import { type RenderBackend, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import {
-  Color,
   type ColorTextureFormat,
   type RenderingContext,
   RenderPass,
   type RenderPassOptions,
   RenderTexture,
-  type Signal,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
-import { type RenderBackend, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
-import { Ray3 } from '#math/Ray3';
-import { type Vector3, type Vector3Like } from '#math/Vector3';
 import { writeSpatialPixelViewport } from '#rendering/spatialViewport';
 import type { SpatialVisibilityProvider } from '#rendering/spatialVisibility';
 import { SpatialPreparation, type SpatialPreparationMetrics } from '#scene/SpatialPreparation';
@@ -43,7 +42,7 @@ export interface SpatialViewOptions extends RenderPassOptions {
   /** Redraw only on scene/camera changes or requestRender. Live textures/lights need explicit requests. */
   readonly onDemand?: boolean;
   readonly shadowMapSize?: number;
-  /** Optional GPU visibility provider from @codexo/exojs/spatial/gpu. WebGL2 keeps CPU execution. */
+  /** Optional GPU visibility provider from @codexo/exojs/spatial. WebGL2 keeps CPU execution. */
   readonly gpuVisibility?: SpatialVisibilityProvider;
   /** Minimum active population for automatic GPU visibility. Defaults to 4096. */
   readonly gpuVisibilityThreshold?: number;

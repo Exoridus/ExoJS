@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { rolldown } from 'rolldown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { runNodeCheck } from '../../scripts/release/external-consumers';
+import { CORE_SUBPATHS, runNodeCheck } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = [
@@ -23,6 +23,7 @@ const RUNTIME_SUBPATHS = [
   'tilemap-physics',
   'lighting',
   'pathfinding',
+  'skeleton',
   'vfx',
 ] as const;
 const ADAPTERS = ['packages/exojs-tiled', 'packages/exojs-ldtk', 'packages/exojs-aseprite'] as const;
@@ -39,7 +40,7 @@ registerHooks({
   },
 });
 
-const specifiers = ['@codexo/exojs', ${[...RUNTIME_SUBPATHS, 'debug', 'renderer-sdk'].map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}, '@codexo/exojs-tiled', '@codexo/exojs-ldtk', '@codexo/exojs-aseprite'];
+const specifiers = ['@codexo/exojs', ${CORE_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}, '@codexo/exojs-tiled', '@codexo/exojs-ldtk', '@codexo/exojs-aseprite'];
 const namespaces = Object.fromEntries(await Promise.all(specifiers.map(async specifier => [specifier, await import(specifier)])));
 
 // Every exported value, by name, across all entries: a name exported from two
@@ -55,12 +56,18 @@ for (const [specifier, namespace] of Object.entries(namespaces)) {
 
 // Every ancestor class of every exported class that some entry also exports
 // must be that very export: \`instanceof\` across entries depends on it.
+// The private 3D solver base and the public planar Joint have the same class name.
+// Resolve the private constructor from the tarball to verify both identities independently.
+const { Joint: joint3D } = await import(new URL('./node_modules/@codexo/exojs/dist/esm/physics/3d/Joint3D.js', import.meta.url));
+if (joint3D === byName.get('Joint')?.value) problems.push('3D and planar Joint must be distinct');
 let ancestry = 0;
 for (const [specifier, namespace] of Object.entries(namespaces)) {
   for (const [name, value] of Object.entries(namespace)) {
     if (typeof value !== 'function') continue;
     for (let base = Object.getPrototypeOf(value); base && base !== Function.prototype; base = Object.getPrototypeOf(base)) {
-      const exported = byName.get(base.name);
+      const exported = specifier === '@codexo/exojs/physics/3d' && base.name === 'Joint'
+        ? { value: joint3D }
+        : byName.get(base.name);
       if (exported === undefined) continue;
       ancestry += 1;
       if (exported.value !== base) problems.push(specifier + ' ' + name + ' extends a second ' + base.name);
@@ -68,10 +75,10 @@ for (const [specifier, namespace] of Object.entries(namespaces)) {
   }
 }
 
-const core = namespaces['@codexo/exojs'];
+const rendering = namespaces['@codexo/exojs/rendering'];
 const tilemap = namespaces['@codexo/exojs/tilemap'];
 const layer = new tilemap.TileMapNode(new tilemap.TileMap({ width: 1, height: 1, tileWidth: 1, tileHeight: 1 }));
-if (!(layer instanceof core.Container)) problems.push('TileMapNode is not a Core Container');
+if (!(layer instanceof rendering.Container)) problems.push('TileMapNode is not a Core Container');
 
 const files = [...loaded].filter(url => url.startsWith('file:'));
 const coreRoot = new URL('./node_modules/@codexo/exojs/', import.meta.url).href;
@@ -169,11 +176,24 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
     const whole = await bundle('core-all', "export * from '@codexo/exojs';\n");
     const app = await bundle(
       'core-app',
-      "import { Application, Scene, Sprite } from '@codexo/exojs';\nexport const app = new Application();\nexport { Scene, Sprite };\n",
+      "import { Application, Scene } from '@codexo/exojs'; import { Sprite } from '@codexo/exojs/rendering';\nexport const app = new Application();\nexport { Scene, Sprite };\n",
     );
 
     expect(shippedTrees(whole)).toEqual([]);
     expect(shippedTrees(app)).toEqual([]);
+  });
+
+  it.each([
+    ['math', 'Vector, Matrix, Vector3, Matrix4, Transform3D', ['math', 'core']],
+    ['audio/dsp', 'AudioAnalyser', ['audio', 'audio-fx', 'core']],
+    ['navigation', 'NavigationCrowd', ['pathfinding', 'math', 'core']],
+    ['navigation/3d', 'NavigationQuery3D', ['pathfinding']],
+    ['network', 'NetworkClient, WebSocketConnection', ['network', 'core']],
+  ] as const)('keeps the %s workload independent of rendering and unrelated systems', async (entry, names, allowed) => {
+    const result = await bundle(entry.replaceAll('/', '-'), `export { ${names} } from '@codexo/exojs/${entry}';`);
+    const included = result.moduleIds.flatMap(id => /@codexo\/exojs\/dist\/esm\/([^/]+)\//.exec(id)?.[1] ?? []);
+    expect(included.length).toBeGreaterThan(0);
+    expect([...new Set(included)].filter(domain => !(allowed as readonly string[]).includes(domain))).toEqual([]);
   });
 
   it('bundles Core exactly once next to one module and next to several', async () => {
@@ -188,9 +208,9 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
         "export { TileMap } from '@codexo/exojs/tilemap';",
         "export { SpatialView, Node3D, Camera3D } from '@codexo/exojs/spatial';",
         "export { PhysicsWorld } from '@codexo/exojs/physics';",
-        "export { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';",
-        "export { ParticleSystem } from '@codexo/exojs/particles';",
-        "export { PhysicsDebugDraw } from '@codexo/exojs/debug';",
+        "export { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';",
+        "export { ParticleSystem } from '@codexo/exojs/vfx';",
+        "export { PhysicsDebugDraw } from '@codexo/exojs/debug/physics-2d';",
         "export { TiledMap } from '@codexo/exojs-tiled';",
         '',
       ].join('\n'),

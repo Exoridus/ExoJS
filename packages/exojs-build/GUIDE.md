@@ -190,7 +190,7 @@ void main() {
 ```
 
 ```ts
-import { ShaderFilter } from '@codexo/exojs';
+import { ShaderFilter } from '@codexo/exojs/rendering';
 
 import fragment from './effect.frag';
 import wgsl from './effect.wgsl';

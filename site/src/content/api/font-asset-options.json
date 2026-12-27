@@ -4,7 +4,7 @@
   "symbol": "FontAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options accepted by an asset of the built-in `font` type."
       ],
-      "importLine": "import { FontAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { FontAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

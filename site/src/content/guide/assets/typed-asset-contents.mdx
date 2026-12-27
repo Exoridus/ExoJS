@@ -30,7 +30,9 @@ A descriptor's `type` names the resource class when that class declares its asse
 When the names are written in code, nothing extra is needed. Sound sprites, spritesheet frames and animations, and animated-sprite clips infer their names from the literals:
 
 ```ts
-import { AnimatedSprite, type Rectangle, Sound, Spritesheet, type Texture } from '@codexo/exojs';
+import { AnimatedSprite, Spritesheet, type Texture } from '@codexo/exojs/rendering';
+import { type Rectangle } from '@codexo/exojs/math';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const texture: Texture;
 declare const frames: Rectangle[];
@@ -164,7 +166,7 @@ npx exo assets types public --out src/assets.generated.ts
 For each file the module exports a schema and a descriptor named after the file's path relative to the root: `sprites/hero.aseprite.json` becomes `spritesHero` with the schema `SpritesHeroAsepriteSheet`. Two files that would share a name get their format appended (`heroAsepriteSheet`, `heroSkeleton`); a name that still collides is an error that asks you to rename a file. An excerpt:
 
 ```ts no-check -- an excerpt of a generated module
-import type { TypedAssetDescriptor } from '@codexo/exojs';
+import type { TypedAssetDescriptor } from '@codexo/exojs/assets';
 import type { TileMap } from '@codexo/exojs/tilemap';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 

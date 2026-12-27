@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Vector } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import {
   Constant,
   type GlslContribution,
@@ -7,7 +9,7 @@ import {
   RateSpawn,
   UpdateModule,
   type WgslContribution,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

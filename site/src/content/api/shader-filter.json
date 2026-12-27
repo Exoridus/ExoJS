@@ -4,7 +4,7 @@
   "symbol": "ShaderFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -49,7 +49,7 @@
         "## Missing sources",
         "A filter that carries only one language throws ShaderFilterBackendError when it attaches to a backend speaking the other one - before it compiles or allocates anything."
       ],
-      "importLine": "import { ShaderFilter } from '@codexo/exojs'",
+      "importLine": "import { ShaderFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

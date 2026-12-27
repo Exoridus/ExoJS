@@ -152,7 +152,8 @@ JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers c
 Scene UI is drawn automatically after the scene draw hook, even when `draw` is overridden. Keep that default unless you explicitly place the UI pass yourself:
 
 ```ts
-import { type RenderingContext, Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
+import { Scene } from '@codexo/exojs';
 
 class ManualUiScene extends Scene {
   override init(): void {

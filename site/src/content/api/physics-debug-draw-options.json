@@ -3,8 +3,8 @@
   "description": "Toggles for the physics debug overlay.",
   "symbol": "PhysicsDebugDrawOptions",
   "kind": "interface",
-  "subsystem": "debug",
-  "importPath": "@codexo/exojs/debug",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/debug/physics-2d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Toggles for the physics debug overlay."
       ],
-      "importLine": "import { PhysicsDebugDrawOptions } from '@codexo/exojs/debug'",
+      "importLine": "import { PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics-2d'",
       "sourceLink": null
     },
     {

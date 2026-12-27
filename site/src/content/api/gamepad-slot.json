@@ -4,7 +4,7 @@
   "symbol": "GamepadSlot",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Slot a gamepad channel is resolved against. Runtime context supplied by the owning ActionMap, never part of a binding or of persisted data."
       ],
-      "importLine": "import { GamepadSlot } from '@codexo/exojs'",
+      "importLine": "import { GamepadSlot } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

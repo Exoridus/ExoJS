@@ -217,7 +217,7 @@ Only embedded PNG/JPEG images in recognized material slots are candidates. Maske
 For a meshopt asset, install `meshoptimizer` in the consuming app and load with the spatial extension:
 
 ```ts
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType } from '@codexo/exojs/gltf';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 const type = new GltfAssetType(MeshoptDecoder);

@@ -1,4 +1,4 @@
-import type { Vector } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
 
 import type { NavigationPolicy } from '../NavigationPolicy';
 import type { TileNavigationSpace } from '../tilemap/TileNavigationSpace';

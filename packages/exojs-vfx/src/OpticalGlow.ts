@@ -1,6 +1,7 @@
+import { DestroyScope } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
   DataTexture,
-  DestroyScope,
   type Filter,
   type RenderingContext,
   RenderPass,
@@ -9,8 +10,7 @@ import {
   ShaderFilter,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-optical-glow.frag';
 import wgsl from '#shaders/vfx-optical-glow.wgsl';

@@ -4,7 +4,7 @@
   "symbol": "FrameAnimationOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for AnimationClip.frames."
       ],
-      "importLine": "import { FrameAnimationOptions } from '@codexo/exojs'",
+      "importLine": "import { FrameAnimationOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "GraphicsPath",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 18,
   "counts": {
@@ -26,7 +26,7 @@
         "A path is a value, not a scene node. It holds no GPU resources, needs no disposal, and can be shared between any number of Graphics instances and drawn any number of times.",
         "This is not the same thing as Graphics's own `moveTo`/`lineTo` cursor, which draws each segment the moment it is called and gives every segment its own mesh. A path is assembled first and drawn as one shape, so it can be filled, joined across segments, and kept for later."
       ],
-      "importLine": "import { GraphicsPath } from '@codexo/exojs'",
+      "importLine": "import { GraphicsPath } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

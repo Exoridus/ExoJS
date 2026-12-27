@@ -4,7 +4,7 @@
   "symbol": "StandardGamepadMappingOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for a device that follows the standard layout with at most one extra button."
       ],
-      "importLine": "import { StandardGamepadMappingOptions } from '@codexo/exojs'",
+      "importLine": "import { StandardGamepadMappingOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { Color, RenderNode, type Texture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { RenderNode, type Texture } from '@codexo/exojs/rendering';
 
 import type { Lighting } from '../Lighting';
 import { LightRegistration } from './LightRegistration';

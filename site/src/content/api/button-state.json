@@ -4,7 +4,7 @@
   "symbol": "ButtonState",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The states a button's skin can be stated for."
       ],
-      "importLine": "import { ButtonState } from '@codexo/exojs'",
+      "importLine": "import { ButtonState } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

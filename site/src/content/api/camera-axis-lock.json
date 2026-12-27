@@ -4,7 +4,7 @@
   "symbol": "CameraAxisLock",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Keep the selected world coordinates at their incoming values."
       ],
-      "importLine": "import { CameraAxisLock } from '@codexo/exojs'",
+      "importLine": "import { CameraAxisLock } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

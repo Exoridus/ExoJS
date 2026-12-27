@@ -4,7 +4,7 @@
   "symbol": "AnimationControllerOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for an AnimationController. The top-level states form the base layer."
       ],
-      "importLine": "import { AnimationControllerOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimationControllerOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

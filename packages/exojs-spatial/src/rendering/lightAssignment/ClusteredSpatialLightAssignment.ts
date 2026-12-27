@@ -51,7 +51,7 @@ const shaderErrorScale = 16 * 2 ** -24;
  * Light assignment with view clusters (the `cpu-clusters` profile): binds every light to a 16 x 9 x 24 cluster grid
  * of the view and packs per-cluster index lists, or falls back to list mode where clusters do not pay off.
  * Renderers use it only for environments passed to enableClusteredLights
- * (`@codexo/exojs/spatial/clustered-lights`), so applications that never call it do not bundle the binning.
+ * (`@codexo/exojs/lighting/3d`), so applications that never call it do not bundle the binning.
  */
 export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
   // One representative of the common list plus every cell touched by a local light.

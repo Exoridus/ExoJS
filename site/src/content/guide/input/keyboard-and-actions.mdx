@@ -180,7 +180,8 @@ Keyboard and pointer platform events accept optional `timeStamp` and `timeOrigin
 A frame runs zero, one or several fixed steps, so the frame API does not fit fixed-step code: `jump.pressed` is `true` in every fixed step of the frame the press happened in, and in none when that frame runs no step. Read a button's `tick` view there instead. It hands each press and release to exactly one fixed step — a frame without a step keeps them for the next one, and a frame with several delivers them to the first — and counts them, so two taps before a step arrive as `pressCount` 2 rather than one lost `true`. `tick.active` and `tick.value` give the held state for every step:
 
 ```ts
-import { ActionMap, ButtonAction, Keyboard, Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Scene } from '@codexo/exojs';
 
 class Game extends Scene {
     private readonly controls = new ActionMap({ jump: new ButtonAction(Keyboard.Space) });

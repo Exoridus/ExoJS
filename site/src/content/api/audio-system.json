@@ -4,7 +4,7 @@
   "symbol": "AudioSystem",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 29,
   "counts": {
@@ -22,7 +22,7 @@
         "Per-Application owner of the audio mix: three pre-configured AudioBus instances (`master` ← `music` + `sound`), a single AudioListener for spatial audio, and a registry of any extra busses the user constructs.",
         "The `AudioContext` is shared process-wide, but each Application owns its own bus subtree, so multiple Applications mix independently. Access it via `app.audio`. Drives the per-frame `_tick()` on the listener and every spatial voice, and propagates visibility-driven mute when AudioSystem.muteOnHidden is enabled."
       ],
-      "importLine": "import { AudioSystem } from '@codexo/exojs'",
+      "importLine": "import { AudioSystem } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

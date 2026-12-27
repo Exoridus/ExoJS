@@ -1,4 +1,4 @@
-import type { AabbLike, ReadonlyRectangle } from '@codexo/exojs';
+import type { AabbLike, ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { OccluderSink, OccluderSource } from './OccluderSource';
 

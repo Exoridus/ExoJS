@@ -21,7 +21,7 @@ export const skeletonImport: AssetImportFormat = {
   runtime: { module: '@codexo/exojs/skeleton', name: 'SkeletonData' },
   resource: {
     imports: [
-      { module: '@codexo/exojs', name: 'AnimationEvent' },
+      { module: '@codexo/exojs/animation', name: 'AnimationEvent' },
       { module: '@codexo/exojs/skeleton', name: 'SkeletonData' },
     ],
     type: schema => `SkeletonData<AnimationEvent, ${schema}>`,

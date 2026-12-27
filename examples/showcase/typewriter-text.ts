@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Sound, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const message = 'ExoJS gives you explicit rendering control with a compact scene and asset workflow.';

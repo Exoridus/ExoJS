@@ -60,7 +60,8 @@ Place an image at `public/assets/image/hero.png` and configure `loader.basePath:
 A registered literal suffix such as `.png` supplies the asset type. For a computed path, an ambiguous file name, or a type without a placeholder, name the type with a descriptor:
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const loadPortrait = (assets: AssetOwner, name: string) => assets.load({ type: Texture, source: `portraits/${name}.png` });
 ```
@@ -70,7 +71,8 @@ A descriptor is a plain object that describes an asset; writing it fetches nothi
 One per-asset option changes what the bytes mean. A texture is sRGB colour by default; an image that carries numbers rather than colour, such as a normal map, a displacement map or a lookup table, is loaded with `textureOptions: { colorSpace: 'none' }` so it is decoded without colour conversion and never treated as colour:
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const loadHeightMap = (assets: AssetOwner) => assets.load({ type: Texture, source: 'terrain/height.png', textureOptions: { colorSpace: 'none' } });
 ```
@@ -92,7 +94,7 @@ Scene and prefab references retain the format id in `$type`. Install that format
 A string `source` is always a locator: it goes through the base path, variant rules, the cache and the network. A custom type can also take a `source` that is already its factory input, such as data generated in memory, or no source at all and build from the descriptor's other properties alone:
 
 ```ts
-import type { AssetOwner } from '@codexo/exojs';
+import type { AssetOwner } from '@codexo/exojs/assets';
 
 class Noise {
   public constructor(
@@ -122,7 +124,8 @@ Use the loader's `peek` API to inspect residency without acquiring or starting w
 Invalid input or a missing installed asset type can throw synchronously. Fetching or decoding can fail later. `load()` rejects its awaitable queue; a placeholder reports failure through its state, error, and `loaded` promise. The loader also reports asynchronous failures through `onError`.
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const tryPortrait = async (assets: AssetOwner, path: string): Promise<Texture | null> => {
   try {
@@ -166,7 +169,7 @@ Use an [asset catalog](/ExoJS/guide/assets/asset-catalogs/) for a named, typed g
 Background priority is available on catalog and catalog-leaf loads:
 
 ```ts
-import { Assets, LoadPriority, type LoaderScope } from '@codexo/exojs';
+import { Assets, LoadPriority, type LoaderScope } from '@codexo/exojs/assets';
 
 const NextLevel = Assets.from({ tiles: 'image/next-level.png' });
 
@@ -210,7 +213,8 @@ Use [Offline and caching](/ExoJS/guide/assets/offline/) for persistence and conn
 `loader.reload(descriptor)` refreshes an already loaded, owned asset. It uses the same descriptor, type registration, options and canonical identity as ordinary loading. It adds no ownership claim. `scope.reload(descriptor)` additionally requires that scope to own the asset already. The application loader can refresh an asset held by a scene or by another asset's dependency scope.
 
 ```ts
-import { type LoaderScope, Texture } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 const portrait = { type: Texture, source: 'characters/portrait.png' };
 
@@ -249,7 +253,7 @@ The loader uses the dependency claims it already owns. A custom composite adapte
 ### Observe a value replacement
 
 ```ts
-import type { LoaderScope } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 
 export const observeDifficulty = async (
   scope: LoaderScope,

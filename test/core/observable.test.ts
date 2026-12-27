@@ -1,4 +1,5 @@
-import { isObservable, live, Observable, ObservableSize, ObservableVector, Rectangle, Size, Vector } from '@codexo/exojs';
+import { isObservable, live, Observable } from '@codexo/exojs';
+import { ObservableSize, ObservableVector, Rectangle, Size, Vector } from '@codexo/exojs/math';
 
 import { computed } from '#core/computed';
 

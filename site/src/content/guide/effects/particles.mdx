@@ -10,7 +10,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Use a `ParticleSystem` for many short-lived elements that share an emission and simulation model: sparks, smoke, rain, trails, or decorative motion. Use ordinary sprites when each object needs independent gameplay identity and behavior.
 
-`@codexo/exojs/particles` supplies the simulation and rendering integration. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles with no `extensions` entry. Use `createParticlesExtension({ batchSize })` only to configure the renderer batch size.
+`@codexo/exojs/vfx` supplies the simulation and rendering integration. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles with no `extensions` entry. Use `createParticlesExtension({ batchSize })` only to configure the renderer batch size.
 
 ```sh
 npm install --save-exact @codexo/exojs
@@ -42,9 +42,9 @@ A system's ordinary bounds do not describe the whole moving cloud, so particle c
 Particle renderers are resolved from `ParticleSystem` itself. Remove `particlesExtension` from `ApplicationOptions.extensions`:
 
 ```diff
-- import { particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+- import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 - const app = new Application({ extensions: [particlesExtension] });
-+ import { ParticleSystem } from '@codexo/exojs/particles';
++ import { ParticleSystem } from '@codexo/exojs/vfx';
 + const app = new Application();
 ```
 

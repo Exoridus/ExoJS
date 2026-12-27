@@ -1,20 +1,6 @@
 // #region guide:animated-character
-import {
-  ActionMap,
-  AnimatedSprite,
-  Application,
-  AxisAction,
-  ButtonAction,
-  Color,
-  GamepadButton,
-  Graphics,
-  Keyboard,
-  Scene,
-  SceneAvailability,
-  Spritesheet,
-  SystemOrder,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, Scene, SceneAvailability, SystemOrder } from '@codexo/exojs';
+import { ActionMap, AxisAction, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
 import {
   BoxShape,
   CapsuleShape,
@@ -23,6 +9,7 @@ import {
   PhysicsBodyComponent,
   PhysicsWorld,
 } from '@codexo/exojs/physics';
+import { AnimatedSprite, Graphics, Spritesheet, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 type Locomotion = 'idle' | 'walk' | 'jump';

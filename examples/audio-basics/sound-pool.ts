@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sound,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const POOL_SIZE = 12;

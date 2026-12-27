@@ -1,13 +1,5 @@
-import {
-  live,
-  type LiveResult,
-  Observable,
-  type ObservableSize,
-  type ObservableStruct,
-  type ObservableVector,
-  type ObservedValue,
-  type ReadonlyObservable,
-} from '@codexo/exojs';
+import { live, type LiveResult, Observable, type ObservableStruct, type ObservedValue, type ReadonlyObservable } from '@codexo/exojs';
+import { type ObservableSize, type ObservableVector } from '@codexo/exojs/math';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(): T => true as T;

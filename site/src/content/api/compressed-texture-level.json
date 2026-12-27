@@ -4,7 +4,7 @@
   "symbol": "CompressedTextureLevel",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "One mip level of a compressed texture payload: the block bytes exactly as the container stored them, plus the texel extent they decode to.",
         "`data` is uploaded verbatim - nothing decodes, re-packs or premultiplies it - so its length must be exactly `compressedLevelByteLength(format, width, height)`."
       ],
-      "importLine": "import { CompressedTextureLevel } from '@codexo/exojs'",
+      "importLine": "import { CompressedTextureLevel } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

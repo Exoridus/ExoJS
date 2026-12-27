@@ -141,7 +141,7 @@ After the candidate's canonical build, create `tsconfig.focus-declarations.json`
     "paths": {
       "@codexo/exojs": ["../../../dist/esm/index.d.ts"],
       "@codexo/exojs/renderer-sdk": ["../../../dist/esm/renderer-sdk.d.ts"],
-      "@codexo/exojs/particles": ["../../../dist/esm/particles/index.d.ts"]
+      "@codexo/exojs/vfx": ["../../../dist/esm/particles/index.d.ts"]
     }
   }
 }

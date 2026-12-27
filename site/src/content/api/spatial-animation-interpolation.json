@@ -4,7 +4,7 @@
   "symbol": "SpatialAnimationInterpolation",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { SpatialAnimationInterpolation } from '@codexo/exojs/spatial/animation'",
+      "importLine": "import { SpatialAnimationInterpolation } from '@codexo/exojs/animation/3d'",
       "sourceLink": null
     },
     {

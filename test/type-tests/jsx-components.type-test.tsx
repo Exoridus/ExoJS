@@ -2,7 +2,9 @@
 // The JSX components prop applies SceneNode.addComponent's host check to every
 // element of the list, with or without strictFunctionTypes.
 
-import { BehaviorComponent, Component, type ComponentFor, Container, Panel, type Seconds, Sprite, type Texture } from '@codexo/exojs';
+import { BehaviorComponent, Component, type ComponentFor, type Seconds } from '@codexo/exojs';
+import { Container, Sprite, type Texture } from '@codexo/exojs/rendering';
+import { Panel } from '@codexo/exojs/ui';
 
 declare const texture: Texture;
 

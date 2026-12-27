@@ -1,4 +1,5 @@
-import { Rectangle, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { ParticleSystem } from '../src/ParticleSystem';
 

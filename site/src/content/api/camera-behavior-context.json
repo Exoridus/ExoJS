@@ -4,7 +4,7 @@
   "symbol": "CameraBehaviorContext",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Read-only inputs for a camera behavior. Values are valid for the duration of the callback."
       ],
-      "importLine": "import { CameraBehaviorContext } from '@codexo/exojs'",
+      "importLine": "import { CameraBehaviorContext } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

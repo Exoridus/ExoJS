@@ -1,4 +1,4 @@
-import { type AssetDescriptorResource, type Loader, type TypedAssetDescriptor } from '@codexo/exojs';
+import { type AssetDescriptorResource, type Loader, type TypedAssetDescriptor } from '@codexo/exojs/assets';
 import { expectTypeOf, test } from 'vitest';
 
 import { type GltfAssetType } from '#gltf/GltfAssetType';

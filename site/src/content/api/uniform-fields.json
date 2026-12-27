@@ -4,7 +4,7 @@
   "symbol": "UniformFields",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The fields of a block or a nested struct, keyed by their shader-visible name."
       ],
-      "importLine": "import { UniformFields } from '@codexo/exojs'",
+      "importLine": "import { UniformFields } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

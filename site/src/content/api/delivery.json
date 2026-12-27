@@ -1,0 +1,71 @@
+{
+  "title": "Delivery",
+  "description": "Reliable messages are FIFO. Latest packets may be dropped or reordered.",
+  "symbol": "Delivery",
+  "kind": "type",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Reliable messages are FIFO. Latest packets may be dropped or reordered."
+      ],
+      "importLine": "import { Delivery } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "Delivery",
+          "signature": "\"latest\" | \"ordered\"",
+          "signatureTokens": [
+            {
+              "text": "\"latest\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"ordered\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/connection.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/connection.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/connection.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/connection.ts"
+}

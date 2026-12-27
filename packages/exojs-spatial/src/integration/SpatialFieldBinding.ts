@@ -1,9 +1,10 @@
-import { type PointLike, type RenderTexture, Vector } from '@codexo/exojs';
+import type { Vector3Like } from '@codexo/exojs/math';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderTexture } from '@codexo/exojs/rendering';
 import type { GpuField } from '@codexo/exojs/vfx';
 
 import type { Material3D } from '#Material3D';
-import type { Vector3Like } from '#math/Vector3';
 
 import { type SpatialPlane } from './SpatialPlane';
 

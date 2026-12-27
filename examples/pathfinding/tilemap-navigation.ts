@@ -1,26 +1,11 @@
-import {
-  ActionMap,
-  Application,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type PointLike,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  SystemOrder,
-  TextureRegion,
-  VectorAction,
-} from '@codexo/exojs';
-import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { type PointLike, Rectangle } from '@codexo/exojs/math';
+import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/navigation';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Container, Graphics, ScaleModes, Sprite, TextureRegion } from '@codexo/exojs/rendering';
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 import { assets } from '@codexo/exojs-assets';
 
 // Deliver the letter. Tap the lock to send the courier around the long way.

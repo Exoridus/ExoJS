@@ -4,7 +4,7 @@
   "symbol": "InteractionEvent",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -22,7 +22,7 @@
         "DOM-Event-shaped envelope dispatched by InteractionSystem to interactive scene nodes. Bubbles up the *entire* parent chain - `target` stays pinned to the hit-deepest node while `currentTarget` advances to each ancestor, whether or not that ancestor is itself interactive. Handlers may call InteractionEvent.stopPropagation to halt the bubble.",
         "The envelope deliberately exposes no native `PointerEvent`: engine events are frame-synchronous and outlive the platform event they came from. It does have InteractionEvent.preventDefault, but only for suppressing this event's own engine-level default (currently: the automatic drag-candidate creation a `pointerdown` would otherwise start - see that method's own doc comment). It never suppresses a *browser*-native default (touch scrolling, text selection, the native context menu, ...); those are handled separately and synchronously at the `InputSystem` platform-event boundary, before this engine-level event is even constructed."
       ],
-      "importLine": "import { InteractionEvent } from '@codexo/exojs'",
+      "importLine": "import { InteractionEvent } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

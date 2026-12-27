@@ -1,16 +1,10 @@
 /// <reference lib="dom" />
 
-import {
-  type AnimationController,
-  type AnimationParameters,
-  Application,
-  BrowserPlatform,
-  buildInfo,
-  Color,
-  Scene,
-  Texture,
-} from '@codexo/exojs';
+import { Application, buildInfo, Color, Scene } from '@codexo/exojs';
+import { type AnimationController, type AnimationParameters } from '@codexo/exojs/animation';
+import { BrowserPlatform } from '@codexo/exojs/platform';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Texture } from '@codexo/exojs/rendering';
 import { Skeleton } from '@codexo/exojs/skeleton';
 import { parseSpineAtlas } from '@codexo/exojs/skeleton/spine';
 

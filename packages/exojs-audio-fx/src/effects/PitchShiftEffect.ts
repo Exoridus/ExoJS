@@ -1,4 +1,4 @@
-import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs/audio';
 
 import pitchShiftWorkletSource from '../worklets/pitch-shift.worklet.ts?worklet';
 

@@ -1,4 +1,5 @@
-import { Container, Scene, Sprite } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Container, Sprite } from '@codexo/exojs/rendering';
 
 class WorldScene extends Scene {
   private hero!: Sprite;

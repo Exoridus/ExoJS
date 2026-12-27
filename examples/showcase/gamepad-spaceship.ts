@@ -1,28 +1,8 @@
-import {
-  ActionMap,
-  Application,
-  AudioBus,
-  AudioGenerator,
-  BlendModes,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type Gamepad,
-  GamepadAxis,
-  GamepadButton,
-  Graphics,
-  Keyboard,
-  LowpassFilter,
-  Random,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Vector,
-  VectorAction,
-  type Voice,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AudioBus, AudioGenerator, LowpassFilter, type Voice } from '@codexo/exojs/audio';
+import { ActionMap, ButtonAction, type Gamepad, GamepadAxis, GamepadButton, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Random, Vector } from '@codexo/exojs/math';
+import { BlendModes, Container, Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   BurstSpawn,
@@ -35,7 +15,7 @@ import {
   ParticleSystem,
   Range,
   ScaleOverLifetime,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 

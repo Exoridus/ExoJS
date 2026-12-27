@@ -1,15 +1,7 @@
-import {
-  Application,
-  Assets,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const GameAssets = Assets.from({

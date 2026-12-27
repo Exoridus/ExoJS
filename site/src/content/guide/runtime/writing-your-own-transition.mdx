@@ -95,7 +95,8 @@ class BarWipeSceneTransition extends SceneTransition {
 The session owns the animation and the two nodes it draws:
 
 ```ts
-import { Graphics, type Color, type RenderingContext, type SceneTransitionEnvironment, type SceneTransitionSession, type Seconds } from '@codexo/exojs';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
+import { type Color, type SceneTransitionEnvironment, type SceneTransitionSession, type Seconds } from '@codexo/exojs';
 
 type WipePhase = 'closing' | 'holding' | 'opening' | 'done';
 
@@ -239,7 +240,7 @@ Most transitions are symmetric: something covers the screen, the scene switches,
 
 ```ts
 import { Color, PhasedSceneTransition, type SceneTransitionPhaseContext, type SceneTransitionPhaseRequirements } from '@codexo/exojs';
-import { Graphics } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class PhasedBarWipe extends PhasedSceneTransition<{ readonly bar: Graphics }> {
   protected override getPhaseRequirements(): SceneTransitionPhaseRequirements {

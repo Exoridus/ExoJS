@@ -1,4 +1,5 @@
-import { type InputBinding, Keyboard, Scene, type Seconds } from '@codexo/exojs';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { type InputBinding, Keyboard } from '@codexo/exojs/input';
 
 class RebindScene extends Scene {
   private jumpChannel: Keyboard = Keyboard.Space;

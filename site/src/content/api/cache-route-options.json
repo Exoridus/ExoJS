@@ -4,7 +4,7 @@
   "symbol": "CacheRouteOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for a CacheRoute."
       ],
-      "importLine": "import { CacheRouteOptions } from '@codexo/exojs'",
+      "importLine": "import { CacheRouteOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

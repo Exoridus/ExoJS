@@ -1,4 +1,5 @@
-import { Matrix, Random, SceneNode } from '@codexo/exojs';
+import { SceneNode } from '@codexo/exojs';
+import { Matrix, Random } from '@codexo/exojs/math';
 
 import type { ParticleEmitter } from '#ParticleStorage';
 import { type ParticleSurfaceSource, ParticleSurfaceTriangles } from '#sampling/ParticleSurface';

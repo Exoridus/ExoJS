@@ -1,5 +1,12 @@
-import { AudioInstrument, Sound, Time } from '@codexo/exojs';
-import { type MidiFileControlEvent, type MusicalControlChange, MusicalSequence, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { Time } from '@codexo/exojs';
+import { AudioInstrument, Sound } from '@codexo/exojs/audio';
+import {
+  type MidiFileControlEvent,
+  type MusicalControlChange,
+  MusicalSequence,
+  TempoMap,
+  TimeSignatureMap,
+} from '@codexo/exojs/audio/music';
 
 import catalog from './catalog.json';
 import grieg from './grieg.json';

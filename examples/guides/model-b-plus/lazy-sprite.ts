@@ -1,5 +1,6 @@
 // #region guide:lazy-sprite
-import { Application, Scene, Sprite } from '@codexo/exojs';
+import { Application, Scene } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 
 class MainScene extends Scene {
   override init(): void {

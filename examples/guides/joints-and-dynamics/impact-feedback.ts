@@ -1,4 +1,5 @@
-import { type PointLike, Scene, type Seconds, Signal, SystemOrder } from '@codexo/exojs';
+import { Scene, type Seconds, Signal, SystemOrder } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
 import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
 
 // #region guide:impact-feedback

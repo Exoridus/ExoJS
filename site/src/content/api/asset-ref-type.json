@@ -4,7 +4,7 @@
   "symbol": "AssetRefType",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What a path-backed AssetRef names: an AssetType producing `T` or a supertype of it, such an AssetType class constructible without arguments, or a class declaring such a type as its static `assetType`."
       ],
-      "importLine": "import { AssetRefType } from '@codexo/exojs'",
+      "importLine": "import { AssetRefType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

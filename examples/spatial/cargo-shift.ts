@@ -1,17 +1,8 @@
-import {
-  Application,
-  type Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  ScaleModes,
-  type Seconds,
-  Texture,
-  WrapModes,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics-3d';
+import { Vector3 } from '@codexo/exojs/math';
 import { type BodyOptions3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
+import { Graphics, ScaleModes, Texture, WrapModes } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCylinder3D,
@@ -24,8 +15,8 @@ import {
   type Node3D,
   type SpatialPickResult,
   UnlitMaterial3D,
-  Vector3,
 } from '@codexo/exojs/spatial';
+import { type Button, Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

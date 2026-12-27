@@ -1,23 +1,5 @@
-import {
-  ActionMap,
-  Application,
-  AxisAction,
-  BehaviorComponent,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  GamepadButton,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Spritesheet,
-  SystemOrder,
-} from '@codexo/exojs';
+import { Application, BehaviorComponent, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
+import { ActionMap, AxisAction, ButtonAction, GamepadAxis, GamepadButton, Keyboard } from '@codexo/exojs/input';
 import {
   BoxShape,
   CapsuleShape,
@@ -30,6 +12,7 @@ import {
   PhysicsWorld,
   PolygonShape,
 } from '@codexo/exojs/physics';
+import { Container, Graphics, type RenderingContext, Sprite, Spritesheet } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 

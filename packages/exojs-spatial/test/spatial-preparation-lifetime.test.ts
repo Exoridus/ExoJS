@@ -1,4 +1,4 @@
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { Material3D } from '#Material3D';

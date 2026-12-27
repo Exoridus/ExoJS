@@ -15,6 +15,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree } from '../../source-hash.ts';
 import { getVfxLaunchArgs } from '../vfx-performance-report.ts';
 import { recordNativeMotion } from './capture-motion.ts';
@@ -93,15 +94,10 @@ const save = (): void => writeFileSync(join(directory, 'report.json'), JSON.stri
 
 const source = values.source;
 const alias: Record<string, string> = {
-  '@codexo/exojs': join(root, source ? 'src/index.ts' : 'dist/esm/index.js'),
-  '@codexo/exojs/renderer-sdk': join(root, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
+  ...runtimeAliases(root, source),
   '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
   '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
 };
-
-for (const name of ['particles', 'spatial', 'vfx', 'physics', 'lighting']) {
-  alias[`@codexo/exojs/${name}`] = join(root, source ? `packages/exojs-${name}/src/index.ts` : `dist/esm/${name}/index.js`);
-}
 
 if (!source) {
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/check-dist-fresh.ts'], { cwd: root, stdio: 'pipe' });

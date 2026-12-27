@@ -4,7 +4,7 @@
   "symbol": "AssetCache",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -28,7 +28,7 @@
         "An `AssetCache` never builds a resource, never reads a `Response` and never decides how a representation is serialized. It selects a route, hands the route's policy a CacheContext, and turns that context's record reads and writes into store calls. Representation is the asset type's; construction is the factory's.",
         "It also holds no connectivity and knows no application. Whether an acquisition may reach the network arrives WITH the acquisition, so one cache can serve two applications that disagree about it."
       ],
-      "importLine": "import { AssetCache } from '@codexo/exojs'",
+      "importLine": "import { AssetCache } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

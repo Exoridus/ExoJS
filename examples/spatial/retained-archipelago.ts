@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Label, type RenderingContext, Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Texture } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -10,6 +11,7 @@ import {
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import {
   createVillageGeometry,

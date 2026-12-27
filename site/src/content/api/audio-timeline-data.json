@@ -4,7 +4,7 @@
   "symbol": "AudioTimelineData",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AudioTimelineData } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioTimelineData } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

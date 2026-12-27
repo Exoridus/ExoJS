@@ -4,7 +4,7 @@
   "symbol": "LoaderScopeKind",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "What a claim scope represents, for diagnostics only. Ownership never varies by kind: every scope holds and releases claims identically.",
         "`'app'` is the loader's own application-lifetime scope, `'scene'` a scene's automatic scope, `'scope'` one created explicitly via Loader.createScope or LoaderScope.createScope, `'container'` the entries an asset container unpacked, and `'dependency'` the sub-assets a single asset's own load pulled in."
       ],
-      "importLine": "import { LoaderScopeKind } from '@codexo/exojs'",
+      "importLine": "import { LoaderScopeKind } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

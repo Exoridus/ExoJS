@@ -1,4 +1,4 @@
-import { Envelope } from '@codexo/exojs';
+import { Envelope } from '@codexo/exojs/audio';
 
 import { expressionCurve } from './editing';
 import { DECODED_SAMPLE_CAP, type Engine, sampleBytes } from './engine';

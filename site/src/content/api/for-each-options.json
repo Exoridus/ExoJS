@@ -4,7 +4,7 @@
   "symbol": "ForEachOptions",
   "kind": "interface",
   "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/jsx",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for a native keyed range."
       ],
-      "importLine": "import { ForEachOptions } from '@codexo/exojs'",
+      "importLine": "import { ForEachOptions } from '@codexo/exojs/jsx'",
       "sourceLink": null
     },
     {

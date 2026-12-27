@@ -10,12 +10,14 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import type { Observable, ReadonlyObservable } from '@codexo/exojs';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { Container, RenderingContext, RenderNode } from '@codexo/exojs/rendering';
+import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { withBenchmarkLock } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
 import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/shared/loadGuard.ts';
-import type { Container, Observable, ReadonlyObservable, RenderingContext, RenderNode } from '../../src/index.ts';
 import { browserProfile } from '../ci/browser-profiles.ts';
 
 interface CellOptions {
@@ -36,7 +38,11 @@ interface CellOptions {
 /** This function is serialized into the served page; all runtime dependencies stay inside it. */
 const browserFixture = async (suppliedEngine?: object): Promise<void> => {
   const variant = suppliedEngine ? null : new URLSearchParams(location.search).get('variant');
-  const exo = (suppliedEngine ?? (await import(`/engine-${variant}.js`))) as typeof import('../../src/index.ts');
+  const exo = (suppliedEngine ?? (await import(`/engine-${variant}.js`))) as typeof import('@codexo/exojs') &
+    typeof import('@codexo/exojs/rendering') &
+    typeof import('@codexo/exojs/ui') &
+    typeof import('@codexo/exojs/platform') &
+    typeof import('@codexo/exojs/jsx');
   const host = globalThis as typeof globalThis & {
     runReactiveCell: (options: CellOptions) => Promise<Record<string, unknown>>;
     releaseReactiveCell?: () => { fixtureNodes: number; destroyedNodes: number };
@@ -1035,7 +1041,21 @@ const capturedDirectory = resolve(dirname(output), 'release-bundles');
 await mkdir(capturedDirectory, { recursive: true });
 
 for (const [name, path] of Object.entries(paths)) {
-  const bytes = await readFile(path);
+  const root = resolve(dirname(path), '..');
+  const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+  const bytes = manifest.exports['./ui']
+    ? buildSync({
+        stdin: {
+          contents: ['', '/rendering', '/ui', '/platform', '/jsx'].map(domain => `export * from '@codexo/exojs${domain}';`).join('\n'),
+          resolveDir: root,
+        },
+        bundle: true,
+        minify: true,
+        format: 'esm',
+        platform: 'browser',
+        write: false,
+      }).outputFiles[0]!.contents
+    : await readFile(path);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const capturedPath = resolve(capturedDirectory, `${name}-${sha256}.mjs`);
   await writeFile(capturedPath, bytes);

@@ -1,4 +1,5 @@
-import { type Application, textSourceCodec } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { textSourceCodec } from '@codexo/exojs/assets';
 
 class Tile {
   public constructor(public readonly width: number) {}

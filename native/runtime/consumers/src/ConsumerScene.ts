@@ -1,4 +1,5 @@
-import { Color, type RenderingContext, Scene, type Seconds, Text } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 import { runOptions, telemetry } from './telemetry.ts';
 

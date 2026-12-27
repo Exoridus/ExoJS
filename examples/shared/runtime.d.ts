@@ -1,4 +1,5 @@
-import type { Button, Panel, Scene, UITheme } from "@codexo/exojs";
+import type { Scene } from "@codexo/exojs";
+import type { Button, Panel, UITheme } from "@codexo/exojs/ui";
 
 /**
  * Boolean fields of the engine `Capabilities` object that an example may

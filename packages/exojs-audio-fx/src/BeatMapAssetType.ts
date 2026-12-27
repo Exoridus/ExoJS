@@ -1,4 +1,4 @@
-import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs';
+import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
 
 import { BeatMap } from './BeatMap';
 import { beatMapFormat } from './musicalFormats';

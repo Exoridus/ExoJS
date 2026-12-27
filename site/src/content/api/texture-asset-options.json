@@ -4,7 +4,7 @@
   "symbol": "TextureAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options accepted by an asset of the built-in `texture` type."
       ],
-      "importLine": "import { TextureAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { TextureAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

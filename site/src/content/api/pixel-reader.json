@@ -4,7 +4,7 @@
   "symbol": "PixelReader",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -28,7 +28,7 @@
         "# Ownership",
         "The reader owns its slots and their arrays and nothing else; the source is the caller's. Destroy the reader when the reads stop. A read whose consumer went away still completes into its slot, so the worst case is the reader's own fixed footprint, never a leak. Context loss fails the reads in flight and the reader recovers on its own; resizing the source fails them too, and a whole-texture reader follows the new size."
       ],
-      "importLine": "import { PixelReader } from '@codexo/exojs'",
+      "importLine": "import { PixelReader } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

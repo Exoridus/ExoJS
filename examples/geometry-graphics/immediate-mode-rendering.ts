@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Geometry,
-  Matrix,
-  RenderBatch,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { Geometry, RenderBatch, type RenderingContext } from '@codexo/exojs/rendering';
 import { type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 // Number of instances drawn in the batched field. The whole field is one

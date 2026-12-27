@@ -1,24 +1,10 @@
-import {
-  type AnimationController,
-  type AnimationParameters,
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-  Texture,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { type AnimationController, type AnimationParameters } from '@codexo/exojs/animation';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Container, Graphics, ScaleModes, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { type BoneSocket, Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
+import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 
 // The claw uses an override layer while the cannon combines two-bone IK and additive recoil.

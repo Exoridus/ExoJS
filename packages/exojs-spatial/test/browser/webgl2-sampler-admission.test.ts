@@ -1,4 +1,5 @@
-import { Color, DataTexture, RenderTexture, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { DataTexture, RenderTexture, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';

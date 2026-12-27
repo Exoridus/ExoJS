@@ -1,10 +1,10 @@
 {
-  "title": "Spatial Clustered Lights Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/spatial/clustered-lights.",
-  "symbol": "Spatial Clustered Lights Functions",
+  "title": "Spatial Lighting Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/lighting/3d.",
+  "symbol": "Spatial Lighting Functions",
   "kind": "namespace",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/clustered-lights",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/spatial/clustered-lights. Import any of them directly, for example `import { enableClusteredLights } from '@codexo/exojs/spatial/clustered-lights'`."
+        "Free functions and constants exported from @codexo/exojs/lighting/3d. Import any of them directly, for example `import { enableClusteredLights } from '@codexo/exojs/lighting/3d'`."
       ],
       "importLine": null,
       "sourceLink": null

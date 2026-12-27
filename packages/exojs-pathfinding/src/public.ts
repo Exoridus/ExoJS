@@ -1,7 +1,3 @@
-// Side-effect-free public API for @codexo/exojs-pathfinding.
-// Importing this entry performs no registration: a Pathfinder and a space are
-// constructed directly, and nothing is added to the application or the scene.
-
 export type { CrowdGroup, CrowdGroupOptions } from './crowd/CrowdGroups';
 export type { FlowGrid } from './crowd/FlowField';
 export { FlowField, FlowFieldCache } from './crowd/FlowField';
@@ -20,25 +16,6 @@ export {
   type NavigationProfile,
   type NavigationRequirements,
 } from './NavigationPolicy';
-export {
-  bakeNavigation3D,
-  type NavigationData3D,
-  type NavigationLink3D,
-  type NavigationProfile3D,
-  type NavigationSurface3D,
-} from './navmesh/bake';
-export type { NavigationWaypoint3D } from './navmesh/corridor';
-export type { NavigationBounds3D, NavigationPolygon3D } from './navmesh/geometry';
-export {
-  CharacterNavigation3D,
-  NavigationAgent3D,
-  type NavigationAgentOptions3D,
-  type NavigationController3D,
-  type NavigationMotion3D,
-  type NavigationStatus3D,
-} from './navmesh/NavigationAgent3D';
-export { type NavigationLocation3D, NavigationMesh3D, type NavigationPortal3D } from './navmesh/NavigationMesh3D';
-export { type NavigationPath3D, NavigationQuery3D, type NavigationQueryOptions3D } from './navmesh/NavigationQuery3D';
 export { Pathfinder } from './Pathfinder';
 export type { DiagonalPolicy, GridSpaceOptions } from './spaces/GridSpace';
 export { GridSpace } from './spaces/GridSpace';

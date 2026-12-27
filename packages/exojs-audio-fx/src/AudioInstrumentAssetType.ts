@@ -1,13 +1,5 @@
-import {
-  type AssetFactory,
-  AssetType,
-  AudioInstrument,
-  type AudioInstrumentOptions,
-  AudioRegion,
-  type AudioRegionOptions,
-  jsonSourceCodec,
-  Sound,
-} from '@codexo/exojs';
+import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
+import { AudioInstrument, type AudioInstrumentOptions, AudioRegion, type AudioRegionOptions, Sound } from '@codexo/exojs/audio';
 
 import { awaitMusicalDependency } from './awaitMusicalDependency';
 import {

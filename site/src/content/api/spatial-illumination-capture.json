@@ -4,7 +4,7 @@
   "symbol": "SpatialIlluminationCapture",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A lighting-owned capture, executed with the existing opaque selection and shadow resources."
       ],
-      "importLine": "import { SpatialIlluminationCapture } from '@codexo/exojs/spatial'",
+      "importLine": "import { SpatialIlluminationCapture } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

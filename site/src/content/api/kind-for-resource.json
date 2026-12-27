@@ -4,7 +4,7 @@
   "symbol": "KindForResource",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The built-in or declaration-merged asset type whose resource is exactly `R`, or `never`."
       ],
-      "importLine": "import { KindForResource } from '@codexo/exojs'",
+      "importLine": "import { KindForResource } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { Random, type RandomState, RandomStateError } from '@codexo/exojs';
+import { Random, type RandomState, RandomStateError } from '@codexo/exojs/math';
 
 const random = new Random(42);
 const snapshot: RandomState = random.captureState();

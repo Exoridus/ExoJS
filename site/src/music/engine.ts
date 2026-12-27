@@ -1,13 +1,14 @@
-import { AudioInstrument, AudioSystem, decodeAudioData, getAudioContext, InstrumentPerformance, LowpassFilter, Sound } from '@codexo/exojs';
 import {
-  AudioAnalyser,
-  AudioTimeline,
-  type AudioTimelinePlayback,
-  CompressorEffect,
-  EqualizerEffect,
-  LimiterEffect,
-  MidiInstrumentInput,
-} from '@codexo/exojs/audio-fx';
+  AudioInstrument,
+  AudioSystem,
+  decodeAudioData,
+  getAudioContext,
+  InstrumentPerformance,
+  LowpassFilter,
+  Sound,
+} from '@codexo/exojs/audio';
+import { AudioAnalyser, CompressorEffect, EqualizerEffect, LimiterEffect } from '@codexo/exojs/audio/dsp';
+import { AudioTimeline, type AudioTimelinePlayback, MidiInstrumentInput } from '@codexo/exojs/audio/music';
 
 import { defaultMixerFx, playbackLookAhead, type Project, type Region, score, type Track } from './project';
 

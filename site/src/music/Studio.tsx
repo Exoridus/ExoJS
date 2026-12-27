@@ -1,6 +1,6 @@
 import './studio.css';
 
-import { TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { TempoMap, TimeSignatureMap } from '@codexo/exojs/audio/music';
 import {
   type CSSProperties,
   type MouseEvent,

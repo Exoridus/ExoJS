@@ -107,7 +107,8 @@ For manual uniforms with matching top-level names, `material.shader.detectUnifor
 The record above is the manual mode: you write the GLSL declarations, you write the WGSL struct, and you keep both in step with the values you pass. Declare the uniforms on the `Shader` instead and the engine owns all three. It computes one byte layout, generates the GLSL block and the WGSL struct from it, and hands the material typed accessors:
 
 ```ts
-import { Matrix, MeshMaterial, Shader, UniformStruct, UniformType } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { MeshMaterial, Shader, UniformStruct, UniformType } from '@codexo/exojs/rendering';
 
 declare const glsl: { vertex: string; fragment: string };
 declare const wgsl: string;
@@ -181,7 +182,7 @@ When a mesh is destroyed, its `MeshMaterial` is left untouched. The material out
 Put an include on its own line after the language directives and GLSL precision statements. Both backends accept the same paths. This fullscreen filter paints a repeatable gray value.
 
 ```ts
-import { Shader, ShaderFilter, UniformType } from '@codexo/exojs';
+import { Shader, ShaderFilter, UniformType } from '@codexo/exojs/rendering';
 
 const grain = new Shader({
     uniformSchema: { seed: { type: UniformType.Uint, default: 42 } },
@@ -222,7 +223,7 @@ The six offline modules live in paired GLSL and WGSL files under math, generativ
 With `@codexo/exojs-build`, import files directly as strings. Include `@codexo/exojs-build/client` in your TypeScript types. Move the two bodies above into `grain.frag` and `grain.wgsl` and export the shader from `grain.shader.ts`.
 
 ```ts
-import { Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs/rendering';
 import fragmentSource from './grain.frag';
 import moduleSource from './grain.wgsl';
 
@@ -230,7 +231,7 @@ export default new Shader({ glsl: fragmentSource, wgsl: moduleSource, uniformSch
 ```
 
 ```ts no-check -- the user module import is compiled separately in test/type-tests/shader/consumer.ts
-import { ShaderFilter } from '@codexo/exojs';
+import { ShaderFilter } from '@codexo/exojs/rendering';
 import grain from './grain.shader';
 
 const filter = new ShaderFilter({ shader: grain, uniforms: { seed: 42 } });
@@ -240,7 +241,8 @@ filter.uniforms.seed.set(43);
 The schema supplies the types. Importing the module creates no GPU resources. Fields start at zero unless a default or an initial value overrides them. Use `UniformStruct` and `UniformArray` for nested fields. Named blocks use plain records and cannot be combined with the implicit block.
 
 ```ts
-import { Matrix, Shader, ShaderFilter, UniformType } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { Shader, ShaderFilter, UniformType } from '@codexo/exojs/rendering';
 
 const shader = new Shader({
     wgsl: `@fragment fn fragmentMain() -> @location(0) vec4f {
@@ -296,7 +298,7 @@ Import `wgsl` from `./shaders/main.wesl` and keep your GLSL import. TypeScript p
 When you write shaders for both GLSL and WGSL, keeping uniform names synchronized across languages becomes a manual task. The reflection helpers live on the `Shader`, reachable through `material.shader`. `getDeclaredUniforms()` reflects uniform declarations from each language's source via lightweight regex parsing. Companion method `detectUniformDrift()` compares the two and reports names that appear in only one language:
 
 ```ts
-import { MeshMaterial } from '@codexo/exojs';
+import { MeshMaterial } from '@codexo/exojs/rendering';
 
 function reportUniformDrift(material: MeshMaterial): void {
     const drift = material.shader.detectUniformDrift();
@@ -308,7 +310,7 @@ function reportUniformDrift(material: MeshMaterial): void {
 Auto-bound uniforms (`u_projection`, `u_translation`, `u_tint`, `u_texture`, `u_mesh`) are excluded from the comparison — they are intentionally declared differently across languages. For the matching manual bindings in the ribbon above, fail a check if either list has names:
 
 ```ts
-import type { MeshMaterial } from '@codexo/exojs';
+import type { MeshMaterial } from '@codexo/exojs/rendering';
 
 function checkUniformNames(material: MeshMaterial): void {
     const { onlyInGlsl, onlyInWgsl } = material.shader.detectUniformDrift();

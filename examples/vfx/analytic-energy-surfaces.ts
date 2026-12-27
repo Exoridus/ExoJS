@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { DensitySurface, EnergyBeam, MetaballField } from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

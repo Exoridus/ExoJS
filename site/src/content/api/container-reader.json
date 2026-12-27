@@ -4,7 +4,7 @@
   "symbol": "ContainerReader",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -24,7 +24,7 @@
         "Decoded blocks are held for the reader's lifetime, so entries sharing a block decode it once. That is the whole reason readEntries exists: reading entries one at a time through separate readers would decompress a shared block once per entry.",
         "A reader is not thread-safe across `await` boundaries in the sense of cancellation: pass a `signal` through `init` to abandon in-flight requests."
       ],
-      "importLine": "import { ContainerReader } from '@codexo/exojs'",
+      "importLine": "import { ContainerReader } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,7 @@
-import { Color, Rectangle, ShaderFilter, Sprite, Texture, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import { type Lighting, LightmapLighting, NormalMap, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
+import { Rectangle } from '@codexo/exojs/math';
+import { ShaderFilter, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 

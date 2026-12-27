@@ -1,4 +1,6 @@
-import { type AssetFactoryContext, Color, Texture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { type AssetFactoryContext } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { EffectFormatError } from '../src/composition/EffectFormatError';

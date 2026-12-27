@@ -1,19 +1,8 @@
-import {
-  ActionMap,
-  Application,
-  BehaviorComponent,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  SystemOrder,
-  VectorAction,
-} from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug';
+import { Application, BehaviorComponent, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics-2d';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
 import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 // Resolve kinematic movement against the world before drawing the body.

@@ -4,7 +4,7 @@
   "symbol": "CameraTargets",
   "kind": "namespace",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Helpers for composing camera targets."
       ],
-      "importLine": "import { CameraTargets } from '@codexo/exojs'",
+      "importLine": "import { CameraTargets } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "DropShadowFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -25,7 +25,7 @@
         "// A coloured glow: no offset, wide blur, saturated colour. glow.filters = [new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) })]; ```",
         "The silhouette pass shifts and recolours in one shader; the blur is the stock BlurFilter, so the whole effect runs on both backends."
       ],
-      "importLine": "import { DropShadowFilter } from '@codexo/exojs'",
+      "importLine": "import { DropShadowFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

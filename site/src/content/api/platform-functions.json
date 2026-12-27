@@ -1,0 +1,113 @@
+{
+  "title": "Platform Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/platform.",
+  "symbol": "Platform Functions",
+  "kind": "namespace",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/platform. Import any of them directly, for example `import { browserNetworkHints } from '@codexo/exojs/platform'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "browserNetworkHints",
+          "signature": "browserNetworkHints(): OwnedNetworkHintSource",
+          "signatureTokens": [
+            {
+              "text": "browserNetworkHints",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "OwnedNetworkHintSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "OwnedNetworkHintSource",
+          "description": "The browser's own network-reachability hint: navigator.onLine, kept current by the online and offline window events. What the browser reports is whether it has a usable network interface. A captive portal, a dead resolver and a firewalled origin all report as online, so this can say \"probably reachable\" and \"definitely not\", never \"reachable\". Shared by BrowserPlatform and by a standalone Connectivity, so the two window listeners and the navigator read exist once."
+        },
+        {
+          "name": "isDomCanvas",
+          "signature": "isDomCanvas(surface: RenderSurface): surface",
+          "signatureTokens": [
+            {
+              "text": "isDomCanvas",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "surface",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderSurface",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "surface",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "surface",
+              "type": "RenderSurface",
+              "optional": false
+            }
+          ],
+          "returnType": "surface",
+          "description": "Whether surface is a canvas element in a document, and so carries the DOM affordances (style, layout box, event target, parent element) that an OffscreenCanvas does not. A canvas from another frame's document qualifies; in a worker the answer is always false."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

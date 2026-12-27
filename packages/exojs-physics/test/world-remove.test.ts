@@ -1,4 +1,4 @@
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import type { Collider, CollisionEvent } from '../src/index';

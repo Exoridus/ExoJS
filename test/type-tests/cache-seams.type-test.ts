@@ -18,8 +18,8 @@ import type {
   CachePolicy,
   CacheReadResult,
   CacheStore,
-} from '../../src/index';
-import { CacheFirstPolicy, MemoryCacheStore, SingleEntryLayout } from '../../src/index';
+} from '@codexo/exojs/assets';
+import { CacheFirstPolicy, MemoryCacheStore, SingleEntryLayout } from '@codexo/exojs/assets';
 
 // --- A policy sees three operations and two identities, and nothing else. ----
 

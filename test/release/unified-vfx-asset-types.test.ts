@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { typecheckConsumer } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const generatedConsumer = `import { Color, type Loader } from '@codexo/exojs';
+const generatedConsumer = `import { Color } from '@codexo/exojs'; import { type Loader } from '@codexo/exojs/assets';
 import { VisualEffect, VisualEffectInstance, type VisualEffectSystem } from '@codexo/exojs/vfx';
 import { vfxCampfire, vfxExplosion, vfxShockwave } from './effects.generated.js';
 

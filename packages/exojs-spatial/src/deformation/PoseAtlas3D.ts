@@ -1,8 +1,8 @@
-import { DataTexture, TextureFormat } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { Material3D } from '#Material3D';
-import { Matrix4 } from '#math/Matrix4';
 
 import { DeformationMaterial } from './deformationRendering';
 import type { DeformedMesh3D } from './DeformedMesh3D';

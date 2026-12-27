@@ -1,17 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  Graphics,
-  Keyboard,
-  type PointLike,
-  RenderTexture,
-  ResponsiveCanvasSizing,
-  Scene,
-  Sprite,
-  Texture,
-  TextureRegion,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
   AlphaNormals,
   AlphaOccluder,
@@ -23,7 +11,9 @@ import {
   SunLight,
   TilemapOccluder,
 } from '@codexo/exojs/lighting';
+import { type PointLike } from '@codexo/exojs/math';
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { Container, Graphics, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { choice, type DemoPanel, demoPanel, slider, startExample } from '@examples/runtime';
 

@@ -4,7 +4,7 @@
   "symbol": "Label",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 143,
   "counts": {
@@ -22,7 +22,7 @@
         "Text label widget. Wraps a Text node and keeps the widget's layout size in sync with the measured text, so it anchors and stacks correctly.",
         "The label takes its text style from the `label` role of its inherited theme; the constructor style and Label.setTextStyle override parts of it for this label only."
       ],
-      "importLine": "import { Label } from '@codexo/exojs'",
+      "importLine": "import { Label } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -1,7 +1,10 @@
 /** @jsxImportSource @codexo/exojs */
-import { Button, Container, Label, live, Observable, ObservableVector, Panel, type ReadonlyObservable, Sprite, Stack } from '@codexo/exojs';
+import { live, Observable, type ReadonlyObservable } from '@codexo/exojs';
 import type { JSX } from '@codexo/exojs/jsx';
 import { jsxTransaction } from '@codexo/exojs/jsx';
+import { ObservableVector } from '@codexo/exojs/math';
+import { Container, Sprite } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, Stack } from '@codexo/exojs/ui';
 
 import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 

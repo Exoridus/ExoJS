@@ -4,7 +4,7 @@
   "symbol": "AudioCalibration",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable estimate for a particular pair of clocks, device path and observation method."
       ],
-      "importLine": "import { AudioCalibration } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioCalibration } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

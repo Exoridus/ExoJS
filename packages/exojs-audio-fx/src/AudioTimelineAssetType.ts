@@ -1,4 +1,5 @@
-import { type AssetFactory, AssetType, jsonSourceCodec, Sound } from '@codexo/exojs';
+import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
+import { Sound } from '@codexo/exojs/audio';
 
 import { audioInstrumentType } from './AudioInstrumentAssetType';
 import { AudioTimeline } from './AudioTimeline';

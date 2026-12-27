@@ -1,6 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, SystemOrder } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
 import { LightmapLighting, PhysicsOccluder, PointLight } from '@codexo/exojs/lighting';
 import { BoxShape, CircleShape, type PhysicsBody, PhysicsWorld, RevoluteJoint } from '@codexo/exojs/physics';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 
 const makeBar = (width: number, color: Color): Graphics => {
   const bar = new Graphics();

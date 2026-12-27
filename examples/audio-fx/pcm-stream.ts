@@ -1,5 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, getAudioContext, type RenderingContext, Scene, Text } from '@codexo/exojs';
-import { PcmStreamSource } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 class PcmStreamScene extends Scene {

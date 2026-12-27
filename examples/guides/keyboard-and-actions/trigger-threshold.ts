@@ -1,4 +1,5 @@
-import { Keyboard, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 
 // The scene's own player and pause handling: the guide's subject is which
 // binding fires, not what it does.

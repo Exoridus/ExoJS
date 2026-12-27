@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 
-import { type Application, Container, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
+import { type Application, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Container } from '@codexo/exojs/rendering';
 
 import { measureAllocationRate } from './allocationSampler';
 

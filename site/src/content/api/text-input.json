@@ -4,7 +4,7 @@
   "symbol": "TextInput",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 161,
   "counts": {
@@ -22,7 +22,7 @@
         "Single-line text field. Editing runs through the TextEditingModel and the platform text-input transport: real keyboard and IME input arrive as edit intents, the caret and selection render from the text layout, and `maxLength` / `filter` / masking are enforced by the model, so paste cannot bypass them.",
         "`Enter` confirms and fires TextInput.onSubmit; `Escape` and `Tab` release focus and stay unconsumed. Editing keys are consumed while focused, so focus navigation does not also react. On a host without a text-input transport the field renders and takes focus but rejects edits."
       ],
-      "importLine": "import { TextInput } from '@codexo/exojs'",
+      "importLine": "import { TextInput } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "NavigationScheduler",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -23,7 +23,7 @@
         "Agents queue in their component phase. This system searches afterwards, and agents consume the results in their next component phase. Query completion never commands movement. Removing or disabling the system cancels pending work and stops its agents until it becomes available in their scene again.",
         "The allowance bounds complete path-query calls, not milliseconds or total node expansions. Each agent's search options still apply: `maxExpandedNodes` bounds each search pass, and snapping can require a second pass."
       ],
-      "importLine": "import { NavigationScheduler } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationScheduler } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

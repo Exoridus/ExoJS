@@ -4,7 +4,7 @@
   "symbol": "RenderErrorCode",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Machine-readable classification of a GPU/render failure. Carried by RenderError.code so tooling can branch on the failure class without parsing a driver log."
       ],
-      "importLine": "import { RenderErrorCode } from '@codexo/exojs'",
+      "importLine": "import { RenderErrorCode } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

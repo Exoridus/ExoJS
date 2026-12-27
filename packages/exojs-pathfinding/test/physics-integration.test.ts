@@ -1,15 +1,4 @@
-import {
-  type Application,
-  Container,
-  logger,
-  Scene,
-  SceneDirector,
-  Signal,
-  SystemOrder,
-  type Texture,
-  TextureRegion,
-  Time,
-} from '@codexo/exojs';
+import { type Application, logger, Scene, SceneDirector, Signal, SystemOrder, Time } from '@codexo/exojs';
 import {
   BoxShape,
   CharacterMovementComponent,
@@ -19,6 +8,7 @@ import {
   PhysicsBodyComponent,
   PhysicsWorld,
 } from '@codexo/exojs/physics';
+import { Container, type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 

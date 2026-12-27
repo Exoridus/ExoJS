@@ -1,4 +1,5 @@
-import { Container, type Matrix, type RenderNode } from '@codexo/exojs';
+import { type Matrix } from '@codexo/exojs/math';
+import { Container, type RenderNode } from '@codexo/exojs/rendering';
 
 import { FluidField, validateSource } from '../FluidField';
 import { FluidSource, type FluidSourceOptions } from '../FluidSource';

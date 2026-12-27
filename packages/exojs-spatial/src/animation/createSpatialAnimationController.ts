@@ -8,7 +8,7 @@ import {
   type AnimationParameterShape,
   type AnimationSource,
   type AnimationStateOptions,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
 
 import { SpatialAnimationClip } from './SpatialAnimationClip';
 import type { SpatialModelAnimationTarget } from './SpatialModelAnimationTarget';

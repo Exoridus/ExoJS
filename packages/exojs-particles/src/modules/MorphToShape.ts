@@ -1,4 +1,4 @@
-import { Vector } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ShapeCorrespondence } from '#sampling/ShapeCorrespondence';

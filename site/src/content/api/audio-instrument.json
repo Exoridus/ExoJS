@@ -4,7 +4,7 @@
   "symbol": "AudioInstrument",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A polyphonic mapping over borrowed Sound payloads. Sample clips and buffers are shared. The instrument owns its played notes, while the caller owns the Sounds and reusable effect defaults."
       ],
-      "importLine": "import { AudioInstrument } from '@codexo/exojs'",
+      "importLine": "import { AudioInstrument } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

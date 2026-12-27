@@ -1,4 +1,4 @@
-import { ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs/particles';
+import { ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs/vfx';
 import { GpuField, GpuParticleEffectLayerType, VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';
 
 import { createWebGpuTestBackend } from './_backendSetup';

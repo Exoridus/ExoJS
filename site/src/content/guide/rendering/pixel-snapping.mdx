@@ -10,7 +10,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 When a drawable lands between device pixels — a camera at a fractional offset, a tween easing to rest, a 1.25× zoom on a high-DPR display — texel edges fall across pixel boundaries and crisp art starts to shimmer and blur. Every [`Drawable`](/ExoJS/api/drawable/) carries a `pixelSnapMode` property that fixes this at render time:
 
 ```ts
-import { type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs';
+import { type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs/rendering';
 import type { TileMapNode } from '@codexo/exojs/tilemap';
 
 declare const sprite: Sprite;
@@ -41,7 +41,7 @@ A tween moving a snapped sprite still animates its logical position smoothly —
 `PixelSnapMode.Geometry` does that and additionally snaps the drawable's shared boundary plan: nine-slice edges, repeat-segment boundaries, the sprite quad, tilemap chunk and layer origins. Every boundary is rounded to the device grid in the vertex shader by the same pure function, so two neighbours that share a boundary value snap to the same result — seams cannot open between adjacent slices, segments, or chunks.
 
 ```ts
-import { NineSliceSprite, PixelSnapMode, RepeatingSprite, Texture } from '@codexo/exojs';
+import { NineSliceSprite, PixelSnapMode, RepeatingSprite, Texture } from '@codexo/exojs/rendering';
 
 declare const uiTexture: Texture;
 
@@ -76,7 +76,7 @@ Both modes are resolved in the vertex shaders against the composed device grid, 
 `@codexo/exojs/tilemap` exposes the same property on its scene nodes — `TileMapNode`, `TileMapView`, and `TileLayerNode`. Setting it cascades to every chunk node, current and rebuilt:
 
 ```ts
-import { PixelSnapMode } from '@codexo/exojs';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 import { TileLayerNode, TileMap, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
 
 declare const map: TileMap;

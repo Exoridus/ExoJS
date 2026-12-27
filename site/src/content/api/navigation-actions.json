@@ -4,7 +4,7 @@
   "symbol": "NavigationActions",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable handler set. Factories run only at entry and must return independent operations."
       ],
-      "importLine": "import { NavigationActions } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationActions } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

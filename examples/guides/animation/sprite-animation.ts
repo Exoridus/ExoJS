@@ -1,5 +1,8 @@
 // #region guide:sprite-animation
-import { AnimatedSprite, Application, Color, Keyboard, Rectangle, Scene, SceneAvailability, Sprite, Text, Texture } from '@codexo/exojs';
+import { Application, Color, Scene, SceneAvailability } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { AnimatedSprite, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class SpriteAnimationScene extends Scene {

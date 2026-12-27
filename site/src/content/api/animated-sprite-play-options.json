@@ -4,7 +4,7 @@
   "symbol": "AnimatedSpritePlayOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Per-call options passed to AnimatedSprite.play."
       ],
-      "importLine": "import { AnimatedSpritePlayOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimatedSpritePlayOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

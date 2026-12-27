@@ -1,4 +1,5 @@
-import { BlendModes, Color, Drawable, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { BlendModes, Drawable, Graphics } from '@codexo/exojs/rendering';
 
 import type { EffectParameterValue, EffectProperty, RingEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';

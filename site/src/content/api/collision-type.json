@@ -4,7 +4,7 @@
   "symbol": "CollisionType",
   "kind": "enum",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Discriminant tag carried by every Collidable so that intersection and collision routines can dispatch to the correct algorithm without `instanceof` checks."
       ],
-      "importLine": "import { CollisionType } from '@codexo/exojs'",
+      "importLine": "import { CollisionType } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

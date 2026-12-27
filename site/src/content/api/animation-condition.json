@@ -4,7 +4,7 @@
   "symbol": "AnimationCondition",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A transition condition: parameters plus the state the layer is in."
       ],
-      "importLine": "import { AnimationCondition } from '@codexo/exojs'",
+      "importLine": "import { AnimationCondition } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

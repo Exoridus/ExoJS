@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import * as core from '@codexo/exojs';
 import * as physics from '@codexo/exojs/physics';
 import { ScriptTarget, transpileModule } from 'typescript';
 import { expect, it, vi } from 'vitest';
+
+import * as core from '../support/example-runtime';
 
 it('compares bounce and sliding on three surfaces, replays a single lane and resets all motion', () => {
   const source = readFileSync(resolve(import.meta.dirname, '../../examples/physics/materials-playground.ts'), 'utf8')

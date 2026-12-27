@@ -4,7 +4,7 @@
   "symbol": "Spritesheet",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 16,
   "counts": {
@@ -23,7 +23,7 @@
         "Each frame is stored as both a Rectangle (the pixel region) and a pre-configured Sprite ready for direct rendering. Animations are ordered lists of frame names that AnimatedSprite.fromSpritesheet consumes to create playback clips.",
         "`Frames` and `Animations` name what the sheet was constructed with, so getFrame, getFrameSprite and getAnimationFrameNames reject undeclared names. They describe the construction data: frames and animations can still be added under any name, but a typed sheet cannot remove a declared name through removeFrame or a replacing parse. clear and the public maps can still remove them, so the getters validate at runtime."
       ],
-      "importLine": "import { Spritesheet } from '@codexo/exojs'",
+      "importLine": "import { Spritesheet } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

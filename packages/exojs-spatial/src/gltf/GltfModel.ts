@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { SpatialAnimationClip } from '#animation/SpatialAnimationClip';
 import { type MorphTargetData3D, MorphTargets3D } from '#deformation/MorphTargets3D';

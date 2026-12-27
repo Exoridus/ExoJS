@@ -1,4 +1,4 @@
-import type { BlendModes } from '@codexo/exojs';
+import type { BlendModes } from '@codexo/exojs/rendering';
 
 import type { Attachment } from './attachments';
 import type { Bone } from './Bone';

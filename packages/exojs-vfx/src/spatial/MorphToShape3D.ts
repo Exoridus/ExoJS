@@ -1,4 +1,4 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 
 import type { ShapeCorrespondence3D } from './ShapeCorrespondence3D';
 import { interpolateSpatialPackedColor, readSpatialNumber, spatialMorphUnitHash, validateSpatialSampleCount } from './spatialSampling';

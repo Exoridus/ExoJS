@@ -4,7 +4,7 @@
   "symbol": "InferLoadedEntry",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "The LOADED payload a CatalogEntry resolves to - what a `loader.load(catalog)` result map holds, as opposed to the handle-hybrid leaf InferCatalogLeaf materializes on the catalog itself.",
         "A bare path string is classified by its file suffix exactly as LeafForPath does, but resolves to the raw resource for every type: a value type's LOAD result is its decoded value (`unknown` for `json`), not the `AssetRef` wrapper its catalog property holds."
       ],
-      "importLine": "import { InferLoadedEntry } from '@codexo/exojs'",
+      "importLine": "import { InferLoadedEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

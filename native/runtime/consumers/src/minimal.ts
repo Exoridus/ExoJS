@@ -1,4 +1,5 @@
-import { Color, Graphics, Sprite, type Texture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics, Sprite, type Texture } from '@codexo/exojs/rendering';
 
 import { ConsumerScene } from './ConsumerScene.ts';
 import { recordFeature } from './telemetry.ts';

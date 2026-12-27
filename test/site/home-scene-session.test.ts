@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { BrowserPlatform } from '@codexo/exojs';
+import { BrowserPlatform } from '@codexo/exojs/platform';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PagePlatform } from '../../site/src/home/runtime/platform';

@@ -146,7 +146,7 @@ Shape casts reject segment/chain inputs because those do not enclose area. They 
 
 ## Level geometry and teardown
 
-`@codexo/exojs/tilemap-physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
+`@codexo/exojs/tilemap/physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
 
 When the scene ends, its system registry destroys the registered world and its scene graph destroys the visible nodes. External listeners, application-owned worlds, or raw references retained by another subsystem still need their own lifetime decision. Do not keep a scene-owned body as a valid gameplay handle after its world has ended.
 

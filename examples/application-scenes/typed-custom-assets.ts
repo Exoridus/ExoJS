@@ -1,4 +1,5 @@
-import { Application, Color, type DocumentParser, FixedResolutionCanvasSizing, Graphics, Scene, Text } from '@codexo/exojs';
+import { Application, Color, type DocumentParser, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 interface PaletteDocument {

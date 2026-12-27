@@ -4,7 +4,7 @@
   "symbol": "CrtFilterOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction-time options for a CrtFilter."
       ],
-      "importLine": "import { CrtFilterOptions } from '@codexo/exojs'",
+      "importLine": "import { CrtFilterOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

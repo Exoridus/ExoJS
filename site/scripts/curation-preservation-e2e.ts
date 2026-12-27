@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import type { Application, BitmapText, BmFont, Text } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { BitmapText, BmFont, Text } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../src/lib/example-aliases.ts';

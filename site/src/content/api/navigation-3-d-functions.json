@@ -1,10 +1,10 @@
 {
-  "title": "Pathfinding Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/pathfinding.",
-  "symbol": "Pathfinding Functions",
+  "title": "Navigation 3D Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/navigation/3d.",
+  "symbol": "Navigation 3D Functions",
   "kind": "namespace",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/pathfinding. Import any of them directly, for example `import { bakeNavigation3D } from '@codexo/exojs/pathfinding'`."
+        "Free functions and constants exported from @codexo/exojs/navigation/3d. Import any of them directly, for example `import { bakeNavigation3D } from '@codexo/exojs/navigation/3d'`."
       ],
       "importLine": null,
       "sourceLink": null

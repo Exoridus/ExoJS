@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
+import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { summarizeVfxSamples } from '../vfx-performance-report.ts';
 import {
   HIERARCHY_CPU_SCENARIOS,
@@ -197,9 +198,7 @@ try {
       metafile: true,
       sourcemap: 'external',
       alias: {
-        '@codexo/exojs': join(arm.root, 'src/index.ts'),
-        '@codexo/exojs/renderer-sdk': join(arm.root, 'src/renderer-sdk.ts'),
-        '@codexo/exojs/spatial': join(spatial, 'index.ts'),
+        ...runtimeAliases(arm.root, true),
         jsdom,
       },
       external: [jsdom],

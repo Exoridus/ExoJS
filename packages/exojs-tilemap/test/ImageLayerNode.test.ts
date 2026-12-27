@@ -1,4 +1,4 @@
-import { PixelSnapMode, RepeatingSprite, type Texture } from '@codexo/exojs';
+import { PixelSnapMode, RepeatingSprite, type Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ImageLayer, type ImageLayerOptions } from '../src/ImageLayer';

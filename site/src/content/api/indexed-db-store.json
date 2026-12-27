@@ -4,7 +4,7 @@
   "symbol": "IndexedDbStore",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -30,7 +30,7 @@
         "## Failures",
         "Every failure rejects with an AssetCacheError naming the operation and carrying the originating `DOMException` as `cause`, so a `QuotaExceededError` is distinguishable from a transaction or schema failure without parsing message text. A write resolves only once its transaction has committed. Nothing is swallowed: whether a failure degrades a load is the CachePolicy's decision."
       ],
-      "importLine": "import { IndexedDbStore } from '@codexo/exojs'",
+      "importLine": "import { IndexedDbStore } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

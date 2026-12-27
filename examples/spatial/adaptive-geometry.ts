@@ -1,14 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type InputBinding,
-  Keyboard,
-  type Pointer,
-  RadialGradient,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
 import { AssetPack } from '@codexo/exojs/exopack';
+import { type InputBinding, Keyboard, type Pointer } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { RadialGradient, Text } from '@codexo/exojs/rendering';
 import {
   createCylinder3D,
   createQuad3D,
@@ -18,12 +12,11 @@ import {
   InstanceFlag,
   LitMaterial3D,
   type Mesh3D,
-  PointLight3D,
   SpatialGeometryAssetType,
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
-import { GeometryLod } from '@codexo/exojs/spatial/lod';
+import { GeometryLod } from '@codexo/exojs/spatial';
 import { StreamingBudget } from '@codexo/exojs/streaming';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';

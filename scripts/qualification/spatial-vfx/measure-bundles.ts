@@ -86,7 +86,7 @@ interface BuildMeasurement {
 
 const digest = (input: string | Uint8Array): string => createHash('sha256').update(input).digest('hex');
 const git = (dir: string, ...args: string[]): string => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-const core = "export { Application, Scene, Sprite, Texture } from '@codexo/exojs';\n";
+const core = "export { Application, Scene } from '@codexo/exojs'; export { Sprite, Texture } from '@codexo/exojs/rendering';\n";
 const spatial = `${core}export { Node3D, Camera3D, SpatialView, Mesh3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/spatial';\n`;
 const consumers = [
   { name: 'core2d-no-vfx', baseline: true, source: core },

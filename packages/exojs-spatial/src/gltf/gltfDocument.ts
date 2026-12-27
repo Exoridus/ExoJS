@@ -1,4 +1,4 @@
-import { Quaternion } from '#math/Quaternion';
+import { Quaternion } from '@codexo/exojs/math';
 
 import type { GltfAccessor } from './GltfAccessor';
 import {

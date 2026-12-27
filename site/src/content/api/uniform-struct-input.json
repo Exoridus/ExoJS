@@ -4,7 +4,7 @@
   "symbol": "UniformStructInput",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The values a struct's fields accept, all optional."
       ],
-      "importLine": "import { UniformStructInput } from '@codexo/exojs'",
+      "importLine": "import { UniformStructInput } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

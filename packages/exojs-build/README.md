@@ -62,7 +62,7 @@ await writeAssetPack(
 );
 ```
 
-Keep the original level for unsupported geometry. Browser code reads the pack through `@codexo/exojs/exopack` and can opt into `GeometryLod` from `@codexo/exojs/spatial/lod`.
+Keep the original level for unsupported geometry. Browser code reads the pack through `@codexo/exojs/exopack` and can opt into `GeometryLod` from `@codexo/exojs/spatial`.
 
 ## Typed asset imports
 

@@ -1,4 +1,4 @@
-import { Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
 import { TileMap } from '@codexo/exojs/tilemap';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 

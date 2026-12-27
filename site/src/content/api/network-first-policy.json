@@ -4,7 +4,7 @@
   "symbol": "NetworkFirstPolicy",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "For content that changes behind a stable URL and should be as fresh as the connection allows, while still working offline.",
         "The fallback is deliberately narrow. Only a transport or HTTP failure (`AssetNetworkError`) permits it: a cancelled load must stay cancelled, and a response the codec could not read is a broken source rather than an absent network - serving a stale representation for either would turn a visible failure into a silently wrong asset. When the network failed and the cache has nothing, the network failure is what surfaces, because it is the one that explains the load."
       ],
-      "importLine": "import { NetworkFirstPolicy } from '@codexo/exojs'",
+      "importLine": "import { NetworkFirstPolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

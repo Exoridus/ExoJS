@@ -1,6 +1,10 @@
-import { Color, RenderingContext, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs';
-import { TextureFormat } from '@codexo/exojs';
-import { DataTexture, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Color } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderingContext, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
+import { TextureFormat } from '@codexo/exojs/rendering';
+import { DataTexture } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -9,8 +13,6 @@ import { Geometry3D } from '#Geometry3D';
 import { createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Matrix4 } from '#math/Matrix4';
-import { Vector3 } from '#math/Vector3';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { createSpatialShaderSources } from '#rendering/spatialShaderSources';

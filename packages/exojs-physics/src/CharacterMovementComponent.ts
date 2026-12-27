@@ -1,4 +1,5 @@
-import { Component, type PointLike, Vector } from '@codexo/exojs';
+import { Component } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 
 import type { Collider } from './Collider';
 import { createSlideResult, isCastable, KinematicMovementComponent, minApproach, type SlideResult } from './KinematicMovementComponent';

@@ -1,19 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Graphics,
-  type InteractionEvent,
-  Keyboard,
-  type Pointer,
-  Rectangle,
-  ResponsiveCanvasSizing,
-  Scene,
-  Sprite,
-  type Texture,
-  Time,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, Time } from '@codexo/exojs';
+import { type InteractionEvent, Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Rectangle, Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Sprite, type Texture } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ColorGradient,
@@ -24,7 +12,7 @@ import {
   ParticleSystem,
   RateSpawn,
   ScaleOverLifetime,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 

@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
 import { createBox3D, createCylinder3D, createSphere3D, InstancedMesh3D, LitMaterial3D, Node3D } from '@codexo/exojs/spatial';
-import { GeometryLod } from '@codexo/exojs/spatial/lod';
+import { GeometryLod } from '@codexo/exojs/spatial';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

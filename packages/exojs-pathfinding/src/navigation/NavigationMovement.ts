@@ -1,4 +1,5 @@
-import type { PointLike, Seconds } from '@codexo/exojs';
+import type { Seconds } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 /**
  * What a {@link NavigationAgentComponent} needs from whatever moves its actor:

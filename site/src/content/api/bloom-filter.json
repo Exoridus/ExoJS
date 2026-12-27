@@ -4,7 +4,7 @@
   "symbol": "BloomFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -28,7 +28,7 @@
         "Every intermediate matches the input's own format, so an HDR working target's headroom survives the chain unclipped; an SDR (eight-bit sRGB) input keeps headroom for an intensity of roughly `1 / (1 - threshold)` before the glow saturates to white, which is where the effect stops getting brighter and starts getting flatter. Grading belongs to LutFilter, before or after this one.",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { BloomFilter } from '@codexo/exojs'",
+      "importLine": "import { BloomFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

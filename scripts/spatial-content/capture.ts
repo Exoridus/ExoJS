@@ -7,13 +7,15 @@ import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { AnimationController, AnimationStateInfo, Application } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { AnimationController, AnimationStateInfo } from '@codexo/exojs/animation';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import type { Node3D } from '@codexo/exojs/spatial';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type BrowserContext, chromium, type Page } from 'playwright';
 
+import { runtimeAliases } from '../lib/runtime-entries.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
 import type { measureApplication } from './measureApplication.ts';
 
@@ -91,8 +93,6 @@ if (benchmark !== undefined) {
 const output = resolve(values.output);
 assert(!existsSync(output), 'Preserve previous captures; use a new directory.');
 mkdirSync(output, { recursive: true });
-const extension = values.source ? '.ts' : '.js';
-const spatial = join(root, values.source ? 'packages/exojs-spatial/src' : 'dist/esm/spatial');
 const bundles = new Map<string, Uint8Array>();
 const resources: Record<string, { bytes: number; sha256: string }> = {};
 const inputs: Record<string, string> = {};
@@ -177,14 +177,7 @@ for (const example of examples) {
     conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
     define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
     alias: {
-      '@codexo/exojs': join(root, values.source ? 'src/index.ts' : 'dist/esm/index.js'),
-      '@codexo/exojs/renderer-sdk': join(root, values.source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
-      '@codexo/exojs/spatial': join(spatial, `index${extension}`),
-      '@codexo/exojs/spatial/gltf': join(spatial, `gltf/index${extension}`),
-      '@codexo/exojs/spatial/pbr': join(spatial, `pbr/index${extension}`),
-      '@codexo/exojs/spatial/animation': join(spatial, `animation/index${extension}`),
-      '@codexo/exojs/spatial/lighting': join(spatial, `lighting/index${extension}`),
-      '@codexo/exojs/vfx': join(root, values.source ? 'packages/exojs-vfx/src/index.ts' : 'dist/esm/vfx/index.js'),
+      ...runtimeAliases(root, values.source),
       '@codexo/exojs-assets': join(root, 'packages/exojs-assets/src/index.ts'),
       '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
       '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),

@@ -1,5 +1,5 @@
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
-import { RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { createParticlesExtension, particlesExtension } from '../src/particlesExtension';

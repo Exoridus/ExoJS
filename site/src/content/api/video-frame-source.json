@@ -4,7 +4,7 @@
   "symbol": "VideoFrameSource",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "Where the browser supports `requestVideoFrameCallback`, every presented frame advances revision, so a paused video uploads nothing. Elsewhere the revision follows the playback position, polled when it is read. Metadata, resize and seek events advance it as well, so dimension changes and seeks while paused reach the texture.",
         "The source does not own the element: destroying it removes its listeners and callbacks, and leaves playback alone."
       ],
-      "importLine": "import { VideoFrameSource } from '@codexo/exojs'",
+      "importLine": "import { VideoFrameSource } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -28,7 +28,7 @@ Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The LDt
 A [`MapWorld`](/ExoJS/api/map-world/) is metadata about *where* levels are — never their contents. Each `MapLevel` in it carries a stable id, world-space bounds, whether its payload is stored externally, and the levels the editor recorded as adjacent.
 
 ```ts
-import { type LoaderScope } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import type { MapBounds, MapWorld } from '@codexo/exojs/tilemap';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
@@ -57,7 +57,9 @@ LDtk worlds have independent coordinate spaces, so a multi-world project yields 
 `LdtkProject` is the streaming entry point. It loads the document and every tileset atlas, and **no** level payload — external `.ldtkl` files are fetched only when the level they belong to is loaded.
 
 ```ts
-import { type Container, type Destroyable, type LoaderScope } from '@codexo/exojs';
+import { type Container } from '@codexo/exojs/rendering';
+import { type Destroyable } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
 export async function enterForest(root: Container, scope: LoaderScope): Promise<Destroyable> {
@@ -158,7 +160,7 @@ Because the dispatch table belongs to the instance, several games, tests, editor
 Pass it to a level load, or spawn from a `TileMap` directly:
 
 ```ts
-import type { Container } from '@codexo/exojs';
+import type { Container } from '@codexo/exojs/rendering';
 import type { MapObjectSpawner, MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 interface GameContext {

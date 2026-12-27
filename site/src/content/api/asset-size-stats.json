@@ -4,7 +4,7 @@
   "symbol": "AssetSizeStats",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One resident asset, sized, as reported by AssetStats.largest."
       ],
-      "importLine": "import { AssetSizeStats } from '@codexo/exojs'",
+      "importLine": "import { AssetSizeStats } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

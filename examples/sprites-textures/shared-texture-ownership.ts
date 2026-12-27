@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Keyboard, ScaleModes, Scene, Sprite, Text, Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { ScaleModes, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

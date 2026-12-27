@@ -4,7 +4,7 @@
   "symbol": "GamepadInfo",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Identity metadata for a connected gamepad. Populated from a ResolvedGamepadDefinition."
       ],
-      "importLine": "import { GamepadInfo } from '@codexo/exojs'",
+      "importLine": "import { GamepadInfo } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

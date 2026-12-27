@@ -1,4 +1,5 @@
-import { type Application, Container, Scene, Signal, Sprite, Texture, Time } from '@codexo/exojs';
+import { type Application, Scene, Signal, Time } from '@codexo/exojs';
+import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { SceneScope } from '#core/scene/SceneScope';
 

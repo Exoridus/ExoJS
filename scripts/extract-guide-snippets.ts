@@ -161,10 +161,10 @@ const CONTROL_KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'try', 'catch'
 // Every OTHER unresolved name stays a hard error - that is the typo and the
 // stale-API signal this gate exists for.
 const PAGE_CONTEXT_VARS = {
-  loader: "import('@codexo/exojs').Loader",
+  loader: "import('@codexo/exojs/assets').Loader",
   app: "import('@codexo/exojs').Application",
   scene: "import('@codexo/exojs').Scene",
-  texture: "import('@codexo/exojs').Texture",
+  texture: "import('@codexo/exojs/rendering').Texture",
   delta: 'number',
 };
 

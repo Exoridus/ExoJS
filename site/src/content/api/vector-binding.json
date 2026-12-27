@@ -4,7 +4,7 @@
   "symbol": "VectorBinding",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A two-dimensional binding with at least one source."
       ],
-      "importLine": "import { VectorBinding } from '@codexo/exojs'",
+      "importLine": "import { VectorBinding } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

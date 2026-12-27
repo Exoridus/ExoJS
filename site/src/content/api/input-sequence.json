@@ -4,7 +4,7 @@
   "symbol": "InputSequence",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An ordered list of SequenceAction pattern steps. Each entry is a single InputChannel (a one-channel step), a nested InputChord (several channels required together for that one step), or a nested InputAlternation (several alternatives, any one of which satisfies that one step) - the array-form equivalent of a `'>'`-separated, `'+'`-joined, `'|'`-alternated string pattern such as `'Down>Down+Right>Right'` or `'A+B|C>D'`."
       ],
-      "importLine": "import { InputSequence } from '@codexo/exojs'",
+      "importLine": "import { InputSequence } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

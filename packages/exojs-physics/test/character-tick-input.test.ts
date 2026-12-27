@@ -1,4 +1,6 @@
-import { ActionMap, Application, BehaviorComponent, ButtonAction, Container, Keyboard, Scene, SystemOrder } from '@codexo/exojs';
+import { Application, BehaviorComponent, Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Container } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {

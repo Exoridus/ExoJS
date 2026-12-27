@@ -1,10 +1,11 @@
-import { AnimationClip, AnimationController, type AnimationPose, AnimationSystem, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AnimationClip, AnimationController, type AnimationPose, AnimationSystem } from '@codexo/exojs/animation';
+import { Quaternion } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { QuaternionAnimationSource } from '#animation/QuaternionAnimationSource';
 import { QuaternionLayerBlending } from '#animation/quaternionBlending';
 import { SpatialAnimationTarget } from '#animation/SpatialAnimationTarget';
-import { Quaternion } from '#math/Quaternion';
 import { Node3D } from '#Node3D';
 
 const rotateY = (radians: number): Quaternion => new Quaternion().setFromAxisAngle({ x: 0, y: 1, z: 0 }, radians);

@@ -4,7 +4,7 @@
   "symbol": "Action",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Any action kind an ActionMap can hold."
       ],
-      "importLine": "import { Action } from '@codexo/exojs'",
+      "importLine": "import { Action } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "MusicalControlChange",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A channel/track control change on the same quarter-note timeline as notes."
       ],
-      "importLine": "import { MusicalControlChange } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalControlChange } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

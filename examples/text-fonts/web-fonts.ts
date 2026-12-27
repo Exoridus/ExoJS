@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class WebFontsScene extends Scene {

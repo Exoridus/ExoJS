@@ -76,7 +76,13 @@ export const recordShaderMigration = (tarballSha256: string | undefined, candida
     return;
   }
 
-  const { symbols } = candidate;
+  const symbols = { ...candidate.symbols };
+
+  for (const [path, symbol] of Object.entries(candidate.symbols)) {
+    if (path.startsWith('./rendering#')) {
+      symbols[path.replace('./rendering#', '.#')] ??= symbol;
+    }
+  }
 
   const has = (name: string, member: string): boolean => {
     const signature = symbols[`.#${name}`]?.members[member];
@@ -226,6 +232,25 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       .getSignaturesOfType(type, kind)
       .map(signature => checker.signatureToString(signature, undefined, typeFlags))
       .sort();
+  // TypeScript enumerates a union starting with its first constituent. A
+  // callable first can hide shared members such as length, even though
+  // getPropertyOfType resolves them. Import order must not affect removals.
+  const publicProperties = (type: ts.Type): ts.Symbol[] => {
+    const properties = checker.getPropertiesOfType(type);
+    if (!type.isUnion() || !type.types.some(part => part.getCallSignatures().length > 0)) {
+      return properties.filter(publicMember);
+    }
+    const shared = new Map(properties.map(property => [property.name, property]));
+    for (const part of type.types) {
+      for (const property of checker.getPropertiesOfType(part)) {
+        const member = checker.getPropertyOfType(type, property.name);
+        if (member) {
+          shared.set(member.name, member);
+        }
+      }
+    }
+    return [...shared.values()].filter(publicMember);
+  };
   const symbols: PackageSurface['symbols'] = {};
 
   for (const entry of typed) {
@@ -269,7 +294,7 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
           continue;
         }
 
-        for (const member of checker.getPropertiesOfType(owner).filter(publicMember)) {
+        for (const member of publicProperties(owner)) {
           if (member.name === 'prototype') {
             continue;
           }
@@ -327,12 +352,50 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
   return { schemaVersion: 1, name: manifest.name, version: manifest.version, fingerprint: sha256(JSON.stringify(content)), ...content };
 };
 
+// Only the integrity-checked 0.22 archive may use these moves. A moved
+// declaration still goes through every member, visibility and value check.
+const importDomains: Record<string, readonly string[]> = {
+  '.': ['./extensions', './jsx', './animation', './assets', './audio', './math', './input', './platform', './rendering', './ui'],
+  './renderer-sdk': ['./rendering'],
+  './debug': ['./debug/physics-2d'],
+  './tilemap': ['./extensions'],
+  './particles': ['./vfx', './extensions'],
+  './audio-fx/formats': ['./audio/formats'],
+  './audio-fx': ['./audio/dsp', './audio/music'],
+  './tilemap-physics': ['./tilemap/physics'],
+  './pathfinding': ['./navigation', './navigation/3d'],
+  './vfx': ['./extensions'],
+  './spatial': ['./lighting/3d', './animation/3d', './math'],
+  './spatial/gpu': ['./spatial'],
+  './spatial/gltf': ['./gltf', './lighting/3d'],
+  './spatial/gltf/formats': ['./gltf/formats'],
+  './spatial/animation': ['./animation/3d'],
+  './spatial/lighting': ['./lighting/3d'],
+};
+
+const renamedImports: Record<string, string> = {
+  '.#Node2D': './rendering#Container',
+  '.#RetainedGroup': './rendering#RetainedContainer',
+  './physics#MaterialOptions': './physics#ContactMaterialOptions',
+  './tilemap#TextStyle': './tilemap#TileTextStyle',
+};
+
+const movedImport = (path: string, candidate: PackageSurface): string | undefined => {
+  const [entry, name] = path.split('#');
+  const renamed = renamedImports[path];
+  const targets = renamed ? [renamed] : (importDomains[entry] ?? []).map(domain => `${domain}#${name}`);
+  const matches = targets.filter(target => candidate.symbols[target]);
+
+  return matches.length === 1 ? matches[0] : undefined;
+};
+
 /** Only provable removals are labelled breaking. Changed signatures/bounds need semantic review. */
-export const comparePackageSurfaces = (baseline: PackageSurface, candidate: PackageSurface): SurfaceFinding[] => {
+export const comparePackageSurfaces = (baseline: PackageSurface, candidate: PackageSurface, tarballSha256?: string): SurfaceFinding[] => {
   if (baseline.name !== candidate.name) {
     throw new Error('Cannot compare different packages.');
   }
 
+  const migrate = tarballSha256 === core022Archive && candidate.name === '@codexo/exojs';
   const findings: SurfaceFinding[] = [];
 
   const add = (classification: SurfaceFinding['classification'], path: string, detail: string, before?: string, after?: string): void => {
@@ -341,7 +404,14 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
 
   for (const [path, conditions] of Object.entries(baseline.exports)) {
     if (!(path in candidate.exports)) {
-      add('breaking', path, 'Public package subpath removed.');
+      const symbols = Object.keys(baseline.symbols).filter(symbol => symbol.startsWith(`${path}#`));
+      const moved = migrate && symbols.length > 0 && symbols.every(symbol => movedImport(symbol, candidate));
+      findings.push({
+        classification: 'breaking',
+        path,
+        detail: 'Public package subpath removed.',
+        ...(moved ? { approvedMigration: 'Use the individual import destinations listed for this subpath.' } : {}),
+      });
     } else {
       for (const condition of conditions) {
         if (!candidate.exports[path].includes(condition)) {
@@ -358,7 +428,18 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
   }
 
   for (const [path, before] of Object.entries(baseline.symbols)) {
-    const after = candidate.symbols[path];
+    const destination = migrate && !candidate.symbols[path] ? movedImport(path, candidate) : undefined;
+    const after = candidate.symbols[destination ?? path];
+
+    if (destination) {
+      const [domain, name] = destination.split('#');
+      findings.push({
+        classification: 'breaking',
+        path,
+        detail: 'Public export moved.',
+        approvedMigration: `Import ${name} from @codexo/exojs${domain.slice(1)}.`,
+      });
+    }
 
     if (!after) {
       add('breaking', path, before.deprecated ? 'Public export removed after deprecation.' : removedExport);

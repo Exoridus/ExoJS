@@ -1,6 +1,9 @@
 // #region guide:enemy-sensors
-import { ActionMap, Application, Color, Keyboard, Label, Scene, Sprite, SystemOrder, type Texture, VectorAction } from '@codexo/exojs';
+import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
 import { CircleShape, type Collider, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 
 const Layer = { player: 1 << 0, enemy: 1 << 1 } as const;

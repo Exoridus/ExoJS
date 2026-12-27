@@ -1,4 +1,5 @@
-import { type Container, type LoaderScope } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { type Container } from '@codexo/exojs/rendering';
 import type { MapObjectSpawner } from '@codexo/exojs/tilemap';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 

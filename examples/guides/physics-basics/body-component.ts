@@ -1,5 +1,6 @@
-import { Color, Graphics, Scene, SystemOrder } from '@codexo/exojs';
+import { Color, Scene, SystemOrder } from '@codexo/exojs';
 import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:body-component
 class ArenaScene extends Scene {

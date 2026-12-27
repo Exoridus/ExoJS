@@ -1,4 +1,4 @@
-import { Texture, TextureFormat } from '@codexo/exojs';
+import { Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { deriveNormalsFromAlpha, normalsFromAlphaField } from '../src/normals/deriveNormals';

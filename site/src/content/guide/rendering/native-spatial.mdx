@@ -16,7 +16,9 @@ Import spatial classes from the optional subpath. Existing `Sprite`, `Container`
 The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
 
 ```ts
-import { Application, Color, Label, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Label } from '@codexo/exojs/ui';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 
 class SpatialScene extends Scene {
@@ -76,7 +78,8 @@ The primitive factories provide boxes, quads, spheres, cylinders, toruses, cryst
 `Sprite3D` is a spatial quad with its own 3D transform. It shares native `Texture`, `TextureRegion`, `Spritesheet`, frame clips and `RenderTexture` resources with 2D rendering. Width and height are world units, independent of atlas pixel dimensions. Billboard modes are `fixed`, `spherical` and `cylindrical` (Y-axis constrained). Fixed sprites use their spatial quaternion. Camera-facing sprites can additionally use `billboardRoll`; it rotates about the rendered quad center with a 16-bit full-turn representation. Anchor positioning occurs before camera-facing orientation.
 
 ```ts
-import { Rectangle, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 import { LitMaterial3D, Sprite3D } from '@codexo/exojs/spatial';
 
 const texture = new Texture('characters/traveler.png');
@@ -125,7 +128,7 @@ For native WebGPU compute culling and indexed indirect execution, import the opt
 
 ```ts
 import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
 
 const world = new Node3D();
 const camera = new Camera3D();

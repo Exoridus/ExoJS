@@ -4,7 +4,7 @@
   "symbol": "ToggleOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Toggle."
       ],
-      "importLine": "import { ToggleOptions } from '@codexo/exojs'",
+      "importLine": "import { ToggleOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

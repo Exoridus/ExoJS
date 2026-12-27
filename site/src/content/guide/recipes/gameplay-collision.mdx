@@ -139,7 +139,7 @@ A sprite with world-aligned bounds uses a fast AABB test. For a rotated or shear
 Every `SceneNode` (Sprites, Containers, etc.) implements `Collidable` with `CollisionType.SceneNode`. This means you can collision-test drawables directly without wrapping them in shape primitives:
 
 ```ts
-import { Sprite, Texture } from '@codexo/exojs';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 declare const spriteTexture: Texture;
 
@@ -206,7 +206,9 @@ Import the `Sweep` namespace from `@codexo/exojs` as shown in the movement examp
 ### Tunneling-safe movement
 
 ```ts
-import { Sprite, Sweep, type Seconds } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
+import { Sweep } from '@codexo/exojs/math';
+import { type Seconds } from '@codexo/exojs';
 
 declare const player: Sprite;
 declare const wall: Sprite;
@@ -243,7 +245,7 @@ The batch helpers (`Sweep.rectangleAgainst`, `Sweep.circleAgainst`) include a sw
 `Sweep.substep` is a fallback generator for shape pairs that lack a closed-form swept test. It yields evenly-spaced snapshots along the move path so you can run your own `intersectsWith` check at each step:
 
 ```ts
-import { Polygon, Sweep } from '@codexo/exojs';
+import { Polygon, Sweep } from '@codexo/exojs/math';
 
 declare const polygon: Polygon;
 declare const target: Polygon;

@@ -1,0 +1,216 @@
+{
+  "title": "AssetPackHeader",
+  "description": "",
+  "symbol": "AssetPackHeader",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/exopack",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 8,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { AssetPackHeader } from '@codexo/exojs/exopack'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "alignment",
+          "signature": "alignment: number",
+          "signatureTokens": [
+            {
+              "text": "alignment",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "byteLength",
+          "signature": "byteLength: number",
+          "signatureTokens": [
+            {
+              "text": "byteLength",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "flags",
+          "signature": "flags: number",
+          "signatureTokens": [
+            {
+              "text": "flags",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "indexHash",
+          "signature": "indexHash: string",
+          "signatureTokens": [
+            {
+              "text": "indexHash",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "indexLength",
+          "signature": "indexLength: number",
+          "signatureTokens": [
+            {
+              "text": "indexLength",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "indexOffset",
+          "signature": "indexOffset: number",
+          "signatureTokens": [
+            {
+              "text": "indexOffset",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "signatureLength",
+          "signature": "signatureLength: number",
+          "signatureTokens": [
+            {
+              "text": "signatureLength",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "signatureOffset",
+          "signature": "signatureOffset: number",
+          "signatureTokens": [
+            {
+              "text": "signatureOffset",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/pack/packFormat.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/packFormat.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/pack/packFormat.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/packFormat.ts"
+}

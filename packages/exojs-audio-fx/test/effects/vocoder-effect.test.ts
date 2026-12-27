@@ -1,5 +1,5 @@
-﻿import { getAudioContext } from '@codexo/exojs';
-import { AudioBus } from '@codexo/exojs';
+﻿import { getAudioContext } from '@codexo/exojs/audio';
+import { AudioBus } from '@codexo/exojs/audio';
 import type { MockInstance } from 'vitest';
 
 import { VocoderEffect } from '../../src/effects/VocoderEffect';

@@ -1,9 +1,9 @@
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
 import { GltfAssetType } from '#gltf/GltfAssetType';
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
 
 import { createGltfLoader, fixtureSource, type JsonRecord, triangleSource } from './gltfTestData';
 

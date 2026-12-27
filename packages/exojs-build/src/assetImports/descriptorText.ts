@@ -18,7 +18,7 @@ export const descriptorType = (entry: AssetDescriptorEntry, schemaName: string |
     return plain;
   }
 
-  imports.add({ module: '@codexo/exojs', name: 'TypedAssetDescriptor' }, true);
+  imports.add({ module: '@codexo/exojs/assets', name: 'TypedAssetDescriptor' }, true);
 
   for (const entryImport of format.resource.imports) {
     imports.add(entryImport, true);

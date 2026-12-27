@@ -1,4 +1,4 @@
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL, Shader, UniformType } from '@codexo/exojs';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL, Shader, UniformType } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/chunks/particle-transition.frag';
 import vertex from '#shaders/chunks/particle-transition.vert';

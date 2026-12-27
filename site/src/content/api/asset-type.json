@@ -4,7 +4,7 @@
   "symbol": "AssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 12,
   "counts": {
@@ -25,7 +25,7 @@
         "- what it is called (id) and which file suffixes name it (extensions); - when two requests are the same runtime resource (resourceIdentity); - when two requests acquire the same source data (sourceIdentity); - how a representation is read (codec), laid out in a cache (layout) and turned into a resource (createFactory); - what a catalog hands out before the payload arrives (leaf).",
         "Acquisition, caching and residency are the loader's, and the type is deliberately given no way to reach them."
       ],
-      "importLine": "import { AssetType } from '@codexo/exojs'",
+      "importLine": "import { AssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

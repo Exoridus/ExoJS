@@ -4,7 +4,7 @@
   "symbol": "AnimationLayerOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A group of states evaluated together and blended over the layers below it."
       ],
-      "importLine": "import { AnimationLayerOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimationLayerOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

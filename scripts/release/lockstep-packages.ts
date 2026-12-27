@@ -97,7 +97,9 @@ export interface RuntimeModule {
   /** Source package directory relative to the repo root. */
   readonly dir: string;
   readonly role: 'runtime-module';
-  /** Subpath under `@codexo/exojs` and directory under `dist/esm/`. */
+  /** Public owner when different from the output directory. */
+  readonly publicEntry?: string;
+  /** Physical output directory and historical shim target. */
   readonly subpath: string;
   /** The npm name the module was published under before it moved into Core; absent for a module that was never published on its own. */
   readonly legacyName?: string;
@@ -122,6 +124,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-particles',
     role: 'runtime-module',
     subpath: 'particles',
+    publicEntry: 'vfx',
     legacyName: '@codexo/exojs-particles',
   },
   {
@@ -129,6 +132,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-audio-fx',
     role: 'runtime-module',
     subpath: 'audio-fx',
+    publicEntry: 'audio/dsp',
     legacyName: '@codexo/exojs-audio-fx',
   },
   {
@@ -143,6 +147,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-tilemap-physics',
     role: 'runtime-module',
     subpath: 'tilemap-physics',
+    publicEntry: 'tilemap/physics',
     legacyName: '@codexo/exojs-tilemap-physics',
   },
   {
@@ -157,6 +162,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-pathfinding',
     role: 'runtime-module',
     subpath: 'pathfinding',
+    publicEntry: 'navigation',
     legacyName: '@codexo/exojs-pathfinding',
   },
   {

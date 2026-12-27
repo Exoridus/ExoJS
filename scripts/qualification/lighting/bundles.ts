@@ -10,6 +10,8 @@ import { gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
+import { runtimeAliases } from '../../lib/runtime-entries.ts';
+
 const { values } = parseArgs({
   options: {
     baseline: { type: 'string' },
@@ -28,13 +30,13 @@ assert(!existsSync(output), 'Evidence already exists; choose a new directory.');
 mkdirSync(output, { recursive: true });
 const hash = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
 const core =
-  "import{Application,Scene,Sprite,Texture,Graphics,View}from'@codexo/exojs';globalThis.core={Application,Scene,Sprite,Texture,Graphics,View};";
+  "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.core={Application,Scene,Sprite,Texture,Graphics,View};";
 const spatial =
   "import{Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D}from'@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D};";
 const cases = {
   'ordinary-2d': core,
   'ordinary-spatial': core + spatial,
-  'spatial-indirect': `${core}${spatial}import{ScreenSpaceLighting}from'@codexo/exojs/spatial/lighting';globalThis.indirect=ScreenSpaceLighting;`,
+  'spatial-indirect': `${core}${spatial}import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';globalThis.indirect=ScreenSpaceLighting;`,
 };
 const measurements: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = { schema: 1, status: 'running', measurements };
@@ -66,10 +68,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          '@codexo/exojs': join(root, 'dist/esm/index.js'),
-          '@codexo/exojs/renderer-sdk': join(root, 'dist/esm/renderer-sdk.js'),
-          '@codexo/exojs/spatial': join(root, 'dist/esm/spatial/index.js'),
-          '@codexo/exojs/spatial/lighting': join(root, 'dist/esm/spatial/lighting/index.js'),
+          ...runtimeAliases(root, false),
         },
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
         logLevel: 'silent',

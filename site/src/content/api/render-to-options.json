@@ -4,7 +4,7 @@
   "symbol": "RenderToOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for DrawContext.renderTo: a caller-owned, per-frame off-screen target, reused across frames (no per-call allocation). Unlike RenderingContext.capture, the target is supplied by the caller."
       ],
-      "importLine": "import { RenderToOptions } from '@codexo/exojs'",
+      "importLine": "import { RenderToOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "TextureFormat",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -24,7 +24,7 @@
         "Not every format is valid everywhere - ColorTextureFormat and `DataTextureFormat` carve out the subset each use accepts.",
         "| Format | Channels | Bytes/px | Buffer | |---|---:|---:|---| | `R8` | 1 | 1 | `Uint8Array` | | `R32F` | 1 | 4 | `Float32Array` | | `Rgba8` | 4 | 4 | `Uint8Array` | | `Rgba8Srgb` | 4 | 4 | `Uint8Array` | | `Rgba16F` | 4 | 8 | - (render targets only) | | `Rgba32F` | 4 | 16 | `Float32Array` |"
       ],
-      "importLine": "import { TextureFormat } from '@codexo/exojs'",
+      "importLine": "import { TextureFormat } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -9,22 +9,16 @@
   // packed container back through Core's loader, and Vitest resolves that
   // import to source as well. Typing it against the built declarations instead
   // would check the spec against a different program than the one it runs.
-  "extends": ["./tsconfig.json", "@codexo/exojs-config/typescript/package-test.json"],
+  "extends": [
+    "./tsconfig.json",
+    "@codexo/exojs-config/typescript/package-test.json",
+    "@codexo/exojs-config/typescript/workspace-paths.json"
+  ],
   "compilerOptions": {
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": ["node", "vitest/globals"],
     "allowImportingTsExtensions": true,
-    "customConditions": ["@codexo/exojs-source"],
-    "paths": {
-      "create-exo-app": ["../create-exo-app/src/scaffold.ts"],
-      "@codexo/exojs": ["../../src/index.ts"],
-      "@codexo/exojs/exopack": ["../../src/exopack.ts"],
-      "@codexo/exojs/formats": ["../../src/formats.ts"],
-      "@codexo/exojs/skeleton/formats": ["../exojs-skeleton/src/formats.ts"],
-      "@codexo/exojs-tiled/formats": ["../exojs-tiled/src/formats.ts"],
-      "@codexo/exojs-aseprite/formats": ["../exojs-aseprite/src/formats.ts"],
-      "@codexo/exojs-ldtk/formats": ["../exojs-ldtk/src/formats.ts"]
-    }
+    "customConditions": ["@codexo/exojs-source"]
   },
   // Core's ambient declarations come with its source: the engine reads the
   // compile-time build constants, which are not declared in this package.

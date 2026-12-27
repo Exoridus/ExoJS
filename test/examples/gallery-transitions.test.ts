@@ -1,4 +1,5 @@
-import { type RenderingContext, RenderTexture, type SceneTransitionEnvironment, type Sprite, Time } from '@codexo/exojs';
+import { type SceneTransitionEnvironment, Time } from '@codexo/exojs';
+import { type RenderingContext, RenderTexture, type Sprite } from '@codexo/exojs/rendering';
 
 import { GallerySceneTransition } from '../../examples/shared/gallery-transitions';
 

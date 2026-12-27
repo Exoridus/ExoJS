@@ -4,7 +4,7 @@
   "symbol": "NavigationExecution",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single actor's live operation. Terminal steps release their resources."
       ],
-      "importLine": "import { NavigationExecution } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationExecution } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

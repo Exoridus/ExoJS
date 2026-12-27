@@ -1,13 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Pointer } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

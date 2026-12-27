@@ -4,7 +4,7 @@
   "symbol": "Drawable",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 123,
   "counts": {
@@ -23,7 +23,7 @@
         "Extends RenderNode with a per-object tint colour, blend mode, and the normalized `anchor` that derives SceneNode.origin from the object's layout box. The anchor lives here rather than on SceneNode because it needs a box to measure: a Container carries no geometry of its own, so an anchor on one would silently resolve to `(0, 0)` forever.",
         "Concrete drawable types (sprites, meshes, text, etc.) extend this class and are paired with a matching Renderer via RendererRegistry."
       ],
-      "importLine": "import { Drawable } from '@codexo/exojs'",
+      "importLine": "import { Drawable } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

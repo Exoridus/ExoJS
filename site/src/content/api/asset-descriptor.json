@@ -4,7 +4,7 @@
   "symbol": "AssetDescriptor",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -24,7 +24,7 @@
         "Only a locator can be held by a catalog, handed out by `get()`, loaded at background priority or saved as a portable reference.",
         "A plain object with an own `type` property is always read as a descriptor, never as a named load group."
       ],
-      "importLine": "import { AssetDescriptor } from '@codexo/exojs'",
+      "importLine": "import { AssetDescriptor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

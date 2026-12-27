@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { CompressorEffect } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Music, type Voice } from '@codexo/exojs/audio';
+import { CompressorEffect } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, toggle } from '@examples/runtime';
 

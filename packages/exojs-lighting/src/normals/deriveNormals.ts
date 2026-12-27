@@ -1,4 +1,4 @@
-import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import { readAlphaField } from '../readAlphaField';
 

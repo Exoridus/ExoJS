@@ -4,7 +4,7 @@
   "symbol": "RepeatSegment",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 5,
   "counts": {
@@ -22,7 +22,7 @@
         "A single placement segment produced by the repeat planner.",
         "Each segment describes one contiguous destination slice and the corresponding normalised source texel interval."
       ],
-      "importLine": "import { RepeatSegment } from '@codexo/exojs'",
+      "importLine": "import { RepeatSegment } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,12 +1,5 @@
-import {
-  Application,
-  AssetCache,
-  CacheRoute,
-  IndexedDbStore,
-  type LoaderOptions,
-  MemoryCacheStore,
-  NetworkFirstPolicy,
-} from '@codexo/exojs';
+import { Application } from '@codexo/exojs';
+import { AssetCache, CacheRoute, IndexedDbStore, type LoaderOptions, MemoryCacheStore, NetworkFirstPolicy } from '@codexo/exojs/assets';
 
 // #region guide:cache-routes
 const persistent = new IndexedDbStore('my-game');

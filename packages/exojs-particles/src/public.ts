@@ -62,4 +62,3 @@ export type { ShapeCorrespondenceOptions } from './sampling/ShapeCorrespondence'
 export { ShapeCorrespondence } from './sampling/ShapeCorrespondence';
 export type { SweptTrailOptions } from './trails/SweptTrail';
 export { SweptTrail } from './trails/SweptTrail';
-export type { Extension, RendererBinding } from '@codexo/exojs/extensions';

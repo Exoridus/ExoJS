@@ -4,7 +4,7 @@
   "symbol": "MelodyReference",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable, monophonic chart in authored order. Unauthored gaps have no target."
       ],
-      "importLine": "import { MelodyReference } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MelodyReference } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

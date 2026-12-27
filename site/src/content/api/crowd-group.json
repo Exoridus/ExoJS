@@ -4,7 +4,7 @@
   "symbol": "CrowdGroup",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One command for many bodies. Individual commands override it until the next group command."
       ],
-      "importLine": "import { CrowdGroup } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { CrowdGroup } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

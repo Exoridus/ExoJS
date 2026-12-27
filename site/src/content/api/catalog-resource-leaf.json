@@ -4,7 +4,7 @@
   "symbol": "CatalogResourceLeaf",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A resource type's catalog leaf: the heal-in-place placeholder resource itself (`Texture`, `Sound`, ...), branded. Stays assignable to the bare resource, so `const texture: Texture = bag.player` keeps working."
       ],
-      "importLine": "import { CatalogResourceLeaf } from '@codexo/exojs'",
+      "importLine": "import { CatalogResourceLeaf } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

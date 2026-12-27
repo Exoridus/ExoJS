@@ -1,19 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  RadialGradient,
-  Rectangle,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  type Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, Graphics, RadialGradient, type RenderingContext, ScaleModes, Sprite, type Texture } from '@codexo/exojs/rendering';
 import { DistortionField, DistortionPass, DistortionSource, OpticalGlow } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';

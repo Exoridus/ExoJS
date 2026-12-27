@@ -4,7 +4,7 @@
   "symbol": "SvgAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for SVG loading.",
         "`loader.load({ type: 'svg', source: 'icon.svg' })` returns `Promise<HTMLImageElement>`."
       ],
-      "importLine": "import { SvgAsset } from '@codexo/exojs'",
+      "importLine": "import { SvgAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

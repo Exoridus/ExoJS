@@ -1,4 +1,5 @@
-import { Matrix, type ReadonlyRectangle, Rectangle, Texture } from '@codexo/exojs';
+import { Matrix, type ReadonlyRectangle, Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { AlphaOccluder } from '../src/occluders/AlphaOccluder';

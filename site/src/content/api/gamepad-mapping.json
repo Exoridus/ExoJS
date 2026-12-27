@@ -4,7 +4,7 @@
   "symbol": "GamepadMapping",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "Translation layer between the browser's raw Gamepad API indices and ExoJS-canonical input channels.",
         "The engine selects one when a gamepad connects (see `GamepadDefinition`) and uses it to route raw values to the correct channels every frame. Construct one from GamepadMappingData to describe a device the built-in definitions do not cover."
       ],
-      "importLine": "import { GamepadMapping } from '@codexo/exojs'",
+      "importLine": "import { GamepadMapping } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

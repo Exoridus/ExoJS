@@ -1,6 +1,7 @@
 // #region guide:spectrum-scene
-import { Color, Graphics, Scene } from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { Color, Scene } from '@codexo/exojs';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { Graphics } from '@codexo/exojs/rendering';
 
 export class SpectrumScene extends Scene {
   private analyser!: AudioAnalyser;

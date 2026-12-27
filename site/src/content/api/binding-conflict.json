@@ -4,7 +4,7 @@
   "symbol": "BindingConflict",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One channel bound by more than one action of the same map."
       ],
-      "importLine": "import { BindingConflict } from '@codexo/exojs'",
+      "importLine": "import { BindingConflict } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

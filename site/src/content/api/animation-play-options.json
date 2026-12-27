@@ -4,7 +4,7 @@
   "symbol": "AnimationPlayOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for AnimationController.play."
       ],
-      "importLine": "import { AnimationPlayOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimationPlayOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

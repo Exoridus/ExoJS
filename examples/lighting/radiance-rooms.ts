@@ -1,17 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  RepeatingSprite,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import { AlphaOccluder, type Lighting, LightmapLighting, PointLight, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
+import { Container, RepeatingSprite, ScaleModes, Sprite, Texture } from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 // Only the red panel has a material that can return colored light. The other walls use outlines.

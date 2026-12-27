@@ -4,7 +4,7 @@
   "symbol": "Spatializable",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A voice that can be positioned in space and optionally track a node."
       ],
-      "importLine": "import { Spatializable } from '@codexo/exojs'",
+      "importLine": "import { Spatializable } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AnimationParameters",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Values a controller's transition conditions read. Set them with AnimationController.set."
       ],
-      "importLine": "import { AnimationParameters } from '@codexo/exojs'",
+      "importLine": "import { AnimationParameters } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

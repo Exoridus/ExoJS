@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Label, type RenderingContext } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCrystal3D,
@@ -8,7 +9,8 @@ import {
   type SpatialViewOptions,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

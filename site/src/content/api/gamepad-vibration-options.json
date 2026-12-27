@@ -4,7 +4,7 @@
   "symbol": "GamepadVibrationOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Effect parameters for Gamepad.vibrate."
       ],
-      "importLine": "import { GamepadVibrationOptions } from '@codexo/exojs'",
+      "importLine": "import { GamepadVibrationOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

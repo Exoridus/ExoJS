@@ -4,7 +4,7 @@
   "symbol": "TextLayoutStyle",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Minimal interface consumed by layoutText. Both TextStyle and the BMFont adapter satisfy this structurally."
       ],
-      "importLine": "import { TextLayoutStyle } from '@codexo/exojs'",
+      "importLine": "import { TextLayoutStyle } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

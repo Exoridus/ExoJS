@@ -4,7 +4,7 @@
   "symbol": "GltfAccessorType",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfAccessorType } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfAccessorType } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

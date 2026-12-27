@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs';
+import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs/math';
 
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
 import type { GpuParticleEmissionOptions, GpuParticleProgram, GpuParticleRange } from '#GpuParticleProgram';

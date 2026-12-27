@@ -50,7 +50,7 @@ The scene registry drives and destroys this world: it steps once per application
 `PhysicsBodyComponent` gives a node a body that follows the node's lifecycle: it joins the world while the node is active in a scene, leaves it with its state kept when the component is disabled, the node is removed from its scene, or its scene is retained, and is destroyed with the node.
 
 ```ts
-import { Graphics } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 import { CircleShape, PhysicsBodyComponent } from '@codexo/exojs/physics';
 
 const ball = new Graphics();
@@ -100,7 +100,8 @@ The [solved contact guide](https://exoridus.github.io/ExoJS/en/guide/physics/joi
 `KinematicMovementComponent` moves a kinematic body in a requested direction without passing through colliders: the motion stops at the first obstacle and slides along it. Issue a command every fixed step, from gameplay input or a navigation agent; a step without one leaves the body at rest.
 
 ```ts
-import { BehaviorComponent, Container, Scene, SystemOrder } from '@codexo/exojs';
+import { BehaviorComponent, Scene, SystemOrder } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 
 class Drift extends BehaviorComponent {
@@ -134,7 +135,9 @@ Use `moveVelocity(velocity, distance?)` to issue a command in world units per se
 `CharacterMovementComponent` composes over a `KinematicMovementComponent` for platformer-style movement: gravity, walking along the ground, walkable slopes, small steps, staying on the ground over dips, one-way platforms and moving platforms. The movement stays the only thing that moves the body; while the character is enabled it issues the movement's commands. When a jump is allowed is the game's decision, made from `grounded` and the other reported contact state.
 
 ```ts
-import { ActionMap, AxisAction, BehaviorComponent, ButtonAction, Container, Keyboard, Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, AxisAction, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { BehaviorComponent, Scene, SystemOrder } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import {
   CapsuleShape,
   CharacterMovementComponent,
@@ -195,7 +198,7 @@ Physics angles use radians and clockwise-positive screen rotation. Scene-node ro
 
 Continuous collision covers supported translational shape casts, not unrestricted rotational sweeping. Boundary-only geometry is not a solid dynamic mass. Fixed timesteps do not promise cross-build or cross-machine lockstep determinism, and performance depends on the actual contacts, shapes, and workload.
 
-For tilemap collision, use [`@codexo/exojs/tilemap-physics`](https://github.com/Exoridus/ExoJS/tree/next/packages/exojs-tilemap-physics). For diagnostic drawing, use the package's `@codexo/exojs/debug` entry point.
+For tilemap collision, use [`@codexo/exojs/tilemap/physics`](https://github.com/Exoridus/ExoJS/tree/next/packages/exojs-tilemap-physics). For diagnostic drawing, use the package's `@codexo/exojs/debug` entry point.
 
 ## Documentation
 
@@ -207,7 +210,7 @@ MIT © Codexo
 
 ## Native 3D rigid bodies
 
-Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. The simulation runs synchronously in one JavaScript realm and needs no renderer, engine singleton or binary initialization. The optional projected overlay lives at `@codexo/exojs/physics/3d/debug`. The 2D entry has no dependency on either entry.
+Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. The simulation runs synchronously in one JavaScript realm and needs no renderer, engine singleton or binary initialization. The optional projected overlay lives at `@codexo/exojs/debug/physics-3d`. The 2D entry has no dependency on either entry.
 
 ### Ownership and time
 
@@ -401,8 +404,9 @@ The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=s
 
 ```ts
 import { CharacterController3D, CharacterTraversal3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
-import { RootMotion3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+import { type Node3D } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
+import { RootMotion3D, TwoBoneIk3D } from '@codexo/exojs/animation/3d';
 
 function makeClimber(world: PhysicsWorld3D, visual: Node3D, root: Node3D, shoulder: Node3D, elbow: Node3D, hand: Node3D) {
   const body = new CharacterController3D(world, { radius: 0.23, halfHeight: 0.66, stepHeight: 0.22, position: new Vector3(0, 0.89, 0) });
@@ -456,8 +460,9 @@ These are kinematic trajectories for an upright capsule, with a forward face pro
 Keep seconds alongside the original clip. Each named slot can repeat with non-overlapping windows. Split across a loop seam with separate release and entry ramps. Use the actual wrapped clip time (including playback speed), not render time. Supply the pass weight separately for a masked layer's influence.
 
 ```ts
-import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
-import { LimbAnchor3D, PoseModifierStack3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+import { type Node3D } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
+import { LimbAnchor3D, PoseModifierStack3D, TwoBoneIk3D } from '@codexo/exojs/animation/3d';
 
 export function makeGrip(arm: Node3D, elbow: Node3D, hand: Node3D, rail: Node3D) {
   const windows = [{ slot: 'left', begin: 0.1, hold: 0.23, release: 0.4, end: 0.56 }];
@@ -478,8 +483,9 @@ Keep ordinary crossfades in the controller. Before an abrupt clip switch or canc
 
 ```ts
 import type { CharacterTraversal3D } from '@codexo/exojs/physics/3d';
-import type { Node3D, Vector3 } from '@codexo/exojs/spatial';
-import { MotionWarp3D, type SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
+import type { Node3D } from '@codexo/exojs/spatial';
+import type { Vector3 } from '@codexo/exojs/math';
+import { MotionWarp3D, type SpatialAnimationClip } from '@codexo/exojs/animation/3d';
 
 export function climbTo(actions: CharacterTraversal3D, clip: SpatialAnimationClip, root: Node3D, index: number, exit: Vector3) {
   const warp = new MotionWarp3D(
@@ -527,7 +533,8 @@ Welding merges exactly equal positions across duplicated rendering vertices. Use
 Import `Cloth2D` from `@codexo/exojs/physics` or `Cloth3D` from `@codexo/exojs/physics/3d`. Each object simulates one rectangular sheet. Particle zero is the top left. Columns advance along +X and rows along +Y in pixels in 2D or -Y in meters in 3D. A new spatial sheet faces +Z. Gravity defaults to 980 px/s² or -9.81 m/s². Use one clock. Either register the sheet as a system after the rigid world or call `step(seconds)` once per fixed update and track it for destruction. The sheet has no accumulator.
 
 ```ts
-import { Mesh, Scene, SystemOrder } from '@codexo/exojs';
+import { Mesh } from '@codexo/exojs/rendering';
+import { Scene, SystemOrder } from '@codexo/exojs';
 import { Cloth2D } from '@codexo/exojs/physics';
 
 class Pennant extends Scene {

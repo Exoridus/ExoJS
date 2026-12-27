@@ -4,7 +4,7 @@
   "symbol": "AnimationPhase",
   "kind": "enum",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "When an AnimationTickable runs within the animation pass. Every `Evaluate` participant (controllers, frame-animated sprites) on a clock runs before any `Finalize` participant, which derives state from finished poses - world transforms, attached nodes, constraints."
       ],
-      "importLine": "import { AnimationPhase } from '@codexo/exojs'",
+      "importLine": "import { AnimationPhase } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

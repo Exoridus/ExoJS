@@ -4,7 +4,7 @@
   "symbol": "NineSliceInsets",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Source-space or destination-space per-edge insets."
       ],
-      "importLine": "import { NineSliceInsets } from '@codexo/exojs'",
+      "importLine": "import { NineSliceInsets } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

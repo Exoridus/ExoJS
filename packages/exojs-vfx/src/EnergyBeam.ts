@@ -1,4 +1,6 @@
-import { BlendModes, Color, Mesh, type MeshOptions, type PointLike, type SceneNode } from '@codexo/exojs';
+import { Color, type SceneNode } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
+import { BlendModes, Mesh, type MeshOptions } from '@codexo/exojs/rendering';
 
 /** Fixed geometry limits and native appearance for {@link EnergyBeam}. */
 export interface EnergyBeamOptions {

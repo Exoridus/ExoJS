@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import { coefficient, ContactMaterial, type MaterialCombine, type MaterialOptions, mix, rule } from '../ContactMaterial';
 

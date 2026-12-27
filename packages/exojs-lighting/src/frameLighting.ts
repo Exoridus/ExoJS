@@ -1,4 +1,4 @@
-import type { Filter } from '@codexo/exojs';
+import type { Filter } from '@codexo/exojs/rendering';
 
 import type { FrameLightingBackendOptions } from './backends/FrameLightingBackend';
 import type { LightingOptions } from './Lighting';

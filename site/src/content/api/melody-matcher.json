@@ -4,7 +4,7 @@
   "symbol": "MelodyMatcher",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Streaming monophonic chart comparison. Retains one observation and one aggregate per chart interval."
       ],
-      "importLine": "import { MelodyMatcher } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MelodyMatcher } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

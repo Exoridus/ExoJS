@@ -4,7 +4,7 @@
   "symbol": "FontAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for font loading.",
         "`loader.load({ type: 'font', source: 'font.woff2', family: 'MyFont' })` returns `Promise<FontFace>`."
       ],
-      "importLine": "import { FontAsset } from '@codexo/exojs'",
+      "importLine": "import { FontAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

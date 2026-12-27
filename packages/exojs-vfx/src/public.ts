@@ -86,4 +86,4 @@ export {
   type ProceduralTransitionStyle,
 } from './transitions/ProceduralSceneTransition';
 export { StarIrisSceneTransition } from './transitions/StarIrisSceneTransition';
-export * from '@codexo/exojs/particles';
+export * from '@codexo/exojs-module-particles';

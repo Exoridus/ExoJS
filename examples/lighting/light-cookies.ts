@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-  WrapModes,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, SpotLight, SunLight } from '@codexo/exojs/lighting';
+import { Container, type RenderingContext, ScaleModes, Sprite, Texture, WrapModes } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec, toggle, type ToggleSpec } from '@examples/runtime';
 

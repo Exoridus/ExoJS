@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import { type Texture, TextureRegion } from '@codexo/exojs';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet, WangSet } from '@codexo/exojs/tilemap';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';

@@ -1,7 +1,7 @@
-import { RenderTexture } from '@codexo/exojs';
+import type { Matrix4 } from '@codexo/exojs/math';
+import { RenderTexture } from '@codexo/exojs/rendering';
 
 import type { Camera3D } from '#Camera3D';
-import type { Matrix4 } from '#math/Matrix4';
 
 import type { PreparedLayer } from './spatialRendering';
 

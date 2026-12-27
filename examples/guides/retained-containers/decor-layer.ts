@@ -1,4 +1,5 @@
-import { Color, Graphics, RetainedContainer, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, RetainedContainer, Sprite, Texture } from '@codexo/exojs/rendering';
 
 class DecorScene extends Scene {
   private readonly decor = new RetainedContainer();

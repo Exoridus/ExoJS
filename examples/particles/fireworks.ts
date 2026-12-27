@@ -1,20 +1,6 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Random,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Size,
-  Sprite,
-  type Texture,
-  Time,
-  Timer,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time, Timer } from '@codexo/exojs';
+import { Random, Size, Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, type RenderingContext, Sprite, type Texture } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -29,7 +15,7 @@ import {
   ScaleOverLifetime,
   Turbulence,
   VectorRange,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 
 const random = new Random(2026);

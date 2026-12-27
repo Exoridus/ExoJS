@@ -2,11 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import * as Tilemap from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
+
+import * as Exo from '../support/example-runtime';
 
 it('uses full terrain cells for the ownership room floor', () => {
   const map = JSON.parse(readFileSync('examples/assets/maps/ownership-workshop-map.tmj', 'utf8'));

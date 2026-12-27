@@ -8,7 +8,7 @@ export { CharacterMovementComponent, type CharacterMovementOptions } from './Cha
 export { Cloth2D, type ClothOptions2D } from './cloth/Cloth2D';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
-export type { MaterialCombine, MaterialOptions } from './ContactMaterial';
+export type { MaterialOptions as ContactMaterialOptions, MaterialCombine } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';

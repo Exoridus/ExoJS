@@ -13,6 +13,7 @@ import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { acquireBenchmarkLease } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
+import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import {
   type LightingArm,
@@ -224,24 +225,7 @@ const provenance = (root: string): Record<string, unknown> => {
 const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' | 'spatial'): void => {
   const source = values.source;
   const entry = join(import.meta.dirname, `${kind}-browser.ts`);
-  const publicEntries = {
-    '': 'src/index.ts',
-    '/renderer-sdk': 'src/renderer-sdk.ts',
-    '/spatial': 'packages/exojs-spatial/src/index.ts',
-    '/spatial/lighting': 'packages/exojs-spatial/src/lighting/index.ts',
-    '/spatial/clustered-lights': 'packages/exojs-spatial/src/clustered-lights/index.ts',
-    '/lighting': 'packages/exojs-lighting/src/index.ts',
-    '/vfx': 'packages/exojs-vfx/src/index.ts',
-    '/particles': 'packages/exojs-particles/src/index.ts',
-    '/physics': 'packages/exojs-physics/src/index.ts',
-  };
-  const alias = Object.fromEntries(
-    Object.entries(publicEntries).map(([name, path]) => [
-      `@codexo/exojs${name}`,
-      join(root, source ? path : `dist/esm${name === '' ? '' : name}/index.js`),
-    ]),
-  );
-  alias['@codexo/exojs/renderer-sdk'] = join(root, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js');
+  const alias = runtimeAliases(root, source);
   alias['@examples/runtime'] = join(repository, 'examples/shared/runtime.ts');
   const filename = `${arm}-${kind}.js`;
   const built = buildSync({

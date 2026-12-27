@@ -4,7 +4,7 @@
   "symbol": "AudioRegionData",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 21,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Declarative region; sample paths are relative to the instrument document."
       ],
-      "importLine": "import { AudioRegionData } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioRegionData } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

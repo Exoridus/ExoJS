@@ -1,5 +1,6 @@
+import { type Box3 } from '@codexo/exojs/math';
 import { observeNativeBackendLifetime, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { type Box3, type SpatialDrawContext, SpatialRenderNode3D } from '@codexo/exojs/spatial';
+import { type SpatialDrawContext, SpatialRenderNode3D } from '@codexo/exojs/spatial';
 
 import { readSpatialNumber } from '#spatial/spatialSampling';
 

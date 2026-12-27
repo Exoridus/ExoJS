@@ -1,18 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
-  Application,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
   type RenderingContext,
-  Scene,
-  type Seconds,
   type Sprite,
   Spritesheet,
   type SpritesheetData,
   TextureRegion,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import {
   ChunkStreamer,
   createSampledChunkSource,

@@ -1,6 +1,7 @@
 import { Session } from 'node:inspector';
 
-import { Rectangle, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '../src/index';
 

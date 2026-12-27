@@ -1,5 +1,7 @@
-import { Scene, type Seconds, Sprite, type Voice } from '@codexo/exojs';
-import { Constant, type ParticleSystem } from '@codexo/exojs/particles';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { type Voice } from '@codexo/exojs/audio';
+import { Sprite } from '@codexo/exojs/rendering';
+import { Constant, type ParticleSystem } from '@codexo/exojs/vfx';
 
 class ThrustScene extends Scene {
   private thrust = { x: 0, y: 0 };

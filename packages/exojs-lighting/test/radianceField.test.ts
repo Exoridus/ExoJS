@@ -1,4 +1,5 @@
-import { Color, type PassContext, RenderTexture, TextureFormat, View } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { type PassContext, RenderTexture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { RadianceField, type TransportBinding } from '../src/backends/radianceField';

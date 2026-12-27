@@ -1,5 +1,5 @@
-import * as particles from '@codexo/exojs/particles';
 import * as vfx from '@codexo/exojs/vfx';
+import * as particles from '@codexo/exojs-module-particles';
 import { describe, expect, test } from 'vitest';
 
 describe('unified VFX compatibility entry', () => {

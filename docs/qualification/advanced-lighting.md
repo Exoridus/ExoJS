@@ -164,7 +164,7 @@ Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, p
 
 ### Optional clustered assignment
 
-Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/spatial/clustered-lights` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning. The following desktop measurements predate shared lists. At the time, the subpath measured 3.04 kB gzip and enabling it added 1.95 kB gzip to a minimal application.
+Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/lighting/3d` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning. The following desktop measurements predate shared lists. At the time, the subpath measured 3.04 kB gzip and enabling it added 1.95 kB gzip to a minimal application.
 
 WebGPU, 1080p, uniform layout, moving camera: `list-only` 0.110 / 0.130 / 0.169 / 1.322 ms at 4 / 8 / 16 / 256 lights against `auto` 0.114 / 0.131 / 0.142 / 0.218 ms. Up to eight lights the default path is as fast as clusters; from about 16 lights clusters pay off.
 

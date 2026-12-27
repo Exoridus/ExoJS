@@ -1,7 +1,8 @@
-import { Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
+import { GltfAssetType } from '@codexo/exojs/gltf';
+import { Matrix4 } from '@codexo/exojs/math';
 import { cookConvexGeometry3D, cookGeometry3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { Geometry3D, Matrix4 } from '@codexo/exojs/spatial';
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { Geometry3D } from '@codexo/exojs/spatial';
 import { expect, it } from 'vitest';
 
 import { turnZ, v } from './fixtures';

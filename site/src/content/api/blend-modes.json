@@ -4,7 +4,7 @@
   "symbol": "BlendModes",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 18,
   "counts": {
@@ -22,7 +22,7 @@
         "Compositing blend modes applied when drawing a Drawable over the current render target.",
         "Modes 0-4 are implemented as fixed-function GPU blend equations (no texture capture required), mode 3 only while the destination is provably opaque. Modes 5-17 use a backdrop-aware compositor: the content is first rendered off-screen, then composited over the captured backdrop via a W3C-compliant blend shader. isAdvancedBlendMode answers the destination-independent question; blendModeNeedsBackdrop adds the destination's coverage."
       ],
-      "importLine": "import { BlendModes } from '@codexo/exojs'",
+      "importLine": "import { BlendModes } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

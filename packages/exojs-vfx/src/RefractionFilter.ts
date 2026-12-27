@@ -1,5 +1,6 @@
-import { DestroyScope, Filter, type RenderTexture, ShaderFilter, View } from '@codexo/exojs';
+import { DestroyScope } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { Filter, type RenderTexture, ShaderFilter, View } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-refraction.frag';
 import wgsl from '#shaders/vfx-refraction.wgsl';

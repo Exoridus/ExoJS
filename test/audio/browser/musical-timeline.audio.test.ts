@@ -1,4 +1,4 @@
-import type { AudioInstrument, AudioSystem } from '@codexo/exojs';
+import type { AudioInstrument, AudioSystem } from '@codexo/exojs/audio';
 import { vi } from 'vitest';
 
 import type { AudioBus } from '#audio/AudioBus';
@@ -16,8 +16,8 @@ import { TimeSignatureMap } from '../../../packages/exojs-audio-fx/src/TimeSigna
 const clock = vi.hoisted(() => ({ context: undefined as OfflineAudioContext | undefined }));
 
 // Only the scheduler clock is adapted. Native sample voices and AudioParams render genuine PCM below.
-vi.mock('@codexo/exojs', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs')>()),
+vi.mock('@codexo/exojs/audio', async importOriginal => ({
+  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
   getAudioContext: () => ({
     get currentTime() {
       return clock.context!.currentTime;

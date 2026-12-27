@@ -1,5 +1,5 @@
 import type { SceneNode } from '@codexo/exojs';
-import { Rectangle } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 
 /**
  * Grow `out` to the union of `children`'s local bounds, each transformed by

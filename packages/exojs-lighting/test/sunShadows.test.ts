@@ -1,4 +1,6 @@
-import { Color, type DataTexture, Rectangle, RenderPipeline, RenderTexture, Signal, type TextureFormat, View } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { type DataTexture, RenderPipeline, RenderTexture, type TextureFormat, View } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { FrameLightingBackend } from '../src/backends/FrameLightingBackend';

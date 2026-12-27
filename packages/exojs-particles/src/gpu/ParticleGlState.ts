@@ -1,4 +1,5 @@
-import type { Rectangle, Texture } from '@codexo/exojs';
+import type { Rectangle } from '@codexo/exojs/math';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { GlslContribution } from '#modules/GlslContribution';
 import { lookupSize } from '#modules/particleLookup';

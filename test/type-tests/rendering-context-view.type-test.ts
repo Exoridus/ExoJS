@@ -5,19 +5,19 @@
 // View's closed screenToWorld/worldToScreen overload pairs. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
+import { type Matrix } from '@codexo/exojs/math';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
   type CaptureOptions,
   type DrawContext,
   type Geometry,
-  type Matrix,
   type RenderBatch,
   RenderingContext,
   type RenderNode,
   RenderTexture,
   TextureFormat,
   View,
-} from '@codexo/exojs';
-import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 declare const backend: RenderBackend;
 declare const node: RenderNode;

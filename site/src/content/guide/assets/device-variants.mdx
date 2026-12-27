@@ -16,7 +16,8 @@ That is two separate things, and they are two separate parts of the API: a textu
 ## What the device supports
 
 ```ts
-import { type Application, CompressedTextureFormat } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { CompressedTextureFormat } from '@codexo/exojs/rendering';
 
 const report = (app: Application): void => {
   // Most preferred first, or empty on a device with no compressed formats.
@@ -40,7 +41,8 @@ A path-backed texture can list its candidates inline: `new Texture('hero@{1,2,3}
 `loader.variants` maps one **logical source** - the name your code keeps using - to an ordered list of candidates:
 
 ```ts
-import { type Application, CompressedTextureFormat } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { CompressedTextureFormat } from '@codexo/exojs/rendering';
 
 const declareTerrain = (app: Application): void => {
   app.loader.variants.define('terrain.png', [
@@ -121,7 +123,7 @@ ZLIB supercompression (KTX2 scheme 3) does load: it is a plain zlib stream per m
 A texture built in code takes the same payload:
 
 ```ts
-import { CompressedTexture, CompressedTextureFormat, compressedLevelByteLength } from '@codexo/exojs';
+import { CompressedTexture, CompressedTextureFormat, compressedLevelByteLength } from '@codexo/exojs/rendering';
 
 const format = CompressedTextureFormat.Bc7RgbaUnorm;
 const texture = new CompressedTexture({

@@ -4,7 +4,7 @@
   "symbol": "UIThemePatch",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Theme overrides applied on top of an inherited theme. Fields are replaced whole: naming `background` replaces the entire descriptor, since blending half a fill into a nine-slice has no meaning. Single-property tweaks belong on the widget (`panel.setFill({ color })`), not in a theme patch."
       ],
-      "importLine": "import { UIThemePatch } from '@codexo/exojs'",
+      "importLine": "import { UIThemePatch } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

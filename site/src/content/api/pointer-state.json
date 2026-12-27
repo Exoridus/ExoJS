@@ -4,7 +4,7 @@
   "symbol": "PointerState",
   "kind": "enum",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "High-level lifecycle state of a Pointer.",
         "Distinct from PointerStateFlag, which is a bitfield of the per-frame events a pointer saw. This is the single state the pointer is *in*, and it is only ever compared by identity - hence string values, which read as themselves in a debugger."
       ],
-      "importLine": "import { PointerState } from '@codexo/exojs'",
+      "importLine": "import { PointerState } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

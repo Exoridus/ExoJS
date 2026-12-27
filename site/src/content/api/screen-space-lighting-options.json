@@ -4,7 +4,7 @@
   "symbol": "ScreenSpaceLightingOptions",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/lighting",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ScreenSpaceLightingOptions } from '@codexo/exojs/spatial/lighting'",
+      "importLine": "import { ScreenSpaceLightingOptions } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

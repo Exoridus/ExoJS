@@ -1,19 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type AudioEffect, HighpassFilter, LowpassFilter, type Music, type Sound, type Voice } from '@codexo/exojs/audio';
 import {
-  Application,
-  type AudioEffect,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  HighpassFilter,
-  LowpassFilter,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, BitCrusherEffect, ChorusEffect, DistortionEffect, PingPongDelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
+  AudioAnalyser,
+  BitCrusherEffect,
+  ChorusEffect,
+  DistortionEffect,
+  PingPongDelayEffect,
+  ReverbEffect,
+} from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 

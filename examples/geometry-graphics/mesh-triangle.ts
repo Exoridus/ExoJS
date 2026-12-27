@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Mesh, type RenderingContext, Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Mesh, type RenderingContext } from '@codexo/exojs/rendering';
 
 class MeshTriangleScene extends Scene {
   private triangle!: Mesh;

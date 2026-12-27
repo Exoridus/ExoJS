@@ -1,4 +1,6 @@
-import { AnimationClip, Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 import {
   type ChainConstraint,

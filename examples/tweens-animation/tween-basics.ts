@@ -1,22 +1,7 @@
-import {
-  ActionMap,
-  Application,
-  ButtonAction,
-  Color,
-  Ease,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  ResponsiveCanvasSizing,
-  Scene,
-  SceneAvailability,
-  SceneState,
-  type Sprite,
-  Spritesheet,
-  Text,
-  type Tween,
-  TweenState,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, SceneAvailability, SceneState } from '@codexo/exojs';
+import { Ease, type Tween, TweenState } from '@codexo/exojs/animation';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, type Sprite, Spritesheet, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 

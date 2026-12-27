@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Matrix,
-  Mesh,
-  MeshMaterial,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Shader,
-  UniformStruct,
-  UniformType,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { Mesh, MeshMaterial, type RenderingContext, Shader, UniformStruct, UniformType } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const UV_GRID = assets.textures.uvGrid256;

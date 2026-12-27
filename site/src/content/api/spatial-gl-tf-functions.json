@@ -1,10 +1,10 @@
 {
   "title": "Spatial glTF Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/spatial/gltf.",
+  "description": "Free functions and constants exported from @codexo/exojs/gltf.",
   "symbol": "Spatial glTF Functions",
   "kind": "namespace",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/spatial/gltf. Import any of them directly, for example `import { readGltfBufferViews } from '@codexo/exojs/spatial/gltf'`."
+        "Free functions and constants exported from @codexo/exojs/gltf. Import any of them directly, for example `import { readGltfBufferViews } from '@codexo/exojs/gltf'`."
       ],
       "importLine": null,
       "sourceLink": null

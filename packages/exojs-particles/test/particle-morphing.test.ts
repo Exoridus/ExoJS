@@ -1,4 +1,5 @@
-import { Texture, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { MorphToShape } from '../src/modules/MorphToShape';
 import { uploadParticleLookup } from '../src/modules/particleLookup';

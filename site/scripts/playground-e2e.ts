@@ -2451,7 +2451,7 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
         maxStep: number;
         windows: Array<{ peak: number; step: number; samples: number }>;
       }>(`(async () => {
-        const { AudioBus, getAudioContext } = await import('@codexo/exojs');
+        const { AudioBus, getAudioContext } = await import('@codexo/exojs/audio');
         const context = getAudioContext();
         await context.resume();
         const bus = new AudioBus('idle-regression');

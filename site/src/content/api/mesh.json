@@ -4,7 +4,7 @@
   "symbol": "Mesh",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 134,
   "counts": {
@@ -26,7 +26,7 @@
         "The vertex stream is a flat `Float32Array` of (x, y) pairs in local space. The mesh's local bounds are computed once at construction from the AABB of those vertices and used by the cull pass. Re-computing after in-place mutation is the caller's responsibility (call `recomputeLocalBounds()`).",
         "A mesh has no declared layout box, so Drawable.anchor measures against that vertex AABB - which makes it unstable by construction. A single vertex moved outside the current hull grows the AABB and moves the pivot with it, and so does every `recomputeLocalBounds()` after a deformation. Set SceneNode.origin directly whenever the pivot has to stay put; the anchor is only a convenience for a mesh whose hull is fixed."
       ],
-      "importLine": "import { Mesh } from '@codexo/exojs'",
+      "importLine": "import { Mesh } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AssetDependencyScope",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "Everything loaded through it is owned by the resource being built and is released with it, unless another owner holds it independently - so a font's page textures survive exactly as long as the font, however many consumers the deduplicated font itself has.",
         "It is deliberately narrower than the scope backing it: a factory may acquire dependencies, but not release them, tear the scope down, open a child scope, or unpack a container into it. Those decisions belong to whoever owns the resource."
       ],
-      "importLine": "import { AssetDependencyScope } from '@codexo/exojs'",
+      "importLine": "import { AssetDependencyScope } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

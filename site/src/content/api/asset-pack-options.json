@@ -1,16 +1,16 @@
 {
-  "title": "MaterialOptions",
+  "title": "AssetPackOptions",
   "description": "",
-  "symbol": "MaterialOptions",
+  "symbol": "AssetPackOptions",
   "kind": "interface",
-  "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/exopack",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { MaterialOptions } from '@codexo/exojs/physics'",
+      "importLine": "import { AssetPackOptions } from '@codexo/exojs/exopack'",
       "sourceLink": null
     },
     {
@@ -27,11 +27,11 @@
       "title": "Properties",
       "members": [
         {
-          "name": "friction",
-          "signature": "friction?: number",
+          "name": "cacheBytes",
+          "signature": "cacheBytes?: number",
           "signatureTokens": [
             {
-              "text": "friction",
+              "text": "cacheBytes",
               "kind": "name"
             },
             {
@@ -49,14 +49,14 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Sliding coefficient. Defaults to 0.2 in 2D and 0.5 in 3D."
+          "description": ""
         },
         {
-          "name": "frictionCombine",
-          "signature": "frictionCombine?: MaterialCombine",
+          "name": "concurrency",
+          "signature": "concurrency?: number",
           "signatureTokens": [
             {
-              "text": "frictionCombine",
+              "text": "concurrency",
               "kind": "name"
             },
             {
@@ -68,20 +68,45 @@
               "kind": "punctuation"
             },
             {
-              "text": "MaterialCombine",
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "keyProvider",
+          "signature": "keyProvider?: AssetPackKeyProvider",
+          "signatureTokens": [
+            {
+              "text": "keyProvider",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetPackKeyProvider",
               "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Applies to both friction coefficients. Defaults to geometric mean."
+          "description": ""
         },
         {
-          "name": "restitution",
-          "signature": "restitution?: number",
+          "name": "limits",
+          "signature": "limits?: AssetPackLimits",
           "signatureTokens": [
             {
-              "text": "restitution",
+              "text": "limits",
               "kind": "name"
             },
             {
@@ -93,45 +118,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Fraction of closing speed restored, between zero and one."
-        },
-        {
-          "name": "restitutionCombine",
-          "signature": "restitutionCombine?: MaterialCombine",
-          "signatureTokens": [
-            {
-              "text": "restitutionCombine",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "MaterialCombine",
+              "text": "AssetPackLimits",
               "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Defaults to maximum."
+          "description": ""
         },
         {
-          "name": "rollingCombine",
-          "signature": "rollingCombine?: MaterialCombine",
+          "name": "maxPendingBlocks",
+          "signature": "maxPendingBlocks?: number",
           "signatureTokens": [
             {
-              "text": "rollingCombine",
+              "text": "maxPendingBlocks",
               "kind": "name"
             },
             {
@@ -143,20 +143,70 @@
               "kind": "punctuation"
             },
             {
-              "text": "MaterialCombine",
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "requireSignature",
+          "signature": "requireSignature?: boolean",
+          "signatureTokens": [
+            {
+              "text": "requireSignature",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "source",
+          "signature": "source?: HttpAssetPackSourceOptions",
+          "signatureTokens": [
+            {
+              "text": "source",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "HttpAssetPackSourceOptions",
               "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Defaults to maximum."
+          "description": ""
         },
         {
-          "name": "rollingResistance",
-          "signature": "rollingResistance?: number",
+          "name": "store",
+          "signature": "store?: ContainerBlockStore",
           "signatureTokens": [
             {
-              "text": "rollingResistance",
+              "text": "store",
               "kind": "name"
             },
             {
@@ -168,20 +218,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "ContainerBlockStore",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Maximum rolling torque divided by normal force, in world length units."
+          "description": ""
         },
         {
-          "name": "staticFriction",
-          "signature": "staticFriction?: null | number",
+          "name": "trustedKeys",
+          "signature": "trustedKeys?: ReadonlyMap<string, CryptoKey>",
           "signatureTokens": [
             {
-              "text": "staticFriction",
+              "text": "trustedKeys",
               "kind": "name"
             },
             {
@@ -193,21 +243,33 @@
               "kind": "punctuation"
             },
             {
-              "text": "null",
-              "kind": "keyword"
+              "text": "ReadonlyMap",
+              "kind": "type"
             },
             {
-              "text": " | ",
+              "text": "<",
               "kind": "punctuation"
             },
             {
-              "text": "number",
+              "text": "string",
               "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CryptoKey",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Sticking coefficient, at least friction. Null tracks friction (default)."
+          "description": ""
         }
       ],
       "paragraphs": [],
@@ -221,11 +283,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-physics/src/ContactMaterial.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/ContactMaterial.ts"
+        "label": "src/assets/pack/AssetPack.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/AssetPack.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-physics/src/ContactMaterial.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/ContactMaterial.ts"
+  "sourcePath": "src/assets/pack/AssetPack.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/AssetPack.ts"
 }

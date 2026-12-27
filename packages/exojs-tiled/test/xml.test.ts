@@ -1,6 +1,7 @@
 import { deflateSync, gzipSync } from 'node:zlib';
 
-import { Codec, Loader } from '@codexo/exojs';
+import { Codec } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
 import type { AssetAnalysisContext } from '@codexo/exojs/formats';
 import { TileMap } from '@codexo/exojs/tilemap';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';

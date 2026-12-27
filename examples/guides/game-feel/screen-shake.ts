@@ -1,5 +1,8 @@
-import { type Pointer, Scene, Time, Vector, View } from '@codexo/exojs';
-import { BurstSpawn, Constant, type ParticleSystem } from '@codexo/exojs/particles';
+import { Scene, Time } from '@codexo/exojs';
+import { type Pointer } from '@codexo/exojs/input';
+import { Vector } from '@codexo/exojs/math';
+import { View } from '@codexo/exojs/rendering';
+import { BurstSpawn, Constant, type ParticleSystem } from '@codexo/exojs/vfx';
 
 class ShakeScene extends Scene {
   private view = this.track(new View(400, 300, 800, 600));

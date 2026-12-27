@@ -1,4 +1,5 @@
-import { Application, BitmapText, type BmFont, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { BitmapText, type BmFont, type RenderingContext } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class BitmapTextBasicScene extends Scene {

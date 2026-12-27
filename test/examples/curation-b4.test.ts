@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { type Texture, TextureRegion } from '@codexo/exojs';
-import { GridSpace, Pathfinder } from '@codexo/exojs/pathfinding';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet, WangSet } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 

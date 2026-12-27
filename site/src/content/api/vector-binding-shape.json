@@ -4,7 +4,7 @@
   "symbol": "VectorBindingShape",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Sources for one two-dimensional binding. `x`/`y` take directly signed sources (stick axes); `up`/`down`/`left`/`right` take button groups. Both forms may appear in the same binding - per axis, whichever of the two deflects further wins."
       ],
-      "importLine": "import { VectorBindingShape } from '@codexo/exojs'",
+      "importLine": "import { VectorBindingShape } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

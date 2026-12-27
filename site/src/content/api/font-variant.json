@@ -4,7 +4,7 @@
   "symbol": "FontVariant",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "CSS font-variant-caps values the glyph rasterizer honours.",
         "`'small-caps'` renders lowercase letters as reduced capitals - from the family's own small-cap glyphs where it has them, otherwise from the browser's synthesis. The variant is part of a glyph atlas's identity, so small-cap glyphs never share cache entries with the ordinary ones."
       ],
-      "importLine": "import { FontVariant } from '@codexo/exojs'",
+      "importLine": "import { FontVariant } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

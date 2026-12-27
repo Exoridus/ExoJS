@@ -1,4 +1,5 @@
-import { getAudioContext, InlineWorker, isAudioContextReady, onAudioContextReady, Signal } from '@codexo/exojs';
+import { InlineWorker, Signal } from '@codexo/exojs';
+import { getAudioContext, isAudioContextReady, onAudioContextReady } from '@codexo/exojs/audio';
 
 import { type PitchEstimatorOptions, type PitchObservation, resolvePitchOptions } from './dsp/PitchEstimator';
 import { PcmCapture, type PcmCaptureBlock, type PcmCaptureSource } from './PcmCapture';

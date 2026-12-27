@@ -29,7 +29,8 @@ The application's input system emits these pointer signals:
 Each signal's callback receives the `Pointer` instance:
 
 ```ts
-import { type Application, Sprite } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const crosshair: Sprite;
@@ -90,7 +91,8 @@ For a paint stroke or a two-finger control, keep a position for each active cont
 The input system includes built-in gesture recognizers for common multi-touch patterns:
 
 ```ts
-import { type Application, Container, type View } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Container, type View } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const camera: View;
@@ -122,7 +124,8 @@ The pinch handler keeps the world point at the two-finger midpoint in place. Try
 Pointer positions are in **design space** (`0..app.width` × `0..app.height`), independent of device pixel ratio or how the canvas is displayed. To map them into scene world coordinates — for placing objects, selecting units, or aiming — pass them through the active view's `screenToWorld`, which undoes the camera's pan / zoom / rotation:
 
 ```ts
-import { Pointer, View } from '@codexo/exojs';
+import { Pointer } from '@codexo/exojs/input';
+import { View } from '@codexo/exojs/rendering';
 
 declare const pointer: Pointer;
 declare const view: View;
@@ -153,7 +156,8 @@ Setting `interactive = true` makes the sprite participate in hit testing. Settin
 By default a node is picked by its bounds — the axis-aligned box for an unrotated node, the true oriented box once it is rotated or sheared. That is right for a rectangular sprite and wrong for almost anything else: a circular button claims its corners, and an L-shaped panel claims the notch it does not cover. Set `hitArea` to a `Rectangle`, `Circle`, `Ellipse` or `Polygon` and that shape decides the pick instead:
 
 ```ts
-import { Circle, Polygon, Sprite, Vector } from '@codexo/exojs';
+import { Circle, Polygon, Vector } from '@codexo/exojs/math';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const knob: Sprite;
 declare const panel: Sprite;
@@ -182,7 +186,7 @@ Setting `hitArea` back to `null` restores the bounds test.
 The `Pointer` instance passed to every signal callback carries the properties you typically need:
 
 ```ts
-import { Pointer } from '@codexo/exojs';
+import { Pointer } from '@codexo/exojs/input';
 
 declare const pointer: Pointer;
 

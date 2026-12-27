@@ -1,5 +1,5 @@
-import { Sprite } from '@codexo/exojs';
 import { CircleShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { Sprite } from '@codexo/exojs/rendering';
 
 // #region guide:binding-options
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 0,
     "methods": 9,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -1497,6 +1497,27 @@
       "id": "constants",
       "title": "Constants",
       "members": [
+        {
+          "name": "gpuSpatialVisibility",
+          "signature": "gpuSpatialVisibility: SpatialVisibilityProvider",
+          "signatureTokens": [
+            {
+              "text": "gpuSpatialVisibility",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialVisibilityProvider",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opt-in GPU frustum compaction and native indexed indirect execution on the existing WebGPU device. Pass to SpatialRenderer or SpatialView as gpuVisibility. WebGL2 and unsupported populations retain CPU visibility; no readback is required."
+        },
         {
           "name": "INSTANCE_BYTES",
           "signature": "INSTANCE_BYTES: number",

@@ -4,7 +4,7 @@
   "symbol": "GamepadButtonOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for a GamepadButton."
       ],
-      "importLine": "import { GamepadButtonOptions } from '@codexo/exojs'",
+      "importLine": "import { GamepadButtonOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

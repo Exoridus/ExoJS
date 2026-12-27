@@ -1,7 +1,9 @@
 /// <reference types="@webgpu/types" />
 
-import { type CompletionOutcome, Container, Matrix, type RenderNode, type SceneNode, type Signal, type Texture } from '@codexo/exojs';
+import { type CompletionOutcome, type SceneNode, type Signal } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { Container, type RenderNode, type Texture } from '@codexo/exojs/rendering';
 
 import type { EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
 import { borrowedEffectResources } from './effectDefinitionData';

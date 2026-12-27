@@ -4,7 +4,7 @@
   "symbol": "AnimationStateInfo",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Read-only view of the state a layer is playing, as conditions see it."
       ],
-      "importLine": "import { AnimationStateInfo } from '@codexo/exojs'",
+      "importLine": "import { AnimationStateInfo } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

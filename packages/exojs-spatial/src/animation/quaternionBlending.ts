@@ -1,6 +1,5 @@
-import type { AnimationPose } from '@codexo/exojs';
-
-import { Quaternion } from '#math/Quaternion';
+import type { AnimationPose } from '@codexo/exojs/animation';
+import { Quaternion } from '@codexo/exojs/math';
 
 const below = new Quaternion();
 const above = new Quaternion();

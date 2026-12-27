@@ -65,7 +65,8 @@ for (let i = 0; i < 10; i++) {
 The engine ships the save **primitives**, not a save *system*: [`Scene.serialize()`](/ExoJS/api/scene/) captures a scene's structural state, and a `KeyValueStore` persists it under a slot key. Slot naming, profiles, autosave, and metadata are game-specific, so pair this with your own game-state persistence (score, inventory, quest flags) for a complete save system — the serializer owns the *world layout*, your code owns the *gameplay variables*.
 
 ```ts
-import { WebStorageStore, type Scene, type SerializedScene } from '@codexo/exojs';
+import { WebStorageStore } from '@codexo/exojs/assets';
+import { type Scene, type SerializedScene } from '@codexo/exojs';
 
 declare const scene: Scene;
 

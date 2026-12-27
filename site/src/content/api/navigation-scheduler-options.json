@@ -4,7 +4,7 @@
   "symbol": "NavigationSchedulerOptions",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for NavigationScheduler."
       ],
-      "importLine": "import { NavigationSchedulerOptions } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationSchedulerOptions } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

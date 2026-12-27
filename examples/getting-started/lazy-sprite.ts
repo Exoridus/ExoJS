@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite, Text, type Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

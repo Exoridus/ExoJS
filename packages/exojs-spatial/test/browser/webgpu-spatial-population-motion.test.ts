@@ -1,4 +1,4 @@
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 
 import { createWebGpuTestBackend } from '../../../../test/rendering/browser/_backendSetup';
 import { populationMotion } from './_populationMotion';

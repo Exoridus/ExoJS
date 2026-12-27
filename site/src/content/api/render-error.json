@@ -4,7 +4,7 @@
   "symbol": "RenderError",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -22,7 +22,7 @@
         "Structured GPU/render failure. Thrown by synchronous failure paths (WebGL2 shader compile/link, from `flush()`) and dispatched by RenderBackend.onRenderError for asynchronous ones (WebGPU compilation info, uncaptured validation/OOM/internal errors).",
         "Extends Error, so `app.onError` subscribers can narrow with `error instanceof RenderError` and read the structured RenderError.code, RenderError.backendType, RenderError.resource and RenderError.detail fields instead of parsing the raw driver log."
       ],
-      "importLine": "import { RenderError } from '@codexo/exojs'",
+      "importLine": "import { RenderError } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

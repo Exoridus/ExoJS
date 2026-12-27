@@ -4,7 +4,7 @@
   "symbol": "BlurFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -26,7 +26,7 @@
         "The kernel is truncated at three standard deviations, so the filter reaches `strength * 3` logical units outside its input on every edge and the tap count follows the strength without the caller choosing one.",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { BlurFilter } from '@codexo/exojs'",
+      "importLine": "import { BlurFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

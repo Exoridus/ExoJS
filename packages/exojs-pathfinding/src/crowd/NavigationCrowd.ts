@@ -1,4 +1,5 @@
-import { type PointLike, type Seconds, Vector } from '@codexo/exojs';
+import { type Seconds } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 
 import type { NavigationMovement } from '../navigation/NavigationMovement';
 import type { NavigationPolicy } from '../NavigationPolicy';

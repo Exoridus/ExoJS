@@ -41,7 +41,7 @@ describe('native glTF typed import analyzer', () => {
       ],
     });
     expect(gltfImport.resource!.type('CharacterSchema')).toBe('GltfModel<CharacterSchema>');
-    expect(gltfImport.runtime).toEqual({ module: '@codexo/exojs/spatial/gltf', name: 'GltfAssetType' });
+    expect(gltfImport.runtime).toEqual({ module: '@codexo/exojs/gltf', name: 'GltfAssetType' });
     expect(gltfImport.id).toBe(gltfFormat.id);
     expect(gltfImport.extensions).toEqual(['gltf', 'glb']);
     expect(typeof document).toBe('undefined');

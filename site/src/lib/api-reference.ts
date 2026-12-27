@@ -7,6 +7,8 @@ export const API_SUBSYSTEM_ORDER = [
   'rendering',
   'ui',
   'input',
+  'platform',
+  'network',
   'audio',
   'animation',
   'assets',
@@ -43,6 +45,8 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
     label: 'UI',
     description: 'Widgets, layout, and interface primitives.',
   },
+  platform: { label: 'Platform', description: 'Browser and offscreen adapters, surfaces and host services.' },
+  network: { label: 'Network', description: 'Connections, sessions, snapshots and prediction.' },
   input: {
     label: 'Input',
     description: 'Keyboard, pointer, touch, and gamepad abstractions.',
@@ -53,7 +57,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   particles: {
     label: 'Particles (Core subpath)',
-    description: 'The @codexo/exojs/particles subpath: particle systems, modules, distributions, and GPU-backed simulation.',
+    description: 'The @codexo/exojs/vfx subpath: particle systems, modules, distributions, and GPU-backed simulation.',
   },
   animation: {
     label: 'Animation',
@@ -98,7 +102,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   'tilemap-physics': {
     label: 'Tilemap physics (Core subpath)',
-    description: 'The @codexo/exojs/tilemap-physics subpath: static physics colliders built and streamed from tilemap collision geometry.',
+    description: 'The @codexo/exojs/tilemap/physics subpath: static physics colliders built and streamed from tilemap collision geometry.',
   },
   lighting: {
     label: 'Lighting (Core subpath)',
@@ -106,7 +110,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
-    description: 'The @codexo/exojs/pathfinding subpath: weighted grids, waypoint graphs, 3D navigation meshes and agents.',
+    description: 'The @codexo/exojs/navigation subpath: weighted grids, waypoint graphs, 3D navigation meshes and agents.',
   },
   vfx: {
     label: 'Visual effects (Core subpath)',

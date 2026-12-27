@@ -4,7 +4,7 @@
   "symbol": "ProgressBarFillMode",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How the bar follows the value: `'scale'` paints the background at the value's width, `'clip'` paints it at full width and shows the leading fraction of it. Clipping is what keeps textured art undistorted; a fill has nothing to distort, so it is always painted at the value's width."
       ],
-      "importLine": "import { ProgressBarFillMode } from '@codexo/exojs'",
+      "importLine": "import { ProgressBarFillMode } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

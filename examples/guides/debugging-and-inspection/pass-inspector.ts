@@ -1,5 +1,6 @@
-import { Scene, View } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
 import { RenderPassInspectorLayer } from '@codexo/exojs/debug';
+import { View } from '@codexo/exojs/rendering';
 
 // #region guide:pass-inspector
 class GameScene extends Scene {

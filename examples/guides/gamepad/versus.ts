@@ -1,4 +1,5 @@
-import { ActionMap, ButtonAction, GamepadAxis, GamepadButton, Scene, VectorAction } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, GamepadAxis, GamepadButton, VectorAction } from '@codexo/exojs/input';
 
 // #region guide:two-players
 const createPlayerActions = () => ({

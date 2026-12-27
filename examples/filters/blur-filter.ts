@@ -1,17 +1,7 @@
-import {
-  Application,
-  BlurFilter,
-  Color,
-  ColorMatrixFilter,
-  DropShadowFilter,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlurFilter, ColorMatrixFilter, DropShadowFilter, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

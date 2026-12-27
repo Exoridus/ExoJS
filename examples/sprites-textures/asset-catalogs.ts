@@ -1,16 +1,8 @@
-import {
-  Application,
-  Assets,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type Music,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-  type Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { type Music } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

@@ -1,4 +1,4 @@
-import { midiToNoteName } from '@codexo/exojs/audio-fx';
+import { midiToNoteName } from '@codexo/exojs/audio/music';
 import { type ButtonHTMLAttributes, type ReactNode, useLayoutEffect, useRef } from 'react';
 
 import type { Session } from './session';

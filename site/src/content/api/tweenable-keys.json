@@ -4,7 +4,7 @@
   "symbol": "TweenableKeys",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The properties of `T` a tween may write: mutable, continuous numbers. Readonly and getter-only properties and discrete numeric types (literal unions, numeric enums) are excluded."
       ],
-      "importLine": "import { TweenableKeys } from '@codexo/exojs'",
+      "importLine": "import { TweenableKeys } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

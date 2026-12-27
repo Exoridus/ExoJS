@@ -1,16 +1,16 @@
 {
   "title": "Audio Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/audio-fx.",
+  "description": "Free functions and constants exported from @codexo/exojs/audio.",
   "symbol": "Audio Functions",
   "kind": "namespace",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
-    "methods": 7,
-    "properties": 7,
+    "methods": 6,
+    "properties": 2,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/audio-fx. Import any of them directly, for example `import { centsBetween } from '@codexo/exojs/audio-fx'`."
+        "Free functions and constants exported from @codexo/exojs/audio. Import any of them directly, for example `import { crossFade } from '@codexo/exojs/audio'`."
       ],
       "importLine": null,
       "sourceLink": null
@@ -29,11 +29,11 @@
       "title": "Functions",
       "members": [
         {
-          "name": "centsBetween",
-          "signature": "centsBetween(frequencyHz: number, targetHz: number): number",
+          "name": "crossFade",
+          "signature": "crossFade(from: Voice, to: Voice, duration: Seconds, options?: CrossFadeOptions): Promise<void>",
           "signatureTokens": [
             {
-              "text": "centsBetween",
+              "text": "crossFade",
               "kind": "name"
             },
             {
@@ -41,7 +41,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "frequencyHz",
+              "text": "from",
               "kind": "param"
             },
             {
@@ -49,15 +49,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "Voice",
+              "kind": "type"
             },
             {
               "text": ", ",
               "kind": "punctuation"
             },
             {
-              "text": "targetHz",
+              "text": "to",
               "kind": "param"
             },
             {
@@ -65,123 +65,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "frequencyHz",
-              "type": "number",
-              "optional": false
-            },
-            {
-              "name": "targetHz",
-              "type": "number",
-              "optional": false
-            }
-          ],
-          "returnType": "number",
-          "description": "Signed interval from targetHz to frequencyHz, in cents (1200 per octave)."
-        },
-        {
-          "name": "frequencyToMidi",
-          "signature": "frequencyToMidi(frequencyHz: number, referenceHz?: number): number",
-          "signatureTokens": [
-            {
-              "text": "frequencyToMidi",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "frequencyHz",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
+              "text": "Voice",
+              "kind": "type"
             },
             {
               "text": ", ",
               "kind": "punctuation"
             },
             {
-              "text": "referenceHz",
-              "kind": "param"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "frequencyHz",
-              "type": "number",
-              "optional": false
-            },
-            {
-              "name": "referenceHz",
-              "type": "number",
-              "optional": true
-            }
-          ],
-          "returnType": "number",
-          "description": "Continuous equal-tempered MIDI pitch, relative to the supplied A4 frequency."
-        },
-        {
-          "name": "loadSfz",
-          "signature": "loadSfz(text: string, loadSample: SfzSampleLoader, options?: { signal?: AbortSignal }): Promise<AudioInstrument>",
-          "signatureTokens": [
-            {
-              "text": "loadSfz",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "text",
+              "text": "duration",
               "kind": "param"
             },
             {
@@ -189,23 +81,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "loadSample",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SfzSampleLoader",
+              "text": "Seconds",
               "kind": "type"
             },
             {
@@ -225,28 +101,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "signal",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "AbortSignal",
+              "text": "CrossFadeOptions",
               "kind": "type"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -265,7 +121,81 @@
               "kind": "punctuation"
             },
             {
-              "text": "AudioInstrument",
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "from",
+              "type": "Voice",
+              "optional": false
+            },
+            {
+              "name": "to",
+              "type": "Voice",
+              "optional": false
+            },
+            {
+              "name": "duration",
+              "type": "Seconds",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "CrossFadeOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<void>",
+          "description": "Cross-fade from one playing Voice to another over duration. Ramps to up to toVolume and from down to silence. By default from is stopped when the fade finishes; pass stopAfter: false to keep it alive. Both voices must already be playing - start the incoming voice (typically at volume 0) before calling: ts const next = app.audio.play(track, { volume: 0 }); await crossFade(current, next, Time.seconds(1));  Returns a Promise that resolves once duration elapses."
+        },
+        {
+          "name": "decodeAudioData",
+          "signature": "decodeAudioData(arrayBuffer: ArrayBuffer): Promise<AudioBuffer>",
+          "signatureTokens": [
+            {
+              "text": "decodeAudioData",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "arrayBuffer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBuffer",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioBuffer",
               "kind": "type"
             },
             {
@@ -275,30 +205,20 @@
           ],
           "params": [
             {
-              "name": "text",
-              "type": "string",
+              "name": "arrayBuffer",
+              "type": "ArrayBuffer",
               "optional": false
-            },
-            {
-              "name": "loadSample",
-              "type": "SfzSampleLoader",
-              "optional": false
-            },
-            {
-              "name": "options",
-              "type": "{ signal?: AbortSignal }",
-              "optional": true
             }
           ],
-          "returnType": "Promise<AudioInstrument>",
-          "description": "Loads one decoded Sound per distinct sample path in the mapping. The caller controls sample resolution and lifetime. Forward the signal to the sample loader's underlying I/O to cancel a sample read already in progress."
+          "returnType": "Promise<AudioBuffer>",
+          "description": "Decode raw audio bytes into an AudioBuffer using the shared OfflineAudioContext. The context's sample rate matches the live AudioContext when one exists, else defaults to 44.1 kHz - decoding never forces a live context into existence. Note: on some older mobile WebKit versions decodeAudioData requires a running (live) context - decoding may fail with a browser-level error rather than an ExoJS-shaped error in those environments."
         },
         {
-          "name": "midiToFrequency",
-          "signature": "midiToFrequency(midi: number, referenceHz?: number): number",
+          "name": "getAudioContext",
+          "signature": "getAudioContext(): AudioContext",
           "signatureTokens": [
             {
-              "text": "midiToFrequency",
+              "text": "getAudioContext",
               "kind": "name"
             },
             {
@@ -306,7 +226,94 @@
               "kind": "punctuation"
             },
             {
-              "text": "midi",
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioContext",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "AudioContext",
+          "description": "Return the global singleton AudioContext, creating it if it does not yet exist. Also starts interaction-unlock monitoring so the context will resume on the first user gesture. Throws AudioUnsupportedError when the environment provides no AudioContext. Web Audio interop for custom effects and nodes; playback goes through AudioSystem and never needs the context directly."
+        },
+        {
+          "name": "getOfflineAudioContext",
+          "signature": "getOfflineAudioContext(): OfflineAudioContext",
+          "signatureTokens": [
+            {
+              "text": "getOfflineAudioContext",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "OfflineAudioContext",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "OfflineAudioContext",
+          "description": "Return the shared singleton OfflineAudioContext used for audio decoding. Its sample rate matches the live AudioContext when one already exists, otherwise a 44.1 kHz default is used. Never creates a live AudioContext - decoding before the first user gesture must not spawn a suspended context (AU2); buffers resample transparently on playback if the rates differ."
+        },
+        {
+          "name": "isAudioContextReady",
+          "signature": "isAudioContextReady(): boolean",
+          "signatureTokens": [
+            {
+              "text": "isAudioContextReady",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "boolean",
+          "description": "Return true if the global AudioContext has been created and is currently in the running state. Safe to call before getAudioContext; returns false if no context exists yet."
+        },
+        {
+          "name": "registerAudioWorkletProcessor",
+          "signature": "registerAudioWorkletProcessor(audioContext: BaseAudioContext, processorName: string, source: string): Promise<void>",
+          "signatureTokens": [
+            {
+              "text": "registerAudioWorkletProcessor",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "audioContext",
               "kind": "param"
             },
             {
@@ -314,7 +321,23 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
+              "text": "BaseAudioContext",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "processorName",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
               "kind": "keyword"
             },
             {
@@ -322,110 +345,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "referenceHz",
-              "kind": "param"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "midi",
-              "type": "number",
-              "optional": false
-            },
-            {
-              "name": "referenceHz",
-              "type": "number",
-              "optional": true
-            }
-          ],
-          "returnType": "number",
-          "description": "Frequency of a continuous MIDI pitch. Throws for an unrepresentable result."
-        },
-        {
-          "name": "midiToNoteName",
-          "signature": "midiToNoteName(midi: number): string",
-          "signatureTokens": [
-            {
-              "text": "midiToNoteName",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "midi",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "midi",
-              "type": "number",
-              "optional": false
-            }
-          ],
-          "returnType": "string",
-          "description": "Nearest note in MIDI 0..127, spelled with sharps; MIDI 60 is C4. Half steps round up."
-        },
-        {
-          "name": "noteNameToMidi",
-          "signature": "noteNameToMidi(name: string): number",
-          "signatureTokens": [
-            {
-              "text": "noteNameToMidi",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "name",
+              "text": "source",
               "kind": "param"
             },
             {
@@ -445,66 +365,41 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "name",
-              "type": "string",
-              "optional": false
-            }
-          ],
-          "returnType": "number",
-          "description": "MIDI 0..127 from scientific pitch notation, with an optional ASCII sharp or flat."
-        },
-        {
-          "name": "parseSfz",
-          "signature": "parseSfz(text: string): SfzDefinition",
-          "signatureTokens": [
-            {
-              "text": "parseSfz",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "text",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SfzDefinition",
+              "text": "Promise",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
-              "name": "text",
+              "name": "audioContext",
+              "type": "BaseAudioContext",
+              "optional": false
+            },
+            {
+              "name": "processorName",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "source",
               "type": "string",
               "optional": false
             }
           ],
-          "returnType": "SfzDefinition",
-          "description": "Parses the supported SFZ mapping subset without reading audio. A format error identifies the offending line before any sample loads can begin."
+          "returnType": "Promise<void>",
+          "description": "Registers an AudioWorkletProcessor (defined by source) with the given AudioContext under processorName. Idempotent: subsequent calls with the same context+name return immediately. Concurrent calls (race-condition protection) share a single in-flight registration promise. Source is bundled at build time as a JavaScript string and turned into a Blob URL at runtime - no separate worklet asset file is shipped."
         }
       ],
       "paragraphs": [],
@@ -516,11 +411,11 @@
       "title": "Constants",
       "members": [
         {
-          "name": "audioInstrumentBankType",
-          "signature": "audioInstrumentBankType: AudioInstrumentBankAssetType",
+          "name": "onAudioContextReady",
+          "signature": "onAudioContextReady: Signal<[AudioContext]>",
           "signatureTokens": [
             {
-              "text": "audioInstrumentBankType",
+              "text": "onAudioContextReady",
               "kind": "name"
             },
             {
@@ -528,20 +423,40 @@
               "kind": "punctuation"
             },
             {
-              "text": "AudioInstrumentBankAssetType",
+              "text": "Signal",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioContext",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Signal that dispatches once the global AudioContext enters the running state. Handles browser autoplay-policy by listening for user-interaction events (pointer press and release, mousedown, touchstart, touchend, keydown) in the capture phase and resuming a suspended context automatically. Dispatches once per run of the context: on the first unlock, and again on every later locked-to-running edge, so an object constructed while the context sits suspended (an iOS audio-session interruption, a bfcache restore, ...) still gets its setup callback. Handlers subscribed while the context is already running do not receive a dispatch for that run - check isAudioContextReady first and set up directly when it returns true, then subscribe only for the locked case and unsubscribe on the first dispatch."
         },
         {
-          "name": "audioInstrumentType",
-          "signature": "audioInstrumentType: AudioInstrumentAssetType",
+          "name": "onAudioPlaybackBlocked",
+          "signature": "onAudioPlaybackBlocked: Signal<[system: AudioSystem]>",
           "signatureTokens": [
             {
-              "text": "audioInstrumentType",
+              "text": "onAudioPlaybackBlocked",
               "kind": "name"
             },
             {
@@ -549,118 +464,41 @@
               "kind": "punctuation"
             },
             {
-              "text": "AudioInstrumentAssetType",
+              "text": "Signal",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "audioTimelineType",
-          "signature": "audioTimelineType: AudioTimelineAssetType",
-          "signatureTokens": [
+            },
             {
-              "text": "audioTimelineType",
-              "kind": "name"
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "system",
+              "kind": "param"
             },
             {
               "text": ": ",
               "kind": "punctuation"
             },
             {
-              "text": "AudioTimelineAssetType",
+              "text": "AudioSystem",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "beatMapType",
-          "signature": "beatMapType: BeatMapAssetType",
-          "signatureTokens": [
-            {
-              "text": "beatMapType",
-              "kind": "name"
             },
             {
-              "text": ": ",
+              "text": "]",
               "kind": "punctuation"
             },
             {
-              "text": "BeatMapAssetType",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "midiFileType",
-          "signature": "midiFileType: MidiFileAssetType",
-          "signatureTokens": [
-            {
-              "text": "midiFileType",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
+              "text": ">",
               "kind": "punctuation"
-            },
-            {
-              "text": "MidiFileAssetType",
-              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "musicalSequenceType",
-          "signature": "musicalSequenceType: MusicalSequenceAssetType",
-          "signatureTokens": [
-            {
-              "text": "musicalSequenceType",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "MusicalSequenceAssetType",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "sfzType",
-          "signature": "sfzType: SfzAssetType",
-          "signatureTokens": [
-            {
-              "text": "sfzType",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SfzAssetType",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
+          "description": "Dispatches when any AudioSystem drops a play call because the browser's autoplay policy still blocks audio, carrying the system that was blocked. The process-wide counterpart to AudioSystem.onPlaybackBlocked, and process-wide for the same reason onAudioContextReady is: the AudioContext is a singleton, so the lock belongs to the page rather than to any one application, and a single gesture releases it for all of them. Use this where the blocked system is not reachable - a wrapper hosting someone else's code, a preview shell - and the instance signal everywhere else. The payload is what keeps two applications on one page distinguishable. Throttled per system exactly as the instance signal is."
         }
       ],
       "paragraphs": [],

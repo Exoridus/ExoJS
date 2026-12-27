@@ -1,4 +1,5 @@
-import { ActionMap, ButtonAction, InputScope, Keyboard, Scene, VectorAction } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, InputScope, Keyboard, VectorAction } from '@codexo/exojs/input';
 
 // #region guide:input-scope
 class GameplayScene extends Scene {

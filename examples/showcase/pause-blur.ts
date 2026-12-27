@@ -1,17 +1,8 @@
-import {
-  Application,
-  BlurFilter,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  Panel,
-  Scene,
-  SceneAvailability,
-  type Seconds,
-  Sprite,
-  type Tween,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneAvailability, type Seconds } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { BlurFilter, Sprite } from '@codexo/exojs/rendering';
+import { Label, Panel } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

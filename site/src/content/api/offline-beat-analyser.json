@@ -4,7 +4,7 @@
   "symbol": "OfflineBeatAnalyser",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optional non-causal analysis over decoded PCM. Uses bounded cooperative slices and can run unchanged inside an application worker. It never decodes audio, requests a device, creates an AudioContext, or retains sample buffers."
       ],
-      "importLine": "import { OfflineBeatAnalyser } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { OfflineBeatAnalyser } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

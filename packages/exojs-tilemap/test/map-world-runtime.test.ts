@@ -1,4 +1,5 @@
-import type { Destroyable, LoaderScope } from '@codexo/exojs';
+import type { Destroyable } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MapObjectSpawner } from '../src/MapObjectSpawner';

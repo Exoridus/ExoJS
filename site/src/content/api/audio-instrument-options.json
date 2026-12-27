@@ -4,7 +4,7 @@
   "symbol": "AudioInstrumentOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AudioInstrumentOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioInstrumentOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

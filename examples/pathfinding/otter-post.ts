@@ -1,4 +1,4 @@
-import { Application, Container, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
+import { Application, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
   NavigationActions,
   NavigationAgentComponent,
@@ -6,7 +6,8 @@ import {
   NavigationPolicy,
   type PathEdge,
   WaypointGraph,
-} from '@codexo/exojs/pathfinding';
+} from '@codexo/exojs/navigation';
+import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 // One graph and one timetable. Each courier owns a pass policy and its own crossing.

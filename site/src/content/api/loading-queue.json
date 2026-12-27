@@ -4,7 +4,7 @@
   "symbol": "LoadingQueue",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -23,7 +23,7 @@
         "Implements `PromiseLike<T>` so it can be `await`ed directly and composed with `Promise.all([queue1, queue2])` without wrapping.",
         "Progress is updated as individual items complete via _notifyItem. A load that is no longer wanted can be dropped with cancel."
       ],
-      "importLine": "import { LoadingQueue } from '@codexo/exojs'",
+      "importLine": "import { LoadingQueue } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

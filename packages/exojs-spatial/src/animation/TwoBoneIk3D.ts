@@ -1,6 +1,7 @@
-import { Matrix4 } from '#math/Matrix4';
-import { Quaternion, type QuaternionLike } from '#math/Quaternion';
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Quaternion, type QuaternionLike } from '@codexo/exojs/math';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
+
 import type { Node3D } from '#Node3D';
 
 export interface LimbContact3D {

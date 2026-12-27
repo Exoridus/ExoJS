@@ -1,24 +1,12 @@
-import {
-  Application,
-  AudioInstrument,
-  AudioOutputClock,
-  AudioRegion,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Graphics,
-  Keyboard,
-  Label,
-  Scene,
-  type Seconds,
-  Sound,
-  Texture,
-  Time,
-  Vector,
-} from '@codexo/exojs';
-import { AudioAnalyser, AudioTimeline, type AudioTimelinePlayback, BeatDetector, type MusicalClockSnapshot } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { AudioInstrument, AudioOutputClock, AudioRegion, getAudioContext, Sound } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { AudioTimeline, type AudioTimelinePlayback, BeatDetector, type MusicalClockSnapshot } from '@codexo/exojs/audio/music';
+import { Keyboard } from '@codexo/exojs/input';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { Vector } from '@codexo/exojs/math';
+import { Container, Graphics, Texture } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 

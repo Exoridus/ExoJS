@@ -1,5 +1,6 @@
-import { DestroyScope, RenderTexture, ScaleModes, ShaderFilter, TextureFormat, WrapModes } from '@codexo/exojs';
+import { DestroyScope } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture, ScaleModes, ShaderFilter, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-distance-field.frag';
 import wgsl from '#shaders/vfx-distance-field.wgsl';

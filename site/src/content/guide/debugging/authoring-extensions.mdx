@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Authoring extensions
 
-Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/particles` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
+Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/vfx` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
 
 An extension adds capabilities to the application that selects it. The descriptor groups the contributions without holding the mutable resources they need.
 
@@ -149,7 +149,7 @@ Keep acquisition out of synchronous publication callbacks. Acquiring another ref
 
 ## Packaging policy
 
-For a separately published adapter, study `@codexo/exojs-tiled`. Built-in runtime modules such as `@codexo/exojs/particles` instead ship inside Core; their private workspace implementations are not separate npm products.
+For a separately published adapter, study `@codexo/exojs-tiled`. Built-in runtime modules such as `@codexo/exojs/vfx` instead ship inside Core; their private workspace implementations are not separate npm products.
 
 Export the descriptor and API from the package root without performing registration at import time. Declare `sideEffects: false` if imports have no side effects. ExoJS belongs in `peerDependencies` so the application and its adapter share Core's constructor identities. Use the package as a development dependency too, so you can compile and test the adapter against its supported release.
 

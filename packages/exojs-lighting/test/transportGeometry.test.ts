@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { Color, Rectangle } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { MASK_COARSE, MASK_SUPER } from '../src/backends/maskBlocks';

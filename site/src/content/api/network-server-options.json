@@ -1,0 +1,148 @@
+{
+  "title": "NetworkServerOptions",
+  "description": "",
+  "symbol": "NetworkServerOptions",
+  "kind": "interface",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { NetworkServerOptions } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "commandCapacity",
+          "signature": "commandCapacity?: number",
+          "signatureTokens": [
+            {
+              "text": "commandCapacity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Queued step commands per peer (default 64). Overflow disconnects that peer."
+        },
+        {
+          "name": "maxPeers",
+          "signature": "maxPeers?: number",
+          "signatureTokens": [
+            {
+              "text": "maxPeers",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Includes peers awaiting a hello (default 4)."
+        },
+        {
+          "name": "tickRate",
+          "signature": "tickRate?: number",
+          "signatureTokens": [
+            {
+              "text": "tickRate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Simulation ticks per second (default 30)."
+        },
+        {
+          "name": "timeoutMs",
+          "signature": "timeoutMs?: number",
+          "signatureTokens": [
+            {
+              "text": "timeoutMs",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum silence before eviction, in elapsed milliseconds (default 10000)."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/NetworkServer.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/NetworkServer.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/NetworkServer.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/NetworkServer.ts"
+}

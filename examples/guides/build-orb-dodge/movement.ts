@@ -1,5 +1,7 @@
 // #region guide:first-movement
-import { ActionMap, Application, Color, Graphics, Keyboard, Scene, type Seconds, VectorAction } from '@codexo/exojs';
+import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const radius = 18;
 

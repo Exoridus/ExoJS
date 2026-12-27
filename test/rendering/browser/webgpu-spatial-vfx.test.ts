@@ -1,4 +1,4 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 import { MorphToShape3D, ParticleColliders3D, ParticleShape3D, ParticleSystem3D, ShapeCorrespondence3D } from '@codexo/exojs/vfx';
 
 import { createWebGpuTestBackend } from './_backendSetup';

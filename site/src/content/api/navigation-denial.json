@@ -4,7 +4,7 @@
   "symbol": "NavigationDenial",
   "kind": "type",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { NavigationDenial } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationDenial } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

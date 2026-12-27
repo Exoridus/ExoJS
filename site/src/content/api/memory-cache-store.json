@@ -4,7 +4,7 @@
   "symbol": "MemoryCacheStore",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -24,7 +24,7 @@
         "Its usual place is in front of a persistent store, where a hit avoids the asynchronous round trip:",
         "```ts new AssetCache({ read: [new MemoryCacheStore(), idb], write: [idb], promote: true }) ```"
       ],
-      "importLine": "import { MemoryCacheStore } from '@codexo/exojs'",
+      "importLine": "import { MemoryCacheStore } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

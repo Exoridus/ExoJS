@@ -1,6 +1,8 @@
-import { Color, Container, Graphics, Label, Panel, Scene, Sprite, Text, type Texture } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
 import { jsxTransaction } from '@codexo/exojs/jsx';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { Container, Graphics, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { Label, Panel } from '@codexo/exojs/ui';
 
 declare const torchTexture: Texture;
 declare const campfireTexture: Texture;

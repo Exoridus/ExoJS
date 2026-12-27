@@ -11,6 +11,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
 
+import { runtimeAliases } from '../lib/runtime-entries.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
 import { CONTENT_SCENARIOS, type ContentResult, type ContentScenario, type ContentSettings, type ContentWindow } from './benchmarkTypes.ts';
 
@@ -464,8 +465,6 @@ try {
     assert(existsSync(asset), 'Character fixture is missing. Run the Blender authoring script.');
   }
 
-  const entryRoot = values.source ? 'packages/exojs-spatial/src' : 'dist/esm/spatial';
-  const extension = values.source ? '.ts' : '.js';
   const built = buildSync({
     absWorkingDir: root,
     entryPoints: [join(import.meta.dirname, 'benchmarkBrowser.ts')],
@@ -479,12 +478,7 @@ try {
     target: 'es2022',
     write: false,
     alias: {
-      '@codexo/exojs': join(root, values.source ? 'src/index.ts' : 'dist/esm/index.js'),
-      '@codexo/exojs/renderer-sdk': join(root, values.source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
-      '@codexo/exojs/spatial': join(root, entryRoot, `index${extension}`),
-      '@codexo/exojs/spatial/gltf': join(root, entryRoot, `gltf/index${extension}`),
-      '@codexo/exojs/spatial/pbr': join(root, entryRoot, `pbr/index${extension}`),
-      '@codexo/exojs/spatial/animation': join(root, entryRoot, `animation/index${extension}`),
+      ...runtimeAliases(root, values.source),
     },
     conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
     define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),

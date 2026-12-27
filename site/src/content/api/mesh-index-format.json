@@ -4,7 +4,7 @@
   "symbol": "MeshIndexFormat",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "`'uint16'` is the default and the cheaper one - half the index bytes to upload and to keep resident - and covers any mesh addressing at most 65 536 vertices. `'uint32'` exists for generated or merged geometry that legitimately exceeds that: batched tile, trail, terrain or imported SVG meshes.",
         "The values are the strings WebGPU accepts verbatim; WebGL2 maps them onto its own `UNSIGNED_SHORT`/`UNSIGNED_INT` element types."
       ],
-      "importLine": "import { MeshIndexFormat } from '@codexo/exojs'",
+      "importLine": "import { MeshIndexFormat } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

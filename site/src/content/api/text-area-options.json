@@ -4,7 +4,7 @@
   "symbol": "TextAreaOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for TextArea. The visible height defaults to `120` pixels rather than the base field's `36`."
       ],
-      "importLine": "import { TextAreaOptions } from '@codexo/exojs'",
+      "importLine": "import { TextAreaOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

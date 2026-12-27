@@ -1,4 +1,5 @@
-import { Color, type Loader } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { type Loader } from '@codexo/exojs/assets';
 import { VisualEffect, type VisualEffectSystem } from '@codexo/exojs/vfx';
 import { expect, expectTypeOf, test } from 'vitest';
 

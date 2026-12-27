@@ -4,7 +4,7 @@
   "symbol": "MusicalClockSnapshot",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One authoritative authored musical clock reading. All positions are quarter-note beats."
       ],
-      "importLine": "import { MusicalClockSnapshot } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalClockSnapshot } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

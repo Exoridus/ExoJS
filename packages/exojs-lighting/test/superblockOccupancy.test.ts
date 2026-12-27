@@ -1,4 +1,4 @@
-import { Rectangle } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { SUPERBLOCK_DENSE_OCCUPANCY, superblockOccupancy } from '../src/backends/maskBlocks';

@@ -4,7 +4,7 @@
   "symbol": "CameraRig",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable recipe for target tracking, framing, motion, constraints and effects."
       ],
-      "importLine": "import { CameraRig } from '@codexo/exojs'",
+      "importLine": "import { CameraRig } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

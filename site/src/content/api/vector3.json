@@ -3,8 +3,8 @@
   "description": "Mutable double-precision spatial vector. Mutators return the receiver.",
   "symbol": "Vector3",
   "kind": "class",
-  "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 22,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Mutable double-precision spatial vector. Mutators return the receiver."
       ],
-      "importLine": "import { Vector3 } from '@codexo/exojs/spatial'",
+      "importLine": "import { Vector3 } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {
@@ -1112,11 +1112,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-spatial/src/math/Vector3.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Vector3.ts"
+        "label": "src/math/Vector3.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Vector3.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-spatial/src/math/Vector3.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Vector3.ts"
+  "sourcePath": "src/math/Vector3.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Vector3.ts"
 }

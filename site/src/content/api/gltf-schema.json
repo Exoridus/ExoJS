@@ -4,7 +4,7 @@
   "symbol": "GltfSchema",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Names discovered by the optional build analyzer. Numeric source indices remain available for unnamed or duplicate entries."
       ],
-      "importLine": "import { GltfSchema } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfSchema } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AudioInputOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for AudioInput.open, forwarded as browser capture constraints."
       ],
-      "importLine": "import { AudioInputOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioInputOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

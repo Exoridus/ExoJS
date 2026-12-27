@@ -1,4 +1,5 @@
-import { Assets, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 import { heightFieldType } from './height-field-type';
 

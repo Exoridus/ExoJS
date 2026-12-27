@@ -1,4 +1,5 @@
-import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import type { Texture } from '@codexo/exojs/rendering';
 
 /**
  * The scratch surface every read borrows.

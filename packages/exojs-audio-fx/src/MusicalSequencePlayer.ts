@@ -1,3 +1,4 @@
+import { type Seconds } from '@codexo/exojs';
 import {
   type AudioBus,
   type AudioInstrument,
@@ -5,10 +6,9 @@ import {
   getAudioContext,
   type InstrumentPlayOptions,
   type Pausable,
-  type Seconds,
   type Sound,
   type Voice,
-} from '@codexo/exojs';
+} from '@codexo/exojs/audio';
 
 import type { MusicalMixTransition } from './audioTimelineTypes';
 import type { MusicalBoundary, MusicalClock, MusicalClockSnapshot, MusicalQuantization } from './MusicalClock';

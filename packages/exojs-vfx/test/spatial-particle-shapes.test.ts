@@ -1,4 +1,5 @@
-import { Geometry3D, Material3D, Matrix4, Mesh3D, Node3D, Transform3D, Vector3 } from '@codexo/exojs/spatial';
+import { Matrix4, Transform3D, Vector3 } from '@codexo/exojs/math';
+import { Geometry3D, Material3D, Mesh3D, Node3D } from '@codexo/exojs/spatial';
 
 import { ParticleShape3D } from '../src/spatial/ParticleShape3D';
 

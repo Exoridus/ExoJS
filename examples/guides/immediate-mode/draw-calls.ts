@@ -1,4 +1,6 @@
-import { Color, Geometry, Matrix, RenderBatch, type RenderingContext, Scene } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { Geometry, RenderBatch, type RenderingContext } from '@codexo/exojs/rendering';
 
 const triangleGeometry = new Geometry({
   attributes: [{ name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 }],

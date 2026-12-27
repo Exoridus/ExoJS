@@ -1,21 +1,22 @@
-import { describe, expect, it, vi } from 'vitest';
-
 import {
-  bakeNavigation3D,
   GridSpace,
   NavigationActions,
-  NavigationAgent3D,
   NavigationConditions,
   NavigationGrid,
-  type NavigationLink3D,
-  NavigationMesh3D,
   NavigationPolicy,
-  NavigationQuery3D,
   type PathEdge,
   Pathfinder,
   TileNavigationSpace,
   WaypointGraph,
-} from '../src/public';
+} from '@codexo/exojs/navigation';
+import {
+  bakeNavigation3D,
+  NavigationAgent3D,
+  type NavigationLink3D,
+  NavigationMesh3D,
+  NavigationQuery3D,
+} from '@codexo/exojs/navigation/3d';
+import { describe, expect, it, vi } from 'vitest';
 
 const p = (x: number, y = 0, z = 1) => ({ x, y, z });
 const deck = (y: number) => ({ vertices: [p(0, y, 0), p(4, y, 0), p(4, y, 2), p(0, y, 2)] });

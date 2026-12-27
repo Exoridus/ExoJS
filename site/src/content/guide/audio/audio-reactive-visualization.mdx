@@ -57,7 +57,7 @@ This is a ring buffer: column positions wrap. It does not automatically present 
 Beat timestamps are expressed on the `AudioContext.currentTime` timeline. Frame callbacks use a different clock. Do not subtract an audio timestamp directly from `performance.now()`.
 
 ```ts
-import { AudioOutputClock } from '@codexo/exojs';
+import { AudioOutputClock } from '@codexo/exojs/audio';
 
 const clock = new AudioOutputClock();
 const millisecondsUntilOutput = (contextTime: number): number =>

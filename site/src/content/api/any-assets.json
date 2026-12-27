@@ -4,7 +4,7 @@
   "symbol": "AnyAssets",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Any typed catalog, whatever its definition record - the constraint Assets.compose accepts its arguments under, and the one to write when a generic API of your own takes an arbitrary catalog (`<C extends AnyAssets>`) without pinning its definition record."
       ],
-      "importLine": "import { AnyAssets } from '@codexo/exojs'",
+      "importLine": "import { AnyAssets } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "GltfVariantMaterials",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Sparse variant index to material index. An absent mapping uses the primitive default."
       ],
-      "importLine": "import { GltfVariantMaterials } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfVariantMaterials } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

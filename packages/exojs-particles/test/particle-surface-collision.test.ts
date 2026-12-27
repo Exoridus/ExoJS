@@ -1,4 +1,6 @@
-import { Mesh, Random, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Random } from '@codexo/exojs/math';
+import { Mesh } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import type { ParticleEvent } from '../src/events/ParticleEvent';

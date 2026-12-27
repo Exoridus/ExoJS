@@ -1,5 +1,5 @@
-import type { DepthTexture, RenderTarget, RenderTexture } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { DepthTexture, RenderTarget, RenderTexture } from '@codexo/exojs/rendering';
 
 import type { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';

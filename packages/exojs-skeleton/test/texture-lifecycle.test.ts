@@ -1,4 +1,4 @@
-import { Mesh, Sprite, Texture } from '@codexo/exojs';
+import { Mesh, Sprite, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
 

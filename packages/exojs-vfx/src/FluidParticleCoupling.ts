@@ -1,8 +1,9 @@
 /// <reference types="@webgpu/types" />
 
 import { Color } from '@codexo/exojs';
-import type { GpuParticleFieldBindings, ParticleSystem } from '@codexo/exojs/particles';
-import { type RenderBackend, RenderBackendType, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
+import type { GpuParticleFieldBindings, ParticleSystem } from '@codexo/exojs-module-particles';
 
 import exchangeWgsl from '#shaders/vfx-fluid-exchange.wgsl';
 

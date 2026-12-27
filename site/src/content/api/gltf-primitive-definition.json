@@ -4,7 +4,7 @@
   "symbol": "GltfPrimitiveDefinition",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfPrimitiveDefinition } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfPrimitiveDefinition } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

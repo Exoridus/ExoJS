@@ -1,0 +1,71 @@
+{
+  "title": "ElementType",
+  "description": "What may appear as a tag: a scene-node class or a function returning a node.",
+  "symbol": "ElementType",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs/jsx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "What may appear as a tag: a scene-node class or a function returning a node."
+      ],
+      "importLine": "import { ElementType } from '@codexo/exojs/jsx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "ElementType",
+          "signature": "JsxFunction | JsxNodeClass",
+          "signatureTokens": [
+            {
+              "text": "JsxFunction",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JsxNodeClass",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/jsx/types.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/jsx/types.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+}

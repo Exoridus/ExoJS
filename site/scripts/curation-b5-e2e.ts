@@ -3,8 +3,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, AudioBus, Pausable, Sound, Voice } from '@codexo/exojs';
-import type { AudioAnalyser, DelayEffect, DuckingEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
+import type { Application } from '@codexo/exojs';
+import type { AudioBus, Pausable, Sound, Voice } from '@codexo/exojs/audio';
+import type { AudioAnalyser, DelayEffect, DuckingEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 const { values } = parseArgs({
@@ -173,7 +174,7 @@ const monitor = async (frame: Frame, source: 'analyser' | 'voiceLevel' | 'musicL
 
 const tapBus = async (frame: Frame, bus: 'sound' | 'music') =>
   frame.evaluate(async bus => {
-    const { AudioAnalyser } = await import('@codexo/exojs/audio-fx');
+    const { AudioAnalyser } = await import('@codexo/exojs/audio/dsp');
     const probe = window.__b5;
     probe.testTap = new AudioAnalyser({ source: probe.app.audio[bus], smoothingTimeConstant: 0 });
     (probe.app.scenes.currentScene as unknown as ProbeScene).analyser = probe.testTap;

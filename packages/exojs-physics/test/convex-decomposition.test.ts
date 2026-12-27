@@ -1,5 +1,5 @@
-import type { PointLike } from '@codexo/exojs';
-import { Random } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
+import { Random } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { BoxShape, PhysicsBody, PhysicsWorld } from '../src/index';

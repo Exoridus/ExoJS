@@ -1,4 +1,5 @@
-import { BrowserPlatform, type Application } from '@codexo/exojs';
+import { BrowserPlatform } from '@codexo/exojs/platform';
+import { type Application } from '@codexo/exojs';
 
 export interface FeatureCheck {
   name: string;

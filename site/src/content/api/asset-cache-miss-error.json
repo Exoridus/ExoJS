@@ -4,7 +4,7 @@
   "symbol": "AssetCacheMissError",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "Raised when a cache-only acquisition found no record.",
         "A distinct type from AssetCacheError on purpose: an absent entry is the cache working correctly and reporting that it has nothing, while an `AssetCacheError` means a store could not answer at all. Only the second is a reason to suspect the storage backend."
       ],
-      "importLine": "import { AssetCacheMissError } from '@codexo/exojs'",
+      "importLine": "import { AssetCacheMissError } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

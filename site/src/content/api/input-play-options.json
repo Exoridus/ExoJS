@@ -4,7 +4,7 @@
   "symbol": "InputPlayOptions",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Live input supports inserts, routing and spatial controls, but no seek, loop or rate transport."
       ],
-      "importLine": "import { InputPlayOptions } from '@codexo/exojs'",
+      "importLine": "import { InputPlayOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

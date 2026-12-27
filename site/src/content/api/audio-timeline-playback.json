@@ -4,7 +4,7 @@
   "symbol": "AudioTimelinePlayback",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 55,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An independent native voice with an authoritative authored transport."
       ],
-      "importLine": "import { AudioTimelinePlayback } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioTimelinePlayback } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

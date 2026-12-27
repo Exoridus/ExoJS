@@ -4,7 +4,7 @@
   "symbol": "GraphicsStrokeOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Stroke layout and contour styling for Graphics. Omitted values use the documented defaults."
       ],
-      "importLine": "import { GraphicsStrokeOptions } from '@codexo/exojs'",
+      "importLine": "import { GraphicsStrokeOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

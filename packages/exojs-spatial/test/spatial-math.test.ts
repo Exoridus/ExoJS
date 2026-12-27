@@ -1,13 +1,12 @@
+import { Box3 } from '@codexo/exojs/math';
+import { Frustum } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Plane3 } from '@codexo/exojs/math';
+import { Quaternion } from '@codexo/exojs/math';
+import { Ray3 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
-
-import { Box3 } from '#math/Box3';
-import { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
-import { Plane3 } from '#math/Plane3';
-import { Quaternion } from '#math/Quaternion';
-import { Ray3 } from '#math/Ray3';
-import { Sphere3 } from '#math/Sphere3';
-import { Vector3 } from '#math/Vector3';
 
 const expectVector = (actual: Vector3, expected: readonly number[], precision = 11): void => {
   expect(actual.x).toBeCloseTo(expected[0]!, precision);

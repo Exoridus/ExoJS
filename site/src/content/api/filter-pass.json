@@ -4,7 +4,7 @@
   "symbol": "FilterPass",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 7,
   "counts": {
@@ -25,7 +25,7 @@
         "An empty chain is a blit, which is the useful degenerate case: it is how a pipeline shows an off-screen target on the canvas.",
         "The filters are caller-owned - a filter may be shared with a node or another pass - so destroy releases only what this pass allocated."
       ],
-      "importLine": "import { FilterPass } from '@codexo/exojs'",
+      "importLine": "import { FilterPass } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

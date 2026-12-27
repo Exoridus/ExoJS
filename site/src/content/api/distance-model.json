@@ -4,7 +4,7 @@
   "symbol": "DistanceModel",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Distance-attenuation model used by spatial sounds.",
         "Mirrors Web Audio's `PannerNode.distanceModel`: - `'linear'` - `v = 1 - rolloffFactor * (d - refDistance) / (maxDistance - refDistance)`, clamped to [0, 1]. Reaches silence at `maxDistance`. - `'inverse'` - `v = refDistance / (refDistance + rolloffFactor * (d - refDistance))`. Physically realistic; never reaches absolute silence. - `'exponential'` - `v = (d / refDistance) ^ -rolloffFactor`. Steepest near the listener; useful for very intimate sources."
       ],
-      "importLine": "import { DistanceModel } from '@codexo/exojs'",
+      "importLine": "import { DistanceModel } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

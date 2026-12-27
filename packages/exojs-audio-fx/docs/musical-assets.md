@@ -16,7 +16,7 @@ import {
   MidiFile,
   musicalSequenceType,
   sfzType,
-} from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio/music';
 
 const app = new Application({
   extensions: [
@@ -171,12 +171,12 @@ Bank resolution first uses `msb:lsb:program`; bank-zero melodic programs may fal
 
 ## Typed imports and generated manifests
 
-The optional Node-safe `@codexo/exojs/audio-fx/formats` subpath contains data-only descriptors. Add `musicalAudioImports` to the existing build plugin's `assetTypes` list:
+The optional Node-safe `@codexo/exojs/audio/formats` subpath contains data-only descriptors. Add `musicalAudioImports` to the existing build plugin's `assetTypes` list:
 
 ```ts
 import { defineConfig } from 'vite';
 import { exojs } from '@codexo/exojs-build';
-import { musicalAudioImports } from '@codexo/exojs/audio-fx/formats';
+import { musicalAudioImports } from '@codexo/exojs/audio/formats';
 
 export default defineConfig({ plugins: [exojs({ assetTypes: musicalAudioImports })] });
 ```

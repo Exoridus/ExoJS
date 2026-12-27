@@ -4,7 +4,7 @@
   "symbol": "NavigationPolicy",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One policy per group. Replacing the profile copies its inputs and invalidates every bound view."
       ],
-      "importLine": "import { NavigationPolicy } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationPolicy } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

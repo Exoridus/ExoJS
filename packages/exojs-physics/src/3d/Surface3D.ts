@@ -1,4 +1,4 @@
-import type { Vector3Like as V } from '@codexo/exojs/spatial';
+import type { Vector3Like as V } from '@codexo/exojs/math';
 
 import type { Aabb3D, Hull } from './geometry';
 import { dot, Rot, scalar, Vec } from './math';

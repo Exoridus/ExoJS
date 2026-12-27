@@ -4,7 +4,7 @@
   "symbol": "QuadtreeItem",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An item stored in a Quadtree. Carries an axis-aligned bounding box and an arbitrary `payload`."
       ],
-      "importLine": "import { QuadtreeItem } from '@codexo/exojs'",
+      "importLine": "import { QuadtreeItem } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

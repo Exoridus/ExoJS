@@ -1,7 +1,7 @@
 {
-  "title": "TextStyle",
+  "title": "TileTextStyle",
   "description": "Text styling options carried by a TextObject.",
-  "symbol": "TextStyle",
+  "symbol": "TileTextStyle",
   "kind": "interface",
   "subsystem": "tilemap",
   "importPath": "@codexo/exojs/tilemap",
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Text styling options carried by a TextObject."
       ],
-      "importLine": "import { TextStyle } from '@codexo/exojs/tilemap'",
+      "importLine": "import { TileTextStyle } from '@codexo/exojs/tilemap'",
       "sourceLink": null
     },
     {

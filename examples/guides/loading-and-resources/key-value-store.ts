@@ -1,4 +1,4 @@
-import { WebStorageStore } from '@codexo/exojs';
+import { WebStorageStore } from '@codexo/exojs/assets';
 
 // #region guide:key-value-store
 const saves = new WebStorageStore(localStorage, { prefix: 'my-game:' });

@@ -4,7 +4,7 @@
   "symbol": "AbstractText",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 138,
   "counts": {
@@ -23,7 +23,7 @@
         "A mutation never lays text out. It marks the node dirty; the pass runs on the next read - `getLocalBounds()`, `textBounds`, or the renderer's collect phase, whichever comes first - and runs exactly once per actual change no matter how many properties were touched in between.",
         "Subclasses: - Text - runtime Canvas 2D / SDF rasterization - BitmapText - offline pre-built atlas (BMFont / MSDF)"
       ],
-      "importLine": "import { AbstractText } from '@codexo/exojs'",
+      "importLine": "import { AbstractText } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

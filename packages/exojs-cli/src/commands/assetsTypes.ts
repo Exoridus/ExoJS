@@ -71,7 +71,7 @@ const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonl
   ['@codexo/exojs/formats', ['soundSpritesImport', 'spritesheetImport']],
   ['@codexo/exojs/skeleton/formats', ['skeletonImport']],
   [
-    '@codexo/exojs/audio-fx/formats',
+    '@codexo/exojs/audio/formats',
     [
       'midiFileImport',
       'audioInstrumentImport',

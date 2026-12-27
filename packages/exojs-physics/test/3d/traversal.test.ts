@@ -1,5 +1,5 @@
+import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
-import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
 import { describe, expect, it } from 'vitest';
 
 import { box, floor, v } from './fixtures';

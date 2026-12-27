@@ -4,7 +4,7 @@
   "symbol": "UISkinSet",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One skin per state. Only `normal` is required - resolveUISkin falls back to it for every state a set does not define."
       ],
-      "importLine": "import { UISkinSet } from '@codexo/exojs'",
+      "importLine": "import { UISkinSet } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,6 @@
 import type { Seconds } from '@codexo/exojs';
-import type { Geometry3D, Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
+import type { Geometry3D } from '@codexo/exojs/spatial';
 
 import { ClothContact, type ClothObstacle } from '../cloth/ClothContact';
 import { ClothGrid, type ClothOptions, range } from '../cloth/ClothGrid';

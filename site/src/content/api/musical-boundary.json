@@ -4,7 +4,7 @@
   "symbol": "MusicalBoundary",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A future boundary in the AudioContext clock. Revision changes invalidate retained boundaries."
       ],
-      "importLine": "import { MusicalBoundary } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalBoundary } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

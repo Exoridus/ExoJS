@@ -4,7 +4,7 @@
   "symbol": "GltfModel",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 26,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Reusable native glTF resource. Definitions and animation sources are immutable; native geometry/material resources are shared and may be edited deliberately. Live instances keep the model and its dependencies resident. Destroy each instance when finished with it."
       ],
-      "importLine": "import { GltfModel } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfModel } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

@@ -1,8 +1,6 @@
-# @codexo/exojs/pathfinding
+# @codexo/exojs/navigation
 
 Weighted-grid and waypoint-graph path queries for ExoJS, plus navigation agents that follow the routes. Use it to find a route through your navigation model and to move an actor along it through a movement you choose; collision response, animation, and special traversal remain the movement's and the game's responsibilities.
-
-The former `@codexo/exojs-pathfinding` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
 
 ## Install
 
@@ -19,7 +17,7 @@ Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationA
 ## Find a route on a grid
 
 ```ts
-import { GridSpace, Pathfinder } from '@codexo/exojs/pathfinding';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 
 const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), {
   cellSize: 32,
@@ -39,8 +37,10 @@ Zero-cost cells are blocked; positive costs describe traversal weight. `findPath
 `NavigationAgentComponent` plans a route through any navigation space, progresses along it and replans when the route goes stale. It never moves its node itself: a `NavigationMovement` - anything with `maxSpeed`, `move` and `stop` - performs the motion, such as `KinematicMovementComponent` from `@codexo/exojs/physics` or a few lines that write a node position.
 
 ```ts
-import { Container, type PointLike, type Seconds } from '@codexo/exojs';
-import { GridSpace, NavigationAgentComponent, type NavigationMovement } from '@codexo/exojs/pathfinding';
+import { Container } from '@codexo/exojs/rendering';
+import { type PointLike } from '@codexo/exojs/math';
+import { type Seconds } from '@codexo/exojs';
+import { GridSpace, NavigationAgentComponent, type NavigationMovement } from '@codexo/exojs/navigation';
 
 class NodeMovement implements NavigationMovement {
   public constructor(
@@ -73,8 +73,9 @@ agent.onStatusChange.add(status => console.log(status));
 Register a `NavigationScheduler` in the scene so its agents share one query allowance:
 
 ```ts
-import { Container, type Scene, SystemOrder } from '@codexo/exojs';
-import { GridSpace, NavigationAgentComponent, NavigationScheduler, type NavigationSchedulerOptions } from '@codexo/exojs/pathfinding';
+import { Container } from '@codexo/exojs/rendering';
+import { type Scene, SystemOrder } from '@codexo/exojs';
+import { GridSpace, NavigationAgentComponent, NavigationScheduler, type NavigationSchedulerOptions } from '@codexo/exojs/navigation';
 
 declare const scene: Scene;
 
@@ -115,7 +116,7 @@ Disable, removal, stop and teardown cancel pending work. If the selected schedul
 `TileNavigationSpace` turns a tile layer into a navigation space with a cost callback and keeps itself in step with tile edits and chunk streaming, resampling only the chunks that changed. It reads the layer through a structural contract, so the package has no dependency on `@codexo/exojs/tilemap`.
 
 ```ts
-import { TileNavigationSpace } from '@codexo/exojs/pathfinding';
+import { TileNavigationSpace } from '@codexo/exojs/navigation';
 import type { TileLayer } from '@codexo/exojs/tilemap';
 
 declare const ground: TileLayer;
@@ -154,8 +155,9 @@ Query budgets bound search work, not a guaranteed number of milliseconds. Keep p
 Use one crowd per interacting population. [Signal Yard](../../examples/pathfinding/signal-yard.ts) uses the same fixed-step loop for moving beacons, shared delivery routes and individual waypoints.
 
 ```ts
-import { type PointLike, type Scene, SystemOrder } from '@codexo/exojs';
-import { GridSpace, NavigationCrowd, type NavigationMovement, NavigationPolicy } from '@codexo/exojs/pathfinding';
+import { type PointLike } from '@codexo/exojs/math';
+import { type Scene, SystemOrder } from '@codexo/exojs';
+import { GridSpace, NavigationCrowd, type NavigationMovement, NavigationPolicy } from '@codexo/exojs/navigation';
 
 type Actor = { body: Readonly<PointLike>; movement: NavigationMovement; radius: number };
 declare const scene: Scene, runner: Actor, team: Actor[], beacon: PointLike;
@@ -188,8 +190,9 @@ By default up to 16 registered groups share 4096 heap removals per fixed step. C
 Use a `FlowFieldCache` per grid or tile space for many actors with the same destination. A field stores the cheapest next step to a goal, paying the cost of entering each cell. Its key is the goal node and square `agentSize` in cells. The space fixes the terrain and diagonal policy. The cache keeps four fields by default. Eviction leaves existing handles usable. Reuse a handle across edits.
 
 ```ts
-import { type PointLike, type Scene, SystemOrder, Vector } from '@codexo/exojs';
-import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/pathfinding';
+import { type PointLike, Vector } from '@codexo/exojs/math';
+import { type Scene, SystemOrder } from '@codexo/exojs';
+import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/navigation';
 
 declare const scene: Scene;
 declare const actors: readonly { body: Readonly<PointLike>; movement: NavigationMovement }[];

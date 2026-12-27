@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import type { AssetFactoryContext } from '@codexo/exojs';
-import { Texture } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssetTypeRegistry } from '../../../src/assets/AssetTypeRegistry';

@@ -3,8 +3,8 @@
   "description": "A key transition, identified by physical position (`code`) rather than by the character the active layout produces. `repeat` marks an OS auto-repeat rather than a fresh press.",
   "symbol": "PlatformKeyboardEvent",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A key transition, identified by physical position (`code`) rather than by the character the active layout produces. `repeat` marks an OS auto-repeat rather than a fresh press."
       ],
-      "importLine": "import { PlatformKeyboardEvent } from '@codexo/exojs'",
+      "importLine": "import { PlatformKeyboardEvent } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

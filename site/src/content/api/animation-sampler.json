@@ -4,7 +4,7 @@
   "symbol": "AnimationSampler",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Writes one source's contribution into the pose it was bound to."
       ],
-      "importLine": "import { AnimationSampler } from '@codexo/exojs'",
+      "importLine": "import { AnimationSampler } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

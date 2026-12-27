@@ -52,7 +52,8 @@ Only objects submitted to the glow source acquire a halo. A bright HUD drawn aft
 A `FilterPass` runs a filter, or a chain of them, from one texture into another - the pipeline form of the `filter.apply` call above. It borrows the intermediates between chain stages from the backend's texture pool and returns them when the pass ends, so a chain of any length needs no targets of your own:
 
 ```ts
-import { BloomFilter, Color, Container, FilterPass, LutFilter, RenderNodePass, RenderPipeline, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { BloomFilter, Container, FilterPass, LutFilter, RenderNodePass, RenderPipeline, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import { Color } from '@codexo/exojs';
 
 declare const world: Container;
 declare const grade: LutFilter;

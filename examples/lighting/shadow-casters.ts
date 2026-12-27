@@ -1,19 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  type InteractionEvent,
-  Keyboard,
-  type Pointer,
-  RepeatingSprite,
-  ResponsiveCanvasSizing,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type InteractionEvent, Keyboard, type Pointer } from '@codexo/exojs/input';
 import { AlphaOccluder, LightmapLighting, PointLight, SpotLight } from '@codexo/exojs/lighting';
+import { Container, RepeatingSprite, ScaleModes, Sprite, Texture } from '@codexo/exojs/rendering';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const canvasTexture = (width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement => {

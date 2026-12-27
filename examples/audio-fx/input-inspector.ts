@@ -1,16 +1,8 @@
-import {
-  Application,
-  AudioInput,
-  Color,
-  DestroyScope,
-  Dropdown,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
-import { AudioAnalyser, PcmCapture, type PcmCaptureBlock, PcmStreamSource } from '@codexo/exojs/audio-fx';
+import { Application, Color, DestroyScope, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioInput } from '@codexo/exojs/audio';
+import { AudioAnalyser, PcmCapture, type PcmCaptureBlock, PcmStreamSource } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { Dropdown } from '@codexo/exojs/ui';
 import { type DemoPanel, demoPanel, startExample } from '@examples/runtime';
 
 const blockFrames = 1024;

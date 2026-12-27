@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { PitchDetector } from '../../src/PitchDetector';

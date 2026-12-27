@@ -1,4 +1,7 @@
-import { Button, Keyboard, Music, Scene, SceneAvailability, type Sound } from '@codexo/exojs';
+import { Scene, SceneAvailability } from '@codexo/exojs';
+import { Music, type Sound } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Button } from '@codexo/exojs/ui';
 
 // #region guide:audio-scene
 class AudioScene extends Scene {

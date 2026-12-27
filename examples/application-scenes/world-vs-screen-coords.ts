@@ -1,19 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  VectorAction,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, type Pointer, VectorAction } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text, View } from '@codexo/exojs/rendering';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 class CameraNavigationScene extends Scene {

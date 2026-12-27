@@ -4,7 +4,7 @@
   "symbol": "LutFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -27,7 +27,7 @@
         "// Animated per-channel curves - rewrite the ramp every frame: const ramp = LutFilter.identityLut1D(); const curves = new LutFilter({ mode: 'rgb1d' }).setLut(ramp); // Shift `ramp.buffer` per frame, then call `ramp.commit()` to upload it. ```",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { LutFilter } from '@codexo/exojs'",
+      "importLine": "import { LutFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

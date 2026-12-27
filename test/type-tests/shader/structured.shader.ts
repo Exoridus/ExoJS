@@ -1,4 +1,4 @@
-import { Shader, UniformArray, UniformStruct, UniformType } from '@codexo/exojs';
+import { Shader, UniformArray, UniformStruct, UniformType } from '@codexo/exojs/rendering';
 
 export default new Shader({
   uniformBlockSchema: {

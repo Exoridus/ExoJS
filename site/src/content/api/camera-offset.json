@@ -4,7 +4,7 @@
   "symbol": "CameraOffset",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shift the tracked center by a fixed world-space offset."
       ],
-      "importLine": "import { CameraOffset } from '@codexo/exojs'",
+      "importLine": "import { CameraOffset } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

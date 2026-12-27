@@ -1,4 +1,4 @@
-import { ScaleModes, WrapModes } from '@codexo/exojs';
+import { ScaleModes, WrapModes } from '@codexo/exojs/rendering';
 
 import type { SpatialSamplerOptions } from '#spatialTypes';
 

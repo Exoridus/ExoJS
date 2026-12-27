@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
 
 import { choice, domDemoPanel, slider, toggle } from '../../examples/shared/runtime';
+import * as Exo from '../support/example-runtime';
 
 const source = readFileSync(resolve('examples/debug-layer/asset-browser.ts'), 'utf8');
 

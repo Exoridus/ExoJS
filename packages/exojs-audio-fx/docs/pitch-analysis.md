@@ -3,7 +3,7 @@
 Use `PitchDetector` for one singer, note or oscillator on a live audio tap. Supply an existing bus, voice, stream or audio node. The detector borrows its source. Its zero-output capture worklet adds no audible monitor. Open microphone input through the application's explicit user-gesture flow. For recorded, externally generated or decoded mono PCM, use `PitchEstimator` directly.
 
 ```ts
-import { PitchDetector } from '@codexo/exojs/audio-fx';
+import { PitchDetector } from '@codexo/exojs/audio/dsp';
 
 const tuner = new PitchDetector({ source: voice, minHz: 65, maxHz: 1200, referenceHz: 442 });
 tuner.onError.add(error => console.error(error));
@@ -17,7 +17,7 @@ tuner.onObservation.add(frame => {
 ```
 
 ```ts
-import { PitchEstimator, type PitchObservation } from '@codexo/exojs/audio-fx';
+import { PitchEstimator, type PitchObservation } from '@codexo/exojs/audio/dsp';
 
 const estimator = new PitchEstimator(buffer.sampleRate);
 const observations: PitchObservation[] = [];

@@ -1,4 +1,4 @@
-import { Vector } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 
 import { ParticleShape } from '../src/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../src/sampling/ShapeCorrespondence';

@@ -4,7 +4,7 @@
   "symbol": "SourceKey",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "Composed of the canonical locator and - when the type declares one - a source discriminator covering only what changes the acquired bytes (a locale, a content variant). It deliberately carries no asset type and no resource discriminator: two ResourceKeys that differ only in how the same download is interpreted share one `SourceKey`.",
         "How an acquired representation is stored is a separate question again, and is not part of this key."
       ],
-      "importLine": "import { SourceKey } from '@codexo/exojs'",
+      "importLine": "import { SourceKey } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

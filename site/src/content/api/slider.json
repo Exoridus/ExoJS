@@ -4,7 +4,7 @@
   "symbol": "Slider",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 150,
   "counts": {
@@ -23,7 +23,7 @@
         "Dragging the thumb, clicking anywhere on the groove, and the arrow keys while it holds focus all move the value and fire Slider.onChange; Home and End jump to the ends. Keyboard steps use Slider.step, or a twentieth of the range while the slider is continuous.",
         "The three surfaces are themed independently - `sliderTrack`, `sliderFill` and `sliderThumb` - and all three resolve for the slider's own interaction state, so hovering anywhere on the control highlights the thumb."
       ],
-      "importLine": "import { Slider } from '@codexo/exojs'",
+      "importLine": "import { Slider } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

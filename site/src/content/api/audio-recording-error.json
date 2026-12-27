@@ -4,7 +4,7 @@
   "symbol": "AudioRecordingError",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A recording that cannot produce the complete, contiguous PCM window requested by its caller."
       ],
-      "importLine": "import { AudioRecordingError } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioRecordingError } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

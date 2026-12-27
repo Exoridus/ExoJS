@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import type { NavigationRequirements } from '../NavigationPolicy';
 import { bounds, BoundsIndex, cross, epsilon, expand, face, lift, mix, type NavigationPolygon3D, point, portal } from './geometry';

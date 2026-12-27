@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
-import { type DiagonalPolicy, GridSpace, Pathfinder, type PathResult } from '@codexo/exojs/pathfinding';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type DiagonalPolicy, GridSpace, Pathfinder, type PathResult } from '@codexo/exojs/navigation';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 // Search the weighted grid independently of the rendered path.

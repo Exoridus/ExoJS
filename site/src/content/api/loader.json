@@ -4,7 +4,7 @@
   "symbol": "Loader",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 43,
   "counts": {
@@ -24,7 +24,7 @@
         "Assets can be loaded in two ways: - **Direct** - `loader.load(Assets.from({ hero: 'hero.png' }))` fetches immediately and resolves to the finished assets. - **Background** - pass `{ priority: LoadPriority.Background }` to `load(...)` to pre-warm assets at low priority; awaitBackground resolves once the queue drains.",
         "Once loaded, assets are stored in memory and returned from cache on subsequent `load` or get calls without re-fetching."
       ],
-      "importLine": "import { Loader } from '@codexo/exojs'",
+      "importLine": "import { Loader } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

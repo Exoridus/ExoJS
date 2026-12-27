@@ -4,7 +4,7 @@
   "symbol": "CacheStore",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 6,
   "counts": {
@@ -26,7 +26,7 @@
         "## Values",
         "Values are whatever an AssetSourceCodec produced as its stored representation. Implementations should accept anything the structured-clone algorithm accepts - strings, `ArrayBuffer`s, typed arrays, `Blob`s, plain objects - rather than constraining callers to one shape."
       ],
-      "importLine": "import { CacheStore } from '@codexo/exojs'",
+      "importLine": "import { CacheStore } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -3,8 +3,8 @@
   "description": "A positioned host event with no pointer identity of its own, such as a context-menu request.",
   "symbol": "PlatformPositionalEvent",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A positioned host event with no pointer identity of its own, such as a context-menu request."
       ],
-      "importLine": "import { PlatformPositionalEvent } from '@codexo/exojs'",
+      "importLine": "import { PlatformPositionalEvent } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

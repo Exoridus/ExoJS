@@ -1,8 +1,14 @@
-import { Matrix4 } from '#math/Matrix4';
-import { Quaternion } from '#math/Quaternion';
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { Matrix4 } from './Matrix4';
+import { Quaternion } from './Quaternion';
+import { Vector3, type Vector3Like } from './Vector3';
 
-import type { Node3D } from './Node3D';
+// Spatial nodes implement this contract without pulling the scene or renderer into math.
+interface TransformOwner {
+  readonly destroyed: boolean;
+  getWorldVersion(): number;
+  getWorldMatrix(): Matrix4;
+  _markTransformChanged(): void;
+}
 
 const inverseScratch = new Matrix4();
 
@@ -60,12 +66,12 @@ export class Transform3D {
   public readonly origin: Vector3 = new TransformVector(this);
 
   private readonly _localMatrix = new Matrix4();
-  private readonly _node: Node3D | null;
+  private readonly _node: TransformOwner | null;
   private _revision = 1;
   private _matrixRevision = 0;
 
   /** Standalone transforms are useful for native instancing. Node-owned transforms are created by Node3D. */
-  public constructor(node: Node3D | null = null) {
+  public constructor(node: TransformOwner | null = null) {
     this._node = node;
   }
 

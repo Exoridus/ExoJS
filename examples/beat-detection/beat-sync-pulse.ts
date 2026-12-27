@@ -1,17 +1,9 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-  Vector,
-} from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Music } from '@codexo/exojs/audio';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 
 /** Scale added to the sprite on each detected beat, decaying back to the resting size. */

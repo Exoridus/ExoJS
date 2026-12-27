@@ -4,7 +4,7 @@
   "symbol": "GlyphKey",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A key that uniquely identifies a glyph within a GlyphAtlas. Format: `${char}:${size}`"
       ],
-      "importLine": "import { GlyphKey } from '@codexo/exojs'",
+      "importLine": "import { GlyphKey } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

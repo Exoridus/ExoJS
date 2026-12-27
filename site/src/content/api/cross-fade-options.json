@@ -4,7 +4,7 @@
   "symbol": "CrossFadeOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { CrossFadeOptions } from '@codexo/exojs'",
+      "importLine": "import { CrossFadeOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

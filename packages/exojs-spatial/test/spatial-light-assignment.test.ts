@@ -1,8 +1,8 @@
+import type { ClipDepthMode } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
-import type { ClipDepthMode } from '#math/Matrix4';
 import { PointLight3D } from '#PointLight3D';
 import {
   ClusteredSpatialLightAssignment,

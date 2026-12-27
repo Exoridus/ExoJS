@@ -1,4 +1,5 @@
-import { type Geometry3D, Matrix4, type Mesh3D, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
+import { Matrix4, Vector3, type Vector3Like } from '@codexo/exojs/math';
+import { type Geometry3D, type Mesh3D } from '@codexo/exojs/spatial';
 
 import {
   readSpatialNumber,

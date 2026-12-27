@@ -1,4 +1,4 @@
-import { midiToNoteName, TempoMap } from '@codexo/exojs/audio-fx';
+import { midiToNoteName, TempoMap } from '@codexo/exojs/audio/music';
 import {
   type CSSProperties,
   type MouseEvent,

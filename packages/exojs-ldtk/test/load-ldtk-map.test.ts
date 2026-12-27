@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { type AssetFactoryContext, logger, type Texture } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type AssetFactoryContext } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LdtkData } from '../src/LdtkData';

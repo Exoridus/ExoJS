@@ -1,4 +1,4 @@
-import { type Container, type FindNodeOptions, Sprite, type Text } from '@codexo/exojs';
+import { type Container, type FindNodeOptions, Sprite, type Text } from '@codexo/exojs/rendering';
 
 declare const root: Container;
 

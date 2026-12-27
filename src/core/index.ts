@@ -65,7 +65,6 @@ export { SystemOrder } from './SystemOrder';
 export type { SystemClass, SystemPhase, SystemRegistrationOptions } from './SystemRegistry';
 export { SystemRegistry } from './SystemRegistry';
 export { Timer } from './Timer';
-export { Transform2D } from './Transform2D';
 export type {
   Cloneable,
   DeepReadonly,
@@ -200,4 +199,3 @@ export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanva
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
 export { ResponsiveCanvasSizing, type ResponsiveCanvasSizingOptions } from '#core/sizing/ResponsiveCanvasSizing';
-export { Bounds } from '#math/Bounds';

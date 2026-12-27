@@ -4,7 +4,7 @@
   "symbol": "CameraShakeOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Camera2D.shake."
       ],
-      "importLine": "import { CameraShakeOptions } from '@codexo/exojs'",
+      "importLine": "import { CameraShakeOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

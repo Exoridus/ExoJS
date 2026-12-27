@@ -4,7 +4,7 @@
   "symbol": "Database",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -22,7 +22,7 @@
         "Low-level key/value database abstraction with a declared schema.",
         "Data is organised into named object stores (`type`) that act as namespaces, each holding entries keyed by `name`. The set of stores is fixed when the database is created, which makes this the backing for structured application data such as save games; the asset cache uses CacheStore, whose namespaces are data rather than schema. IndexedDbDatabase is the built-in implementation."
       ],
-      "importLine": "import { Database } from '@codexo/exojs'",
+      "importLine": "import { Database } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

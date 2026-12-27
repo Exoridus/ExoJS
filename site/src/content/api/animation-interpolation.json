@@ -4,7 +4,7 @@
   "symbol": "AnimationInterpolation",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a key moves to the next one. `'linear'` (the default) interpolates, `'stepped'` holds the key's value until the next key, and an easing name or function shapes the interpolation. Ignored on discrete tracks, which always hold."
       ],
-      "importLine": "import { AnimationInterpolation } from '@codexo/exojs'",
+      "importLine": "import { AnimationInterpolation } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

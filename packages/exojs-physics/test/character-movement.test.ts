@@ -1,4 +1,6 @@
-import { BehaviorComponent, Container, type PointLike, Scene, SceneDirector, type Seconds, SystemOrder, Time } from '@codexo/exojs';
+import { BehaviorComponent, Scene, SceneDirector, type Seconds, SystemOrder, Time } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import {

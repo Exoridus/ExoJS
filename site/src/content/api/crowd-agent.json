@@ -4,7 +4,7 @@
   "symbol": "CrowdAgent",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Persistent local steering request owned by a NavigationCrowd."
       ],
-      "importLine": "import { CrowdAgent } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { CrowdAgent } from '@codexo/exojs/navigation'",
       "sourceLink": null
     },
     {

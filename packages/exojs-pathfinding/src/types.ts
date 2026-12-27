@@ -1,4 +1,4 @@
-import type { Vector } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
 
 import type { NavigationActions } from './NavigationActions';
 import type { NavigationDenial, NavigationRequirements } from './NavigationPolicy';

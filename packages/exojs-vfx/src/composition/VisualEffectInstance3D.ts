@@ -1,6 +1,8 @@
-import type { CompletionOutcome, Signal, Texture } from '@codexo/exojs';
+import type { CompletionOutcome, Signal } from '@codexo/exojs';
+import { type QuaternionLike, type Vector3Like } from '@codexo/exojs/math';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
-import { Node3D, type QuaternionLike, type Vector3Like } from '@codexo/exojs/spatial';
+import type { Texture } from '@codexo/exojs/rendering';
+import { Node3D } from '@codexo/exojs/spatial';
 
 import type { EffectParameterDeclarations, EffectParameterValues } from './EffectDefinition';
 import type { EffectTimelineEntry3D } from './EffectDefinition3D';

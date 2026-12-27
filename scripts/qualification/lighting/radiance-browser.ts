@@ -1,6 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderTexture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
 import type { RadianceLighting } from '@codexo/exojs/lighting';
 import type { RenderPassDescriptor } from '@codexo/exojs/renderer-sdk';
+import { type RenderTexture } from '@codexo/exojs/rendering';
 import type { FluidField } from '@codexo/exojs/vfx';
 
 import {

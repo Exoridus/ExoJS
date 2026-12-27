@@ -1,15 +1,14 @@
-import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { expect, it } from 'vitest';
-
+import { NavigationActions } from '@codexo/exojs/navigation';
 import {
   bakeNavigation3D,
   CharacterNavigation3D,
-  NavigationActions,
   NavigationAgent3D,
   type NavigationLink3D,
   NavigationMesh3D,
   NavigationQuery3D,
-} from '../src/public';
+} from '@codexo/exojs/navigation/3d';
+import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { expect, it } from 'vitest';
 
 const p = (x: number, y = 0, z = 1) => ({ x, y, z });
 const deck = (x: number) => ({ vertices: [p(x, 0, 0), p(x + 3, 0, 0), p(x + 3, 0, 2), p(x, 0, 2)] });

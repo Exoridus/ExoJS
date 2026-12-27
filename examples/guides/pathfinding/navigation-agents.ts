@@ -1,14 +1,6 @@
-import {
-  BehaviorComponent,
-  Container,
-  type Label,
-  type PointLike,
-  Scene,
-  type Seconds,
-  SystemOrder,
-  Time,
-  type VectorAction,
-} from '@codexo/exojs';
+import { BehaviorComponent, Scene, type Seconds, SystemOrder, Time } from '@codexo/exojs';
+import { type VectorAction } from '@codexo/exojs/input';
+import { type PointLike } from '@codexo/exojs/math';
 import {
   GridSpace,
   NavigationAgentComponent,
@@ -17,9 +9,11 @@ import {
   type NavigationSchedulerOptions,
   TileNavigationSpace,
   WaypointGraph,
-} from '@codexo/exojs/pathfinding';
+} from '@codexo/exojs/navigation';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Container } from '@codexo/exojs/rendering';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
+import { type Label } from '@codexo/exojs/ui';
 
 declare const world: PhysicsWorld;
 declare const ground: TileLayer;

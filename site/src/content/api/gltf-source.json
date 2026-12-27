@@ -4,7 +4,7 @@
   "symbol": "GltfSource",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Network and container sources are UTF-8 glTF JSON or GLB bytes."
       ],
-      "importLine": "import { GltfSource } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfSource } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AudioInput",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -23,7 +23,7 @@
         "```ts const mic = await AudioInput.open({ echoCancellation: false }); const input = app.audio.open(mic); const clip = await input.record(Time.seconds(2)); input.stop(); mic.destroy(); // The caller owns clip and destroys it when finished. ```",
         "Track the input separately from the voice in the owning scene's DestroyScope. A borrowed stream is never stopped unless ownership was explicitly transferred."
       ],
-      "importLine": "import { AudioInput } from '@codexo/exojs'",
+      "importLine": "import { AudioInput } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

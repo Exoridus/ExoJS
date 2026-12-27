@@ -1,4 +1,5 @@
-import { Button, Label, live, Observable, Scene, Stack } from '@codexo/exojs';
+import { live, Observable, Scene } from '@codexo/exojs';
+import { Button, Label, Stack } from '@codexo/exojs/ui';
 
 // #region guide:counter
 class CounterScene extends Scene {

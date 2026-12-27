@@ -4,7 +4,7 @@
   "symbol": "UpcomingBeat",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One extrapolated schedule entry from BeatDetector.lookahead; its time may already have passed."
       ],
-      "importLine": "import { UpcomingBeat } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { UpcomingBeat } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

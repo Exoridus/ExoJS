@@ -4,7 +4,7 @@
   "symbol": "PolarVector",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A 2D vector expressed in polar coordinates: `radius` (magnitude) and `phi` (angle in radians, measured from the positive X-axis)."
       ],
-      "importLine": "import { PolarVector } from '@codexo/exojs'",
+      "importLine": "import { PolarVector } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

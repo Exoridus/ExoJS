@@ -4,7 +4,7 @@
   "symbol": "TempoMap",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Converts a piecewise-constant authored beat timeline, extending the end tempos in either direction."
       ],
-      "importLine": "import { TempoMap } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { TempoMap } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

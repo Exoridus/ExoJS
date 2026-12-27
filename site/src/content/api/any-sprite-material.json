@@ -4,7 +4,7 @@
   "symbol": "AnySpriteMaterial",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A sprite material of any uniform schema - what a consumer that only needs to draw with it should accept, since the bare class describes the untyped path."
       ],
-      "importLine": "import { AnySpriteMaterial } from '@codexo/exojs'",
+      "importLine": "import { AnySpriteMaterial } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

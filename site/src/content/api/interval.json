@@ -4,7 +4,7 @@
   "symbol": "Interval",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -22,7 +22,7 @@
         "A closed scalar interval `[min, max]` used by the SAT collision solver to represent the projection of a shape onto a separating axis.",
         "`Interval.temp` provides a shared scratch instance for hot paths; never hold it across calls. `Interval.zero` is a shared `[0, 0]` constant whose fields are still writable - callers must not mutate it."
       ],
-      "importLine": "import { Interval } from '@codexo/exojs'",
+      "importLine": "import { Interval } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

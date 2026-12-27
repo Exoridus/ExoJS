@@ -4,7 +4,7 @@
   "symbol": "ShaderFilterRawUniformName",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A uniform name the raw path accepts; `never` once a schema is declared."
       ],
-      "importLine": "import { ShaderFilterRawUniformName } from '@codexo/exojs'",
+      "importLine": "import { ShaderFilterRawUniformName } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

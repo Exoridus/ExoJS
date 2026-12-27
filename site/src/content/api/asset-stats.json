@@ -4,7 +4,7 @@
   "symbol": "AssetStats",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "Aggregate view of what a loader currently holds, for HUDs and memory dashboards that want counters rather than the per-asset rows Loader.inspect returns.",
         "Counts follow the same five lifecycle states AssetInspection reports, collapsed to ready / pending / failed."
       ],
-      "importLine": "import { AssetStats } from '@codexo/exojs'",
+      "importLine": "import { AssetStats } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

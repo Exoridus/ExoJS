@@ -1,4 +1,4 @@
-import { Assets } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 const SharedAssets = Assets.from({
   logo: 'image/logo.png',

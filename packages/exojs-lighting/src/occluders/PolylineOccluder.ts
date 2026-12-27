@@ -1,4 +1,4 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
 
 import { type OccluderPlacement, placementMap, readPlacement } from './OccluderPlacement';
 import type { OccluderSink, OccluderSource, OccluderTransmission } from './OccluderSource';

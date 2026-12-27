@@ -1,4 +1,4 @@
-import { Random, type RandomState } from '@codexo/exojs';
+import { Random, type RandomState } from '@codexo/exojs/math';
 
 // #region guide:random-save
 interface SimulationSave {

@@ -1,16 +1,6 @@
-import {
-  Application,
-  BitmapText,
-  type BmFont,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { BitmapText, type BmFont, type RenderingContext, ScaleModes, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

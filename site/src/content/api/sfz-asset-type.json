@@ -4,7 +4,7 @@
   "symbol": "SfzAssetType",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "SFZ mappings acquire their relative sample dependencies through the native Loader."
       ],
-      "importLine": "import { SfzAssetType } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { SfzAssetType } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

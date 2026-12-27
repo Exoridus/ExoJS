@@ -4,7 +4,7 @@
   "symbol": "ColorMatrixFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 17,
   "counts": {
@@ -27,7 +27,7 @@
         "Colour operations run on STRAIGHT alpha: the shader divides the premultiplied sample by its alpha, transforms, and multiplies back, so a half-transparent edge grades the same way an opaque pixel does.",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { ColorMatrixFilter } from '@codexo/exojs'",
+      "importLine": "import { ColorMatrixFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

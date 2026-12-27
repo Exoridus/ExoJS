@@ -1,14 +1,6 @@
-import {
-  Application,
-  Assets,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { Container, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class ContainersScene extends Scene {

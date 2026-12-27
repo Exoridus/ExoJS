@@ -6,7 +6,7 @@ import {
   particlesExtension,
   ParticleSystem,
   UpdateModule,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 
 import { materializeRendererBindings } from '#extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';

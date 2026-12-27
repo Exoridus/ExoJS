@@ -69,7 +69,7 @@ export const renderProjectAssetDefinitions = (discovery: AssetDiscovery, strict 
   const resources = new Map<string, string>();
   const fileKeys = new Map(discovery.assets.map(asset => [asset.file, asset.key]));
 
-  imports.add({ module: '@codexo/exojs', name: 'AssetDescriptorResource' }, true);
+  imports.add({ module: '@codexo/exojs/assets', name: 'AssetDescriptorResource' }, true);
 
   for (const [index, asset] of discovery.assets.entries()) {
     const description =
@@ -143,7 +143,7 @@ export const renderProjectAssetDefinitions = (discovery: AssetDiscovery, strict 
       ...schemas,
       ...types,
       '',
-      "declare module '@codexo/exojs' {",
+      "declare module '@codexo/exojs/assets' {",
       '  interface ProjectAssetMap {',
       ...paths,
       '  }',

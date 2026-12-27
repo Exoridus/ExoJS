@@ -4,7 +4,7 @@
   "symbol": "ContainerReaderOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a ContainerReader is opened."
       ],
-      "importLine": "import { ContainerReaderOptions } from '@codexo/exojs'",
+      "importLine": "import { ContainerReaderOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

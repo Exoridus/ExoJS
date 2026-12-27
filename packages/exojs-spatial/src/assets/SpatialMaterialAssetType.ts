@@ -1,4 +1,5 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, Texture } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { Material3D } from '#Material3D';
 

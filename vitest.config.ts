@@ -10,6 +10,7 @@ import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 import { assetLibrary } from './packages/exojs-assets/src/vite.ts';
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS, FIREFOX_WEBGL2_PREFS } from './scripts/ci/browser-profiles.ts';
 import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.ts';
+import { runtimeSources } from './scripts/lib/runtime-entries.ts';
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
 import { prepareGuideMedia } from './test/rendering/browser/guideMediaCommand.ts';
 import { startGuideMotion, stopGuideMotion } from './test/rendering/browser/guideMotionCommands.ts';
@@ -24,16 +25,7 @@ import { resetParityEvidence, writeParityEvidence } from './test/rendering/parit
 // @codexo/exojs-config/vitest `srcConditions`).
 const aliasConfig = [
   { find: '@examples/runtime', replacement: fileURLToPath(new URL('./examples/shared/runtime.ts', import.meta.url)) },
-  { find: '@codexo/exojs/extensions', replacement: fileURLToPath(new URL('./src/extensions/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/renderer-sdk', replacement: fileURLToPath(new URL('./src/renderer-sdk.ts', import.meta.url)) },
-  { find: '@codexo/exojs/network', replacement: fileURLToPath(new URL('./src/network/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
-  { find: '@codexo/exojs/exopack', replacement: fileURLToPath(new URL('./src/exopack.ts', import.meta.url)) },
-  { find: '@codexo/exojs/streaming', replacement: fileURLToPath(new URL('./src/streaming.ts', import.meta.url)) },
-  { find: '@codexo/exojs/debug', replacement: fileURLToPath(new URL('./src/debug/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/jsx-runtime', replacement: fileURLToPath(new URL('./src/jsx/runtime.ts', import.meta.url)) },
-  { find: '@codexo/exojs/jsx-dev-runtime', replacement: fileURLToPath(new URL('./src/jsx/devRuntime.ts', import.meta.url)) },
-  { find: '@codexo/exojs/jsx', replacement: fileURLToPath(new URL('./src/jsx/index.ts', import.meta.url)) },
+  ...Object.entries(runtimeSources).map(([find, source]) => ({ find, replacement: fileURLToPath(new URL(source, import.meta.url)) })),
   {
     find: /^@codexo\/exojs-assets$/,
     replacement: fileURLToPath(new URL('./packages/exojs-assets/src/index.ts', import.meta.url)),
@@ -42,67 +34,6 @@ const aliasConfig = [
     find: /^@codexo\/exojs-assets\/([a-z]+)$/,
     replacement: `${fileURLToPath(new URL('./packages/exojs-assets/src/generated/', import.meta.url))}$1.ts`,
   },
-  // The runtime-module subpaths map to the module sources; the build compiles
-  // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
-  { find: '@codexo/exojs/particles', replacement: fileURLToPath(new URL('./packages/exojs-particles/src/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/audio-fx/formats',
-    replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/formats.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/audio-fx', replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/tilemap-physics',
-    replacement: fileURLToPath(new URL('./packages/exojs-tilemap-physics/src/index.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/tilemap', replacement: fileURLToPath(new URL('./packages/exojs-tilemap/src/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/physics/3d/debug',
-    replacement: fileURLToPath(new URL('./packages/exojs-physics/src/3d/debug.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/physics/3d', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/3d/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/physics', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/lighting', replacement: fileURLToPath(new URL('./packages/exojs-lighting/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/pathfinding', replacement: fileURLToPath(new URL('./packages/exojs-pathfinding/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/vfx/formats', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/formats/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/vfx/lighting',
-    replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
-  },
-  {
-    find: '@codexo/exojs/spatial/lod',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/GeometryLod.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/spatial/gpu', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gpu.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/spatial/gltf/formats',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gltf/formats.ts', import.meta.url)),
-  },
-  {
-    find: '@codexo/exojs/spatial/gltf',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gltf/index.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/spatial/pbr', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/pbr/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/spatial/animation',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/animation/index.ts', import.meta.url)),
-  },
-  {
-    find: '@codexo/exojs/spatial/lighting',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/lighting/index.ts', import.meta.url)),
-  },
-  {
-    find: '@codexo/exojs/spatial/clustered-lights',
-    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/clustered-lights/index.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs/skeleton/formats',
-    replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/formats.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs/skeleton', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs', replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
   { find: '@codexo/exojs-tiled/formats', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/formats.ts', import.meta.url)) },

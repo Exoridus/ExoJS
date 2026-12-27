@@ -1,20 +1,8 @@
-import {
-  AnimationClip,
-  type AnimationKey,
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AnimationClip, type AnimationKey } from '@codexo/exojs/animation';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Graphics, ScaleModes, Text, Texture } from '@codexo/exojs/rendering';
 import {
   type BoneSocket,
   type RegionAttachmentDefinition,
@@ -23,6 +11,7 @@ import {
   type SkeletonDefinition,
   type SkeletonRegion,
 } from '@codexo/exojs/skeleton';
+import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 
 // The free root lets the FABRIK chain trail its moving target.

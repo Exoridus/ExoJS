@@ -1,4 +1,4 @@
-import { Color, Container, type RenderingContext, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
 import {
   ForwardLighting,
   type Lighting,
@@ -8,6 +8,7 @@ import {
   PolygonOccluder,
   RadianceLighting,
 } from '@codexo/exojs/lighting';
+import { Container, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import {
   LIT_FIELD_SIZE,

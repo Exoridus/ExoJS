@@ -1,4 +1,6 @@
-import { Application, BlendModes, Color, Graphics, Random, ResponsiveCanvasSizing, Scene, type Seconds, Text, Time } from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Random } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Text } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -11,7 +13,7 @@ import {
   SpawnModule,
   SpawnOnEvent,
   TrailParticles,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const controls = {

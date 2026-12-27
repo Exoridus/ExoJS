@@ -4,7 +4,7 @@
   "symbol": "DisplacementFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -27,7 +27,7 @@
         "A fragment displaced past the edge of the effect domain has nothing to read and comes out transparent rather than smearing the border. The domain grows by the largest displacement on every side, so a subject at rest keeps the room its distortion needs.",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { DisplacementFilter } from '@codexo/exojs'",
+      "importLine": "import { DisplacementFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,6 @@
-import { MeshMaterial, type RenderBatch, RenderTexture, Shader, Texture, TextureFormat } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { MeshMaterial, type RenderBatch, RenderTexture, Shader, Texture, TextureFormat } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 

@@ -11,6 +11,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
+import { runtimeAliases } from '../../lib/runtime-entries.ts';
+
 const { values } = parseArgs({
   options: {
     baseline: { type: 'string' },
@@ -27,9 +29,9 @@ assert(!existsSync(output), 'Preserve previous measurements; choose a new output
 mkdirSync(output, { recursive: true });
 const hash = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
 const pure =
-  "import { Application, Scene, Sprite, Texture, Graphics, View } from '@codexo/exojs';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
+  "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
 const spatialMath =
-  "import {Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum} from '@codexo/exojs/spatial';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};";
+  "import { Vector3, Quaternion, Matrix4, Ray3, Plane3, Box3, Sphere3, Frustum } from '@codexo/exojs/math';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};";
 const spatialRendering =
   "import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};";
 const spatialAll = "import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;";
@@ -38,12 +40,12 @@ const cases = {
   'core-plus-spatial-math': `${pure}${spatialMath}`,
   'core-plus-spatial-rendering': `${pure}${spatialRendering}`,
   'core-plus-all-spatial': `${pure}${spatialAll}`,
-  'core-plus-spatial-gpu': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
+  'core-plus-spatial-gpu': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';import { gpuSpatialVisibility } from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
   'spatial-math': spatialMath,
   'spatial-rendering': spatialRendering,
   'spatial-all': spatialAll,
   'spatial-cpu': `${spatialRendering}globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'cpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera)};};`,
-  'spatial-gpu': `${spatialRendering}import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'gpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera,{gpuVisibility:gpuSpatialVisibility})};};`,
+  'spatial-gpu': `${spatialRendering}import { gpuSpatialVisibility } from '@codexo/exojs/spatial';globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'gpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera,{gpuVisibility:gpuSpatialVisibility})};};`,
 };
 const moduleGroups: ReadonlyArray<readonly [string, RegExp]> = [
   ['optional-gpu-visibility', /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/],
@@ -94,7 +96,10 @@ try {
     writeFileSync(join(output, `${arm}-tracked.diff`), trackedDiff);
 
     for (const [name, code] of Object.entries(cases)) {
-      const gpuEntry = join(root, values.source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
+      const gpuEntry = join(
+        root,
+        values.source ? 'packages/exojs-spatial/src/gpuSpatialVisibility.ts' : 'dist/esm/spatial/gpuSpatialVisibility.js',
+      );
       const gpu = name === 'core-plus-spatial-gpu' || name === 'spatial-gpu';
 
       if (gpu && !existsSync(gpuEntry)) {
@@ -113,10 +118,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          '@codexo/exojs': join(root, values.source ? 'src/index.ts' : 'dist/esm/index.js'),
-          '@codexo/exojs/renderer-sdk': join(root, values.source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
-          '@codexo/exojs/spatial': join(root, values.source ? 'packages/exojs-spatial/src/index.ts' : 'dist/esm/spatial/index.js'),
-          '@codexo/exojs/spatial/gpu': gpuEntry,
+          ...runtimeAliases(root, values.source),
         },
         conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),

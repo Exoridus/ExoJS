@@ -4,7 +4,7 @@
   "symbol": "CacheContext",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 6,
   "counts": {
@@ -24,7 +24,7 @@
         "## Failure contract",
         "- read resolves to a miss when no configured store held the record, and rejects when a store could not answer and no later store supplied the value. Every individual store failure is also reported to the loader's cache diagnostics before it is raised here, so a policy that chooses to degrade does not make the failure invisible. - write rejects when any configured store refused the write, after attempting all of them. - fetch rejects with an `AssetNetworkError` for a transport or HTTP failure, with the platform `AbortError` for a cancelled load, and with whatever the codec threw for a representation it could not read. A policy that falls back on network failure must narrow on the first of those - an unreadable response and a cancelled load are not reasons to serve stale data."
       ],
-      "importLine": "import { CacheContext } from '@codexo/exojs'",
+      "importLine": "import { CacheContext } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "ActionKind",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Which action kind a SerializedActionBinding belongs to."
       ],
-      "importLine": "import { ActionKind } from '@codexo/exojs'",
+      "importLine": "import { ActionKind } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

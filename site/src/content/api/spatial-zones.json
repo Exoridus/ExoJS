@@ -4,7 +4,7 @@
   "symbol": "SpatialZones",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -26,7 +26,7 @@
         "Sends are opened lazily and reused across frames, so walking into a zone costs one `GainNode` per voice and then nothing per frame but a level write - and the level is ramped, so the boundary is a crossfade rather than a switch.",
         "The zone layer never owns a bus or an effect. A zone names a bus the caller built; what that bus does - a convolution reverb, a lowpass, a pitch shift - is entirely the caller's, and two zones may legitimately name the same one."
       ],
-      "importLine": "import { SpatialZones } from '@codexo/exojs'",
+      "importLine": "import { SpatialZones } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -1,6 +1,10 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Keyboard, type Pointer, type Seconds, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics-3d';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { Vector3 } from '@codexo/exojs/math';
 import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D, WeldJoint3D } from '@codexo/exojs/physics/3d';
-import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCylinder3D,
@@ -8,9 +12,7 @@ import {
   LitMaterial3D,
   type Material3D,
   Node3D,
-  PointLight3D,
   UnlitMaterial3D,
-  Vector3,
 } from '@codexo/exojs/spatial';
 import { createRagdoll } from '@examples/ragdoll';
 import { startExample } from '@examples/runtime';

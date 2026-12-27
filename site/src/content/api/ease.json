@@ -4,7 +4,7 @@
   "symbol": "Ease",
   "kind": "namespace",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 31,
   "counts": {
@@ -23,7 +23,7 @@
         "Usage: `Ease.cubicOut`, `Ease.bounceIn`, etc.",
         "Note: only scalar numeric properties are supported in v1. Vector, Color, and Matrix interpolation are out of scope."
       ],
-      "importLine": "import { Ease } from '@codexo/exojs'",
+      "importLine": "import { Ease } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

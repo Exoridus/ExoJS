@@ -1,5 +1,5 @@
-import { Camera2D, View } from '@codexo/exojs';
-import { View as RendererView } from '@codexo/exojs/renderer-sdk';
+import { Camera2D, View } from '@codexo/exojs/rendering';
+import { View as RendererView } from '@codexo/exojs/rendering';
 
 /** Legacy root-entry subclass: both protected hooks and polymorphic this remain available. */
 export class LegacyView extends View {

@@ -1,6 +1,7 @@
 // #region guide:falling-box
-import { Application, Color, Graphics, Scene, SystemOrder } from '@codexo/exojs';
+import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class FallingBoxScene extends Scene {
   override init(): void {

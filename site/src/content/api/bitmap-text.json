@@ -4,7 +4,7 @@
   "symbol": "BitmapText",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 146,
   "counts": {
@@ -26,7 +26,7 @@
         "label.text = 'Score: 42'; // cheap - marks the geometry stale label.style.align = 'center'; // cheap - same pending pass ```",
         "Mutating any number of properties in the same frame is cheap; the geometry is rebuilt at most once, on demand."
       ],
-      "importLine": "import { BitmapText } from '@codexo/exojs'",
+      "importLine": "import { BitmapText } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

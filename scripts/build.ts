@@ -5,9 +5,7 @@
  *
  * Bundling runs on Rolldown; declarations are a separate `tsc
  * --emitDeclarationOnly` pass, since Rolldown has no declaration emitter. Core
- * and the runtime modules are emitted from ONE program: the `./debug` entry
- * re-exports the physics draw layer, whose declarations in turn name Core's
- * debug types, so neither half can be emitted against the other's output.
+ * and runtime modules share one declaration program.
  * `EXOJS_ENV=development` selects the dev build (`pnpm build:dev`); `--watch`
  * runs Rolldown's watch mode instead of a single build (`pnpm build:watch`)
  * and skips declarations - they are not part of the inner dev loop this mode
@@ -25,13 +23,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
 import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
-import { createRuntimeModuleBuildOptions, createShippedExternalsPlugin, type RuntimeModule } from '@codexo/exojs-config/rolldown';
+import { createRuntimeModuleBuildOptions, type RuntimeModule } from '@codexo/exojs-config/rolldown';
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
 import { build as buildWorker } from 'esbuild';
 import { type OutputOptions, type Plugin, type PreRenderedChunk, rolldown, type RolldownOptions, watch } from 'rolldown';
 
 import { rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
 import { copyNativeBasisNotices, verifyNativeBasisArtifacts, verifyNativeBasisBuildImports } from './lib/native-basis-artifacts.ts';
+import { runtimeSources } from './lib/runtime-entries.ts';
 import {
   createShippedLayout,
   moduleOfShipped,
@@ -202,12 +201,10 @@ const bundled = (minify: boolean): RolldownOptions => ({
 });
 
 // The single-file family (`exo.esm.js` + `exo.debug.esm.js`) carries Core only;
-// the runtime modules ship in the `dist/esm` tree alone. The debug bundle is
-// therefore built from the Core debug layers, without the physics draw layer the
-// `./debug` entry adds.
+// the runtime modules ship in the `dist/esm` tree alone.
 const debugBundled = (minify: boolean): RolldownOptions => ({
   ...shared,
-  input: 'src/debug/core.ts',
+  input: 'src/debug/index.ts',
   // All `#` imports are core dependencies - mark them external so the debug
   // bundle contains only debug code and imports from @codexo/exojs at
   // runtime. (Intra-debug imports are same-directory `./` and stay bundled.)
@@ -218,28 +215,15 @@ const debugBundled = (minify: boolean): RolldownOptions => ({
     format: 'es',
     sourcemap: true,
     minify,
-    // Remap all `#` external IDs to the package name in the output.
-    paths: (id: string) => (id.startsWith('#') ? '@codexo/exojs' : id),
-  },
-});
+    paths: (id: string) => {
+      if (!id.startsWith('#')) {
+        return id;
+      }
 
-// A Core source that reaches into a runtime module (the `./debug` entry's
-// physics re-export) must not pull the module's sources into the Core tree: the
-// module is built separately into its own subtree, and a second copy here would
-// be a second instance. The import is emitted as a relative path to the file
-// the module build writes.
-const runtimeModuleBoundary = createShippedExternalsPlugin({
-  sourceRoot: layout.coreSourceRoot,
-  outDir: layout.distEsm,
-  resolveExternal: (source, importer) => {
-    if (!source.startsWith('#') || importer === undefined || moduleOfSource(layout, importer) !== undefined) {
-      return;
-    }
+      const domain = id.slice(1).split('/')[0];
 
-    const target = resolvePackageImportSource(rootDir, source);
-    const shipped = target === undefined || moduleOfSource(layout, target) === undefined ? undefined : shippedPathForSource(layout, target);
-
-    return shipped === undefined ? undefined : `${shipped}.js`;
+      return domain === 'core' ? '@codexo/exojs' : `@codexo/exojs/${domain}`;
+    },
   },
 });
 
@@ -249,20 +233,9 @@ const modules = (): RolldownOptions => ({
   // types, so bundling it produced an empty chunk. Its declaration still comes
   // from the separate `tsc --emitDeclarationOnly` pass, which is all the
   // `./extensions` subpath resolves to.
-  input: [
-    'src/index.ts',
-    'src/debug/index.ts',
-    'src/renderer-sdk.ts',
-    'src/network/index.ts',
-    'src/formats.ts',
-    'src/exopack.ts',
-    'src/streaming.ts',
-    'src/jsx/index.ts',
-    'src/jsx/runtime.ts',
-    'src/jsx/devRuntime.ts',
-  ],
+  input: Object.values(runtimeSources).filter(source => source.startsWith('src/') && source !== 'src/extensions/index.ts'),
   resolve: { conditionNames: sourceConditions, mainFields: ['module', 'browser', 'main'] },
-  plugins: [runtimeModuleBoundary, basisWorkerUrls(), ...shaderAndWorkletPlugins(false), ...codecovBundlePlugin('exo-esm-modules')],
+  plugins: [basisWorkerUrls(), ...shaderAndWorkletPlugins(false), ...codecovBundlePlugin('exo-esm-modules')],
   output: {
     dir: 'dist/esm',
     format: 'es',

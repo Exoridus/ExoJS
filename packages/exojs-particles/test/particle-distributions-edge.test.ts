@@ -1,4 +1,5 @@
-import { Color, Vector } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 
 import { ColorGradient } from '../src/distributions/ColorGradient';
 import { Constant } from '../src/distributions/Constant';

@@ -1,4 +1,5 @@
-import { logger, type PointLike } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
 import { BoxShape, CapsuleShape, ChainShape, CircleShape, type ColliderOptions, toConvexPolygonShapes } from '@codexo/exojs/physics';
 import {
   ObjectKind,

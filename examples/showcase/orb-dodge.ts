@@ -1,26 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneAvailability, type Seconds } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { ActionMap, ButtonAction, GamepadAxis, GamepadButton, Keyboard, VectorAction } from '@codexo/exojs/input';
 import {
-  ActionMap,
-  Application,
   BlurFilter,
-  ButtonAction,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  GamepadButton,
   Graphics,
-  Keyboard,
   type RenderingContext,
-  Scene,
-  SceneAvailability,
-  type Seconds,
   type Sprite,
   Spritesheet,
   type SpritesheetData,
   Text,
-  type Tween,
-  VectorAction,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
