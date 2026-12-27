@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(_connection: NetworkConnection, _protocol: NetworkProtocol<Input, State>, _timeoutMs?: number): NetworkClient<Input, State>",
+          "signature": "new(_connection: NetworkConnection, _protocol: NetworkProtocol<Input, State>, options?: number | { replication?: NetworkReplica<unknown, unknown>; timeoutMs?: number }): NetworkClient<Input, State>",
           "signatureTokens": [
             {
               "text": "new",
@@ -93,7 +93,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "_timeoutMs",
+              "text": "options",
               "kind": "param"
             },
             {
@@ -107,6 +107,74 @@
             {
               "text": "number",
               "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "replication",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NetworkReplica",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "timeoutMs",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -153,8 +221,8 @@
               "optional": false
             },
             {
-              "name": "_timeoutMs",
-              "type": "number",
+              "name": "options",
+              "type": "number | { replication?: NetworkReplica<unknown, unknown>; timeoutMs?: number }",
               "optional": true
             }
           ],

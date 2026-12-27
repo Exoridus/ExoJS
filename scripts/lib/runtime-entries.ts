@@ -3,8 +3,18 @@ import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const config = resolve(root, 'packages/exojs-config/typescript/workspace-paths.json');
-const { paths } = JSON.parse(readFileSync(config, 'utf8')).compilerOptions as { paths: Record<string, [string]> };
+
+const sourcePaths = (directory: string): Record<string, string> => {
+  const config = resolve(directory, 'packages/exojs-config/typescript/workspace-paths.json');
+  const { paths } = JSON.parse(readFileSync(config, 'utf8')).compilerOptions as { paths: Record<string, [string]> };
+
+  return Object.fromEntries(
+    Object.entries(paths)
+      .filter(([name]) => name === '@codexo/exojs' || name.startsWith('@codexo/exojs/') || name === '@codexo/exojs-module-particles')
+      .map(([name, [source]]) => [name, resolve(dirname(config), source)])
+      .sort(([a], [b]) => b!.length - a!.length),
+  );
+};
 
 interface Entry {
   readonly types: string;
@@ -12,39 +22,44 @@ interface Entry {
   readonly default?: string;
 }
 
-const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
-  name: string;
-  exports: Record<string, Entry | string>;
-};
+const readManifest = (directory: string) =>
+  JSON.parse(readFileSync(resolve(directory, 'package.json'), 'utf8')) as {
+    name: string;
+    exports: Record<string, Entry | string>;
+  };
+
+const manifest = readManifest(root);
+export const runtimeSources: Record<string, string> = Object.fromEntries(
+  Object.entries(sourcePaths(root)).map(([name, path]) => [name, relative(root, path).replaceAll('\\', '/')]),
+);
 
 /** Public imports and their actual distribution files, including type-only entries. */
 export const runtimeEntries = Object.entries(manifest.exports).flatMap(([key, target]) => {
   if (typeof target === 'string') {
     return [];
   }
-  const name = manifest.name + key.slice(1);
-  const mapped = paths[name];
 
-  if (!mapped) {
+  const name = manifest.name + key.slice(1);
+  const source = runtimeSources[name];
+
+  if (!source) {
     throw new Error(`Missing workspace source for ${name}`);
   }
-  const source = relative(root, resolve(dirname(config), mapped[0])).replaceAll('\\', '/');
 
   return [{ name, source, ...target }];
 });
 
-/** Source-mode consumers also need the private dependency behind the VFX barrel. */
-export const runtimeSources: Record<string, string> = Object.fromEntries(
-  Object.entries(paths)
-    .filter(([name]) => name === manifest.name || name.startsWith(`${manifest.name}/`) || name === '@codexo/exojs-module-particles')
-    .map(([name, [source]]) => [name, relative(root, resolve(dirname(config), source)).replaceAll('\\', '/')])
-    .sort(([a], [b]) => b!.length - a!.length),
-);
+/** Always read the selected checkout or frozen distribution, never the driving revision. */
+export const runtimeAliases = (directory: string, source = false): Record<string, string> => {
+  if (source) {
+    return sourcePaths(directory);
+  }
 
-/** Keep side-by-side qualification builds on the selected checkout. */
-export const runtimeAliases = (directory: string, source = false): Record<string, string> =>
-  Object.fromEntries(
-    source
-      ? Object.entries(runtimeSources).map(([name, path]) => [name, resolve(directory, path)])
-      : runtimeEntries.flatMap(entry => (entry.import ? [[entry.name, resolve(directory, entry.import)]] : [])),
+  const pkg = readManifest(directory);
+
+  return Object.fromEntries(
+    Object.entries(pkg.exports).flatMap(([key, target]) =>
+      typeof target !== 'string' && target.import ? [[pkg.name + key.slice(1), resolve(directory, target.import)]] : [],
+    ),
   );
+};

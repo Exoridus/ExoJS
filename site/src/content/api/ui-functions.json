@@ -1,7 +1,7 @@
 {
-  "title": "Ui Functions",
+  "title": "UI Functions",
   "description": "Free functions and constants exported from @codexo/exojs/ui.",
-  "symbol": "Ui Functions",
+  "symbol": "UI Functions",
   "kind": "namespace",
   "subsystem": "ui",
   "importPath": "@codexo/exojs/ui",

@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { summarizeVfxSamples } from '../vfx-performance-report.ts';
 import {
   HIERARCHY_CPU_SCENARIOS,
@@ -198,7 +198,7 @@ try {
       metafile: true,
       sourcemap: 'external',
       alias: {
-        ...runtimeAliases(arm.root, true),
+        ...qualificationAliases(arm.root, true),
         jsdom,
       },
       external: [jsdom],

@@ -15,8 +15,8 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree } from '../../source-hash.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs } from '../vfx-performance-report.ts';
 import { recordNativeMotion } from './capture-motion.ts';
 
@@ -94,7 +94,7 @@ const save = (): void => writeFileSync(join(directory, 'report.json'), JSON.stri
 
 const source = values.source;
 const alias: Record<string, string> = {
-  ...runtimeAliases(root, source),
+  ...qualificationAliases(root, source),
   '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
   '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
 };

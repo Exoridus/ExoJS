@@ -12,8 +12,8 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree } from '../../source-hash.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { type AdapterVerification, getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import { type Observation, type QualificationWindow, SCENARIOS, type Settings, summarize } from './contracts.ts';
 
@@ -171,7 +171,7 @@ const server = createServer((request, response) => {
 const compile = (): void => {
   const source = values.source;
   const alias: Record<string, string> = {
-    ...runtimeAliases(repository, source),
+    ...qualificationAliases(repository, source),
   };
 
   const built = buildSync({

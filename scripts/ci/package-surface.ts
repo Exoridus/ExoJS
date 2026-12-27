@@ -232,25 +232,32 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       .getSignaturesOfType(type, kind)
       .map(signature => checker.signatureToString(signature, undefined, typeFlags))
       .sort();
+
   // TypeScript enumerates a union starting with its first constituent. A
   // callable first can hide shared members such as length, even though
   // getPropertyOfType resolves them. Import order must not affect removals.
   const publicProperties = (type: ts.Type): ts.Symbol[] => {
     const properties = checker.getPropertiesOfType(type);
+
     if (!type.isUnion() || !type.types.some(part => part.getCallSignatures().length > 0)) {
       return properties.filter(publicMember);
     }
+
     const shared = new Map(properties.map(property => [property.name, property]));
+
     for (const part of type.types) {
       for (const property of checker.getPropertiesOfType(part)) {
         const member = checker.getPropertyOfType(type, property.name);
+
         if (member) {
           shared.set(member.name, member);
         }
       }
     }
+
     return [...shared.values()].filter(publicMember);
   };
+
   const symbols: PackageSurface['symbols'] = {};
 
   for (const entry of typed) {
@@ -266,6 +273,8 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
     if (syntax.length) {
       throw new Error(`Invalid declaration entry: ${entry.path}`);
     }
+
+    const values = new Set(checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(module, source)).map(symbol => symbol.name));
 
     for (const exported of checker.getExportsOfModule(module)) {
       const symbol = (exported.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(exported) : exported;
@@ -323,7 +332,7 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       const tags = symbol.getJsDocTags(checker);
       symbols[`${entry.subpath}#${exported.name}`] = {
         kind,
-        value: (symbol.flags & ts.SymbolFlags.Value) !== 0,
+        value: values.has(exported.name),
         shape: (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface)) !== 0 ? '' : typeText(type),
         generics,
         calls: signatures(type, ts.SignatureKind.Call),

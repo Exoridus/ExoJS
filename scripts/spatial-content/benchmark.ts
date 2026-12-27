@@ -11,7 +11,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
 
-import { runtimeAliases } from '../lib/runtime-entries.ts';
+import { qualificationAliases } from '../qualification/runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
 import { CONTENT_SCENARIOS, type ContentResult, type ContentScenario, type ContentSettings, type ContentWindow } from './benchmarkTypes.ts';
 
@@ -478,7 +478,7 @@ try {
     target: 'es2022',
     write: false,
     alias: {
-      ...runtimeAliases(root, values.source),
+      ...qualificationAliases(root, values.source),
     },
     conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
     define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),

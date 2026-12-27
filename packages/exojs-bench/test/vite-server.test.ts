@@ -74,9 +74,11 @@ describe('benchmark engine source resolution', () => {
     expect(await resolvedId('#core/Clock', BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, 'src/core/Clock.ts')));
   });
 
-  test('leaves named package imports to the engine imports map', async () => {
+  test('resolves physics overlays through their public entry', async () => {
     expect(resolveEngineImport('#physics-debug', ENGINE_IMPORTER)).toBeNull();
-    expect(await resolvedId('#physics-debug', ENGINE_IMPORTER)).toBe(vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')));
+    expect(await resolvedId('@codexo/exojs/debug/physics-2d', ENGINE_IMPORTER)).toBe(
+      vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')),
+    );
   });
 
   test.each(['#core/Loop', '#missing-benchmark-module'])('does not invent TypeScript files for unknown imports: %s', source => {
@@ -117,12 +119,7 @@ describe('benchmark engine source resolution', () => {
     },
   );
 
-  test.each(['lighting', 'particles', 'tilemap', 'physics'])(
-    'resolves the official %s package entry to the same source checkout',
-    async name => {
-      expect(await resolvedId(`@codexo/exojs/${name}`, BENCH_IMPORTER)).toBe(
-        vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)),
-      );
-    },
-  );
+  test.each(['lighting', 'vfx', 'tilemap', 'physics'])('resolves the official %s package entry to the same source checkout', async name => {
+    expect(await resolvedId(`@codexo/exojs/${name}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));
+  });
 });

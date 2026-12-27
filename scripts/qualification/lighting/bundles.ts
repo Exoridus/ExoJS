@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 
 const { values } = parseArgs({
   options: {
@@ -68,7 +68,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          ...runtimeAliases(root, false),
+          ...qualificationAliases(root, false),
         },
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
         logLevel: 'silent',

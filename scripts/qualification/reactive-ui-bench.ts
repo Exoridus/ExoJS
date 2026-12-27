@@ -6,7 +6,7 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { cpus, platform, release, totalmem } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -1036,15 +1036,18 @@ if (evidenceDirectory !== null) {
 }
 
 const paths = { base: resolve(values.base, 'dist/exo.esm.js'), candidate: resolve(values.candidate, 'dist/exo.esm.js') };
-const inputs: Record<string, { path: string; capturedPath: string; bytes: number; sha256: string }> = {};
+const inputs: Record<string, { path: string; capturedPath: string; bytes: number; sha256: string; modules: string[] }> = {};
 const capturedDirectory = resolve(dirname(output), 'release-bundles');
 await mkdir(capturedDirectory, { recursive: true });
 
 for (const [name, path] of Object.entries(paths)) {
   const root = resolve(dirname(path), '..');
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
-  const bytes = manifest.exports['./ui']
+  const bundled = manifest.exports['./ui']
     ? buildSync({
+        absWorkingDir: root,
+        tsconfigRaw: {},
+        metafile: true,
         stdin: {
           contents: ['', '/rendering', '/ui', '/platform', '/jsx'].map(domain => `export * from '@codexo/exojs${domain}';`).join('\n'),
           resolveDir: root,
@@ -1054,12 +1057,23 @@ for (const [name, path] of Object.entries(paths)) {
         format: 'esm',
         platform: 'browser',
         write: false,
-      }).outputFiles[0]!.contents
-    : await readFile(path);
+      })
+    : undefined;
+  const bytes = bundled?.outputFiles[0]?.contents ?? (await readFile(path));
+  const modules = bundled
+    ? Object.keys(bundled.metafile.inputs)
+        .filter(id => id !== '<stdin>')
+        .sort()
+    : [relative(root, path)];
+
+  if (modules.some(id => !id.replaceAll('\\', '/').startsWith('dist/'))) {
+    throw new Error(`Unexpected input outside the built runtime in ${name}.`);
+  }
+
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const capturedPath = resolve(capturedDirectory, `${name}-${sha256}.mjs`);
   await writeFile(capturedPath, bytes);
-  inputs[name] = { path, capturedPath, bytes: bytes.byteLength, sha256 };
+  inputs[name] = { path, capturedPath, bytes: bytes.byteLength, sha256, modules };
   paths[name as keyof typeof paths] = capturedPath;
 }
 

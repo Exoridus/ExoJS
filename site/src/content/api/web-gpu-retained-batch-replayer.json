@@ -1,0 +1,500 @@
+{
+  "title": "WebGpuRetainedBatchReplayer",
+  "description": "Renderer-side contract for recorded-batch finalization and replay on WebGPU (the WebGPU counterpart of `WebGl2RetainedBatchReplayer`). The bundle/stage stores raw instance bytes; only the renderer that packed them knows the layout (where the node index lives, how many words per instance), so the backend delegates the layout-aware steps here per batch - mirroring the WebGL2 seam, adapted to WebGPU's byte-staging flow (record-time scan on freshly-packed bytes, finalize-time rebase on the staged copy, rather than WebGL2's capture-end scan/rebase against a live bundle store). Extends Renderer so the backend can drive replay through the same active-renderer bookkeeping (`_setActiveRenderer` calls `flush()` on renderer switch) it already uses for live playback.",
+  "symbol": "WebGpuRetainedBatchReplayer",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 10,
+  "counts": {
+    "constructors": 0,
+    "methods": 9,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Renderer-side contract for recorded-batch finalization and replay on WebGPU (the WebGPU counterpart of `WebGl2RetainedBatchReplayer`). The bundle/stage stores raw instance bytes; only the renderer that packed them knows the layout (where the node index lives, how many words per instance), so the backend delegates the layout-aware steps here per batch - mirroring the WebGL2 seam, adapted to WebGPU's byte-staging flow (record-time scan on freshly-packed bytes, finalize-time rebase on the staged copy, rather than WebGL2's capture-end scan/rebase against a live bundle store).",
+        "Extends Renderer so the backend can drive replay through the same active-renderer bookkeeping (`_setActiveRenderer` calls `flush()` on renderer switch) it already uses for live playback."
+      ],
+      "importLine": "import { WebGpuRetainedBatchReplayer } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "connect",
+          "signature": "connect(backend: RenderBackend): void",
+          "signatureTokens": [
+            {
+              "text": "connect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "RenderBackend",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Acquire GPU resources from backend and prepare for rendering."
+        },
+        {
+          "name": "destroy",
+          "signature": "destroy?(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Release everything the renderer still owns after the final disconnect, such as CPU-side buffers and subscriptions. Called by RendererRegistry.destroy exactly once per renderer, after disconnect. Renderers that hold nothing beyond their connection may omit it."
+        },
+        {
+          "name": "disconnect",
+          "signature": "disconnect(): void",
+          "signatureTokens": [
+            {
+              "text": "disconnect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Release the GPU resources acquired in connect. The registry may call it again after a later connect, so it must not release anything that outlives a single connection."
+        },
+        {
+          "name": "flush",
+          "signature": "flush(): void",
+          "signatureTokens": [
+            {
+              "text": "flush",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Submit all batched draw calls to the GPU."
+        },
+        {
+          "name": "rebaseRetainedNodeIndices",
+          "signature": "rebaseRetainedNodeIndices(bytes: Uint8Array, base: number): void",
+          "signatureTokens": [
+            {
+              "text": "rebaseRetainedNodeIndices",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bytes",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "base",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bytes",
+              "type": "Uint8Array",
+              "optional": false
+            },
+            {
+              "name": "base",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Rewrite bytes' instance node indices in place to group-local (index - base)."
+        },
+        {
+          "name": "render",
+          "signature": "render(drawable: Drawable): void",
+          "signatureTokens": [
+            {
+              "text": "render",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drawable",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drawable",
+              "type": "Drawable",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Record a single drawable into the current batch."
+        },
+        {
+          "name": "replayRetainedBatch",
+          "signature": "replayRetainedBatch(payload: WebGpuRetainedBatchPayload): void",
+          "signatureTokens": [
+            {
+              "text": "replayRetainedBatch",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuRetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGpuRetainedBatchPayload",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Replay the batch: live state (pipeline, uniforms, textures), cached data (bytes, transforms)."
+        },
+        {
+          "name": "scanRetainedNodeIndexRange",
+          "signature": "scanRetainedNodeIndexRange(bytes: Uint8Array, range: WebGpuRetainedNodeIndexRange): void",
+          "signatureTokens": [
+            {
+              "text": "scanRetainedNodeIndexRange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bytes",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "range",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuRetainedNodeIndexRange",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bytes",
+              "type": "Uint8Array",
+              "optional": false
+            },
+            {
+              "name": "range",
+              "type": "WebGpuRetainedNodeIndexRange",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Widen range to cover every shared-transform row bytes (one batch's packed instances) references."
+        },
+        {
+          "name": "validateRetainedBatch",
+          "signature": "validateRetainedBatch?(payload: WebGpuRetainedBatchPayload): boolean",
+          "signatureTokens": [
+            {
+              "text": "validateRetainedBatch",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuRetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGpuRetainedBatchPayload",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Preflight structural live state before any instruction in the set draws."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "backendType",
+          "signature": "backendType: RenderBackendType",
+          "signatureTokens": [
+            {
+              "text": "backendType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackendType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgpu/retainedGroupResources.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgpu/retainedGroupResources.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgpu/retainedGroupResources.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgpu/retainedGroupResources.ts"
+}

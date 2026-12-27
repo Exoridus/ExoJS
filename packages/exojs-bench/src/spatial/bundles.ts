@@ -6,6 +6,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 import { build, version as esbuildVersion } from 'esbuild';
 
+import { runtimeAliases } from '../../../../scripts/lib/runtime-entries.ts';
 import { fingerprintProductionExecutable, readSourceStamp, sha256 } from '../shared/execution';
 import { consumerFixture, profiles } from './consumerFixtures';
 import { armKey, type Plan, referencePins } from './plan';
@@ -98,13 +99,7 @@ const referenceIdentity = (engine: Exclude<Engine, 'exojs'>) => {
 export const buildBundles = async (out: string, plan: Plan, checkout: string | undefined, commit: string | undefined) => {
   const snapshot = join(out, 'candidate');
   const exo = plan.engines.includes('exojs') ? freezeExo(checkout!, commit!, snapshot) : null;
-  const candidateEntries: Record<string, string> = {
-    '@codexo/exojs': 'index.js',
-    '@codexo/exojs/spatial': 'spatial/index.js',
-    '@codexo/exojs/math': 'math/index.js',
-    '@codexo/exojs/rendering': 'rendering/public.js',
-    '@codexo/exojs/lighting/3d': 'spatial/lighting/index.js',
-  };
+  const candidateEntries = exo ? runtimeAliases(snapshot) : {};
   const buildSettings = {
     target: 'chrome130',
     minify: true,
@@ -140,9 +135,15 @@ export const buildBundles = async (out: string, plan: Plan, checkout: string | u
         {
           name: 'frozen-candidate',
           setup: context => {
-            context.onResolve({ filter: /^(?:@codexo\/exojs|@codexo\/exojs\/spatial|@codexo\/exojs\/spatial\/gpu)$/ }, args => ({
-              path: join(snapshot, 'dist/esm', candidateEntries[args.path]!),
-            }));
+            context.onResolve({ filter: /^@codexo\/exojs(?:\/|$)/ }, args => {
+              const path = candidateEntries[args.path];
+
+              if (!path) {
+                throw new Error(`Missing frozen entry for ${args.path}`);
+              }
+
+              return { path };
+            });
           },
         },
       ],

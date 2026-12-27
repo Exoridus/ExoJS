@@ -1,0 +1,315 @@
+{
+  "title": "RetainedGroupBundle",
+  "description": "Backend-owned GPU resource bundle for one retained group: the group's persistent instance buffer, transform store, and per-batch VAOs/bind groups live behind this handle. The plan layer reads the generation counter - bumped whenever the backend recreates or destroys the bundle's resources (device restore, growth reallocation, destroy) - to reject instruction sets that reference stale GPU state, and drives the optional row-patch members below through `retainedTransformRowPatch` when a moved row has to be corrected in place.",
+  "symbol": "RetainedGroupBundle",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 4,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Backend-owned GPU resource bundle for one retained group: the group's persistent instance buffer, transform store, and per-batch VAOs/bind groups live behind this handle. The plan layer reads the generation counter - bumped whenever the backend recreates or destroys the bundle's resources (device restore, growth reallocation, destroy) - to reject instruction sets that reference stale GPU state, and drives the optional row-patch members below through `retainedTransformRowPatch` when a moved row has to be corrected in place."
+      ],
+      "importLine": "import { RetainedGroupBundle } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy?(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Release the bundle's GPU resources (container destroy / disengage)."
+        },
+        {
+          "name": "flushRowPatches",
+          "signature": "flushRowPatches?(): void",
+          "signatureTokens": [
+            {
+              "text": "flushRowPatches",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Push whatever the row patches above have staged, once per patch pass. A backend whose row store defers its own upload (a texture whose dirty rect is unioned and committed at bind time) needs none of this and omits it; one that writes a GPU buffer directly implements it so the per-frame upload count follows the number of dirty REGIONS rather than the number of moved nodes. Called after the last patch of a pass and always before the frame's submit."
+        },
+        {
+          "name": "patchTintRow",
+          "signature": "patchTintRow?(localRow: number, bytes: Uint8Array): void",
+          "signatureTokens": [
+            {
+              "text": "patchTintRow",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "localRow",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bytes",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8Array",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "localRow",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "bytes",
+              "type": "Uint8Array",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Fast patch: overwrite one group-local tint row in place with bytes (TRANSFORM_TINT_BYTES_PER_ROW = one rgba8 texel / one packed u32) and mark only its sub-range for upload, WITHOUT bumping the generation - the recorded instance bytes reference the row by index and stay valid, only the colour behind the index changed. Absent on backends without patch support - a tint change then re-records, which is what every backend did before."
+        },
+        {
+          "name": "patchTransformRow",
+          "signature": "patchTransformRow?(localRow: number, floats: Float32Array): void",
+          "signatureTokens": [
+            {
+              "text": "patchTransformRow",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "localRow",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "floats",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "localRow",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "floats",
+              "type": "Float32Array",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Fast patch: overwrite one group-local transform row in place with floats (12 = 3 rgba32f texels, the TransformBuffer row layout) and mark only its sub-range for upload, WITHOUT bumping the generation (the recorded instance bytes reference the row by index and stay valid). Absent on backends without patch support - the caller then falls back to entry replay (which re-reads live transforms) or a re-record."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "generation",
+          "signature": "generation: number",
+          "signatureTokens": [
+            {
+              "text": "generation",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Monotonic resource generation; a mismatch invalidates referencing sets."
+        },
+        {
+          "name": "transformRowBase",
+          "signature": "transformRowBase?: number",
+          "signatureTokens": [
+            {
+              "text": "transformRowBase",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The shared frame-buffer row the stored transform rows were rebased from. A group-local row is capturedNodeIndex - transformRowBase. Absent on backends that do not implement in-place transform patching."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/plan/RetainedInstructionSet.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/RetainedInstructionSet.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/plan/RetainedInstructionSet.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/RetainedInstructionSet.ts"
+}

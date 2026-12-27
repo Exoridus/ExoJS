@@ -1,0 +1,316 @@
+{
+  "title": "WebGl2RetainedBatchPayload",
+  "description": "Backend-side replay descriptor for one recorded sprite flush. This is the opaque `payload` carried by a plan-level `RetainedBatchInstruction`: everything the owning renderer needs to re-issue the batch from group-owned resources with all STATE (pipeline/blend, projection/group uniforms, texture bindings) resolved live at replay time.",
+  "symbol": "WebGl2RetainedBatchPayload",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 10,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 10,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Backend-side replay descriptor for one recorded sprite flush. This is the opaque `payload` carried by a plan-level `RetainedBatchInstruction`: everything the owning renderer needs to re-issue the batch from group-owned resources with all STATE (pipeline/blend, projection/group uniforms, texture bindings) resolved live at replay time."
+      ],
+      "importLine": "import { WebGl2RetainedBatchPayload } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "blendMode",
+          "signature": "blendMode: BlendModes",
+          "signatureTokens": [
+            {
+              "text": "blendMode",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Blend mode the batch was flushed under (re-applied per replay)."
+        },
+        {
+          "name": "bundle",
+          "signature": "bundle: WebGl2RetainedGroupResources",
+          "signatureTokens": [
+            {
+              "text": "bundle",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedGroupResources",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The group bundle whose instance buffer / transform store this batch references."
+        },
+        {
+          "name": "byteOffset",
+          "signature": "byteOffset: number",
+          "signatureTokens": [
+            {
+              "text": "byteOffset",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Byte offset of this batch's instance data inside the bundle's instance buffer."
+        },
+        {
+          "name": "geometry",
+          "signature": "geometry?: WebGl2RetainedGeometryRef | null",
+          "signatureTokens": [
+            {
+              "text": "geometry",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedGeometryRef",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shared, persistent geometry for an INDEXED batch (mesh opt-in): the renderer-owned vertex + index buffers this batch's node-index stream instances. null/absent for the self-contained instance-stream renderers (sprite / nine-slice / repeating), whose VAO carries no index buffer and replays with drawArraysInstanced over four strip vertices."
+        },
+        {
+          "name": "instanceCount",
+          "signature": "instanceCount: number",
+          "signatureTokens": [
+            {
+              "text": "instanceCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Instances drawn by this batch."
+        },
+        {
+          "name": "recordedTextureState",
+          "signature": "recordedTextureState: readonly WebGl2RecordedTextureState[]",
+          "signatureTokens": [
+            {
+              "text": "recordedTextureState",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RecordedTextureState",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Record-time size/flipY per slot (see WebGl2RecordedTextureState)."
+        },
+        {
+          "name": "rendererData",
+          "signature": "rendererData?: unknown",
+          "signatureTokens": [
+            {
+              "text": "rendererData",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opaque, renderer-owned record-time data for a renderer that carries its own per-node store instead of the shared TransformBuffer (Text: the packed per-node style rows, the group-local glyph geometry, the drawable list for the own-transform patch). null/absent for the shared-transform renderers (sprite / nine-slice / repeating / mesh)."
+        },
+        {
+          "name": "replayer",
+          "signature": "replayer: WebGl2RetainedBatchReplayer",
+          "signatureTokens": [
+            {
+              "text": "replayer",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchReplayer",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The renderer that recorded the batch and replays it (v1: the sprite renderer)."
+        },
+        {
+          "name": "textures",
+          "signature": "textures: readonly RenderTexture | Texture[]",
+          "signatureTokens": [
+            {
+              "text": "textures",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Base textures in recorded slot order (bound to units 0..length-1 at replay)."
+        },
+        {
+          "name": "vao",
+          "signature": "vao: WebGl2VertexArrayObject | null",
+          "signatureTokens": [
+            {
+              "text": "vao",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2VertexArrayObject",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Per-batch VAO with attribute pointers pre-based at byteOffset (WebGL2 has no baseInstance). Assigned at capture end; null only for a capture that failed to finalize - replay then skips the draw, and the generation mechanism keeps such a set from ever validating."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+}

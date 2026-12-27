@@ -64,19 +64,22 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
   {
     "imports": {
       "@codexo/exojs": "./vendor/exojs/esm/index.js",
-      "@codexo/exojs/physics": "./vendor/exojs/esm/physics/index.js"
+      "@codexo/exojs/rendering": "./vendor/exojs/esm/rendering/public.js",
+      "@codexo/exojs/math": "./vendor/exojs/esm/math/index.js",
+      "@codexo/exojs/input": "./vendor/exojs/esm/input/index.js",
+      "@codexo/exojs/debug/physics-2d": "./vendor/exojs/esm/physics/debug/index.js"
     }
   }
 </script>
 <script type="module">
   import { Application, Scene } from '@codexo/exojs';
-  import { PhysicsDebugDraw } from '@codexo/exojs/physics';
+  import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics-2d';
 </script>
 ```
 
 Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see the [v0.20 migration guide](/ExoJS/guide/getting-started/migration-v020/) for the replacement patterns.
 
-The debug bundle (`exo.debug.esm.js`) is external-Core and needs `@codexo/exojs` resolved to the same Core module, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
+The debug bundle (`exo.debug.esm.js`) is external-Core and needs the root, `/rendering`, `/math` and `/input` resolved to the same ESM tree, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
 
 ## Policies and optional features
 

@@ -10,7 +10,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, version as esbuildVersion } from 'esbuild';
 
-import { runtimeAliases } from '../lib/runtime-entries.ts';
+import { qualificationAliases } from '../qualification/runtime-aliases.ts';
 
 type Arm = 'baseline' | 'candidate';
 interface BundleCase {
@@ -135,7 +135,7 @@ const report: Record<string, unknown> = {
 };
 const save = (): void => writeFileSync(join(output, 'bundles.json'), JSON.stringify(report, null, 2));
 
-const aliases = (root: string): Record<string, string> => runtimeAliases(root, values.source);
+const aliases = (root: string): Record<string, string> => qualificationAliases(root, values.source);
 
 const buildCase = (arm: Arm, root: string, name: string, fixture: BundleCase): Measurement => {
   writeFileSync(join(output, `${arm}-${name}.consumer.ts`), fixture.code);

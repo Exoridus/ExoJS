@@ -1,0 +1,267 @@
+{
+  "title": "RenderPlanBuilder",
+  "description": "Collector a scene hands its draw submissions to while a render plan is being built. A custom RenderNode receives one in `_collectContent` and submits through emitDraw (for its own drawables) and emitNode (for children it owns); the builder decides ordering, culling and batching from there. Instances are pooled and reused across frames. Never retain one past the `_collectContent` call it arrived in.",
+  "symbol": "RenderPlanBuilder",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Collector a scene hands its draw submissions to while a render plan is being built. A custom RenderNode receives one in `_collectContent` and submits through emitDraw (for its own drawables) and emitNode (for children it owns); the builder decides ordering, culling and batching from there.",
+        "Instances are pooled and reused across frames. Never retain one past the `_collectContent` call it arrived in."
+      ],
+      "importLine": "import { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "emitDraw",
+          "signature": "emitDraw(drawable: Drawable, seq?: number): void",
+          "signatureTokens": [
+            {
+              "text": "emitDraw",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drawable",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "seq",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drawable",
+              "type": "Drawable",
+              "optional": false
+            },
+            {
+              "name": "seq",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "emitNode",
+          "signature": "emitNode(node: RenderNode, seq?: number): void",
+          "signatureTokens": [
+            {
+              "text": "emitNode",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "node",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "seq",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "node",
+              "type": "RenderNode",
+              "optional": false
+            },
+            {
+              "name": "seq",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "backend",
+          "signature": "backend: RenderBackend",
+          "signatureTokens": [
+            {
+              "text": "backend",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "view",
+          "signature": "view: View",
+          "signatureTokens": [
+            {
+              "text": "view",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "viewUpdateId",
+          "signature": "viewUpdateId: number",
+          "signatureTokens": [
+            {
+              "text": "viewUpdateId",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The view's identity for CACHE KEYS, without recording a view dependency. Keying a cache on the view and deriving content from the view are different things, and only the second one makes a capture unreplayable under a moved camera. Container._collectContent does the first - it keys its retained child slots on updateId - and must not be mistaken for the second, or every capture would be view-locked and root retention would be dead for every scene."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/plan/RenderPlanBuilder.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/RenderPlanBuilder.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/plan/RenderPlanBuilder.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/RenderPlanBuilder.ts"
+}

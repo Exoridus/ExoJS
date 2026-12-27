@@ -1,0 +1,91 @@
+{
+  "title": "DrawableConstructor",
+  "description": "Constructor type used as a registry key for drawable-to-renderer mapping. Supports both concrete and abstract drawable classes.",
+  "symbol": "DrawableConstructor",
+  "kind": "type",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Constructor type used as a registry key for drawable-to-renderer mapping. Supports both concrete and abstract drawable classes."
+      ],
+      "importLine": "import { DrawableConstructor } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "DrawableConstructor",
+          "signature": "(...args: never[]) => Target",
+          "signatureTokens": [
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Target",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/Renderer.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/Renderer.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/Renderer.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/Renderer.ts"
+}

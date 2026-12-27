@@ -1,4 +1,6 @@
-import { Application, Color, Scene, Sprite, cacheApiBlockStore } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { cacheApiBlockStore } from '@codexo/exojs/assets';
+import { Sprite } from '@codexo/exojs/rendering';
 import { AssetPack } from '@codexo/exojs/exopack';
 import player from './assets/textures/player.png';
 import theme from './assets/audio/theme.ogg';

@@ -64,13 +64,18 @@ interface ExtensionPackage {
   tsconfig: string;
   /** Substring every emitted symbol's source path must contain. */
   sourceMarker: string;
-  /** Re-exports whose canonical reference page already belongs to an earlier surface. */
-  excludeSymbols?: readonly string[];
   /** Distinct title for an optional surface's aggregate functions/constants page. */
   functionsTitle?: string;
 }
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
+  {
+    importPath: '@codexo/exojs/network',
+    subsystem: 'network',
+    entryPoint: 'src/network/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/network/',
+  },
   {
     importPath: '@codexo/exojs/animation',
     subsystem: 'animation',
@@ -109,7 +114,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'src/ui/index.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/',
-    functionsTitle: 'Ui Functions',
+    functionsTitle: 'UI Functions',
   },
   {
     importPath: '@codexo/exojs/rendering',
@@ -136,12 +141,12 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     functionsTitle: 'Assets Functions',
   },
   {
-    importPath: '@codexo/exojs/network',
-    subsystem: 'network',
-    entryPoint: 'src/network/index.ts',
+    importPath: '@codexo/exojs/renderer-sdk',
+    subsystem: 'rendering',
+    entryPoint: 'src/renderer-sdk.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/',
-    functionsTitle: 'Network Functions',
+    functionsTitle: 'Renderer SDK Functions',
   },
   {
     importPath: '@codexo/exojs/jsx',
@@ -389,6 +394,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'src/formats.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/assets/formats/',
+    functionsTitle: 'Asset Format Functions',
   },
   {
     importPath: '@codexo/exojs-ldtk',
@@ -1063,7 +1069,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
       title: 'Import',
       members: [],
       paragraphs: description ? toParagraphs(description) : [],
-      importLine: `import { ${reflection.name} } from '${importPath}'`,
+      importLine: `import${kind === 'enum' && reflection.flags.isConst ? ' type' : ''} { ${reflection.name} } from '${importPath}'`,
       sourceLink: null,
     },
     ...memberSections,
@@ -1139,7 +1145,7 @@ const collectSymbols = (project: ProjectReflection): DeclarationReflection[] => 
   for (const child of project.children ?? []) {
     if (isDocumentableKind(child.kind)) {
       out.push(child);
-    } else if (Array.isArray(child.children)) {
+    } else if (child.kind === ReflectionKind.Module && Array.isArray(child.children)) {
       for (const sub of child.children) {
         if (isDocumentableKind(sub.kind)) {
           out.push(sub);
@@ -1347,8 +1353,7 @@ const build = async (): Promise<void> => {
     const project = await convertEntryPoints([pkg.entryPoint], pkg.tsconfig);
     const namespaces = new Map<string, DeclarationReflection>(collectNamespaces(project).map((ns: DeclarationReflection) => [ns.name, ns]));
     let count = 0;
-    const excluded = new Set(pkg.excludeSymbols);
-    const documentable = collectSymbols(project).filter(reflection => !excluded.has(reflection.name));
+    const documentable = collectSymbols(project);
     const names = new Set<string>(documentable.map((r: DeclarationReflection) => r.name));
 
     for (const reflection of documentable) {
@@ -1367,8 +1372,7 @@ const build = async (): Promise<void> => {
     // The package's own free functions/variables (packages re-export core,
     // so filter to this package's source and drop merge-partner names).
     const ownExtras = collectExtras(project).filter(
-      (e: DeclarationReflection) =>
-        !names.has(e.name) && !excluded.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
+      (e: DeclarationReflection) => !names.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
     );
     const objectVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length > 0);
     const simpleVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length === 0);

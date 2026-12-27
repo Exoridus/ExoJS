@@ -10,8 +10,8 @@ import { gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, version } from 'esbuild';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../../source-hash.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 
 const { values } = parseArgs({
   options: {
@@ -43,7 +43,7 @@ const cases = {
   'midi-input': "export { MidiInstrumentInput } from '@codexo/exojs/audio/music';",
   sfz: "export { loadSfz } from '@codexo/exojs/audio/music';",
   'format-descriptors': "export * from '@codexo/exojs/audio/formats';",
-  'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio/dsp';globalThis.audioFx=fx;`,
+  'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio/dsp';import * as music from '@codexo/exojs/audio/music';globalThis.audioFx={...fx,...music};`,
 };
 const baselineCases = new Set(['ordinary-2d', 'sound-music', 'beat-detector', 'complete-audio-fx']);
 const measurements: Array<Record<string, unknown>> = [];
@@ -87,7 +87,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          ...runtimeAliases(root, false),
+          ...qualificationAliases(root, false),
         },
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
         logLevel: 'silent',

@@ -19,7 +19,7 @@ describe('findModuleSpecifiers', () => {
     ].join('\n');
 
     expect(specifiers('x.d.ts', declaration)).toEqual([
-      '@codexo/exojs',
+      '@codexo/exojs/rendering',
       '@codexo/exojs/debug',
       '#distributions/Curve',
       './TileMap',

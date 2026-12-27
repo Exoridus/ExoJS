@@ -5,9 +5,7 @@ export { SpatialPrefab } from './assets/SpatialPrefab';
 export * from './assets/SpatialPrefabAssetType';
 export * from './Camera3D';
 export * from './Geometry3D';
-export { GeometryLod } from './GeometryLod';
 export * from './geometryPrimitives';
-export { gpuSpatialVisibility } from './gpuSpatialVisibility';
 export * from './InstancedMesh3D';
 export * from './integration/PlanarPhysicsBinding';
 export * from './integration/SpatialFieldBinding';
@@ -29,3 +27,7 @@ export * from './SpatialView';
 export * from './Sprite3D';
 export * from './TextureArray3D';
 export * from './UnlitMaterial3D';
+
+// Opt-in visibility and level-of-detail policies.
+export { GeometryLod } from './GeometryLod';
+export { gpuSpatialVisibility } from './gpuSpatialVisibility';

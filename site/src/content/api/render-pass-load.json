@@ -1,10 +1,10 @@
 {
-  "title": "ElementType",
-  "description": "What may appear as a tag: a scene-node class or a function returning a node.",
-  "symbol": "ElementType",
+  "title": "RenderPassLoad",
+  "description": "Load behaviour for a pass's colour attachment.",
+  "symbol": "RenderPassLoad",
   "kind": "type",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs/jsx",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "What may appear as a tag: a scene-node class or a function returning a node."
+        "Load behaviour for a pass's colour attachment."
       ],
-      "importLine": "import { ElementType } from '@codexo/exojs/jsx'",
+      "importLine": "import { RenderPassLoad } from '@codexo/exojs/renderer-sdk'",
       "sourceLink": null
     },
     {
@@ -29,20 +29,20 @@
       "title": "Definition",
       "members": [
         {
-          "name": "ElementType",
-          "signature": "JsxFunction | JsxNodeClass",
+          "name": "RenderPassLoad",
+          "signature": "\"clear\" | \"load\"",
           "signatureTokens": [
             {
-              "text": "JsxFunction",
-              "kind": "type"
+              "text": "\"clear\"",
+              "kind": "keyword"
             },
             {
               "text": " | ",
               "kind": "punctuation"
             },
             {
-              "text": "JsxNodeClass",
-              "kind": "type"
+              "text": "\"load\"",
+              "kind": "keyword"
             }
           ],
           "params": [],
@@ -61,11 +61,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "src/jsx/types.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+        "label": "src/rendering/pass/RenderPassDescriptor.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/pass/RenderPassDescriptor.ts"
       }
     }
   ],
-  "sourcePath": "src/jsx/types.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+  "sourcePath": "src/rendering/pass/RenderPassDescriptor.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/pass/RenderPassDescriptor.ts"
 }

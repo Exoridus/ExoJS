@@ -12,7 +12,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, type Metafile } from 'esbuild';
 import { chromium } from 'playwright';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import { planArms, type QualificationArm, unchangedSpatialWorld } from './campaign.ts';
 import { compareCells, summarizeComparisons } from './comparisons.ts';
@@ -229,8 +229,7 @@ const compile = (root: string, arm: 'baseline' | 'previous' | 'candidate', kind:
   const entry = join(import.meta.dirname, kind === 'core' ? 'core2d-browser.ts' : 'spatial-browser.ts');
   const source = values.source;
   const alias: Record<string, string> = {
-    ...runtimeAliases(root, source),
-    '@codexo/exojs-module-particles': join(root, source ? 'packages/exojs-particles/src/index.ts' : 'dist/esm/particles/index.js'),
+    ...qualificationAliases(root, source),
   };
   const name = `${arm}-${kind}.js`;
   const built = buildSync({

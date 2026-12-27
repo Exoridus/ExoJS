@@ -1,0 +1,1505 @@
+{
+  "title": "Renderer SDK Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/renderer-sdk.",
+  "symbol": "Renderer SDK Functions",
+  "kind": "namespace",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 20,
+  "counts": {
+    "constructors": 0,
+    "methods": 16,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/renderer-sdk. Import any of them directly, for example `import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "createWebGl2ShaderProgram",
+          "signature": "createWebGl2ShaderProgram(gl: WebGL2RenderingContext, label?: string): WebGl2ShaderProgram",
+          "signatureTokens": [
+            {
+              "text": "createWebGl2ShaderProgram",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "gl",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGL2RenderingContext",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "label",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2ShaderProgram",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "gl",
+              "type": "WebGL2RenderingContext",
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "returnType": "WebGl2ShaderProgram",
+          "description": "Create the WebGL2 WebGl2ShaderProgram runtime for a WebGl2Shader. Compilation/link status checks are deferred to first bind (see the KHR_parallel_shader_compile note below); a compile or link failure at that point throws a structured RenderError (shader-compile / shader-link). label names the program in those errors (renderer name, material label) - omit it when no cheap label is available."
+        },
+        {
+          "name": "defineRendererBinding",
+          "signature": "defineRendererBinding(targets: Targets, create: (backend: RenderBackend) => TargetStrictRenderer<DrawableOf<Targets[number]>> | undefined): RendererBinding",
+          "signatureTokens": [
+            {
+              "text": "defineRendererBinding",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "targets",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Targets",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "create",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TargetStrictRenderer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DrawableOf",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Targets",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RendererBinding",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "targets",
+              "type": "Targets",
+              "optional": false
+            },
+            {
+              "name": "create",
+              "type": "(backend: RenderBackend) => TargetStrictRenderer<DrawableOf<Targets[number]>> | undefined",
+              "optional": false
+            }
+          ],
+          "returnType": "RendererBinding",
+          "description": "Build a RendererBinding whose renderer is checked against its own targets at the construction site. The binding array an Extension declares is erased to RendererBinding<Drawable>, which accepts any renderer at all; this factory infers the drawable union from targets instead, so a renderer that does not handle every target is a compile error here rather than a wrong draw call at runtime. targets is a non-empty tuple, making the emptiness the registry rejects at runtime unrepresentable. All targets share the single renderer create returns. Returning undefined means the backend is unsupported and skips the whole binding for it."
+        },
+        {
+          "name": "fillShaderSource",
+          "signature": "fillShaderSource(source: string, values: Readonly<Record<string, number | string>>): string",
+          "signatureTokens": [
+            {
+              "text": "fillShaderSource",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "values",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "Readonly<Record<string, number | string>>",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "description": "Substitutes {{NAME}} placeholders in a shader source loaded from a .vert/.frag/.wgsl file. WebGl2Shader files are static text, so the few values a shader cannot state for itself - a slot count fixed by device limits, a bit mask shared with the CPU packer - arrive here instead of being interpolated into a template literal. Every placeholder in the source must be supplied and every supplied value must be used: a shader that silently keeps a {{NAME}} compiles to nothing useful, and an unused value means the source and its caller have drifted."
+        },
+        {
+          "name": "getWebGpuBlendState",
+          "signature": "getWebGpuBlendState(blendMode: BlendModes): GPUBlendState",
+          "signatureTokens": [
+            {
+              "text": "getWebGpuBlendState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "blendMode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUBlendState",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "blendMode",
+              "type": "BlendModes",
+              "optional": false
+            }
+          ],
+          "returnType": "GPUBlendState",
+          "description": "Returns the fixed-function GPUBlendState for an ExoJS blend mode. Covers the blend states expressible in fixed-function hardware: Normal, Additive, Subtract, Multiply and Screen. Multiply is exact only against an opaque destination; a translucent destination is handled by the backdrop-aware compositor instead. Every backdrop-composited mode (Darken through Luminosity) and every unrecognised value falls back to premultiplied source-over here."
+        },
+        {
+          "name": "isSampleableTexture",
+          "signature": "isSampleableTexture(texture: RenderTexture | Texture): boolean",
+          "signatureTokens": [
+            {
+              "text": "isSampleableTexture",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "texture",
+              "type": "RenderTexture | Texture",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether texture can be sampled right now. A loader handle reports no source and no dimensions until its payload arrives. Binding one is not merely pointless - there is nothing for a backend to upload, and what it puts in the descriptor instead becomes a difference between backends and between drivers. Callers pick a stand-in (Texture.white) or skip the draw."
+        },
+        {
+          "name": "observeNativeBackendLifetime",
+          "signature": "observeNativeBackendLifetime(backend: WebGl2Backend | WebGpuBackend, onLoss: () => void, onDestroy?: () => void): () => void",
+          "signatureTokens": [
+            {
+              "text": "observeNativeBackendLifetime",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuBackend",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "onLoss",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "onDestroy",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGl2Backend | WebGpuBackend",
+              "optional": false
+            },
+            {
+              "name": "onLoss",
+              "type": "() => void",
+              "optional": false
+            },
+            {
+              "name": "onDestroy",
+              "type": "() => void",
+              "optional": true
+            }
+          ],
+          "returnType": "() => void",
+          "description": "Observe recoverable loss and release that observer before terminal teardown."
+        },
+        {
+          "name": "observeTextureChanges",
+          "signature": "observeTextureChanges(node: TextureChangeObserver, texture: Texture, beforeInvalidate?: () => void): () => void",
+          "signatureTokens": [
+            {
+              "text": "observeTextureChanges",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "node",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TextureChangeObserver",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "beforeInvalidate",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "node",
+              "type": "TextureChangeObserver",
+              "optional": false
+            },
+            {
+              "name": "texture",
+              "type": "Texture",
+              "optional": false
+            },
+            {
+              "name": "beforeInvalidate",
+              "type": "() => void",
+              "optional": true
+            }
+          ],
+          "returnType": "() => void",
+          "description": "Invalidate a drawable when its borrowed texture becomes ready or changes. Call the returned disposer on texture reassignment or node destruction. It also cancels a pending readiness notification, without owning the texture. beforeInvalidate can discard geometry derived from changed dimensions. Renderer SDK helper for texture-backed extension drawables."
+        },
+        {
+          "name": "packAffineMat4",
+          "signature": "packAffineMat4(matrix: Matrix, out: Float32Array, offset?: number): Float32Array",
+          "signatureTokens": [
+            {
+              "text": "packAffineMat4",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "matrix",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "offset",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "matrix",
+              "type": "Matrix",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Float32Array",
+              "optional": false
+            },
+            {
+              "name": "offset",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "Float32Array",
+          "description": "Pack matrix as a WGSL mat4x4<f32> (16 floats / 64 bytes) into out at offset: the 3×3 affine embedded in a 4×4 with a passthrough z-axis, so mat * vec4(worldX, worldY, 0.0, 1.0) applies the canonical map. Returns out for chaining."
+        },
+        {
+          "name": "packedGroupChanged",
+          "signature": "packedGroupChanged(staged: Float32Array, written: Float32Array, writtenOffset: number): boolean",
+          "signatureTokens": [
+            {
+              "text": "packedGroupChanged",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "staged",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "written",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "writtenOffset",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "staged",
+              "type": "Float32Array",
+              "optional": false
+            },
+            {
+              "name": "written",
+              "type": "Float32Array",
+              "optional": false
+            },
+            {
+              "name": "writtenOffset",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether staged - a group matrix just packed by one of the functions above - differs from the staged.length floats written already holds at writtenOffset (the group slot of a renderer's projection uniform staging array). Renderers sharing a single per-flush projection UBO must compare group CONTENT here, never the backend's monotonic group-transform id. Rewriting that UBO retroactively re-projects draws already recorded into the still-open render pass, so a projection change is a pass boundary - and a boundary that merely leaves and re-enters a group, restoring byte-identical group bytes, would otherwise split the single-submit frame for no visible difference."
+        },
+        {
+          "name": "packSnapViewport",
+          "signature": "packSnapViewport(backend: WebGpuBackend, out: Float32Array, offset: number): boolean",
+          "signatureTokens": [
+            {
+              "text": "packSnapViewport",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuBackend",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "offset",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGpuBackend",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Float32Array",
+              "optional": false
+            },
+            {
+              "name": "offset",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Pack the backend's active device-pixel snap viewport rect (x, y, width, height) into out at float offset. The core WGSL vertex stages read these four floats (as their projection UBO's viewport: vec4<f32>) to project a drawable's clip-space origin into device pixels for render-only position snapping. Shared by every ProjectionUniforms-style renderer so the staged rect matches WebGpuBackend._snapViewport in exactly one place. Returns whether the staged floats CHANGED - the projection-UBO writes are skip-gated on (view, updateId, group) state, which does not cover a snap-rect change (e.g. an attachment resize with an unchanged view), so callers fold this flag into their dirty condition. Staging is idempotent: when the rect is unchanged the write is an identity and skipping the upload stays sound."
+        },
+        {
+          "name": "reflectComputeBindings",
+          "signature": "reflectComputeBindings(wgsl: string, options?: { nonFilteringResources?: ReadonlySet<string> }): ComputeBinding[][]",
+          "signatureTokens": [
+            {
+              "text": "reflectComputeBindings",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "wgsl",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "nonFilteringResources",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ReadonlySet",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComputeBinding",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "wgsl",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "{ nonFilteringResources?: ReadonlySet<string> }",
+              "optional": true
+            }
+          ],
+          "returnType": "ComputeBinding[][]",
+          "description": "Derives the bindingGroups shape WebGpuComputePipeline.create expects directly from a WGSL compute shader's own @group(N) @binding(M) declarations, instead of hand-writing a parallel ComputeBinding[][] that has to be kept in sync with the shader text by hand. Deliberately narrow - this is NOT a general WGSL parser. No expression/statement parsing, no auto-assignment of group/binding numbers (unlike e.g. PlayCanvas's WGSL processor, which lets shaders omit @group/@binding entirely and assigns them itself), no uniform-buffer member byte-offset computation (that stays a JS-side concern - see WgslContribution/ getWgslUniformByteSize in @codexo/exojs-particles). It only reads resource declarations that already carry explicit @group/@binding attributes, the convention every ExoJS-authored compute shader already follows. f32-sampled textures (texture_1d<f32>, texture_2d<f32>, ...) and plain sampler bindings are ambiguous between WebGPU's filterable and non-filterable variants - that distinction depends on the actual GPUTextureFormat bound at runtime (e.g. r32float is unfilterable, rgba8unorm is not), which isn't expressible in the WGSL declaration itself. Defaults to filterable ('float' / 'filtering'); pass nonFilteringResources (a set of the WGSL variable names involved) to override per-resource. Line comments and nested WGSL block comments are masked before matching. Throws when a @group(...) declaration is present but not in one of the recognized forms (for example var<storage> without an access mode, or texture_depth_2d), rather than returning a layout that silently omits it."
+        },
+        {
+          "name": "resolveShaderIncludes",
+          "signature": "resolveShaderIncludes(language: Language, source: string): string",
+          "signatureTokens": [
+            {
+              "text": "resolveShaderIncludes",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "language",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Language",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "language",
+              "type": "Language",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "description": "Expand local imports once per stage. No file, network or global registry lookup."
+        },
+        {
+          "name": "spliceGlslPrologue",
+          "signature": "spliceGlslPrologue(source: string, prologue: string): string",
+          "signatureTokens": [
+            {
+              "text": "spliceGlslPrologue",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "prologue",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "prologue",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "description": "Insert a renderer prologue after the stage's leading GLSL directives and precision statements."
+        },
+        {
+          "name": "stencilContentDepthStencilState",
+          "signature": "stencilContentDepthStencilState(stencil?: boolean): GPUDepthStencilState",
+          "signatureTokens": [
+            {
+              "text": "stencilContentDepthStencilState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "stencil",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUDepthStencilState",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "stencil",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returnType": "GPUDepthStencilState",
+          "description": "Leaves depth unchanged. Pass false for a stencil attachment without a geometric clip; the default tests fragments against the pass reference."
+        },
+        {
+          "name": "uploadBufferRange",
+          "signature": "uploadBufferRange(gl: WebGL2RenderingContext, buffer: WebGl2RenderBuffer, byteOffset: number): void",
+          "signatureTokens": [
+            {
+              "text": "uploadBufferRange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "gl",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGL2RenderingContext",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "buffer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RenderBuffer",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "byteOffset",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "gl",
+              "type": "WebGL2RenderingContext",
+              "optional": false
+            },
+            {
+              "name": "buffer",
+              "type": "WebGl2RenderBuffer",
+              "optional": false
+            },
+            {
+              "name": "byteOffset",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Issue the buffer's pending upload as an in-place bufferSubData at byteOffset. Honours a partial WebGl2RenderBuffer.upload range via WebGL2's (srcData, srcOffset, length) overload, so a caller that uploads the filled prefix of a persistent scratch array does not have to materialize a subarray() view to express the length. Every runtime must go through this (and uploadBufferStore) rather than calling gl directly - a direct call would silently upload the whole array for a partial range."
+        },
+        {
+          "name": "uploadBufferStore",
+          "signature": "uploadBufferStore(gl: WebGL2RenderingContext, buffer: WebGl2RenderBuffer): void",
+          "signatureTokens": [
+            {
+              "text": "uploadBufferStore",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "gl",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGL2RenderingContext",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "buffer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RenderBuffer",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "gl",
+              "type": "WebGL2RenderingContext",
+              "optional": false
+            },
+            {
+              "name": "buffer",
+              "type": "WebGl2RenderBuffer",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "(Re)allocate the buffer's GPU store from its pending upload - the orphaning bufferData counterpart to uploadBufferRange. The store is sized to the uploaded RANGE, exactly as a subarray() argument used to size it."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "colorShaderSourcesGlsl",
+          "signature": "colorShaderSourcesGlsl: string",
+          "signatureTokens": [
+            {
+              "text": "colorShaderSourcesGlsl",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "GLSL ES 3.00 counterpart of colorShaderSourcesWgsl."
+        },
+        {
+          "name": "colorShaderSourcesWgsl",
+          "signature": "colorShaderSourcesWgsl: string",
+          "signatureTokens": [
+            {
+              "text": "colorShaderSourcesWgsl",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Full WGSL colour contract for renderer SDK and custom sprite fragments."
+        },
+        {
+          "name": "retainedGroupUniformBytes",
+          "signature": "retainedGroupUniformBytes: 144",
+          "signatureTokens": [
+            {
+              "text": "retainedGroupUniformBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "144",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Bytes of the per-group uniform buffer (projection mat4 + group mat4 + snap viewport vec4)."
+        },
+        {
+          "name": "TRANSFORM_TEXTURE_GLSL_INCLUDE",
+          "signature": "TRANSFORM_TEXTURE_GLSL_INCLUDE: \"// #exo-include transform-texture\"",
+          "signatureTokens": [
+            {
+              "text": "TRANSFORM_TEXTURE_GLSL_INCLUDE",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"// #exo-include transform-texture\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Include directive every WebGL2 shader that reads the shared transform store carries. WebGl2ShaderProgram swaps it for TRANSFORM_TEXTURE_GLSL at compile time, so the row → texel mapping exists once instead of once per shader - a shader that forgets the directive fails to compile on the helper names rather than silently reading the wrong texel. Re-exported to renderer authors through @codexo/exojs/renderer-sdk, where it promises one thing only: that exoTransformTexel / exoTintTexel resolve a logical nodeIndex against the store as it currently exists. The store's dimensions and packing are not part of that promise and have changed before - a row index was the texture's y coordinate until it stopped fitting."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

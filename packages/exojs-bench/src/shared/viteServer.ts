@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { srcConditions } from '@codexo/exojs-config/vitest';
 
+import { runtimeAliases } from '../../../../scripts/lib/runtime-entries.ts';
 import { createShippedLayout, resolveCoreExport } from '../../../../scripts/lib/shipped-specifiers.ts';
 import { sha256, usesReleaseBuild } from './execution';
 import { readLibraryProvenance } from './provenance';
@@ -55,15 +56,7 @@ const productionImports = () => ({
  * fail every `instanceof` across the boundary, which is how a `ParticleSystem`
  * silently kept its default capacity instead of the one the cell asked for.
  */
-const SOURCE_PACKAGE_ALIASES: ReadonlyArray<{ find: string; replacement: string }> = [
-  { find: '@codexo/exojs/lighting', replacement: resolve(REPO_ROOT, 'packages/exojs-lighting/src/index.ts') },
-  { find: '@codexo/exojs/vfx', replacement: resolve(REPO_ROOT, 'packages/exojs-particles/src/index.ts') },
-  { find: '@codexo/exojs/tilemap', replacement: resolve(REPO_ROOT, 'packages/exojs-tilemap/src/index.ts') },
-  { find: '@codexo/exojs/physics', replacement: resolve(REPO_ROOT, 'packages/exojs-physics/src/index.ts') },
-  { find: '@codexo/exojs/renderer-sdk', replacement: resolve(ENGINE_SRC, 'renderer-sdk.ts') },
-  { find: '@codexo/exojs/extensions', replacement: resolve(ENGINE_SRC, 'extensions/index.ts') },
-  { find: '@codexo/exojs', replacement: resolve(ENGINE_SRC, 'index.ts') },
-];
+const SOURCE_PACKAGE_ALIASES = Object.entries(runtimeAliases(REPO_ROOT, true)).map(([find, replacement]) => ({ find, replacement }));
 
 /**
  * Source roots whose `#*` specifiers belong to the package they sit in rather
@@ -73,6 +66,8 @@ const SOURCE_PACKAGE_ALIASES: ReadonlyArray<{ find: string; replacement: string 
  */
 const EXTENSION_SOURCE_ROOTS: readonly string[] = [
   resolve(REPO_ROOT, 'packages/exojs-particles'),
+  resolve(REPO_ROOT, 'packages/exojs-vfx'),
+  resolve(REPO_ROOT, 'packages/exojs-spatial'),
   resolve(REPO_ROOT, 'packages/exojs-tilemap'),
 ];
 

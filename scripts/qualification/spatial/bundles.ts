@@ -11,7 +11,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 
 const { values } = parseArgs({
   options: {
@@ -118,7 +118,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          ...runtimeAliases(root, values.source),
+          ...qualificationAliases(root, values.source),
         },
         conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
@@ -154,7 +154,14 @@ try {
         assert(spatialShaderModules.length === 0, 'Math-only consumer emits spatial rendering or shaders.');
       }
 
-      if (!gpu) {
+      const complete = name === 'spatial-all' || name === 'core-plus-all-spatial';
+
+      if (gpu || (complete && existsSync(gpuEntry))) {
+        assert(
+          modules.some(value => /WebGpuSpatialVisibility/.test(value.path)),
+          'GPU visibility is missing from the requested consumer.',
+        );
+      } else {
         assert(
           !modules.some(value => /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/.test(value.path)),
           'Optional GPU visibility code leaked into an ordinary consumer.',

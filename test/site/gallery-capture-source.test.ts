@@ -20,7 +20,8 @@ it.each([
 });
 
 it('accepts import formatting applied by the served example snapshot', () => {
-  const authored = "import {\n  Sprite,\n  Texture,\n} from '@codexo/exojs/rendering';\nconst sprite: Sprite = new Sprite(Texture.WHITE);\n";
+  const authored =
+    "import {\n  Sprite,\n  Texture,\n} from '@codexo/exojs/rendering';\nconst sprite: Sprite = new Sprite(Texture.WHITE);\n";
   const served = "import { Sprite, Texture } from '@codexo/exojs/rendering';\nconst sprite: Sprite = new Sprite(Texture.WHITE);\n";
   expect(isSameCaptureSource(authored, served)).toBe(true);
 });

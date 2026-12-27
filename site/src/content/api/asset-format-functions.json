@@ -1,7 +1,7 @@
 {
-  "title": "Assets Functions",
+  "title": "Asset Format Functions",
   "description": "Free functions and constants exported from @codexo/exojs/formats.",
-  "symbol": "Assets Functions",
+  "symbol": "Asset Format Functions",
   "kind": "namespace",
   "subsystem": "assets",
   "importPath": "@codexo/exojs/formats",

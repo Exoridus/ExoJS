@@ -13,7 +13,7 @@ import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { acquireBenchmarkLease } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
-import { runtimeAliases } from '../../lib/runtime-entries.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import {
   type LightingArm,
@@ -225,7 +225,7 @@ const provenance = (root: string): Record<string, unknown> => {
 const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' | 'spatial'): void => {
   const source = values.source;
   const entry = join(import.meta.dirname, `${kind}-browser.ts`);
-  const alias = runtimeAliases(root, source);
+  const alias = qualificationAliases(root, source);
   alias['@examples/runtime'] = join(repository, 'examples/shared/runtime.ts');
   const filename = `${arm}-${kind}.js`;
   const built = buildSync({

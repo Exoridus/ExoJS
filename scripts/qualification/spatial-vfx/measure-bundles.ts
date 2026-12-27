@@ -147,7 +147,9 @@ const distIdentity = (dir: string): DistIdentity => {
 
 const measureConsumer = (consumerDir: string, consumer: (typeof consumers)[number]): ConsumerMeasurement => {
   const entry = join(consumerDir, `${consumer.name}.mjs`);
-  writeFileSync(entry, consumer.source);
+  const manifest = JSON.parse(readFileSync(join(consumerDir, 'node_modules/@codexo/exojs/package.json'), 'utf8'));
+  const source = manifest.exports['./rendering'] ? consumer.source : consumer.source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  writeFileSync(entry, source);
   const result = buildSync({
     absWorkingDir: consumerDir,
     entryPoints: [entry],
@@ -191,8 +193,8 @@ const measureConsumer = (consumerDir: string, consumer: (typeof consumers)[numbe
 
   return {
     name: consumer.name,
-    source: consumer.source,
-    sourceSha256: digest(consumer.source),
+    source,
+    sourceSha256: digest(source),
     minifiedBytes: code.length,
     gzipBytes: gzip.length,
     minifiedSha256: digest(code),
@@ -264,7 +266,9 @@ const comparisons = current.results.map(currentResult => {
     };
   }
 
-  if (previousResult.sourceSha256 !== currentResult.sourceSha256) {
+  const equivalent = (source: string): string => source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+
+  if (equivalent(previousResult.source) !== equivalent(currentResult.source)) {
     throw new Error('Compared consumer source changed.');
   }
 
