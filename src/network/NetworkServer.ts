@@ -6,10 +6,13 @@ import { counter, elapsed, type NetworkPlayer, type NetworkProtocol, readFrame, 
 interface Peer<Input> {
   connection: NetworkConnection;
   player?: NetworkPlayer<Input>;
+  readonly commands?: Array<NetworkPlayer<Input>>;
   idle: number;
 }
 
 export interface NetworkServerOptions {
+  /** Queued step commands per peer (default 64). Overflow disconnects that peer. */
+  commandCapacity?: number;
   /** Simulation ticks per second (default 30). */
   tickRate?: number;
   /** Includes peers awaiting a hello (default 4). */
@@ -22,6 +25,7 @@ export interface NetworkServerOptions {
 export class NetworkServer<Input, State> {
   private readonly _peers = new Set<Peer<Input>>();
   private readonly _clock: FixedTimestep;
+  private readonly _commandCapacity: number;
   private readonly _maxPeers: number;
   private readonly _timeout: number;
   private _nextId = 1;
@@ -36,6 +40,7 @@ export class NetworkServer<Input, State> {
     positive(_protocol.version);
     this.tickRate = positive(options.tickRate ?? 30);
     this._clock = new FixedTimestep(1000 / this.tickRate, 5);
+    this._commandCapacity = positive(options.commandCapacity ?? 64);
     this._maxPeers = positive(options.maxPeers ?? 4);
     this._timeout = positive(options.timeoutMs ?? 10000);
   }
@@ -62,7 +67,7 @@ export class NetworkServer<Input, State> {
       return false;
     }
 
-    this._peers.add({ connection, idle: 0 });
+    this._peers.add(this._protocol.inputMode === 'step' ? { connection, idle: 0, commands: [] } : { connection, idle: 0 });
 
     return true;
   }
@@ -98,10 +103,20 @@ export class NetworkServer<Input, State> {
     const count = this._clock.advance(ms);
 
     for (let i = 0; i < count; i++) {
+      if (this._tick === Number.MAX_SAFE_INTEGER) {
+        this.close();
+
+        return i;
+      }
+
       const players: Array<NetworkPlayer<Input>> = [];
 
       for (const peer of this._peers) {
         if (peer.player) {
+          if (peer.commands) {
+            peer.player = peer.commands.shift() ?? { ...peer.player, input: undefined };
+          }
+
           players.push(peer.player);
         }
       }
@@ -135,8 +150,18 @@ export class NetworkServer<Input, State> {
     const [kind, sequence, payload] = frame;
 
     if (!player) {
-      if (kind !== 'hello' || frame.length !== 2 || sequence !== this._protocol.version) {
+      if (
+        kind !== 'hello' ||
+        (peer.commands ? frame.length !== 3 || payload !== 'step' : frame.length !== 2) ||
+        sequence !== this._protocol.version
+      ) {
         connection.close('protocol mismatch');
+
+        return;
+      }
+
+      if (!counter(this._nextId)) {
+        connection.close('identity exhausted');
 
         return;
       }
@@ -151,13 +176,28 @@ export class NetworkServer<Input, State> {
       return;
     }
 
-    if (kind !== 'input' || frame.length !== 3 || !counter(sequence) || sequence !== player.sequence + 1) {
+    const previous = peer.commands?.at(-1) ?? player;
+
+    if (kind !== 'input' || frame.length !== 3 || !counter(sequence) || sequence !== previous.sequence + 1) {
       connection.close('invalid sequence');
 
       return;
     }
 
-    peer.player = { id: player.id, sequence, input: this._protocol.input.decode(payload), receivedTick: this._tick };
+    if (peer.commands && peer.commands.length >= this._commandCapacity) {
+      connection.close('command overflow');
+
+      return;
+    }
+
+    const command = { id: player.id, sequence, input: this._protocol.input.decode(payload), receivedTick: this._tick };
+
+    if (peer.commands) {
+      peer.commands.push(command);
+    } else {
+      peer.player = command;
+    }
+
     peer.idle = 0;
   }
 }

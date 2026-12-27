@@ -6,7 +6,7 @@ import { NetworkServer, WebSocketConnection } from '@codexo/exojs/network';
 import { build } from 'esbuild';
 import { WebSocketServer } from 'ws';
 
-import { protocol, type Reef, simulate } from './game.ts';
+import { authority, mission, type Reef } from './game.ts';
 
 const dir = import.meta.dirname;
 const port = Number(process.env.PORT ?? 8787);
@@ -33,7 +33,7 @@ const http = createServer((request, response) => {
 });
 
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 16384, perMessageDeflate: false });
-const session = new NetworkServer(protocol);
+const session = new NetworkServer(mission);
 http.on('upgrade', (request, socket, head) => {
   if (request.url !== '/play' || request.headers.origin !== origin || sockets.clients.size >= 4) {
     socket.destroy();
@@ -49,7 +49,7 @@ let last = performance.now();
 const timer = setInterval(() => {
   const now = performance.now();
   session.advance(now - last, (tick, players) => {
-    world = simulate(world, tick, players);
+    world = authority(world, tick, players);
 
     return world;
   });

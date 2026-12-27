@@ -9,11 +9,13 @@ export interface NetworkCodec<T> {
 /** Bump version when either payload or game rules become incompatible. */
 export interface NetworkProtocol<Input, State> {
   readonly version: number;
+  /** Default held controls are replaceable. Step commands consume one turn each. */
+  readonly inputMode?: 'held' | 'step';
   readonly input: NetworkCodec<Input>;
   readonly snapshot: NetworkCodec<State>;
 }
 
-/** Latest accepted command for a live peer. Sequence 0 means no command yet. */
+/** Latest applied sequence. In step mode, input is undefined on idle turns. Sequence 0 means no command yet. */
 export interface NetworkPlayer<Input> {
   readonly id: number;
   readonly sequence: number;
