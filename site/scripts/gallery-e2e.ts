@@ -23,6 +23,83 @@ export interface GalleryCheckReport {
   } | null;
 }
 
+/** Whether the end of the list is still outside the window. */
+const isBelowView = (page: Page): Promise<boolean> =>
+  page
+    .getByRole('button', { name: /Show more examples/ })
+    .evaluate(button => button.getBoundingClientRect().top > window.innerHeight)
+    .catch(() => true);
+
+/** The button is the way on for everyone the scroll position does not speak for. */
+const checkShowMore = async (browser: Browser, baseUrl: string, errors: string[]): Promise<void> => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+
+  try {
+    await context.addInitScript(() => {
+      window.IntersectionObserver = class {
+        observe(): void {
+          /* Never reports. */
+        }
+
+        unobserve(): void {
+          /* Never reports. */
+        }
+
+        disconnect(): void {
+          /* Never reports. */
+        }
+      } as unknown as typeof IntersectionObserver;
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(new URL('playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
+    const gallery = page.locator('[data-playground-gallery]');
+    const cards = gallery.locator('[data-gallery-example]');
+    await cards.first().waitFor();
+    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+    const more = gallery.getByRole('button', { name: /Show more examples/ });
+    await more.click();
+    assert.equal(await cards.count(), 24);
+    await more.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await cards.count(), 36);
+    assert.ok(await cards.nth(24).evaluate(card => card === document.activeElement), 'Focus must continue at the first new example.');
+  } finally {
+    await context.close();
+  }
+};
+
+/** Leaves the gallery through a card far down the filtered list and expects to be back there. */
+const checkReturn = async (page: Page, leave: () => Promise<void>): Promise<void> => {
+  const gallery = page.locator('[data-playground-gallery]');
+  const cards = gallery.locator('[data-gallery-example]');
+  await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+  await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('');
+  await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('pointer');
+
+  while ((await cards.count()) <= 20) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(50);
+  }
+
+  const card = cards.nth(20);
+  await card.scrollIntoViewIfNeeded();
+  const path = await card.getAttribute('data-gallery-example');
+  const count = await cards.count();
+  const before = await card.evaluate(element => element.getBoundingClientRect().top);
+  await card.click();
+  await gallery.waitFor({ state: 'detached' });
+  await leave();
+  await card.waitFor();
+  assert.equal(await cards.count(), count, 'Returning must show as many examples as before.');
+  assert.equal(await card.getAttribute('data-gallery-example'), path);
+  assert.equal(await gallery.getByRole('combobox', { name: 'Feature', exact: true }).inputValue(), 'pointer');
+  await page.waitForTimeout(300);
+  const after = await card.evaluate(element => ({ top: element.getBoundingClientRect().top, focused: element === document.activeElement }));
+  assert.ok(Math.abs(after.top - before) < 2, `The opened card was at ${before} and came back at ${after.top}.`);
+  assert.ok(after.focused, 'The opened card must take the focus back.');
+};
+
 /** Real browser checks; the caller owns the browser and the built-site server. */
 export const runGalleryChecks = async (
   browser: Browser,
@@ -150,11 +227,37 @@ export const runGalleryChecks = async (
     report.checks.push('Bounded initial native-link cards, lazy posters, no graphics contexts, eager movies or Monaco runtime');
 
     await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
-    await gallery.getByRole('button', { name: /Show more examples/ }).click();
-    report.expandedCards = await cards.count();
-    assert.equal(report.expandedCards, 24);
+    const catalogSize = Number.parseInt(await gallery.getByRole('status').innerText(), 10);
+    assert.ok(catalogSize > 24, 'The catalog must be long enough to load in pages.');
+    const sizes = [await cards.count()];
+    await page.mouse.move(700, 600);
+
+    while (sizes.at(-1)! < catalogSize) {
+      const count = sizes.at(-1)!;
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(50);
+      const next = await cards.count();
+
+      if (next !== count) {
+        assert.ok(next === count + 12 || next === catalogSize, `One page at a time, but ${count} became ${next}.`);
+        sizes.push(next);
+      }
+
+      assert.ok(next === catalogSize || (await isBelowView(page)), 'The next page must be there before the visitor reaches the end.');
+    }
+
+    report.expandedCards = sizes.at(-1)!;
+    assert.equal(await gallery.getByRole('button', { name: /Show more examples/ }).count(), 0);
+    assert.equal(new Set(await cards.evaluateAll(items => items.map(item => item.getAttribute('href')))).size, catalogSize);
     assert.equal(await graphicsCalls(), 0, 'Adding cards must not allocate graphics contexts.');
-    report.checks.push('Show more grows by one bounded page without additional graphics contexts');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(0, 0);
+    report.checks.push(
+      `Scrolling loads the ${catalogSize} examples page by page (${sizes.join(', ')}) without additional graphics contexts`,
+    );
+
+    await checkShowMore(browser, baseUrl, errors);
+    report.checks.push('Without automatic loading, Show more adds one page and takes keyboard focus to its first example');
 
     await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('effects-rendering');
     await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('shader');
@@ -203,6 +306,23 @@ export const runGalleryChecks = async (
           assert.ok(response.ok(), `Built gallery media was unavailable: ${name}.`);
         }
       }
+
+      assert.equal(GALLERY_CAPTURE_RECIPES.length, paths.size, 'Every public example must have a capture.');
+      await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+
+      for (let index = 0; index < paths.size; index++) {
+        const card = cards.nth(index);
+        await card.scrollIntoViewIfNeeded();
+        const width = await card.locator('img').evaluate(async image => {
+          await (image as HTMLImageElement).decode();
+
+          return (image as HTMLImageElement).naturalWidth;
+        });
+        assert.ok(width > 0, `Card ${index + 1} has no picture.`);
+      }
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      report.checks.push(`All ${paths.size} cards show the picture captured from this build`);
     }
 
     const fixture = await prepareGalleryMovie(baseUrl, manifest, identity, paths, captureOptions);
@@ -405,6 +525,20 @@ export const runGalleryChecks = async (
     await movieCard.waitFor();
     assert.equal(await page.locator('iframe').count(), 0);
     report.checks.push('Native example deep link opens the workspace; browser Back restores the gallery and recent entry');
+
+    await checkReturn(page, async () => {
+      await page.goBack();
+    });
+    await checkReturn(page, async () => {
+      await page.getByRole('link', { name: 'Gallery', exact: true }).click();
+    });
+    const place = await page.evaluate(() => window.scrollY);
+    assert.ok(place > 1000);
+    // Longer than the delay with which a scroll position is saved.
+    await page.waitForTimeout(600);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(expected => Math.abs(window.scrollY - expected) < 2, place);
+    report.checks.push('Back, the workspace link and a reload return to the same filters, examples, scroll position and focused card');
     assert.deepEqual(errors, [], 'Gallery interactions must not raise uncaught page errors.');
 
     if (screenshotsDir) {

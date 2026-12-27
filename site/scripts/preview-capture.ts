@@ -8,6 +8,8 @@ export interface CaptureWindow extends Window {
   captureReady?: boolean;
   stepCapture?: (time: number) => Promise<void>;
   captureContexts?: WeakMap<HTMLCanvasElement, string>;
+  /** The canvas as drawn by the last step, for a renderer whose frames may never reach the page's compositor. */
+  capturePixels?: string;
 }
 
 // Playwright serializes this whole function into the preview before its import map runs.
@@ -68,7 +70,8 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
     if (context && (kind === 'webgl2' || kind === 'webgpu')) {
       contexts.set(this, kind);
 
-      if (kind === 'webgl2') {
+      // Under WebGPU a WebGL2 context is only the engine's capability probe, which it discards at once.
+      if (kind === 'webgl2' && renderer === 'webgl2') {
         gl.add(context);
       }
     }
@@ -100,6 +103,11 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
       const callback = callbacks.get(handle);
       callbacks.delete(handle);
       callback?.(clock);
+    }
+
+    if (renderer === 'webgpu') {
+      // Only readable in the task that drew it.
+      state.capturePixels = document.querySelector('canvas')?.toDataURL('image/png');
     }
 
     for (const context of gl) {

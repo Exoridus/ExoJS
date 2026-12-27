@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getExamplesList, getLoadErrorFor, hasExamplesFor, loadExamples, onExamplesLoaded } from '../lib/example-store';
+import { continueGalleryView } from '../lib/gallery-view';
 import { playgroundDrafts } from '../lib/playground-drafts';
 import type { GalleryRecentExample } from '../lib/playground-gallery';
 import { isDeployedRuntime, releaseArtifactHref } from '../lib/playground-runtime-policy';
@@ -190,7 +191,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
     const version = 'current';
     const url = new URL(`${baseUrl}playground/`, window.location.origin);
     url.hash = `/${version}`;
-    window.history.pushState(null, '', url);
+    window.history.pushState(continueGalleryView(), '', url);
     setRoute({ kind: 'gallery', version });
     void reloadProjects();
   }, [baseUrl, reloadProjects]);

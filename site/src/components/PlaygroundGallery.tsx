@@ -1,10 +1,17 @@
-import { type MouseEvent, useId, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { getPlaygroundHighlights } from '../lib/curation-catalog';
 import {
+  FIRST_GALLERY_VIEW,
+  GALLERY_PAGE_SIZE,
+  type GalleryAnchor,
+  type GalleryView,
+  readGalleryView,
+  writeGalleryView,
+} from '../lib/gallery-view';
+import {
   buildGalleryExampleHref,
   filterGalleryExamples,
-  type GalleryCollection,
   type GalleryRecentExample,
   getGalleryCategoryTitle,
   getGalleryFeatures,
@@ -40,10 +47,16 @@ export interface GalleryProps {
 
 const EMPTY_PROJECTS: readonly ProjectSummary[] = [];
 const EMPTY_RECENTS: readonly GalleryRecentExample[] = [];
-const PAGE_SIZE = 12;
+
+/** The next page is added before its place scrolls into view. */
+const LOAD_AHEAD = '0px 0px 600px';
+/** Long enough to stay below the browsers' limits on history writes. */
+const SAVE_DELAY_MS = 400;
 
 const plainClick = (event: MouseEvent<HTMLAnchorElement>): boolean =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+const listCards = (root: HTMLElement | null): HTMLElement[] => [...(root?.querySelectorAll<HTMLElement>('[data-gallery-example]') ?? [])];
 
 const OpenArrow = (): JSX.Element => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" focusable="false">
@@ -83,17 +96,19 @@ export const PlaygroundGallery = ({
   const id = useId();
   const newProjectRef = useRef<HTMLButtonElement | null>(null);
   const templateDialogRef = useRef<HTMLDialogElement | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const anchorRef = useRef<GalleryAnchor | null>(null);
+  const focusIndexRef = useRef<number | null>(null);
   const [template, setTemplate] = useState('blank');
-  const [category, setCategory] = useState('');
-  const [feature, setFeature] = useState('');
-  const [selectedCollection, setSelectedCollection] = useState<GalleryCollection | null>(null);
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [view, setView] = useState<GalleryView>(FIRST_GALLERY_VIEW);
+  const { category, feature, limit } = view;
   const [showAllProjects, setShowAllProjects] = useState(false);
   const { preview, bindPreview, dismissPreview } = useCaptureIntent();
   const getMedia = useCaptureMedia(baseUrl);
   const versionId = selectedVersion?.id ?? 'current';
   const nativeTsxUnavailable = /^0\.(?:[0-9]|1[0-9]|20)\./.test(versionId);
-  const collection = selectedCollection ?? (examples.some(example => example.featured === true) ? 'featured' : 'all');
+  const collection = view.collection ?? (examples.some(example => example.featured === true) ? 'featured' : 'all');
   const categories = useMemo(() => buildPlaygroundNavModel(examples), [examples]);
   const features = useMemo(() => getGalleryFeatures(examples), [examples]);
   const discoveryExamples = useMemo(() => {
@@ -124,15 +139,145 @@ export const PlaygroundGallery = ({
   const visibleExamples = filtered.slice(0, limit);
   const hasFilters = Boolean(category || feature);
 
+  const changeView = useCallback((change: Partial<GalleryView>): void => {
+    anchorRef.current = null;
+    setView(current => ({ ...current, limit: GALLERY_PAGE_SIZE, ...change }));
+  }, []);
+
+  const showMore = useCallback((): void => {
+    anchorRef.current = null;
+    setView(current => ({ ...current, limit: current.limit + GALLERY_PAGE_SIZE }));
+  }, []);
+
+  const saveView = useCallback(
+    (opened?: string): void => {
+      const cards = listCards(rootRef.current);
+      const card = opened
+        ? cards.find(item => item.dataset.galleryExample === opened)
+        : cards.find(item => window.scrollY > 0 && item.getBoundingClientRect().bottom > 0);
+      const anchor = card && {
+        path: card.dataset.galleryExample!,
+        top: card.getBoundingClientRect().top,
+        opened: opened !== undefined,
+      };
+      writeGalleryView({ ...view, anchor: anchor ?? null });
+    },
+    [view],
+  );
+
+  // The view belongs to the browser's history, which the server-rendered first pass cannot know.
+  useLayoutEffect(() => {
+    const saved = readGalleryView();
+
+    if (saved) {
+      anchorRef.current = saved.anchor;
+      // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Restore browser-owned history state after hydration.
+      setView(saved);
+    }
+
+    // The browser would restore the position before the cards exist.
+    window.history.scrollRestoration = 'manual';
+
+    return () => {
+      window.history.scrollRestoration = 'auto';
+    };
+  }, []);
+
+  // Saved projects arrive above the examples after the catalog, so the place is found again until the visitor moves on.
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const card = anchor && listCards(rootRef.current).find(item => item.dataset.galleryExample === anchor.path);
+
+    if (!anchor || !card) {
+      return;
+    }
+
+    window.scrollBy({ top: card.getBoundingClientRect().top - anchor.top, behavior: 'instant' });
+
+    if (anchor.opened) {
+      card.focus({ preventScroll: true });
+    }
+  }, [view, loaded, visibleProjects.length]);
+
+  useEffect(() => {
+    const release = (): void => {
+      anchorRef.current = null;
+    };
+
+    const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+    for (const input of inputs) {
+      window.addEventListener(input, release, { passive: true });
+    }
+
+    return () => {
+      for (const input of inputs) {
+        window.removeEventListener(input, release);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) {
+      return;
+    }
+
+    let timer = 0;
+
+    const save = (): void => saveView();
+
+    const schedule = (): void => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, SAVE_DELAY_MS);
+    };
+
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('pagehide', save);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [loaded, saveView]);
+
+  // Observed again after every page: a page that does not reach the end of the window asks for the next one.
+  useEffect(() => {
+    const more = moreRef.current;
+
+    if (!more) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.at(-1)?.isIntersecting) {
+          showMore();
+        }
+      },
+      { rootMargin: LOAD_AHEAD },
+    );
+    observer.observe(more);
+
+    return () => observer.disconnect();
+  }, [filtered, limit, showMore]);
+
+  // Without a pointer, the button's own place says nothing about where the new examples begin.
+  useEffect(() => {
+    if (focusIndexRef.current !== null) {
+      listCards(rootRef.current)[focusIndexRef.current]?.focus();
+      focusIndexRef.current = null;
+    }
+  }, [limit]);
+
   const resetFilters = (): void => {
-    setCategory('');
-    setFeature('');
-    setLimit(PAGE_SIZE);
+    changeView({ category: '', feature: '' });
     dismissPreview();
   };
 
   return (
-    <section className={css(styles, 'root')} aria-labelledby={`${id}-title`} data-playground-gallery>
+    <section ref={rootRef} className={css(styles, 'root')} aria-labelledby={`${id}-title`} data-playground-gallery>
       <header className={css(styles, 'header')}>
         <div>
           <p className={css(styles, 'eyebrow')}>ExoJS / Create</p>
@@ -179,6 +324,7 @@ export const PlaygroundGallery = ({
                   onClick={event => {
                     if (plainClick(event)) {
                       event.preventDefault();
+                      saveView();
                       onOpenProject(project.id);
                     }
                   }}
@@ -225,11 +371,7 @@ export const PlaygroundGallery = ({
             <select
               id={`${id}-category`}
               value={category}
-              onChange={event => {
-                setCategory(event.currentTarget.value);
-                setSelectedCollection('all');
-                setLimit(PAGE_SIZE);
-              }}
+              onChange={event => changeView({ category: event.currentTarget.value, collection: 'all' })}
             >
               <option value="">All categories</option>
               {categories.map(item => (
@@ -244,11 +386,7 @@ export const PlaygroundGallery = ({
             <select
               id={`${id}-feature`}
               value={feature}
-              onChange={event => {
-                setFeature(event.currentTarget.value);
-                setSelectedCollection('all');
-                setLimit(PAGE_SIZE);
-              }}
+              onChange={event => changeView({ feature: event.currentTarget.value, collection: 'all' })}
             >
               <option value="">All features</option>
               {features.map(item => (
@@ -268,8 +406,7 @@ export const PlaygroundGallery = ({
                 type="button"
                 aria-pressed={collection === value}
                 onClick={() => {
-                  setSelectedCollection(value);
-                  setLimit(PAGE_SIZE);
+                  changeView({ collection: value });
                   dismissPreview();
                 }}
               >
@@ -283,6 +420,7 @@ export const PlaygroundGallery = ({
           <p role="status" aria-live="polite">
             {loaded ? `${filtered.length} ${filtered.length === 1 ? 'example' : 'examples'}` : 'Loading examples…'}
             {collection === 'recent' && loaded ? ' opened in this version' : ''}
+            {visibleExamples.length < filtered.length && <span className={css(styles, 'shown')}>, {visibleExamples.length} shown</span>}
           </p>
           {hasFilters && (
             <button type="button" className={css(styles, 'text-button')} onClick={resetFilters}>
@@ -308,8 +446,8 @@ export const PlaygroundGallery = ({
               type="button"
               className={css(styles, 'secondary-button')}
               onClick={() => {
-                resetFilters();
-                setSelectedCollection('all');
+                changeView({ category: '', feature: '', collection: 'all' });
+                dismissPreview();
               }}
             >
               Browse all examples
@@ -331,7 +469,13 @@ export const PlaygroundGallery = ({
                   data-gallery-example={example.path}
                   {...bindPreview(example.path)}
                   onClick={event => {
-                    if (!isTool && plainClick(event)) {
+                    if (!plainClick(event)) {
+                      return;
+                    }
+
+                    saveView(example.path);
+
+                    if (!isTool) {
                       event.preventDefault();
                       dismissPreview();
                       onSelectExample(example.path);
@@ -365,11 +509,14 @@ export const PlaygroundGallery = ({
         )}
 
         {!loadError && filtered.length > limit && (
-          <div className={css(styles, 'more')}>
+          <div ref={moreRef} className={css(styles, 'more')}>
             <button
               type="button"
               className={cx(css(styles, 'secondary-button'), css(styles, 'more-button'))}
-              onClick={() => setLimit(value => value + PAGE_SIZE)}
+              onClick={event => {
+                focusIndexRef.current = event.detail === 0 ? limit : null;
+                showMore();
+              }}
             >
               Show more examples <span>{filtered.length - limit} remaining</span>
             </button>

@@ -74,7 +74,7 @@ export const verifyGalleryCaptures = (directory: string, value: unknown, expecte
       entry.sourceSha !== expected.sourceSha ||
       entry.runtimeFingerprint !== expected.runtimeFingerprint ||
       entry.packageVersion !== expected.packageVersion ||
-      entry.renderer !== 'webgl2' ||
+      entry.renderer !== (recipe.renderer ?? 'webgl2') ||
       Date.parse(entry.capturedAt) < expected.startedAt
     ) {
       throw new Error(`The capture for ${recipe.path} is missing, stale or from a different runtime.`);
@@ -98,16 +98,22 @@ export const verifyGalleryCaptures = (directory: string, value: unknown, expecte
   });
 };
 
-// Keep the two expensive software WebGL simulations off the runner recording the other previews.
-const batches = ['examples', 'simulation'] as const;
+// One runner cannot record everything in time: the stills and the two expensive software WebGL simulations have their own.
+const batches = ['examples', 'stills', 'simulation'] as const;
 const simulations = new Set(['vfx/fluid-playground.js', 'spatial/ragdoll-lab.js']);
 
 export const selectGalleryBatch = (recipes: readonly GalleryCaptureRecipe[], batch: string): GalleryCaptureRecipe[] => {
-  if (batch !== 'examples' && batch !== 'simulation') {
+  if (!batches.some(name => name === batch)) {
     throw new Error(`Unknown Gallery batch: ${batch}`);
   }
 
-  return recipes.filter(recipe => simulations.has(recipe.path) === (batch === 'simulation'));
+  return recipes.filter(recipe => {
+    if (simulations.has(recipe.path)) {
+      return batch === 'simulation';
+    }
+
+    return batch === (recipe.durationMs > 0 ? 'examples' : 'stills');
+  });
 };
 
 /** Recheck the downloaded media against the worker's file hashes and this checkout's complete recipe list. */
@@ -165,7 +171,7 @@ const main = async (): Promise<void> => {
 
   if (values.help) {
     console.log(
-      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--batch examples|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
+      'Capture fresh Gallery media: --sha FULL_HEAD [--out DIRECTORY] [--batch examples|stills|simulation | --combine DIRECTORY]. Requires a built and synced checkout, Chromium and FFmpeg.',
     );
 
     return;

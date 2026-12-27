@@ -7,7 +7,6 @@
       "title": "Lazy Sprite from a Path",
       "description": "Create two sprites directly from paths and watch each texture report its own loading state on first use.",
       "backend": "core",
-      "featured": true,
       "tags": ["scene", "sprite", "assets", "loading"],
       "level": "intro"
     },
@@ -18,7 +17,6 @@
       "title": "First Animated Sprite",
       "description": "Load a sprite and rotate it with delta time. Click the visible key or press Space to pause and resume.",
       "backend": "core",
-      "featured": true,
       "tags": ["scene", "sprite", "rendering"],
       "level": "intro",
       "capabilities": ["pointer", "keyboard"]
@@ -63,7 +61,6 @@
       "title": "Transition Gallery",
       "description": "Click or press Space to cycle through fade, crossfade, push, cover, reveal, iris, shader dissolve and frozen-snapshot drift. The label shows the current and next effect.",
       "backend": "core",
-      "featured": true,
       "tags": ["scene", "transition", "ui", "shader", "mask"],
       "capabilities": ["pointer", "keyboard"],
       "level": "intermediate"
@@ -88,7 +85,6 @@
       "title": "Held Keys and Key Presses",
       "description": "Move the ship with WASD or arrows and recenter with Esc. Compare held bindings with discrete events in Output.",
       "backend": "core",
-      "featured": true,
       "tags": ["input", "keyboard"],
       "capabilities": ["keyboard"],
       "level": "intro"
@@ -111,7 +107,6 @@
       "title": "Controller Inspector",
       "description": "Connect a controller to inspect live stick and button values; see a clear waiting state while disconnected. Axes and buttons update live.",
       "backend": "core",
-      "featured": true,
       "tags": ["input", "gamepad"],
       "capabilities": ["gamepad"],
       "level": "intro"
@@ -179,7 +174,6 @@
       "title": "Sprite Basics",
       "description": "Load a texture, create a Sprite, and animate its position, rotation, scale and alpha inside a Scene.",
       "backend": "core",
-      "featured": true,
       "tags": ["sprite", "rendering"],
       "level": "intro"
     },
@@ -213,6 +207,7 @@
       "title": "Reef Camera",
       "description": "Tap a swimming fish to follow it in a second, magnified view. Space cycles through the shoal.",
       "backend": "core",
+      "featured": true,
       "tags": ["camera", "scene", "rendering", "viewport"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard"]
@@ -238,7 +233,6 @@
       "title": "Tween Playground",
       "description": "Choose a destination. Tap the curve or use Left and Right for easing, tap its heading for the route, and tap the top-left cue or press Space to pause.",
       "backend": "core",
-      "featured": true,
       "tags": ["animation", "tween"],
       "capabilities": ["pointer", "keyboard"],
       "level": "intro"
@@ -261,6 +255,7 @@
       "title": "Cutout Mech Titan",
       "description": "A native skeleton boss: a claw slam on a masked layer, a cursor-aimed IK cannon with additive recoil, and lights, sparks, smoke and hit boxes on bone sockets. Click parts to crack the head, tear off arms and bring it down.",
       "backend": "core",
+      "featured": true,
       "tags": ["animation", "skeleton", "lighting", "particles"],
       "capabilities": ["pointer"],
       "level": "advanced"
@@ -421,6 +416,7 @@
       "title": "Portal Siege",
       "description": "Tap the cyan ward to cast a spell and open the portal. Space aims for the center and R resets.",
       "backend": "core",
+      "featured": true,
       "tags": ["vfx", "shield", "distortion", "impact", "sprites"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard"]
@@ -432,6 +428,7 @@
       "title": "Ink Current",
       "description": "Tap to cycle pigments, hold to pour and drag to stir. Space adds dye and R clears the field.",
       "backend": "core",
+      "featured": true,
       "tags": ["vfx", "fluid", "dye", "shader"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard"]
@@ -458,7 +455,6 @@
       "title": "Moving Shadows",
       "description": "Drag the torch past a solid wall and a cutout. Space toggles rotation and F changes the beam.",
       "backend": "core",
-      "featured": true,
       "tags": ["lighting", "shadows", "shader"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
@@ -509,6 +505,7 @@
       "path": "audio-fx/musical-light-garden.js",
       "language": "typescript",
       "backend": "core",
+      "featured": true,
       "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intermediate"
     },
@@ -519,7 +516,6 @@
       "title": "Glass, Brass and Wood",
       "description": "Strike the hanging instruments or press 1, 2 and 3. Listen to the overlapping voices and watch the live waveform.",
       "backend": "core",
-      "featured": true,
       "tags": ["audio", "sound", "voices", "waveform"],
       "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intro"
@@ -531,6 +527,7 @@
       "title": "Native Instrument Studio",
       "description": "Play shared samples through single-sample, layered and deterministic variation instruments. Shape envelopes and expression, sustain notes, load a generated SFZ mapping and explicitly connect MIDI input.",
       "backend": "core",
+      "featured": true,
       "tags": ["audio", "music", "soundbank", "rhythm"],
       "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intermediate"
@@ -589,6 +586,7 @@
       "title": "Town Courier",
       "description": "Tap a road or house. Deliver with Space or Enter. Toggle the gate with the lock or G to reroute. Walk with WASD or arrows. R resets.",
       "backend": "core",
+      "featured": true,
       "tags": ["pathfinding", "tilemap", "physics", "keyboard", "pointer"],
       "capabilities": ["pointer", "keyboard"],
       "level": "intermediate"
@@ -627,8 +625,7 @@
       "backend": "core",
       "tags": ["physics", "joints", "lighting", "shadows"],
       "capabilities": ["pointer"],
-      "level": "advanced",
-      "featured": true
+      "level": "advanced"
     },
     {
       "slug": "materials-playground",
@@ -651,6 +648,7 @@
       "title": "Solar Foundry",
       "description": "Drag up, pinch or scroll to zoom into the rings. Hold or press Space to compare full detail. Z jumps between distances and R resets.",
       "backend": "core",
+      "featured": true,
       "tags": ["spatial", "geometry", "lod"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
@@ -674,6 +672,7 @@
       "title": "Tide Runner",
       "description": "Watch the courier ride a moving ferry. Tap to jump or press J, move with WASD, and tap the objective or press R to restart the crossing. F reverses the motor and C toggles continuous collision.",
       "backend": "core",
+      "featured": true,
       "tags": ["spatial", "3d", "physics", "character", "joints", "ccd", "showcase"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
@@ -700,6 +699,7 @@
       "title": "Ragdoll Lab",
       "description": "Grab a robot and fling it into the factory. Tap for a quick throw or press I to launch both. L shows joint limits. R or Reset restores the rig.",
       "backend": "core",
+      "featured": true,
       "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
@@ -724,6 +724,7 @@
       "title": "Wind Shrine",
       "description": "Tap the jade where it should split. Tap larger shards to cut again, up to 12 pieces. Double-tap the base or press R to reset. Tap the sail or press G for wind. Space breaks or resets. Right-drag to orbit.",
       "backend": "core",
+      "featured": true,
       "tags": ["spatial", "3d", "physics", "cloth", "fracture"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"

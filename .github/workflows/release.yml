@@ -86,7 +86,7 @@ jobs:
     if: inputs.independent_package == ''
     needs: qualify-source
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
@@ -114,7 +114,7 @@ jobs:
           EXOJS_PACKAGE_PATH: ..
           EXOJS_SITE_CHANNEL: stable
         run: pnpm site:build
-      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe featured
+      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe gallery
       - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

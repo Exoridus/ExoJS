@@ -10,30 +10,40 @@ import {
   getPlaygroundDefault,
   getPlaygroundHighlights,
   getPlaygroundNavigation,
+  PLAYGROUND_HIGHLIGHT_PATHS,
 } from '../../site/src/lib/curation-catalog';
 import { EXAMPLE_ALIASES, resolveExampleAlias } from '../../site/src/lib/example-aliases';
 import { getAllExamples, getRunnableExamples } from '../../site/src/lib/examples-catalog';
 
 describe('runnable curriculum preservation', () => {
-  it('offers four ordered experiments without duplicating or changing catalog entries', () => {
+  it('orders exactly the featured catalog entries without duplicating or changing them', () => {
     const entries = [...getPlaygroundNavigation().values()].flat();
     const highlights = getPlaygroundHighlights(entries);
-    expect(highlights.map(example => example.path)).toEqual([
-      'physics/sprite-follows-body.js',
-      'tweens-animation/tween-basics.js',
-      'filters/custom-fragment-shader.js',
-      'showcase/boss-intro-cinematic.js',
-    ]);
+    expect(highlights.map(example => example.path)).toEqual([...PLAYGROUND_HIGHLIGHT_PATHS]);
+    expect(new Set(PLAYGROUND_HIGHLIGHT_PATHS).size).toBe(PLAYGROUND_HIGHLIGHT_PATHS.length);
+    expect(new Set(entries.filter(example => example.featured === true))).toEqual(new Set(highlights));
 
     for (const example of highlights) {
       expect(entries.find(entry => entry.path === example.path)).toBe(example);
     }
 
-    expect(getPlaygroundDefault(entries)).toBe(highlights[0]);
-    expect(highlights[0]!.capabilities).toEqual(['pointer', 'keyboard']);
+    const first = getPlaygroundDefault(entries)!;
+    expect(first.path).toBe('physics/sprite-follows-body.js');
+    expect(first.capabilities).toEqual(['pointer', 'keyboard']);
+    expect(getPlaygroundDefault(entries.filter(example => example !== first))).toBe(highlights[0]);
     expect(getNextPlaygroundHighlight(entries, highlights[0]!.path)).toBe(highlights[1]);
-    expect(getNextPlaygroundHighlight(entries, highlights[3]!.path)).toBe(highlights[0]);
+    expect(getNextPlaygroundHighlight(entries, highlights.at(-1)!.path)).toBe(highlights[0]);
     expect(getNextPlaygroundHighlight(entries, 'getting-started/hello-world.js')).toBe(highlights[0]);
+  });
+
+  it('leads with playable scenes, spatial ones among them, and leaves the first lessons to discovery', () => {
+    const entries = [...getPlaygroundNavigation().values()].flat();
+    const firstPage = getPlaygroundHighlights(entries).slice(0, 12);
+    expect(firstPage.filter(example => example.section === 'spatial').length).toBeGreaterThanOrEqual(4);
+    expect(firstPage.slice(0, 3).every(example => example.capabilities?.includes('pointer'))).toBe(true);
+    expect(getPlaygroundHighlights(entries).filter(example => example.level === 'intro')).toEqual([]);
+    // Without a filter the complete catalog opens with them, and the first category holds nothing else.
+    expect(entries.slice(0, 4).every(example => example.level === 'intro' && example.section === 'start-here')).toBe(true);
   });
 
   it('respects explicit featured opt-outs and missing examples in older catalogs', () => {

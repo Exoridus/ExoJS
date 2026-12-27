@@ -102,21 +102,30 @@ void test('fresh matching captures produce hashes of the files that will be uplo
 void test('Gallery batches preserve every recipe and gesture exactly once', () => {
   const all = selectGalleryCaptures(GALLERY_CAPTURE_RECIPES, ['tweens-animation/mech-titan.js']);
   const examples = selectGalleryBatch(all, 'examples');
+  const stills = selectGalleryBatch(all, 'stills');
   const simulation = selectGalleryBatch(all, 'simulation');
 
   assert.deepEqual(simulation.map(recipe => recipe.path).sort(), ['spatial/ragdoll-lab.js', 'vfx/fluid-playground.js']);
-  assert.equal(examples.length + simulation.length, all.length);
-  assert.deepEqual(new Set([...examples, ...simulation]), new Set(all));
+  assert.ok(examples.every(recipe => recipe.durationMs > 0) && stills.every(recipe => recipe.durationMs === 0));
+  assert.equal(examples.length + stills.length + simulation.length, all.length);
+  assert.deepEqual(new Set([...examples, ...stills, ...simulation]), new Set(all));
   assert.throws(() => selectGalleryBatch(all, 'unknown'));
 });
 
-void test('assembly verifies worker hashes and requires both batches at the candidate revision', () => {
+void test('assembly verifies worker hashes and requires every batch at the candidate revision', () => {
   const { directory, manifest, expected } = fixture();
   const output = join(directory, 'product');
-  const all = { ...expected, recipes: [...recipes, { ...recipes[0]!, path: 'vfx/fluid-playground.js' }] };
+  const all = {
+    ...expected,
+    recipes: [
+      ...recipes,
+      { ...recipes[0]!, path: 'getting-started/still.js', durationMs: 0 },
+      { ...recipes[0]!, path: 'vfx/fluid-playground.js' },
+    ],
+  };
   const combine = () => combineGalleryBatches(directory, output, all);
 
-  for (const batch of ['examples', 'simulation']) {
+  for (const batch of ['examples', 'stills', 'simulation']) {
     const root = join(directory, batch, 'site/public');
     const selected = selectGalleryBatch(all.recipes, batch);
     const entry = {
@@ -141,14 +150,14 @@ void test('assembly verifies worker hashes and requires both batches at the cand
       }),
     );
 
-    if (batch === 'examples') {
+    if (batch !== 'simulation') {
       assert.throws(combine, /ENOENT/);
       assert.equal(existsSync(join(output, 'playground-media/manifest.json')), false);
     }
   }
 
   const report = combine();
-  assert.equal(report.captures.length, 2);
+  assert.equal(report.captures.length, 3);
   assert.equal(Date.parse(report.startedAt), startedAt);
   const combined = JSON.parse(readFileSync(join(output, 'playground-media/manifest.json'), 'utf8'));
   assert.deepEqual(verifyGalleryCaptures(output, combined, { ...all, startedAt: Date.parse(report.startedAt) }), report.captures);

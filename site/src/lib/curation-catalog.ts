@@ -19,14 +19,31 @@ export const CURATED_SECTIONS = [
 
 const sourcePath = (source: string): string => source.replace(/^examples\//, '').replace(/\.ts$/, '.js');
 
-// A small tour of existing catalog entries. Titles, instructions, categories
-// and availability continue to belong to the loaded catalog version.
-const PLAYGROUND_HIGHLIGHT_PATHS = [
+// The featured order: what the engine can do and the visitor can play with comes first, spatial scenes among it.
+// Titles, instructions, categories and availability continue to belong to the loaded catalog version.
+export const PLAYGROUND_HIGHLIGHT_PATHS = [
+  'spatial/tide-runner.js',
+  'vfx/arcane-portal.js',
+  'spatial/ragdoll-lab.js',
+  'spatial/meridian.js',
+  'vfx/fluid-playground.js',
+  'pathfinding/tilemap-navigation.js',
+  'spatial/adaptive-geometry.js',
+  'audio-fx/musical-light-garden.js',
+  'spatial/wind-shrine.js',
   'physics/sprite-follows-body.js',
-  'tweens-animation/tween-basics.js',
-  'filters/custom-fragment-shader.js',
+  'spatial/hd2d-adventure.js',
+  'physics/materials-playground.js',
+  'tweens-animation/mech-titan.js',
+  'geometry-graphics/graphics-quality-lab.js',
+  'application-scenes/picture-in-picture.js',
+  'audio-fx/sample-instruments.js',
   'showcase/boss-intro-cinematic.js',
+  'filters/custom-fragment-shader.js',
 ] as const;
+
+/** Small, quick to load and short to read: a better first edit than the scene that leads the gallery. */
+const PLAYGROUND_DEFAULT_PATH = 'physics/sprite-follows-body.js';
 
 export const getPlaygroundHighlights = (examples: readonly Example[]): Example[] =>
   PLAYGROUND_HIGHLIGHT_PATHS.flatMap(path => {
@@ -35,8 +52,11 @@ export const getPlaygroundHighlights = (examples: readonly Example[]): Example[]
     return example ? [example] : [];
   });
 
-export const getPlaygroundDefault = (examples: readonly Example[]): Example | null =>
-  getPlaygroundHighlights(examples)[0] ?? examples[0] ?? null;
+export const getPlaygroundDefault = (examples: readonly Example[]): Example | null => {
+  const highlights = getPlaygroundHighlights(examples);
+
+  return highlights.find(example => example.path === PLAYGROUND_DEFAULT_PATH) ?? highlights[0] ?? examples[0] ?? null;
+};
 
 export const getNextPlaygroundHighlight = (examples: readonly Example[], currentPath: string): Example | null => {
   const highlights = getPlaygroundHighlights(examples);
