@@ -917,11 +917,11 @@ export default defineConfig([
   // indexed within fixed or explicitly maintained loop bounds, like Core math.
   {
     files: [
-      'packages/exojs-spatial/src/math/Matrix4.ts',
-      'packages/exojs-spatial/src/math/Box3.ts',
-      'packages/exojs-spatial/src/math/Sphere3.ts',
-      'packages/exojs-spatial/src/math/Frustum.ts',
-      'packages/exojs-spatial/src/math/Ray3.ts',
+      'src/math/Matrix4.ts',
+      'src/math/Box3.ts',
+      'src/math/Sphere3.ts',
+      'src/math/Frustum.ts',
+      'src/math/Ray3.ts',
       'packages/exojs-spatial/src/Camera3D.ts',
       'packages/exojs-spatial/src/Node3D.ts',
       'packages/exojs-spatial/src/Geometry3D.ts',
