@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/pbr",
   "tier": "stable",
-  "memberCount": 18,
+  "memberCount": 30,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 18,
+    "properties": 30,
     "events": 0
   },
   "sections": [
@@ -200,6 +200,180 @@
           "description": ""
         },
         {
+          "name": "clearcoatFactor",
+          "signature": "clearcoatFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Coverage of the dielectric top layer. Defaults to 0."
+        },
+        {
+          "name": "clearcoatNormalScale",
+          "signature": "clearcoatNormalScale?: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalScale",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "XY scale of the independent coat normal. Defaults to 1."
+        },
+        {
+          "name": "clearcoatNormalTexture",
+          "signature": "clearcoatNormalTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear tangent-space RGB. Change the map layout with clone()."
+        },
+        {
+          "name": "clearcoatRoughnessFactor",
+          "signature": "clearcoatRoughnessFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Perceptual roughness of the top layer. Defaults to 0."
+        },
+        {
+          "name": "clearcoatRoughnessTexture",
+          "signature": "clearcoatRoughnessTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear green. Change the map layout with clone()."
+        },
+        {
+          "name": "clearcoatTexture",
+          "signature": "clearcoatTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear red. Change the map layout with clone()."
+        },
+        {
           "name": "doubleSided",
           "signature": "doubleSided?: boolean",
           "signatureTokens": [
@@ -282,6 +456,31 @@
           "description": ""
         },
         {
+          "name": "emissiveStrength",
+          "signature": "emissiveStrength?: number",
+          "signatureTokens": [
+            {
+              "text": "emissiveStrength",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear HDR multiplier applied before clearcoat and tone mapping. Defaults to 1."
+        },
+        {
           "name": "emissiveTexture",
           "signature": "emissiveTexture?: PbrTextureBinding | null",
           "signatureTokens": [
@@ -346,6 +545,31 @@
           "params": [],
           "returnType": null,
           "description": "Borrowed image based lighting. The caller destroys it after every material's final use."
+        },
+        {
+          "name": "ior",
+          "signature": "ior?: number",
+          "signatureTokens": [
+            {
+              "text": "ior",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Dielectric index of refraction. At least one, or zero for the glTF perfect reflector. Defaults to 1.5."
         },
         {
           "name": "metallicFactor",
@@ -570,6 +794,154 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "specularColorFactor",
+          "signature": "specularColorFactor?: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "specularColorFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Nonnegative linear RGB tint of the dielectric normal-incidence reflectance. Defaults to [1, 1, 1]."
+        },
+        {
+          "name": "specularColorTexture",
+          "signature": "specularColorTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "specularColorTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "sRGB or linear-sRGB RGB. Change the map layout with clone()."
+        },
+        {
+          "name": "specularFactor",
+          "signature": "specularFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "specularFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Dielectric reflection weight, including grazing angles. Defaults to 1."
+        },
+        {
+          "name": "specularTexture",
+          "signature": "specularTexture?: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "specularTexture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Linear alpha. Change the map layout with clone()."
         },
         {
           "name": "unlit",

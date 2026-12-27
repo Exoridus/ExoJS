@@ -33,6 +33,8 @@ export interface SpatialRenderView {
 export interface SpatialTextureBindingSet {
   /** At most twelve textures per table; scene preparation splits larger material sets into tables. */
   readonly textures: ReadonlyArray<Texture | RenderTexture>;
+  /** @internal Vertex-only skin, morph and pose loads when a material needs slots 9..11. */
+  readonly deformationTextures?: readonly [Texture, Texture, Texture];
   readonly textureArray?: TextureArray3D | null;
   /** Independent sampling identity for each table slot; omitted entries use their native texture sampler. */
   readonly samplers?: ReadonlyArray<SpatialSamplerOptions | null>;

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 28,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 16,
+    "properties": 28,
     "events": 0
   },
   "sections": [
@@ -175,6 +175,156 @@
           "description": ""
         },
         {
+          "name": "clearcoatFactor",
+          "signature": "clearcoatFactor: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatNormalScale",
+          "signature": "clearcoatNormalScale: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalScale",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatNormalTexture",
+          "signature": "clearcoatNormalTexture: GltfTextureInfo | undefined",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfTextureInfo",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatRoughnessFactor",
+          "signature": "clearcoatRoughnessFactor: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatRoughnessTexture",
+          "signature": "clearcoatRoughnessTexture: GltfTextureInfo | undefined",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfTextureInfo",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatTexture",
+          "signature": "clearcoatTexture: GltfTextureInfo | undefined",
+          "signatureTokens": [
+            {
+              "text": "clearcoatTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfTextureInfo",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "doubleSided",
           "signature": "doubleSided: boolean",
           "signatureTokens": [
@@ -249,6 +399,27 @@
           "description": ""
         },
         {
+          "name": "emissiveStrength",
+          "signature": "emissiveStrength: number",
+          "signatureTokens": [
+            {
+              "text": "emissiveStrength",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "emissiveTexture",
           "signature": "emissiveTexture: GltfTextureInfo | undefined",
           "signatureTokens": [
@@ -270,6 +441,27 @@
             },
             {
               "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "ior",
+          "signature": "ior: number",
+          "signatureTokens": [
+            {
+              "text": "ior",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
               "kind": "keyword"
             }
           ],
@@ -462,6 +654,138 @@
             },
             {
               "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularColorFactor",
+          "signature": "specularColorFactor: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "specularColorFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularColorTexture",
+          "signature": "specularColorTexture: GltfTextureInfo | undefined",
+          "signatureTokens": [
+            {
+              "text": "specularColorTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfTextureInfo",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularFactor",
+          "signature": "specularFactor: number",
+          "signatureTokens": [
+            {
+              "text": "specularFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularTexture",
+          "signature": "specularTexture: GltfTextureInfo | undefined",
+          "signatureTokens": [
+            {
+              "text": "specularTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfTextureInfo",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
               "kind": "keyword"
             }
           ],
