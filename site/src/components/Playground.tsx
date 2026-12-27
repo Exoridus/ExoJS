@@ -265,7 +265,6 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             color: 'var(--fg)',
             background: 'var(--bg-elevated)',
             border: '1px solid var(--line)',
-            borderRadius: 'var(--r-2)',
             ...(route.kind === 'gallery'
               ? {}
               : {

@@ -13,6 +13,8 @@ interface Frame {
 export class PagePlatform extends BrowserPlatform {
   private readonly frames = new Map<number, Frame>();
   private last = 0;
+  /** Runs before each frame. What would clear the canvas belongs here, not between two frames. */
+  public beforeFrame: (() => void) | null = null;
   private open = true;
 
   public override requestFrame(callback: (time: number) => void): number {
@@ -70,6 +72,7 @@ export class PagePlatform extends BrowserPlatform {
     if (frame) {
       frame.browser = super.requestFrame(time => {
         this.frames.delete(handle);
+        this.beforeFrame?.();
         frame.callback(time);
       });
     }

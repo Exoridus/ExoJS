@@ -388,12 +388,14 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     {},
     async page => {
       await reach(page, 'live');
-      await page.getByRole('button', { name: 'Walk into the scene' }).click();
+      const walk = page.getByRole('button', { name: 'Walk into the scene' });
+      await walk.click();
       await page.getByRole('application').waitFor();
       await lose(page);
       await page.getByRole('application').waitFor({ state: 'detached' });
       await reach(page, 'live');
-      await page.getByRole('button', { name: 'Walk into the scene' }).click();
+      assert.ok(await walk.evaluate(button => button === document.activeElement), 'the focus is back on the button');
+      await walk.click();
       await page.getByRole('application').waitFor();
       await page.keyboard.press('Escape');
     },
@@ -433,6 +435,23 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
 
   await check('the canvas follows the window', {}, async page => {
     await reach(page, 'live');
+    // A canvas that takes a new size between two frames is shown empty.
+    await page.evaluate(() => {
+      const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+      const seen = { width: 0, observed: 0, emptied: 0 };
+      Object.assign(window, { __resize: seen });
+
+      const note = (): void => {
+        seen.width = canvas.width;
+        requestAnimationFrame(note);
+      };
+
+      note();
+      new ResizeObserver(() => {
+        seen.observed += 1;
+        seen.emptied += Number(canvas.width !== seen.width);
+      }).observe(canvas);
+    });
 
     for (const [width, height] of [
       [390, 844],
@@ -455,6 +474,64 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
       assert.equal(seen.over, 0, `${width}x${height} scrolls sideways`);
       assert.equal(await status(page), 'live');
     }
+
+    const seen = await page.evaluate(() => (window as unknown as { __resize: { observed: number; emptied: number } }).__resize);
+    assert.ok(seen.observed >= 4);
+    assert.equal(seen.emptied, 0);
+  });
+
+  await check('every chapter keeps its content to itself on small windows', {}, async page => {
+    for (const [width, height] of [
+      [667, 375],
+      [640, 360],
+      [568, 320],
+      [320, 480],
+      [320, 256],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const spilled = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-status] section')].flatMap((section, i) => {
+          const box = section.getBoundingClientRect();
+          const parts = [...section.querySelectorAll('h1, h2, p, a, button, input, dl')].map(part => part.getBoundingClientRect());
+
+          return parts.some(({ width: wide, top, bottom }) => wide && (top < box.top - 1 || bottom > box.bottom + 1)) ? [i] : [];
+        }),
+      );
+      assert.deepEqual(spilled, [], `${width}x${height}`);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.equal(over, 0, `${width}x${height} scrolls sideways`);
+      await page.getByRole('button', { name: /copy/i }).first().click({ timeout: 5000, trial: true });
+    }
+  });
+
+  await check('the scene can be stopped and goes on later', {}, async page => {
+    await reach(page, 'live');
+    await page.getByRole('button', { name: 'Stop', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await reach(page, 'waiting');
+    assert.equal(await pace(page), 0);
+    const run = page.getByRole('button', { name: 'Run the scene' });
+    assert.ok(await run.evaluate(button => button === document.activeElement));
+    await page.keyboard.press('Enter');
+    await reach(page, 'live');
+    assert.equal(await page.evaluate(() => window.__home.canvases.length), 1);
+  });
+
+  await check('an hour typed into the live code turns the page with the scene', { colorScheme: 'light' }, async page => {
+    await reach(page, 'live');
+    const typed = page.getByRole('spinbutton', { name: 'Hour of the day' });
+    await typed.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.documentElement.dataset.scene === 'reading');
+    const theme = (value: string): Promise<unknown> => page.waitForFunction(want => document.documentElement.dataset.theme === want, value);
+    await typed.fill('22');
+    await theme('dark');
+    assert.equal(await typed.inputValue(), '22');
+    await typed.fill('12');
+    await theme('light');
+    assert.equal(await typed.inputValue(), '12');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction(() => document.documentElement.dataset.scene === 'top');
+    assert.equal(await page.getByRole('slider', { name: 'Time of day' }).inputValue(), '12');
   });
 
   await check('both worlds can be entered and left with the keyboard', {}, async page => {

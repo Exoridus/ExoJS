@@ -15,9 +15,13 @@ import { useHour } from './useHour';
 import { type SceneHandle, useScene } from './useScene';
 
 const CHAPTERS = 6;
+/** Between these hours the ground is too close to the faint text colour of either theme. */
+const LOW_SUN = 17.5;
+const NIGHT = 19.75;
 /** The sun moves on while you read. The evening ends before the page turns dark. */
 const EVENING = 18.1;
 const HOURS_PER_CHAPTER = 1.75;
+const CODE_CHAPTER = 4;
 const CHAPTER_NAMES = [
   ['E', 'Physics'],
   ['x', 'Depth'],
@@ -38,7 +42,7 @@ const GARDEN_KEYS = [
 
 const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Scroll position in chapters: 0 is the top of the page, 1 the second chapter centred. */
+/** Scroll position in chapters: 0 is the top of the page, 1.5 the middle of the second one. Chapters can differ in height. */
 const useChapter = (track: RefObject<HTMLElement | null>, onChange: (value: number) => void): void => {
   const reportRef = useRef(onChange);
 
@@ -51,10 +55,12 @@ const useChapter = (track: RefObject<HTMLElement | null>, onChange: (value: numb
 
     const measure = (): void => {
       frame = 0;
-      const box = track.current?.getBoundingClientRect();
+      const boxes = Array.from(track.current?.children ?? [], child => child.getBoundingClientRect());
+      const index = Math.max(0, boxes.filter(({ top }) => top <= 0).length - 1);
+      const box = boxes[index];
 
       if (box) {
-        reportRef.current(Math.max(0, (-box.top / Math.max(1, box.height)) * CHAPTERS));
+        reportRef.current(Math.max(0, index - box.top / Math.max(1, box.height)));
       }
     };
 
@@ -74,44 +80,53 @@ const useChapter = (track: RefObject<HTMLElement | null>, onChange: (value: numb
   }, [track]);
 };
 
-const REASONS = {
-  waiting: 'Still picture.',
-  lost: 'The graphics connection was lost.',
-  failed: 'Still picture. The scene could not start.',
+const STATES = {
+  waiting: ['Still picture.', 'Run the scene'],
+  loading: ['Loading the scene.', 'Stop'],
+  live: ['', 'Stop'],
+  lost: ['The graphics connection was lost.', 'Start again'],
+  failed: ['Still picture. The scene could not start.', 'Start again'],
 } as const;
 
-const Status = ({ status, backend, start, restart }: SceneHandle): JSX.Element => {
-  if (status === 'live') {
-    return (
-      <p className={css(styles, 'status')} data-live>
-        Running live on {backend === 'webgpu' ? 'WebGPU' : 'WebGL2'}
-      </p>
-    );
-  }
-
-  if (status === 'loading') {
-    return <p className={css(styles, 'status')}>Loading the scene</p>;
-  }
-
+const Status = ({ status, backend, start, rest, restart }: SceneHandle): JSX.Element => {
   if (status === 'unsupported') {
-    return <p className={css(styles, 'status')}>Still picture. This browser offers no WebGPU or WebGL2</p>;
+    return <p className={css(styles, 'status')}>Still picture. This browser offers no WebGPU or WebGL2.</p>;
   }
 
+  const [text, action] = STATES[status];
+
+  const act = (): void => {
+    if (status === 'waiting') {
+      void start();
+    } else if (status === 'live' || status === 'loading') {
+      rest();
+    } else {
+      restart();
+    }
+  };
+
+  // The same button in every state keeps the focus.
   return (
-    <p className={css(styles, 'status')}>
-      {REASONS[status]}{' '}
-      <button type="button" onClick={() => (status === 'waiting' ? void start() : restart())}>
-        {status === 'waiting' ? 'Run the scene' : 'Start again'}
+    <p className={css(styles, 'status')} data-live={status === 'live' || undefined}>
+      {status === 'live' ? `Running live on ${backend === 'webgpu' ? 'WebGPU' : 'WebGL2'}` : text}{' '}
+      <button type="button" onClick={act}>
+        {action}
       </button>
     </p>
   );
 };
 
+/** Import paths the latest release does not have yet. */
+const UNRELEASED: ReadonlySet<string> = new Set(['physics/3d']);
+
 /** The import paths a chapter talks about. */
 const Modules = ({ names }: { names: readonly string[] }): JSX.Element => (
   <p className={css(styles, 'modules')}>
     {names.map(name => (
-      <code key={name}>@codexo/exojs{name && `/${name}`}</code>
+      <span key={name}>
+        <code>@codexo/exojs{name && `/${name}`}</code>
+        {UNRELEASED.has(name) && ' in Next'}
+      </span>
     ))}
   </p>
 );
@@ -160,7 +175,10 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
   /** Somebody asked to walk in before the scene was there. Only then is loading worth a word on the button. */
   const [entering, setEntering] = useState(false);
   const handle = useScene(canvasRef, baseUrl, hour);
-  const { scene, status, mode, start, page } = handle;
+  const { scene, status, mode, start, page, attempt } = handle;
+  /** An hour written into the live code. It counts while that chapter is read. */
+  const [typed, setTyped] = useState<number | null>(null);
+  const [stepping, setStepping] = useState<'no' | 'loading' | 'failed'>('no');
   const live = status === 'live';
   const playing = mode !== 'page';
 
@@ -168,9 +186,20 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     setStill(chapter);
   }
 
+  if (typed !== null && chapter !== CODE_CHAPTER) {
+    setTyped(null);
+  }
+
   const clockFor = useCallback(
-    (value: number) => (dark ? hour : Math.max(hour, Math.min(EVENING, hour + value * HOURS_PER_CHAPTER))),
-    [dark, hour],
+    (value: number) => {
+      // The header can turn the page to the other half of the day in the meantime.
+      if (typed !== null && typed >= DUSK === dark) {
+        return typed;
+      }
+
+      return dark ? hour : Math.max(hour, Math.min(EVENING, hour + value * HOURS_PER_CHAPTER));
+    },
+    [dark, hour, typed],
   );
 
   const apply = useCallback(
@@ -250,7 +279,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     const place = past ? 'past' : reading;
     document.documentElement.dataset.scene = playing ? 'playing' : place;
 
-    for (const part of document.querySelectorAll<HTMLElement>('[data-app-header], [data-home-after]')) {
+    for (const part of document.querySelectorAll<HTMLElement>('.skip-link, [data-app-header], [data-home-after]')) {
       part.inert = playing;
     }
   }, [chapter, past, playing]);
@@ -275,7 +304,14 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     playedRef.current = playing;
   }, [playing]);
 
+  // Buttons that cannot do anything right now stay focusable, so nobody loses their place on the page.
+  const playable = status === 'live' || status === 'loading' || status === 'waiting';
+
   const play = async (button: HTMLElement): Promise<void> => {
+    if (!playable) {
+      return;
+    }
+
     openerRef.current = button;
     setEntering(true);
     const plaza = await start();
@@ -284,13 +320,20 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
   };
 
   const stepThrough = async (button: HTMLElement): Promise<void> => {
+    if (!playable) {
+      return;
+    }
+
     openerRef.current = button;
+    setStepping('loading');
     const plaza = await start();
 
     try {
       await plaza?.stage.enterWorld();
+      setStepping('no');
     } catch (error) {
       console.error('The world behind the o could not be loaded.', error);
+      setStepping('failed');
     }
   };
 
@@ -306,19 +349,19 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     }
   };
 
-  const playable = status === 'live' || status === 'loading' || status === 'waiting';
   const lit = handle.lit.length;
   const stars = handle.garden;
 
   return (
-    <div className={css(styles, 'home')} data-status={status} data-playing={playing || undefined} style={sunShadow(hour)}>
+    <div
+      className={css(styles, 'home')}
+      data-status={status}
+      data-playing={playing || undefined}
+      data-low-sun={(hour > LOW_SUN && hour < NIGHT) || undefined}
+      style={sunShadow(hour)}
+    >
       <div className={css(styles, 'stage')}>
-        <canvas
-          key={`canvas ${handle.attempt}`}
-          ref={canvasRef}
-          aria-label="The word ExoJS as a row of buildings on a wide square"
-          role="img"
-        />
+        <canvas key={`canvas ${attempt}`} ref={canvasRef} aria-label="The word ExoJS as a row of buildings on a wide square" role="img" />
         <div key={`still ${still}`} className={css(styles, 'poster')} style={posters(baseUrl, still)} />
         {mode === 'plaza' && (
           <PlayLayer
@@ -369,7 +412,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
               <button
                 type="button"
                 className={css(styles, 'block')}
-                disabled={!playable}
+                aria-disabled={!playable || undefined}
                 aria-busy={entering || undefined}
                 onClick={({ currentTarget }) => void play(currentTarget)}
               >
@@ -421,7 +464,8 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
               <button
                 type="button"
                 className={css(styles, 'block')}
-                disabled={!playable}
+                aria-disabled={!playable || undefined}
+                aria-busy={stepping === 'loading' || undefined}
                 onClick={({ currentTarget }) => void stepThrough(currentTarget)}
               >
                 <Glyph name="play" size={16} />
@@ -431,6 +475,9 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
                 All examples
               </a>
             </div>
+            <p className={css(styles, 'notice')} role="status">
+              {stepping === 'failed' && 'The 2D world could not be loaded. Check the connection and step through again.'}
+            </p>
           </div>
         </section>
 
@@ -438,7 +485,16 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
           <div className={css(styles, 'copy')}>
             <h2>Change it from the code.</h2>
             <p>These four lines steer the scene behind them. Edit a value and the letters answer in the next frame.</p>
-            <LiveCode live={live} hour={clockFor(4)} onRun={run} />
+            <LiveCode
+              key={attempt}
+              live={live}
+              hour={clockFor(CODE_CHAPTER)}
+              onHour={value => {
+                setTyped(value);
+                setHour(value);
+              }}
+              onRun={run}
+            />
             <a className={css(styles, 'link')} href={`${baseUrl}playground/`}>
               Open the Playground
             </a>

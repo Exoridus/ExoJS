@@ -142,6 +142,43 @@ describe('scene session', () => {
     await expect(started).resolves.toBeNull();
   });
 
+  it('does not take a frame from before a loss for one after it', async () => {
+    const { session, events, seen, present } = open();
+    void session.start();
+    await settle();
+    events().onFrame();
+    events().onLost();
+    events().onRestored();
+    nextFrame();
+    expect(session.status).toBe('loading');
+    present();
+    expect(seen).toEqual(['loading', 'lost', 'loading', 'live']);
+  });
+
+  it('rests on request and goes on with the same scene', async () => {
+    const { session, events, host, made, present } = open();
+    const first = session.start();
+    session.rest();
+    await expect(first).resolves.toBeNull();
+    await settle();
+    expect(session.status).toBe('waiting');
+    expect(host.running).toBe(false);
+    const second = session.start();
+    expect(host.running).toBe(true);
+    present();
+    await expect(second).resolves.toBe(host);
+    session.rest();
+    expect(host.running).toBe(false);
+    events().onLost();
+    expect(session.status).toBe('waiting');
+    await expect(session.start()).resolves.toBeNull();
+    expect(session.status).toBe('lost');
+    events().onRestored();
+    present();
+    expect(session.status).toBe('live');
+    expect(made).toHaveLength(1);
+  });
+
   it('gives up when the device cannot be recovered or the loop has stopped', async () => {
     const first = open();
     void first.session.start();
@@ -206,6 +243,17 @@ describe('page platform', () => {
     nextFrame(16);
     nextFrame(32);
     expect(callback).toHaveBeenCalledExactlyOnceWith(16);
+    platform.destroy();
+  });
+
+  it('prepares a frame right before it is drawn', () => {
+    const platform = new PagePlatform(document.createElement('canvas'));
+    const order: string[] = [];
+    platform.beforeFrame = () => order.push('prepare');
+    platform.requestFrame(() => order.push('draw'));
+    expect(order).toEqual([]);
+    nextFrame();
+    expect(order).toEqual(['prepare', 'draw']);
     platform.destroy();
   });
 

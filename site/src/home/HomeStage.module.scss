@@ -73,6 +73,10 @@
   }
 }
 
+.home[data-low-sun] {
+  --color-text-faint: var(--color-text);
+}
+
 .home[data-status='live'] .poster {
   visibility: hidden;
 }
@@ -113,7 +117,7 @@
 .hero {
   display: flex;
   box-sizing: border-box;
-  height: var(--stage-height);
+  min-height: var(--stage-height);
   padding: calc(var(--bar) + 8px) var(--gutter) 40px;
 }
 
@@ -161,6 +165,10 @@
   background: none;
   color: inherit;
   font-size: 0.78rem;
+}
+
+.copy > .notice:empty {
+  display: none;
 }
 
 .row {
@@ -213,16 +221,16 @@
     box-shadow 120ms ease;
 }
 
-.block:hover:not(:disabled) {
+.block:hover:not([aria-disabled]) {
   background: color-mix(in srgb, var(--color-sun) 88%, white);
 }
 
-.block:active:not(:disabled) {
+.block:active:not([aria-disabled]) {
   translate: calc(var(--sun-x, 6px) * 0.6) calc(var(--sun-y, 6px) * 0.6);
   box-shadow: calc(var(--sun-x, 6px) * 0.4) calc(var(--sun-y, 6px) * 0.4) 0 var(--shade);
 }
 
-.block:disabled,
+.block[aria-disabled],
 .link:disabled {
   opacity: 0.55;
   cursor: default;
@@ -445,7 +453,6 @@
   .hero h1 {
     max-width: none;
     font-size: clamp(1.5rem, 3.6vw, 2.2rem);
-    text-wrap: nowrap;
   }
 
   .hero-copy > p,
@@ -483,5 +490,12 @@
   .copy > p {
     font-size: 0.92rem;
     line-height: 1.4;
+  }
+}
+
+// Little room, or a large zoom: the letters would lie over the text.
+@media (height <= 560px) {
+  .progress {
+    display: none;
   }
 }

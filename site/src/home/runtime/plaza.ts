@@ -601,7 +601,7 @@ class PlazaScene extends Scene<PlazaOptions> {
 
     if (this.mode === 'passing') {
       world.axis = [0, 0];
-    } else if (this.mode !== 'garden') {
+    } else if (this.mode !== 'garden' && !this.options.calm) {
       world.drift();
     }
 
@@ -1015,6 +1015,7 @@ export class Plaza {
   private ratio: number;
   private readonly pace: number[] = [];
   private warmUp = 90;
+  private outgrown = false;
 
   private constructor(
     private readonly app: Application,
@@ -1023,6 +1024,12 @@ export class Plaza {
     private readonly options: PlazaOptions,
   ) {
     this.ratio = Math.min(devicePixelRatio, options.maxRatio ?? 1.5);
+
+    platform.beforeFrame = () => {
+      if (this.outgrown) {
+        this.resize();
+      }
+    };
 
     if (!options.maxRatio) {
       scene.onPace = seconds => this.watch(seconds);
@@ -1048,7 +1055,7 @@ export class Plaza {
 
     this.ratio = Math.max(0.6, this.ratio * 0.8);
     this.warmUp = 30;
-    this.resize();
+    this.refit();
   }
 
   /** Canvas pixels per CSS pixel. */
@@ -1114,7 +1121,13 @@ export class Plaza {
     return [Math.max(2, Math.round(canvas.clientWidth * ratio)), Math.max(2, Math.round(canvas.clientHeight * ratio))];
   }
 
+  /** Takes the new size of the canvas with the next frame. Until then the last one stays, stretched. */
+  refit() {
+    this.outgrown = true;
+  }
+
   resize() {
+    this.outgrown = false;
     const [width, height] = Plaza.pixels(this.options.canvas, this.ratio);
     this.app.resize(width, height);
     this.scene.resize(width, height);

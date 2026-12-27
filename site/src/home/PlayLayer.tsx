@@ -246,6 +246,12 @@ const TouchControls = ({ stage }: { stage: () => Playable | null }): JSX.Element
           event.preventDefault();
           stage()?.jump();
         }}
+        onClick={event => {
+          // Keyboards and assistive technology click without a pointer.
+          if (event.detail === 0) {
+            stage()?.jump();
+          }
+        }}
       >
         Jump
       </button>

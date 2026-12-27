@@ -22,6 +22,8 @@ export interface SceneHandle {
   /** Changes when the scene needs a fresh canvas. Use it as the key of the canvas. */
   readonly attempt: number;
   start(): Promise<Plaza | null>;
+  /** Shows the still picture instead, until the next start. */
+  rest(): void;
   /** Throws the scene away and starts it on a new canvas. */
   restart(): void;
 }
@@ -117,7 +119,7 @@ export const useScene = (canvasRef: RefObject<HTMLCanvasElement | null>, baseUrl
       create: async events => {
         preload(assets);
         const { Plaza } = await import('./runtime/plaza');
-        plazaRef.current = await Plaza.create({
+        const plaza = await Plaza.create({
           canvas: element,
           assets,
           garden: `${baseUrl}vendor/exojs-assets/media/images/`,
@@ -131,9 +133,14 @@ export const useScene = (canvasRef: RefObject<HTMLCanvasElement | null>, baseUrl
           onStuck: setStuck,
           onPage: setPage,
         });
-        setBackend(plazaRef.current.backend);
 
-        return plazaRef.current;
+        // A slow start can end after the visitor already began a new one.
+        if (sessionRef.current === current) {
+          plazaRef.current = plaza;
+          setBackend(plaza.backend);
+        }
+
+        return plaza;
       },
       onStatus: next => {
         if (next === 'lost' || next === 'failed') {
@@ -150,7 +157,7 @@ export const useScene = (canvasRef: RefObject<HTMLCanvasElement | null>, baseUrl
         current.visible = entry.isIntersecting;
       }
     });
-    const sized = new ResizeObserver(() => plazaRef.current?.resize());
+    const sized = new ResizeObserver(() => plazaRef.current?.refit());
     seen.observe(element);
     sized.observe(element);
     const start = (): void => void current.start();
@@ -174,11 +181,15 @@ export const useScene = (canvasRef: RefObject<HTMLCanvasElement | null>, baseUrl
 
   const scene = useCallback(() => plazaRef.current, []);
   const start = useCallback(() => sessionRef.current?.start() ?? Promise.resolve(null), []);
+  const rest = useCallback(() => sessionRef.current?.rest(), []);
   const restart = useCallback(() => {
     setStatus('waiting');
     setMode('page');
+    setGarden(null);
+    setLit([]);
+    setStuck(false);
     setAttempt(count => count + 1);
   }, []);
 
-  return { scene, status, backend, mode, garden, lit, stuck, page, attempt, start, restart };
+  return { scene, status, backend, mode, garden, lit, stuck, page, attempt, start, rest, restart };
 };

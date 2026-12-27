@@ -57,13 +57,13 @@ const Literal = ({ label, value, min, max, step, disabled, onChange }: LiteralPr
 interface LiveCodeProps {
   live: boolean;
   hour: number;
+  onHour: (hour: number) => void;
   /** Runs one line of the code. */
   onRun: (line: (plaza: Plaza) => void) => void;
 }
 
 /** Four real properties of the running scene, written as the code that sets them. */
-export const LiveCode = ({ live, hour, onRun }: LiveCodeProps): JSX.Element => {
-  const [typed, setTyped] = useState<number | null>(null);
+export const LiveCode = ({ live, hour, onHour, onRun }: LiveCodeProps): JSX.Element => {
   const [pigment, setPigment] = useState<string>(PALETTE.sun);
   const [lens, setLens] = useState(1);
   const [blocks, setBlocks] = useState(12);
@@ -79,13 +79,8 @@ export const LiveCode = ({ live, hour, onRun }: LiveCodeProps): JSX.Element => {
             max={24}
             step={0.25}
             disabled={!live}
-            value={typed ?? Math.round(hour * 4) / 4}
-            onChange={value => {
-              setTyped(value);
-              onRun(plaza => {
-                plaza.hour = value;
-              });
-            }}
+            value={Math.round(hour * 4) / 4}
+            onChange={onHour}
           />
         </b>
         ;

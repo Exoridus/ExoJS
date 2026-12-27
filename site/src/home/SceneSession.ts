@@ -1,5 +1,5 @@
 /**
- * waiting: nothing was asked for yet. loading: the scene is on its way, or on its way back.
+ * waiting: nothing was asked for yet, or the visitor stopped the scene. loading: the scene is on its way, or on its way back.
  * live: a frame of the scene is on the screen. unsupported: this browser has no usable graphics.
  * failed: the scene could not start or stopped for good. lost: the browser took the graphics away.
  * The still picture is shown in every state but `live`.
@@ -46,6 +46,7 @@ export class SceneSession<S extends SceneHost> {
   private current: SceneStatus = 'waiting';
   private scene: S | null = null;
   private waiting: Array<(scene: S | null) => void> = [];
+  private opened = false;
   private graphics = true;
   private inView = true;
   private awake = true;
@@ -73,7 +74,11 @@ export class SceneSession<S extends SceneHost> {
   /** Resolves with the scene once it is on the screen, or with null when that does not happen. */
   public start(): Promise<S | null> {
     if (this.current === 'waiting' && !this.closed) {
-      if (this.options.supported()) {
+      if (this.opened) {
+        this.report(this.graphics ? 'loading' : 'lost');
+        this.refresh();
+      } else if (this.options.supported()) {
+        this.opened = true;
         this.report('loading');
         void this.open();
       } else {
@@ -86,6 +91,15 @@ export class SceneSession<S extends SceneHost> {
     }
 
     return Promise.resolve(this.current === 'live' ? this.scene : null);
+  }
+
+  /** Back to the still picture. The scene is kept and goes on with the next start. */
+  public rest(): void {
+    if (this.current === 'live' || this.current === 'loading') {
+      this.report('waiting');
+      this.refresh();
+      this.finish(null);
+    }
   }
 
   public async destroy(): Promise<void> {
@@ -104,7 +118,7 @@ export class SceneSession<S extends SceneHost> {
 
   private readonly refresh = (): void => {
     if (this.scene) {
-      this.scene.running = this.awake && this.inView && this.graphics && !document.hidden;
+      this.scene.running = this.current !== 'waiting' && this.awake && this.inView && this.graphics && !document.hidden;
     }
   };
 
@@ -187,6 +201,9 @@ export class SceneSession<S extends SceneHost> {
   private lose(): void {
     this.graphics = false;
     this.refresh();
+    // A frame from before the loss says nothing about the canvas after it.
+    cancelAnimationFrame(this.presenting);
+    this.presenting = 0;
 
     // Nobody knows whether the browser gives them back, so this may not look like loading.
     if (this.current === 'live' || this.current === 'loading') {
