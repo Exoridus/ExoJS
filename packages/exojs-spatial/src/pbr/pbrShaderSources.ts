@@ -3,6 +3,7 @@ import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 import { spatialLightSourceGlsl, spatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialShader } from '#SpatialShader';
 
+import { composePbrLayers } from './pbrLayers';
 import fragment from './shaders/pbr.frag';
 import gpuFragment from './shaders/pbr.wgsl';
 
@@ -11,13 +12,15 @@ interface SharedPbrShader {
   references: number;
 }
 
-let sharedShader: SharedPbrShader | null = null;
+const shaders = new Map<number, SharedPbrShader>();
 
-export const acquirePbrShader = (): { readonly shader: SpatialShader; readonly release: () => void } => {
-  if (sharedShader === null || sharedShader.shader.destroyed) {
+export const acquirePbrShader = (mask = 0): { readonly shader: SpatialShader; readonly release: () => void } => {
+  let sharedShader = shaders.get(mask);
+
+  if (sharedShader === undefined || sharedShader.shader.destroyed) {
     sharedShader = {
       shader: new SpatialShader({
-        ...createPbrShaderSources(),
+        ...createPbrShaderSources(spatialShaderSources, mask),
         castShadow: true,
         weighted: true,
         label: 'spatial-pbr',
@@ -28,6 +31,7 @@ export const acquirePbrShader = (): { readonly shader: SpatialShader; readonly r
       }),
       references: 0,
     };
+    shaders.set(mask, sharedShader);
   }
 
   const resource = sharedShader;
@@ -44,8 +48,8 @@ export const acquirePbrShader = (): { readonly shader: SpatialShader; readonly r
       released = true;
 
       if (--resource.references === 0) {
-        if (sharedShader === resource) {
-          sharedShader = null;
+        if (shaders.get(mask) === resource) {
+          shaders.delete(mask);
         }
 
         resource.shader.destroy();
@@ -57,6 +61,7 @@ export const acquirePbrShader = (): { readonly shader: SpatialShader; readonly r
 /** PBR augments the shared native vertex contract, including its deformation seam. */
 export const createPbrShaderSources = (
   base: { readonly vertex: string; readonly gpu: string } = spatialShaderSources,
+  mask = 0,
 ): { vertex: string; fragment: string; gpu: string } => {
   let vertex = replace(
     base.vertex,
@@ -112,7 +117,11 @@ out vec2 v_uv1;`,
   );
   gpu = replace(gpu, /out\.uv\s*=\s*inst\.uvRect\.xy\s*\+\s*materialUv\s*\*\s*inst\.uvRect\.zw\s*;/, 'out.uv = in.uv;');
 
-  return { vertex, fragment: spliceGlslPrologue(fragment, spatialLightSourceGlsl), gpu: `${gpu}\n${gpuFragment}` };
+  return {
+    vertex,
+    fragment: spliceGlslPrologue(composePbrLayers(fragment, mask, false), spatialLightSourceGlsl),
+    gpu: `${gpu}\n${composePbrLayers(gpuFragment, mask, true)}`,
+  };
 };
 
 const replace = (source: string, marker: string | RegExp, replacement: string): string => {

@@ -46,30 +46,7 @@ struct SpatialInstance {
 @group(1) @binding(3) var opaqueDepth: texture_depth_2d;
 @group(1) @binding(4) var spatialLights: texture_2d<u32>;
 
-@group(2) @binding(0) var tex0: texture_2d<f32>;
-@group(2) @binding(12) var sampler0: sampler;
-@group(2) @binding(1) var tex1: texture_2d<f32>;
-@group(2) @binding(13) var sampler1: sampler;
-@group(2) @binding(2) var tex2: texture_2d<f32>;
-@group(2) @binding(14) var sampler2: sampler;
-@group(2) @binding(3) var tex3: texture_2d<f32>;
-@group(2) @binding(15) var sampler3: sampler;
-@group(2) @binding(4) var tex4: texture_2d<f32>;
-@group(2) @binding(16) var sampler4: sampler;
-@group(2) @binding(5) var tex5: texture_2d<f32>;
-@group(2) @binding(17) var sampler5: sampler;
-@group(2) @binding(6) var tex6: texture_2d<f32>;
-@group(2) @binding(18) var sampler6: sampler;
-@group(2) @binding(7) var tex7: texture_2d<f32>;
-@group(2) @binding(19) var sampler7: sampler;
-@group(2) @binding(8) var tex8: texture_2d<f32>;
-@group(2) @binding(20) var sampler8: sampler;
-@group(2) @binding(9) var tex9: texture_2d<f32>;
-@group(2) @binding(21) var sampler9: sampler;
-@group(2) @binding(10) var tex10: texture_2d<f32>;
-@group(2) @binding(22) var sampler10: sampler;
-@group(2) @binding(11) var tex11: texture_2d<f32>;
-@group(2) @binding(23) var sampler11: sampler;
+// #exo-spatial-table
 
 struct VertexInput {
   @location(0) position: vec3<f32>,
@@ -204,18 +181,7 @@ fn sampleMaterialTexture(slot: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32
     return textureSampleGrad(texArray, texSampler, uv, slot, ddx, ddy);
   }
   switch (slot) {
-    case 0: { return textureSampleGrad(tex0, sampler0, uv, ddx, ddy); }
-    case 1: { return textureSampleGrad(tex1, sampler1, uv, ddx, ddy); }
-    case 2: { return textureSampleGrad(tex2, sampler2, uv, ddx, ddy); }
-    case 3: { return textureSampleGrad(tex3, sampler3, uv, ddx, ddy); }
-    case 4: { return textureSampleGrad(tex4, sampler4, uv, ddx, ddy); }
-    case 5: { return textureSampleGrad(tex5, sampler5, uv, ddx, ddy); }
-    case 6: { return textureSampleGrad(tex6, sampler6, uv, ddx, ddy); }
-    case 7: { return textureSampleGrad(tex7, sampler7, uv, ddx, ddy); }
-    case 8: { return textureSampleGrad(tex8, sampler8, uv, ddx, ddy); }
-    case 9: { return textureSampleGrad(tex9, sampler9, uv, ddx, ddy); }
-    case 10: { return textureSampleGrad(tex10, sampler10, uv, ddx, ddy); }
-    default: { return textureSampleGrad(tex11, sampler11, uv, ddx, ddy); }
+    // #exo-spatial-samples
   }
 }
 
