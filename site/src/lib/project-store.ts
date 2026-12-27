@@ -82,6 +82,29 @@ const persistedProject = (value: unknown, id: string): PlaygroundProject => {
   }
 };
 
+/**
+ * WebKit deletes the files behind a record's blobs when the record is replaced, even when the replacement holds the same
+ * blobs. Bytes in memory survive the next save.
+ */
+const detachAssets = async (project: PlaygroundProject): Promise<PlaygroundProject> => {
+  const files = await Promise.all(
+    Object.entries(project.files).map(async ([path, file]): Promise<[string, ProjectFile]> => {
+      if (file.kind === 'text') {
+        return [path, file];
+      }
+
+      try {
+        return [path, { ...file, blob: new Blob([await file.blob.arrayBuffer()], { type: file.blob.type }) }];
+      } catch {
+        // One lost asset must not lock the sources of its project away.
+        return [path, file];
+      }
+    }),
+  );
+
+  return { ...project, files: Object.fromEntries(files) };
+};
+
 interface TransactionContext<T> {
   transaction: IDBTransaction;
   result(value: T): void;
@@ -359,7 +382,7 @@ export const createProjectStore = (options: ProjectStoreOptions = {}): ProjectSt
         success(transaction.objectStore('projects').get(id) as IDBRequest<unknown>, result);
       });
 
-      return value === undefined ? null : persistedProject(value, id);
+      return value === undefined ? null : detachAssets(persistedProject(value, id));
     },
     async save(project, expectedRevision = project.revision): Promise<PlaygroundProject> {
       validateProject(project);

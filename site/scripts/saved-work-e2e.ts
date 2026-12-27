@@ -14,7 +14,7 @@ interface StoredProject {
   updatedAt: number;
   engine: { sourceSha: string };
   origin?: { digest?: string };
-  files: Record<string, { kind: string; content?: string }>;
+  files: Record<string, { kind: string; content?: string; blob?: Blob }>;
 }
 
 /** Runs in the page: every stored project of the only Playground database of this origin. */
@@ -43,6 +43,39 @@ const readStore = (page: Page): Promise<StoredProject[]> =>
     }
   });
 
+/** Runs in the page: how many stored assets there are, and which of them cannot be read any more. */
+const readAssets = (page: Page): Promise<{ count: number; lost: string[] }> =>
+  page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map(entry => entry.name!).find(entry => entry.includes('playground-projects'))!;
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    try {
+      const projects = await new Promise<StoredProject[]>((resolve, reject) => {
+        const request = database.transaction('projects').objectStore('projects').getAll() as IDBRequest<StoredProject[]>;
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const assets = projects.flatMap(project => Object.entries(project.files)).filter(([, file]) => file.blob);
+      const lost: string[] = [];
+
+      for (const [path, file] of assets) {
+        try {
+          await file.blob!.arrayBuffer();
+        } catch {
+          lost.push(path);
+        }
+      }
+
+      return { count: assets.length, lost };
+    } finally {
+      database.close();
+    }
+  });
+
 /** Rewrites the stored projects the way an earlier build would have left them behind. */
 const ageStore = (page: Page): Promise<void> =>
   page.evaluate(async () => {
@@ -54,22 +87,31 @@ const ageStore = (page: Page): Promise<void> =>
     });
 
     try {
+      const projects = await new Promise<StoredProject[]>((resolve, reject) => {
+        const request = database.transaction('projects').objectStore('projects').getAll() as IDBRequest<StoredProject[]>;
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+
+      // WebKit loses the blobs of a record that is replaced by a copy still referring to them.
+      for (const project of projects) {
+        for (const file of Object.values(project.files)) {
+          if (file.blob) {
+            file.blob = new Blob([await file.blob.arrayBuffer()], { type: file.blob.type });
+          }
+        }
+
+        delete project.origin?.digest;
+        project.updatedAt++;
+        project.engine.sourceSha = 'an-earlier-build';
+      }
+
       await new Promise<void>((resolve, reject) => {
         const transaction = database.transaction('projects', 'readwrite');
-        const request = transaction.objectStore('projects').openCursor();
 
-        request.onsuccess = () => {
-          const cursor = request.result;
-
-          if (cursor) {
-            const project = cursor.value as StoredProject;
-            delete project.origin?.digest;
-            project.updatedAt++;
-            project.engine.sourceSha = 'an-earlier-build';
-            cursor.update(project);
-            cursor.continue();
-          }
-        };
+        for (const project of projects) {
+          transaction.objectStore('projects').put(project);
+        }
 
         transaction.oncomplete = () => resolve();
         transaction.onabort = () => reject(transaction.error);
@@ -184,6 +226,14 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     await project.click();
     await waitForSource(page, '// my own change');
     checks.push('An edited example is saved by itself, listed once and reopened with its edits after a reload');
+
+    await typeAtStart(page, '// a later change\n');
+    await page.locator('[data-project-id] > header [data-status="saved"]').waitFor({ state: 'detached' });
+    await saved.waitFor();
+    const assets = await readAssets(page);
+    assert(assets.count > 0, 'The edited example must hold assets.');
+    assert.deepEqual(assets.lost, [], 'Saving a reopened project must keep its assets.');
+    checks.push('A project that is reopened and saved again keeps its assets');
 
     await back();
     await openExample(first);
