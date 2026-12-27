@@ -307,3 +307,52 @@ test('one stalled subscriber cannot strand its owned objects on healthy replicas
   expect(other.client.state).toBe('active');
   expect(other.replica.get(id)).toBeUndefined();
 });
+
+test('a failed despawn hook does not leave another binding visible', () => {
+  const { objects, join, pump } = setup();
+  const id = objects.spawn(open);
+  const { client, replica } = join();
+  const apply = vi.fn();
+  replica.observe((_, object) => {
+    if (!object) {
+      throw new Error('detach');
+    }
+  });
+  replica.observe(apply);
+  objects.despawn(id);
+  pump();
+  client.poll(0);
+  expect(client.state).toBe('closed');
+  expect(apply).toHaveBeenLastCalledWith(id, undefined);
+  expect(apply).toHaveBeenCalledTimes(2);
+});
+
+test.each(['local', 'remote'])('prediction drops pending inputs on %s shutdown despite a throwing hook', side => {
+  const game = station(9);
+  const [a, b] = MemoryConnection.pair();
+  game.server.accept(b);
+  const replica = new NetworkReplica(schema);
+  const client = new NetworkClient(a, mission, { replication: replica });
+  const prediction = new NetworkPrediction(client, pilot);
+  replica.observe((_, object) => {
+    if (!object) {
+      throw new Error('detach');
+    }
+  });
+  prediction.advance(0);
+  game.advance(34);
+  prediction.advance(34, () => ({ target: [400, 240], boost: false }));
+  expect(prediction.pending).toBe(1);
+
+  if (side === 'local') {
+    expect(() => prediction.close()).toThrow('detach');
+  } else {
+    game.server.close();
+    expect(() => prediction.advance(0)).toThrow('detach');
+  }
+
+  expect(prediction.pending).toBe(0);
+  expect(prediction.current).toBeUndefined();
+  expect(prediction.visible).toBeUndefined();
+  game.server.close();
+});

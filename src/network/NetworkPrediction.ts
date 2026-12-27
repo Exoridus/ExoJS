@@ -88,6 +88,19 @@ export class NetworkPrediction<Input, World, Local> {
 
   /** Poll once per frame. Return undefined from sample to skip a turn without issuing a sequence. */
   public advance(ms: number, sample?: (state: Local) => Input | undefined): void {
+    try {
+      this._advance(ms, sample);
+    } catch (error) {
+      // A replica teardown hook may throw after the transport has already closed.
+      if (this._client.state === 'closed') {
+        this.close();
+      }
+
+      throw error;
+    }
+  }
+
+  private _advance(ms: number, sample?: (state: Local) => Input | undefined): void {
     this._client.poll(ms);
     this._time += ms;
     const snapshot = this._client.latest;
@@ -139,10 +152,10 @@ export class NetworkPrediction<Input, World, Local> {
   }
 
   public close(): void {
-    this._client.close();
     this._pending.length = 0;
     this._change = undefined;
     this._local = undefined;
+    this._client.close();
   }
 
   private _reconcile(snapshot: NetworkSnapshot<World>): void {

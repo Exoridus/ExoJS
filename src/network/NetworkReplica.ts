@@ -158,12 +158,10 @@ export class NetworkReplica<State, Action> {
     let failure: unknown;
 
     for (const id of ids) {
-      for (const observer of this._observers) {
-        try {
-          observer.apply(id, undefined);
-        } catch (error) {
-          failure ??= error;
-        }
+      try {
+        this._notify(id, undefined);
+      } catch (error) {
+        failure ??= error;
       }
     }
 
@@ -225,8 +223,18 @@ export class NetworkReplica<State, Action> {
   }
 
   private _notify(id: number, object: NetworkObject<State> | undefined): void {
+    let failure: Error | undefined;
+
     for (const observer of this._observers) {
-      observer.apply(id, object);
+      try {
+        observer.apply(id, object);
+      } catch (error) {
+        failure ??= error instanceof Error ? error : new Error('Replica observer failed', { cause: error });
+      }
+    }
+
+    if (failure) {
+      throw failure;
     }
   }
 }
