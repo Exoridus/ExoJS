@@ -38,14 +38,15 @@
       "spatial/hd2d-adventure",
       "spatial/imported-character",
       "spatial/emissive-vfx-lighting",
-      "spatial/wind-shrine"
+      "spatial/wind-shrine",
+      "spatial/sunbreak"
     ],
     "imports": {
       "@codexo/exojs/spatial": ["Node3D", "Camera3D", "Mesh3D", "SpatialView"],
-      "@codexo/exojs/physics/3d": ["Cloth3D", "Fracture3D"],
+      "@codexo/exojs/physics/3d": ["CharacterTraversal3D", "Cloth3D", "Fracture3D"],
       "@codexo/exojs/spatial/gltf": [],
       "@codexo/exojs/spatial/pbr": [],
-      "@codexo/exojs/spatial/animation": [],
+      "@codexo/exojs/spatial/animation": ["RootMotion3D", "TwoBoneIk3D"],
       "@codexo/exojs/spatial/lighting": [],
       "@codexo/exojs/spatial/clustered-lights": [],
       "@codexo/exojs/vfx": []
