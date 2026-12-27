@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { type CollectionEntry, getCollection } from 'astro:content';
 
 import { siteBuild } from './site-build-info';
 
@@ -8,4 +8,8 @@ export const blogRedirect = import.meta.env.PROD && siteBuild.basePath === '/Exo
 
 export const blogRoot = `${siteBuild.basePath}blog/`;
 
-export const posts = async () => (await getCollection('blog')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+export const posts = async () => {
+  const entries: CollectionEntry<'blog'>[] = await getCollection('blog');
+
+  return entries.sort((a, b) => b.data.date.localeCompare(a.data.date));
+};

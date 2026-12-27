@@ -1,0 +1,53 @@
+---
+title: One model, two performances
+date: '2026-12-15'
+release: v0.22.0
+topic: Animation
+cover: couriers.webp
+description: A courier runs for the last ferry. Another flags it down. How much of that scene do you need to load twice?
+---
+
+import Couriers from '../../components/blog/Couriers.astro';
+
+<Couriers />
+
+## Send the same character on two errands
+
+The temptation is to duplicate the file, give each copy a different animation and load both. That works until someone adjusts the backpack. Now every copy needs a new export.
+
+In 0.22, the optional glTF loader gives you a **model**. It owns the geometry, materials and animation clips. Instantiate it twice and each courier gets its own nodes, pose and playback clock. Here’s the core of the scene above, inside a scene with a spatial root called `world` and the URL of the [Wayfarer GLB](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/assets/models/wayfarer.glb) in `source`.
+
+```ts
+import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+
+// In the scene's async load hook
+const model = await this.loader.load({ type: GltfAssetType, source });
+const runner = model.instantiate({ loop: true });
+const signaler = model.instantiate({ loop: true });
+world.addChild(runner);
+world.addChild(signaler);
+runner.setPosition(-1.05, 0, 0);
+signaler.setPosition(1.05, 0, 0);
+runner.playAnimation('Run');
+signaler.playAnimation('Action');
+```
+
+Those clip names come from this file. Substitute another model and the names change with it. Sharing also has a limit. Each Wayfarer has five primitives and a separate pose to upload. A crowd still costs draw calls. The [qualification notes](https://github.com/Exoridus/ExoJS/blob/v0.22.0/docs/qualification/spatial-content.md) spell out what each actor adds.
+
+## Let the runner wave
+
+What if the runner has to flag down the ferry too? Switching the whole body to the action clip would interrupt the stride. The [original workshop](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/imported-character.ts) builds a masked upper-body layer for that job. The base clip keeps driving the legs. A separate layer controls smile and blink through morph weights, so a change of expression survives a change of gait.
+
+A parcel is simpler. The artist has already put a socket in the right hand. Attach a mesh once and it follows the animated joint, even during a blend.
+
+```ts
+runner.attach('RightHandSocket', parcel);
+```
+
+## Light the whole cast
+
+One more consequence of sharing shows up at sunset. Assign an environment to the model’s physically based materials and both couriers pick up the same sky. The workshop builds the environment once, then applies it to every material. A material edit intended to highlight just the selected courier would reach its twin too. A separate pool of light under the selected actor keeps that cue local.
+
+The [Spatial guide at release](https://github.com/Exoridus/ExoJS/blob/v0.22.0/site/src/content/guide/rendering/native-spatial.mdx) covers setting up the view. For a character walking behind a spell, [the arena example](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/vfx/spatial-arcane-arena.ts) shows how spatial effects share depth with the scene.
+
+**Before upgrading a 2D project**, check the camera and scene graph. Drawables can now parent nodes directly, and `Camera2D` owns pose and projection.

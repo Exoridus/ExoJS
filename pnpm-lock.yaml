@@ -603,6 +603,9 @@ importers:
       es-module-lexer:
         specifier: 2.2.0
         version: 2.2.0
+      exojs-022:
+        specifier: npm:@codexo/exojs@0.22.0
+        version: '@codexo/exojs@0.22.0'
       fflate:
         specifier: 0.8.4
         version: 0.8.4
@@ -1040,6 +1043,9 @@ packages:
     engines: {node: '>=20.0.0'}
     peerDependencies:
       vite: 4.x || 5.x || 6.x
+
+  '@codexo/exojs@0.22.0':
+    resolution: {integrity: sha512-XmVTR97jp3FhwG0whXr8zf+drJv5id+0F/PIyxf7QpkiOuZRZsEUYVOXNe8LnYCs9hwZs3n17HNbFxOaD/jsGA==}
 
   '@csstools/color-helpers@6.1.1':
     resolution: {integrity: sha512-gLNsunvwf3mCi5u5o46/Z/JcJMnhbHSaZ69rkgPzNM3J4s8hWwpPUQB6/tt0EDFyCiWzxANlx+2LJwpYj4zS1w==}
@@ -6905,6 +6911,8 @@ snapshots:
       '@codecov/bundler-plugin-core': 2.0.1
       unplugin: 1.16.1
       vite: 8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+
+  '@codexo/exojs@0.22.0': {}
 
   '@csstools/color-helpers@6.1.1': {}
 

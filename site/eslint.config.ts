@@ -30,7 +30,7 @@ export default defineConfig([
 
   // The Astro parser exposes each component's script as a virtual `<name>.astro/<n>.ts`
   // file, which the `src/**/*.ts` glob would otherwise hand to the type-aware React rules.
-  ...reactConfig({ files: ['src/**/*.{ts,tsx}'], tsconfigRootDir: import.meta.dirname }).map(block => ({
+  ...reactConfig({ files: ['src/**/*.{ts,tsx}', 'historical/*.ts'], tsconfigRootDir: import.meta.dirname }).map(block => ({
     ...block,
     ignores: ['**/*.astro/**'],
   })),
