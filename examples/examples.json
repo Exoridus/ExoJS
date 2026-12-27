@@ -670,7 +670,7 @@
       "path": "spatial/sunbreak.js",
       "language": "typescript",
       "title": "Sunbreak Pass",
-      "description": "Tap or press I to compare hand and foot placement on the mountain course. Space pauses, T shows targets and R restarts. Press M for manual traversal, then E to vault, jump or climb.",
+      "description": "Use one climb on two ledges. Tap or press I for raw vs matched motion. Tap the top edge or press T for targets and timing. Try 1, 2 or 3 for low, high or out of reach. X cancels, Space pauses, R restarts. M and E give manual control.",
       "backend": "core",
       "tags": ["spatial", "animation", "physics", "interaction"],
       "capabilities": ["pointer", "keyboard"],

@@ -2,6 +2,7 @@ import type { AnimationEvent, AnimationPose, AnimationSampler, AnimationSource }
 
 import { requireValue } from '#deformation/deformationData';
 import { Quaternion } from '#math/Quaternion';
+import type { Vector3 } from '#math/Vector3';
 
 import { quaternionBlendSign } from './quaternionBlending';
 
@@ -255,6 +256,27 @@ export class SpatialAnimationClip<E extends AnimationEvent = AnimationEvent> imp
 
     this.events = Object.freeze(events.map(event => Object.freeze({ ...event })));
     this.paths = Object.freeze(paths);
+  }
+
+  /** Read an absolute local translation with native interpolation, without advancing playback or dispatching events. */
+  public bindTranslation(nodeIndex: number): (time: number, out: Vector3) => void {
+    const data = this._channels.find(channel => channel.nodeIndex === nodeIndex && channel.path === 'translation');
+
+    if (!data) {
+      throw new RangeError('Missing translation track.');
+    }
+
+    const value = new Float64Array(3);
+    const bound = { data, value, indices: new Int32Array(0), start: new Quaternion(), end: new Quaternion() };
+
+    return (time, out) => {
+      if (!(time >= 0 && time <= this.duration)) {
+        throw new RangeError('Time outside clip.');
+      }
+
+      sampleChannel(bound, time);
+      out.set(requireValue(value[0]), requireValue(value[1]), requireValue(value[2]));
+    };
   }
 
   public bind(pose: AnimationPose): AnimationSampler {
