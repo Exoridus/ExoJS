@@ -118,7 +118,13 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
     setRecents(readRecents());
 
     const syncRoute = (): void => {
-      setRoute(readRoute());
+      const next = readRoute();
+      setRoute(next);
+
+      // A project created since the gallery was last shown belongs in it.
+      if (next.kind === 'gallery') {
+        void reloadProjects();
+      }
     };
 
     const beforeUnload = (event: BeforeUnloadEvent): void => {

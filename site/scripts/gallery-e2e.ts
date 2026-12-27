@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { Browser, Page } from 'playwright';
+import type { Browser, Locator, Page } from 'playwright';
 
 import { type GalleryMedia, getGalleryMedia, parseGalleryMediaManifest } from '../src/lib/gallery-media';
 import { GALLERY_CAPTURE_RECIPES } from './gallery-capture-recipes';
@@ -22,6 +22,16 @@ export interface GalleryCheckReport {
     evidenceDirectory?: string;
   } | null;
 }
+
+/** Loaded with pixels. `decode()` rejects in WebKit and Firefox when a lazy image only starts to load meanwhile. */
+const pictureLoaded = async (card: Locator): Promise<void> => {
+  const image = await card.locator('img').elementHandle();
+  await card.page().waitForFunction(element => {
+    const { complete, naturalWidth } = element as HTMLImageElement;
+
+    return complete && naturalWidth > 0;
+  }, image);
+};
 
 /** Whether the end of the list is still outside the window. */
 const isBelowView = (page: Page): Promise<boolean> =>
@@ -84,6 +94,8 @@ const checkReturn = async (page: Page, leave: () => Promise<void>): Promise<void
 
   const card = cards.nth(20);
   await card.scrollIntoViewIfNeeded();
+  // The next page may still be on its way.
+  await page.waitForTimeout(300);
   const path = await card.getAttribute('data-gallery-example');
   const count = await cards.count();
   const before = await card.evaluate(element => element.getBoundingClientRect().top);
@@ -230,7 +242,8 @@ export const runGalleryChecks = async (
     const catalogSize = Number.parseInt(await gallery.getByRole('status').innerText(), 10);
     assert.ok(catalogSize > 24, 'The catalog must be long enough to load in pages.');
     const sizes = [await cards.count()];
-    await page.mouse.move(700, 600);
+    // Beside the cards: one that stops under the pointer would rightly start its movie.
+    await page.mouse.move(4, 600);
 
     while (sizes.at(-1)! < catalogSize) {
       const count = sizes.at(-1)!;
@@ -309,16 +322,12 @@ export const runGalleryChecks = async (
 
       assert.equal(GALLERY_CAPTURE_RECIPES.length, paths.size, 'Every public example must have a capture.');
       await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+      await page.mouse.move(4, 600);
 
       for (let index = 0; index < paths.size; index++) {
         const card = cards.nth(index);
         await card.scrollIntoViewIfNeeded();
-        const width = await card.locator('img').evaluate(async image => {
-          await (image as HTMLImageElement).decode();
-
-          return (image as HTMLImageElement).naturalWidth;
-        });
-        assert.ok(width > 0, `Card ${index + 1} has no picture.`);
+        await pictureLoaded(card);
       }
 
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -400,7 +409,7 @@ export const runGalleryChecks = async (
     await revealExample(page, example.section, example.path);
     const movieCard = gallery.locator(`[data-gallery-example="${example.path}"]`);
     await movieCard.locator('img').waitFor();
-    await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).decode());
+    await pictureLoaded(movieCard);
     assert.equal(
       await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).currentSrc),
       new URL(movie.poster, baseUrl).toString(),
@@ -466,7 +475,7 @@ export const runGalleryChecks = async (
       await revealExample(touchPage, example.section, example.path);
       const touchCard = touchPage.locator(`[data-gallery-example="${example.path}"]`);
       await touchCard.locator('img').waitFor();
-      await touchCard.locator('img').evaluate(image => (image as HTMLImageElement).decode());
+      await pictureLoaded(touchCard);
       assert.equal(await touchPage.locator('[data-gallery-example] video').count(), 0);
       assert.deepEqual(touchMovies, [], 'Touch scrolling must not fetch preview movies.');
       await touchCard.tap();
@@ -532,13 +541,30 @@ export const runGalleryChecks = async (
     await checkReturn(page, async () => {
       await page.getByRole('link', { name: 'Gallery', exact: true }).click();
     });
-    const place = await page.evaluate(() => window.scrollY);
-    assert.ok(place > 1000);
+    // Measured on the card: the saved projects above it load on their own time and may move the page.
+    const topOf = (): Promise<number> => cards.nth(20).evaluate(card => card.getBoundingClientRect().top);
+    assert.ok((await page.evaluate(() => window.scrollY)) > 1000);
+    const place = await topOf();
     // Longer than the delay with which a scroll position is saved.
     await page.waitForTimeout(600);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(expected => Math.abs(window.scrollY - expected) < 2, place);
+    await cards.nth(20).waitFor();
+    await page.waitForTimeout(300);
+    const reloaded = await topOf();
+    assert.ok(Math.abs(reloaded - place) < 2, `The card was at ${place} and at ${reloaded} after a reload.`);
     report.checks.push('Back, the workspace link and a reload return to the same filters, examples, scroll position and focused card');
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await gallery.getByRole('button', { name: 'New project', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Create project', exact: true }).click();
+    await gallery.waitFor({ state: 'detached' });
+    await page.locator('iframe[src*="preview.html"]').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await page.goBack();
+    await gallery
+      .getByRole('link', { name: /Blank project|Untitled/ })
+      .first()
+      .waitFor();
+    report.checks.push('Back from a new project lists it in the gallery');
     assert.deepEqual(errors, [], 'Gallery interactions must not raise uncaught page errors.');
 
     if (screenshotsDir) {

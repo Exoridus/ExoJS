@@ -687,6 +687,7 @@
       "featured": true,
       "tags": ["spatial", "3d", "characters", "animation", "physics", "gltf", "showcase"],
       "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
       "notes": [
         "Downloads about 115 MB of models on first run.",
         "Motion data: 100STYLE (CC BY 4.0) and ACCAD Motion Capture Lab (CC BY 3.0), retargeted and edited."
