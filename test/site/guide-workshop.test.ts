@@ -37,7 +37,7 @@ describe('guide workshop', () => {
     for (const file of readdirSync(directory).filter(name => name.endsWith('.json'))) {
       const page = JSON.parse(readFileSync(`${directory}/${file}`, 'utf8')) as {
         description: string;
-        sections: { paragraphs: string[] }[];
+        sections: Array<{ paragraphs: string[] }>;
       };
       expect(page.description).not.toContain('```');
       const blocks = page.sections.flatMap(section => section.paragraphs.filter(text => text.includes('```')));
