@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 28,
+  "memberCount": 29,
   "counts": {
     "constructors": 1,
     "methods": 6,
-    "properties": 19,
+    "properties": 20,
     "events": 2
   },
   "sections": [
@@ -613,6 +613,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "needsSceneColor",
+          "signature": "needsSceneColor: boolean",
+          "signatureTokens": [
+            {
+              "text": "needsSceneColor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Requests an immutable opaque color snapshot before this material draws."
         },
         {
           "name": "opacity",

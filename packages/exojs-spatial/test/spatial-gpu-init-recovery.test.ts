@@ -60,6 +60,8 @@ import { SpatialRenderer } from '#SpatialRenderer';
 const createMetrics = (): SpatialFrameMetrics => ({
   drawCalls: 0,
   clearDrawCalls: 0,
+  sceneColorPasses: 0,
+  sceneColorWithoutDepth: 0,
   geometryUploadedBytes: 0,
   weightedExecution: 'disabled',
   shadowDrawCalls: 0,
@@ -309,6 +311,8 @@ const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): Spatia
   environment: new SpatialEnvironment(),
   layers,
   opaque: [],
+  sceneColor: null,
+  transmission: [],
   transparent: [],
   wboit: [],
   shadow: [],

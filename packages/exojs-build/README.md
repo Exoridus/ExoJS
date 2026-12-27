@@ -1,14 +1,12 @@
 # @codexo/exojs-build
 
-Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings. The preset also lowers standard TypeScript decorators for runtimes that cannot execute decorator syntax. An optional Vite integration reloads local assets during development.
-
-No shader in a template literal. No hand-written JavaScript in one either. No separate shader, worklet or worker asset. No extra request at runtime.
+Vite and Rollup plugins bundle shaders (`.vert`, `.frag`, `.wgsl`), TypeScript AudioWorklets and Web Workers as strings. The preset also lowers standard decorators and supports local asset reload in Vite.
 
 ```bash
 npm install --save-dev @codexo/exojs-build
 ```
 
-Keep this package in `devDependencies`. The source transforms produce self-contained strings, and the optional asset reload client belongs inside Vite's `import.meta.hot` guard so production builds remove it. ExoJS itself does not depend on this package.
+Guard asset reload with `import.meta.hot` to keep it out of production builds.
 
 ## Setup
 
@@ -52,7 +50,7 @@ Add the published ambient declarations so the shader imports and the import quer
 
 ## Native content pipeline
 
-Use `defineConfig` and the asset CLI to discover assets, generate types and cook ExoPack files. For static opaque geometry, `cookGeometryLods` returns independent levels with error estimates and original bounds.
+Use `defineConfig` and the asset CLI to discover assets, generate types and cook ExoPack files. The glTF processor preserves transmission and thickness channels. For static opaque geometry, `cookGeometryLods` returns independent levels with error estimates and original bounds.
 
 ```ts
 import { cookGeometryLods, writeAssetPack } from '@codexo/exojs-build';

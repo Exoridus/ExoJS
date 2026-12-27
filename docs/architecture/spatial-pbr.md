@@ -73,7 +73,7 @@ Open the `material-layers` example to change a single factor on the right while 
 | `clearcoatRoughnessFactor` | 0       | `clearcoatRoughnessTexture` numeric green                                                     |
 | `clearcoatNormalScale`     | 1       | `clearcoatNormalTexture` numeric tangent-space RGB, scale applies to XY                       |
 
-Edit factors in place. Supply layer maps at construction or via `paint.clone({ clearcoatFactor: 1, clearcoatTexture: { texture: mask, texCoord: 1 } })`. Each has its own sampler and UV transform. The five map-presence bits select a shared program on demand. Removing a map with a null clone override also removes its sample. Factor edits reuse the program.
+Edit factors in place. Supply layer maps at construction or via `paint.clone({ clearcoatFactor: 1, clearcoatTexture: { texture: mask, texCoord: 1 } })`. Each has its own sampler and UV transform. Map layout and the transmission option select a shared program on demand. Removing a map with a null clone override also removes its sample. Factor edits reuse the program.
 
 The dielectric term uses `weight * min(1, tint * ((ior - 1) / (ior + 1))²)` per channel. The strongest dielectric channel sets the energy left for diffuse reflection. Weight also scales grazing reflection. The specular weight reads linear alpha, so it can share an sRGB texture with the specular tint. Metals retain base-color reflectance. The coat uses an independent GGX lobe over the geometric or coat-map normal. Its coverage times Schlick Fresnel (fixed F0 of 0.04) partitions direct and environment light between layers and attenuates underlying emission. Coverage alpha is unchanged.
 
@@ -170,10 +170,47 @@ The `material-environment` Playground example uses public Core, spatial and opti
 
 The studio builds its deterministic linear HDR softboxes and two surface textures once during scene creation. All materials borrow the same environment. Its spatial target is `Rgba16F`, followed by the existing HDR composition and Reinhard output transform; the example requires renderable and filterable RGBA16F support. Right-drag orbits the camera, the wheel changes distance, and the Camera button changes projection. Turn light animates environment rotation without rebaking its maps; Pause stops that motion.
 
-## Binding budget and future transmission
+## Binding budget
 
 PBR keeps five core maps, three lighting tables and the parameter texture in slots 0–8. Additional maps take 9–11 first. With four or five maps, slot 7 holds a vertical stack of the specular, irradiance and BRDF tables, freeing slots 5 and 6. The environment retains this extra float copy from first use through destruction (423,936 bytes at default sizes). The original tables remain available to ordinary materials. Without an environment only the shared BRDF lookup is needed.
 
 Deformation normally uses slots 9–11. When the material occupies those slots, the vertex stage fetches its three data textures separately. WebGPU uses group 2 bindings 24–26 without additional samplers, for up to 15 vertex and 16 fragment textures including scene inputs. WebGL2 uses units 18–20, leaving unit 17 for Core render-target work. Both main and shadow passes use the same deformation layout.
 
-Transmission will need an explicit pass after opaque lighting and before transparent composition. Resolve immutable HDR scene color with a roughness pyramid and sampleable depth, then render refractive objects to a separate destination. Keep those inputs out of the ordinary material table and allocate them only when the pass runs. IOR currently controls reflection only.
+A sixth or seventh layer map can share an earlier layer binding with identical texture and sampler, or take an unused core slot. UV transforms remain independent. Change a displaced core slot through `clone`. Layouts exceeding the twelve slots throw during construction. Pack transmission and thickness together and remove unused maps to reduce pressure.
+
+## Transmission and volume
+
+Open `transmission` (Glass Studies) in the Playground. Follow a stripe through the clear sphere, then adjust the blue sphere's thickness. Set thickness to zero to see the same surface without absorption or displacement.
+
+```ts
+const glass = new PbrMaterial3D({
+  metallicFactor: 0,
+  roughnessFactor: 0.06,
+  transmissionFactor: 1,
+  ior: 1.5,
+  thicknessFactor: 0.4,
+  attenuationColor: [0.1, 0.5, 0.9],
+  attenuationDistance: 1,
+});
+const sheet = glass.clone({ thicknessFactor: 0 });
+const frost = glass.clone({ roughnessFactor: 0.78 });
+```
+
+Set `transmissionFactor` at construction or in a clone to opt in. An explicit zero prepares the shader for live editing while skipping capture. The default opaque shader has no refraction code, extra samples or inverse matrix varyings. Optical variants add two RGBA parameter texels plus the usual three texels per map. A fully metallic surface blocks transmission. A metalness map can still reveal dielectric regions when the scalar is one.
+
+| Input                 | Default  | Interpretation                                                                                                                                      |
+| --------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transmissionFactor`  | 0        | Fraction in [0, 1] multiplied by linear `transmissionTexture.r`. Replaces dielectric diffuse energy while preserving reflection, emission and coat. |
+| `thicknessFactor`     | 0        | Nonnegative mesh-space path length multiplied by linear `thicknessTexture.g`. Zero models a thin sheet.                                             |
+| `attenuationColor`    | White    | Linear RGB transmittance in [0, 1] at the specified distance.                                                                                       |
+| `attenuationDistance` | Infinity | Positive world-space distance. Omit in glTF for no absorption.                                                                                      |
+
+For a closed volume the shader refracts the incoming ray using the surface normal and IOR, estimates a single exit position, and projects that position into the current viewport. A world-space unit ray transformed through the inverse instance basis gives mesh units per world unit. Dividing the authored thickness by that magnitude accounts for directional scale, rotation and reflection. The transmitted base tint is multiplied by `attenuationColor ** (worldPath / attenuationDistance)` channel by channel. Skinning and morphing deform the surface, while thickness uses the effective drawing basis and authored map. Stretch inside the skin is not measured. The model assumes an external viewer.
+
+### View order and cost
+
+Visible runs request one snapshot after opaque and cutout lighting, including optional illumination composition. GPU-driven visibility conservatively requests it for active transmissive populations without a readback. A fullscreen triangle copies linear color and logarithmically encoded opaque depth into a private, viewport-sized array layer. This reuses the native array binding. WebGPU and float-capable WebGL2 use RGBA16F (eight bytes per pixel). WebGL2 without renderable half floats uses RGBA8 and clips HDR. The renderer reuses one snapshot, replaces it on size changes and releases it on reset, loss or destruction. Alternating unequal viewports can reallocate. Give the view an opaque background. Transparent clear pixels carry premultiplied color and cannot reveal later 2D composition.
+
+Opaque and masked glass depth-test and write depth in the resumed main pass. Coverage stays independent. Sorted BLEND and weighted draws use the same frozen background with their existing coverage policies. Smooth glass reads the projected sample. Rough surfaces add up to 24 depth-tested disk taps with an IOR-dependent radius. Offscreen rays fade to the original sample, and rejected foreground hits fall back to the original coordinate. This single-layer approximation cannot recover hidden surfaces, recursive glass, transparent objects behind glass, internal reflections, dispersion, caustics or colored shadows. Optical materials skip shadow casting by default. Explicit `castShadow: true` casts the ordinary silhouette.
+
+Check `view.metrics?.sceneColorPasses` and `sceneColorWithoutDepth`. MSAA and attachment-only depth retain hardware depth testing and resolved color but lack sampled foreground rejection. Use a single-sample view with sampleable depth for best edges. Use RGBA16F for bright backgrounds and tone-map once at presentation.

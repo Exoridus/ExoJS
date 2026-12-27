@@ -9,6 +9,7 @@ import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
 
 import { WebGl2LightAssignmentTexture, webGl2LightAssignmentUnit } from './lightAssignment/lightAssignmentTextures';
+import type { WebGl2SceneColor } from './sceneColor';
 import compositeFragment from './shaders/wboitComposite.frag';
 import compositeVertex from './shaders/wboitComposite.vert';
 import {
@@ -93,13 +94,14 @@ export class WebGl2SpatialRenderer {
     free: bytes => this._free(bytes),
     upload: bytes => this._backend.resourceAccounting.recordTextureUpload(bytes),
   });
+  #sceneColor: WebGl2SceneColor | null = null;
   private _fallbackArray: WebGLTexture | null = null;
   private _composite: WebGLProgram | null = null;
-  private _compositeSize: WebGLUniformLocation | null = null;
-  private _emptyVao: WebGLVertexArrayObject | null = null;
+  #compositeSize: WebGLUniformLocation | null = null;
+  #emptyVao: WebGLVertexArrayObject | null = null;
   private _shadow: RenderTexture | null = null;
   private _weighted: MultiRenderTarget | null = null;
-  private _indexedBlend: OES_draw_buffers_indexed | null = null;
+  #indexedBlend: OES_draw_buffers_indexed | null = null;
   private _maxVertexAttributes = 0;
   private _float32Filterable = false;
   private _initialized = false;
@@ -174,7 +176,7 @@ export class WebGl2SpatialRenderer {
       this._backend.passCoordinator.withChildPass(
         { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
         () => {
-          this._viewport(frame);
+          this.#viewport(frame);
 
           if (frame.clear !== null) {
             gl.depthMask(true);
@@ -188,37 +190,50 @@ export class WebGl2SpatialRenderer {
             this._draw(run, 'opaque', frame);
           }
 
-          if (frame.illumination === null) {
-            this._drawTransparent(frame);
+          if (frame.illumination === null && !frame.sceneColor) {
+            this.#drawTransparent(frame);
           }
         },
       );
 
       if (frame.illumination !== null) {
-        this._captureIllumination(frame);
-      } else if (frame.wboit.length > 0 || frame.proceduralWeighted) {
-        this._drawWeighted(frame);
+        this.#captureIllumination(frame);
+      } else if (!frame.sceneColor && (frame.wboit.length > 0 || frame.proceduralWeighted)) {
+        this.#drawWeighted(frame);
       }
 
       this._backend.resolveRenderTarget(frame.target);
     }, units);
 
-    if (frame.illumination !== null) {
-      frame.illumination.compose(this._backend, frame.view, frame.target);
+    if (frame.illumination !== null || frame.sceneColor) {
+      frame.illumination?.compose(this._backend, frame.view, frame.target);
+
+      if (frame.sceneColor) {
+        this._backend.resolveRenderTarget(frame.target);
+        this.#sceneColor ??= new frame.sceneColor.gl(
+          this._backend,
+          this._metrics,
+          bytes => this._allocate(bytes),
+          bytes => this._free(bytes),
+          fragment => this._link(compositeVertex, fragment),
+        );
+        this._backend.withNativeState(gl => this.#sceneColor!.capture(gl, frame, this.#emptyVao!), units);
+      }
+
       this._backend.withNativeState(() => {
-        if (frame.transparent.length > 0 || frame.procedural.length > 0) {
+        if (frame.transmission.length > 0 || frame.transparent.length > 0 || frame.procedural.length > 0) {
           this._backend.passCoordinator.withChildPass(
             { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
             () => {
-              this._viewport(frame);
+              this.#viewport(frame);
 
-              this._drawTransparent(frame);
+              this.#drawTransparent(frame);
             },
           );
         }
 
         if (frame.wboit.length > 0 || frame.proceduralWeighted) {
-          this._drawWeighted(frame);
+          this.#drawWeighted(frame);
         }
 
         this._backend.resolveRenderTarget(frame.target);
@@ -226,7 +241,11 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _drawTransparent(frame: SpatialFrame): void {
+  #drawTransparent(frame: SpatialFrame): void {
+    for (const run of frame.transmission) {
+      this._draw(run, 'opaque', frame);
+    }
+
     for (const run of frame.transparent) {
       this._draw(run, 'transparent', frame);
     }
@@ -237,7 +256,7 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _captureIllumination(frame: SpatialFrame): void {
+  #captureIllumination(frame: SpatialFrame): void {
     const gl = this._backend.context;
     const target = frame.illumination!.target;
     this._backend.passCoordinator.withChildPass(
@@ -249,7 +268,7 @@ export class WebGl2SpatialRenderer {
         gl.clearDepth(1);
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        this._viewport(frame);
+        this.#viewport(frame);
 
         for (const run of frame.opaque) {
           this._draw(run, 'capture', frame);
@@ -307,16 +326,18 @@ export class WebGl2SpatialRenderer {
       gl.deleteTexture(this._fallbackArray);
     }
 
-    if (this._emptyVao !== null) {
-      gl.deleteVertexArray(this._emptyVao);
+    if (this.#emptyVao !== null) {
+      gl.deleteVertexArray(this.#emptyVao);
     }
 
     if (this._composite !== null) {
       gl.deleteProgram(this._composite);
     }
 
+    this.#sceneColor?.destroy();
+    this.#sceneColor = null;
     this._lights.reset(gl);
-    this._uniform = this._fallbackArray = this._emptyVao = this._composite = null;
+    this._uniform = this._fallbackArray = this.#emptyVao = this._composite = null;
     this._shadow?.destroy();
     this._weighted?.destroy();
     this._shadow = this._weighted = null;
@@ -340,12 +361,12 @@ export class WebGl2SpatialRenderer {
     try {
       this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
       this._float32Filterable = this._backend.getColorFormatCapabilities(TextureFormat.Rgba32F).filterable;
-      this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
+      this.#indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
       this._uniform = this._require(gl.createBuffer());
       gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
       gl.bufferData(gl.UNIFORM_BUFFER, sceneUniformBytes, gl.DYNAMIC_DRAW);
       this._allocate(sceneUniformBytes);
-      this._emptyVao = this._require(gl.createVertexArray());
+      this.#emptyVao = this._require(gl.createVertexArray());
       this._fallbackArray = this._require(gl.createTexture());
       this._backend.bindTexture(null, 14);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._fallbackArray);
@@ -359,7 +380,7 @@ export class WebGl2SpatialRenderer {
       gl.useProgram(this._composite);
       gl.uniform1i(gl.getUniformLocation(this._composite, 'u_accumTex'), 0);
       gl.uniform1i(gl.getUniformLocation(this._composite, 'u_revealTex'), 1);
-      this._compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
+      this.#compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
       this._initialized = true;
     } catch (error) {
       this.reset();
@@ -750,13 +771,15 @@ export class WebGl2SpatialRenderer {
     this._backend.bindTexture(mode !== 'shadow' && frame.uniforms[35]! > 0 ? this._shadow!.depthTexture : Texture.white, 12);
     this._backend.bindTexture(mode === 'wboit' ? frame.target.depthTexture : Texture.white, 13);
     this._backend.bindTexture(null, 14);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, useArray ? this._arrays.get(textures.textureArray)!.texture : this._fallbackArray);
+    const array = useArray ? this._arrays.get(textures.textureArray)!.texture : this._fallbackArray;
+    const optical = frame.sceneColor !== null && mode !== 'shadow' && source.material.needsSceneColor;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, optical ? this.#sceneColor!.texture : array);
     this._backend.bindTexture(null, 15);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
     this._lights.bind(this._backend);
     gl.bindVertexArray(geometry.vao);
 
-    this._attributeDefaults(source.geometry, source.material.shader);
+    this.#attributeDefaults(source.geometry, source.material.shader);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mode === 'shadow' ? layer.shadowOrder : layer.mainOrder);
     gl.enableVertexAttribArray(4);
@@ -800,7 +823,7 @@ export class WebGl2SpatialRenderer {
     accountDraw(this._metrics, mode);
     this._backend.stats.drawCalls++;
 
-    this._restoreSamplers(textures);
+    this.#restoreSamplers(textures);
   }
 
   private _bindTextures(textures: SpatialTextureBindingSet): void {
@@ -842,7 +865,7 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _attributeDefaults(geometry: Geometry3D, shader: SpatialShader | null): void {
+  #attributeDefaults(geometry: Geometry3D, shader: SpatialShader | null): void {
     const gl = this._backend.context;
 
     for (const attribute of shader?.attributes ?? []) {
@@ -853,7 +876,7 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _restoreSamplers(textures: SpatialTextureBindingSet): void {
+  #restoreSamplers(textures: SpatialTextureBindingSet): void {
     if (textures.samplers !== undefined) {
       for (let index = 0; index < textures.samplers.length; index++) {
         if (textures.samplers[index] != null) {
@@ -863,7 +886,7 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _drawWeighted(frame: SpatialFrame): void {
+  #drawWeighted(frame: SpatialFrame): void {
     const gl = this._backend.context;
 
     if (this._weighted === null) {
@@ -875,16 +898,16 @@ export class WebGl2SpatialRenderer {
     }
 
     const weighted = this._weighted;
-    this._metrics.weightedExecution = this._indexedBlend === null ? 'two-pass' : 'mrt';
+    this._metrics.weightedExecution = this.#indexedBlend === null ? 'two-pass' : 'mrt';
     this._backend.passCoordinator.withChildPass(
       { target: weighted, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
       () => {
-        this._viewport(frame);
+        this.#viewport(frame);
         gl.colorMask(true, true, true, true);
         gl.clearBufferfv(gl.COLOR, 0, this._zero);
         gl.clearBufferfv(gl.COLOR, 1, this._one);
         gl.enable(gl.BLEND);
-        const indexed = this._indexedBlend;
+        const indexed = this.#indexedBlend;
 
         if (indexed !== null) {
           indexed.enableiOES(gl.BLEND, 0);
@@ -937,9 +960,9 @@ export class WebGl2SpatialRenderer {
     this._backend.passCoordinator.withChildPass(
       { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
       () => {
-        this._viewport(frame);
+        this.#viewport(frame);
         gl.useProgram(this._composite);
-        gl.bindVertexArray(this._emptyVao);
+        gl.bindVertexArray(this.#emptyVao);
         gl.disable(gl.DEPTH_TEST);
         gl.depthMask(false);
         gl.disable(gl.CULL_FACE);
@@ -949,7 +972,7 @@ export class WebGl2SpatialRenderer {
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         this._backend.bindTexture(weighted.attachment(0), 0);
         this._backend.bindTexture(weighted.attachment(1), 1);
-        gl.uniform2f(this._compositeSize, 1 / frame.target.width, 1 / frame.target.height);
+        gl.uniform2f(this.#compositeSize, 1 / frame.target.width, 1 / frame.target.height);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         this._metrics.drawCalls++;
         this._metrics.wboitCompositeDraws++;
@@ -958,7 +981,7 @@ export class WebGl2SpatialRenderer {
     );
   }
 
-  private _viewport(frame: SpatialFrame): void {
+  #viewport(frame: SpatialFrame): void {
     const gl = this._backend.context;
     const viewport = frame.viewport;
     const y = frame.target.height - viewport.y - viewport.height;

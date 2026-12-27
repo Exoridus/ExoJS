@@ -1,9 +1,11 @@
+import type { Camera3D } from '#Camera3D';
 import type { Vector3 } from '#math/Vector3';
-import type { SpatialLightAssignment, SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
+import type { SpatialLight, SpatialLightAssignment, SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 
 import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
+import type { PunctualLight3D } from './PunctualLight3D';
 
 const validateColor = (color: readonly number[]): void => {
   if (!Array.isArray(color) || color.length !== 3) {
@@ -20,7 +22,7 @@ const validateColor = (color: readonly number[]): void => {
 };
 
 /**
- * Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light;
+ * Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light;
  * enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.
  */
 export class SpatialEnvironment {
@@ -33,12 +35,47 @@ export class SpatialEnvironment {
   public fogEnd = 56;
   public fogDensity = 0;
   public readonly pointLights: PointLight3D[] = [];
+  /** Additional unshadowed lights for built-in materials. They share the point-light budget. */
+  public readonly punctualLights: PunctualLight3D[] = [];
+
   /** @internal Point-light admission limit; raised by enableClusteredLights. At most 4096. */
   public _pointLightLimit = 8;
   /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
   public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
   /** @internal Assignment the renderer uses for this environment; set by enableClusteredLights, list-only otherwise. */
   public _lightAssignment: (new () => SpatialLightAssignment) | null = null;
+
+  private readonly _combined: SpatialLight[] = [];
+
+  /** @internal Built-in materials share a combined list. Custom scene blocks keep the original point lights. */
+  public _assignLights(camera: Camera3D, assignment: SpatialLightAssignment): void {
+    const { pointLights, punctualLights, _pointLightAssignment: mode } = this;
+
+    if (punctualLights.length === 0) {
+      assignment.assign(camera, pointLights, mode);
+
+      return;
+    }
+
+    const combined = this._combined;
+
+    try {
+      for (const light of pointLights) {
+        combined.push(light);
+      }
+
+      for (const light of punctualLights) {
+        if (!light.node.destroyed && light.node.worldVisible) {
+          combined.push(light);
+        }
+      }
+
+      assignment.assign(camera, combined, mode);
+    } finally {
+      // The assignment can outlive a view, environment or imported scene.
+      combined.length = 0;
+    }
+  }
 
   public get sunDirection(): Vector3 {
     return this.sun.direction;
@@ -118,6 +155,13 @@ export class SpatialEnvironment {
 
     this._validatePointLightCount();
 
+    for (const light of this.punctualLights) {
+      if (!light.node.destroyed) {
+        validateColor(light.color);
+        light.validate();
+      }
+    }
+
     for (const light of this.pointLights) {
       validateColor(light.color);
 
@@ -142,7 +186,7 @@ export class SpatialEnvironment {
       throw new RangeError('Invalid internal spatial point-light limit.');
     }
 
-    if (this.pointLights.length > limit) {
+    if (this.pointLights.length + this.punctualLights.length > limit) {
       throw new RangeError(
         this._lightAssignment === null
           ? 'SpatialEnvironment supports at most eight point lights; enableClusteredLights admits more.'

@@ -25,6 +25,7 @@ import {
 import { type GltfTables, readGltfCameras, readGltfHierarchy, readGltfTables } from './gltfDocument';
 import { gltfFormat } from './gltfFormat';
 import { supportsGltfRaster } from './gltfImages';
+import { readGltfLights } from './gltfLights';
 import {
   avifExtension,
   basisExtension,
@@ -37,6 +38,7 @@ import {
 import { readGltfMeshes } from './gltfMeshes';
 import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
+import { readVariantNames } from './gltfSceneExtensions';
 import { resolveGltfResource } from './gltfUri';
 
 const loadBuffers = async (
@@ -244,6 +246,8 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
 
         const supportedImages = await availableImages(tables, context);
 
+        const lights = readGltfLights(tables);
+        const variants = readVariantNames(tables);
         const cameras = readGltfCameras(tables);
         const asset = container.json.asset as Readonly<Record<string, unknown>>;
         const copyright = name(asset.copyright, 'asset.copyright');
@@ -282,8 +286,8 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
         }
 
         const accessors = tables.accessors.map((accessor, index) => new GltfAccessor(accessor, views, `accessors[${index}]`, budget));
-        const meshes = readGltfMeshes(tables, accessors);
-        const hierarchy = readGltfHierarchy(tables, meshes);
+        const meshes = readGltfMeshes(tables, accessors, variants.length);
+        const hierarchy = readGltfHierarchy(tables, meshes, accessors, budget, lights.length);
         const skins = readGltfSkins(tables, hierarchy, meshes, accessors, budget);
         const animations = readGltfAnimations(tables, hierarchy, meshes, accessors, budget);
         let materials = readGltfMaterials(tables, views, meshes, supportedImages);
@@ -304,6 +308,8 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
 
         return new GltfModel({
           cameras,
+          lights,
+          variants,
           hierarchy,
           meshes,
           materials,

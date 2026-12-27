@@ -1,8 +1,10 @@
+import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 
 import viewportClear from './shaders/viewportClear.wgsl';
 import composite from './shaders/wboitComposite.wgsl';
-import { type DrawMode, instanceBytes, sceneUniformBytes } from './spatialRendering';
+import { type DrawMode, instanceBytes, sceneUniformBytes, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilitySelection } from './spatialVisibility';
 
 export interface GpuGeometry {
@@ -410,4 +412,50 @@ export const allocateGpuBuffers = (
   }
 
   return { buffers, bytes };
+};
+
+// Ordinary material groups need legal neutral bindings before a snapshot exists.
+export const createSpatialFallbacks = (
+  backend: WebGpuBackend,
+  metrics: SpatialFrameMetrics,
+): { array: GPUTexture; depth: GPUTexture; arrayView: GPUTextureView; depthView: GPUTextureView } => {
+  const device = backend.device;
+  let array: GPUTexture | undefined;
+  let depth: GPUTexture | undefined;
+
+  try {
+    array = device.createTexture({
+      size: [1, 1, 1],
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+
+    const arrayView = array.createView({ dimension: '2d-array' });
+    device.queue.writeTexture({ texture: array }, new Uint8Array([255, 255, 255, 255]), {}, [1, 1, 1]);
+    backend.resourceAccounting.recordTextureUpload(4);
+    metrics.textureUploadedBytes += 4;
+    depth = device.createTexture({
+      size: [1, 1],
+      format: 'depth24plus',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+
+    const depthView = depth.createView();
+    const encoder = device.createCommandEncoder();
+    encoder
+      .beginRenderPass({
+        colorAttachments: [],
+        depthStencilAttachment: { view: depthView, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 1 },
+      })
+      .end();
+    // Clearing the internal 1x1 fallback depth target must not mark an unrelated active target as written.
+    backend.submit(encoder.finish(), false);
+
+    return { array, depth, arrayView, depthView };
+  } catch (error) {
+    array?.destroy();
+    depth?.destroy();
+
+    throw error;
+  }
 };

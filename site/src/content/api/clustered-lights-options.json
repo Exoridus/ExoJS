@@ -49,7 +49,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Most point lights the environment admits, from 8 to 4096. Defaults to 4096."
+          "description": "Combined point and punctual light limit, from 8 to 4096. Defaults to 4096."
         }
       ],
       "paragraphs": [],

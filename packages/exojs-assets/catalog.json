@@ -1318,6 +1318,15 @@
       "description": "Original Aseprite document with native layers, tags and frames."
     },
     {
+      "key": "radio",
+      "type": "binary",
+      "path": "models/radio.glb",
+      "category": "models",
+      "provenance": "exojs",
+      "title": "Duet radio",
+      "description": "Original tabletop radio with an instanced speaker grille, a punctual dial light and three alternative enamel finishes."
+    },
+    {
       "key": "wayfarer",
       "type": "binary",
       "path": "models/wayfarer.glb",

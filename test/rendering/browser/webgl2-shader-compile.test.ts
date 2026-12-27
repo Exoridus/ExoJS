@@ -60,6 +60,8 @@ import {
   quadParticleShader,
   stripParticleShader,
 } from '../../../packages/exojs-particles/src/renderModes/particleShaders';
+import { composePbrLayers, transmissionBit } from '../../../packages/exojs-spatial/src/pbr/pbrLayers';
+import { createPbrShaderSources } from '../../../packages/exojs-spatial/src/pbr/pbrShaderSources';
 import { spatialLightSourceGlsl, spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
@@ -130,6 +132,8 @@ const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [s
 const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
   ['spatial.vert', 'spatial.frag'],
   ['wboitComposite.vert', 'wboitComposite.frag'],
+  ['wboitComposite.vert', 'sceneColor.frag'],
+  ['spatial-pbr-volume.vert', 'transmission.frag'],
   // The raw PBR fragment discovered by the glob has the native PBR vertex contract.
   ['spatial-pbr.vert', 'pbr.frag'],
   ...spatialContentShaderSources.map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]),
@@ -281,6 +285,10 @@ const composeRuntimeSource = (name: string, source: string): string => {
     return composeParticleGlSource([], source);
   }
 
+  if (name === 'transmission.frag') {
+    return createPbrShaderSources(spatialShaderSources, transmissionBit).fragment;
+  }
+
   const composedChunk = composedFragments.get(name) ?? composedSpatialChunks.get(name);
 
   if (composedChunk !== undefined) {
@@ -312,7 +320,9 @@ ${filled}`
   const composed = declarations === undefined ? spliced : withGlslUniformDeclarations(spliced, declarations);
   const helper = colorHelpers.get(name);
   const withColorHelpers = helper ? spliceGlslPrologue(composed, helper) : composed;
-  const withLights = needsSpatialLights.has(name) ? spliceGlslPrologue(withColorHelpers, spatialLightSourceGlsl) : withColorHelpers;
+  const withLights = needsSpatialLights.has(name)
+    ? spliceGlslPrologue(composePbrLayers(withColorHelpers, 0, false), spatialLightSourceGlsl)
+    : withColorHelpers;
 
   return resolveTransformTextureGlsl(withLights);
 };
