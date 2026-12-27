@@ -106,6 +106,8 @@ export const listenBrowserTransport = async (
     );
 
     if (stopped || !server.available || pending.size >= 32) {
+      // Draining can race a previously accepted CONNECT. Early close rejects both promises.
+      void session.ready.catch(() => undefined);
       session.close();
 
       return;
@@ -130,8 +132,7 @@ export const listenBrowserTransport = async (
         server.accept(transportWire(session));
       })
       .catch((error: unknown) => {
-        finish(session);
-        session.close();
+        cancel(session);
         report(error);
       });
   };
