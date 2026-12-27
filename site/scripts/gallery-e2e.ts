@@ -101,6 +101,7 @@ const checkReturn = async (page: Page, leave: () => Promise<void>): Promise<void
   const before = await card.evaluate(element => element.getBoundingClientRect().top);
   await card.click();
   await gallery.waitFor({ state: 'detached' });
+  await page.locator('iframe[src*="preview.html"]').first().waitFor({ state: 'visible', timeout: 60_000 });
   await leave();
   await card.waitFor();
   assert.equal(await cards.count(), count, 'Returning must show as many examples as before.');
@@ -539,7 +540,8 @@ export const runGalleryChecks = async (
       await page.goBack();
     });
     await checkReturn(page, async () => {
-      await page.getByRole('link', { name: 'Gallery', exact: true }).click();
+      // The examples sidebar, once open, has the same link.
+      await page.getByRole('link', { name: 'Gallery', exact: true }).last().click();
     });
     // Measured on the card: the saved projects above it load on their own time and may move the page.
     const topOf = (): Promise<number> => cards.nth(20).evaluate(card => card.getBoundingClientRect().top);

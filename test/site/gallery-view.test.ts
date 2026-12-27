@@ -187,6 +187,18 @@ it('returns from an example to the same filters, page and card', async () => {
   expect(scrollBy).not.toHaveBeenCalled();
 });
 
+it('finds its place again when the browser brings the page back from its page cache', async () => {
+  vi.spyOn(cards()[7]!, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 400 } as DOMRect);
+  vi.stubGlobal('scrollY', 900);
+  await act(async () => window.dispatchEvent(new Event('pagehide')));
+  vi.stubGlobal('scrollY', 0);
+  vi.spyOn(cards()[7]!, 'getBoundingClientRect').mockReturnValue({ top: 1000, bottom: 1300 } as DOMRect);
+  await act(async () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false })));
+  expect(scrollBy).not.toHaveBeenCalled();
+  await act(async () => window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })));
+  expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 900, behavior: 'instant' });
+});
+
 it('ignores history state that is not a complete view', () => {
   expect(parseGalleryView(null)).toBeNull();
   expect(parseGalleryView({ gallery: { ...FIRST_GALLERY_VIEW, limit: 3 } })).toBeNull();

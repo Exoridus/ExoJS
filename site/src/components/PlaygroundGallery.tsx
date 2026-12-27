@@ -183,8 +183,7 @@ export const PlaygroundGallery = ({
     };
   }, []);
 
-  // Saved projects arrive above the examples after the catalog, so the place is found again until the visitor moves on.
-  useLayoutEffect(() => {
+  const returnToAnchor = useCallback((): void => {
     const anchor = anchorRef.current;
     const card = anchor && listCards(rootRef.current).find(item => item.dataset.galleryExample === anchor.path);
 
@@ -197,7 +196,26 @@ export const PlaygroundGallery = ({
     if (anchor.opened) {
       card.focus({ preventScroll: true });
     }
-  }, [view, loaded, visibleProjects.length]);
+  }, []);
+
+  // Saved projects arrive above the examples after the catalog, so the place is found again until the visitor moves on.
+  useLayoutEffect(() => {
+    returnToAnchor();
+  }, [view, loaded, visibleProjects.length, returnToAnchor]);
+
+  // Safari brings a page back from its page cache at the top when the position is not its own to restore.
+  useEffect(() => {
+    const resume = (event: PageTransitionEvent): void => {
+      if (event.persisted) {
+        anchorRef.current = readGalleryView()?.anchor ?? null;
+        returnToAnchor();
+      }
+    };
+
+    window.addEventListener('pageshow', resume);
+
+    return () => window.removeEventListener('pageshow', resume);
+  }, [returnToAnchor]);
 
   useEffect(() => {
     const release = (): void => {
