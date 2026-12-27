@@ -22,6 +22,8 @@ interface Candidate {
   site: SiteBuildManifest;
   runtimeFingerprint: string;
   files: ReadonlyMap<string, string>;
+  revision: string;
+  metadataConsumers: Set<string>;
 }
 
 const core = 'vendor/exojs/esm/core/BuildInfo.js';
@@ -30,6 +32,8 @@ const core = 'vendor/exojs/esm/core/BuildInfo.js';
 export const captureCandidate = (root: string, site: SiteBuildManifest, runtimeFingerprint: string, revision: string): Candidate => {
   const files = new Map(site.files.map(file => [file.path, file.sha256]));
   assert.match(revision, /^[a-f0-9]{7,40}$/);
+
+  const metadataConsumers = new Set<string>();
 
   for (const path of files.keys()) {
     if (/^vendor\/exojs[^/]*\/esm\/(?:\w+\/)?\w*BuildInfo\.js$/.test(path)) {
@@ -41,10 +45,20 @@ export const captureCandidate = (root: string, site: SiteBuildManifest, runtimeF
       }
 
       files.set(path, digest(source.replace(stamp, 'revision: "<build>"')));
+    } else if (/^(?:examples|vendor\/(?:exojs[^/]*\/esm|meshoptimizer))\/.*\.m?js$/.test(path) || path === 'preview.html') {
+      // Ignore only plain barrel forwarding. A consumer of build metadata, including a namespace
+      // or computed import, must retain the real revision in its input key.
+      const source = readFileSync(join(root, path), 'utf8')
+        .replace(/^import \{ \w*[bB]uildInfo \} from "[^"]+BuildInfo\.js";$/gm, '')
+        .replace(/^export \{ [\w ,]+ \};$/gm, '');
+
+      if (/buildInfo|import\s*(?:\*|\()/i.test(source)) {
+        metadataConsumers.add(path);
+      }
     }
   }
 
-  return { site, files, runtimeFingerprint };
+  return { site, files, runtimeFingerprint, revision, metadataConsumers };
 };
 
 /** Use the exact files the browser requested, including dynamic imports, workers and media, from the verified tree. */
@@ -62,7 +76,9 @@ export const captureKey = (candidate: Candidate, recipe: GalleryCaptureRecipe, s
     return [path, sha];
   });
 
-  return hash([1, site.channel, site.basePath, site.assetProfile, site.packageVersion, recipe, software, inputs]);
+  const revision = dependencies.some(path => candidate.metadataConsumers.has(path)) ? candidate.revision : null;
+
+  return hash([1, site.channel, site.basePath, site.assetProfile, site.packageVersion, recipe, software, revision, inputs]);
 };
 
 const file = (path: string): Buffer => {
@@ -125,7 +141,13 @@ export const restoreCapture = (cache: string, root: string, candidate: Candidate
   const video = receipt.video ? file(join(dir, 'clip.webm')) : undefined;
   assert.equal(digest(poster), receipt.poster);
   assert.equal(video && digest(video), receipt.video);
-  const name = `current/${candidate.runtimeFingerprint.slice(0, 12)}/${slug(recipe)}-${receipt.key.slice(0, 16)}`;
+  const content = createHash('sha256').update(poster);
+
+  if (video) {
+    content.update(video);
+  }
+
+  const name = `current/${candidate.runtimeFingerprint.slice(0, 12)}/${slug(recipe)}-${content.digest('hex').slice(0, 10)}`;
   mkdirSync(join(root, 'current', candidate.runtimeFingerprint.slice(0, 12)), { recursive: true });
   writeFileSync(join(root, `${name}.png`), poster);
 

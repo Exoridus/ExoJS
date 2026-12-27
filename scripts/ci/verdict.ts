@@ -31,6 +31,12 @@ let failed = false;
 
 for (const [job, { result }] of Object.entries(needs)) {
   const when = REQUIRED_WHEN[job];
+
+  if (typeof when === 'string' && !['true', 'false'].includes(plan[when] ?? '')) {
+    process.stdout.write(`FAIL ${job} missing or invalid plan flag ${when}\n`);
+    failed = true;
+  }
+
   const required = when === true || (when !== undefined && plan[when] === 'true');
   const ok = result === 'success' || (result === 'skipped' && !required);
   process.stdout.write(`${ok ? 'ok  ' : 'FAIL'} ${job.padEnd(12)} ${result}${required ? '' : ' (not required)'}\n`);

@@ -61,6 +61,7 @@ import { type Browser, type BrowserContext, chromium, firefox, type Frame, type 
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
+import { changedExamples } from './gallery-capture-recipes.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
 import { formatHarnessDiagnostics, type HarnessFacts } from './smoke-diagnostics.ts';
 import { captureDiagnostics } from './smoke-page-init.ts';
@@ -1198,7 +1199,8 @@ const main = async (): Promise<void> => {
     const canaries = new Set(COLOR_CANARY_PATHS);
     const sampled = values.canary ? new Set<string>() : new Set(sampleByCategory(entries).map(entry => entry.path));
 
-    entries = entries.filter(entry => canaries.has(entry.path) || sampled.has(entry.path));
+    const edited = new Set(values.sample ? changedExamples() : []);
+    entries = entries.filter(entry => canaries.has(entry.path) || sampled.has(entry.path) || edited.has(entry.path));
   }
 
   const selectedCount = entries.length;

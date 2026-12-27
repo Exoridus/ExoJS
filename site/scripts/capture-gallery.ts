@@ -87,13 +87,13 @@ const { values } = parseArgs({
 
 if (values.help) {
   console.log(
-    'Capture real Playground thumbnails: --base-url URL (--only path[,path] | --recipe gallery) [--version current] [--stills-only] [--executable-path PATH] [--browser-args-file JSON]',
+    'Capture real Playground thumbnails: --base-url URL (--only path[,path] | --recipe gallery|smoke) [--cache DIR] [--version current] [--stills-only] [--executable-path PATH] [--browser-args-file JSON]',
   );
   process.exit(0);
 }
 
 if (values.only ? values.recipe : values.recipe !== 'gallery' && values.recipe !== 'smoke') {
-  throw new Error('Choose --only with explicit example paths, or --recipe gallery for every public example.');
+  throw new Error('Choose --only with explicit example paths, --recipe smoke or --recipe gallery.');
 }
 
 const version = values.version!;
@@ -180,6 +180,10 @@ if (builtSite && siteManifest) {
 const cache = values.cache && resolve(values.cache);
 const qualify = builtSite && values.recipe && !values['source-root'];
 
+if (values.recipe === 'smoke' && !qualify) {
+  throw new Error('Smoke captures require the current built site.');
+}
+
 if (cache && !qualify) {
   throw new Error('Reuse requires a verified current site and an explicit recipe.');
 }
@@ -190,12 +194,12 @@ if (qualify && (values['stills-only'] || values.out || values.renderer !== 'webg
 
 let candidate: ReturnType<typeof captureCandidate> | undefined;
 
-if (qualify && siteManifest) {
-  assert.deepEqual(JSON.parse(await readFile(join(builtSite!, 'examples/examples.json'), 'utf8')), catalog);
+if (qualify && builtSite && siteManifest) {
+  assert.deepEqual(JSON.parse(await readFile(join(builtSite, 'examples/examples.json'), 'utf8')), catalog);
   const paths = selectGalleryRecipes(catalog).map(recipe => recipe.path);
   assert.deepEqual(paths.sort(), GALLERY_CAPTURE_RECIPES.map(recipe => recipe.path).sort());
   assert.equal(new Set(paths).size, paths.length);
-  const info = await readFile(join(builtSite!, 'vendor/exojs/esm/core/BuildInfo.js'), 'utf8');
+  const info = await readFile(join(builtSite, 'vendor/exojs/esm/core/BuildInfo.js'), 'utf8');
   const revision = /revision: "([a-f0-9]{7,40})"/.exec(info)?.[1];
   assert.ok(revision, 'Missing clean Core revision');
 
@@ -204,7 +208,7 @@ if (qualify && siteManifest) {
     assertPromotableTree(sourceRoot, built, sourceSha, true);
   }
 
-  candidate = captureCandidate(builtSite!, siteManifest, runtimeFingerprint, revision);
+  candidate = captureCandidate(builtSite, siteManifest, runtimeFingerprint, revision);
 }
 
 const builtMedia = builtSite && join(builtSite, 'playground-media');
@@ -398,6 +402,12 @@ const captureSoftware = async (renderer: string, browser: Browser): Promise<stri
     JSON.stringify({
       renderer,
       extraArgs,
+      executable: values['executable-path']
+        ? digest(await readFile(values['executable-path']))
+        : chromium
+            .executablePath()
+            .split('/')
+            .find(part => part.startsWith('chromium-')),
       browser: browser.version(),
       devices: gpu.devices,
       angle: gpu.auxAttributes?.['glRenderer'],

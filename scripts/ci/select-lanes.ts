@@ -280,7 +280,9 @@ const isExampleCatalogPath = (file: string): boolean => {
 
   // The harness, the playground route it drives, the page the preview iframe
   // loads, and the generator that copies the catalog into the served site.
-  if (file === 'site/scripts/smoke-examples.ts') {
+  if (
+    /^site\/(?:scripts\/(?:smoke-|capture-|gallery-|verify-gallery|preview-|home-|playground-)|src\/(?:home\/|lib\/gallery-))/.test(file)
+  ) {
     return true;
   }
 
