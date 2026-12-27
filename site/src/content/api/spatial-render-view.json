@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -110,6 +110,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "occlusion",
+          "signature": "occlusion?: SpatialOcclusion | null",
+          "signatureTokens": [
+            {
+              "text": "occlusion",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialOcclusion",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed opaque faces for conservative main-view rejection."
         },
         {
           "name": "viewport",

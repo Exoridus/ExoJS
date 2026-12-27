@@ -1,5 +1,6 @@
 struct VisibilityViews {
   planes: array<vec4<f32>, 12>,
+  panels: array<vec4<f32>, 12>,
 };
 
 struct VisibilityParameters {
@@ -10,7 +11,7 @@ struct VisibilityParameters {
   radius: f32,
   cull: u32,
   localRecords: u32,
-  padding: u32,
+  panelCount: u32,
   population: array<vec4<f32>, 3>,
 };
 
@@ -48,6 +49,21 @@ fn orientationColumn(value: vec3<f32>) -> vec3<f32> {
   return value / maximum;
 }
 
+// Each face is an independent proof of coverage. The guard accounts for
+// world-to-clip cancellation, plane packing and projection roundoff.
+fn behindPanel(origin: vec3<f32>, radius: f32, base: u32) -> bool {
+  let guard = views.panels[base + 5u];
+  let scale = maximumComponent(origin) + radius;
+  let depth = views.panels[base];
+  if (!(dot(depth.xyz, origin) + depth.w > radius + scale * guard.x + guard.y)) { return false; }
+  let edgeRadius = radius + scale * guard.z + guard.w;
+  for (var i = 1u; i < 5u; i++) {
+    let edge = views.panels[base + i];
+    if (!(dot(edge.xyz, origin) + edge.w > edgeRadius)) { return false; }
+  }
+  return true;
+}
+
 fn insideFrustum(instance: VisibilityInstance, view: u32) -> bool {
   if (parameters.cull == 0u) { return true; }
   let origin = vec3<f32>(instance.r0.w, instance.r1.w, instance.r2.w);
@@ -77,6 +93,12 @@ fn insideFrustum(instance: VisibilityInstance, view: u32) -> bool {
     if (distance < -radius - tolerance) { return false; }
   }
 
+  if (view == 0u && parameters.panelCount != 0u && maximumComponent(origin) < 1e20 &&
+      maximum < 1e15 && parameters.radius < 1e15) {
+    let radius = parameters.radius * maximum * norm;
+    if (behindPanel(origin, radius, 0u)) { return false; }
+    if (parameters.panelCount == 2u && behindPanel(origin, radius, 6u)) { return false; }
+  }
   return true;
 }
 
