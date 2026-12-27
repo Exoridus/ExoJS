@@ -16,7 +16,8 @@ export interface CaptureWindow extends Window {
 export const installCapture = ({ seed, example, renderer }: { seed: number; example?: string; renderer: string }): void => {
   const state = window as CaptureWindow;
 
-  if (!location.pathname.endsWith('/preview.html')) {
+  // A preview frame that is inserted anew keeps the window of its blank first document, and only that one runs this script.
+  if (window === window.top && !location.pathname.endsWith('/preview.html')) {
     return;
   }
 

@@ -189,7 +189,7 @@ it('tells a replaced asset from the shipped one of the same size', async () => {
   const original = await withDigest(withPicture('ship'));
   stored.set(COPY_ID, original);
   expect(await listed()).toEqual([]);
-  stored.set(COPY_ID, { ...withPicture('phis'), updatedAt: original.updatedAt + 1, origin: original.origin });
+  stored.set(COPY_ID, { ...withPicture('phis'), updatedAt: original.updatedAt + 1, origin: original.origin! });
   expect(await listed()).toEqual(['Tide']);
 });
 

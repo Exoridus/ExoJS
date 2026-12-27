@@ -31,7 +31,8 @@ export const captureDiagnostics = (gateFrames: boolean): void => {
 
   let lastTime = -1;
 
-  if (!gateFrames || window === window.top || !location.pathname.endsWith('/preview.html')) {
+  // The only frame is the preview. One inserted anew keeps the window of its blank first document, so its path says nothing yet.
+  if (!gateFrames || window === window.top) {
     window.requestAnimationFrame = (callback): number =>
       requestFrame(time => {
         if (time !== lastTime) {
