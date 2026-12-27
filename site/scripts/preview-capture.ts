@@ -191,15 +191,21 @@ export const installCapture = ({
         throw new Error('The WebGL context was lost.');
       }
 
-      // Chromium only flushes on finish(), so unfinished frames of a large scene would pile up until the screenshot.
+      // Chromium only flushes on finish(), so the screenshot would have to wait for frames that are still being drawn.
       const drawn = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+      const deadline = Date.now() + 300_000;
+      let result: GLenum;
       context.flush();
 
-      while (context.clientWaitSync(drawn, 0, 0) === context.TIMEOUT_EXPIRED) {
+      while ((result = context.clientWaitSync(drawn, 0, 0)) === context.TIMEOUT_EXPIRED && Date.now() < deadline) {
         await new Promise(done => setTimeout(done, 5));
       }
 
       context.deleteSync(drawn);
+
+      if (result === context.TIMEOUT_EXPIRED || result === context.WAIT_FAILED) {
+        throw new Error('WebGL did not finish the frame: the context was lost or the frame took more than five minutes.');
+      }
     }
 
     if (renderer === 'webgpu' && devices.size === 0) {
