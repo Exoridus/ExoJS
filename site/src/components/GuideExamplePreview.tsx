@@ -26,10 +26,12 @@ export const GuideExamplePreview = ({
   sourceCode,
   title,
 }: GuideExamplePreviewProps): JSX.Element => {
+  const [ready, setReady] = useState(false);
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
+    setReady(true);
   }, [baseUrl]);
 
   const parsedCapabilities = useMemo(() => parseCapabilities(capabilities), [capabilities]);
@@ -57,10 +59,11 @@ export const GuideExamplePreview = ({
             type="button"
             className={css(styles, 'preview-play')}
             aria-label={`Play ${previewTitle} preview`}
+            disabled={!ready}
             onClick={() => setStarted(true)}
           >
             <span className={css(styles, 'preview-play__icon')} aria-hidden="true" />
-            <span>Play Preview</span>
+            <span>{ready ? 'Play Preview' : 'Preparing preview…'}</span>
           </button>
           <p className={css(styles, 'preview-hint')}>Preview is paused until you click Play.</p>
         </div>

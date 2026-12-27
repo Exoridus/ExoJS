@@ -163,7 +163,7 @@ DOM UI (HTML/CSS rendered as overlays on top of the canvas) is better for:
 - Text-heavy content with accessibility requirements (screen readers, selection, copy-paste).
 - Static UI that doesn't need per-frame updates.
 
-The two can coexist: the canvas handles the game, a DOM layer on top handles menus. Coordinate focus and gameplay action availability explicitly. Use `pointer-events: none` only on display-only overlays; interactive DOM controls must retain their own pointer and keyboard input. For a purely in-canvas overlay (score bar, health ring, mini-map) that avoids DOM coordination entirely, see [HUD overlay](/ExoJS/guide/runtime/ui-and-widgets/).
+The two can coexist: the canvas handles the game, a DOM layer on top handles menus. Coordinate focus and gameplay action availability explicitly. Use `pointer-events: none` only on display-only overlays; interactive DOM controls must retain their own pointer and keyboard input. For a purely in-canvas overlay (score bar, health ring, mini-map) that avoids DOM coordination entirely, see [HUD overlay](/ExoJS/guide/runtime/ui-and-widgets/#build-a-small-hud).
 
 ### Examples
 

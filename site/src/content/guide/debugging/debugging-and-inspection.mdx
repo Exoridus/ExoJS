@@ -78,7 +78,7 @@ Give the canvas focus and inspect whether another element, modal interaction sco
 
 Use action signals for transitions and read held values during the frame loop. A one-time read in `init` cannot track later movement. For a gamepad, press a button to make it visible to the browser, then check connection state and the selected slot. A slot is not a persistent physical-controller identity.
 
-If a canvas stops responding after a dialog closes, test both keyboard and pointer input. Click the canvas to check keyboard focus. If the pointer still misses the target, use the hit-test and pointer-stack overlays to inspect capture and modal filtering. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/)
+If a canvas stops responding after a dialog closes, test both keyboard and pointer input. Click the canvas to check keyboard focus. If the pointer still misses the target, use the hit-test and pointer-stack overlays to inspect capture and modal filtering. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/#visibility-and-input)
 
 <ExamplePreview chapter="input" slug="action-mapping" />
 
@@ -92,7 +92,7 @@ Check the canvas sizing policy and pixel ratio. CSS size, logical game coordinat
 
 WebGPU availability depends on the actual browser, device, driver, context, and engine selection policy. Falling back to WebGL2 is not itself a failure. Inspect the selected backend after startup and consult [Backend selection](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for measured parity and feature boundaries.
 
-For slow output, separate simulation, submission, pixel work, and memory. A filter is not necessarily one GPU pass, and hiding a node does not automatically stop its game logic. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/) helps locate the problem; [Performance](/ExoJS/guide/debugging/performance/) explains how to measure it.
+For slow output, separate simulation, submission, pixel work, and memory. A filter is not necessarily one GPU pass, and hiding a node does not automatically stop its game logic. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/#visibility-and-input) helps locate the problem; [Performance](/ExoJS/guide/debugging/performance/) explains how to measure it.
 
 ### Report a reproducible issue
 

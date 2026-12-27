@@ -1,8 +1,12 @@
 import { type NetworkConnection, positive } from './connection';
+import type { NetworkReplica } from './NetworkReplica';
 import { counter, elapsed, type NetworkProtocol, type NetworkSnapshot, readFrame, writeFrame } from './protocol';
 
 /** One connection generation. Rejoin with a fresh client and empty history. */
 export class NetworkClient<Input, State> {
+  private readonly _objects: NetworkReplica<unknown, unknown> | undefined;
+  private readonly _schema: number | undefined;
+  private readonly _timeoutMs: number;
   private _hello = false;
   private _id = 0;
   private _tickRate = 0;
@@ -14,10 +18,12 @@ export class NetworkClient<Input, State> {
   public constructor(
     private readonly _connection: NetworkConnection,
     private readonly _protocol: NetworkProtocol<Input, State>,
-    private readonly _timeoutMs = 10000,
+    options: number | { timeoutMs?: number; replication?: NetworkReplica<unknown, unknown> } = 10000,
   ) {
     positive(_protocol.version);
-    positive(_timeoutMs);
+    this._timeoutMs = positive(typeof options === 'number' ? options : (options.timeoutMs ?? 10000));
+    this._objects = typeof options === 'number' ? undefined : options.replication;
+    this._schema = this._objects?._attach(_connection);
   }
 
   public get state(): 'joining' | 'active' | 'closed' {
@@ -61,16 +67,23 @@ export class NetworkClient<Input, State> {
     elapsed(ms);
 
     if (this.state === 'closed') {
+      this._objects?._clear();
+
       return;
     }
 
     this._idle += ms;
 
     if (this._connection.state === 'open' && !this._hello) {
-      this._hello = writeFrame(
-        this._connection,
-        this.stepped ? ['hello', this._protocol.version, 'step'] : ['hello', this._protocol.version],
-      );
+      const hello: unknown[] = ['hello', this._protocol.version];
+
+      if (this._objects) {
+        hello.push(this.stepped ? 'step' : 'held', this._schema);
+      } else if (this.stepped) {
+        hello.push('step');
+      }
+
+      this._hello = writeFrame(this._connection, hello);
     }
 
     try {
@@ -84,6 +97,10 @@ export class NetworkClient<Input, State> {
     if (this._idle >= this._timeoutMs) {
       this._connection.close('timeout');
     }
+
+    if (this._connection.state === 'closed') {
+      this._objects?._clear();
+    }
   }
 
   /** Send a control or one fixed-step command. Acknowledgements refer to these sequence numbers. */
@@ -94,6 +111,7 @@ export class NetworkClient<Input, State> {
 
     if (this._sequence === Number.MAX_SAFE_INTEGER) {
       this._connection.close('sequence exhausted');
+      this._objects?._clear();
 
       return false;
     }
@@ -102,6 +120,8 @@ export class NetworkClient<Input, State> {
 
     if (sent) {
       this._sequence++;
+    } else {
+      this._objects?._clear();
     }
 
     return sent;
@@ -130,6 +150,7 @@ export class NetworkClient<Input, State> {
   public close(): void {
     this._connection.close();
     this._history.length = 0;
+    this._objects?._clear();
   }
 
   private _validateAck(tick: number, sequence: number): void {
@@ -144,17 +165,14 @@ export class NetworkClient<Input, State> {
     const frame = readFrame(this._connection);
     const [kind, a, b, c] = frame;
 
-    if (frame.length !== 4) {
+    if (frame.length !== (!this._id && this._objects ? 6 : 4)) {
       throw new Error('Invalid frame length');
     }
 
     if (!this._id) {
-      if (kind !== 'welcome' || a !== this._protocol.version || !counter(b) || !b || !counter(c) || !c) {
-        throw new Error('Invalid welcome');
-      }
-
-      this._id = b;
-      this._tickRate = c;
+      this._welcome(frame);
+    } else if (this._objects && (kind === 'objects' || kind === 'result')) {
+      this._objects._read(frame);
     } else {
       if (kind !== 'state' || !counter(a) || !counter(b) || b > this._sequence) {
         throw new Error('Invalid snapshot');
@@ -175,5 +193,24 @@ export class NetworkClient<Input, State> {
     }
 
     this._idle = 0;
+  }
+
+  private _welcome(frame: unknown[]): void {
+    const [kind, a, b, c] = frame;
+
+    if (kind !== 'welcome' || a !== this._protocol.version || !counter(b) || !b || !counter(c) || !c) {
+      throw new Error('Invalid welcome');
+    }
+
+    if (this._objects) {
+      if (frame[4] !== this._schema) {
+        throw new Error('Schema mismatch');
+      }
+
+      this._objects._welcome(frame[5], b);
+    }
+
+    this._id = b;
+    this._tickRate = c;
   }
 }

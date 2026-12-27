@@ -108,18 +108,23 @@ Continue with [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawni
 
 ## Typed asset imports
 
-With `@codexo/exojs-build`, files of the formats you list import as typed descriptors:
+Use `@codexo/exojs-build` from the same Next build as the adapters. This module lives in `src/`. Supply a Tiled map with a `Ground` tile layer, a sheet tagged `attack` and an LDtk project. Preserve their referenced files. Register and start `MapScene` as in [Your first scene](/ExoJS/guide/getting-started/your-first-scene/). The format list below determines which files import as typed descriptors.
 
 ```ts no-check -- the imports resolve to files and declarations of a consumer project
+import { Scene } from '@codexo/exojs';
 import dungeon, { project } from '../public/maps/dungeon.ldtk';
 import hero from '../public/sprites/hero.aseprite.json';
 import world from '../public/maps/world.tmj';
 
-const assets = await this.assets.load({ world, hero, dungeon, project });
-
-assets.world.getTileLayer('Ground');
-assets.hero.createAnimatedSprite().play('attack');
-assets.project.worlds;
+export class MapScene extends Scene {
+  override async load(): Promise<void> {
+    const assets = await this.assets.load({ world, hero, dungeon, project });
+    const sprite = assets.hero.createAnimatedSprite();
+    sprite.play('attack');
+    this.root.addChild(sprite);
+    console.log(assets.world.getTileLayer('Ground'), assets.project.worlds);
+  }
+}
 ```
 
 List the formats in the bundler config. Each format package exports its definitions from a `/formats` entry that loads in Node without a browser, an application or a renderer:
@@ -279,6 +284,6 @@ A schema is a promise about the files as they were analyzed, not a runtime check
 </Callout>
 
 - Dynamic paths stay untyped: a source built at runtime has no file to read.
-- Tiled XML files (`.tmx`, `.tsx`, `.tx`) are reported, as they are at runtime. Tiled custom enum properties are typed by their storage type (`string` or `number`), because the enum values live in the Tiled project file rather than the map.
+- The JSON-only Tiled path rejects XML dependencies. For TMX or mixed references pair `tileMapXmlImport` with `TiledXmlTileMapAssetType` as described in [Native XML and mixed references](/ExoJS/guide/assets/tiled-maps/#native-xml-and-mixed-references). Tiled custom enum properties are typed by their storage type (`string` or `number`), because the enum values live in the Tiled project file rather than the map.
 - Clearing a typed spritesheet or editing its public maps directly is not reflected in its type.
 - Duplicate names collapse into one union member; lookups stay first-match at runtime.

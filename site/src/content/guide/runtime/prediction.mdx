@@ -26,6 +26,18 @@ Use a build with `@codexo/exojs/network`. Save this complete module as `src/pred
 
 The client submits direction, never an absolute position. The decoder rejects a step of 20 before it can enter simulation. The server alone knows the gate. Try removing the clamp. The correction disappears even though the number of queued inputs stays the same.
 
+## Who opens the gate?
+
+Position is local and predictable. The gate is shared. In this second experiment any player may ask the server to open it. Send the same request twice before the next server turn. Should a double tap produce two changes?
+
+Append this code to `src/prediction.ts`. The imports in the first block include the replication types. Run `console.log(openGate(true))`. The replica is still closed immediately after queueing. After the pump it is open, with results `accepted` and `stale`. Try `openGate(false)` for a single acceptance.
+
+<SourceSnippet source="examples/guides/network/prediction.ts" region="gate" title="src/prediction.ts · shared gate" />
+
+Both requests target the revision the client saw. Accepting the first changes it. The second refers to the old revision. A successful `request` only queues an intent. Use the receipt for feedback and draw the gate from the replica, since a receipt can arrive before the state update. To restrict access, check the player and game rules in `decide` and return `undefined` to deny a fresh request.
+
+This isolated session uses the default 30 Hz server and advances 34 ms per pump. Its fixed snapshot keeps the courier on cell 4. In a running game give every server lifetime a fresh positive epoch, subscribe with `replica.observe` and call its returned unsubscribe function when removing the view. Discard the replica on reconnect.
+
 ## Trade the test clock for a scene
 
 - At 20 Hz one step takes 50 ms. In a scene, pass `delta * 1000` to `prediction.advance` once per frame. Scene delta is in seconds. Return `undefined` when there is no new command.

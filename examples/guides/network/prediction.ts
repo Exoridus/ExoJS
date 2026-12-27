@@ -1,5 +1,15 @@
 // #region guide:prediction
-import { MemoryConnection, NetworkClient, NetworkPrediction, type NetworkProtocol, NetworkServer } from '@codexo/exojs/network';
+import {
+  MemoryConnection,
+  type NetworkActionResult,
+  NetworkAuthority,
+  NetworkClient,
+  NetworkPrediction,
+  type NetworkProtocol,
+  NetworkReplica,
+  type NetworkSchema,
+  NetworkServer,
+} from '@codexo/exojs/network';
 
 const coordinate = {
   encode: (x: number) => x,
@@ -80,3 +90,67 @@ export const replayMove = (blocked: boolean) => {
   }
 };
 // #endregion guide:prediction
+
+// #region guide:gate
+const gate: NetworkSchema<boolean, 'open'> = {
+  version: 1,
+  state: {
+    encode: value => value,
+    decode(value) {
+      if (typeof value !== 'boolean') {
+        throw new Error('Invalid gate');
+      }
+
+      return value;
+    },
+  },
+  action: {
+    encode: action => action,
+    decode(action) {
+      if (action !== 'open') {
+        throw new Error('Invalid intent');
+      }
+
+      return action;
+    },
+  },
+};
+
+export const openGate = (twice: boolean) => {
+  const objects = new NetworkAuthority(gate, {
+    epoch: 1,
+    decide: (_player, object, action) => (action === 'open' && !object.state ? true : undefined),
+  });
+  const id = objects.spawn(false);
+  const replica = new NetworkReplica(gate);
+  const [local, remote] = MemoryConnection.pair();
+  const server = new NetworkServer(protocol, { replication: objects });
+  const client = new NetworkClient(local, protocol, { replication: replica });
+  const results: NetworkActionResult[] = [];
+  const pump = () => {
+    client.poll(0);
+    server.advance(34, () => 4);
+    client.poll(0);
+  };
+
+  try {
+    if (!server.accept(remote)) {
+      throw new Error('Session unavailable');
+    }
+
+    pump();
+    for (let i = 0; i < (twice ? 2 : 1); i++) {
+      if (!replica.request(id, 'open', result => results.push(result))) {
+        throw new Error('Request was not queued');
+      }
+    }
+    const before = replica.get(id)?.state;
+    pump();
+
+    return { before, after: replica.get(id)?.state, results };
+  } finally {
+    client.close();
+    server.close();
+  }
+};
+// #endregion guide:gate

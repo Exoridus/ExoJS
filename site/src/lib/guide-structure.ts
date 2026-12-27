@@ -820,7 +820,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         learningGoals: ['Send two ordered inputs over a memory connection', 'Measure correction and replay at a server boundary'],
         prerequisites: ['runtime/scenes-and-lifecycle', 'input/keyboard-and-actions'],
         examples: [],
-        apiLinks: ['network-client', 'network-server', 'network-prediction', 'memory-connection'],
+        apiLinks: ['network-client', 'network-server', 'network-prediction', 'memory-connection', 'network-authority', 'network-replica'],
       },
       {
         path: 'runtime/serialization-and-prefabs',

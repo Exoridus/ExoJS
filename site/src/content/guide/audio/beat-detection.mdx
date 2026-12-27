@@ -293,7 +293,7 @@ Use `pulse`, `barPulse`, or a subdivision phase for continuous motion. Use beat 
 
 Beat messages are asynchronous worklet-to-main-thread notifications. They preserve a different boundary from polling, but do not promise zero latency, hard real-time delivery, or a perfect beat grid. A detector's estimate is suitable for reactive presentation; rhythm-game scoring needs an explicit authoritative timing and calibration design, not an arbitrary confidence threshold.
 
-Tempo confidence and phase confidence answer different questions. A stable estimated BPM can coexist with uncertain beat placement. Use that distinction to soften or disable a visual response while tracking is uncertain. See [Beat detection](/ExoJS/guide/audio/beat-detection/) for the detector's acquisition and event lifecycle.
+Tempo confidence and phase confidence answer different questions. A stable estimated BPM can coexist with uncertain beat placement. Use that distinction to soften or disable a visual response while tracking is uncertain. See [Beat detection](/ExoJS/guide/audio/beat-detection/#lifecycle) for the detector's acquisition and event lifecycle.
 
 ### Upload a bounded spectrum history
 

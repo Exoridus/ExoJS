@@ -6,11 +6,11 @@
   "subsystem": "network",
   "importPath": "@codexo/exojs/network",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -75,6 +75,51 @@
           "params": [],
           "returnType": null,
           "description": "Includes peers awaiting a hello (default 4)."
+        },
+        {
+          "name": "replication",
+          "signature": "replication?: NetworkAuthority<unknown, unknown>",
+          "signatureTokens": [
+            {
+              "text": "replication",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NetworkAuthority",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional ordered gameplay objects, shared by every admitted player."
         },
         {
           "name": "tickRate",

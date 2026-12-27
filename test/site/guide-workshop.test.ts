@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { replayMove } from '../../examples/guides/network/prediction';
+import { openGate, replayMove } from '../../examples/guides/network/prediction';
 import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_REDIRECTS } from '../../site/src/lib/guide-structure';
 import { extractSnippetRegion } from '../../site/src/lib/source-snippets';
@@ -33,8 +33,22 @@ describe('guide workshop', () => {
   it('resolves former chapter paths directly and keeps them out of navigation', () => {
     for (const [from, to] of Object.entries(GUIDE_REDIRECTS)) {
       expect(GUIDE_CHAPTER_BY_PATH.has(from)).toBe(false);
-      expect(GUIDE_CHAPTER_BY_PATH.has(to.split('#')[0])).toBe(true);
+      const [path, fragment] = to.split('#');
+      expect(GUIDE_CHAPTER_BY_PATH.has(path)).toBe(true);
+      const body = readFileSync(`site/src/content/guide/${path}.mdx`, 'utf8');
+      const sections = [...body.matchAll(/^## (.+)$/gmu)].map(([, heading]) =>
+        heading
+          .toLowerCase()
+          .replace(/[^a-z0-9 -]/gu, '')
+          .replaceAll(' ', '-'),
+      );
+      expect(sections).toContain(fragment);
     }
+  });
+
+  it('keeps intent receipts separate from the replicated gate state', () => {
+    expect(openGate(true)).toEqual({ before: false, after: true, results: ['accepted', 'stale'] });
+    expect(openGate(false)).toEqual({ before: false, after: true, results: ['accepted'] });
   });
 
   it('replays the remaining move once, whether the first move succeeded or hit the gate', () => {
