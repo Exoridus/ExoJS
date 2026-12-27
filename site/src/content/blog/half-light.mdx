@@ -1,0 +1,54 @@
+---
+title: Half the light is 188
+description: Fade a white moon into a black sky. At the halfway point, two perfectly reasonable calculations give you different pictures.
+topic: Rendering
+release: v0.19.0
+date: '2026-10-06'
+cover: half-light.webp
+---
+
+import HalfLight from '../../components/blog/HalfLight.astro';
+
+<HalfLight />
+
+## Which half would you ship?
+
+A white pixel is 255, a black pixel is 0. Average the stored numbers and round to the nearest byte. You get 128, the left half of the moon. But a display code of 128 represents only about 22% of white’s linear intensity.
+
+The right half follows the compositing rule in 0.19. ExoJS decodes colour into linear light, blends using premultiplied alpha, then encodes the result for display. Half of white’s intensity goes through the [sRGB transfer curve](https://github.com/Exoridus/ExoJS/blob/v0.19.0/src/core/colorTransfer.ts) and comes out at 188. It’s easiest to see during a fade because both calculations agree at the ends.
+
+**Upgrade check.** Revisit artwork and effects tuned to compensate for a dark blend. A glow painted extra bright to survive the old fade can overwhelm its surroundings now.
+
+## Give the crater map a different job
+
+The moon’s painted surface and its normal map might both be PNGs. One contains colour. The other stores directions encoded as numbers. Decode the normal map as sRGB and a value near the middle of its range shifts towards one end. The lighting changes before you even move the sun.
+
+Here’s the asset declaration as it shipped in 0.19. The painted surface can use the default. Mark the normal map explicitly.
+
+```ts
+import { Asset } from '@codexo/exojs';
+
+const normals = Asset.type('texture', 'moon-normal.png', {
+  textureOptions: { colorSpace: 'none' },
+});
+```
+
+This distinction also matters when you compress the artwork. Version 0.19 added [Basis Universal KTX2 loading](https://github.com/Exoridus/ExoJS/pull/803) for ETC1S and UASTC LDR. The container carries transfer information and authored mip levels. Check the [texture tests](https://github.com/Exoridus/ExoJS/blob/v0.19.0/test/assets/ktx2-color.test.ts) before changing an export preset.
+
+## Pick the right pixel to test
+
+Suppose a screenshot of the moon looks right but your automated check reports a different number. First ask which side of the output transform the check reads.
+
+```ts
+import type { Application, RenderTexture } from '@codexo/exojs';
+
+async function inspect(app: Application, target: RenderTexture) {
+  const raw = await app.rendering.readPixels(target);
+  const display = await app.rendering.readImageData(target);
+  return { raw, display };
+}
+```
+
+The first call reads the attachment’s storage. An sRGB target can already hold encoded bytes. The second applies the display transform and returns straight-alpha sRGB bytes. Use that result for an image export. For a simulation buffer, test the stored numbers and request `dataType: 'float32'` on a suitable float target. Keep readbacks out of the frame loop because they wait for the GPU.
+
+The [release example](https://github.com/Exoridus/ExoJS/blob/v0.19.0/examples/render-targets/color-pipeline.ts) puts those reads side by side. The [colour guide](https://github.com/Exoridus/ExoJS/blob/v0.19.0/site/src/content/guide/rendering/color-pipeline.mdx) follows a pixel from upload to display.
