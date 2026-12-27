@@ -60,7 +60,7 @@ try {
     .getByLabel('Open', { exact: true })
     .setInputFiles({ name: 'crossing.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) });
   await page.locator('[data-project-title="Crossing"]').waitFor();
-  await page.getByText('Allow for 10 minutes').click();
+  await page.getByText('Allow this session').click();
   const { revision } = await call({ name: 'get_project_summary' });
 
   const render = async (mode: 'live' | 'offline', tracks = 'master') => {

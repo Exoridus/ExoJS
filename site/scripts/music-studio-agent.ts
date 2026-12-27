@@ -73,7 +73,9 @@ export const connectStudio = async (page: Page) => {
           await api.executeTool(
             tool,
             JSON.stringify(
-              ['capture_audio', 'edit_score'].includes(request.name) ? { ...request.args, session: connection.session() } : request.args,
+              ['capture_audio', 'edit_score', 'select_revision'].includes(request.name)
+                ? { ...request.args, session: connection.session() }
+                : request.args,
             ),
           ),
         );

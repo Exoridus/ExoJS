@@ -21,10 +21,10 @@ const summary = () => studio.call({ name: 'get_project_summary' });
 Check that the musician can see the window. Close it if they cannot. The helper opens a blank score at the pinned development URL from `about:blank`. Passing an existing audition page keeps its document and unsaved score. The normal Studio route retains its original demo, WebMCP prompts and playback controls.
 
 1. Choose the project before granting. For a new composition, keep the empty score and optionally name it under File. For existing material, use File to open an editable project and handle any replacement prompt yourself.
-2. Check the displayed project and trusted local agent. Click **Allow for 10 minutes** once for score edits and isolated audio. Keep the tab visible. The agent cannot grant itself access via a Studio command. The helper supplies the private capability. Never log it or WAV payloads.
+2. Check the displayed project and trusted local agent. Click **Allow this session** once for score edits and isolated audio. The grant lasts for this connection and project, including long inference pauses. Keep the tab visible. The agent cannot grant itself access via a Studio command. The helper supplies the private capability. Never log it or WAV payloads.
 3. **Follow agent** follows committed phrases. Turn it off to inspect elsewhere. Green outlines show changed clips and notes briefly. Amber bands mark isolated rendering. The real playhead and speaker mix are independent. You can play, navigate, select and inspect while the agent works.
-4. **Undo to A** compares the latest gesture with its predecessor. Use **Redo to B** to continue, or **Take over** to keep A and edit yourself. The buttons use normal undo history. Undo can stop playback. A new edit invalidates old note indices and any pending capture.
-5. **Take over** revokes immediately. Disconnect with `await studio.disconnect()`. Reconnect to the same page with `connectStudio(page)` and grant again. No automatic renewal. A lost heartbeat expires after 15 seconds. Navigation, project replacement and the ten-minute deadline invalidate the grant. Save the project from File before closing the temporary browser with `await browser.close()`. This page has a separate recovery slot. Browser permissions and human save, export and project controls stay outside the grant.
+4. **Undo to A** shows the score before the last gesture. **Redo to B** returns to the edit. **Keep A** makes A editable and leaves B in undo history. Taking over or disconnecting during preview keeps the visible score with B undoable. These history operations can stop playback. A new edit invalidates old note indices and any pending capture.
+5. **Take over** revokes immediately. Disconnect with `await studio.disconnect()`. Reconnect to the same page with `connectStudio(page)` and grant again. The relay pulses every four seconds independently of tool calls. A gap of 15 seconds, navigation or project replacement revokes access. A suspended driver or browser can miss heartbeats. Keep the driver alive and disconnect it when the owning client ends. Studio can detect loss of its relay, not a model change behind a still-running relay. Reconnect only with the musician's consent. The current score stays editable on disconnect. After reload, use File > Recover autosave before editing if storage in the same profile is available. Recovery requires confirmation and only restores the latest saved score, not undo history. Save the project from File before closing the temporary browser with `await browser.close()`. This page has a separate recovery slot. Browser permissions and human save, export and project controls stay outside the grant.
 
 ## Write one musical gesture
 
@@ -58,6 +58,12 @@ await listen(0, 10);
 ```
 
 Listen again at fixed mixer settings. Write a time-stamped musical observation, compare a transition with a little preceding context, then keep or revert the gesture. Equal faders do not establish equal perceived loudness. Peak, clipped samples, RMS and frame continuity describe the digital signal. Isolate a track with `'0'` or a group with `'0,2'` to check balance.
+
+## Compare without changing the open score
+
+After an edit, read `comparison` and `revision` from `get_project_summary`. While a pair exists, request `capture_audio` with that revision and optional `version: 'A'` (previous) or `version: 'B'` (latest). Omitting version uses the visible score. Fetch each handle before requesting the next. These auditions leave playback, history and the current version alone. Check each version's tempo and extent when choosing a range.
+
+Continue editing B directly if it is current. To adopt A, or resume B while A is displayed, use `studio.call({ name: 'select_revision', revision, target: 'A' })` or target `'B'`. Use the returned revision and reinspect indices. A deliberate choice of A ends the comparison and preserves B in undo history. A manual preview of A rejects edits until the choice is explicit. Never override an unexpected revision change.
 
 ## Contract
 

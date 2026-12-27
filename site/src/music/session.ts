@@ -781,6 +781,7 @@ export class Session {
   read = () => this.history.current;
   status = () => ({
     revision: this.revision,
+    comparison: this.bridge?.comparison,
     playing: this.engine.playback?.state ?? 'stopped',
     beat: this.engine.beat,
     selection:
@@ -1117,6 +1118,19 @@ export class Session {
     }
   };
 
+  keepAgentPreview() {
+    // Committing A as the new baseline must leave B undoable after the next edit clears redo.
+    if (!this.history.future.length || !this.focusFuture.length) {
+      throw Error('Missing comparison revision');
+    }
+
+    const previous = this.history.future.pop()!;
+    const view = this.focusFuture.pop()!;
+    this.history.past.push(previous);
+    this.focusPast.push({ before: view.after, after: view.before });
+    this.changed();
+  }
+
   undo(redo = false, review = false) {
     if (this.bridge?.enabled && !review) {
       return;
@@ -1179,7 +1193,7 @@ export class Session {
     validate(p);
 
     if (this.bridge?.enabled) {
-      this.bridge.close();
+      this.bridge.end(true);
 
       return;
     }

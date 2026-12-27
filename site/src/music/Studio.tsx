@@ -594,7 +594,7 @@ const Options = ({
             <h3>Agent owns the score</h3>
             <Item icon="cursor" label="Select all" run={run(() => s.editSelection('all'))} />
             <Item icon="copy" label="Copy" disabled={selected.kind === 'none'} run={run(() => s.editSelection('copy'))} />
-            <Item icon="close" label="Take over to edit" run={run(s.bridge.close)} />
+            <Item icon="close" label="Take over to edit" run={run(() => s.bridge?.end())} />
           </>
         );
       }
@@ -1611,12 +1611,21 @@ export default function Studio() {
       {['Open', 'Layer', 'Sample / SFZ'].map(label => (
         <FileInput s={s} key={label} label={label} />
       ))}
+      {agent?.disconnected && (
+        <div className="agent-audition" role="status">
+          <strong>Agent disconnected</strong>
+          <span className="agent-detail">You have control. Your project stays open. Reconnect and allow a new session to resume.</span>
+        </div>
+      )}
       {agent?.connected && (
         <div className="agent-audition" role="group" aria-label="Agent control" data-state={agent.label}>
-          <strong>Local agent</strong>
+          <strong>Local agent · This session</strong>
           {agent.enabled ? (
             <>
-              <span role="status">{agent.label}</span>
+              <span role="status">
+                {agent.label}
+                {agent.comparison && ` · Score ${agent.comparison}`}
+              </span>
               <span className="agent-detail" aria-live="polite">
                 {agent.detail}
               </span>
@@ -1640,12 +1649,17 @@ export default function Studio() {
                   {agent.comparison === 'B' ? 'Undo to A' : 'Redo to B'}
                 </button>
               )}
+              {agent.comparison === 'A' && (
+                <button type="button" disabled={!!agent.active} onClick={() => agent.selectRevision(s.revision, 'A')}>
+                  Keep A
+                </button>
+              )}
               {agent.active && (
                 <button type="button" onClick={() => agent.invalidate()}>
                   Cancel capture
                 </button>
               )}
-              <button type="button" className="agent-primary" onClick={agent.close}>
+              <button type="button" className="agent-primary" onClick={() => agent.end()}>
                 Take over
               </button>
             </>
@@ -1654,10 +1668,11 @@ export default function Studio() {
               <span className="agent-detail">
                 {s.agentBlocked ? 'Finish recording or loading first' : `${p.title} · Edit score and audition isolated audio`}
               </span>
+              {s.revision === 0 && <span>Previous draft? File &gt; Recover autosave before editing.</span>}
               <button type="button" className="agent-primary" disabled={s.agentBlocked} onClick={() => void agent.enable().catch(s.report)}>
-                Allow for 10 minutes
+                Allow this session
               </button>
-              <button type="button" onClick={agent.close}>
+              <button type="button" onClick={() => agent.end()}>
                 Disconnect
               </button>
             </>

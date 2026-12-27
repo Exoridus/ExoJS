@@ -68,7 +68,7 @@ try {
   const { revision } = await summary();
   assert.equal(prompts.length, 1);
   approve = false;
-  await page.getByText('Allow for 10 minutes').click();
+  await page.getByText('Allow this session').click();
   await page.getByText('Ready', { exact: true }).first().waitFor();
   const batch = (changes: Array<import('../src/music/commands').ScoreEdit>) => call({ name: 'edit_score', revision, changes });
   const tempo = { name: 'set_tempo_point', beat: 0, bpm: 108 } as const;

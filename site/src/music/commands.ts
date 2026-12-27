@@ -5,6 +5,7 @@ import { type Clip, compileNotes, library, type Note, preset, type Project, scor
 const note = { track: 0, clip: 0, beat: 0, note: 0, duration: 1, velocity: 1 };
 const schema = {
   get_project_summary: {},
+  select_revision: { revision: 0, target: '' },
   capture_audio: { revision: 0, start: 0, end: 0, tracks: 'master' },
   inspect_range: { track: 0, start: 0, end: 0, offset: 0 },
   list_instruments: {},
@@ -65,7 +66,10 @@ const edits = [
 ] as const;
 export type ScoreEdit = Flat[(typeof edits)[number]];
 type Batch = { name: 'edit_score'; revision: number; changes: ScoreEdit[] };
-export type Command = Flat[Exclude<keyof typeof schema, 'capture_audio'>] | (Flat['capture_audio'] & { mode?: 'live' | 'offline' }) | Batch;
+export type Command =
+  | Flat[Exclude<keyof typeof schema, 'capture_audio'>]
+  | (Flat['capture_audio'] & { mode?: 'live' | 'offline'; version?: 'A' | 'B' })
+  | Batch;
 type Name = Command['name'];
 export type EditCommand = Extract<
   Command,
@@ -354,6 +358,13 @@ export const execute = async (host: Host, c: Command) => {
 
       await host.bridge.edit(c.revision, c.changes, applyEdit);
       break;
+    case 'select_revision':
+      if (!host.bridge) {
+        throw Error('No local session');
+      }
+
+      host.bridge.selectRevision(c.revision, c.target);
+      break;
     case 'capture_audio':
       if (!host.bridge) {
         throw Error('No local audition session');
@@ -519,8 +530,9 @@ const help: Partial<Record<Name, string>> = {
   edit_score:
     'Local session only. One undo step, 1-256 ordered native edits. Reinspect indices after each revision. Note and phrase beats are clip-relative. ',
   inspect_range: 'Up to 32 notes overlapping [start,end) in project beats, in clip/index order. ',
+  select_revision: 'Choose A to keep the previous score with B undoable, or B to resume the latest gesture. Requires current revision. ',
   capture_audio:
-    'Local one-shot WAV handle for 5-15 seconds. Use current revision, absolute [start,end) beats and tracks "master" or comma-separated indices. ',
+    'Optional version A or B auditions the latest comparison without changing the score. Local one-shot WAV handle for 5-15 seconds. Use current revision, absolute [start,end) beats and tracks "master" or comma-separated indices. ',
   inspect_selection: 'Read temporary selection, repeat and transport state. ',
   select_track: 'Modes replace, toggle, extend. ',
   select_note: 'Modes replace, toggle, extend within one pattern. ',
@@ -547,7 +559,7 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
   const { signal } = controller;
 
   const install = async (name: Name) => {
-    const scoped = name === 'capture_audio' || name === 'edit_score';
+    const scoped = name === 'select_revision' || name === 'capture_audio' || name === 'edit_score';
 
     const readOnly = name.startsWith('inspect_') || ['get_project_summary', 'list_instruments', 'validate_project'].includes(name);
 
@@ -586,6 +598,7 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
     const inputSchema = { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
 
     if (name === 'capture_audio') {
+      properties.version = { type: 'string', enum: ['A', 'B'] };
       properties.mode = { type: 'string', enum: ['live', 'offline'] };
     }
 
@@ -644,13 +657,21 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
                 });
               }
 
-              const { mode = 'offline', ...params } = args;
+              if (name === 'select_revision') {
+                return await execute(host, parse(name, args));
+              }
+
+              const { mode = 'offline', version, ...params } = args;
+
+              if (version !== undefined && version !== 'A' && version !== 'B') {
+                throw Error('Unknown comparison version');
+              }
 
               if (mode !== 'live' && mode !== 'offline') {
                 throw Error('Unknown render mode');
               }
 
-              return await execute(host, { ...parse('capture_audio', params), mode });
+              return await execute(host, { ...parse('capture_audio', params), mode, version });
             } catch (error) {
               return { error: error instanceof Error ? error.message : 'Agent request failed' };
             }

@@ -135,15 +135,18 @@ export class AuditionBridge {
   changes?: { clips: Set<Clip>; notes: Set<Note>; start: number; end: number; tracks: number[]; removed: number };
   comparison?: 'A' | 'B';
   private token = '';
-  private readonly url = location.href;
-  private expires = 0;
+  private auditionVersion?: 'A' | 'B';
+  disconnected = false;
   private lastContact = 0;
   private timer?: number;
   private pending?: { handle: string; bytes: Uint8Array; expires: number };
   private discard?: number;
   private fade?: number;
 
-  constructor(private host: Session) {
+  constructor(
+    private host: Session,
+    private readonly url = location.href,
+  ) {
     window.addEventListener('studio-audition', this.attach, { once: true });
     window.addEventListener('pagehide', this.destroy);
   }
@@ -185,6 +188,10 @@ export class AuditionBridge {
     }
 
     if (this.range) {
+      if (this.auditionVersion) {
+        parts.push(`Audition ${this.auditionVersion}`);
+      }
+
       parts.push(this.active ? 'isolated · silent' : 'rendered · silent');
     }
 
@@ -195,13 +202,15 @@ export class AuditionBridge {
     return parts.join(' · ');
   }
 
-  private check() {
-    const now = performance.now();
+  private get lost() {
+    return location.href !== this.url || performance.now() - this.lastContact >= 15000;
+  }
 
-    if (location.href !== this.url || !this.connected || now - this.lastContact >= 15000 || (this.enabled && now >= this.expires)) {
+  private check() {
+    if (!this.connected || this.lost) {
       this.close();
 
-      throw Error('Agent disconnected or expired');
+      throw Error('Agent disconnected');
     }
   }
 
@@ -225,13 +234,12 @@ export class AuditionBridge {
     }
 
     this.connected = true;
+    this.disconnected = false;
+    window.addEventListener('popstate', this.close);
+    window.addEventListener('hashchange', this.close);
     this.lastContact = performance.now();
     this.timer = window.setInterval(() => {
-      if (
-        location.href !== this.url ||
-        performance.now() - this.lastContact >= 15000 ||
-        (this.enabled && performance.now() >= this.expires)
-      ) {
+      if (this.lost) {
         this.close();
       }
     }, 1000);
@@ -275,7 +283,6 @@ export class AuditionBridge {
     }
 
     this.token = crypto.randomUUID();
-    this.expires = performance.now() + 600000;
     this.enabled = true;
     this.host.refresh();
   };
@@ -293,21 +300,35 @@ export class AuditionBridge {
     window.clearTimeout(this.fade);
   }
 
-  close = () => {
+  private close = () => {
+    this.end(true);
+  };
+
+  end(disconnected = false) {
+    const preview = this.comparison === 'A';
     this.destroy();
 
     // A reconnect gets a fresh capability without replacing the open project.
     if (this.host.bridge === this) {
-      this.host.bridge = new AuditionBridge(this.host);
+      this.host.bridge = new AuditionBridge(this.host, this.url);
+      this.host.bridge.disconnected = disconnected;
+
+      if (preview) {
+        this.host.keepAgentPreview();
+      }
+
       this.host.refresh();
     }
-  };
+  }
 
   destroy = () => {
     this.connected = this.enabled = false;
+    this.comparison = undefined;
     this.token = '';
     this.invalidate();
     window.clearInterval(this.timer);
+    window.removeEventListener('popstate', this.close);
+    window.removeEventListener('hashchange', this.close);
     window.removeEventListener('studio-audition', this.attach);
     window.removeEventListener('pagehide', this.destroy);
   };
@@ -324,7 +345,7 @@ export class AuditionBridge {
     this.ready(revision);
 
     if (this.editing || this.active || this.comparison === 'A') {
-      throw Error('Return to B or wait for the pending action');
+      throw Error(this.comparison === 'A' ? 'Use select_revision to keep A or return to B' : 'Agent busy');
     }
 
     this.editing = true;
@@ -455,6 +476,23 @@ export class AuditionBridge {
     this.host.refresh();
   }
 
+  selectRevision(revision: number, target: string) {
+    this.ready(revision);
+
+    if (!this.comparison || this.editing || this.active || (target !== 'A' && target !== 'B')) {
+      throw Error('Choose A or B in an idle comparison');
+    }
+
+    if (target !== this.comparison) {
+      this.compare();
+    }
+
+    if (target === 'A') {
+      this.comparison = undefined;
+      this.host.keepAgentPreview();
+    }
+  }
+
   async capture(request: Request) {
     this.ready(request.revision);
 
@@ -462,13 +500,26 @@ export class AuditionBridge {
       throw Error('Agent busy');
     }
 
-    const p = this.host.read();
+    const version = request.version;
+
+    if (version && !this.comparison) {
+      throw Error('No active comparison');
+    }
+
+    const { history } = this.host;
+    const p = !version || version === this.comparison ? this.host.read() : (version === 'A' ? history.past : history.future).at(-1);
+
+    if (!p) {
+      throw Error('Missing comparison revision');
+    }
+
     const { range, seconds, startSeconds } = captureRange(p, request);
     const stop = new AbortController();
     this.invalidate();
     this.host.renderingAudition = true;
     this.active = stop;
     this.range = range;
+    this.auditionVersion = version;
     this.host.refresh();
     const timer = window.setTimeout(() => stop.abort(), 30000);
 
@@ -501,6 +552,7 @@ export class AuditionBridge {
       return {
         handle,
         revision: request.revision,
+        version,
         start: range.start,
         end: range.end,
         tracks: request.tracks,

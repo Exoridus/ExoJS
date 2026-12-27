@@ -19,7 +19,7 @@ try {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
 
   const grant = async () => {
-    await button('Allow for 10 minutes').focus();
+    await button('Allow this session').focus();
     await page.keyboard.press('Enter');
     await button('Take over').waitFor();
   };
@@ -80,13 +80,41 @@ try {
   assert.ok(await button('Draw note').isDisabled());
   await page.keyboard.press('Control+z');
   assert.equal((await summary()).revision, edit.revision);
+  const choose = (revision: number, target: 'A' | 'B') => call({ name: 'select_revision', revision, target });
+  const preview = { name: 'capture_audio', revision: edit.revision, start: 0, end: 10, tracks: 'master' } as const;
+  await button('Play').click();
+  await button('Pause').waitFor();
+  const previous = await call({ ...preview, version: 'A' });
+  assert.equal((await summary()).playing, 'playing');
+  assert.equal(previous.duration, 5);
+  await button('Pause').click();
+  assert.equal(previous.version, 'A');
+  assert.match(await page.locator('.agent-detail').innerText(), /Audition A/);
+  assert.equal((await summary()).revision, edit.revision);
+  assert.equal((await summary()).comparison, 'B');
+  await assert.rejects(choose(a.revision, 'A'), /Stale/);
   await button('Undo to A').click();
+  await assert.rejects(studio.audio(previous.handle));
   assert.equal((await summary()).tracks.length, 1);
   assert.equal(await page.locator('.note').count(), 16);
   assert.equal(await page.locator('.note[aria-pressed=true]').count(), 1);
-  await button('Redo to B').click();
+  const reviewing = await summary();
+  assert.equal(reviewing.comparison, 'A');
+  await assert.rejects(
+    call({ name: 'edit_score', revision: reviewing.revision, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 107 }] }),
+    /select_revision/,
+  );
+  const latest = await call({ ...preview, revision: reviewing.revision, version: 'B' });
+  assert.ok(latest.duration > previous.duration);
+  await choose(reviewing.revision, 'B');
+  await assert.rejects(studio.audio(latest.handle));
   assert.equal(await page.locator('.note[aria-pressed=true]').count(), 0);
   assert.equal((await summary()).tracks.length, 2);
+  const kept = await choose((await summary()).revision, 'A');
+  assert.equal((await summary()).tracks.length, 1);
+  await assert.rejects(choose(kept.revision, 'B'), /comparison/);
+  const updated = await call({ name: 'edit_score', revision: kept.revision, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 115 }] });
+  assert.equal(updated.revision, kept.revision + 1);
   await page.setViewportSize({ width: 390, height: 780 });
   assert.ok(await button('Take over').evaluate(el => el.getBoundingClientRect().right <= innerWidth));
 
@@ -112,6 +140,10 @@ try {
   await assert.rejects(attempt());
   await page.keyboard.press('Control+z');
   assert.equal((await summary()).tracks.length, 1);
+  assert.equal((await summary()).bpm, 120);
+  await page.keyboard.press('Control+z');
+  assert.equal((await summary()).tracks.length, 2);
+  await page.keyboard.press('Control+y');
   const again = await connectStudio(page);
   const resumed = await again.call({ name: 'get_project_summary' });
   assert.equal(resumed.tracks[0].notes, 16);
@@ -120,6 +152,8 @@ try {
   await assert.rejects(call({ name: 'edit_score', revision: resumed.revision, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 123 }] }));
   assert.equal((await again.call({ name: 'get_project_summary' })).bpm, 120);
   await again.disconnect();
+  await page.getByText('Agent disconnected', { exact: true }).waitFor();
+  assert.equal(await page.locator('.note').count(), 16);
   await page.reload();
   const fresh = await connectStudio(page);
   await assert.rejects(call({ name: 'get_project_summary' }));
@@ -151,15 +185,87 @@ try {
   await fresh.disconnect();
   await assert.rejects(fresh.call(req));
   await page.reload();
+  // Capture the real connection's pulse in this fixture only.
+  await page.evaluate(() => {
+    const dispatch = window.dispatchEvent.bind(window);
+
+    window.dispatchEvent = function (event) {
+      if (event.type === 'studio-audition') {
+        window.dispatchEvent = dispatch;
+        const accept = (event as CustomEvent).detail;
+
+        return dispatch(
+          new CustomEvent(event.type, {
+            detail(connection: { pulse(): void }) {
+              Object.assign(window, { testPulse: connection.pulse });
+              accept(connection);
+            },
+          }),
+        );
+      }
+
+      return dispatch(event);
+    };
+  });
   const timed = await connectStudio(page);
   await grant();
   await page.evaluate(() => {
-    const now = performance.now();
-    Object.defineProperty(performance, 'now', { value: Number.prototype.valueOf.bind(now + 600001) });
+    let now = performance.now();
+    Object.defineProperty(performance, 'now', {
+      value() {
+        return now;
+      },
+    });
+
+    for (let i = 0; i < 180; i++) {
+      now += 4000;
+      Reflect.get(window, 'testPulse')();
+    }
+
+    Object.assign(window, {
+      loseHeartbeat() {
+        now += 15001;
+      },
+    });
   });
-  await assert.rejects(timed.call(req));
+  const long = await timed.call({ name: 'edit_score', revision: 0, changes: [{ name: 'set_tempo_point', beat: 0, bpm: 100 }] });
+  const pending = await timed.call({ ...req, revision: long.revision });
+  await page.evaluate(() => Reflect.get(window, 'loseHeartbeat')());
+  await assert.rejects(timed.audio(pending.handle));
+  await assert.rejects(timed.call({ ...req, revision: long.revision }));
+  await page.getByText('Agent disconnected', { exact: true }).waitFor();
   await button('Take over').waitFor({ state: 'hidden' });
-  console.log('Grant, revision, review, takeover, reconnect, expiry and compact layout passed');
+  assert.equal((await timed.call({ name: 'get_project_summary' })).bpm, 100);
+  await page.reload();
+  await button('File').click();
+  await page.getByText('Recover autosave', { exact: true }).click();
+  const recovered = await connectStudio(page);
+  await page.getByText('Previous draft?', { exact: false }).waitFor({ state: 'hidden' });
+  assert.equal((await recovered.call({ name: 'get_project_summary' })).bpm, 100);
+  await assert.rejects(recovered.call({ ...req, revision: 1 }));
+  await grant();
+  const restored = await recovered.call({ name: 'get_project_summary' });
+  const extra = await recovered.call({
+    name: 'edit_score',
+    revision: restored.revision,
+    changes: [{ name: 'set_tempo_point', beat: 0, bpm: 121 }],
+  });
+  await button('Undo to A').click();
+  await button('Keep A').click();
+  assert.equal((await recovered.call({ name: 'get_project_summary' })).bpm, 100);
+  await assert.rejects(recovered.call({ ...req, revision: extra.revision }));
+  await page.evaluate(() => {
+    location.hash = 'other';
+  });
+  await page.getByText('Agent disconnected', { exact: true }).waitFor();
+  await page.goBack();
+  await page.waitForURL(`${url}?audition`);
+  const afterNavigation = await recovered.call({ name: 'get_project_summary' });
+  assert.equal(afterNavigation.agent, 'Disconnected');
+  await assert.rejects(recovered.call({ ...req, revision: afterNavigation.revision }));
+  await page.keyboard.press('Control+z');
+  assert.equal((await recovered.call({ name: 'get_project_summary' })).bpm, 121);
+  console.log('Grant, revision, review, takeover, reconnect, heartbeat, recovery and compact layout passed');
 } finally {
   await browser.close();
 }
