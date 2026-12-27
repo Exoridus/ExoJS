@@ -3,6 +3,7 @@ packages:
   - packages/exojs-build
   - packages/exojs-config
   - packages/exojs-bench
+  - packages/exojs-server
   - packages/exojs-particles
   - packages/exojs-tilemap
   - packages/exojs-tiled
