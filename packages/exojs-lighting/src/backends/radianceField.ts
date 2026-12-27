@@ -202,6 +202,7 @@ export class RadianceField {
   private _normals: RenderTexture | null = null;
   private _walk: TransportBinding | null = null;
   private _walkRevision = -1;
+  private _masked = false;
   private _levels = 1;
   private _probesX = 1;
   private _probesY = 1;
@@ -292,7 +293,7 @@ export class RadianceField {
   public useTransport(binding: TransportBinding | null): void {
     this._walk = binding;
 
-    if (binding === null || binding.revision === this._walkRevision) {
+    if (binding === null || (binding.revision === this._walkRevision && this._masked === binding.maskWidth > 0)) {
       return;
     }
 
@@ -302,7 +303,8 @@ export class RadianceField {
     this._normalGather = null;
     const medium = this._options.medium;
     const emission = this._options.emission;
-    let cascadeShader = transportCascadeShader(cascadeUniforms);
+    this._masked = binding.maskWidth > 0;
+    let cascadeShader = transportCascadeShader(cascadeUniforms, this._masked);
 
     const textures = { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target };
 
