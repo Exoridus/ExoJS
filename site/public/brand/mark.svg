@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 6" role="img" aria-label="ExoJS">
+  <path id="back" fill="currentColor" d="M0 1L1 0L1 5L5 5L4 6L0 6Z"/>
+  <path id="upper" fill="currentColor" d="M2 1L5 1L4 2L2 2Z"/>
+  <path id="middle" fill="currentColor" d="M2 3L4 3L3 4L2 4Z"/>
+</svg>

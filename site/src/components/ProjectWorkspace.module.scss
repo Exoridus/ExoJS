@@ -20,7 +20,6 @@
   flex: 0 0 30px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-1);
   color: var(--fg-muted);
   background: transparent;
   cursor: pointer;
@@ -77,7 +76,6 @@
 .compatibility {
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: var(--r-2);
   background: var(--bg-elevated);
   color: var(--fg);
   font-size: 12px;
@@ -108,7 +106,6 @@
   padding: 6px 10px;
   margin: 2px;
   border: 1px solid var(--line);
-  border-radius: var(--r-1);
   background: var(--bg-panel);
   color: var(--fg);
   font: inherit;

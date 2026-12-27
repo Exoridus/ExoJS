@@ -110,7 +110,6 @@ const groups = tallies.reduce<Array<{ label: string; lines: ComparisonTally[] }>
   .summary {
     container-type: inline-size;
     border: 1px solid var(--line-soft);
-    border-radius: var(--r-3);
     background: var(--bg-elevated);
     padding: var(--s-3) var(--s-5);
   }
@@ -159,12 +158,7 @@ const groups = tallies.reduce<Array<{ label: string; lines: ComparisonTally[] }>
     display: flex;
     gap: 2px;
     height: 10px;
-    border-radius: 3px;
     background: color-mix(in oklab, var(--fg-faint), transparent 88%);
-  }
-
-  .seg {
-    border-radius: 2px;
   }
 
   .seg.ahead {

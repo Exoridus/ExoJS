@@ -1,0 +1,484 @@
+// One scene that stays, and chapters that pass in front of it.
+.home {
+  --gutter: clamp(20px, 4vw, 64px);
+  --stage-height: 100svh;
+  --bar: var(--header-height);
+  --ground: var(--scene-page, var(--color-bg));
+
+  // Keeps the margin below the chapter list inside, or the stage would let go that much too early.
+  display: flow-root;
+  position: relative;
+  margin-top: calc(var(--bar) * -1);
+  background: var(--ground);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.home h1,
+.home h2,
+.home p {
+  margin: 0;
+}
+
+.home p {
+  color: inherit;
+  text-wrap: pretty;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--stage-height);
+  overflow: hidden;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// The still picture lies on top of the canvas and covers it until a frame of the scene is on the
+// screen. The two change places in one style update, so they are never seen together.
+.poster {
+  position: absolute;
+  inset: 0;
+  background: var(--ground) var(--picture) center bottom / cover;
+
+  // The element itself carries the address of each.
+  --wide-day: none;
+  --wide-night: none;
+  --tall-day: none;
+  --tall-night: none;
+  --picture: var(--wide-night);
+}
+
+:global(html[data-theme='light']) .poster {
+  --picture: var(--wide-day);
+}
+
+@media (aspect-ratio <= 9/10) {
+  .poster {
+    --picture: var(--tall-night);
+  }
+
+  :global(html[data-theme='light']) .poster {
+    --picture: var(--tall-day);
+  }
+}
+
+.home[data-status='live'] .poster {
+  visibility: hidden;
+}
+
+// What a canvas shows after a loss is up to the browser.
+.home:is([data-status='lost'], [data-status='failed'], [data-status='unsupported']) canvas {
+  visibility: hidden;
+}
+
+.home[data-playing] .stage {
+  z-index: 3;
+}
+
+.chapters {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--stage-height) * -1);
+  pointer-events: none;
+
+  // Visible again at once after playing, or the focus could not return into it.
+  transition: opacity 260ms ease;
+}
+
+.home[data-playing] :is(.chapters, .progress) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 260ms ease,
+    visibility 260ms;
+}
+
+.chapters :is(a, button, input),
+.copy {
+  pointer-events: auto;
+}
+
+.chapter,
+.hero {
+  display: flex;
+  box-sizing: border-box;
+  height: var(--stage-height);
+  padding: calc(var(--bar) + 8px) var(--gutter) 40px;
+}
+
+.chapter {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.chapter[data-side='left'] {
+  justify-content: flex-start;
+}
+
+// Copy stands on a slab of ground, so letters can pass behind it.
+.copy {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: 34px 36px 36px;
+  background: var(--ground);
+}
+
+.copy h2 {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  line-height: 1.06;
+}
+
+.copy > p {
+  max-width: 38ch;
+  font-size: 1.0625rem;
+}
+
+.copy > .modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  max-width: none;
+  color: var(--color-text-faint);
+}
+
+.modules code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.78rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  align-items: center;
+}
+
+.block,
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-here);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+  transition: text-decoration-thickness 140ms ease;
+}
+
+.link:hover:not(:disabled) {
+  color: var(--color-text);
+  text-decoration-thickness: 7px;
+}
+
+// The one main action: a block in the sun of the scene.
+.block {
+  --shade: color-mix(in srgb, var(--color-text) 26%, transparent);
+
+  padding: 0 24px;
+  background: var(--color-sun);
+  color: var(--color-ink);
+  box-shadow: var(--sun-x, 6px) var(--sun-y, 6px) 0 var(--shade);
+  transition:
+    translate 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.block:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-sun) 88%, white);
+}
+
+.block:active:not(:disabled) {
+  translate: calc(var(--sun-x, 6px) * 0.6) calc(var(--sun-y, 6px) * 0.6);
+  box-shadow: calc(var(--sun-x, 6px) * 0.4) calc(var(--sun-y, 6px) * 0.4) 0 var(--shade);
+}
+
+.block:disabled,
+.link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+// First screen: words in the sky, the word on the ground, the hour at its feet.
+.hero {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding-bottom: clamp(16px, 2.6vh, 30px);
+}
+
+.hero-copy {
+  display: grid;
+  gap: clamp(12px, 2vh, 20px);
+  justify-items: start;
+  width: min(100%, 1100px);
+  padding-top: clamp(6px, 3.4vh, 44px);
+}
+
+.hero h1 {
+  max-width: 12.5em;
+  font-size: clamp(2.5rem, min(4.9vw, 8.4vh), 5.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.hero-copy > p {
+  max-width: 52ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.hero-foot {
+  display: flex;
+  gap: 24px 48px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.status {
+  flex: none;
+  min-height: 1.6em;
+  font-size: 0.875rem;
+}
+
+.status[data-live]::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.6em;
+  background: var(--color-running);
+}
+
+.status button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.progress {
+  position: sticky;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  width: max-content;
+  margin: -60px auto 16px;
+  transition: opacity 260ms ease;
+}
+
+.progress[inert] {
+  opacity: 0;
+}
+
+.progress button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-stretch: 116%;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+.progress button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.progress button[aria-current] {
+  background: linear-gradient(var(--color-sun) 0 0) center / 28px 28px no-repeat;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.facts {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 16px;
+}
+
+.facts dt {
+  font-weight: 640;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts a {
+  color: inherit;
+}
+
+@media (width <= 1000px) {
+  .hero h1 {
+    font-size: clamp(2.5rem, 7.4vw, 4.6rem);
+  }
+
+  .chapter,
+  .chapter[data-side='left'] {
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 76px;
+  }
+
+  .copy {
+    width: min(100%, 620px);
+  }
+}
+
+// The header is lower there, see ExoHeader.
+@media (width <= 760px), (pointer: coarse) and (height <= 500px) {
+  .home {
+    --bar: 59px;
+  }
+}
+
+@media (width <= 760px) {
+  .hero-copy {
+    padding-top: clamp(4px, 1.6vh, 20px);
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 9.6vw, 3.2rem);
+    text-wrap: wrap;
+  }
+
+  .hero-copy > p {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .hero-foot {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .chapter,
+  .chapter[data-side='left'] {
+    padding-inline: 0;
+  }
+
+  .copy {
+    gap: 14px;
+    width: 100%;
+    padding: 24px var(--gutter) 26px;
+  }
+
+  .copy h2 {
+    font-size: clamp(1.8rem, 8vw, 2.6rem);
+  }
+
+  .copy > p {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+@media (width <= 359px) {
+  .row {
+    gap: 8px;
+  }
+
+  .block {
+    padding-inline: 14px;
+  }
+
+  .hero .block svg {
+    display: none;
+  }
+}
+
+// A phone on its side: one line of words, the word itself, the hour. Texts sit beside the scene.
+@media (height <= 520px) and (aspect-ratio >= 13/10) {
+  .hero-copy {
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .hero h1 {
+    max-width: none;
+    font-size: clamp(1.5rem, 3.6vw, 2.2rem);
+    text-wrap: nowrap;
+  }
+
+  .hero-copy > p,
+  .progress,
+  .chapter[data-dense] .copy > :is(p, .link) {
+    display: none;
+  }
+
+  .hero {
+    padding-bottom: 10px;
+  }
+
+  .chapter {
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--bar) var(--gutter) 0;
+  }
+
+  .chapter[data-side='left'] {
+    align-items: center;
+    justify-content: flex-start;
+    padding: var(--bar) var(--gutter) 0;
+  }
+
+  .copy {
+    gap: 10px;
+    width: 46%;
+    padding: 12px 18px;
+  }
+
+  .copy h2 {
+    font-size: 1.5rem;
+  }
+
+  .copy > p {
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+}

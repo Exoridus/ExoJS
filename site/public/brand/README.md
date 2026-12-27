@@ -1,49 +1,27 @@
 # ExoJS brand assets
 
-Optimised SVG brand assets, served from `/ExoJS/brand/`. Masters are kept outside the repository; these are the SVGO-optimised web copies.
+Served from `/ExoJS/brand/`. Every file with the wordmark or the mark is drawn from `site/src/brand/letterforms.json`; do not edit them by hand.
 
-## Marks (icon)
+| File                       | Use                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `wordmark.svg`             | The wordmark in the colour of the text around it (`currentColor`).           |
+| `wordmark-ExoJS.svg`       | The wordmark for dark grounds, for places that cannot set a colour.          |
+| `wordmark-ExoJS-mono.svg`  | The same as `wordmark.svg`. The project README links to this name.           |
+| `mark.svg`                 | The mark, the first letter of the wordmark, in the colour of the text.       |
+| `icon.svg`                 | Ink on amber, with the margin app icons need.                                |
+| `icon-dusk.svg`            | Amber on the ground of the evening, where amber would be too loud.           |
+| `icon-mono.svg`            | White on black, for a single colour.                                         |
+| `companion/`               | The figure beside notes in the Guide.                                        |
 
-| File                  | Use                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `mark-e-dot.svg`      | Default transparent mark.                                                                                  |
-| `mark-e-dot-dark.svg` | Mark on a dark rounded tile and the favicon source; the bare mark can disappear against light browser UI. |
-| `mark-e-dot-light.svg` | Mark on a light tile.                                                                                      |
-| `mark-e-dot-mono.svg` | Single-colour mark using `currentColor`.                                                                   |
+`site/public/` holds the icons a browser or a phone asks for: `favicon.svg`, `favicon.ico` (16, 32 and 48 pixels), `favicon-96x96.png`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`. `site/src/layouts/AppShell.astro` and `site/public/site.webmanifest` refer to them.
 
-## Wordmarks
+The mark stands on whole units, so the favicon stays sharp at 16, 32 and 48 pixels. Leave one unit, the width of a stroke, free around it. Do not turn, stretch or outline the wordmark or the mark.
 
-| File                                     | Use                                                 |
-| ---------------------------------------- | ---------------------------------------------------- |
-| `wordmark-exo-dot-js.svg` / `-mono.svg`  | `exo.js` lockup.                                     |
-| `wordmark-ExoJS.svg` / `-mono.svg`       | `ExoJS` lockup; the default uses lime-colour `JS`.   |
-
-## Favicons
-
-Generated files live in `site/public/`: `favicon.svg`, `favicon.ico` (48/32/16), `favicon-96x96.png`, `apple-touch-icon.png` (180), `icon-192.png`, and `icon-512.png`. All are rasterised from `mark-e-dot-dark.svg`.
-
-The corresponding `<link>` elements live in `site/src/layouts/AppShell.astro`. The PWA icons are referenced with relative paths from `site/public/site.webmanifest`.
-
-## Regenerate
-
-Optimise SVGs from the design masters with the typed SVGO configuration in `site/scripts/optimize-brand-assets.ts`:
+After a change to the letterforms:
 
 ```sh
-pnpm --filter @codexo/exojs-examples brand:optimize <masters-dir>
+pnpm --filter @codexo/exojs-examples brand:build
+pnpm --filter @codexo/exojs-examples brand:icons
 ```
 
-Rasterise the favicons from the dark mark with ImageMagick and its RSVG delegate. This PowerShell example keeps the intermediate image in the platform's temporary directory:
-
-```powershell
-$icon = Join-Path ([System.IO.Path]::GetTempPath()) 'exojs-icon-1024.png'
-
-magick -background none -density 1536 site/public/brand/mark-e-dot-dark.svg -resize 1024x1024 $icon
-magick $icon -resize 512x512 site/public/icon-512.png
-magick $icon -resize 192x192 site/public/icon-192.png
-magick $icon -resize 180x180 site/public/apple-touch-icon.png
-magick $icon -resize 96x96 site/public/favicon-96x96.png
-magick $icon -define icon:auto-resize=48,32,16 site/public/favicon.ico
-Copy-Item site/public/brand/mark-e-dot-dark.svg site/public/favicon.svg
-
-Remove-Item -LiteralPath $icon
-```
+The standing letters of the homepage come from the same file. `site/scripts/home/README.md` says how.

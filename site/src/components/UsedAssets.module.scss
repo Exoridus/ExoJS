@@ -2,7 +2,6 @@
   width: min(100%, 1160px);
   margin: 0 auto 0.6rem;
   border: 1px solid var(--line-soft);
-  border-radius: var(--r-2);
   background: var(--bg-elevated);
   color: var(--fg);
   font-size: var(--text-xs);
@@ -38,7 +37,6 @@
   min-height: 58px;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--line-soft);
-  border-radius: var(--r-2);
   background: var(--bg-input);
   color: inherit;
   text-align: left;
@@ -109,7 +107,6 @@
   max-height: 260px;
   margin: 0 auto;
   object-fit: contain;
-  border-radius: var(--r-2);
   background: var(--bg-input);
 }
 

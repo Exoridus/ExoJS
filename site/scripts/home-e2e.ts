@@ -1,0 +1,572 @@
+import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { type Browser, type BrowserContextOptions, chromium, firefox, type Page, webkit } from 'playwright';
+
+import { serveBuiltSite } from './serve-built-site';
+
+type Renderer = 'webgpu' | 'webgl2';
+
+/** What the page is told about itself, and what it did. Installed before any script of the page. */
+interface Probe {
+  hidden: boolean;
+  /** Work handed to the GPU. */
+  draws: number;
+  frames: number;
+  breakDraws: boolean;
+  /** Frames in which picture and scene were shown together, or neither of them. */
+  mixed: number;
+  canvases: HTMLCanvasElement[];
+  loseDevice: (() => void) | null;
+  restore: (() => void) | null;
+  noAdapter: boolean;
+}
+
+declare global {
+  interface Window {
+    __home: Probe;
+  }
+}
+
+const install = (options: { hidden: boolean; graphics: boolean }): void => {
+  const probe: Probe = {
+    hidden: options.hidden,
+    draws: 0,
+    frames: 0,
+    breakDraws: false,
+    mixed: 0,
+    canvases: [],
+    loseDevice: null,
+    restore: null,
+    noAdapter: false,
+  };
+  window.__home = probe;
+  Object.defineProperty(document, 'hidden', { get: () => probe.hidden });
+  Object.defineProperty(document, 'visibilityState', { get: () => (probe.hidden ? 'hidden' : 'visible') });
+  const context = HTMLCanvasElement.prototype.getContext;
+
+  if (!options.graphics) {
+    Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+    delete (Navigator.prototype as { gpu?: unknown }).gpu;
+    HTMLCanvasElement.prototype.getContext = (() => null) as typeof context;
+
+    return;
+  }
+
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...given: unknown[]) {
+    if (this.isConnected && !probe.canvases.includes(this)) {
+      probe.canvases.push(this);
+    }
+
+    return Reflect.apply(context, this, given) as RenderingContext | null;
+  } as typeof context;
+
+  const count = (target: object, name: string): void => {
+    const original = Reflect.get(target, name) as (...given: unknown[]) => unknown;
+    Reflect.set(target, name, function (this: unknown, ...given: unknown[]) {
+      if (probe.breakDraws) {
+        throw new Error('The test breaks this frame.');
+      }
+
+      probe.draws++;
+
+      return Reflect.apply(original, this, given);
+    });
+  };
+
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    count(WebGL2RenderingContext.prototype, name);
+  }
+
+  if ('GPUQueue' in window) {
+    count(GPUQueue.prototype, 'submit');
+    const { requestAdapter } = GPU.prototype;
+
+    GPU.prototype.requestAdapter = function (this: GPU, ...given) {
+      return probe.noAdapter ? Promise.resolve(null) : Reflect.apply(requestAdapter, this, given);
+    };
+
+    const losses = new WeakMap<GPUDevice, Promise<GPUDeviceLostInfo>>();
+    const lost = Object.getOwnPropertyDescriptor(GPUDevice.prototype, 'lost')?.get;
+    Object.defineProperty(GPUDevice.prototype, 'lost', {
+      get(this: GPUDevice) {
+        const known =
+          losses.get(this) ??
+          new Promise<GPUDeviceLostInfo>(done => {
+            probe.loseDevice = () => done({ reason: 'unknown', message: 'The test takes the device away.' } as GPUDeviceLostInfo);
+            void (lost?.call(this) as Promise<GPUDeviceLostInfo>).then(done);
+          });
+        losses.set(this, known);
+
+        return known;
+      },
+    });
+  }
+
+  const request = window.requestAnimationFrame.bind(window);
+
+  const watch = (): void => {
+    probe.frames++;
+    const home = document.querySelector('[data-status]');
+    const poster = home?.querySelector('canvas + div');
+
+    if (home && poster) {
+      const covered = getComputedStyle(poster).visibility === 'visible';
+
+      if (covered === (home.getAttribute('data-status') === 'live')) {
+        probe.mixed++;
+      }
+    }
+
+    request(watch);
+  };
+
+  request(watch);
+};
+
+interface OpenOptions extends BrowserContextOptions {
+  hidden?: boolean;
+  graphics?: boolean;
+}
+
+/** Real browser checks of the homepage scene. The caller owns the browser and the server. */
+export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer: Renderer, only?: string): Promise<string[]> => {
+  const passed: string[] = [];
+
+  const check = async (name: string, options: OpenOptions, run: (page: Page) => Promise<void>, expected: RegExp[] = []): Promise<void> => {
+    if (only && !name.includes(only)) {
+      return;
+    }
+
+    const { hidden = false, graphics = true, ...contextOptions } = options;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...contextOptions });
+    const page = await context.newPage();
+    page.setDefaultTimeout(60_000);
+    const problems: string[] = [];
+    page.on('pageerror', error => problems.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && !expected.some(pattern => pattern.test(message.text()))) {
+        problems.push(message.text());
+      }
+    });
+    // tsx keeps function names through a helper the page does not have.
+    await page.addInitScript('globalThis.__name = value => value');
+    await page.addInitScript(install, { hidden, graphics });
+    await page.goto(`${baseUrl}?backend=${renderer === 'webgl2' ? 'webgl2' : 'auto'}`);
+
+    try {
+      await run(page);
+      assert.deepEqual(problems, [], 'the page reports no errors');
+
+      if (graphics) {
+        assert.equal(await page.evaluate(() => window.__home.mixed), 0, 'picture and scene are never shown together, nor both missing');
+      }
+
+      passed.push(`${renderer}: ${name}`);
+      console.log(`  ok  ${renderer}: ${name}`);
+    } catch (error) {
+      console.error(`  FAILED  ${renderer}: ${name}`);
+
+      throw error;
+    } finally {
+      await context.close();
+    }
+  };
+
+  // The engine frees what belonged to the lost context after it has a new one. WebKit reports that as an error.
+  const LEFTOVERS = [/^WebGL: INVALID_OPERATION: delete\w*: object does not belong to this context$/];
+
+  const reach = (page: Page, status: string): Promise<void> => page.locator(`[data-status="${status}"]`).waitFor({ state: 'attached' });
+  const status = (page: Page): Promise<string | null> => page.locator('[data-status]').getAttribute('data-status');
+
+  const setHidden = (page: Page, value: boolean): Promise<void> =>
+    page.evaluate(next => {
+      window.__home.hidden = next;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value);
+
+  /** Work for the GPU per frame of the browser, over some frames. */
+  const pace = (page: Page): Promise<number> =>
+    page.evaluate(
+      () =>
+        new Promise<number>(done => {
+          const { draws, frames } = window.__home;
+          setTimeout(() => done((window.__home.draws - draws) / Math.max(1, window.__home.frames - frames)), 700);
+        }),
+    );
+
+  /** Waits for the camera and the lamps to settle, so that two measurements can be compared. */
+  const rest = (page: Page): Promise<void> => page.waitForTimeout(1500);
+
+  const look = async (page: Page): Promise<string> => (await page.screenshot()).toString('base64');
+
+  /** Share of the pixels that are clearly darker or brighter in the second picture. */
+  const difference = (page: Page, first: string, second: string): Promise<number> =>
+    page.evaluate(
+      async pictures => {
+        const [before, after] = await Promise.all(
+          pictures.map(async picture => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${picture}`;
+            await image.decode();
+            const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+            context?.drawImage(image, 0, 0);
+
+            return context?.getImageData(0, 0, image.width, image.height).data;
+          }),
+        );
+
+        if (!before || !after) {
+          throw new Error('The pictures cannot be read.');
+        }
+
+        let changed = 0;
+
+        for (let i = 0; i < before.length; i += 4) {
+          const light = (pixels: Uint8ClampedArray): number => (pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0);
+          changed += Math.abs(light(before) - light(after)) > 180 ? 1 : 0;
+        }
+
+        return changed / (before.length / 4);
+      },
+      [first, second],
+    );
+
+  await check('the picture stays until the first frame, then the scene runs', {}, async page => {
+    await reach(page, 'live');
+    assert.match(await page.locator('body').innerText(), renderer === 'webgpu' ? /Running live on WebGPU/ : /Running live on WebGL2/);
+    assert.ok((await pace(page)) > 0);
+  });
+
+  await check('a page opened in the background starts when it is shown', { hidden: true }, async page => {
+    await page.waitForTimeout(2500);
+    assert.equal(await status(page), 'loading');
+    assert.equal(await page.evaluate(() => window.__home.canvases.length), 0, 'no graphics are taken in the background');
+    await setHidden(page, false);
+    await reach(page, 'live');
+  });
+
+  await check('nothing is drawn in the background, and one loop goes on afterwards', {}, async page => {
+    await reach(page, 'live');
+    await rest(page);
+    const before = await pace(page);
+
+    for (let i = 0; i < 4; i++) {
+      await setHidden(page, true);
+      await setHidden(page, false);
+    }
+
+    await setHidden(page, true);
+    assert.equal(await pace(page), 0);
+    await setHidden(page, false);
+    const after = await pace(page);
+    assert.ok(after > before * 0.6 && after < before * 1.4, `work per frame ${before.toFixed(2)} before, ${after.toFixed(2)} after`);
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    assert.equal(await pace(page), 0);
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    assert.ok((await pace(page)) > 0);
+    assert.equal(await status(page), 'live');
+  });
+
+  await check('nothing is drawn once the scene is scrolled away', {}, async page => {
+    await reach(page, 'live');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(400);
+    assert.equal(await pace(page), 0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    assert.ok((await pace(page)) > 0);
+  });
+
+  const lose = (page: Page): Promise<void> =>
+    page.evaluate(webgpu => {
+      if (webgpu) {
+        window.__home.loseDevice?.();
+      } else {
+        window.__home.canvases[0]?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    }, renderer === 'webgpu');
+
+  /** Keeps WebGL2 lost. The engine asks for its context back at once, and a browser may take its time. */
+  const holdRestore = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+      const extension = window.__home.canvases[0]?.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+
+      if (!extension) {
+        throw new Error('The scene has no WebGL2 context.');
+      }
+
+      const restore = extension.restoreContext.bind(extension);
+      extension.restoreContext = () => (window.__home.restore = restore);
+    });
+
+  /** The states the scene passes on the way from here back to live. */
+  const statesUntilLive = (page: Page): Promise<string[]> =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((done, give) => {
+          const home = document.querySelector<HTMLElement>('[data-status]');
+          const states: string[] = [];
+          setTimeout(() => give(new Error(`The scene did not come back: ${states.join(', ')}`)), 30_000);
+          const observer = new MutationObserver(() => {
+            states.push(home?.dataset.status ?? '');
+
+            if (states.at(-1) === 'live') {
+              observer.disconnect();
+              done(states);
+            }
+          });
+
+          if (home) {
+            observer.observe(home, { attributeFilter: ['data-status'] });
+          }
+        }),
+    );
+
+  await check(
+    'a loss of the graphics brings back the picture, and the scene returns by itself',
+    {},
+    async page => {
+      await reach(page, 'live');
+      await rest(page);
+      const before = await pace(page);
+
+      // Three times in a row, because a second loop or a second set of resources would add up.
+      for (let i = 0; i < 3; i++) {
+        const states = statesUntilLive(page);
+        await lose(page);
+        assert.deepEqual(await states, ['lost', 'loading', 'live']);
+      }
+
+      await rest(page);
+      const after = await pace(page);
+      assert.ok(after > before * 0.6 && after < before * 1.4, `work per frame ${before.toFixed(2)} before, ${after.toFixed(2)} after`);
+    },
+    LEFTOVERS,
+  );
+
+  if (renderer === 'webgl2') {
+    await check(
+      'a loss that lasts shows the picture and a way to start again',
+      {},
+      async page => {
+        await reach(page, 'live');
+        await holdRestore(page);
+        await lose(page);
+        await reach(page, 'lost');
+        assert.equal(await pace(page), 0);
+        await page.getByRole('button', { name: 'Start again' }).waitFor();
+        await page.evaluate(() => window.__home.restore?.());
+        await reach(page, 'live');
+        await holdRestore(page);
+        await lose(page);
+        await page.getByRole('button', { name: 'Start again' }).click();
+        await reach(page, 'live');
+      },
+      LEFTOVERS,
+    );
+  }
+
+  await check(
+    'a loss while playing leads back to the page',
+    {},
+    async page => {
+      await reach(page, 'live');
+      await page.getByRole('button', { name: 'Walk into the scene' }).click();
+      await page.getByRole('application').waitFor();
+      await lose(page);
+      await page.getByRole('application').waitFor({ state: 'detached' });
+      await reach(page, 'live');
+      await page.getByRole('button', { name: 'Walk into the scene' }).click();
+      await page.getByRole('application').waitFor();
+      await page.keyboard.press('Escape');
+    },
+    LEFTOVERS,
+  );
+
+  if (renderer === 'webgpu') {
+    await check(
+      'a device that never comes back leaves the picture and a way to start again',
+      {},
+      async page => {
+        await reach(page, 'live');
+        await page.evaluate(() => (window.__home.noAdapter = true));
+        await lose(page);
+        await reach(page, 'failed');
+        await page.evaluate(() => (window.__home.noAdapter = false));
+        await page.getByRole('button', { name: 'Start again' }).click();
+        await reach(page, 'live');
+      },
+      [/device/i, /adapter/i, /recover/i],
+    );
+  }
+
+  await check(
+    'a loop that stops leaves the picture and a way to start again',
+    {},
+    async page => {
+      await reach(page, 'live');
+      await page.evaluate(() => (window.__home.breakDraws = true));
+      await reach(page, 'failed');
+      await page.evaluate(() => (window.__home.breakDraws = false));
+      await page.getByRole('button', { name: 'Start again' }).click();
+      await reach(page, 'live');
+    },
+    [/The test breaks this frame/, /frame/i],
+  );
+
+  await check('the canvas follows the window', {}, async page => {
+    await reach(page, 'live');
+
+    for (const [width, height] of [
+      [390, 844],
+      [834, 1112],
+      [844, 390],
+      [1600, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      const seen = await page.evaluate(() => {
+        const canvas = document.querySelector('[data-status] canvas') as HTMLCanvasElement;
+
+        return {
+          shape: canvas.width / canvas.height,
+          box: canvas.clientWidth / canvas.clientHeight,
+          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      assert.ok(Math.abs(seen.shape - seen.box) < 0.02, `${width}x${height}: ${seen.shape} is not ${seen.box}`);
+      assert.equal(seen.over, 0, `${width}x${height} scrolls sideways`);
+      assert.equal(await status(page), 'live');
+    }
+  });
+
+  await check('both worlds can be entered and left with the keyboard', {}, async page => {
+    await reach(page, 'live');
+    const walk = page.getByRole('button', { name: 'Walk into the scene' });
+    await walk.focus();
+    await page.keyboard.press('Enter');
+    await page.getByText('Walk up to each letter to light it.').waitFor();
+    assert.equal(await page.locator('[data-app-header]').evaluate(header => (header as HTMLElement).inert), true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('application').waitFor({ state: 'detached' });
+    assert.ok(await walk.evaluate(button => button === document.activeElement));
+    const step = page.getByRole('button', { name: 'Step through' });
+    await step.scrollIntoViewIfNeeded();
+    await step.focus();
+    await page.keyboard.press('Enter');
+    await page.getByText(/^\d of 5 stars$/).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('application').waitFor({ state: 'detached' });
+    assert.ok(await step.evaluate(button => button === document.activeElement));
+  });
+
+  await check('the hour and the theme are one setting', {}, async page => {
+    await reach(page, 'live');
+    const theme = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.theme);
+    assert.equal(await theme(), 'dark', 'the page opens at dusk');
+    const slider = page.getByRole('slider', { name: 'Time of day' });
+    await slider.fill('12');
+    assert.equal(await theme(), 'light');
+    await page.getByRole('button', { name: 'Use dark theme' }).click();
+    assert.equal(await slider.inputValue(), '20');
+    await page.getByRole('button', { name: 'Use light theme' }).click();
+    assert.equal(await slider.inputValue(), '12');
+    await page.reload();
+    assert.equal(await theme(), 'light');
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('input[aria-label="Time of day"]')?.value === '12');
+  });
+
+  await check('with reduced motion the scene waits to be asked for', { reducedMotion: 'reduce' }, async page => {
+    await page.waitForTimeout(2500);
+    assert.equal(await status(page), 'waiting');
+    await page.getByRole('button', { name: 'Run the scene' }).click();
+    await reach(page, 'live');
+  });
+
+  if (renderer === 'webgl2') {
+    await check('without graphics the page is complete with its pictures', { graphics: false }, async page => {
+      await reach(page, 'unsupported');
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      assert.ok(await page.getByRole('button', { name: 'Walk into the scene' }).isDisabled());
+      const picture = await page.locator('[data-status] canvas + div').evaluate(async poster => {
+        const [, url = ''] = /url\("(.+?)"\)/.exec(getComputedStyle(poster).backgroundImage) ?? [];
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+
+        return image.naturalWidth;
+      });
+      assert.ok(picture > 0);
+    });
+  }
+
+  // Last, because it takes the graphics of the whole browser away. A simulated loss leaves the pixels of
+  // images and 2D canvases alone, a real one does not.
+  if (browser.browserType().name() === 'chromium') {
+    await check(
+      'the scene looks the same after the graphics process ended',
+      {},
+      async page => {
+        await reach(page, 'live');
+        await rest(page);
+        const before = await look(page);
+        const moving = await difference(page, before, await look(page));
+        const states = statesUntilLive(page);
+        const session = await browser.newBrowserCDPSession();
+        await session.send('Browser.crashGpuProcess').catch(() => undefined);
+        assert.deepEqual(await states, ['lost', 'loading', 'live']);
+        await rest(page);
+        const change = await difference(page, before, await look(page));
+        assert.ok(
+          change < moving + 0.002,
+          `${(change * 100).toFixed(2)} % of the picture changed, ${(moving * 100).toFixed(2)} % without a loss`,
+        );
+      },
+      [...LEFTOVERS, /context|device|gpu/i],
+    );
+  }
+
+  return passed;
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({
+    options: {
+      /** Checks a running site instead of the built one. */
+      origin: { type: 'string' },
+      browser: { type: 'string', default: 'chromium' },
+      renderer: { type: 'string', multiple: true },
+      only: { type: 'string' },
+    },
+  });
+  const type = { chromium, firefox, webkit }[values.browser];
+  assert.ok(type, `Unknown browser ${values.browser}.`);
+  const base = '/ExoJS';
+  const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+  const served = values.origin ? null : await serveBuiltSite(dist, base);
+  const baseUrl = values.origin ?? `http://127.0.0.1:${served?.port}${base}/`;
+  const angle = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
+  const browser = await type.launch(
+    values.browser === 'chromium'
+      ? { channel: 'chromium', args: ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...angle] }
+      : {},
+  );
+
+  try {
+    const passed: string[] = [];
+
+    for (const renderer of values.renderer ?? ['webgl2', 'webgpu']) {
+      assert.ok(renderer === 'webgl2' || renderer === 'webgpu', `Unknown renderer ${renderer}.`);
+      passed.push(...(await runHomeChecks(browser, baseUrl, renderer, values.only)));
+    }
+
+    assert.ok(passed.length > 0, 'No check matched.');
+    console.log(`${passed.length} homepage checks passed in ${values.browser} ${browser.version()}.`);
+  } finally {
+    await browser.close();
+    served?.server.close();
+  }
+}

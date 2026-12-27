@@ -963,7 +963,7 @@ const renderCapabilityOverlay = (
       background: isMissing ? 'rgba(248, 113, 113, 0.15)' : 'rgba(34, 197, 94, 0.12)',
       color: isMissing ? '#fecaca' : '#bbf7d0',
       fontSize: '0.88rem',
-      fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+      fontFamily: '"Martian Mono", ui-monospace, monospace',
     });
     const dot = doc.createElement('span');
     dot.setAttribute('aria-hidden', 'true');

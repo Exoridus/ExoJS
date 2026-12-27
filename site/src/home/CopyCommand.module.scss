@@ -1,0 +1,35 @@
+.command {
+  display: inline-flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--color-code-bg);
+  color: var(--color-night-text);
+  font: inherit;
+  text-align: left;
+  cursor: copy;
+  user-select: text;
+}
+
+.command code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8rem;
+}
+
+.command span {
+  display: inline-flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  min-width: 4.6em;
+  color: var(--color-sun);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

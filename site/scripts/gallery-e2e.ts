@@ -336,7 +336,7 @@ export const runGalleryChecks = async (
       await touchPage.goto(new URL('playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
       await touchPage.locator('[data-gallery-example]').first().waitFor();
       const menuBox = await touchPage.getByRole('button', { name: 'Open menu', exact: true }).boundingBox();
-      const brandBox = await touchPage.getByRole('link', { name: 'exo.js home', exact: true }).boundingBox();
+      const brandBox = await touchPage.getByRole('link', { name: 'ExoJS home', exact: true }).boundingBox();
       const searchBox = await touchPage.getByRole('button', { name: 'Open search', exact: true }).boundingBox();
       assert.ok(menuBox && brandBox && searchBox && menuBox.x < brandBox.x && brandBox.x < searchBox.x);
       assert.ok(Math.abs(brandBox.x + brandBox.width / 2 - 195) < 2, 'The mobile brand must be centered.');

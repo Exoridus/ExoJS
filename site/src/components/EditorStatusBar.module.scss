@@ -38,7 +38,6 @@
 .chip--lang .lang-dot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
   background: var(--accent);
 }
 
@@ -66,7 +65,6 @@
   appearance: none;
   background: transparent;
   border: 1px solid var(--line-soft);
-  border-radius: 999px;
   padding: 0.05rem 0.5rem;
   color: inherit;
   font: inherit;

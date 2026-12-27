@@ -12,7 +12,7 @@ export const editorOptions = (compact: boolean, wordWrap: boolean): Monaco.edito
   detectIndentation: false,
   automaticLayout: true,
   fixedOverflowWidgets: true,
-  fontFamily: '"JetBrains Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "Courier New", monospace',
+  fontFamily: '"Martian Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "Courier New", monospace',
   fontSize: 14,
   lineHeight: 22,
   glyphMargin: false,

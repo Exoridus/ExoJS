@@ -1,9 +1,4 @@
 ---
-import '@fontsource/space-grotesk/400.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/600.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.scss';
 
 import ChannelHead from '../components/ChannelHead.astro';
@@ -11,6 +6,7 @@ import { ExoHeader } from '../components/ExoHeader';
 import VersionStatus from '../components/VersionStatus.astro';
 import { siteBuild } from '../lib/site-build-info';
 import { channelVersionLabel } from '../lib/version-notice';
+import archivo from '../styles/fonts/Archivo.woff2?url';
 
 interface Props {
   title?: string;
@@ -18,20 +14,26 @@ interface Props {
   noindex?: boolean;
   fillViewport?: boolean;
   compact?: boolean;
+  /**
+   * The page begins with a scene behind the header. It opens in the dark theme until the visitor
+   * chooses one, and places the version status itself.
+   */
+  scenic?: boolean;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs', noindex = false, fillViewport = false, compact = false } = Astro.props;
+const { title = 'ExoJS', description = 'ExoJS docs', noindex = false, fillViewport = false, compact = false, scenic = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-scene={scenic ? 'top' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <ChannelHead />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <link rel="icon" type="image/png" sizes="96x96" href={`${import.meta.env.BASE_URL}favicon-96x96.png`} />
     <link rel="shortcut icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
@@ -44,7 +46,8 @@ const currentPath = Astro.url.pathname;
           const root = document.documentElement;
           const storedTheme = localStorage.getItem('exo-theme');
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : prefersDark ? 'dark' : 'light';
+          const fallback = root.dataset.scene || prefersDark ? 'dark' : 'light';
+          const theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : fallback;
           root.setAttribute('data-theme', theme);
         } catch {
           document.documentElement.setAttribute('data-theme', 'dark');
@@ -60,7 +63,7 @@ const currentPath = Astro.url.pathname;
       {!compact && (
         <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
       )}
-      {!compact && <VersionStatus />}
+      {!compact && !scenic && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

@@ -8,7 +8,6 @@
   box-sizing: border-box;
   overflow: visible;
   border: 1px solid var(--line);
-  border-radius: var(--r-3);
   background: var(--bg-panel);
 }
 
@@ -195,7 +194,6 @@
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  border-radius: 0 0 var(--r-3) var(--r-3);
 }
 
 .menu-anchor {
@@ -215,7 +213,6 @@
   height: 32px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--r-2);
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
@@ -242,7 +239,6 @@
   min-height: 34px;
   padding: 0 var(--s-3);
   border: 1px solid var(--line);
-  border-radius: var(--r-2);
   background: transparent;
   color: var(--fg);
   font-family: var(--f-sans);
@@ -272,7 +268,6 @@
   padding: 4px;
   background: var(--bg-panel);
   border: 1px solid var(--line);
-  border-radius: var(--r-3);
   box-shadow: var(--shadow-2);
   box-sizing: border-box;
 }
@@ -286,7 +281,6 @@
   min-height: 34px;
   padding: 6px 10px;
   border: 0;
-  border-radius: var(--r-2);
   background: transparent;
   color: var(--fg);
   font-family: var(--f-sans);
