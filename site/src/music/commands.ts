@@ -4,6 +4,8 @@ import { type Clip, compileNotes, library, type Note, preset, type Project, scor
 const note = { track: 0, clip: 0, beat: 0, note: 0, duration: 1, velocity: 1 };
 const schema = {
   get_project_summary: {},
+  capture_audio: { revision: 0, start: 0, end: 0, tracks: 'master' },
+  inspect_range: { track: 0, start: 0, end: 0, offset: 0 },
   list_instruments: {},
   inspect_instrument: { track: 0 },
   inspect_track: { track: 0, offset: 0 },
@@ -55,6 +57,7 @@ export type EditCommand = Extract<
   }
 >;
 export type Host = {
+  bridge?: { capture(request: Extract<Command, { name: 'capture_audio' }>): Promise<{ handle: string }> };
   dispatch(c: EditCommand): void;
   read(): Project;
   edit(change: (p: Project) => void, mode?: string): void;
@@ -62,10 +65,10 @@ export type Host = {
   save(): void;
   local(save: boolean): Promise<void>;
   undo(redo?: boolean): void;
-  status(): { playing: string; beat: number; canUndo: boolean; canRedo: boolean; saved: boolean };
+  status(): { revision?: number; playing: string; beat: number; canUndo: boolean; canRedo: boolean; saved: boolean };
 };
 
-const indices = ['track', 'clip', 'index', 'offset', 'first', 'last'];
+const indices = ['track', 'clip', 'index', 'offset', 'first', 'last', 'revision'];
 
 const parse = (name: Name, input: unknown): Command => {
   if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(schema, name)) {
@@ -138,6 +141,41 @@ export const execute = async (host: Host, c: Command) => {
   }
 
   switch (c.name) {
+    case 'capture_audio':
+      if (!host.bridge) {
+        throw Error('No local audition session');
+      }
+
+      return host.bridge.capture(c);
+    case 'inspect_range': {
+      if (!(c.start >= 0 && c.start < c.end && c.end <= 4096)) {
+        throw Error('Invalid beat range');
+      }
+
+      const t = p.tracks[c.track];
+      const { timing } = compileNotes(t);
+      const { tempo } = score(p);
+      const notes = [];
+      let count = 0;
+
+      for (const [clip, pattern] of t.clips.entries()) {
+        for (const [index, n] of pattern.notes.entries()) {
+          const event = timing.get(n);
+
+          if (!event || event.beat >= c.end || event.beat + event.duration <= c.start) {
+            continue;
+          }
+
+          count++;
+
+          if (count > c.offset && notes.length < 32) {
+            notes.push({ clip, ...inspectNote(pattern, index, tempo, timing) });
+          }
+        }
+      }
+
+      return { revision: host.status().revision, track: c.track, count, notes };
+    }
     case 'inspect_selection':
       return host.status();
     case 'seek':
@@ -349,6 +387,9 @@ export interface Manager {
 }
 
 const help: Partial<Record<Name, string>> = {
+  inspect_range: 'Up to 32 notes overlapping [start,end) in project beats, in clip/index order. ',
+  capture_audio:
+    'Local one-shot WAV handle for 5-15 seconds. Use current revision, absolute [start,end) beats and tracks "master" or comma-separated indices. ',
   inspect_selection: 'Read temporary selection, repeat and transport state. ',
   select_track: 'Modes replace, toggle, extend. ',
   select_note: 'Modes replace, toggle, extend within one pattern. ',
@@ -375,6 +416,10 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
   const { signal } = controller;
 
   const install = async (name: Name) => {
+    if (name === 'capture_audio' && !host.bridge) {
+      return;
+    }
+
     const fields = schema[name];
     const inputSchema = {
       type: 'object',

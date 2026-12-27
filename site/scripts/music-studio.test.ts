@@ -139,7 +139,9 @@ test('shared commands are atomic and abort removes every tool', async () => {
     true,
     e => assert.fail(String(e)),
   );
-  assert.equal(tools.size, 34);
+  assert.equal(tools.size, 35);
+  assert.ok(!tools.has('capture_audio'));
+  await assert.rejects(tools.get('inspect_range')!.execute({ track: 0, start: 4, end: 3, offset: 0 }));
   const summary = tools.get('get_project_summary')!;
   await summary.execute({});
   await assert.rejects(summary.execute({ unexpected: true }));

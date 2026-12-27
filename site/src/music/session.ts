@@ -1,3 +1,4 @@
+import { AuditionBridge } from './audition';
 import { type Command, type EditCommand, execute, type Manager, register } from './commands';
 import {
   audition,
@@ -58,6 +59,8 @@ const storage = (key: string, data?: Project) =>
   });
 
 export class Session {
+  bridge?: AuditionBridge;
+  revision = 0;
   history = new History(project(0));
   engine = new Engine();
   index = 0;
@@ -753,6 +756,7 @@ export class Session {
   };
   read = () => this.history.current;
   status = () => ({
+    revision: this.revision,
     playing: this.engine.playback?.state ?? 'stopped',
     beat: this.engine.beat,
     selection:
@@ -861,6 +865,8 @@ export class Session {
         // Transactional rollback if the project has not been further edited since this switch.
         if (this.read() === nextProject && this.history.past.at(-1) === prevProject) {
           this.history.undo(false);
+          this.revision++;
+          this.bridge?.invalidate();
           this.history.future = [];
           this.focusPast.pop();
           this.focusFuture = [];
@@ -947,6 +953,8 @@ export class Session {
   }
 
   changed(mode = 'edit', beatOverride?: number) {
+    this.revision++;
+    this.bridge?.invalidate();
     const p = this.read();
     this.index = Math.min(this.index, p.tracks.length - 1);
     this.ci = Math.min(this.ci, this.track.clips.length - 1);
@@ -1529,6 +1537,17 @@ export class Session {
     const manager = (window as Window & { toolManager?: Manager }).toolManager;
     const chrome = (document as Document & { modelContext?: Manager }).modelContext;
     const api = manager ?? chrome;
+
+    if (
+      import.meta.env.DEV &&
+      api?.registerTool &&
+      window === window.top &&
+      location.origin === 'http://127.0.0.1:4321' &&
+      location.search === '?audition'
+    ) {
+      this.bridge = new AuditionBridge(this);
+    }
+
     const off = api?.registerTool ? register(this, api, !!manager, this.report) : undefined;
     const keyboard = 'awsedftgyhujkolp';
 
@@ -1655,6 +1674,7 @@ export class Session {
     return () => {
       this.switchAbort?.abort();
       off?.();
+      this.bridge?.close();
       this.disconnect();
       this.engine.destroy();
       window.removeEventListener('keydown', key);

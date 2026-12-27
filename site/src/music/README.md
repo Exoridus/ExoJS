@@ -40,6 +40,8 @@ Use list_instruments, inspect_instrument and assign_instrument for mappings. cre
 
 Check canUndo, canRedo and saved before using undo, redo, save_project or reopen_project. Reopening replaces the current session after confirmation. validate_project checks the model. export_project downloads portable JSON to the browser. The native ZIP and MIDI exports remain in Export. A CLI or classic MCP host can implement Host with History, its own approval policy, an explicit output destination and a browser host for playback.
 
+See [Local agent audition](audition.md) for opt-in, revision-bound audio feedback and the editable listening exercise.
+
 ## Selection, playback and editing
 
 Use the compact File, Edit and View menus alongside Undo and Redo in the top bar. The Edit menu follows the focused pane's selection. Use the command key on macOS in place of Ctrl. Commands skip text, numbers, selectors, content-editable elements and open popups.
