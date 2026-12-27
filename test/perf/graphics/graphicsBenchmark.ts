@@ -350,6 +350,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         }
       }
 
+      const lastWarmupFrame = backend.stats.frame;
       const heapAfterWarmup = options.mode === 'alloc' ? await sink.readGraphicsHeapUsage() : null;
       const compilationsAfterWarmup = compilations.read();
       const geometryWorkAfterWarmup = geometryWork.read();
@@ -369,6 +370,8 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         submittedNodes: number;
         gpuMemoryBytesEstimate: number;
         latestResolvedGpuFrameTimeMs: number | null;
+        gpuSampleMs: number | null;
+        gpuSampleFrame: number | null;
         shaderCreationCalls: number;
         programOrPipelineCreationCalls: number;
         geometryWork: GraphicsGeometryWorkCounts;
@@ -393,6 +396,8 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
             submittedNodes,
             gpuMemoryBytes: gpuMemoryBytesEstimate,
             gpuFrameTimeMs,
+            gpuSampleMs,
+            gpuSampleFrame,
           } = backend.stats;
           const currentCompilations = compilations.read();
           const currentGeometryWork = geometryWork.read();
@@ -409,6 +414,9 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
             submittedNodes,
             gpuMemoryBytesEstimate,
             latestResolvedGpuFrameTimeMs: options.mode === 'gpu' ? gpuFrameTimeMs : null,
+            // A delayed warmup result is outside the measurement window.
+            gpuSampleMs: options.mode === 'gpu' && (gpuSampleFrame ?? 0) > lastWarmupFrame ? (gpuSampleMs ?? null) : null,
+            gpuSampleFrame: options.mode === 'gpu' ? (gpuSampleFrame ?? null) : null,
             shaderCreationCalls: currentCompilations.shaders - previousCompilations.shaders,
             programOrPipelineCreationCalls: currentCompilations.programsOrPipelines - previousCompilations.programsOrPipelines,
             geometryWork: graphicsGeometryWorkDelta(currentGeometryWork, previousGeometryWork),
@@ -509,11 +517,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         cpuSubmissionMs: options.mode === 'cpu' ? percentiles(samples.map(sample => sample.cpuSubmissionMs)) : null,
         gpuTimingAvailable,
         gpuDurationMs:
-          options.mode === 'gpu'
-            ? percentiles(
-                samples.flatMap(sample => (sample.latestResolvedGpuFrameTimeMs === null ? [] : [sample.latestResolvedGpuFrameTimeMs])),
-              )
-            : null,
+          options.mode === 'gpu' ? percentiles(samples.flatMap(sample => (sample.gpuSampleMs === null ? [] : [sample.gpuSampleMs]))) : null,
         firstMeshRenderArrayIdentityChanges: renderArrayIdentityChanges,
         renderArrayIdentityNote:
           'Identity switches of the first representation mesh render-vertex array across warmup and measurement. This is not a regeneration count: analytic updates mutate in place and cached variant switches reuse prior data.',

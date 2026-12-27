@@ -65,6 +65,7 @@
       "@codexo/exojs/network": ["./src/network/index.ts"],
       "@codexo/exojs/formats": ["./src/formats.ts"],
       "@codexo/exojs/exopack": ["./src/exopack.ts"],
+      "@codexo/exojs/streaming": ["./src/streaming.ts"],
       "@codexo/exojs/debug": ["./src/debug/index.ts"],
       "@codexo/exojs/jsx": ["./src/jsx/index.ts"],
       "@codexo/exojs/jsx-runtime": ["./src/jsx/runtime.ts"],

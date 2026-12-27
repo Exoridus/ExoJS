@@ -160,8 +160,9 @@ export class ParticleGpuDriver {
     const maxY = (frame.y + frame.height) / height;
 
     population.setUv(frame.x / width, texture.flipY ? maxY : minY, (frame.x + frame.width) / width, texture.flipY ? minY : maxY);
-    population.setFields(backend as WebGpuBackend | null, this._fields, surfaceTransform);
-    backend?.flush();
+    const gpu = backend as WebGpuBackend | null;
+    population.setFields(gpu, this._fields, surfaceTransform);
+    gpu?.flushPending();
 
     for (const command of this._emissions) {
       population.emit(command.count, command.options);

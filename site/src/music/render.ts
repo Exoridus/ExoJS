@@ -697,6 +697,12 @@ export const renderOfflineAudio = async (
         amplitude.gain.value = n.velocity * n.velocity * r.gain;
         source.connect(amplitude);
         amplitude.connect(voiceGain);
+
+        // A source can start one frame before its gain automation at a rounded sample boundary.
+        if (envelope.attack > 0) {
+          voiceGain.gain.value = 0;
+        }
+
         envelope.trigger(voiceGain.gain, noteStart);
 
         if (!r.oneShot) {
@@ -714,7 +720,11 @@ export const renderOfflineAudio = async (
           voiceGain.connect(exprGain);
         }
 
-        source.start(noteStart);
+        if ((r.start ?? 0) >= buf.duration) {
+          throw Error('Sample start exceeds recording length');
+        }
+
+        source.start(noteStart, r.start ?? 0);
 
         if (!r.oneShot) {
           source.stop(noteEnd + envelope.release);

@@ -29,6 +29,7 @@ const aliasConfig = [
   { find: '@codexo/exojs/network', replacement: fileURLToPath(new URL('./src/network/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
   { find: '@codexo/exojs/exopack', replacement: fileURLToPath(new URL('./src/exopack.ts', import.meta.url)) },
+  { find: '@codexo/exojs/streaming', replacement: fileURLToPath(new URL('./src/streaming.ts', import.meta.url)) },
   { find: '@codexo/exojs/debug', replacement: fileURLToPath(new URL('./src/debug/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx-runtime', replacement: fileURLToPath(new URL('./src/jsx/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx-dev-runtime', replacement: fileURLToPath(new URL('./src/jsx/devRuntime.ts', import.meta.url)) },

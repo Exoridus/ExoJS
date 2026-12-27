@@ -52,7 +52,7 @@ export interface RenderStats {
   queueSubmissions?: number | null;
   /** Number of render-target switches this frame. */
   renderTargetChanges: number;
-  /** Wall-clock duration of the frame in milliseconds. */
+  /** CPU-side wall time through rendering, before postFrame (ms). Neither pacing nor GPU time. */
   frameTimeMs: number;
   /**
    * GPU-side duration in milliseconds of the last frame whose hardware timer
@@ -70,9 +70,19 @@ export interface RenderStats {
    * What the number covers differs by backend, and the two are not directly
    * comparable: WebGL2 brackets the frame's whole GL command stream (uploads
    * included), while WebGPU sums the execution of the frame's render passes and
-   * therefore excludes queue-side uploads.
+   * therefore excludes queue-side uploads. The legacy sum can include only a
+   * subset of passes. Prefer gpuSampleMs for complete, newly published data.
    */
   gpuFrameTimeMs: number | null;
+  /** New, complete hardware measurement on this tick only. Never inferred from pacing. */
+  gpuSampleMs?: number | null;
+  /** Source and publication ticks for the cached value. Delay is their difference. */
+  gpuSampleFrame?: number | null;
+  gpuSampleReceivedFrame?: number | null;
+  /** False for partial pass sums in the legacy cache. */
+  gpuSampleComplete?: boolean;
+  /** Null when unavailable or disabled. A clock without a result is pending. */
+  gpuTimingScope?: 'gl-stream' | 'render-passes' | null;
   /**
    * Raw wall-clock delta between this frame and the previous one, in
    * milliseconds. May exceed the clamped simulation delta when the engine's
@@ -133,6 +143,11 @@ export const createRenderStats = (encoderCounters = false): RenderStats => ({
   renderTargetChanges: 0,
   frameTimeMs: 0,
   gpuFrameTimeMs: null,
+  gpuSampleMs: null,
+  gpuSampleFrame: null,
+  gpuSampleReceivedFrame: null,
+  gpuSampleComplete: false,
+  gpuTimingScope: null,
   rawFrameDeltaMs: 0,
   gpuMemoryBytes: 0,
   textureUploadBytes: 0,
@@ -154,6 +169,7 @@ export const createRenderStats = (encoderCounters = false): RenderStats => ({
  */
 export const resetRenderStats = (stats: RenderStats): RenderStats => {
   stats.frame++;
+  stats.gpuSampleMs = null;
   stats.submittedNodes = 0;
   stats.culledNodes = 0;
   stats.drawCalls = 0;

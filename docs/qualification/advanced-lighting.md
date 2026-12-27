@@ -90,10 +90,10 @@ Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, boun
 
 The public `SpatialEnvironment` admits eight point lights unless `enableClusteredLights` raises its capacity; `interior-many-lights` enables it (the `list-only` arm raises only the internal admission limit) to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
 
-The scenario compares three arms with identical geometry, camera motion, shadows and light lists:
+The default scenario compares four arms with identical geometry, camera motion, shadows and light lists.
 
 - `fixed-list` is a benchmark-only reference: its CPU build packs only the parameter texels and light records, without binning, its upload covers only those texels, and every lit fragment evaluates every light record;
-- `clustered` forces cluster lists: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights;
+- `clustered` forces cluster lists: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload ends at the last live texel, and each lit fragment evaluates only its cluster's lights;
 - `list-only` is the default path of applications that never enable clustered lights: no cluster binning module, every lit fragment evaluates every light record through the built-in shaders;
 - `auto` is the built-in selection of an environment with clustered lights enabled: per view it counts the cluster-light pairs the light bounds produce and uses list mode (records only, every light per fragment, built-in shaders) above 0.125 of lights x clusters when the view rebins on consecutive frames, or above 0.75 when its assignment is reused. `lightAssignment.listViews` counts list-mode views.
 
@@ -116,7 +116,37 @@ node --import tsx scripts/qualification/lighting/run.ts \
 
 Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow; it reports zero cluster pairs.
 
-### Desktop result and selection thresholds
+### Shared point-light lists
+
+`enableClusteredLights(environment, { maxPointLights: 256 })` allows sharing by default. Pass `shareLists: false` to retain independent cluster lists with the same automatic full-list fallback. Repeating the call updates both options, so pass the capacity again to keep a custom limit. See the Solstice example. D reveals counters and L toggles sharing.
+
+The 16 x 9 x 24 grid and the shader layout are fixed. When at least four whole-grid boxes account for half or more of the candidate pairs, all cells untouched by local lights share one ordered list. Every other cell keeps its own list. This only uses bounds already needed for assignment. Logical pair, occupancy and overflow counters still count each cell separately. At most 256 lights survive per cluster. If any cell overflows, the same stable global priority order applies to every list. The full-list fallback still evaluates all lights.
+
+Both backends skip unchanged versions, send live texels through the final partial row, and can send just the records for consecutive color or intensity edits without overflow. The reported byte count is the payload of texture writes. It excludes driver padding and allocation. GPU storage remains at its high-water mark until reset.
+
+After `pnpm build`, run the Node comparison from the repository root with `TSX_TSCONFIG_PATH=packages/exojs-config/typescript/base.json node --conditions=@codexo/exojs-spatial-source --import tsx scripts/qualification/lighting/clusterAssignment.ts`. It alternates the forced independent and adaptive cluster packers, with four warmup and eleven measured blocks. It reports assignment and orbit-plus-assignment CPU time, the worst block average, live and retained image sizes and post-warmup image replacements. It issues no GPU calls.
+
+For a short RTX 5070 Ti check, run this from a clean built branch. Repeat with `uniform` and a fresh output directory. Compare matched screenshots (exact within a backend), CPU build, frame preparation and submission, upload bytes, WebGPU direct-pass timestamps and whole-queue spans. WebGL2 only has whole-frame GPU spans. Check the adapter and missing samples before interpreting timings. Use `pulse` for a transition check.
+
+```sh
+node --import tsx scripts/qualification/lighting/run.ts --compare-lists --scenarios interior-many-lights --backends webgl2,webgpu --resolutions 1920x1080 --lights 256 --light-layout mixed-10 --repeats 2 --warmup 30 --frames 90 --expect-adapter "RTX 5070 Ti" --output .workspace/lighting-qualification/shared-mixed
+```
+
+`--compare-lists` selects `linear` (independent clusters), `clustered` (adaptive sharing, forced clusters) and `auto` (production dispatch). Compare the first two for overflow parity. Automatic full-list shading can differ when a forced cluster drops lights.
+
+### Shared-list desktop check
+
+On an RTX 5070 Ti (621.47, Windows, headless Chromium 153.0.8010.12), the comparison above ran at 1920 x 1080 with 256 lights, 30 warmup and 90 measured frames per run, twice per layout and backend. Within each backend and repeat, all three arms matched workload and final screenshot hashes. All 3,240 measured frames had matching timestamps. The table shows median assignment upload bytes per frame on both backends and the range of the two WebGPU median render-pass sums in ms.
+
+| Layout   | Independent bytes | Shared bytes | Auto bytes | Independent ms | Shared ms   | Auto ms |
+| -------- | ----------------- | ------------ | ---------- | -------------- | ----------- | ------- |
+| mixed-10 | 426,144           | 96,128       | 96,128     | 0.369          | 0.368-0.370 | 0.369   |
+| uniform  | 81,808            | 81,808       | 81,808     | 0.227-0.233    | 0.228       | 0.229   |
+| pulse    | 2,619,072         | 93,504       | 8,224      | 1.772-1.774    | 1.772-1.973 | 1.408   |
+
+For mixed-10, median assignment CPU time fell from 0.8-1.0 to 0.1-0.2 ms across both APIs. The WebGPU direct pass stayed near 0.333 ms. WebGL2 whole-frame medians varied from 0.392 to 4.149 ms for the shared arm alone. Avoid inferring a shading speedup from upload bytes or queue spans. Auto used full lists on 65 of 90 pulse frames in each repeat. Final screenshots do not prove equality at every transition. This short desktop check does not change the dispatch thresholds or establish mobile performance.
+
+### Desktop baseline and selection thresholds before sharing
 
 RTX 5070 Ti, driver 621.47, headless Chromium, 1920x1080, moving camera, 3 repeats x 180 frames, WebGPU render-pass sums (median of repeat medians). WebGL2 reports only whole-frame spans, which jump between about 0.2 and 6 ms between cells; it was measured at the decision boundary only and agrees in direction.
 
@@ -134,7 +164,7 @@ Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, p
 
 ### Optional clustered assignment
 
-Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/spatial/clustered-lights` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning; the subpath itself measures 3.04 kB gzip. Bundles of four spatial examples (esbuild, production) contain no binning bytes; a minimal application that enables it adds 1.95 kB gzip.
+Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/spatial/clustered-lights` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning. The following desktop measurements predate shared lists. At the time, the subpath measured 3.04 kB gzip and enabling it added 1.95 kB gzip to a minimal application.
 
 WebGPU, 1080p, uniform layout, moving camera: `list-only` 0.110 / 0.130 / 0.169 / 1.322 ms at 4 / 8 / 16 / 256 lights against `auto` 0.114 / 0.131 / 0.142 / 0.218 ms. Up to eight lights the default path is as fast as clusters; from about 16 lights clusters pay off.
 

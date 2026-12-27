@@ -256,6 +256,7 @@ const modules = (): RolldownOptions => ({
     'src/network/index.ts',
     'src/formats.ts',
     'src/exopack.ts',
+    'src/streaming.ts',
     'src/jsx/index.ts',
     'src/jsx/runtime.ts',
     'src/jsx/devRuntime.ts',

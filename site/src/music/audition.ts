@@ -340,7 +340,7 @@ export class AuditionBridge {
     }
   }
 
-  async edit(revision: number, changes: ScoreEdit[], apply: (draft: Project, c: ScoreEdit) => void) {
+  async edit(revision: number, changes: ScoreEdit[], apply: (draft: Project, c: ScoreEdit, changed: (n: Note) => void) => void) {
     this.ready(revision);
 
     if (this.editing || this.active || this.comparison === 'A') {
@@ -398,23 +398,19 @@ export class AuditionBridge {
               }
             }
 
-            if (c.name === 'transform_phrase' && clip) {
-              for (const n of clip.notes) {
-                if (n.beat >= c.start && n.beat < c.end) {
-                  notes.add(n);
+            apply(d, c, n => {
+              notes.add(n);
 
-                  if (notes.size + removed > 256) {
-                    throw Error('At most 256 affected notes per gesture');
-                  }
-
-                  span(clip.start + n.beat + c.offsetBeats, clip.start + n.beat + c.offsetBeats + n.duration);
-                }
+              if (notes.size + removed > 256) {
+                throw Error('At most 256 affected notes per gesture');
               }
 
+              span(clip!.start + n.beat, clip!.start + n.beat + n.duration);
+            });
+
+            if ((c.name === 'transform_phrase' || c.name === 'shape_phrase') && clip) {
               span(clip.start + c.start, clip.start + c.end);
             }
-
-            apply(d, c);
 
             if (c.name === 'add_note' || c.name === 'update_note') {
               const n = clip!.notes[c.name === 'add_note' ? clip!.notes.length - 1 : c.index];

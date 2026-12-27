@@ -1,0 +1,109 @@
+{
+  "title": "StreamingResidency",
+  "description": "Release only after the owner has actually retired the resource.",
+  "symbol": "StreamingResidency",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/streaming",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Release only after the owner has actually retired the resource."
+      ],
+      "importLine": "import { StreamingResidency } from '@codexo/exojs/streaming'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "release",
+          "signature": "release(): void",
+          "signatureTokens": [
+            {
+              "text": "release",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "bytes",
+          "signature": "bytes: number",
+          "signatureTokens": [
+            {
+              "text": "bytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/StreamingBudget.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/StreamingBudget.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/StreamingBudget.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/StreamingBudget.ts"
+}

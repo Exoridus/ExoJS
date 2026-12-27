@@ -37,6 +37,7 @@ const { values } = parseArgs({
     qualities: { type: 'string', default: 'balanced' },
     scales: { type: 'string', default: '0.5' },
     lights: { type: 'string', default: '1,8,32' },
+    'compare-lists': { type: 'boolean', default: false },
     'light-layout': { type: 'string', default: 'uniform' },
     occluders: { type: 'string', default: '24,144' },
     'shadow-filler': { type: 'string', default: 'cpu' },
@@ -69,6 +70,7 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
   (direct-forward ignores occluders: Forward lighting casts no shadows;
    direct-transmission turns every Lightmap occluder into a colored transmission sheet
    and skips occluder counts above the 64-sheet limit)
+--compare-lists                     Only linear, clustered and auto arms of interior-many-lights
 --light-layout ${lightLayouts.join('|')}  Point-light placement of interior-many-lights (default uniform)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
@@ -361,7 +363,9 @@ try {
                     for (const casters of spatial ? [0] : casterCounts(scenario)) {
                       const arms: LightingArm[] =
                         scenario === 'interior-many-lights'
-                          ? ['fixed-list', 'clustered', 'auto', 'list-only']
+                          ? values['compare-lists']
+                            ? ['linear', 'clustered', 'auto']
+                            : ['fixed-list', 'clustered', 'auto', 'list-only']
                           : spatial
                             ? ['direct', 'ray-march', 'visibility-bitmask']
                             : baseline === null

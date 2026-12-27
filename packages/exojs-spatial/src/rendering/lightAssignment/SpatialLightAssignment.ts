@@ -8,10 +8,10 @@ export type SpatialLight = PointLight3D | PunctualLight3D;
 export const spatialLightAssignmentCapacity = 4096;
 /**
  * How a view assigns point lights: `auto` lets a clustered assignment choose between cluster lists and the full
- * list; `clusters` and `list` force one mode (tests and qualification arms). The list-only assignment ignores it.
+ * list; `clusters` and `list` force one mode (tests and qualification arms). Unshared and linear disable reuse in auto and forced clusters respectively.
  */
-export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list';
-const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2 };
+export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list' | 'unshared' | 'linear';
+const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2, unshared: 3, linear: 4 };
 /** RGBA32UI texels per row of the light assignment texture; within the WebGL2 minimum texture size. */
 export const spatialLightTextureWidth = 2048;
 /** First texel of the light records; the parameter and cluster header texels precede it. */
@@ -43,7 +43,14 @@ export const spatialLightInputStride = 14;
 export class SpatialLightAssignment {
   /** Texture image; only the first {@link rows} rows are meaningful. Reallocated only when it grows. */
   public data = new Uint32Array(spatialLightRecordTexel * 4);
-  public rows = 0;
+
+  public get rows(): number {
+    return Math.ceil(this.texels / spatialLightTextureWidth);
+  }
+
+  public texels = 0;
+  /** Only record texels can differ from the immediately preceding clustered version. */
+  public recordsOnly = false;
   /** Changes whenever {@link data} content changes. */
   public version = 0;
   /** Cluster-light pairs dropped by the per-cluster bound in the current assignment. */
@@ -85,8 +92,9 @@ export class SpatialLightAssignment {
 
   protected _packList(camera: Camera3D, lights: readonly SpatialLight[], assigned: number, candidates: number): void {
     const indexTexel = spatialLightRecordTexel + lights.length * 2;
-    this.rows = Math.ceil((indexTexel + this._punctualTexels) / spatialLightTextureWidth);
-    this._reserve(this.rows * spatialLightTextureWidth * 4);
+    this.recordsOnly = false;
+    this.texels = indexTexel + this._punctualTexels;
+    this._reserve();
     this._packParameters(camera.viewMatrix.elements, 0, 0, camera.projection === 'perspective', indexTexel);
     this.data[6] = this.data[6]! | 2;
     this._packRecords(lights, indexTexel);
@@ -165,12 +173,12 @@ export class SpatialLightAssignment {
     changed = swap(inputs, 34, camera.far) || changed;
     changed = swap(inputs, 35, modeCodes[mode]) || changed;
 
-    return this._captureLights(lights) || changed;
+    return this._captureLights(lights, changed);
   }
 
-  private _captureLights(lights: readonly SpatialLight[]): boolean {
+  private _captureLights(lights: readonly SpatialLight[], changed: boolean): boolean {
     const inputs = this._inputs;
-    let changed = false;
+    let appearance = false;
 
     this._punctualTexels = 0;
 
@@ -182,10 +190,10 @@ export class SpatialLightAssignment {
       changed = swap(inputs, offset + 1, position.y) || changed;
       changed = swap(inputs, offset + 2, position.z) || changed;
       changed = swap(inputs, offset + 3, light.radius) || changed;
-      changed = swap(inputs, offset + 4, light.color[0]) || changed;
-      changed = swap(inputs, offset + 5, light.color[1]) || changed;
-      changed = swap(inputs, offset + 6, light.color[2]) || changed;
-      changed = swap(inputs, offset + 7, light.intensity) || changed;
+      appearance = swap(inputs, offset + 4, light.color[0]) || appearance;
+      appearance = swap(inputs, offset + 5, light.color[1]) || appearance;
+      appearance = swap(inputs, offset + 6, light.color[2]) || appearance;
+      appearance = swap(inputs, offset + 7, light.intensity) || appearance;
 
       if ('_capture' in light) {
         this._punctualTexels += 2;
@@ -195,17 +203,20 @@ export class SpatialLightAssignment {
       }
     }
 
-    return changed;
+    // With overflow, intensity changes can reorder *every* cluster.
+    if (changed || appearance) {
+      this.recordsOnly = !changed && !this.listMode && !this.overflow;
+    }
+
+    return changed || appearance;
   }
 
-  protected _reserve(words: number): void {
-    if (this.data.length >= words) {
+  protected _reserve(): void {
+    if (this.data.length >= this.texels * 4) {
       return;
     }
 
-    const rowWords = spatialLightTextureWidth * 4;
-    const rows = Math.max(Math.ceil(words / rowWords), (this.data.length / rowWords) * 2);
-    this.data = new Uint32Array(rows * rowWords);
+    this.data = new Uint32Array(Math.max(this.rows * spatialLightTextureWidth * 4, this.data.length * 2));
     this._floats = new Float32Array(this.data.buffer, this.data.byteOffset, this.data.length);
   }
 }
