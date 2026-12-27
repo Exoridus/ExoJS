@@ -1103,7 +1103,7 @@
       "path": "pathfinding/signal-yard.js",
       "language": "typescript",
       "title": "Signal Yard",
-      "description": "Route three courier fleets through a freight terminal. Switch the gate mid-flight and compare shared flow fields with individual A* paths for up to 1,000 couriers.",
+      "description": "Chase moving beacons with up to 1,000 couriers. Rally, split, reverse or close a gate, then compare shared fields with individual A* deliveries.",
       "backend": "core",
       "tags": ["pathfinding", "crowd", "flow-field"],
       "level": "advanced"
