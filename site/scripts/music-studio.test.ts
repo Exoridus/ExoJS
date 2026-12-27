@@ -214,6 +214,20 @@ test('shared commands are atomic and abort removes every tool', async () => {
     count: 2,
     frames: [[3, 3, 1.5, [], [[0, 60]], []], frames[4]],
   });
+  host.edit(p => {
+    p.tracks[0].clips = [
+      {
+        start: 0,
+        length: 1,
+        notes: [
+          { beat: 0.1, duration: 0.2, note: 60, velocity: 0.6 },
+          { beat: 0.3, duration: 0.7, note: 61, velocity: 0.6 },
+        ],
+      },
+    ];
+  });
+  const decimal = await tools.get('inspect_harmony')!.execute({ start: 0.3, end: 1, offset: 0 });
+  assert.deepEqual(decimal, { revision: undefined, columns, count: 1, frames: [[0.3, 0.7, 0.15, [[0, 61]], [], []]] });
   dispose();
   assert.equal(tools.size, 0);
   await assert.rejects(summary.execute({}));

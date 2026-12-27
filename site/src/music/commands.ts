@@ -164,7 +164,9 @@ const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>[
 const harmony = (p: Project, start: number, end: number, offset: number) => {
   const { tracks, tempo } = score(p);
   const solo = p.tracks.some(t => t.solo);
-  const boundaries = new Set([start, end]);
+  // Adding a gate to its onset can round past the next attack (0.1 + 0.2 vs 0.3).
+  const epsilon = 1e-9;
+  const boundaries = new Set<number>();
   const events = tracks.flatMap((t, track) => {
     const part = p.tracks[track];
 
@@ -183,7 +185,15 @@ const harmony = (p: Project, start: number, end: number, offset: number) => {
       });
   });
   events.sort((a, b) => a.note - b.note);
-  const beats = [...boundaries].sort((a, b) => a - b);
+  const beats = [start];
+
+  for (const beat of [...boundaries].sort((a, b) => a - b)) {
+    if (beat > beats.at(-1)! + epsilon && beat < end - epsilon) {
+      beats.push(beat);
+    }
+  }
+
+  beats.push(end);
   const count = beats.length - 1;
   const frames = beats.slice(offset, Math.min(count, offset + 32)).map((beat, i) => {
     const attacks: number[][] = [],
@@ -192,7 +202,7 @@ const harmony = (p: Project, start: number, end: number, offset: number) => {
     let bass: number | undefined;
 
     for (const n of events) {
-      if (n.beat > beat || n.off <= beat) {
+      if (n.beat > beat + epsilon || n.off <= beat + epsilon) {
         continue;
       }
 
@@ -200,7 +210,7 @@ const harmony = (p: Project, start: number, end: number, offset: number) => {
         throw Error('More than 32 simultaneous notes. Solo fewer parts.');
       }
 
-      (n.beat === beat ? attacks : held).push([n.track, n.note]);
+      (Math.abs(n.beat - beat) <= epsilon ? attacks : held).push([n.track, n.note]);
 
       if (bass === undefined) {
         bass = n.note;
