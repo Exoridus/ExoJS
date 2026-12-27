@@ -21,7 +21,7 @@
       "paragraphs": [
         "Discriminant tag carried by every Collidable so that intersection and collision routines can dispatch to the correct algorithm without `instanceof` checks."
       ],
-      "importLine": "import type { CollisionType } from '@codexo/exojs/math'",
+      "importLine": "import { CollisionType } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

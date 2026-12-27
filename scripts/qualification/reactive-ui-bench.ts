@@ -6,14 +6,14 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { cpus, platform, release, totalmem } from 'node:os';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import type { Observable, ReadonlyObservable } from '@codexo/exojs';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import type { Container, RenderingContext, RenderNode } from '@codexo/exojs/rendering';
-import { buildSync } from 'esbuild';
+import { buildSync, version as esbuildVersion } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { withBenchmarkLock } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
@@ -1035,36 +1035,45 @@ if (evidenceDirectory !== null) {
   await mkdir(evidenceDirectory, { recursive: true });
 }
 
-const paths = { base: resolve(values.base, 'dist/exo.esm.js'), candidate: resolve(values.candidate, 'dist/exo.esm.js') };
-const inputs: Record<string, { path: string; capturedPath: string; bytes: number; sha256: string; modules: string[] }> = {};
+const checkouts = { base: resolve(values.base), candidate: resolve(values.candidate) };
+const paths = { base: '', candidate: '' };
+const inputs: Record<
+  string,
+  {
+    checkout: string;
+    method: 'dist/exo.esm.js' | 'esbuild';
+    bundle?: { version: string; entry: string; format: 'esm'; platform: 'browser'; minify: true };
+    capturedPath: string;
+    bytes: number;
+    sha256: string;
+    modules: string[];
+  }
+> = {};
 const capturedDirectory = resolve(dirname(output), 'release-bundles');
 await mkdir(capturedDirectory, { recursive: true });
 
-for (const [name, path] of Object.entries(paths)) {
-  const root = resolve(dirname(path), '..');
+for (const name of ['base', 'candidate'] as const) {
+  const root = checkouts[name];
+  const entry = ['', '/rendering', '/ui', '/platform', '/jsx'].map(domain => `export * from '@codexo/exojs${domain}';`).join('\n');
+  const settings = { format: 'esm', platform: 'browser', minify: true } as const;
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   const bundled = manifest.exports['./ui']
     ? buildSync({
         absWorkingDir: root,
         tsconfigRaw: {},
         metafile: true,
-        stdin: {
-          contents: ['', '/rendering', '/ui', '/platform', '/jsx'].map(domain => `export * from '@codexo/exojs${domain}';`).join('\n'),
-          resolveDir: root,
-        },
+        stdin: { contents: entry, resolveDir: root },
         bundle: true,
-        minify: true,
-        format: 'esm',
-        platform: 'browser',
+        ...settings,
         write: false,
       })
     : undefined;
-  const bytes = bundled?.outputFiles[0]?.contents ?? (await readFile(path));
+  const bytes = bundled ? bundled.outputFiles[0]!.contents : await readFile(resolve(root, 'dist/exo.esm.js'));
   const modules = bundled
     ? Object.keys(bundled.metafile.inputs)
         .filter(id => id !== '<stdin>')
         .sort()
-    : [relative(root, path)];
+    : ['dist/exo.esm.js'];
 
   if (modules.some(id => !id.replaceAll('\\', '/').startsWith('dist/'))) {
     throw new Error(`Unexpected input outside the built runtime in ${name}.`);
@@ -1073,8 +1082,16 @@ for (const [name, path] of Object.entries(paths)) {
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const capturedPath = resolve(capturedDirectory, `${name}-${sha256}.mjs`);
   await writeFile(capturedPath, bytes);
-  inputs[name] = { path, capturedPath, bytes: bytes.byteLength, sha256, modules };
-  paths[name as keyof typeof paths] = capturedPath;
+  inputs[name] = {
+    checkout: root,
+    method: bundled ? 'esbuild' : 'dist/exo.esm.js',
+    ...(bundled ? { bundle: { version: esbuildVersion, entry, ...settings } } : {}),
+    capturedPath,
+    bytes: bytes.byteLength,
+    sha256,
+    modules,
+  };
+  paths[name] = capturedPath;
 }
 
 const html = `<!doctype html><meta charset="utf-8"><title>Reactive UI qualification</title><style>body{margin:0;background:#111}canvas{display:block}</style><script type="module">(${browserFixture.toString()})().catch(error=>{document.body.textContent=error.stack;throw error})</script>`;

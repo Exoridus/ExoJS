@@ -14,6 +14,7 @@ import { gzipSync } from 'node:zlib';
 
 import { rolldown, VERSION as rolldownVersion } from 'rolldown';
 
+import { runtimeAliases } from '../lib/runtime-entries.ts';
 import { readSourceStamp, SOURCE_STAMP_FILE } from '../source-hash.ts';
 
 const { values } = parseArgs({
@@ -227,6 +228,27 @@ interface ModuleEvidence {
   readonly renderedCodeSha256: string | null;
 }
 
+// Keep the pre-split Core boundary for incremental probes. Resolve only exact
+// runtime entries, so transitive imports of optional implementations still count.
+const coreEntries = (checkout: string): Map<string, string> => {
+  const entries = runtimeAliases(checkout);
+  const names = ['', '/renderer-sdk', '/math', '/rendering', '/animation', '/assets', '/audio', '/platform', '/input', '/ui'];
+  const files = new Map<string, string>();
+
+  for (const suffix of names) {
+    const name = `@codexo/exojs${suffix}`;
+    const file = entries[name];
+
+    if (file) {
+      files.set(file, name);
+    }
+  }
+
+  return files;
+};
+
+const boundaries = { baseline: coreEntries(roots.baseline), candidate: coreEntries(roots.candidate) };
+
 const measure = async (item: BundleCase) => {
   const checkout = roots[item.arm];
   const entryFile = join(outputDirectory, `${item.name}.entry.mjs`);
@@ -234,10 +256,7 @@ const measure = async (item: BundleCase) => {
   const imports = item.exports === '*' ? '* as measured' : `{ ${item.exports.join(', ')} }`;
   const retained = item.exports === '*' ? 'measured' : `{ ${item.exports.join(', ')} }`;
   writeFileSync(entryFile, `import ${imports} from ${JSON.stringify(target)};\nglobalThis.__exoBundleMeasurement = ${retained};\n`);
-  const canonicalCore = new Map([
-    [resolve(checkout, 'dist/esm/index.js'), '@codexo/exojs'],
-    [resolve(checkout, 'dist/esm/renderer-sdk.js'), '@codexo/exojs/renderer-sdk'],
-  ]);
+  const canonicalCore = boundaries[item.arm];
   const externalized = new Set<string>();
   const warnings: Array<{ level: string; code: string | undefined; message: string }> = [];
   const build = await rolldown({
@@ -333,7 +352,7 @@ const report = {
   harnessSha256: sha256(readFileSync(new URL(import.meta.url))),
   interpretation: {
     incremental:
-      'Only exact canonical dist/esm/index.js and dist/esm/renderer-sdk.js imports become external. Particle, VFX, lighting and other optional implementations remain counted.',
+      'Only the root, renderer SDK and the exact domain entries split from Core become external. Particle, VFX, lighting and other optional implementations remain counted.',
     bodies:
       'Byte identity compares actual generated minified code, with canonical Core external specifiers. Module evidence separately records rendered membership and per-module code hashes.',
     gzip: 'gzip level 9 per generated output; totals are summed exact bytes, not rounded KB.',
@@ -403,6 +422,8 @@ const excludes = (name: string, pattern: RegExp): void => {
 for (const arm of ['baseline', 'candidate'] as const) {
   excludes(`${arm}-core-application-with-core`, /dist\/esm\/(?:particles|vfx|lighting)\//);
 
+  excludes(`${arm}-ordinary-particles-incremental`, /dist\/esm\/(?:math|rendering|assets|animation|audio|platform|input|ui)\//);
+
   for (const suffix of ['with-core', 'incremental']) {
     excludes(`${arm}-ordinary-particles-${suffix}`, /dist\/esm\/(?:vfx|lighting)\/|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/);
     excludes(`${arm}-field-${suffix}`, /dist\/esm\/(?:particles|lighting)\/|\/vfx\/(?!GpuField\.js$|backendAvailability\.js$|index\.js$)/);
@@ -438,7 +459,7 @@ for (const suffix of ['with-core', 'incremental']) {
 }
 
 for (const item of measured.values()) {
-  const allowed = ['dist/esm/index.js', 'dist/esm/renderer-sdk.js'];
+  const allowed = [...boundaries[item.arm].keys()].map(path => posix(relative(roots[item.arm], path)));
   check(
     `${item.name}: exact external boundary`,
     item.externalizedCanonicalEntries.every(id => allowed.includes(id)),

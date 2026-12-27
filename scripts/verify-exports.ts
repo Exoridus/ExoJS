@@ -127,20 +127,31 @@ const owners = new Map<string, string[]>();
 for (const entry of runtimeEntries) {
   const declaration = program.getSourceFile(resolve(rootDir, entry.types));
   const namespace = declaration && checker.getSymbolAtLocation(declaration);
+
   if (!declaration || !namespace) {
     throw new Error(`Missing module declaration for ${entry.name}`);
   }
+
   const declared = checker
     .getPropertiesOfType(checker.getTypeOfSymbolAtLocation(namespace, declaration))
     .map(value => value.name)
     .sort();
   const actual = entry.import ? Object.keys(await import(pathToFileURL(resolve(rootDir, entry.import)).href)).sort() : [];
+
   if (declared.join() !== actual.join()) {
     throw new Error(
       `${entry.name} has JS-only exports [${actual.filter(name => !declared.includes(name)).join()}] and missing values [${declared.filter(name => !actual.includes(name)).join()}]`,
     );
   }
+
   for (const symbol of checker.getExportsOfModule(namespace)) {
+    const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+
+    // Ambient const enums cannot be imported as values with verbatimModuleSyntax.
+    if (declared.includes(symbol.name) && (target.flags & ts.SymbolFlags.ConstEnum) !== 0) {
+      throw new Error(`${entry.name} exposes ambient const enum ${symbol.name} as a runtime value`);
+    }
+
     const paths = owners.get(symbol.name) ?? [];
     paths.push(entry.name.slice(packageJson.name.length));
     owners.set(symbol.name, paths);
@@ -153,6 +164,7 @@ const shared = new Map([
   ...['Fragment', 'JSX'].map(name => [name, '/jsx,/jsx-dev-runtime,/jsx-runtime'] as const),
   ...['BodyType', 'MaterialCombine', 'FragmentGroup', 'FractureCut', 'FractureImpact'].map(name => [name, '/physics,/physics/3d'] as const),
 ]);
+
 for (const [name, paths] of owners) {
   if (paths.length > 1 && paths.sort().join() !== shared.get(name)) {
     throw new Error(`Ambiguous public export ${name} from ${paths.join(', ')}`);

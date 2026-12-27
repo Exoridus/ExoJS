@@ -28,7 +28,7 @@ import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler'
 import { build as buildWorker } from 'esbuild';
 import { type OutputOptions, type Plugin, type PreRenderedChunk, rolldown, type RolldownOptions, watch } from 'rolldown';
 
-import { rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
+import { relativeDeclarationSpecifier, rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
 import { copyNativeBasisNotices, verifyNativeBasisArtifacts, verifyNativeBasisBuildImports } from './lib/native-basis-artifacts.ts';
 import { runtimeSources } from './lib/runtime-entries.ts';
 import {
@@ -382,13 +382,7 @@ const shippedDeclarationSpecifier = (file: string, specifier: string, shipped: R
   const module = moduleOfShipped(layout, file);
 
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
-    const base = resolvePath(dirname(file), specifier);
-
-    if (shipped.has(`${base}.d.ts`)) {
-      return `${specifier}.js`;
-    }
-
-    return shipped.has(join(base, 'index.d.ts')) ? `${specifier}/index.js` : undefined;
+    return relativeDeclarationSpecifier(file, specifier, shipped);
   }
 
   const toDeclarationSpecifier = (target: string): string => relativeSpecifier(file, target).replace(/\.d\.ts$/, '.js');

@@ -217,6 +217,11 @@ import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { Physics
 import { ParticleSystem, particlesExtension } from '@codexo/exojs/vfx';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
 import { TiledMap, tiledExtension } from '@codexo/exojs-tiled';
+import '@codexo/exojs-tiled/xml';
+import '@codexo/exojs-tiled/formats';
+import '@codexo/exojs-aseprite/binary';
+import '@codexo/exojs-aseprite/formats';
+import '@codexo/exojs-ldtk/formats';
 import { PhysicsWorld } from '@codexo/exojs/physics';
 import { AudioAnalyser, ReverbEffect } from '@codexo/exojs/audio/dsp'; import { BeatDetector } from '@codexo/exojs/audio/music';
 import { AsepriteSheet, asepriteExtension } from '@codexo/exojs-aseprite';
@@ -891,6 +896,15 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
 
     checks.push(runNodeCheck(consumerDir, 'Node ESM import', 'node-smoke.mjs', NODE_SMOKE, 'NODE_OK'));
     checks.push(typecheckConsumer(consumerDir, 'TypeScript bundler-resolution type-check', 'consumer', CONSUMER_TS, 'bundler'));
+    checks.push(
+      typecheckConsumer(
+        consumerDir,
+        'TypeScript NodeNext-resolution type-check (including adapter entries)',
+        'consumer-adapters-node',
+        CONSUMER_TS,
+        'nodenext',
+      ),
+    );
     checks.push(
       typecheckConsumer(
         consumerDir,
