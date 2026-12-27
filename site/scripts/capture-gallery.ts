@@ -382,6 +382,17 @@ try {
       }
 
       const frame = await waitForRuntime(page, recipe.loadsInFrames ?? false);
+
+      if (recipe.renderer === 'webgpu') {
+        // The engine owns the canvas before its pipelines are ready, and draws nothing until then.
+        const drawn = frame
+          .waitForFunction(() => (window as CaptureWindow).capturePixels, null, { polling: 50, timeout: timeoutMs })
+          .catch(cause => {
+            throw new Error('The example drew nothing into its WebGPU canvas.', { cause });
+          });
+        await drawWhile(frame, drawn);
+      }
+
       const mountedAt = Date.now();
       const actual = await frame.evaluate(async () => {
         const { buildInfo } = await import('@codexo/exojs');
@@ -525,12 +536,7 @@ try {
           const path = join(staging, `${String(index).padStart(4, '0')}.png`);
 
           if (recipe.renderer === 'webgpu') {
-            const pixels = await frame.evaluate(() => (window as CaptureWindow).capturePixels);
-
-            if (!pixels) {
-              throw new Error('The example drew nothing into its WebGPU canvas.');
-            }
-
+            const pixels = await frame.evaluate(() => (window as CaptureWindow).capturePixels!);
             await writeFile(path, Buffer.from(pixels.slice(pixels.indexOf(',') + 1), 'base64'));
           } else {
             await page.screenshot({ clip, scale: 'css', path });
