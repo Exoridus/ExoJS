@@ -97,6 +97,7 @@ describe('curated curriculum preservation', () => {
         'examples/showcase/orbital-survey.ts',
         'examples/vfx/character-transport.ts',
         'examples/spatial/asset-gallery.ts',
+        'examples/spatial/radio-showroom.ts',
         'examples/vfx/spatial-stellar-morph.ts',
         'examples/vfx/spatial-arcane-arena.ts',
         'examples/vfx/spatial-inferno.ts',

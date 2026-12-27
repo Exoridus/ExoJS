@@ -305,17 +305,19 @@ export const readGltfMaterials = (
 
   for (const [meshIndex, mesh] of meshes.entries()) {
     for (const [primitiveIndex, primitive] of mesh.primitives.entries()) {
-      const material = primitive.material === undefined ? undefined : definitions[primitive.material];
+      for (const index of new Set([primitive.material, ...Object.values(primitive.variantMaterials)])) {
+        const material = index === undefined ? undefined : definitions[index];
 
-      if (material === undefined) {
-        continue;
-      }
+        if (material === undefined) {
+          continue;
+        }
 
-      for (const slot of slots) {
-        const info = material[slot];
+        for (const slot of slots) {
+          const info = material[slot];
 
-        if (info !== undefined && primitive.attributes[`TEXCOORD_${info.texCoord}`] === undefined) {
-          fail(`meshes[${meshIndex}].primitives[${primitiveIndex}]`, `material ${slot} requires TEXCOORD_${info.texCoord}.`);
+          if (info !== undefined && primitive.attributes[`TEXCOORD_${info.texCoord}`] === undefined) {
+            fail(`meshes[${meshIndex}].primitives[${primitiveIndex}]`, `material ${slot} requires TEXCOORD_${info.texCoord}.`);
+          }
         }
       }
     }

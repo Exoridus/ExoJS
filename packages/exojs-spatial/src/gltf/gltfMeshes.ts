@@ -17,6 +17,7 @@ import {
   tuple,
 } from './gltfData';
 import type { GltfMeshDefinition, GltfPrimitiveDefinition, GltfTables } from './gltfDocument';
+import { checkSceneExtension, readVariantMaterials } from './gltfSceneExtensions';
 
 const isUnsignedNormalized = (accessor: GltfAccessor): boolean =>
   (accessor.layout.componentType === 5121 || accessor.layout.componentType === 5123) && accessor.layout.normalized;
@@ -213,7 +214,11 @@ const isUnusedAttribute = (semantic: string): boolean =>
   (semantic.startsWith('TEXCOORD_') && Number(semantic.slice(9)) > 1) ||
   (semantic.startsWith('COLOR_') && Number(semantic.slice(6)) > 0);
 
-export const readGltfMeshes = (tables: GltfTables, accessors: readonly GltfAccessor[]): readonly GltfMeshDefinition[] => {
+export const readGltfMeshes = (
+  tables: GltfTables,
+  accessors: readonly GltfAccessor[],
+  variantCount: number,
+): readonly GltfMeshDefinition[] => {
   const quantized = tables.extensions.has('KHR_mesh_quantization');
   const attributeViews = new Map<number, Set<GltfAccessor>>();
   const attributeChecks = new Map<GltfAccessor, Set<string>>();
@@ -246,7 +251,9 @@ export const readGltfMeshes = (tables: GltfTables, accessors: readonly GltfAcces
       const primitive = record(entry, primitivePath);
 
       if (primitive.extensions !== undefined) {
-        declaredExtensions(primitive.extensions, `${primitivePath}.extensions`, tables.extensions);
+        for (const key of declaredExtensions(primitive.extensions, `${primitivePath}.extensions`, tables.extensions)) {
+          checkSceneExtension(key, 'primitive', `${primitivePath}.extensions`);
+        }
       }
 
       const attributeSources = record(primitive.attributes, `${primitivePath}.attributes`);
@@ -356,6 +363,7 @@ export const readGltfMeshes = (tables: GltfTables, accessors: readonly GltfAcces
         attributes: Object.freeze(attributes),
         indices,
         mode: mode as 4 | 5 | 6,
+        variantMaterials: readVariantMaterials(primitive, primitivePath, variantCount, tables.materials.length),
         material: optionalIndex(primitive.material, tables.materials.length, `${primitivePath}.material`),
         targets: Object.freeze(targets),
       });

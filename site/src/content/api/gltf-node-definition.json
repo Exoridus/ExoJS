@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 12,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 10,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -82,6 +82,64 @@
             {
               "text": "[]",
               "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "instanceCount",
+          "signature": "instanceCount: number | undefined",
+          "signatureTokens": [
+            {
+              "text": "instanceCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Number of local EXT_mesh_gpu_instancing transforms, absent for ordinary nodes."
+        },
+        {
+          "name": "light",
+          "signature": "light: number | undefined",
+          "signatureTokens": [
+            {
+              "text": "light",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
             }
           ],
           "params": [],

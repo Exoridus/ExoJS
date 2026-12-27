@@ -5,6 +5,7 @@ import { posix } from 'node:path';
 import { localGltfPath } from './assetDiscovery.js';
 import type { AssetProcessorContext, AssetStatistics } from './assetProcessors.js';
 import { textureStats } from './assetProcessors.js';
+import { type InstanceChecks, instancing, lightsExtension, variantsExtension } from './gltfSceneValidation.js';
 
 export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
@@ -15,6 +16,9 @@ const supported = [
   basis,
   'KHR_texture_transform',
   'KHR_mesh_quantization',
+  instancing,
+  lightsExtension,
+  variantsExtension,
   'KHR_materials_unlit',
   'KHR_materials_emissive_strength',
   'KHR_materials_ior',
@@ -53,8 +57,12 @@ interface ExtensionOwner {
 export interface Model {
   extensionsUsed?: string[];
   extensionsRequired?: string[];
-  meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
-  nodes?: ExtensionOwner[];
+  extensions?: {
+    [lightsExtension]?: { lights: Array<{ name?: string; type: string; range?: number; intensity?: number; spot?: unknown }> };
+    [variantsExtension]?: { variants: Array<{ name: string }> };
+  };
+  meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number }; targets?: unknown[] }> }>;
+  nodes?: Array<ExtensionOwner & { mesh?: number; skin?: number }>;
   materials?: Array<
     ExtensionOwner & {
       extensions?: {
@@ -70,16 +78,21 @@ export interface Model {
   >;
   textures?: Array<{ source?: number; extensions?: Record<string, { source: number }> }>;
   images?: Image[];
-  buffers?: Array<{ byteLength: number; uri?: string; extensions?: Record<string, { fallback: boolean }> }>;
+  buffers?: Array<{ byteLength: number; name?: string; uri?: string; extensions?: Record<string, { fallback: boolean }> }>;
   bufferViews?: View[];
   accessors?: Array<{
     min?: number[];
     max?: number[];
     byteOffset?: number;
-    sparse?: unknown;
+    sparse?: {
+      count: number;
+      indices: { bufferView: number; byteOffset?: number; componentType: number };
+      values: { bufferView: number; byteOffset?: number };
+    };
     bufferView?: number;
     count: number;
     componentType: number;
+    normalized?: boolean;
     type: string;
   }>;
 }
@@ -299,6 +312,7 @@ export const packModel = async (
   buffers: Uint8Array[],
   converted: Map<number, Uint8Array>,
   compress: boolean,
+  instances: InstanceChecks,
 ): Promise<Buffer> => {
   const { MeshoptDecoder } = await import('meshoptimizer/decoder');
   const { MeshoptEncoder } = await import('meshoptimizer/encoder');
@@ -394,6 +408,7 @@ export const packModel = async (
     const decoded = new Uint8Array(view.byteLength);
     MeshoptDecoder.decodeGltfBuffer(decoded, encoded.count, encoded.byteStride, stream, encoded.mode, encoded.filter);
     checkBounds(model, index, decoded);
+    instances.capture(index, decoded);
   };
 
   for (const [index, view] of (model.bufferViews ?? []).entries()) {
@@ -406,6 +421,7 @@ export const packModel = async (
       encoded.buffer = 0;
     } else {
       const data = converted.get(index) ?? slice(view);
+      instances.capture(index, data);
       encoded = encode(view, index, data);
 
       if (!encoded) {
@@ -421,25 +437,34 @@ export const packModel = async (
     fallback += align(view.byteLength);
   }
 
-  if (length === 0) {
+  instances.validate();
+
+  if (length > 0) {
+    const name = model.buffers?.[0]?.name;
+    model.buffers = [{ byteLength: length, ...(name === undefined ? {} : { name }) }];
+
+    if (fallback) {
+      model.buffers.push({ byteLength: fallback, extensions: { [ext]: { fallback: true } } });
+    }
+  } else if (model.buffers !== undefined) {
     throw new Error('No binary payload to cook.');
-  }
-
-  model.buffers = [{ byteLength: length }];
-
-  if (fallback) {
-    model.buffers.push({ byteLength: fallback, extensions: { [ext]: { fallback: true } } });
   }
 
   const json = Buffer.from(JSON.stringify(model));
   const end = 20 + align(json.length);
-  const out = Buffer.alloc(end + 8 + length, 32);
+  // Light-only scenes have no buffer and need only the JSON chunk.
+  const out = Buffer.alloc(length === 0 ? end : end + 8 + length, 32);
   out.writeUInt32LE(0x46546c67);
   out.writeUInt32LE(2, 4);
   out.writeUInt32LE(out.length, 8);
   out.writeUInt32LE(end - 20, 12);
   out.writeUInt32LE(0x4e4f534a, 16);
   json.copy(out, 20);
+
+  if (length === 0) {
+    return out;
+  }
+
   out.writeUInt32LE(length, end);
   out.writeUInt32LE(0x004e4942, end + 4);
   let cursor = end + 8;
@@ -487,9 +512,6 @@ const checkTextureSources = (model: Model, key: string, info: Validation['info']
 const exportAdvice = new Map([
   ['KHR_draco_mesh_compression', 'Disable Draco or export meshopt.'],
   ['KHR_animation_pointer', 'Bake node transforms or morph weights.'],
-  ['KHR_materials_variants', 'Export the desired default material.'],
-  ['KHR_lights_punctual', 'Export without lights and recreate them in the app.'],
-  ['EXT_mesh_gpu_instancing', 'Expand instances into individual nodes.'],
 ]);
 
 const unsupportedExtension = (model: Model, key: string, name: string): Error => {
