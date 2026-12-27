@@ -1,0 +1,90 @@
+{
+  "title": "NetworkPacket",
+  "description": "",
+  "symbol": "NetworkPacket",
+  "kind": "interface",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { NetworkPacket } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "delivery",
+          "signature": "delivery: Delivery",
+          "signatureTokens": [
+            {
+              "text": "delivery",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Delivery",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "text",
+          "signature": "text: string",
+          "signatureTokens": [
+            {
+              "text": "text",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/connection.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/connection.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/connection.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/connection.ts"
+}

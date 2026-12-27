@@ -1,0 +1,36 @@
+---
+title: 'Two moves, one correction'
+description: 'Predict a step, hit a wall the server knows about and replay the remaining input. Run both sides in memory.'
+---
+
+import PredictionLesson from '../../../components/PredictionLesson.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
+
+# Two moves, one correction
+
+Your courier stands on cell 4. Tap right and immediately tap left. The client predicts 5, then 4. A gate closes on the server before the first move arrives. Where should the courier finish?
+
+## Open the gate
+
+Uncheck the box. Each change runs a new `MemoryConnection` pair. The two samples happen before the server advances, so we can inspect a backlog without inventing a network delay. **Ack 1** means the server has processed the first command, even when it refused to move.
+
+<PredictionLesson />
+
+With a closed gate the server stays at 4. The client drops the acknowledged right step, starts from that 4 and applies the pending left step once. It now draws 3. After the second acknowledgement both sides agree. Without the gate, the first snapshot says 5 and replay lands on 4. Both runs replay one command. Only one changes what the player saw.
+
+## Run the exchange
+
+Use a build with `@codexo/exojs/network`. Save this complete module as `src/prediction.ts`. Import `replayMove` into the starter entry and log `console.table(replayMove(true))`. The module needs no canvas. The numeric snapshot deliberately models one player and two moves.
+
+<SourceSnippet source="examples/guides/network/prediction.ts" region="prediction" title="src/prediction.ts" />
+
+The client submits direction, never an absolute position. The decoder rejects a step of 20 before it can enter simulation. The server alone knows the gate. Try removing the clamp. The correction disappears even though the number of queued inputs stays the same.
+
+## Trade the test clock for a scene
+
+- At 20 Hz one step takes 50 ms. In a scene, pass `delta * 1000` to `prediction.advance` once per frame. Scene delta is in seconds. Return `undefined` when there is no new command.
+- Let prediction own the client's polling and sending. Read `current` for simulation and `visible` for drawing. Before the first snapshot both can be undefined. Smooth the presentation only. Never feed an interpolated position back into the reducer.
+- Keep the reducer deterministic and free of side effects. Replaying a footstep must not replay its sound. Trigger effects separately using command identity. The default pending history holds 64 commands. Watch `stalls` when the client cannot sample another step.
+- For a real session, run `server.advance` on the authority's clock and attach each accepted connection once. Replace the pair with `WebSocketConnection` endpoints on an established socket. Transport alone supplies neither identity nor matchmaking. Give each player a separate state and validate their actions against the world.
+
+The local function closes both owners in `finally`. In a game, close the prediction when the session ends and create a fresh client and history on reconnect. Keep the server running across an individual disconnect. For the visual side of a correction, revisit [camera damping](/ExoJS/guide/recipes/camera-follow-and-parallax/).

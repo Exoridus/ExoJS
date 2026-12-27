@@ -1,0 +1,170 @@
+{
+  "title": "NetworkProtocol",
+  "description": "Bump version when either payload or game rules become incompatible.",
+  "symbol": "NetworkProtocol",
+  "kind": "interface",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Bump version when either payload or game rules become incompatible."
+      ],
+      "importLine": "import { NetworkProtocol } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "input",
+          "signature": "input: NetworkCodec<Input>",
+          "signatureTokens": [
+            {
+              "text": "input",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NetworkCodec",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Input",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "inputMode",
+          "signature": "inputMode?: \"held\" | \"step\"",
+          "signatureTokens": [
+            {
+              "text": "inputMode",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"held\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"step\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Default held controls are replaceable. Step commands consume one turn each."
+        },
+        {
+          "name": "snapshot",
+          "signature": "snapshot: NetworkCodec<State>",
+          "signatureTokens": [
+            {
+              "text": "snapshot",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NetworkCodec",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "State",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "version",
+          "signature": "version: number",
+          "signatureTokens": [
+            {
+              "text": "version",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/protocol.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/protocol.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/protocol.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/protocol.ts"
+}

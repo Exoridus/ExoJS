@@ -50,7 +50,7 @@ For a camera that combines smooth tracking, framing, bounds and shot transitions
 
 Only one active controller can own a camera, including across Views sharing it. While it does, the camera's legacy follow, bounds and shake advancement is suspended; configure those behaviors on the rig or controller. Independent cameras can have separate controllers. Target nodes still use their transformed local origin, so the same anchor and world-space rules apply.
 
-For a small custom camera, or Stable v0.20, keep a separate world-space target and move it toward the subject in `update`. A frame-rate-aware exponential weight is `1 - Math.exp(-response * delta)`; unlike an unbounded `response * delta` weight, it does not overshoot simply because one frame was long. On Next, `new CameraDamping(Time.seconds(0.18))` expresses a similar response as a half-life: after 0.18 seconds, half the distance to a stationary goal remains.
+For a small custom camera, or version 0.20, keep a separate world-space target and move it toward the subject in `update`. A frame-rate-aware exponential weight is `1 - Math.exp(-response * delta)`; unlike an unbounded `response * delta` weight, it does not overshoot simply because one frame was long. On Next, `new CameraDamping(Time.seconds(0.18))` expresses a similar response as a half-life: after 0.18 seconds, half the distance to a stationary goal remains.
 
 ## Convert input using the same view
 
@@ -88,7 +88,7 @@ Cameras shared by several Views advance legacy follow/shake once per RenderingCo
 
 The canonical example assigns WASD or the first controller to one player, and arrows or the second controller to the other. Controller slots are runtime input assignments, not permanent physical-controller identities.
 
-<ExamplePreview chapter="sprites-cameras" slug="orbital-survey" />
+<ExamplePreview chapter="showcase" slug="orbital-survey" />
 
 Orbital Survey uses the Camera2D/View options API to switch between two and four cameras over one fleet simulation. Click a world viewport to give that craft a waypoint. Its native UI stays in one screen space while the hangar preview uses a separate offscreen camera and target.
 

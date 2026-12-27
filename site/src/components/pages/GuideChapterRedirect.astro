@@ -9,7 +9,8 @@ interface Props {
 }
 
 const { chapterPath } = Astro.props;
-const chapter = GUIDE_CHAPTER_BY_PATH.get(chapterPath);
+const [path, anchor] = chapterPath.split('#');
+const chapter = GUIDE_CHAPTER_BY_PATH.get(path);
 
 if (!chapter) {
   throw new Error(`Unknown guide chapter: ${chapterPath}`);
@@ -20,6 +21,7 @@ const chapterTitle =
   guideEntries.find((entry: CollectionEntry<'guide'>) => entry.id.replace(/\.(md|mdx)$/, '') === chapter.path)?.data.title ?? chapter.slug;
 
 const targetHref = `${import.meta.env.BASE_URL}guide/${chapter.path}/`;
+const fragment = anchor ? `#${anchor}` : '';
 const redirectLabel = 'Redirecting to';
 ---
 
@@ -31,16 +33,16 @@ const redirectLabel = 'Redirecting to';
     <meta name="robots" content="noindex" />
     <link rel="canonical" href={targetHref} />
     <title>{chapterTitle} | ExoJS Guide</title>
-    <script is:inline define:vars={{ targetHref }}>
-      window.location.replace(targetHref + window.location.search + window.location.hash);
+    <script is:inline define:vars={{ targetHref, fragment }}>
+      window.location.replace(targetHref + window.location.search + (window.location.hash || fragment));
     </script>
     <noscript>
-      <meta http-equiv="refresh" content={`0;url=${targetHref}`} />
+      <meta http-equiv="refresh" content={`0;url=${targetHref}${fragment}`} />
     </noscript>
   </head>
   <body>
     <p>
-      {redirectLabel} <a href={targetHref}>{chapterTitle}</a>...
+      {redirectLabel} <a href={targetHref + fragment}>{chapterTitle}</a>...
     </p>
   </body>
 </html>

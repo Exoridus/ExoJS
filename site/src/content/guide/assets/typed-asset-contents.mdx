@@ -1,11 +1,12 @@
 ---
-title: 'Typed asset contents'
-description: 'Type the names inside assets - sound sprites, animation clips, map layers, object properties, skeleton bones - from inline data, from typed asset imports or from a generated module.'
+title: 'From asset catalogs to typed names'
+description: 'Group resources by owner and catch misspelled clip, layer and object names at build time.'
 ---
 
 import Callout from '../../../components/Callout.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
 
-# Typed asset contents
+# From asset catalogs to typed names
 
 Most asset lookups are by name: a sound sprite, an animation tag, a map layer, an object type, a skeleton bone. ExoJS types those names when it can see them, so a misspelled `'atack'` is a compile error instead of an `undefined` at runtime. The names come from data written inline in TypeScript, or from the authored files, read at build time.
 
@@ -56,6 +57,54 @@ Data whose names are not statically known - a table read at runtime, a `Spritesh
 The declared names stay true: names added at runtime are not among them, a declared name cannot be removed (`hero.removeClip('attack')` is a compile error), and a replacement table must keep every declared name. Type a collection whose table changes wholesale with plain strings, such as `const sheet: Spritesheet = new Spritesheet(...)`.
 
 In JSX, an element's instance type comes from its class, so typed clip names come from a subclass: `class Hero extends AnimatedSprite<'idle' | 'run'> {}`, used as `<Hero clips={clips} ref={hero => hero.play('run')} />`.
+
+## Group a feature into a catalog
+
+A catalog names the resources used by a feature without deciding when they are loaded or how long they stay resident. A loader scope supplies that lifetime. This separation lets two levels share a definition without making either level responsible for the other's cleanup.
+
+Read [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) first. For one asset, an individual descriptor is sufficient; a catalog becomes useful when a feature has several named inputs.
+
+A catalog suits named, typed groups that several scenes share. For a single texture, sprite or sound, constructing it from a path (`new Sprite('hero.png')`, or `app.assets.load('hero.png')` to preload) is shorter; see [Migrating to path-based assets](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes). Both forms share one resident resource per file.
+
+### Declare once, acquire through an owner
+
+<SourceSnippet source="examples/guides/loading-and-resources/catalogs.ts" region="catalog-definition" language="ts" title="A reusable definition with a texture and decoded data" />
+
+Creating `SharedAssets` does not fetch files. Its texture property is a deferred resource handle; its JSON property is an `AssetRef`. Acquiring the catalog through a scope starts the work and gives that scope claims on its assets.
+
+A `parse` transform that only casts (`raw => raw as Settings`) expresses an expected TypeScript shape. **It does not validate the downloaded JSON.** Check the decoded `unknown` value inside `parse` when the document is not fully controlled by your build pipeline. Do not let a type assertion stand in for validation of a save file, server response, or user-supplied document.
+
+### Two ways to use the completed load
+
+<SourceSnippet source="examples/guides/loading-and-resources/catalogs.ts" region="catalog-result" language="ts" title="Resolved values and the original deferred leaves" />
+
+The returned object contains finished values: `loaded.settings` is `Settings`, not `AssetRef<Settings>`. The original catalog still exposes `SharedAssets.settings`, whose `.value` is now usable. `loaded` is a newly created values map, not the catalog instance.
+
+Code that needs values immediately can use the returned map. Code that binds a texture handle before the load completes can retain the catalog leaf and observe its readiness. Do not replace every catalog leaf after loading; filling existing leaves is part of their purpose.
+
+A failed catalog load rejects its queue. Individual leaves retain their own status, so an error UI can identify the failing asset. A successful sibling is not proof that the catalog as a whole succeeded.
+
+### Compose shared definitions
+
+<SourceSnippet source="examples/guides/loading-and-resources/catalogs.ts" region="catalog-composition" language="ts" title="Share a catalog, then derive a deliberate variant" />
+
+`compose` combines catalogs and preserves their shared leaves. `extend` derives a catalog with explicitly redeclared or additional keys instead of mutating its base. Use descriptive keys and avoid accidental collisions when composing independent features; consult the [`Assets` contract](/ExoJS/api/assets/) for collision handling.
+
+A catalog is not a global asset lifetime. Loading the same composed definition through two scopes creates two owners of the shared payload. Destroying one scope does not invalidate the other owner's claim. Once no owner keeps an asset resident, keeping a catalog object in a module is not a promise that its payload remains ready forever.
+
+### Parallel loads and progress
+
+Start independent queues before awaiting them, then use `Promise.all` when both are required. Each queue's progress describes that acquisition group. Aggregate loader signals describe wider activity and can include work started elsewhere.
+
+Background priority belongs to a catalog or catalog leaf load. Per-resource decode options belong on the asset's descriptor. Those two option bags solve different problems and are not interchangeable.
+
+### Keep definitions close to the feature
+
+Place a small shared catalog beside the code that consumes it, then compose it into the level or UI definition that needs it. Avoid one application-wide catalog that eagerly loads every possible screen. For streaming, make the level runtime own its scope and let its catalog describe only its inputs.
+
+Streamed music, video, browser fonts, and other types without placeholder leaves are normally loaded with explicit awaited descriptors. Do not assume that an arbitrary resource can participate in every catalog or `get()` form just because it has an asset type.
+
+Continue with [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) for independently unloadable content, or the [`Assets`](/ExoJS/api/assets/), [`LoaderScope`](/ExoJS/api/loader-scope/), and [`AssetRef`](/ExoJS/api/asset-ref/) references for exact contracts.
 
 ## Typed asset imports
 
@@ -110,12 +159,41 @@ What an import is, and is not:
 
 A descriptor's `source` is the file's path relative to the asset root, the same source you would write by hand, so imported and handwritten requests share one resource. The asset root defaults to Vite's `publicDir`, which Vite serves and copies as is: nothing is hashed, relocated or inlined into the bundle, and the relative references inside multi-file formats - external tilesets and templates, LDtk level files, sheet images, sprite sidecars - keep working. Point the loader's `basePath` at the root's public URL, for example `import.meta.env.BASE_URL` for a deployment under a base path. An import of a claimed file outside the root fails the build. Under Rollup, set `assetRoot` and deploy that directory as is.
 
+### Install the CLI for Next
+
+Skip this step if the bundler writes declarations and you do not need a separate check. The published `@codexo/exojs-cli@0.1.0` declares two `workspace:*` dependencies. Installing that version in an ordinary npm project fails with `EUNSUPPORTEDPROTOCOL`. Use matching archives from the same Next checkout as your engine. Check the registry metadata with `npm view @codexo/exojs-cli version dependencies` before switching to a newer published CLI.
+
+With Node 24 and the repository's pnpm version, run these commands from a checkout of ExoJS on `next`. Each pack command writes one tarball next to the repository folder.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm --filter "./packages/*" build
+pnpm --dir packages/exojs-build pack --out ../../../exojs-build.tgz
+pnpm --dir packages/create-exo-app pack --out ../../../create-exo-app.tgz
+pnpm --dir packages/exojs-cli pack --out ../../../exojs-cli.tgz
+```
+
+From an application folder next to the checkout, install all three together. Keep the archives at those relative paths for subsequent installs, including CI.
+
+```sh
+npm install --save-dev --save-exact ../exojs-build.tgz ../create-exo-app.tgz ../exojs-cli.tgz
+```
+
 ### Declarations and type checking
 
 The plugin writes a declaration beside each asset - `world.d.tmj.ts`, `hero.aseprite.d.json.ts` - and keeps them current at build start and on every change in a dev server; renamed and removed assets drop their declarations. TypeScript finds them through `allowArbitraryExtensions`, also for compound `.json` suffixes, where a declaration beside the file takes precedence over the JSON itself:
 
 ```json
 { "compilerOptions": { "allowArbitraryExtensions": true, "resolveJsonModule": true } }
+```
+
+For a Tiled project with `@codexo/exojs-tiled` installed, put a map and its external tilesets under `public/` with relative paths intact. Create `asset-formats.ts` at the project root.
+
+```ts
+import { tileMapImport as mapFormat } from '@codexo/exojs-tiled/formats';
+
+export default [mapFormat];
 ```
 
 The declarations are stripped from the build output. To type-check before the bundler runs - `tsc && vite build` on a clean checkout - either commit them, or generate them first with the same format list:
@@ -155,7 +233,7 @@ Analysis reads files as data through the context, which records every file read 
 
 ## A generated module, without a bundler plugin
 
-Projects without `@codexo/exojs-build` generate one module of schema types and descriptor constants instead:
+Without the bundler plugin, [install the CLI](#install-the-cli-for-next) and generate a module of schema types and descriptor constants.
 
 ```sh
 npx exo assets types public --out src/assets.generated.ts

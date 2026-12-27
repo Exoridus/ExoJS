@@ -1,12 +1,13 @@
 ---
-title: 'Measure and improve performance'
-description: 'Separate frame pacing, CPU submission, GPU work, and memory before changing a scene.'
+title: 'Profile a frame across backends'
+description: 'Separate frame pacing, CPU submission, GPU work and memory. Compare one workload on WebGPU and WebGL2.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
+import ParityMatrix from '../../../components/ParityMatrix.astro';
 
-# Measure and improve performance
+# Profile a frame across backends
 
 A slow frame may come from simulation, input handling, asset decoding, layout, rendering submission, GPU work, or garbage collection. Reducing the number of sprites is not a diagnosis. Start with a reproducible scene and a concrete symptom: sustained low throughput, occasional stalls, growing memory, or uneven frame pacing.
 
@@ -69,3 +70,70 @@ Keep it current when the object moves or reserve it for fixed placement. Pan acr
 <ExamplePreview chapter="particles" slug="gpu-particles" />
 
 Use these demonstrations to understand a mechanism, then profile the application that will ship. Record the changed workload and environment alongside any performance claim; a faster benchmark cell is not evidence for unrelated gameplay.
+
+## Compare WebGPU and WebGL2
+
+ExoJS has WebGL2 and WebGPU backends behind the same high-level drawing API. Backend selection is an application-level decision. It is not a performance preset, and a browser exposing `navigator.gpu` is not proof that every required feature works on that device.
+
+### Start with automatic selection
+
+The default `backend.type` is `auto`. It tries WebGPU when the browser exposes `navigator.gpu` and the detected user agent is outside WebKit. If WebGPU initialization fails before acquiring a canvas context, ExoJS tries WebGL2 on the same canvas. Once the canvas has a WebGPU context, `app.start()` rejects with the original failure as its cause. You can retry WebGPU on that canvas or create a new application with a fresh canvas for WebGL2. Explicitly requesting WebGPU skips automatic selection and the WebGL2 retry.
+
+```ts
+import { Application, RenderBackendType, TextureFormat } from '@codexo/exojs';
+
+const app = new Application({
+  backend: { type: 'auto' },
+  canvas: { width: 800, height: 600, mount: 'body' },
+});
+
+try {
+  await app.start();
+  console.log(app.backend.backendType === RenderBackendType.WebGpu ? 'WebGPU' : 'WebGL2');
+  console.log(app.rendering.getColorFormatCapabilities(TextureFormat.Rgba16F));
+} finally {
+  await app.destroy();
+}
+```
+
+This starts an application without a scene so that the example isolates backend initialization. A normal project registers and starts a scene as in [Your first scene](/ExoJS/guide/getting-started/your-first-scene/). Handle a rejected startup at the application boundary; do not continue as though a backend exists.
+
+Inspect `app.backend` and the backend's format capabilities after startup resolves. Ask `app.rendering.supportsReadbackFormat(format)` separately if you need CPU readback. Set `backend: { type: 'webgl2' }` or `{ type: 'webgpu' }` to test a required path. For a manual backend switch, create a new application with a fresh canvas.
+
+### Read parity as evidence
+
+The conformance suite exercises specific scenes through both backends and compares their output. The matrix below is generated from the repository's evidence, including its recorded browser and release context:
+
+<ParityMatrix />
+
+A matching case is evidence for that case under the recorded conditions. It is not proof for every shader, driver, device, or composition of features. An unmeasured cell is unknown, not automatically a failure. Use the recorded provenance rather than translating a browser name into a permanent support promise.
+
+Parity and performance answer different questions. A scene can match visually and have different submission costs or GPU time on two backends. Use the [benchmark methodology](/ExoJS/benchmarks/) for measured workloads and [Performance](/ExoJS/guide/debugging/performance/) for your own application.
+
+### Where portability needs attention
+
+| Area | Portable workflow | Boundary to check |
+| --- | --- | --- |
+| Sprites, graphics, text, views | Use the high-level scene and drawing APIs. | Sampling, clipping, target formats, and device limits still matter. |
+| Custom materials and filters | Supply the shader forms required by each supported backend. | GLSL and WGSL are separate programs; TypeScript does not validate their visual equivalence. |
+| Particle simulation | Provide a usable CPU path or require the GPU path explicitly. | WebGPU compute eligibility depends on the system and its modules, not just the selected backend. |
+| Render textures and lighting | Inspect capabilities and choose supported formats. | Float renderability, resolution, and optional normal or radiance paths have distinct constraints. |
+| Raw GPU resources | Keep ownership and restoration in the custom renderer. | A raw WebGPU pipeline has no automatic WebGL2 implementation. |
+
+Both backends support multi-texture sprite batching. That does not mean arbitrary sprites collapse into one draw: materials, blend state, clipping, capacity, and ordering can split work. Do not select a backend using a single texture-count rule.
+
+For a `ShaderFilter`, a missing language can fail when the filter attaches to the other backend. Providing both strings avoids that omission, but each program still needs compilation and visual testing. [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) explains the material boundary; [Shader files](/ExoJS/guide/shipping/typed-shaders/) explains build-time authoring.
+
+### Device loss and restoration
+
+The application exposes `onBackendLost` and `onBackendRestored`. Engine-owned resources participate in the engine's recovery path. Resources allocated directly from a raw device or context remain your responsibility: recreate pipelines, buffers, textures, and cached handles when their underlying device changes.
+
+For an SDK renderer, implement repeatable `connect` and `disconnect` behavior rather than keeping stale GPU handles across restoration. A recovered canvas with one missing custom effect often indicates that the effect retained an old resource. See [The renderer SDK contract](/ExoJS/guide/debugging/custom-renderers/#the-renderer-sdk-contract).
+
+### Test the deployment you intend to ship
+
+Exercise startup failure, the fallback you intend to support, resize, hidden-tab return, and device loss where the test environment permits it. Test the production bundle on representative hardware, not just a development tab on the fastest machine available. Avoid silently enabling an effect whose required shader or format is absent.
+
+
+
+Keep **Sprites** and **Textures** fixed while you switch the backend. The example recreates the app with the same workload. Compare the counters after the new app starts, then repeat on your actual scene before relying on the result.

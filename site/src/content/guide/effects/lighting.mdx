@@ -3,6 +3,7 @@ title: 'Lighting'
 description: 'Choose a lighting model, register lights and occluders, and manage normal maps, frame passes, and quality as distinct concerns.'
 ---
 
+import ShadowDiagram from '../../../components/ShadowDiagram.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 
@@ -10,7 +11,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 `@codexo/exojs/lighting` offers three different ways to shade a 2D scene. They share light nodes and registration concepts, but they are not interchangeable quality levels that produce the same picture at different speeds.
 
-The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Stable v0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/guide/getting-started/setup/) to match your installation to the guide version.
+The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Version 0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/guide/getting-started/setup/) to match your installation to the guide version.
 
 ## Choose the model
 
@@ -26,6 +27,18 @@ Start with the simplest model that produces the required image. A large number o
 
 The lamp lights a grey floor. A short wall to its right blocks the light. Its four outline points use the wall's local coordinates, so changing the wall's position or rotation moves the shadow with it.
 
+### Predict the silhouette
+
+Move the wall away from the lamp. The wall stays 100 units tall. Why does the stripe of shadow at the green line shrink?
+
+<ShadowDiagram />
+
+The two dashed rays touch the ends of the wall. A reading line 400 units from the lamp cuts a shadow of height `100 × 400 / distance`. At 80 units the wedge extends beyond the diagram. Double the distance and its height halves. This is a geometric construction for a point source. It ignores attenuation and softness. The actual lamp below has a radius of 360, so compare the **direction of the edges** inside its pool of light.
+
+### Try it in the renderer
+
+Change `lamp.x + 80` to `lamp.x + 160`. Leave the polygon alone. If you also change its local points you will offset the shadow twice.
+
 <SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="A scene-owned lightmap, point light and wall occluder" />
 
 Adding the options-only lightmap to `this.systems` creates its renderer. Preparing the scene leaves the current frame alone. On activation the lightmap installs its frame passes, the lamp joins the system, and the wall registers its outline. Retention withdraws these registrations and the passes. Restoration reinstates them. The scene owns the system and its root owns the nodes. The light emits illumination; add a separate drawable if the lamp itself should be visible.
@@ -34,7 +47,7 @@ A light or enabled occluder component first looks in `scene.systems`. One lighti
 
 Use `app.systems` for lighting shared across scenes. An options-only lightmap or radiance system needs its registry before you can read renderer properties such as `quality`. Removing it releases that renderer, and re-adding it creates another. `ForwardLighting` without a post-filter chain can create its renderer immediately, so you can build a `LitMaterial` before registration. Scene systems update after scene code has moved the lights.
 
-On Stable v0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. The current version also supports that explicit path for separately managed geometry.
+On version 0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. The current version also supports that explicit path for separately managed geometry.
 
 ## Keep emitters and occluders separate
 

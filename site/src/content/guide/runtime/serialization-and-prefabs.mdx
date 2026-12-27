@@ -110,7 +110,7 @@ Scenes and prefabs write `version: 5`. This version persists children on ordinar
 
 A texture is stored as a typed reference, `{ "$type": "texture", "source": "hero.png", "options": { ... } }`, which also keeps persistable settings such as the sampler. Nodes in one document can point at each other with local `$id` and `$ref` links. Re-export documents older than version 4 with text effects expressed in logical pixels. Deferred resolution depends on the individual serializer and on whether restoration is scene-bound or a direct prefab call. Custom drawable serializers normally receive generic child persistence automatically; a composite serializer that already owns its child representation declares `ownsChildren: true`.
 
-Asset types you register with `assetTypes` or `app.assets.define()` are saved under their `type` string, so choose one that you can keep stable. See [Migrating to path-based assets](/ExoJS/guide/assets/migrating-to-model-b-plus/).
+Asset types you register with `assetTypes` or `app.assets.define()` are saved under their `type` string, so choose one that you can keep stable. See [Migrating to path-based assets](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes).
 
 ## Custom node types
 

@@ -1,0 +1,199 @@
+---
+const base = import.meta.env.BASE_URL;
+const sky = `${base}guide-art/dusk.svg`;
+const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.png`;
+---
+
+<figure class="orbit" data-orbit>
+  <div class="stage">
+    <img src={sky} width="960" height="420" alt="The dotted orbit runs 166 units from the centre of a striped planet." />
+    <img class="craft" src={satellite} width="128" height="128" alt="Kenney satellite on the right edge of the orbit" />
+    <canvas hidden aria-label="Satellite rotating around its parent"></canvas>
+  </div>
+  <div class="controls">
+    <button type="button" data-play>
+      Run scene
+    </button>
+    <button type="button" data-mode aria-pressed="false">
+      Spin in place
+    </button>
+    <label>
+      Speed <input type="range" min="0" max="90" step="15" value="45" /> <output>45°/s</output>
+    </label>
+  </div>
+  <figcaption aria-live="polite">One orbit takes eight seconds. Set the radius to zero to isolate rotation.</figcaption>
+</figure>
+
+<script>
+  for (const host of document.querySelectorAll<HTMLElement>('[data-orbit]')) {
+    const play = host.querySelector<HTMLButtonElement>('[data-play]')!;
+    const mode = host.querySelector<HTMLButtonElement>('[data-mode]')!;
+    const speed = host.querySelector('input')!;
+    const status = host.querySelector('figcaption')!;
+    const canvas = host.querySelector('canvas')!;
+    const [sky, satellite] = host.querySelectorAll('img');
+    const settings = { radius: 166, speed: 45 };
+    let active: Promise<import('@codexo/exojs').Application> | undefined;
+
+    function describe(): void {
+      const motion = settings.radius === 0 ? 'Spin' : 'Orbit';
+      status.textContent = settings.speed
+        ? `${motion} · radius ${settings.radius} · ${360 / settings.speed} s per turn`
+        : 'Motion paused at 0°/s.';
+      satellite.style.left = settings.radius ? '67.292%' : '50%';
+      host.querySelector('output')!.value = `${settings.speed}°/s`;
+    }
+
+    async function stop(): Promise<void> {
+      const pending = active;
+      if (!pending) {
+        return;
+      }
+      active = undefined;
+      play.disabled = true;
+      canvas.hidden = true;
+      try {
+        const app = await pending;
+        await app.destroy();
+      } catch {
+        status.textContent = 'Could not stop the scene cleanly. Reload the page before retrying.';
+      } finally {
+        play.textContent = 'Run scene';
+        play.disabled = false;
+      }
+    }
+
+    play.addEventListener('click', async () => {
+      if (active) {
+        await stop();
+        return;
+      }
+
+      play.disabled = true;
+      play.textContent = 'Loading…';
+      const pending = import('../../../examples/guides/orbit/orbit').then(({ mountOrbit }) =>
+        mountOrbit(canvas, sky.src, satellite.src, settings),
+      );
+      active = pending;
+      try {
+        await pending;
+        if (active === pending) {
+          canvas.hidden = false;
+          play.textContent = 'Stop & reset';
+          describe();
+        }
+      } catch {
+        active = undefined;
+        play.textContent = 'Retry';
+        status.textContent = 'Startup failed. Check WebGL2 or WebGPU availability and reload the assets.';
+      } finally {
+        play.disabled = false;
+      }
+    });
+    mode.addEventListener('click', () => {
+      settings.radius = settings.radius ? 0 : 166;
+      mode.setAttribute('aria-pressed', String(settings.radius === 0));
+      describe();
+    });
+    speed.addEventListener('input', () => {
+      settings.speed = speed.valueAsNumber;
+      describe();
+    });
+    window.addEventListener('pagehide', () => void stop());
+  }
+</script>
+
+<style>
+  .orbit {
+    margin: var(--s-5) 0;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-soft);
+  }
+
+  .stage {
+    position: relative;
+  }
+
+  .stage img,
+  .stage canvas {
+    width: 100%;
+    height: auto;
+    margin: 0;
+    display: block;
+  }
+
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage canvas[hidden] {
+    display: none;
+  }
+
+  .stage .craft {
+    position: absolute;
+    width: 10.67%;
+    left: 67.292%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .controls,
+  label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+
+  .controls {
+    padding: var(--s-4);
+    font-size: 0.875rem;
+  }
+
+  label {
+    flex: 1;
+    min-width: min(100%, 210px);
+  }
+
+  input {
+    flex: 1;
+    min-width: 64px;
+    width: 80px;
+    accent-color: var(--accent);
+  }
+
+  output {
+    min-width: 5ch;
+    font-family: var(--f-mono);
+  }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    padding: 0 14px;
+    min-height: 44px;
+    cursor: pointer;
+    border: 1px solid var(--accent-line);
+    color: var(--fg);
+    background: transparent;
+  }
+
+  button[data-play],
+  button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  figcaption {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    padding: 0 var(--s-4) var(--s-4);
+  }
+</style>

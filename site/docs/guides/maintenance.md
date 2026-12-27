@@ -4,7 +4,7 @@ The Guide is organized by developer goals, with five entry paths: a first intera
 
 ## Review coverage
 
-The four coverage manifests record the review and intended changes for each independently reviewed milestone; they do not establish release availability. They account for all 72 English guide source pages. Each row names the chapter, the change or reason for preserving it, and the implementation or maintained example used to check it. The manifests record the reviewed source revision so later changes can be reconciled deliberately.
+The four coverage manifests record the review and intended changes for each independently reviewed milestone; they do not establish release availability. They describe the 72 English chapters present at that review. Use `GUIDE_CHAPTERS` and `GUIDE_REDIRECTS` for current coverage. Each row names the chapter, the change or reason for preserving it, and the implementation or maintained example used to check it. The manifests record the reviewed source revision so later changes can be reconciled deliberately.
 
 | Milestone                                   | Chapters | Coverage manifest            |
 | ------------------------------------------- | -------: | ---------------------------- |
@@ -13,7 +13,13 @@ The four coverage manifests record the review and intended changes for each inde
 | Rendering, effects and audio                |       20 | `coverage-presentation.json` |
 | Debugging, extensions, React and shipping   |       11 | `coverage-extensions.json`   |
 
-Useful existing content and source regions are retained. Chapter paths and existing headings remain available; the chapter redirect preserves query strings and fragments. German routes continue to show the English fallback notice. The manifests do not claim a German translation, a stable release, or human visual acceptance.
+Useful existing content and source regions are retained. Former chapter URLs preserve query strings and explicit fragments. Without a fragment, a consolidated chapter opens at its new section. A removed heading can still require a new bookmark. German routes continue to show the English fallback notice. The manifests do not claim a German translation, a stable release, or human visual acceptance.
+
+## Check the consumer boundary
+
+After building the workspace packages, run `pnpm --dir site vendor:sync:exo` and then `node --import tsx scripts/verify-guide-consumers.ts` at the repository root. This opt-in check needs npm registry access. It installs the site's package archives and the local React adapter in a disposable external project. It checks generated guide modules and example sources, the React chapters with the React JSX runtime and the reference imports with verbatim module syntax. Rebuild and resync after export changes. A passing type check says nothing about a texture loading or a scene moving.
+
+For edits to one chapter, run `pnpm typecheck:guides` and `pnpm exec vitest run --project=exojs test/site/guide-workshop.test.ts`. Check the built chapter at narrow and wide widths. Start and stop its interactive examples twice and verify the stated outcome. When moving a chapter, check the old URL too.
 
 ## Version and ownership boundaries
 

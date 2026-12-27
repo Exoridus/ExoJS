@@ -214,6 +214,10 @@ Spatial animation uses the existing `AnimationController`, `AnimationSystem` and
 
 `SpatialView.metrics` reports actual draw categories, culling, sorting, dirty upload ranges, world/order/uniform/geometry/texture bytes and native memory. These are execution counters; a short CPU submission time does not establish a short GPU frame. Use the production qualification harness for measured comparisons and inspect the recorded adapter identity. Software-adapter results do not qualify physical RTX performance.
 
+## Check a moving model
+
+A mesh can draw while its animation stays frozen. [Load and schedule a glTF actor](/ExoJS/guide/rendering/gltf-character/) to exercise the two paths separately. Use `view.metrics?.drawCalls` when reading optional diagnostics.
+
 ## Production examples
 
 <ExamplePreview chapter="spatial" slug="hd2d-adventure" />

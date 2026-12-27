@@ -7,6 +7,7 @@ export const API_SUBSYSTEM_ORDER = [
   'rendering',
   'ui',
   'input',
+  'network',
   'audio',
   'animation',
   'assets',
@@ -42,6 +43,10 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   ui: {
     label: 'UI',
     description: 'Widgets, layout, and interface primitives.',
+  },
+  network: {
+    label: 'Networking',
+    description: 'Connections, authoritative simulation, snapshots and local prediction.',
   },
   input: {
     label: 'Input',
@@ -141,3 +146,7 @@ export const compactDescription = (value: string, maxLength = 140): string => {
 };
 
 export const toApiHref = (baseUrl: string, symbol: string): string => `${baseUrl}api/${symbol}/`;
+
+/** Keep type-only examples usable with verbatimModuleSyntax, including archived records. */
+export const apiImportExample = (line: string, kind?: string): string =>
+  kind === 'type' || kind === 'interface' ? line.replace(/^import \{/u, 'import type {') : line;

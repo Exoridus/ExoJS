@@ -70,6 +70,9 @@ export const GuideExamplePreview = ({
 
   return (
     <div className={css(styles, 'root')}>
+      <button className={css(styles, 'preview-stop')} type="button" onClick={() => setStarted(false)}>
+        Stop preview
+      </button>
       <div className={css(styles, 'preview')}>
         <EditorPreview sourceCode={sourceCode} exampleMeta={exampleMeta} selectedVersionId="current" />
       </div>

@@ -1,4 +1,5 @@
 import { apiMemberAnchor } from './api-navigation';
+import { apiImportExample } from './api-reference';
 import { parseGalleryMediaManifest } from './gallery-media';
 import { missingPageQuery } from './not-found';
 import {
@@ -38,6 +39,7 @@ interface ApiMember {
   description: string;
 }
 interface ApiRecord {
+  kind?: string;
   title: string;
   description: string;
   sections: { id: string; title: string; members: ApiMember[]; paragraphs: string[]; importLine: string | null }[];
@@ -278,7 +280,7 @@ const render = async (container: HTMLElement): Promise<void> => {
       body.append(heading);
 
       if (section.importLine) {
-        code(body, section.importLine);
+        code(body, apiImportExample(section.importLine, record.kind));
       }
 
       for (const [memberIndex, member] of section.members.entries()) {

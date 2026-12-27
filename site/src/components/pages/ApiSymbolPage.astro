@@ -4,7 +4,7 @@ import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { apiMemberAnchor } from '../../lib/api-navigation';
-import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref } from '../../lib/api-reference';
+import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, apiImportExample, compactDescription, toApiHref } from '../../lib/api-reference';
 import type { ApiSection } from '../../lib/api-schema';
 import type { SignatureLink } from '../ApiSignature.astro';
 import ApiSignature from '../ApiSignature.astro';
@@ -220,7 +220,7 @@ const sidebarGroups = [
 
           {section.importLine && (
             <div class="api-inline-code">
-              <code>{section.importLine}</code>
+              <code>{apiImportExample(section.importLine, entry.data.kind)}</code>
             </div>
           )}
 

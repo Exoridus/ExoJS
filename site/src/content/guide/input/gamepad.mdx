@@ -22,7 +22,7 @@ declare const application: Application;
 const pad0 = application.input.gamepads[0];  // always exists, may be disconnected
 const pad1 = application.input.getGamepad(1); // same thing, reads more clearly
 
-if (pad0.connected) {
+if (pad0.connected && pad0.info) {
     console.log(pad0.info.name); // e.g. "Xbox Wireless Controller"
 }
 ```
@@ -313,4 +313,4 @@ Two players, each controlled by a separate gamepad slot or keyboard, with a came
 
 ## Where to go next
 
-Continue with [Chords and sequences](/ExoJS/guide/input/chords-and-sequences/), which covers `ChordAction` and `SequenceAction` — requiring several channels at once and recognizing ordered command patterns, across keyboard and gamepad alike. For unifying keyboard and gamepad behind intent-driven action names first, see [action mapping](/ExoJS/guide/input/keyboard-and-actions/) back in the keyboard chapter.
+Continue with [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences), which covers `ChordAction` and `SequenceAction` — requiring several channels at once and recognizing ordered command patterns, across keyboard and gamepad alike. For unifying keyboard and gamepad behind intent-driven action names first, see [action mapping](/ExoJS/guide/input/keyboard-and-actions/) back in the keyboard chapter.

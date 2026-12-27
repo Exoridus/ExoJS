@@ -5,6 +5,7 @@ import { getCollection } from 'astro:content';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { GUIDE_KIND_LABEL, GUIDE_LEARNING_PATHS, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
 import DocsSidebar from '../DocsSidebar.astro';
+import OrbitLesson from '../OrbitLesson.astro';
 
 const base = import.meta.env.BASE_URL;
 const guideHref = (path: string): string => `${base}guide/${path}/`;
@@ -77,23 +78,18 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   <div class="prose guide-index-prose" data-pagefind-body>
     <section class="guide-hero" id="start">
-      <h1>Build your first ExoJS project</h1>
-      <p>
-        Start with a TypeScript project, learn the Scene and rendering model, then move into input, audio, effects, debugging, and
-        deployment.
-      </p>
-      <div class="guide-hero__cmd">
-        <code>npm create exo-app@latest my-game</code>
-      </div>
+      <h1>Put a satellite in orbit</h1>
+      <p>Rotate a parent, then move its child. Run this ExoJS scene and switch to spin in place. What changed about the speed?</p>
+      <OrbitLesson />
       <div class="guide-hero__actions">
         <a class="act act--primary" href={guideHref('getting-started/setup')}>
           Create a project
         </a>
-        <a class="act" href={guideHref('getting-started/what-is-exojs')}>
-          Start the first guide
+        <a class="act" href={`${guideHref('getting-started/your-first-scene')}#from-spin-to-orbit`}>
+          Read the source
         </a>
-        <a class="act" href={`${base}playground/`}>
-          Open the Playground
+        <a class="act" href={guideHref('getting-started/what-is-exojs')}>
+          What is ExoJS?
         </a>
       </div>
     </section>
@@ -102,10 +98,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <h2 class="guide-section__title" id="path-title">
         Choose a learning path
       </h2>
-      <p class="guide-section__lead">
-        Start from your goal and experience. Each path uses the same maintained chapters; prerequisites on a chapter help you fill a gap
-        without reading the entire Guide. Basic TypeScript and browser development are assumed.
-      </p>
+      <p class="guide-section__lead">Start with basic TypeScript. Pick the outcome you want, then open a step or its running example.</p>
       {GUIDE_LEARNING_PATHS.map(path => (
         <details class="learning-path" id={`path-${path.id}`}>
           <summary>{path.title}</summary>
@@ -152,50 +145,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
             <p>{topic.description}</p>
           </a>
         ))}
-      </div>
-    </section>
-
-    <section class="guide-section orient" aria-labelledby="orient-title">
-      <h2 class="guide-section__title" id="orient-title">
-        Choose the right kind of help
-      </h2>
-      <dl class="guide-kinds">
-        <div>
-          <dt>Tutorial</dt>
-          <dd>Build a working result in order, starting with the stated prerequisites.</dd>
-        </div>
-        <div>
-          <dt>Concept</dt>
-          <dd>Understand a feature, its ownership, and the decisions it helps you make.</dd>
-        </div>
-        <div>
-          <dt>Recipe</dt>
-          <dd>Solve a particular task in an existing project, then adapt the example.</dd>
-        </div>
-        <div>
-          <dt>Reference</dt>
-          <dd>Look up a migration or integration contract. The generated API gives exact symbols and signatures.</dd>
-        </div>
-      </dl>
-      <div class="orient-grid">
-        <div class="orient-card">
-          <p class="orient-card__k">Guides</p>
-          <p class="orient-card__v">Explain concepts and workflows, step by step.</p>
-        </div>
-        <span class="orient-arrow" aria-hidden="true">
-          →
-        </span>
-        <div class="orient-card">
-          <p class="orient-card__k">Playground</p>
-          <p class="orient-card__v">Run and edit the curated demonstrations; individual examples state their capabilities.</p>
-        </div>
-        <span class="orient-arrow" aria-hidden="true">
-          →
-        </span>
-        <div class="orient-card">
-          <p class="orient-card__k">API reference</p>
-          <p class="orient-card__v">States the generated public contracts, parameters, units, and ownership rules.</p>
-        </div>
       </div>
     </section>
 
@@ -262,21 +211,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     margin-bottom: 0;
   }
 
-  .guide-kinds {
-    display: grid;
-    gap: var(--s-4);
-    margin: 0 0 var(--s-6);
-  }
-
-  .guide-kinds dt {
-    font-weight: 600;
-  }
-
-  .guide-kinds dd {
-    margin: var(--s-1) 0 0;
-    color: var(--fg-muted);
-  }
-
   .chapter-card__kind {
     font-family: var(--f-mono);
     font-size: 11px;
@@ -285,27 +219,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   }
 
   .guide-hero {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--line-soft);
-    padding: var(--s-9) var(--s-7);
-    background: var(--bg-elevated);
     margin-bottom: var(--s-8);
-  }
-
-  .guide-hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 32px 32px;
-    opacity: 0.6;
-    mask-image: radial-gradient(60% 100% at 100% 0%, #000, transparent 70%);
-    pointer-events: none;
-  }
-
-  .guide-hero > * {
-    position: relative;
   }
 
   .guide-hero h1 {
@@ -320,20 +234,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     max-width: 56ch;
     color: var(--fg-muted);
     line-height: 1.6;
-  }
-
-  .guide-hero__cmd {
-    margin-top: var(--s-5);
-  }
-
-  .guide-hero__cmd code {
-    display: inline-block;
-    border: 1px solid var(--line-soft);
-    background: var(--bg-canvas);
-    padding: 0.5rem 0.8rem;
-    font-family: var(--f-mono);
-    font-size: 13.5px;
-    color: var(--fg);
   }
 
   .guide-hero__actions {
@@ -502,43 +402,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     max-width: none;
   }
 
-  .orient-grid {
-    display: flex;
-    align-items: stretch;
-    gap: var(--s-3);
-  }
-
-  .orient-card {
-    flex: 1;
-    padding: var(--s-4);
-    border: 1px solid var(--line-soft);
-    background: var(--bg-elevated);
-  }
-
-  .orient-card__k {
-    margin: 0;
-    font-family: var(--f-mono);
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-
-  .orient-card__v {
-    margin: var(--s-2) 0 0;
-    font-size: 13.5px;
-    line-height: 1.5;
-    color: var(--fg-muted);
-    max-width: none;
-  }
-
-  .orient-arrow {
-    display: flex;
-    align-items: center;
-    color: var(--fg-faint);
-    font-family: var(--f-mono);
-  }
-
   .part-block + .part-block {
     margin-top: var(--s-6);
   }
@@ -612,15 +475,6 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     .topic-grid,
     .chapter-grid {
       grid-template-columns: 1fr;
-    }
-
-    .orient-grid {
-      flex-direction: column;
-    }
-
-    .orient-arrow {
-      transform: rotate(90deg);
-      justify-content: center;
     }
   }
 </style>

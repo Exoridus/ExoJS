@@ -1,0 +1,98 @@
+---
+import { replayMove } from '../../../examples/guides/network/prediction';
+
+const rows = replayMove(true);
+---
+
+<figure data-prediction>
+  <label>
+    <input type="checkbox" checked /> Server blocks the first move
+  </label>
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Server</th>
+        <th>Local</th>
+        <th>Pending</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(row => (
+        <tr>
+          <th scope="row">{row.phase}</th>
+          <td>{row.server}</td>
+          <td>{row.local}</td>
+          <td>{row.pending}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption aria-live="polite">Ack 1 · one replay · correction of one cell</figcaption>
+</figure>
+
+<script>
+  import { replayMove } from '../../../examples/guides/network/prediction';
+  for (const host of document.querySelectorAll('[data-prediction]')) {
+    const input = host.querySelector('input')!;
+    const cells = host.querySelectorAll('tbody tr');
+
+    input.addEventListener('change', () => {
+      const trace = replayMove(input.checked);
+      trace.forEach(({ server, local, pending }, i) => {
+        const values = cells[i].querySelectorAll('td');
+        values[0].textContent = String(server);
+        values[1].textContent = String(local);
+        values[2].textContent = String(pending);
+      });
+      const { replayed, correction } = trace[2];
+      host.querySelector('figcaption')!.textContent = `Ack 1 · replayed ${replayed} · correction ${correction}`;
+    });
+  }
+</script>
+
+<style>
+  figure {
+    margin: 20px 0;
+    border: 1px solid var(--line-soft);
+  }
+
+  label,
+  figcaption {
+    display: flex;
+    padding: 14px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  label {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+  }
+
+  figure table {
+    width: 100%;
+    margin: 0;
+    font-size: clamp(12px, 2vw, 15px);
+  }
+
+  figure table :is(td, th) {
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  tbody tr:nth-child(3) {
+    background: var(--accent-soft);
+  }
+
+  figcaption {
+    font-size: 13px;
+    color: var(--fg-muted);
+  }
+</style>

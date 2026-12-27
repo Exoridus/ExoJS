@@ -1,0 +1,78 @@
+<figure data-shadow-diagram>
+  <svg
+    viewBox="0 0 640 240"
+    role="img"
+    aria-label="Two limiting rays from a point light graze opposite ends of a wall. The shaded wedge between them receives no direct light."
+  >
+    <defs>
+      <radialGradient id="pool" cx="0.15625" cy="0.5" r="0.85" gradientTransform="translate(0 -.83333) scale(1 2.66666)">
+        <stop stop-color="#ffe4a1" />
+        <stop offset=".48" stop-color="#ac5733" />
+        <stop offset="1" stop-color="#271d39" />
+      </radialGradient>
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".14" />
+      </pattern>
+    </defs>
+    <rect width="640" height="240" fill="url(#pool)" />
+    <polygon points="180,70 640,-217.5 640,457.5 180,170" fill="#171429" />
+    <rect width="640" height="240" fill="url(#grid)" />
+    <polyline points="640,-217.5 100,120 640,457.5" stroke="#ffecb7" fill="none" stroke-width="2" stroke-dasharray="6 5" />
+    <circle cx="100" cy="120" r="11" fill="white" />
+    <rect data-wall x="180" y="70" width="20" height="100" fill="#655a80" stroke="white" stroke-width="2" />
+    <path d="M500 20V220" stroke="#71e7d4" stroke-width="2" />
+    <text x="482" y="36" text-anchor="end" fill="#b5fff4" font-size="20">
+      400
+    </text>
+  </svg>
+  <label>
+    Wall distance <input type="range" min="80" max="360" step="20" value="80" />
+    <output>80</output>
+  </label>
+  <figcaption aria-live="polite">At the green line the shadow spans 500 units.</figcaption>
+</figure>
+
+<script>
+  for (const host of document.querySelectorAll('[data-shadow-diagram]')) {
+    const input = host.querySelector('input')!;
+    input.addEventListener('input', () => {
+      const d = input.valueAsNumber;
+      const edge = (50 * 540) / d;
+      host.querySelector('[data-wall]')!.setAttribute('x', String(100 + d));
+      host.querySelector('polygon')!.setAttribute('points', `${100 + d},70 640,${120 - edge} 640,${120 + edge} ${100 + d},170`);
+      host.querySelector('polyline')!.setAttribute('points', `640,${120 - edge} 100,120 640,${120 + edge}`);
+      host.querySelector('output')!.value = String(d);
+      host.querySelector('figcaption')!.textContent = `At the green line the shadow spans ${Math.round(40000 / d)} units.`;
+    });
+  }
+</script>
+
+<style>
+  figure {
+    margin: var(--s-5) 0;
+    border: 1px solid var(--line-soft);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  label,
+  figcaption {
+    padding: var(--s-3);
+    font-size: 0.875rem;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  input {
+    min-width: 40px;
+    flex: 1;
+    accent-color: var(--accent);
+  }
+</style>

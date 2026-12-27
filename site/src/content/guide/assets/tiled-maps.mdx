@@ -12,7 +12,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 > **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
-> npm install @codexo/exojs @codexo/exojs-tiled
+> npm install --save-exact @codexo/exojs @codexo/exojs-tiled
 > ```
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
@@ -98,7 +98,9 @@ Tiled's custom properties (on maps, layers, tiles, and objects) survive the trip
 ```ts
 const tileMap = map.toTileMap();
 const [spawnLayer] = tileMap.objectLayers;
+if (!spawnLayer) throw new Error('Expected an object layer.');
 const spawn = spawnLayer.objects.find(object => object.name === 'PlayerSpawn');
+if (!spawn) throw new Error('Add PlayerSpawn to the first object layer.');
 
 spawn.properties.maxHealth; // number, e.g. 100
 spawn.properties.label;     // string

@@ -12,7 +12,7 @@ import Callout from '../../../components/Callout.astro';
 
 > **Note:** `LdtkMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
-> npm install @codexo/exojs @codexo/exojs-ldtk
+> npm install --save-exact @codexo/exojs @codexo/exojs-ldtk
 > ```
 
 Because each LDtk level becomes a generic `TileMap`, you render LDtk worlds with the same tilemap node used everywhere else in the engine — there is no LDtk-specific renderer.

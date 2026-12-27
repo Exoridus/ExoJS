@@ -275,6 +275,12 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 <style>
   .chapter-prose {
     max-width: 720px;
+    overflow-wrap: anywhere;
+  }
+
+  .chapter-content :global(:not(pre) > code) {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .chapter-content :global(table) {

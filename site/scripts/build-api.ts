@@ -72,6 +72,13 @@ interface ExtensionPackage {
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
+    importPath: '@codexo/exojs/network',
+    subsystem: 'network',
+    entryPoint: 'src/network/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/network/',
+  },
+  {
     importPath: '@codexo/exojs/vfx',
     subsystem: 'particles',
     entryPoint: 'packages/exojs-particles/src/index.ts',
@@ -948,7 +955,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
       title: 'Import',
       members: [],
       paragraphs: description ? toParagraphs(description) : [],
-      importLine: `import { ${reflection.name} } from '${importPath}'`,
+      importLine: `import${kind === 'enum' && reflection.flags.isConst ? ' type' : ''} { ${reflection.name} } from '${importPath}'`,
       sourceLink: null,
     },
     ...memberSections,

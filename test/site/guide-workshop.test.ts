@@ -1,0 +1,55 @@
+import { existsSync, readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { replayMove } from '../../examples/guides/network/prediction';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
+import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_REDIRECTS } from '../../site/src/lib/guide-structure';
+import { extractSnippetRegion } from '../../site/src/lib/source-snippets';
+
+describe('guide workshop', () => {
+  const paths = new Set(getRunnableExamples().map(example => example.path));
+
+  for (const chapter of GUIDE_CHAPTERS) {
+    it(`${chapter.path} embeds real files and named regions`, () => {
+      const body = readFileSync(`site/src/content/guide/${chapter.path}.mdx`, 'utf8');
+
+      for (const [tag, component] of body.matchAll(/<(ExamplePreview|SourceSnippet)\b[^>]*\/>/gu)) {
+        const props = Object.fromEntries([...tag.matchAll(/(\w+)="([^"]+)"/gu)].map(([, key, value]) => [key, value]));
+
+        if (component === 'SourceSnippet') {
+          expect(extractSnippetRegion(props.source, props.region).trim()).not.toBe('');
+        } else {
+          const path = `${props.chapter}/${props.slug}`;
+          expect(paths.has(`${path}.js`)).toBe(true);
+          expect(existsSync(`examples/${path}.ts`)).toBe(true);
+        }
+      }
+
+      expect(body).not.toMatch(/npm (?:i|install) [^\n]*@codexo\/exojs-(?:demo-)?assets\b/u);
+    });
+  }
+
+  it('resolves former chapter paths directly and keeps them out of navigation', () => {
+    for (const [from, to] of Object.entries(GUIDE_REDIRECTS)) {
+      expect(GUIDE_CHAPTER_BY_PATH.has(from)).toBe(false);
+      expect(GUIDE_CHAPTER_BY_PATH.has(to.split('#')[0])).toBe(true);
+    }
+  });
+
+  it('replays the remaining move once, whether the first move succeeded or hit the gate', () => {
+    for (const blocked of [true, false]) {
+      const [start, sent, replayed, settled] = replayMove(blocked);
+      expect(start.local).toBe(4);
+      expect(sent.pending).toBe(2);
+      expect(replayed).toMatchObject({
+        server: blocked ? 4 : 5,
+        local: blocked ? 3 : 4,
+        pending: 1,
+        replayed: 1,
+        correction: blocked ? 1 : 0,
+      });
+      expect(settled).toMatchObject({ local: blocked ? 3 : 4, server: blocked ? 3 : 4, pending: 0, replayed: 0 });
+    }
+  });
+});
