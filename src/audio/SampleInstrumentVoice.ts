@@ -135,6 +135,12 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
         };
         this._layers.push(layer);
         level.gain.value = spec.gain;
+
+        // A source can start one frame before its gain automation at a rounded sample boundary.
+        if (spec.envelope.attack > 0) {
+          envelope.gain.value = 0;
+        }
+
         envelope.connect(level);
 
         if (spec.pan === 0) {
