@@ -1,0 +1,194 @@
+{
+  "title": "ContactAnchor3D",
+  "description": "",
+  "symbol": "ContactAnchor3D",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/animation",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { ContactAnchor3D } from '@codexo/exojs/spatial/animation'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "endRotation",
+          "signature": "endRotation?: QuaternionLike",
+          "signatureTokens": [
+            {
+              "text": "endRotation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "QuaternionLike",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional end orientation relative to its solved parent."
+        },
+        {
+          "name": "frame",
+          "signature": "frame?: Node3D",
+          "signatureTokens": [
+            {
+              "text": "frame",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Node3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional borrowed local frame. Pole stays in world space and endRotation stays parent-relative."
+        },
+        {
+          "name": "maxBend",
+          "signature": "maxBend?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBend",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "minBend",
+          "signature": "minBend?: number",
+          "signatureTokens": [
+            {
+              "text": "minBend",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Flexion in radians from straight. Defaults to the full [0, pi] range."
+        },
+        {
+          "name": "point",
+          "signature": "point: Vector3Like",
+          "signatureTokens": [
+            {
+              "text": "point",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Copied on bind. Without a frame this is a fixed world point."
+        },
+        {
+          "name": "pole",
+          "signature": "pole?: Vector3Like",
+          "signatureTokens": [
+            {
+              "text": "pole",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/animation/LimbAnchor3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/animation/LimbAnchor3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/animation/LimbAnchor3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/animation/LimbAnchor3D.ts"
+}

@@ -451,6 +451,29 @@ For a navigation agent with the Navigation II handler API, pass `new NavigationA
 
 These are kinematic trajectories for an upright capsule, with a forward face probe at the sole and a downward lip probe on the same body. They assume an accessible face, a walkable top and known approximate exit height. Individual hands, feet and clothing are visual contacts. They do not collide, exert forces or solve coupled whole-body balance. Root rotation and gameplay steering remain application-controlled.
 
+#### Authoring contacts
+
+Keep seconds alongside the original clip. Each named slot can repeat with non-overlapping windows. Split across a loop seam with separate release and entry ramps. Use the actual wrapped clip time (including playback speed), not render time. Supply the pass weight separately for a masked layer's influence.
+
+```ts
+import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { LimbAnchor3D, PoseModifierStack3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+
+export function makeGrip(arm: Node3D, elbow: Node3D, hand: Node3D, rail: Node3D) {
+  const windows = [{ slot: 'left', begin: 0.1, hold: 0.23, release: 0.4, end: 0.56 }];
+  const grip = new LimbAnchor3D('left', new TwoBoneIk3D(arm, elbow, hand), windows);
+  grip.bind({ frame: rail, point: new Vector3(0, 0.04, 0.18), maxBend: 2.8 });
+  const stack = new PoseModifierStack3D([arm, elbow, hand], [{ stage: 'contact', modifier: grip }]);
+  return { stack, grip };
+}
+```
+
+Omit `frame` for a copied world point. The optional pole is a borrowed world point and the end quaternion is local to the solved parent. Destroying the frame clears the binding on evaluation. Call `grip.bind(null)` on logical invalidation. An unreachable limb stops at its bend limit. Inspect `grip.residual` in world units during the hold and cancel if critical.
+
+Use one stack per model. Include all modified joints, excluding the moving body and extracted root. Call `stack.evaluate(clipTime, dt, sampleAndMove)` once per fixed tick. Inside the callback sample native layers, resolve movement once and align the model as above. The stack restores the previous unmodified local translations and rotations first. Reauthor procedural FK there. Scale and morph channels stay with the native target. Pose passes run first, followed by optional inertia, contact passes and finish passes in declaration order within each stage. A modifier must respect its supplied weight and only edit owned joints. Avoid moving a solved chain or its ancestors afterwards. Prepare skeleton, palette and atlas only after the stack returns.
+
+Keep ordinary crossfades in the controller. Before an abrupt clip switch or cancellation use `stack.transition(0.16)` and unbind outgoing contacts. This extrapolates the last two local poses with bounded travel and smooth decay into incoming FK, even on a second interruption. Incoming contacts take priority. For a discontinuous seek or replay call `stack.reset()`, restore any changed procedural defaults and rebaseline root motion. Resample paused poses with zero delta and no movement or event advance.
+
 ### Imported rest geometry
 
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.

@@ -1,4 +1,6 @@
 export { createSpatialAnimationController, type SpatialAnimationControllerOptions } from './createSpatialAnimationController';
+export * from './LimbAnchor3D';
+export * from './PoseModifierStack3D';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';
 export * from './RootMotion3D';
 export {
