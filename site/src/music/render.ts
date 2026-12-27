@@ -1,6 +1,8 @@
+import { Envelope } from '@codexo/exojs';
+
 import { expressionCurve } from './editing';
-import { type Engine, sampleBytes } from './engine';
-import { defaultMixerFx, type Project, type Region, score } from './project';
+import { DECODED_SAMPLE_CAP, type Engine, sampleBytes } from './engine';
+import { defaultMixerFx, playbackLookAhead, type Project, type Region, score } from './project';
 
 export type AudioExportFormat = 'wav' | 'ogg';
 export type AudioExportScope = 'whole' | 'loop';
@@ -19,6 +21,7 @@ export type AudioExportResult = {
   sampleRate: number;
   channels: number;
   duration: number;
+  rms?: number;
   peak: number;
   clippedSamples: number;
 };
@@ -65,9 +68,9 @@ export const measurePeak = (buffer: AudioBuffer): { peak: number; clippedSamples
   return { peak, clippedSamples };
 };
 
-export const encodeWav = (buffer: AudioBuffer): { bytes: Uint8Array; peak: number; clippedSamples: number } => {
+export const encodeWav = (buffer: AudioBuffer, skip = 0): { bytes: Uint8Array; peak: number; clippedSamples: number; rms: number } => {
   const channels = buffer.numberOfChannels;
-  const frames = buffer.length;
+  const frames = buffer.length - skip;
   const sampleRate = buffer.sampleRate;
   const blockAlign = channels * 2;
   const dataSize = frames * blockAlign;
@@ -96,12 +99,14 @@ export const encodeWav = (buffer: AudioBuffer): { bytes: Uint8Array; peak: numbe
 
   const channelData = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c));
   let offset = 44;
+  let energy = 0;
   let peak = 0;
   let clippedSamples = 0;
 
   for (let i = 0; i < frames; i++) {
     for (let c = 0; c < channels; c++) {
-      const sample = channelData[c][i];
+      const sample = channelData[c][i + skip];
+      energy += sample * sample;
       const abs = Math.abs(sample);
 
       if (abs > peak) {
@@ -118,7 +123,7 @@ export const encodeWav = (buffer: AudioBuffer): { bytes: Uint8Array; peak: numbe
     }
   }
 
-  return { bytes: new Uint8Array(out), peak, clippedSamples };
+  return { bytes: new Uint8Array(out), peak, clippedSamples, rms: Math.sqrt(energy / (frames * channels)) };
 };
 
 // RFC 3533 Ogg CRC32 lookup table (polynomial 0x04c11db7, MSB-first, no reflection).
@@ -370,6 +375,7 @@ export const renderOfflineAudio = async (
     format: AudioExportFormat;
     scope: AudioExportScope;
     includeTail?: boolean;
+    audition?: boolean;
     sampleRate?: number;
     signal?: AbortSignal;
     onProgress?: (p: AudioExportProgress) => void;
@@ -396,19 +402,42 @@ export const renderOfflineAudio = async (
   const endSec = sequence.tempo.beatToTime(endBeat);
   const bodyDuration = Math.max(0.01, endSec - startSec);
   const anySolo = p.tracks.some(t => t.solo);
-  const audibleTracks = p.tracks.map((t, index) => ({
-    track: t,
-    index,
-    audible: !t.muted && (!anySolo || t.solo),
-    notes: sequence.tracks[index].notes
-      .filter(n => n.beat + n.duration > startBeat && n.beat < endBeat)
-      .map(n => ({
-        note: n.note,
-        velocity: n.velocity ?? 1,
-        beat: Math.max(startBeat, n.beat),
-        endBeat: Math.min(endBeat, n.beat + n.duration),
-      })),
-  }));
+  let automationEvents = 0;
+  const audibleTracks = p.tracks.map((track, index) => {
+    const audible = !track.muted && (!anySolo || track.solo);
+    const curve = audible ? expressionCurve(track, sequence.tempo) : [];
+    const notes = sequence.tracks[index].notes
+      .filter(n => audible && n.beat + n.duration > startBeat && n.beat < endBeat)
+      .map(n => {
+        const beat = Math.max(startBeat, n.beat);
+        const releaseBeat = Math.min(endBeat, n.beat + n.duration);
+        let first = 0,
+          last = curve.length;
+
+        while (first < last) {
+          const mid = Math.floor((first + last) / 2);
+
+          if (curve[mid].beat <= beat) {
+            first = mid + 1;
+          } else {
+            last = mid;
+          }
+        }
+
+        // Bound the overlap across all voices before allocating any Web Audio nodes.
+        while (last < curve.length && curve[last].beat < releaseBeat) {
+          if (++automationEvents > 100000) {
+            throw Error('Reduce overlapping expression automation');
+          }
+
+          last++;
+        }
+
+        return { note: n.note, velocity: n.velocity ?? 1, beat, endBeat: releaseBeat, first, last };
+      });
+
+    return { track, audible, notes, curve };
+  });
 
   const maxRelease = audibleTracks.reduce(
     (max, item) => (item.audible && item.notes.length ? Math.max(max, ...item.track.regions.map(r => r.envelope.release)) : max),
@@ -416,7 +445,7 @@ export const renderOfflineAudio = async (
   );
   const tailSeconds = includeTail ? Math.min(4, Math.max(0.35, maxRelease + 0.25)) : 0;
   const totalDuration = bodyDuration + tailSeconds;
-  const totalFrames = Math.max(1, Math.ceil(totalDuration * sampleRate));
+  const totalFrames = Math.max(1, options.audition ? Math.round(totalDuration * sampleRate) : Math.ceil(totalDuration * sampleRate));
 
   if (totalFrames > sampleRate * 60 * 15) {
     throw Error('Export exceeds 15-minute offline rendering limit.');
@@ -425,9 +454,42 @@ export const renderOfflineAudio = async (
   // Collect only the sample keys required by audible notes inside the export range.
   const requiredSamples = new Set<string>();
 
+  const reservation = options.audition ? playbackLookAhead(p, sequence) : 0;
+  let voices = 0;
+
   for (const item of audibleTracks) {
     if (!item.audible) {
       continue;
+    }
+
+    if (options.audition && item.notes.length) {
+      if (item.track.controls.some(c => c.pan !== undefined || c.pitchBend !== undefined)) {
+        throw Error('Use live mode for pan or pitch automation');
+      }
+
+      const ends: number[] = [];
+
+      for (const n of item.notes) {
+        const t = sequence.tempo.beatToTime(n.beat);
+
+        for (let i = ends.length - 1; i >= 0; i--) {
+          if (ends[i] <= t - reservation) {
+            ends.splice(i, 1);
+          }
+        }
+
+        for (const r of matchRegions(item.track.regions, n.note, n.velocity)) {
+          ends.push(r.oneShot ? Infinity : sequence.tempo.beatToTime(n.endBeat) + r.envelope.release);
+
+          if (++voices > 2048) {
+            throw Error('Reduce audition density');
+          }
+        }
+
+        if (ends.length > item.track.maxVoices) {
+          throw Error('Use live mode for voice stealing');
+        }
+      }
     }
 
     for (const n of item.notes) {
@@ -437,9 +499,15 @@ export const renderOfflineAudio = async (
     }
   }
 
-  const ctx = new OfflineAudioContext(2, totalFrames, sampleRate);
+  // The live master runs through silence before its first attack. Settle the
+  // compressor detector for the same lead time, then omit that prefix from WAV.
+  const leadFrames = options.audition && (p.fx?.compressor.enabled || p.fx?.limiter.enabled) ? Math.ceil(sampleRate * 0.15) : 0;
+  const lead = leadFrames / sampleRate;
+  const ctx = new OfflineAudioContext(2, totalFrames + leadFrames, sampleRate);
   const decoded = new Map<string, AudioBuffer>();
   const sampleList = [...requiredSamples];
+
+  let decodedBytes = 0;
 
   for (let i = 0; i < sampleList.length; i++) {
     signal?.throwIfAborted();
@@ -450,9 +518,22 @@ export const renderOfflineAudio = async (
       detail: `Loading sample ${i + 1} of ${sampleList.length}`,
     });
 
-    const cached = engine.cache.get(key)?.sound.audioBuffer;
+    const cached = options.audition ? (await engine.sound(p, key, signal)).audioBuffer : engine.cache.get(key)?.sound.audioBuffer;
 
-    if (cached?.sampleRate === sampleRate) {
+    if (options.audition) {
+      if (!cached) {
+        throw Error('Missing decoded sample');
+      }
+
+      decodedBytes += cached.length * cached.numberOfChannels * 4;
+
+      if (decodedBytes > DECODED_SAMPLE_CAP) {
+        throw Error('Reduce audition sample set');
+      }
+    }
+
+    // Live sources resample the cached PCM at playback, even when the device rate differs.
+    if (cached && (options.audition || cached.sampleRate === sampleRate)) {
       decoded.set(key, cached);
     } else {
       const raw = await sampleBytes(p, key, signal);
@@ -543,60 +624,52 @@ export const renderOfflineAudio = async (
     const trackGain = ctx.createGain();
     trackGain.gain.setValueAtTime(item.track.volume, 0);
 
-    const exprGain = ctx.createGain();
-    const curve = expressionCurve(item.track, sequence.tempo);
-
-    if (curve.length) {
-      // Interpolate expression in score seconds over the tempo map to match live scheduling.
-      let initialExpr = 1;
-
-      for (const seg of curve) {
-        if (seg.end <= startBeat) {
-          initialExpr = seg.to;
-        } else if (seg.beat <= startBeat && startBeat < seg.end) {
-          const segStartSec = sequence.tempo.beatToTime(seg.beat);
-          const segEndSec = sequence.tempo.beatToTime(seg.end);
-          const spanSec = Math.max(1e-9, segEndSec - segStartSec);
-          initialExpr = seg.from + ((seg.to - seg.from) * (startSec - segStartSec)) / spanSec;
-          break;
-        }
-      }
-
-      exprGain.gain.setValueAtTime(initialExpr, 0);
-
-      for (const seg of curve) {
-        if (seg.end <= startBeat || seg.beat >= endBeat) {
-          continue;
-        }
-
-        const segStartSec = sequence.tempo.beatToTime(seg.beat);
-        const segEndSec = sequence.tempo.beatToTime(seg.end);
-        const spanSec = Math.max(1e-9, segEndSec - segStartSec);
-        const t0 = Math.max(0, segStartSec - startSec);
-        const t1 = Math.min(bodyDuration, segEndSec - startSec);
-
-        if (seg.beat >= startBeat) {
-          exprGain.gain.setValueAtTime(seg.from, t0);
-        }
-
-        const targetVal = seg.end > endBeat ? seg.from + ((seg.to - seg.from) * (endSec - segStartSec)) / spanSec : seg.to;
-
-        if (t1 > t0) {
-          exprGain.gain.linearRampToValueAtTime(targetVal, t1);
-        } else {
-          exprGain.gain.setValueAtTime(targetVal, t0);
-        }
-      }
-    } else {
-      exprGain.gain.setValueAtTime(1, 0);
-    }
-
-    exprGain.connect(trackGain);
+    const curve = item.curve.map(segment => ({
+      start: lead + sequence.tempo.beatToTime(segment.beat) - startSec,
+      end: lead + sequence.tempo.beatToTime(segment.end) - startSec,
+      from: segment.from,
+      to: segment.to,
+    }));
     trackGain.connect(masterInput);
 
+    // TimelineControls initializes at attack and starts no further ramps after note-off.
+    // A ramp already in progress continues through release.
+    const expressionAt = (attack: number, first: number, end: number) => {
+      if (!curve.length) {
+        return trackGain;
+      }
+
+      const node = ctx.createGain();
+      const last = curve[first - 1];
+
+      if (last && last.end > attack) {
+        const fraction = (attack - last.start) / (last.end - last.start);
+        node.gain.setValueAtTime(last.from + (last.to - last.from) * fraction, attack);
+        node.gain.linearRampToValueAtTime(last.to, last.end);
+      } else {
+        node.gain.value = last?.to ?? 1;
+      }
+
+      for (let i = first; i < end; i++) {
+        const point = curve[i];
+
+        if (point.end > point.start) {
+          node.gain.setValueAtTime(point.from, point.start);
+          node.gain.linearRampToValueAtTime(point.to, point.end);
+        } else {
+          node.gain.setValueAtTime(point.to, point.start);
+        }
+      }
+
+      node.connect(trackGain);
+
+      return node;
+    };
+
     for (const n of item.notes) {
-      const noteStart = Math.max(0, sequence.tempo.beatToTime(n.beat) - startSec);
-      const noteEnd = Math.max(noteStart + 0.001, sequence.tempo.beatToTime(n.endBeat) - startSec);
+      const noteStart = lead + Math.max(0, sequence.tempo.beatToTime(n.beat) - startSec);
+      const noteEnd = Math.max(noteStart, lead + sequence.tempo.beatToTime(n.endBeat) - startSec);
+      const exprGain = expressionAt(noteStart, n.first, n.last);
       const regions = matchRegions(item.track.regions, n.note, n.velocity);
 
       for (const r of regions) {
@@ -608,79 +681,43 @@ export const renderOfflineAudio = async (
 
         const source = ctx.createBufferSource();
         source.buffer = buf;
-        const rate = r.fixedPitch ? 1 : Math.pow(2, (n.note - r.rootNote + r.transpose + r.tune / 100) / 12);
-        source.playbackRate.setValueAtTime(rate, noteStart);
+        const pitch = r.fixedPitch ? 0 : n.note - r.rootNote;
+        // playbackRate is k-rate. Scheduling it on a mid-quantum attack starts the sample at unity for the first block.
+        source.playbackRate.value = 2 ** (((pitch + r.transpose) * 100 + r.tune) / 1200);
 
-        if (r.loop && r.loop[1] > r.loop[0]) {
+        if (!r.oneShot && r.loop && r.loop[1] > r.loop[0]) {
           source.loop = true;
           source.loopStart = r.loop[0];
           source.loopEnd = Math.min(buf.duration, r.loop[1]);
         }
 
         const voiceGain = ctx.createGain();
-        const peakLevel = n.velocity * n.velocity * r.gain;
-        const { attack, decay, sustainLevel, release } = r.envelope;
-
-        if (attack > 0.0005) {
-          voiceGain.gain.setValueAtTime(0, noteStart);
-          voiceGain.gain.linearRampToValueAtTime(peakLevel, noteStart + attack);
-        } else {
-          voiceGain.gain.setValueAtTime(peakLevel, noteStart);
-        }
-
-        const sustain = peakLevel * sustainLevel;
-
-        if (decay > 0.0005 && sustainLevel < 1) {
-          voiceGain.gain.linearRampToValueAtTime(sustain, noteStart + attack + decay);
-        } else {
-          voiceGain.gain.setValueAtTime(sustain, noteStart + attack);
-        }
-
-        let stopAt = totalDuration;
+        const envelope = new Envelope(r.envelope);
+        const amplitude = ctx.createGain();
+        amplitude.gain.value = n.velocity * n.velocity * r.gain;
+        source.connect(amplitude);
+        amplitude.connect(voiceGain);
+        envelope.trigger(voiceGain.gain, noteStart);
 
         if (!r.oneShot) {
-          const releaseStart = Math.max(noteStart + 0.001, noteEnd);
-          const relDur = Math.max(0.005, release);
-          let releaseLevel = sustain;
-          let midRamp = false;
-
-          if (releaseStart <= noteStart + attack && attack > 0.0005) {
-            releaseLevel = (peakLevel * (releaseStart - noteStart)) / attack;
-            midRamp = true;
-          } else if (releaseStart <= noteStart + attack + decay && decay > 0.0005) {
-            releaseLevel = peakLevel + ((sustain - peakLevel) * (releaseStart - noteStart - attack)) / decay;
-            midRamp = true;
-          }
-
-          voiceGain.gain.cancelScheduledValues(releaseStart);
-
-          if (midRamp) {
-            voiceGain.gain.linearRampToValueAtTime(releaseLevel, releaseStart);
-          } else {
-            voiceGain.gain.setValueAtTime(releaseLevel, releaseStart);
-          }
-
-          voiceGain.gain.linearRampToValueAtTime(0, releaseStart + relDur);
-          stopAt = Math.min(totalDuration, releaseStart + relDur + 0.02);
+          envelope.releaseAt(voiceGain.gain, noteEnd);
         }
 
         const pan = Math.max(-1, Math.min(1, r.pan + item.track.pan));
 
-        if (Math.abs(pan) > 0.001) {
+        if (pan !== 0) {
           const panner = ctx.createStereoPanner();
-          panner.pan.setValueAtTime(pan, noteStart);
-          source.connect(voiceGain);
+          panner.pan.value = pan;
           voiceGain.connect(panner);
           panner.connect(exprGain);
         } else {
-          source.connect(voiceGain);
           voiceGain.connect(exprGain);
         }
 
         source.start(noteStart);
 
-        if (!r.oneShot || stopAt < totalDuration) {
-          source.stop(stopAt);
+        if (!r.oneShot) {
+          source.stop(noteEnd + envelope.release);
         }
       }
     }
@@ -698,7 +735,7 @@ export const renderOfflineAudio = async (
   });
 
   if (format === 'wav') {
-    const wavInfo = encodeWav(rendered);
+    const wavInfo = encodeWav(rendered, leadFrames);
     onProgress?.({ phase: 'encoding', progress: 1, detail: 'Done' });
 
     return {
@@ -708,7 +745,8 @@ export const renderOfflineAudio = async (
       extension: 'wav',
       sampleRate: rendered.sampleRate,
       channels: rendered.numberOfChannels,
-      duration: rendered.duration,
+      duration: totalFrames / sampleRate,
+      rms: wavInfo.rms,
       peak: wavInfo.peak,
       clippedSamples: wavInfo.clippedSamples,
     };
