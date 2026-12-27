@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { NetworkPrediction, WebSocketConnection } from '@codexo/exojs/network';
 
-import { distance, type Helm, joinMission, pilot, type Point, type Reef, swim } from './game.ts';
+import { distance, type Helm, joinMission, mix, pilot, type Point, swim } from './game.ts';
 import { LabLink } from './link.ts';
 import { paint } from './scene.ts';
 
@@ -129,21 +129,6 @@ element('leave').onclick = () => {
   target = undefined;
   keys.clear();
 };
-
-const mix = (from: Reef, to: Reef, ratio: number): Reef => ({
-  ...from,
-  divers: from.divers.map(d => {
-    const next = to.divers.find(p => p.id === d.id);
-
-    if (!next) {
-      return d;
-    }
-
-    const [x, y] = d.position;
-
-    return { id: d.id, position: [x + (next.position[0] - x) * ratio, y + (next.position[1] - y) * ratio] };
-  }),
-});
 
 const down = (key: string, arrow: string): number => Number(keys.has(key) || keys.has(`arrow${arrow}`));
 

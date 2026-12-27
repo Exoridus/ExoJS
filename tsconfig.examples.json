@@ -62,6 +62,7 @@
       "@codexo/exojs": ["./src/index.ts"],
       "@codexo/exojs/extensions": ["./src/extensions/index.ts"],
       "@codexo/exojs/renderer-sdk": ["./src/renderer-sdk.ts"],
+      "@codexo/exojs/network": ["./src/network/index.ts"],
       "@codexo/exojs/formats": ["./src/formats.ts"],
       "@codexo/exojs/exopack": ["./src/exopack.ts"],
       "@codexo/exojs/streaming": ["./src/streaming.ts"],

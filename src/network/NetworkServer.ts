@@ -1,6 +1,7 @@
 import { FixedTimestep } from '#core/FixedTimestep';
 
 import { type NetworkConnection, positive } from './connection';
+import type { NetworkAuthority } from './NetworkAuthority';
 import { counter, elapsed, type NetworkPlayer, type NetworkProtocol, readFrame, writeFrame } from './protocol';
 
 interface Peer<Input> {
@@ -11,6 +12,8 @@ interface Peer<Input> {
 }
 
 export interface NetworkServerOptions {
+  /** Optional ordered gameplay objects, shared by every admitted player. */
+  replication?: NetworkAuthority<unknown, unknown>;
   /** Queued step commands per peer (default 64). Overflow disconnects that peer. */
   commandCapacity?: number;
   /** Simulation ticks per second (default 30). */
@@ -23,6 +26,8 @@ export interface NetworkServerOptions {
 
 /** Owns admission, command sequencing and the fixed clock. The game owns world state. */
 export class NetworkServer<Input, State> {
+  private readonly _objects: NetworkAuthority<unknown, unknown> | undefined;
+  private readonly _schema: number | undefined;
   private readonly _peers = new Set<Peer<Input>>();
   private readonly _clock: FixedTimestep;
   private readonly _commandCapacity: number;
@@ -43,6 +48,8 @@ export class NetworkServer<Input, State> {
     this._commandCapacity = positive(options.commandCapacity ?? 64);
     this._maxPeers = positive(options.maxPeers ?? 4);
     this._timeout = positive(options.timeoutMs ?? 10000);
+    this._objects = options.replication;
+    this._schema = this._objects?._attach();
   }
 
   public get tick(): number {
@@ -96,11 +103,15 @@ export class NetworkServer<Input, State> {
       }
 
       if (peer.connection.state === 'closed') {
-        this._peers.delete(peer);
+        this._remove(peer);
       }
     }
 
     const count = this._clock.advance(ms);
+
+    if (!count) {
+      this._flush();
+    }
 
     for (let i = 0; i < count; i++) {
       if (this._tick === Number.MAX_SAFE_INTEGER) {
@@ -123,10 +134,11 @@ export class NetworkServer<Input, State> {
 
       const state = simulate(++this._tick, players);
       const payload = this._protocol.snapshot.encode(state);
+      this._flush();
 
       for (const peer of this._peers) {
         if (peer.player && !writeFrame(peer.connection, ['state', this._tick, peer.player.sequence, payload])) {
-          this._peers.delete(peer);
+          this._remove(peer);
         }
       }
     }
@@ -139,9 +151,37 @@ export class NetworkServer<Input, State> {
 
     for (const peer of this._peers) {
       peer.connection.close('shutdown');
+      this._remove(peer);
+    }
+  }
+
+  private _remove(peer: Peer<Input>): void {
+    this._peers.delete(peer);
+
+    if (peer.player) {
+      this._objects?._leave(peer.player.id);
+    }
+  }
+
+  private _flush(): void {
+    if (this._objects?._changed !== true) {
+      return;
     }
 
-    this._peers.clear();
+    for (const peer of this._peers) {
+      if (peer.player) {
+        this._objects._flush(peer.player.id, peer.connection);
+      }
+    }
+
+    // A failed send can remove owned objects. Keep those deletes dirty for the next batch.
+    this._objects._commit();
+
+    for (const peer of this._peers) {
+      if (peer.connection.state === 'closed') {
+        this._remove(peer);
+      }
+    }
   }
 
   private _read(peer: Peer<Input>): void {
@@ -150,28 +190,14 @@ export class NetworkServer<Input, State> {
     const [kind, sequence, payload] = frame;
 
     if (!player) {
-      if (
-        kind !== 'hello' ||
-        (peer.commands ? frame.length !== 3 || payload !== 'step' : frame.length !== 2) ||
-        sequence !== this._protocol.version
-      ) {
-        connection.close('protocol mismatch');
+      this._welcome(peer, frame);
 
-        return;
-      }
+      return;
+    }
 
-      if (!counter(this._nextId)) {
-        connection.close('identity exhausted');
-
-        return;
-      }
-
-      const id = this._nextId++;
-
-      if (writeFrame(connection, ['welcome', sequence, id, this.tickRate])) {
-        peer.player = { id, sequence: 0, input: undefined, receivedTick: this._tick };
-        peer.idle = 0;
-      }
+    if (this._objects && kind === 'action') {
+      this._objects._request(player.id, this._tick, frame, connection);
+      peer.idle = 0;
 
       return;
     }
@@ -199,5 +225,40 @@ export class NetworkServer<Input, State> {
     }
 
     peer.idle = 0;
+  }
+
+  private _welcome(peer: Peer<Input>, frame: unknown[]): void {
+    const { connection } = peer;
+    const [kind, sequence, mode, version] = frame;
+    const matches = this._objects
+      ? frame.length === 4 && mode === (peer.commands ? 'step' : 'held') && version === this._schema
+      : (peer.commands !== undefined && frame.length === 3 && mode === 'step') || (!peer.commands && frame.length === 2);
+
+    if (kind !== 'hello' || !matches || sequence !== this._protocol.version) {
+      connection.close('protocol mismatch');
+
+      return;
+    }
+
+    if (!counter(this._nextId)) {
+      connection.close('identity exhausted');
+
+      return;
+    }
+
+    const id = this._nextId++;
+
+    const welcome: unknown[] = ['welcome', sequence, id, this.tickRate];
+
+    if (this._objects) {
+      welcome.push(this._schema, this._objects._join(id));
+    }
+
+    if (writeFrame(connection, welcome)) {
+      peer.player = { id, sequence: 0, input: undefined, receivedTick: this._tick };
+      peer.idle = 0;
+    } else {
+      this._objects?._leave(id);
+    }
   }
 }

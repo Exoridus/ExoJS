@@ -1,7 +1,10 @@
 export type { Delivery, NetworkConnection, NetworkLimits, NetworkPacket } from './connection';
 export { MemoryConnection } from './MemoryConnection';
+export { NetworkAuthority } from './NetworkAuthority';
 export { NetworkClient } from './NetworkClient';
 export { NetworkPrediction, type NetworkPredictionOptions } from './NetworkPrediction';
+export { NetworkReplica } from './NetworkReplica';
 export { NetworkServer, type NetworkServerOptions } from './NetworkServer';
 export type { NetworkCodec, NetworkPlayer, NetworkProtocol, NetworkSnapshot } from './protocol';
+export type { NetworkActionResult, NetworkObject, NetworkSchema } from './replication';
 export { type NetworkSocket, WebSocketConnection } from './WebSocketConnection';

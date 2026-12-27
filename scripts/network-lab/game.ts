@@ -183,3 +183,18 @@ export const pilot = {
     return [state[0] + (before[0] - after[0]) * weight, state[1] + (before[1] - after[1]) * weight];
   },
 };
+
+export const mix = (from: Reef, to: Reef, ratio: number): Reef => ({
+  ...from,
+  divers: from.divers.map(d => {
+    const next = to.divers.find(p => p.id === d.id);
+
+    if (!next) {
+      return d;
+    }
+
+    const [x, y] = d.position;
+
+    return { id: d.id, position: [x + (next.position[0] - x) * ratio, y + (next.position[1] - y) * ratio] };
+  }),
+});
