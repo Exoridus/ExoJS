@@ -288,7 +288,7 @@ export const PlaygroundGallery = ({
       <header className={css(styles, 'header')}>
         <div>
           <h1 id={`${id}-title`}>Playground</h1>
-          <p className={css(styles, 'intro')}>Open a working example, play with it and change its code.</p>
+          <p className={css(styles, 'intro')}>Play the examples and change their code.</p>
         </div>
         <button
           ref={newProjectRef}
