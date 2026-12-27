@@ -31,7 +31,7 @@ interface Write {
 
 /** One bounded FIFO per reliable lane. Transient keys replace only unsent work. */
 export class Wire {
-  public readonly stats = { sent: 0, received: 0, peak: 0, dropped: 0, coalesced: 0 };
+  public readonly stats = { transientWrites: 0, sent: 0, received: 0, peak: 0, dropped: 0, coalesced: 0 };
   public onFrame?: (lane: Lane, frame: unknown[]) => void;
   public onClose?: (reason: string) => void;
   public reason: string | undefined;
@@ -142,7 +142,11 @@ export class Wire {
       }
     }
 
-    return true;
+    return this._stateOpen();
+  }
+
+  private _stateOpen(): boolean {
+    return this.reason === undefined;
   }
 
   private async _flush(queue: Write[]): Promise<void> {
@@ -161,6 +165,11 @@ export class Wire {
         }
 
         this.stats.sent += first.size;
+
+        if (first.lane === 'latest') {
+          this.stats.transientWrites++;
+        }
+
         this._bytes -= first.size;
         this._count--;
         queue.shift();
@@ -176,7 +185,14 @@ export class SessionConnection implements NetworkConnection {
   private readonly _packets: NetworkPacket[] = [];
   public readonly latest = false;
 
-  public constructor(private readonly _wire: Wire) {}
+  public constructor(
+    private readonly _wire: Wire,
+    private _active = true,
+  ) {}
+
+  public activate(): void {
+    this._active = true;
+  }
 
   public get queued(): number {
     return this._packets.length;
@@ -203,7 +219,7 @@ export class SessionConnection implements NetworkConnection {
   }
 
   public send(text: string, delivery: Delivery = 'ordered'): boolean {
-    return delivery === 'ordered' && this._wire.send('ordered', ['network', text]);
+    return this._active && delivery === 'ordered' && this._wire.send('ordered', ['network', text]);
   }
 
   public push(text: unknown): void {
@@ -230,6 +246,13 @@ export const socketWire = (socket: NetworkSocket): Wire => {
     () => socket.close(4000),
     () => socket.bufferedAmount,
   );
+
+  if (socket.readyState !== 1) {
+    wire.close('socket not open');
+
+    return wire;
+  }
+
   socket.addEventListener('message', ({ data }) => {
     if (typeof data === 'string') {
       wire.read(data);
@@ -302,6 +325,7 @@ const lines = (wire: Wire, stream: ReadableStream<Uint8Array>, claimed: Set<Lane
 
 /** Native HTTP/3 only. Both directions use two long-lived unidirectional streams and QUIC datagrams. */
 export const transportWire = (session: WebTransport): Wire => {
+  const datagrams: WebTransportDatagramDuplexStream & { createWritable?: () => WritableStream<Uint8Array> } = session.datagrams;
   const writers = new Map<Lane, WritableStreamDefaultWriter<Uint8Array>>();
   const wire = new Wire(
     'h3',
@@ -309,7 +333,8 @@ export const transportWire = (session: WebTransport): Wire => {
       let writer = writers.get(lane);
 
       if (!writer) {
-        const stream = lane === 'latest' ? session.datagrams.writable : await session.createUnidirectionalStream();
+        const stream =
+          lane === 'latest' ? (datagrams.createWritable?.() ?? datagrams.writable) : await session.createUnidirectionalStream();
         writer = stream.getWriter();
         writers.set(lane, writer);
         void writer.closed.catch(() => wire.close('writer closed'));

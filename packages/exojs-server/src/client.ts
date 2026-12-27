@@ -167,6 +167,14 @@ export class SessionClient<Intent, Sample, View> {
         options.timeoutMs ?? 5000,
       );
 
+      if (wire.reason !== undefined) {
+        throw new Error(wire.reason);
+      }
+
+      if (!client.resumed && !wire.send('ordered', ['confirm', client.resume.token])) {
+        throw new Error('Confirmation failed');
+      }
+
       return client;
     } catch (error) {
       wire.close('join failed');

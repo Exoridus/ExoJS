@@ -25,8 +25,8 @@ export interface SessionOptions<State, Intent, Sample, View> {
   priority(recipient: Member, source: Member, sample: Sample): number | undefined;
   /** Optional policy for untrusted ephemeral data, including movement bounds. */
   allowSample?(member: Member, sample: Sample, tick: number): boolean;
-  /** Opt into the existing NetworkServer protocol on its own ordered subchannel. */
-  connected?(member: Member, connection: NetworkConnection, resumed: boolean): void;
+  /** Opt into the existing NetworkServer protocol on its own ordered subchannel. Return false to deny. Sending starts after this hook. */
+  connected?(member: Member, connection: NetworkConnection, resumed: boolean): void | boolean;
   disconnected?(member: Member): void;
   step?(tick: number): void;
   tickRate?: number;

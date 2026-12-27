@@ -22,6 +22,7 @@ interface Peer {
   wire: Wire;
   network: SessionConnection;
   sample: number;
+  confirmMs: number;
 }
 
 export interface Checkpoint {
@@ -168,10 +169,20 @@ export class Session<State, Intent, Sample, View> {
     }
 
     const seat: Seat = previous ?? { subject, id: randomUUID(), last: 0, receipts: [], expires: 0, token: randomUUID() };
-    seat.expires = 0;
-    this._seats.set(subject, seat);
-    const peer = { wire, seat, network: new SessionConnection(wire), sample: 0 };
+    const peer = { wire, seat, network: new SessionConnection(wire, false), sample: 0, confirmMs: previous ? 0 : 5000 };
     this._peers.set(wire, peer);
+
+    if (this._options.connected?.(identity(seat), peer.network, !!previous) === false) {
+      wire.close('application admission denied');
+
+      return;
+    }
+
+    if (wire.reason !== undefined) {
+      return;
+    }
+
+    const view = this._view(seat);
 
     if (
       wire.send('ordered', [
@@ -186,10 +197,13 @@ export class Session<State, Intent, Sample, View> {
         this.tickRate,
         this._tick,
         this._revision,
-        this._view(seat),
-      ])
+        view,
+      ]) &&
+      this._peers.has(wire)
     ) {
-      this._options.connected?.(identity(seat), peer.network, !!previous);
+      peer.network.activate();
+      seat.expires = 0;
+      this._seats.set(subject, seat);
     }
   }
 
@@ -202,7 +216,12 @@ export class Session<State, Intent, Sample, View> {
 
     this._peers.delete(wire);
     this._samples.delete(peer);
-    peer.seat.expires = Date.now() + this._resume;
+
+    if (peer.confirmMs !== 0) {
+      this._seats.delete(peer.seat.subject);
+    } else if (peer.seat.expires === 0) {
+      peer.seat.expires = Date.now() + this._resume;
+    }
 
     try {
       this._options.disconnected?.(identity(peer.seat));
@@ -218,6 +237,21 @@ export class Session<State, Intent, Sample, View> {
       throw new Error('Unknown member');
     }
 
+    if (peer.confirmMs !== 0 && lane === 'ordered') {
+      if (frame.length !== 2 || frame[0] !== 'confirm' || frame[1] !== peer.seat.token) {
+        throw new Error('Unconfirmed session');
+      }
+
+      peer.confirmMs = 0;
+
+      return;
+    }
+
+    this._dispatch(peer, lane, frame);
+  }
+
+  private _dispatch(peer: Peer, lane: Lane, frame: unknown[]): void {
+    const wire = peer.wire;
     const [kind, value] = frame;
 
     if (lane === 'ordered' && kind === 'action' && frame.length === 5) {
@@ -367,6 +401,16 @@ export class Session<State, Intent, Sample, View> {
 
     if (!Number.isFinite(ms) || ms < 0) {
       throw new RangeError('Invalid elapsed time');
+    }
+
+    for (const peer of this._peers.values()) {
+      if (peer.confirmMs !== 0) {
+        if (peer.confirmMs <= ms) {
+          peer.wire.close('unconfirmed');
+        } else {
+          peer.confirmMs -= ms;
+        }
+      }
     }
 
     this._elapsed += ms * this.tickRate;

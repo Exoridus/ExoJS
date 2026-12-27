@@ -64,6 +64,10 @@ process.on('message', message => {
   if (message === 'idle') {
     const used = process.cpuUsage(cpu);
     idle = (used.user + used.system) / 10 / (performance.now() - start);
+    cpu = process.cpuUsage();
+    start = performance.now();
+    baseline = host.metrics();
+    rss = process.memoryUsage.rss();
     process.send?.('idle');
 
     return;

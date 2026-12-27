@@ -99,12 +99,14 @@ const run = async (count: number, profile: string) => {
   });
   const receive = async () => (await once(worker, 'message', { signal: AbortSignal.timeout(20000) }))[0];
   const clients: Array<SessionClient<number, [number, number], number>> = [];
+  const clientQueues: Array<{ transientWrites: number; coalesced: number; dropped: number; peak: number }> = [];
   let closed = false;
 
   try {
     const hash = (await receive()) as number[];
     const rtt: number[] = [],
       pending = new Map<string, number>();
+    const outcomes: Record<string, number> = {};
     let sent = 0,
       seen = 0,
       samples = 0,
@@ -132,7 +134,9 @@ const run = async (count: number, profile: string) => {
             return transportWire(session);
           };
 
-          const client = await SessionClient.join(await link(), schema, { session: 'load', credential: `client-${id}` });
+          const wire = await link();
+          clientQueues.push(wire.stats);
+          const client = await SessionClient.join(wire, schema, { session: 'load', credential: `client-${id}` });
           clients.push(client);
 
           client.onSample = () => {
@@ -145,6 +149,8 @@ const run = async (count: number, profile: string) => {
     // Same-session IDs are server-owned. Index outstanding actions by the receiving client.
     clients.forEach(c => {
       c.onResult = (seq, result) => {
+        outcomes[result] = (outcomes[result] ?? 0) + 1;
+
         if (result !== 'accepted') {
           rejected++;
         }
@@ -208,8 +214,13 @@ const run = async (count: number, profile: string) => {
         actions: sent,
         seen,
         actionDenials: rejected,
+        outcomes,
         converged,
         offered: samples,
+        clientWrites: clientQueues.reduce((n, q) => n + q.transientWrites, 0),
+        clientCoalesced: clientQueues.reduce((n, q) => n + q.coalesced, 0),
+        clientDropped: clientQueues.reduce((n, q) => n + q.dropped, 0),
+        clientPeak: Math.max(...clientQueues.map(q => q.peak)),
         delivered,
         offeredMs,
         loss,
@@ -220,6 +231,10 @@ const run = async (count: number, profile: string) => {
       }),
     );
     assert.equal(metrics.errors, 0);
+    assert.equal(metrics.limited, 0);
+    assert.equal(metrics.denied, rejected);
+    assert.equal(outcomes.late ?? 0, rejected);
+    assert(delivered > 0);
     assert.equal(metrics.commits, sent - rejected);
     assert.equal(seen, sent);
     assert.equal(pending.size, 0);

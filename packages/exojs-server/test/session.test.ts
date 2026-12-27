@@ -4,7 +4,7 @@ import { NetworkAuthority, NetworkClient, NetworkPrediction, NetworkReplica, Net
 import { expect, test, vi } from 'vitest';
 
 import { SessionClient } from '../src/client.ts';
-import { DedicatedServer, type SessionOptions, Wire } from '../src/index.ts';
+import { DedicatedServer, type SessionOptions, socketWire, Wire } from '../src/index.ts';
 
 const number = {
   encode: (n: number) => n,
@@ -136,7 +136,7 @@ test('validates streams, sequence, codecs and byte quotas', async () => {
     expect(room.revision).toBe(0);
   }
 
-  const host = new DedicatedServer({ authenticate, bytesPerSecond: 80 });
+  const host = new DedicatedServer({ authenticate, bytesPerSecond: 145 });
   host.register('a', options);
   const wire = pair(host);
   await SessionClient.join(wire, schema, { session: 'a', credential: 'x' });
@@ -277,4 +277,128 @@ test('pumps existing step prediction, ordered authority, replica and movement ac
   expect(prediction.pending).toBe(0);
   host.stop();
   simulation.close();
+});
+
+test('application admission and projection fail before welcome without stranding a fresh seat', async () => {
+  let attempt = 0;
+  const { host, room } = start({
+    capacity: 1,
+    connected: (_, connection) => {
+      attempt++;
+
+      if (attempt === 1) {
+        return false;
+      }
+
+      if (attempt === 2) {
+        connection.close();
+      }
+
+      if (attempt === 3) {
+        throw new Error('test');
+      }
+
+      return true;
+    },
+    project: state => {
+      if (attempt === 4) {
+        throw new Error('test');
+      }
+
+      return state;
+    },
+  });
+
+  for (let i = 0; i < 4; i++) {
+    await expect(join(host, 'x')).rejects.toThrow();
+    expect(room.size).toBe(0);
+  }
+
+  const next = await join(host, 'x');
+  expect(next.resumed).toBe(false);
+  expect(room.size).toBe(1);
+  host.stop();
+});
+
+test('a failed welcome write releases a fresh reservation', async () => {
+  const { host, room } = start({ capacity: 1 });
+  const failed = new Wire(
+    'websocket',
+    () => Promise.reject(new Error('closed')),
+    () => {},
+  );
+  host.accept(failed);
+  failed.read('O["join",1,"a",3,"websocket","x",""]');
+  await setImmediate();
+  expect(failed.reason).toBe('write failed');
+  expect(room.size).toBe(0);
+  await join(host, 'y');
+  host.stop();
+});
+
+test('unconfirmed welcomes time out and cannot reserve a resume slot', async () => {
+  const { host, room } = start({ capacity: 1 });
+  const unconfirmed = pair(host);
+  unconfirmed.onFrame = () => {};
+  unconfirmed.send('ordered', ['join', 1, 'a', 3, 'websocket', 'one', '']);
+  await setImmediate();
+  expect(room.size).toBe(1);
+  host.advance(5001);
+  expect(room.size).toBe(0);
+  await join(host, 'two');
+  host.stop();
+});
+
+test('outstanding authentication retains its concurrency slot until cancellation settles', async () => {
+  let resolve: (value: string) => void = () => {};
+  const host = new DedicatedServer({
+    maxPending: 1,
+    authenticate: () =>
+      new Promise<string>(done => {
+        resolve = done;
+      }),
+  });
+  host.register('a', options);
+  const wire = pair(host);
+  wire.send('ordered', ['join', 1, 'a', 3, 'websocket', 'one', '']);
+  wire.close();
+  expect(host.available).toBe(false);
+  resolve('late');
+  await setImmediate();
+  expect(host.available).toBe(true);
+  expect(host.connections).toBe(0);
+});
+
+test('refuses closing sockets and reports synchronous send failure to Core callers', () => {
+  const socket = {
+    readyState: 2,
+    bufferedAmount: 0,
+    send: vi.fn(),
+    close: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+  expect(socketWire(socket).reason).toBeDefined();
+  socket.readyState = 1;
+  const wire = socketWire(socket);
+  socket.readyState = 2;
+  expect(wire.send('ordered', ['read'])).toBe(false);
+  expect(socket.send).not.toHaveBeenCalled();
+});
+
+test('retires and replaces one session with a compatible checkpoint while the other stays open', async () => {
+  const { host } = start();
+  const other = host.register('b', options);
+  const a = await join(host, 'a'),
+    b = await join(host, 'b', 'b');
+  a.action(3);
+  await setImmediate();
+  const saved = host.retire('a');
+  expect(saved?.revision).toBe(1);
+  expect(a.connection.state).toBe('closed');
+  expect(b.connection.state).toBe('open');
+  const restored = host.register('a', options, saved);
+  b.action(4);
+  expect([restored.state, other.state]).toEqual([3, 4]);
+  host.stop();
 });

@@ -94,6 +94,14 @@ export class DedicatedServer {
     return session;
   }
 
+  /** Stop one session while its neighbours continue. Re-register explicitly to restore it. */
+  public retire(name: string): Checkpoint | undefined {
+    const room = this._rooms.get(name);
+    this._rooms.delete(name);
+
+    return room?.stop();
+  }
+
   public accept(wire: Wire): boolean {
     if (this._clients.has(wire)) {
       return false;
@@ -137,7 +145,10 @@ export class DedicatedServer {
       this._clients.delete(wire);
 
       if (!client.room) {
-        this._pending--;
+        if (!client.joining) {
+          this._pending--;
+        }
+
         this.stats.rejected++;
       }
 
@@ -157,6 +168,22 @@ export class DedicatedServer {
     };
 
     return true;
+  }
+
+  private async _authenticate(client: Client, credential: string, name: string): Promise<string> {
+    client.joining = true;
+
+    try {
+      const subject = await this._options.authenticate(credential, name, client.signal.signal);
+
+      if (typeof subject !== 'string' || !subject || subject.length > 256) {
+        throw new Error('Rejected');
+      }
+
+      return subject;
+    } finally {
+      this._pending--;
+    }
   }
 
   private async _hello(client: Client, wire: Wire, lane: Lane, frame: unknown[]): Promise<void> {
@@ -179,17 +206,21 @@ export class DedicatedServer {
       throw new Error('Invalid hello');
     }
 
-    client.joining = true;
-    const subject = await this._options.authenticate(credential, room.name, client.signal.signal);
+    const subject = await this._authenticate(client, credential, room.name);
 
-    if (client.signal.signal.aborted || this._draining || typeof subject !== 'string' || !subject || subject.length > 256) {
-      throw new Error('Rejected');
+    if (client.signal.signal.aborted || this._draining) {
+      throw new Error('Cancelled');
     }
 
     client.room = room;
     client.idle = 0;
-    this._pending--;
-    room.join(wire, subject, token);
+
+    try {
+      room.join(wire, subject, token);
+    } catch {
+      this.stats.errors++;
+      wire.close('admission denied');
+    }
 
     if (wire.reason === undefined) {
       this.stats.admitted++;

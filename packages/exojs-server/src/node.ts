@@ -16,7 +16,8 @@ export const listenWebSocket = (server: DedicatedServer, http: HttpServer, origi
     path,
     maxPayload: frameBytes,
     perMessageDeflate: false,
-    verifyClient: (info: { origin: string }) => info.origin === origin && server.available,
+    verifyClient: (info: { origin: string; req: { url?: string | undefined } }) =>
+      info.origin === origin && info.req.url === path && server.available,
   });
   sockets.on('connection', socket => {
     socket.on('error', () => socket.terminate());
@@ -35,11 +36,22 @@ export const listenWebSocket = (server: DedicatedServer, http: HttpServer, origi
 /** The subset used from a dedicated @fails-components/webtransport Http3Server. */
 export interface BrowserListener {
   setRequestCallback(check: (request: { header: Record<string, unknown> }) => Promise<{ status: number; path: string }>): void;
-  sessionStream(path: string, options: { noAutoPaths: boolean }): ReadableStream<WebTransport>;
+  sessionStream(path: string, options: { noAutoPaths: boolean }): { getReader(): { read(): Promise<{ done?: boolean; value?: unknown }> } };
   startServer(): void;
   stopServer(): void;
   ready: Promise<unknown>;
 }
+
+const isSession = (value: unknown): value is WebTransport =>
+  typeof value === 'object' &&
+  value !== null &&
+  'closed' in value &&
+  'ready' in value &&
+  'close' in value &&
+  'datagrams' in value &&
+  'incomingUnidirectionalStreams' in value &&
+  'incomingBidirectionalStreams' in value &&
+  'createUnidirectionalStream' in value;
 
 /** Own a fresh HTTP/3 listener and require a matching browser origin before accepting CONNECT. */
 export const listenBrowserTransport = async (
@@ -56,6 +68,8 @@ export const listenBrowserTransport = async (
   }
 
   const path = url.pathname;
+  const pending = new Map<WebTransport, ReturnType<typeof setTimeout>>();
+  let stopped = false;
   listener.setRequestCallback(({ header }) => {
     const allowed =
       header[':authority'] === url.host &&
@@ -63,6 +77,8 @@ export const listenBrowserTransport = async (
       header[':method'] === 'CONNECT' &&
       header[':scheme'] === 'https' &&
       header.origin === origin &&
+      !stopped &&
+      pending.size < 32 &&
       server.available;
 
     return Promise.resolve({ status: allowed ? 200 : 403, path });
@@ -70,38 +86,87 @@ export const listenBrowserTransport = async (
   const sessions = listener.sessionStream(path, { noAutoPaths: true }).getReader();
   listener.startServer();
   await listener.ready;
-  let stopped = false;
-  const stopping = (): boolean => stopped;
+
+  const finish = (session: WebTransport): boolean => {
+    clearTimeout(pending.get(session));
+
+    return pending.delete(session);
+  };
+
+  const cancel = (session: WebTransport): void => {
+    if (finish(session)) {
+      session.close();
+    }
+  };
+
+  const prepare = (session: WebTransport): void => {
+    void session.closed.then(
+      () => finish(session),
+      () => finish(session),
+    );
+
+    if (stopped || !server.available || pending.size >= 32) {
+      session.close();
+
+      return;
+    }
+
+    pending.set(
+      session,
+      setTimeout(() => cancel(session), 5000),
+    );
+    void session.ready
+      .then(() => {
+        if (!finish(session)) {
+          return;
+        }
+
+        if (stopped || !server.available || session.reliability !== 'supports-unreliable' || session.datagrams.maxDatagramSize < 1024) {
+          session.close();
+
+          return;
+        }
+
+        server.accept(transportWire(session));
+      })
+      .catch((error: unknown) => {
+        finish(session);
+        session.close();
+        report(error);
+      });
+  };
 
   const run = async (): Promise<void> => {
     for (;;) {
       const { value, done } = await sessions.read();
 
-      if (done) {
+      if (done === true) {
         return;
       }
 
-      void value.closed.catch(() => undefined);
-
-      try {
-        await value.ready;
-
-        if (stopping() || !server.available || value.reliability !== 'supports-unreliable' || value.datagrams.maxDatagramSize < 1024) {
-          value.close();
-          continue;
-        }
-
-        server.accept(transportWire(value));
-      } catch (error) {
-        report(error);
+      // Node and DOM differ in their stream reader overloads. Check the adapter boundary at runtime.
+      if (!isSession(value)) {
+        report(new TypeError('Expected a WebTransport session'));
+        continue;
       }
+
+      prepare(value);
     }
   };
 
   void run().catch(report);
 
   return () => {
+    if (stopped) {
+      return;
+    }
+
     stopped = true;
+
+    for (const session of [...pending.keys()]) {
+      cancel(session);
+    }
+
     listener.stopServer();
   };
 };

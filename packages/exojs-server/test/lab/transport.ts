@@ -21,6 +21,7 @@ export const listenWebTransport = async (
     const { Http3Server } = await import(pkg);
     const listener = new Http3Server({
       host: '127.0.0.1',
+      defaultDatagramsReadableMode: 'bytes',
       port: Number(address.split(':')[1]),
       cert: certificate.toString(),
       privKey: key.toString(),
