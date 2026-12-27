@@ -17,7 +17,6 @@ import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
 import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
 import {
   type BoneSocket,
-  type ChainConstraint,
   type RegionAttachmentDefinition,
   Skeleton,
   SkeletonData,
@@ -26,12 +25,7 @@ import {
 } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// A 28-segment mechanical serpent. One FABRIK chain with a free root makes the
-// body trail behind its head, which steers toward the cursor; authored clips -
-// generated in code, not loaded - flap the fins and snap the jaw on top of
-// that. Two whiskers are short fixed-root chains reaching for their own
-// targets. Click a segment to blow it off: its plates and fins go, the bones
-// stay, and the rest of the body keeps swimming.
+// The free root lets the FABRIK chain trail its moving target.
 
 const SEGMENTS = 28;
 const LINK = 26;
@@ -418,9 +412,8 @@ class SerpentScene extends Scene {
       }
     }
 
-    const body = this.serpent.constraint<ChainConstraint>('body')!;
-
-    this.status.text = `Click segments to blow them off   |   ${SEGMENTS - this.destroyed.size}/${SEGMENTS} segments   |   chain: ${body.bones.length} bones, free root`;
+    this.status.style.fontSize = 32;
+    this.status.text = this.destroyed.size ? `${SEGMENTS - this.destroyed.size} segments left` : '';
   }
 
   override unload(): void {

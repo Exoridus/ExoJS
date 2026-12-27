@@ -21,6 +21,7 @@ import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
+import type { SpatialOcclusion } from './rendering/SpatialOcclusion';
 import type { SpatialEnvironment } from './SpatialEnvironment';
 import { spatialCaptureShader, type SpatialIlluminationCapture } from './SpatialIllumination';
 import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
@@ -30,66 +31,70 @@ export type { SpatialFrameMetrics } from '#rendering/spatialRendering';
 
 const emptyProcedural: readonly SpatialRenderNode3D[] = [];
 
+// Initialization and reset share every per-frame counter. Resource gauges survive frame boundaries.
+const frameCounters: Omit<SpatialFrameMetrics, 'gpuMemoryBytes' | 'cachedShaders' | 'cachedPipelines'> = {
+  drawCalls: 0,
+  clearDrawCalls: 0,
+  sceneColorPasses: 0,
+  sceneColorWithoutDepth: 0,
+  geometryUploadedBytes: 0,
+  weightedExecution: 'disabled',
+  shadowDrawCalls: 0,
+  illuminationCaptureDrawCalls: 0,
+  opaqueDrawCalls: 0,
+  transparentDrawCalls: 0,
+  wboitCompositeDraws: 0,
+  visibleInstances: 0,
+  culledInstances: 0,
+  sortedInstances: 0,
+  instanceUploadedBytes: 0,
+  orderUploadedBytes: 0,
+  uniformUploadedBytes: 0,
+  textureUploadedBytes: 0,
+  proceduralUploadedBytes: 0,
+  totalUploadedBytes: 0,
+  dirtyUploadRanges: 0,
+  visibilityCacheHits: 0,
+  shadowCacheHits: 0,
+  gpuVisibilityDispatches: 0,
+  gpuVisibilityInstances: 0,
+  gpuIndirectDrawCalls: 0,
+  gpuVisibilityUploadedBytes: 0,
+  visibilityCounts: 'cpu',
+  transparencyFallback: 'none',
+  lightAssignmentOverflow: 0,
+  lightAssignmentOverflowClusters: 0,
+  assignedLights: 0,
+  clusterLightPairs: 0,
+  maxLightsPerCluster: 0,
+  occupiedClusters: 0,
+  lightAssignmentCpuMs: 0,
+  lightAssignmentUploadedBytes: 0,
+  lightAssignmentListViews: 0,
+};
+
 /** Native spatial execution on an existing ExoJS backend. Owns GPU copies, borrowing scenes and texture resources. */
 export class SpatialRenderer {
   public readonly backend: WebGl2Backend | WebGpuBackend;
   public readonly depthMode: ClipDepthMode;
-  public readonly metrics: SpatialFrameMetrics = {
-    drawCalls: 0,
-    clearDrawCalls: 0,
-    geometryUploadedBytes: 0,
-    weightedExecution: 'disabled',
-    shadowDrawCalls: 0,
-    illuminationCaptureDrawCalls: 0,
-    opaqueDrawCalls: 0,
-    transparentDrawCalls: 0,
-    wboitCompositeDraws: 0,
-    visibleInstances: 0,
-    culledInstances: 0,
-    sortedInstances: 0,
-    instanceUploadedBytes: 0,
-    orderUploadedBytes: 0,
-    uniformUploadedBytes: 0,
-    textureUploadedBytes: 0,
-    proceduralUploadedBytes: 0,
-    totalUploadedBytes: 0,
-    dirtyUploadRanges: 0,
-    visibilityCacheHits: 0,
-    shadowCacheHits: 0,
-    gpuVisibilityDispatches: 0,
-    gpuVisibilityInstances: 0,
-    gpuIndirectDrawCalls: 0,
-    gpuVisibilityUploadedBytes: 0,
-    visibilityCounts: 'cpu',
-    gpuMemoryBytes: 0,
-    cachedShaders: 0,
-    cachedPipelines: 0,
-    transparencyFallback: 'none',
-    lightAssignmentOverflow: 0,
-    lightAssignmentOverflowClusters: 0,
-    assignedLights: 0,
-    clusterLightPairs: 0,
-    maxLightsPerCluster: 0,
-    occupiedClusters: 0,
-    lightAssignmentCpuMs: 0,
-    lightAssignmentUploadedBytes: 0,
-    lightAssignmentListViews: 0,
-  };
+  public readonly metrics: SpatialFrameMetrics = { ...frameCounters, gpuMemoryBytes: 0, cachedShaders: 0, cachedPipelines: 0 };
 
   private readonly _layers = new Map<InstancedMesh3D, PreparedLayer>();
   private readonly _active: PreparedLayer[] = [];
+  readonly #transmission: SpatialDrawRun[] = [];
+  #sceneColor: SpatialFrame['sceneColor'] = null;
   private readonly _opaque: SpatialDrawRun[] = [];
   private readonly _transparent: SpatialDrawRun[] = [];
   private readonly _wboit: SpatialDrawRun[] = [];
   private readonly _shadow: SpatialDrawRun[] = [];
-  private readonly _runPool: SpatialDrawRun[] = [];
-  private _runCount = 0;
-  private _sortCount = 0;
-  private _sortLayers = new Uint32Array(0);
-  private _sortOffsets = new Uint32Array(0);
-  private _sortDepth = new Float64Array(0);
-  private _sortOrder = new Uint32Array(0);
-  private _sortScratch = new Uint32Array(0);
+  readonly #runPool: SpatialDrawRun[] = [];
+  #runCount = 0;
+  #sortCount = 0;
+  #sortLayers = new Uint32Array(0);
+  #sortOffsets = new Uint32Array(0);
+  #sortDepth = new Float64Array(0);
+  #sortOrder = new Uint32Array(0);
+  #sortScratch = new Uint32Array(0);
   private readonly _uniforms = new Float32Array(sceneUniformFloats);
   private readonly _clear = new Float32Array(4);
   private readonly _viewport = { x: 0, y: 0, width: 0, height: 0 };
@@ -169,24 +174,7 @@ export class SpatialRenderer {
     const m = this.metrics;
     this._overflowPreviousFrame = m.lightAssignmentOverflow > 0;
     this._overflowReported = false;
-    m.drawCalls =
-      m.clearDrawCalls =
-      m.geometryUploadedBytes =
-      m.shadowDrawCalls =
-      m.illuminationCaptureDrawCalls =
-      m.opaqueDrawCalls =
-      m.transparentDrawCalls =
-      m.wboitCompositeDraws =
-        0;
-    m.visibleInstances = m.culledInstances = m.sortedInstances = m.instanceUploadedBytes = m.orderUploadedBytes = 0;
-    m.uniformUploadedBytes = m.textureUploadedBytes = m.proceduralUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
-    m.visibilityCacheHits = m.shadowCacheHits = m.gpuVisibilityDispatches = m.gpuVisibilityInstances = 0;
-    m.gpuIndirectDrawCalls = m.gpuVisibilityUploadedBytes = 0;
-    m.lightAssignmentOverflow = m.lightAssignmentOverflowClusters = m.assignedLights = m.clusterLightPairs = 0;
-    m.maxLightsPerCluster = m.occupiedClusters = m.lightAssignmentCpuMs = m.lightAssignmentUploadedBytes = m.lightAssignmentListViews = 0;
-    m.visibilityCounts = 'cpu';
-    m.transparencyFallback = 'none';
-    m.weightedExecution = 'disabled';
+    Object.assign(m, frameCounters);
   }
 
   /** Object-sorted transparency spans all layers. Intersecting surfaces require approximate WBOIT or authored separation. */
@@ -213,13 +201,20 @@ export class SpatialRenderer {
     this._configureViewport(view, target);
     environment.validate();
     view.camera.sync(this.depthMode, this._viewport.width / this._viewport.height);
-    this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
-    this._runCount = this._sortCount = 0;
+    this.#sceneColor = null;
+    this.#transmission.length =
+      this._active.length =
+      this._opaque.length =
+      this._transparent.length =
+      this._wboit.length =
+      this._shadow.length =
+        0;
+    this.#runCount = this.#sortCount = 0;
 
     const procedural = options.procedural ?? emptyProcedural;
     const proceduralWeighted = procedural.some(node => node.transparency === 'weighted');
-    const weighted = this._resolveTransparency(layers, target, proceduralWeighted);
-    this._prepareProcedural(procedural, proceduralWeighted, weighted);
+    const weighted = this.#resolveTransparency(layers, target, proceduralWeighted);
+    this.#prepareProcedural(procedural, proceduralWeighted, weighted);
 
     const shadows = options.shadowPass ?? environment.shadowEnabled;
 
@@ -229,7 +224,8 @@ export class SpatialRenderer {
       this._lightFrustum.setFromProjectionMatrix(this._lightViewProjection, this.depthMode);
     }
 
-    this._prepareLayers(layers, textures, target, view.camera, shadows, weighted);
+    const occlusion = this._prepareOcclusion(view, layers);
+    this._prepareLayers(layers, textures, target, view.camera, shadows, weighted, occlusion);
     const hasShadow = this._shadow.length > 0;
     const renderShadow = hasShadow && this._shadowCache.prepare(this._active, this._lightViewProjection, view.camera, this._shadowMapSize);
 
@@ -237,8 +233,8 @@ export class SpatialRenderer {
       this.metrics.shadowCacheHits++;
     }
 
-    this._sortTransparent();
-    this.metrics.sortedInstances += this._sortCount;
+    this.#sortTransparent();
+    this.metrics.sortedInstances += this.#sortCount;
     this._packUniforms(view.camera, environment, target, this._shadow.length > 0);
     this._assignLights(view, environment);
     const clear = options.clear !== undefined ? options.clear : view.clear;
@@ -250,7 +246,7 @@ export class SpatialRenderer {
       this._clear[2] = this._clear[2]! * this._clear[3]!;
     }
 
-    const illumination = this._prepareIllumination(view, target, environment, clear);
+    const illumination = this.#prepareIllumination(view, target, environment, clear);
 
     // This is a submission boundary, never a readback or a wait for GPU completion.
     this.backend.flushPending();
@@ -263,6 +259,8 @@ export class SpatialRenderer {
       proceduralWeighted,
       environment,
       opaque: this._opaque,
+      transmission: this.#transmission,
+      sceneColor: this.#sceneColor,
       transparent: this._transparent,
       wboit: this._wboit,
       shadow: this._shadow,
@@ -270,6 +268,7 @@ export class SpatialRenderer {
       clear: clear === null ? null : this._clear,
       viewport: this._viewport,
       shadowMapSize: this._shadowMapSize,
+      occlusion,
       mainFrustum: view.camera.frustum,
       shadowFrustum: this._lightFrustum,
       renderShadow,
@@ -315,7 +314,7 @@ export class SpatialRenderer {
     }
 
     const lights = this._lights;
-    lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
+    environment._assignLights(view.camera, lights);
     const m = this.metrics;
     m.lightAssignmentCpuMs += performance.now() - started;
     m.assignedLights += lights.assignedLights;
@@ -336,7 +335,7 @@ export class SpatialRenderer {
     }
   }
 
-  private _prepareProcedural(nodes: readonly SpatialRenderNode3D[], requestedWeighted: boolean, weighted: boolean): void {
+  #prepareProcedural(nodes: readonly SpatialRenderNode3D[], requestedWeighted: boolean, weighted: boolean): void {
     if (requestedWeighted && !weighted) {
       throw new Error(
         `Weighted procedural spatial drawing is unavailable: ${this.metrics.transparencyFallback}. Use additive drawing explicitly or a compatible sampleable-depth view.`,
@@ -352,7 +351,7 @@ export class SpatialRenderer {
     }
   }
 
-  private _prepareIllumination(
+  #prepareIllumination(
     view: SpatialRenderView,
     target: RenderTexture,
     environment: SpatialEnvironment,
@@ -401,7 +400,7 @@ export class SpatialRenderer {
     prepared.release?.();
     prepared.release = null;
     this._layers.delete(layer);
-    this._clearPreparedReferences();
+    this.#clearPreparedReferences();
     this._gl?.disposeLayer(layer);
     this._gpu?.disposeLayer(layer);
   }
@@ -424,16 +423,23 @@ export class SpatialRenderer {
     }
 
     this._layers.clear();
-    this._clearPreparedReferences();
-    this._sortLayers = this._sortOffsets = this._sortOrder = this._sortScratch = new Uint32Array(0);
-    this._sortDepth = new Float64Array(0);
+    this.#clearPreparedReferences();
+    this.#sortLayers = this.#sortOffsets = this.#sortOrder = this.#sortScratch = new Uint32Array(0);
+    this.#sortDepth = new Float64Array(0);
     (this._gl ?? this._gpu)?.reset();
   }
 
-  private _clearPreparedReferences(): void {
+  #clearPreparedReferences(): void {
     // Draws have already been submitted; pooled CPU runs must not keep destroyed source buffers reachable.
-    this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
-    this._runPool.length = this._runCount = this._sortCount = 0;
+    this.#sceneColor = null;
+    this.#transmission.length =
+      this._active.length =
+      this._opaque.length =
+      this._transparent.length =
+      this._wboit.length =
+      this._shadow.length =
+        0;
+    this.#runPool.length = this.#runCount = this.#sortCount = 0;
     this._shadowCache.invalidate();
   }
 
@@ -455,7 +461,7 @@ export class SpatialRenderer {
     writeSpatialPixelViewport(this._viewport, view.viewport, target.width, target.height);
   }
 
-  private _resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture, proceduralWeighted = false): boolean {
+  #resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture, proceduralWeighted = false): boolean {
     let wantsWeighted = proceduralWeighted;
     let wantsSorted = false;
     let totalInstances = 0;
@@ -483,7 +489,7 @@ export class SpatialRenderer {
     const weighted = wantsWeighted && fallback === 'none';
     this.metrics.transparencyFallback = fallback;
     this.metrics.weightedExecution = wantsWeighted && !weighted ? 'sorted-fallback' : 'disabled';
-    this._reserveSort(weighted ? 0 : totalInstances);
+    this.#reserveSort(weighted ? 0 : totalInstances);
 
     return weighted;
   }
@@ -519,6 +525,27 @@ export class SpatialRenderer {
     return 'none';
   }
 
+  #validateLayer(layer: InstancedMesh3D): void {
+    if (layer.geometry.destroyed || layer.material.destroyed) {
+      throw new Error('Cannot render destroyed spatial geometry or material.');
+    }
+
+    if (layer.material.shader?.destroyed === true) {
+      throw new Error('Cannot render a destroyed SpatialShader; assign a live shader or null to its material.');
+    }
+  }
+
+  private _prepareOcclusion(view: SpatialRenderView, layers: readonly InstancedMesh3D[]): SpatialOcclusion | null {
+    return view.occlusion?._prepare(view.camera, this.depthMode, this._viewport.width, this._viewport.height, layers) ?? null;
+  }
+
+  private _coverageFor(prepared: PreparedLayer, occlusion: SpatialOcclusion | null): SpatialOcclusion | null {
+    const coverage = occlusion?._applies(prepared.source) === true ? occlusion : null;
+    prepared.occluderCount = coverage?._count ?? 0;
+
+    return coverage;
+  }
+
   private _prepareLayers(
     layers: readonly InstancedMesh3D[],
     textures: SpatialTextureBindingSet | undefined,
@@ -526,16 +553,10 @@ export class SpatialRenderer {
     camera: Camera3D,
     shadows: boolean,
     weighted: boolean,
+    occlusion: SpatialOcclusion | null,
   ): void {
     for (const layer of layers) {
-      if (layer.geometry.destroyed || layer.material.destroyed) {
-        throw new Error('Cannot render destroyed spatial geometry or material.');
-      }
-
-      if (layer.material.shader?.destroyed === true) {
-        throw new Error('Cannot render a destroyed SpatialShader; assign a live shader or null to its material.');
-      }
-
+      this.#validateLayer(layer);
       const bindings = layer.hasTextureBindingsOverride ? layer.textureBindings : (textures ?? layer.textureBindings);
       this._validateTextures(bindings, target);
       let prepared = this._layers.get(layer);
@@ -549,7 +570,10 @@ export class SpatialRenderer {
       prepared.textures = bindings;
       const layerIndex = this._active.length;
       this._active.push(prepared);
+      const optical = layer.material._sceneColorPass;
+      const solidRuns = optical ? this.#transmission : this._opaque;
       const gpu = this._gpu?.canUseGpuVisibility(layer, weighted) ?? false;
+      const coverage = this._coverageFor(prepared, occlusion);
       prepared.gpuMain = gpu;
       this._prepareShadow(prepared, camera, shadows);
 
@@ -557,35 +581,37 @@ export class SpatialRenderer {
         prepared.mainCount = layer.activeCount;
         this._validateTextureSlots(prepared);
         this.metrics.visibilityCounts = 'gpu-pending';
-        const runs = layer.transparencyMode === 'wboit' ? this._wboit : this._opaque;
-        this._pushRun(runs, prepared, 0, layer.count, false);
-        this._pushRun(runs, prepared, 0, layer.count, true);
+        this.#sceneColor ??= layer.activeCount > 0 ? optical : null;
+        const runs = layer.transparencyMode === 'wboit' ? this._wboit : solidRuns;
+        this.#pushRun(runs, prepared, 0, layer.count, false);
+        this.#pushRun(runs, prepared, 0, layer.count, true);
 
         continue;
       }
 
-      if (!prepared.prepare(camera, false, camera.frustum)) {
+      if (!prepared.prepare(camera, false, camera.frustum, coverage)) {
         this.metrics.visibilityCacheHits++;
       }
 
       this._validateTextureSlots(prepared);
+      this.#sceneColor ??= prepared.mainCount > 0 ? optical : null;
       this.metrics.visibleInstances += prepared.mainCount;
       this.metrics.culledInstances += Math.max(0, layer.activeCount - prepared.mainCount);
 
       if (layer.transparencyMode === 'sorted' || layer.transparencyMode === 'wboit') {
         if (weighted) {
-          this._appendLayerRuns(this._wboit, prepared, false);
+          this.#appendLayerRuns(this._wboit, prepared, false);
         } else {
           for (let offset = 0; offset < prepared.mainCount; offset++) {
-            const index = this._sortCount++;
-            this._sortLayers[index] = layerIndex;
-            this._sortOffsets[index] = offset;
-            this._sortDepth[index] = layer.getDepth(prepared.mainOrder[offset]!, camera);
-            this._sortOrder[index] = index;
+            const index = this.#sortCount++;
+            this.#sortLayers[index] = layerIndex;
+            this.#sortOffsets[index] = offset;
+            this.#sortDepth[index] = layer.getDepth(prepared.mainOrder[offset]!, camera);
+            this.#sortOrder[index] = index;
           }
         }
       } else {
-        this._appendLayerRuns(this._opaque, prepared, false);
+        this.#appendLayerRuns(solidRuns, prepared, false);
       }
     }
   }
@@ -597,15 +623,15 @@ export class SpatialRenderer {
     if (shadows && layer.castShadow) {
       if (prepared.gpuShadow) {
         prepared.shadowCount = layer.activeCount;
-        this._pushRun(this._shadow, prepared, 0, layer.count, false);
-        this._pushRun(this._shadow, prepared, 0, layer.count, true);
+        this.#pushRun(this._shadow, prepared, 0, layer.count, false);
+        this.#pushRun(this._shadow, prepared, 0, layer.count, true);
       } else {
         if (!prepared.prepare(camera, true, this._lightFrustum)) {
           this.metrics.visibilityCacheHits++;
         }
 
         if (prepared.shadowCount > 0) {
-          this._appendLayerRuns(this._shadow, prepared, true);
+          this.#appendLayerRuns(this._shadow, prepared, true);
         }
       }
     } else {
@@ -613,25 +639,25 @@ export class SpatialRenderer {
     }
   }
 
-  private _reserveSort(count: number): void {
-    if (this._sortOrder.length >= count) {
+  #reserveSort(count: number): void {
+    if (this.#sortOrder.length >= count) {
       return;
     }
 
-    const capacity = Math.max(count, this._sortOrder.length * 2, 64);
-    this._sortOrder = new Uint32Array(capacity);
-    this._sortScratch = new Uint32Array(capacity);
-    this._sortLayers = new Uint32Array(capacity);
-    this._sortOffsets = new Uint32Array(capacity);
-    this._sortDepth = new Float64Array(capacity);
+    const capacity = Math.max(count, this.#sortOrder.length * 2, 64);
+    this.#sortOrder = new Uint32Array(capacity);
+    this.#sortScratch = new Uint32Array(capacity);
+    this.#sortLayers = new Uint32Array(capacity);
+    this.#sortOffsets = new Uint32Array(capacity);
+    this.#sortDepth = new Float64Array(capacity);
   }
 
-  private _pushRun(list: SpatialDrawRun[], layer: PreparedLayer, first: number, count: number, reflected: boolean): void {
-    let run = this._runPool[this._runCount];
+  #pushRun(list: SpatialDrawRun[], layer: PreparedLayer, first: number, count: number, reflected: boolean): void {
+    let run = this.#runPool[this.#runCount];
 
     if (run === undefined) {
       run = { layer, first, count, reflected };
-      this._runPool.push(run);
+      this.#runPool.push(run);
     } else {
       run.layer = layer;
       run.first = first;
@@ -639,11 +665,11 @@ export class SpatialRenderer {
       run.reflected = reflected;
     }
 
-    this._runCount++;
+    this.#runCount++;
     list.push(run);
   }
 
-  private _appendLayerRuns(list: SpatialDrawRun[], layer: PreparedLayer, shadow: boolean): void {
+  #appendLayerRuns(list: SpatialDrawRun[], layer: PreparedLayer, shadow: boolean): void {
     const runs = shadow ? layer.shadowRuns : layer.mainRuns;
     const versions = layer.runVersions;
     const slot = shadow ? 2 : 0;
@@ -674,20 +700,20 @@ export class SpatialRenderer {
     }
 
     for (let index = 0; index < runs.length; index += 3) {
-      this._pushRun(list, layer, runs[index]!, runs[index + 1]!, runs[index + 2] === 1);
+      this.#pushRun(list, layer, runs[index]!, runs[index + 1]!, runs[index + 2] === 1);
     }
   }
 
-  private _sortTransparent(): void {
-    const count = this._sortCount;
-    const source = sortDepthIndices(this._sortOrder, this._sortScratch, this._sortDepth, count);
+  #sortTransparent(): void {
+    const count = this.#sortCount;
+    const source = sortDepthIndices(this.#sortOrder, this.#sortScratch, this.#sortDepth, count);
 
     let cursor = 0;
 
     while (cursor < count) {
       const item = source[cursor]!;
-      const layer = this._active[this._sortLayers[item]!]!;
-      const first = this._sortOffsets[item]!;
+      const layer = this._active[this.#sortLayers[item]!]!;
+      const first = this.#sortOffsets[item]!;
       const reflected = layer.source._windingData[layer.mainOrder[first]!] === 1;
       let end = cursor + 1;
 
@@ -695,9 +721,9 @@ export class SpatialRenderer {
         const next = source[end]!;
 
         if (
-          this._sortLayers[next] !== this._sortLayers[item] ||
-          this._sortOffsets[next] !== first + end - cursor ||
-          (layer.source._windingData[layer.mainOrder[this._sortOffsets[next]]!] === 1) !== reflected
+          this.#sortLayers[next] !== this.#sortLayers[item] ||
+          this.#sortOffsets[next] !== first + end - cursor ||
+          (layer.source._windingData[layer.mainOrder[this.#sortOffsets[next]]!] === 1) !== reflected
         ) {
           break;
         }
@@ -705,7 +731,7 @@ export class SpatialRenderer {
         end++;
       }
 
-      this._pushRun(this._transparent, layer, first, end - cursor, reflected);
+      this.#pushRun(this._transparent, layer, first, end - cursor, reflected);
       cursor = end;
     }
   }

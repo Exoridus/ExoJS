@@ -48,8 +48,8 @@ export interface WebGpuTimestampSink {
  *
  * - A frame that produces no usable timestamp pair publishes nothing, so the
  *   previous value stays current instead of falling back to `null` or zero.
- *   A frame with no pass opened, exhausted query slots, no free readback
- *   buffer and a dropped mapping all take that path.
+ *   A frame with no pass opened, exhausted query slots or no free readback
+ *   buffer all take that path. A rejected mapping clears the cached result.
  *
  * The wall-clock alternative (`queue.onSubmittedWorkDone`) is deliberately not
  * used as a fallback: its floor is when the browser observes completion, which

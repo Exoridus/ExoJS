@@ -3,6 +3,13 @@
 import { assetUrl } from '../assetUrl.js';
 
 /**
+ * Duet radio. Original tabletop radio with an instanced speaker grille, a punctual dial light and three alternative enamel finishes.
+ * `models/radio.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const radio = { type: "binary", source: /* @__PURE__ */ assetUrl("models/radio.glb") } as const;
+
+/**
  * Wayfarer. Blender-authored courier with a skeletal rig, body animation and facial morph targets.
  * `models/wayfarer.glb`. ExoJS contributors, MIT.
  * Load with `loader.get()` or await `loader.load()`.

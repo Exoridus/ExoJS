@@ -59,6 +59,9 @@ importers:
       '@types/node':
         specifier: ^26.6.2
         version: 26.6.12
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
       '@vitest/browser':
         specifier: ^5.1.2
         version: 5.1.2(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
@@ -161,6 +164,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      ws:
+        specifier: ^8.23.0
+        version: 8.23.0
 
   packages/create-exo-app:
     devDependencies:

@@ -1,4 +1,4 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color, DataTexture, RenderTexture, TextureFormat } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test } from 'vitest';
@@ -75,15 +75,40 @@ const referenceGeometry = (
 
 export const deformationContracts = (name: string, create: (size: number) => Promise<Backend>, available = true): void => {
   describe.skipIf(!available)(`${name} native GPU deformation`, () => {
-    for (const influences of [4, 8] as const) {
-      test(`${influences} influences, signed morphs, singular mesh transform and native shadows match an independent CPU reference`, async () => {
+    for (const [influences, layered, optical] of [
+      [4, false],
+      [8, false],
+      [8, true],
+      [8, true, true],
+    ] as const) {
+      test(`${influences} influences${layered ? ' with textured clearcoat' : ''}${optical ? ' and transmission' : ''}, signed morphs, singular mesh transform and native shadows match an independent CPU reference`, async () => {
         const backend = await create(size);
         const root = new Node3D();
         const referenceRoot = new Node3D();
         const geometry = createQuad3D(1, 1, { centeredY: true });
+        const mask = layered
+          ? new DataTexture({ width: 1, height: 1, format: TextureFormat.Rgba8, data: new Uint8Array([255, 180, 255, 255]) })
+          : null;
         const pbr =
           influences === 8
-            ? new PbrMaterial3D({ baseColorFactor: [0.2, 0.6, 0.8, 1], metallicFactor: 0.2, roughnessFactor: 0.65, doubleSided: true })
+            ? new PbrMaterial3D({
+                ...(mask === null
+                  ? {}
+                  : {
+                      ...(optical
+                        ? { transmissionFactor: 0.35, transmissionTexture: { texture: mask }, thicknessFactor: 0.25, castShadow: true }
+                        : {}),
+                      clearcoatFactor: 1,
+                      clearcoatRoughnessFactor: 0.6,
+                      clearcoatTexture: { texture: mask },
+                      clearcoatRoughnessTexture: { texture: mask },
+                      specularTexture: { texture: mask },
+                    }),
+                baseColorFactor: [0.2, 0.6, 0.8, 1],
+                metallicFactor: 0.2,
+                roughnessFactor: 0.65,
+                doubleSided: true,
+              })
             : null;
         const sources =
           pbr === null
@@ -149,13 +174,20 @@ export const deformationContracts = (name: string, create: (size: number) => Pro
           const actual = await backend.readPixels(target, 0, 0, size, size);
           expect(actual.some((value, index) => index % 4 < 3 && value > 20)).toBe(true);
           expect(renderer.metrics.shadowDrawCalls).toBe(1);
+          expect(renderer.metrics.sceneColorPasses).toBe(optical ? 1 : 0);
           renderer.renderView(view, target, preparedReference.layers, env);
           const expected = await backend.readPixels(target, 0, 0, size, size);
           expect(Array.from(actual)).toEqual(Array.from(expected));
-          const poseTexture = mesh.renderMaterial.textureBindings!.textures[11]!;
+          const bindings = mesh.renderMaterial.textureBindings!;
+          const poseTexture = layered ? bindings.deformationTextures![2] : bindings.textures[11]!;
+
+          if (layered) {
+            expect(bindings.textures[11]).toBe(mask);
+          }
+
           const unchangedVersion = poseTexture.version;
           prepared.prepare();
-          expect(mesh.renderMaterial.textureBindings!.textures[11]!.version).toBe(unchangedVersion);
+          expect(poseTexture.version).toBe(unchangedVersion);
           joints[0]!.setPosition(-0.2, 0.15, 0);
           weights.set(0, 0.3);
           prepared.prepare();
@@ -172,6 +204,7 @@ export const deformationContracts = (name: string, create: (size: number) => Pro
         } finally {
           prepared.release();
           preparedReference.release();
+          mask?.destroy();
 
           for (const resource of [
             renderer,

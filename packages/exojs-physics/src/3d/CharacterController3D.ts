@@ -5,6 +5,7 @@ import { bits, type Collider3D, signedGroup } from './Collider3D';
 import { dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
+import type { RayHit3D } from './RayQuery';
 import type { ShapeHit3D } from './ShapeCast';
 import type { QueryFilter3D, ShapeQuery3D } from './WorldOptions3D';
 import { matchesQuery } from './WorldQueries3D';
@@ -87,6 +88,37 @@ export class CharacterController3D {
     this.teleport(options.position ?? zero);
   }
 
+  /** Radius, center-to-sole distance and clearance of the actual movement capsule. */
+  public get radius(): number {
+    return this._radius;
+  }
+
+  public get centerHeight(): number {
+    return this._bottom;
+  }
+
+  public get skinWidth(): number {
+    return this._skin;
+  }
+
+  public get stepHeight(): number {
+    return this._height;
+  }
+
+  public walkable(normal: V): boolean {
+    return normal.y >= this._cos;
+  }
+
+  /** Probe solid geometry with this actor's collision filters. */
+  public probe(origin: V, direction: V, distance: number): RayHit3D | null {
+    return this._world.raycast(origin, direction, distance, this._filter);
+  }
+
+  /** Sweep the movement capsule without moving or pushing. The hit is borrowed until the next sweep or move. */
+  public sweep(center: V, displacement: V): ShapeHit3D | null {
+    return this._cast(center, displacement);
+  }
+
   public get position(): V {
     return this._position;
   }
@@ -147,7 +179,7 @@ export class CharacterController3D {
     delete this._out;
   }
 
-  private _cast(p: Vec, d: Vec): ShapeHit3D | null {
+  private _cast(p: V, d: V): ShapeHit3D | null {
     this._query.position = p;
     const hit = this._world.castShape(this._query, d, this._filter, this._out);
 

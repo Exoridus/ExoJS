@@ -1,3 +1,6 @@
+import type { Box3 } from '#math/Box3';
+
+import type { Geometry3D } from './Geometry3D';
 import type { Material3D } from './Material3D';
 import type { SpatialInstanceInit } from './spatialTypes';
 
@@ -108,4 +111,58 @@ export const assertInstanceInit = (init: SpatialInstanceInit, material: Material
   }
 
   assertMetadata(init, material);
+};
+
+export const instanceMaximum = (maximum = 1_048_576): number => {
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 16_777_216) {
+    throw new RangeError('Invalid spatial instance maximum capacity.');
+  }
+
+  return maximum;
+};
+
+export const assertInstanceResources = (geometry: Geometry3D, material?: Material3D): void => {
+  if (geometry.destroyed || material?.destroyed === true) {
+    throw new Error('Instances require live geometry and material.');
+  }
+};
+
+export const assertInstanceBounds = (bounds: Box3): void => {
+  const { min, max } = bounds;
+
+  if (
+    bounds.empty ||
+    !Number.isFinite(min.x) ||
+    !Number.isFinite(min.y) ||
+    !Number.isFinite(min.z) ||
+    !Number.isFinite(max.x) ||
+    !Number.isFinite(max.y) ||
+    !Number.isFinite(max.z)
+  ) {
+    throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
+  }
+};
+
+export const assertInstanceColor = (r: number, g: number, b: number, a: number): void => {
+  assertStorable(r);
+  assertStorable(g);
+  assertStorable(b);
+  assertStorable(a);
+
+  if (r < 0 || g < 0 || b < 0 || a < 0 || a > 1) {
+    throw new RangeError('Invalid linear instance color.');
+  }
+};
+
+export const assertInstanceMaterialMeta = (textureSlot: number, flags: number, emissive: number, specular: number): void => {
+  if (!Number.isInteger(textureSlot) || textureSlot < 0 || textureSlot >= 2048 || !Number.isInteger(flags) || flags < 0 || flags > 63) {
+    throw new RangeError('Invalid spatial texture slot or instance flags.');
+  }
+
+  assertStorable(emissive);
+  assertStorable(specular);
+
+  if (emissive < 0 || specular < 0) {
+    throw new RangeError('Material strength must be nonnegative.');
+  }
 };

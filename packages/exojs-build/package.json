@@ -82,6 +82,11 @@
   },
   "files": [
     "dist/esm/",
+    "!dist/esm/gltfCooking.d.ts",
+    "!dist/esm/gltfSceneValidation.d.ts",
+    "!dist/esm/inlineModule.d.ts",
+    "!dist/esm/assetImports/descriptorText.d.ts",
+    "!dist/esm/assetImports/schemaText.d.ts",
     "client.d.ts",
     "README.md",
     "LICENSE"
@@ -90,7 +95,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json --removeComments && exo-tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "exo-tsc -p tsconfig.build.json --emitDeclarationOnly && esbuild \"src/**/*.ts\" --platform=node --format=esm --target=es2022 --outdir=dist/esm --sourcemap --legal-comments=none",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"

@@ -12,6 +12,10 @@ npm install --save-exact @codexo/exojs
 
 This is a directly used library. It has no application extension descriptor or global registration step.
 
+## Navigate in 3D
+
+Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationAgent3D` for Y-up walking surfaces. The [3D guide](../../site/src/content/guide/pathfinding/navigation-agents.mdx#navigate-stacked-3d-surfaces) covers baking, projection, revision handling, traversal ownership and the capsule controller adapter. [Harbor Mail](../../examples/spatial/harbor-mail.ts) is a runnable multi-level example.
+
 ## Find a route on a grid
 
 ```ts
@@ -129,6 +133,10 @@ const navigation = new TileNavigationSpace(ground, {
 
 Routes are in the layer's logical space, the same space tilemap physics colliders use. Orthogonal maps need square tiles; unsupported orientations are rejected.
 
+## Profiles and actions
+
+Share a `NavigationPolicy` across actors with the same permissions and prices. Use `NavigationGrid`, `WaypointGraph.withPolicy` or `NavigationQuery3D(mesh, policy)` to bind it to native geometry. Register each supported action in `NavigationActions`. Agents check handlers before choosing an action and hand off motion at its entry. See the [guide](../../site/src/content/guide/pathfinding/waypoint-graphs.mdx#profiles-and-traversal), [typed examples](../../examples/guides/pathfinding/navigation-profiles.ts) and [Otter Post](../../examples/pathfinding/otter-post.ts).
+
 ## Choose the navigation model
 
 A grid is useful when occupancy and costs follow regular cells. A waypoint graph is useful for authored connections, directed travel, or sparse routes. An edge tagged as a ladder or teleport is metadata: the pathfinder does not animate climbing or execute the teleport.
@@ -140,6 +148,84 @@ Query budgets bound search work, not a guaranteed number of milliseconds. Keep p
 ## Documentation
 
 [Grid pathfinding](https://exoridus.github.io/ExoJS/en/guide/pathfinding/grid-pathfinding/) · [Waypoint graphs](https://exoridus.github.io/ExoJS/en/guide/pathfinding/waypoint-graphs/) · [Navigation agents](https://exoridus.github.io/ExoJS/en/guide/pathfinding/navigation-agents/) · [Pathfinder API](https://exoridus.github.io/ExoJS/en/api/pathfinder/)
+
+## Share a goal and steer a crowd
+
+Use one crowd per interacting population. [Signal Yard](../../examples/pathfinding/signal-yard.ts) uses the same fixed-step loop for moving beacons, shared delivery routes and individual waypoints.
+
+```ts
+import { type PointLike, type Scene, SystemOrder } from '@codexo/exojs';
+import { GridSpace, NavigationCrowd, type NavigationMovement, NavigationPolicy } from '@codexo/exojs/pathfinding';
+
+type Actor = { body: Readonly<PointLike>; movement: NavigationMovement; radius: number };
+declare const scene: Scene, runner: Actor, team: Actor[], beacon: PointLike;
+const grid = new GridSpace(80, 36, { cellSize: 16 });
+const crowd = new NavigationCrowd(grid, 8, { planningBudget: 4096, iterations: 4 });
+const scout = crowd.add(runner.body, runner.movement, { radius: runner.radius });
+scout.seek(72, 88); // Direct waypoint. The application owns this route.
+
+const policy = new NavigationPolicy({ capabilities: ['staff'] });
+policy.conditions.setArea(grid.nodeAt(14, 8), 'service');
+policy.conditions.requireArea('service', 'staff');
+const fleet = crowd.createGroup({ policy, goalRadius: 64 });
+for (const actor of team) {
+  fleet.add(actor.body, actor.movement, { radius: actor.radius });
+}
+fleet.seek(920, 160); // Fixed destination. To switch to a live target later, call fleet.follow(beacon).
+scene.systems.add(crowd, { order: SystemOrder.Physics - 1 });
+```
+
+Call `follow(beacon)` once and update the beacon before each simulation step. An explicit `seek` replaces a pending destination. Further cell changes from a live target coalesce until the current build finishes, so distant agents can get a turn. An invalid target or an unavailable sample stops the member. Grid and policy revisions invalidate samples immediately. Each step samples the target, advances planning, snapshots bodies, solves local motion and issues requests. The caller schedules physics independently. For a manual loop, call `crowd.fixedUpdate(step)` once before advancing the world and omit system registration. Keep render interpolation out of the position source.
+
+Matching goal anchors, footprint widths and policy identities share one tree. Share the actual policy object. The group checks every footprint cell for permission and charges the entering anchor's weighted cost. Use the underlying grid or tile space with this option. Avoid applying the same weights twice through a preweighted view. Named traversal actions remain with the navigation agents. The grid crowd handles walking only.
+
+A positive `goalRadius` distributes stable slots on a disc. Groups with identical live centres and radii share the disc. Size it for the population and keep it open. The local approach checks a swept segment up to 16 cells long. Like avoidance, it enforces blocked cells and permissions but may cross expensive walkable cells. Use zero weight for hard exclusions. If a slot is obstructed the member continues toward the common goal. These are steering targets, without capacity reservations. An individual `seek` or `stop` overrides group commands until the next group order. Use `crowd.remove(handle)` for a single departure or `fleet.destroy()` to release the entire group.
+
+By default up to 16 registered groups share 4096 heap removals per fixed step. Change `maxGroups` and `planningBudget` at construction. Each group can use one tree per distinct body width in cells. Allow 16 bytes per grid cell per active tree plus its heap. Unused compatible buffers can be redirected in the same step. Remaining unused trees drop out of the pool. Read `fieldCount` and `planningWork` after the step. The budget excludes tree allocation, tile sync, lazy clearance, slot assignment, group matching and steering. The default four contact passes can be tuned from 1 to 16. More passes trade CPU time for pressure propagation through longer queues.
+
+### Manual flow fields
+
+Use a `FlowFieldCache` per grid or tile space for many actors with the same destination. A field stores the cheapest next step to a goal, paying the cost of entering each cell. Its key is the goal node and square `agentSize` in cells. The space fixes the terrain and diagonal policy. The cache keeps four fields by default. Eviction leaves existing handles usable. Reuse a handle across edits.
+
+```ts
+import { type PointLike, type Scene, SystemOrder, Vector } from '@codexo/exojs';
+import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/pathfinding';
+
+declare const scene: Scene;
+declare const actors: readonly { body: Readonly<PointLike>; movement: NavigationMovement }[];
+
+const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), { cellSize: 32, diagonals: 'no-corner-cutting' });
+const fields = new FlowFieldCache(grid);
+const field = fields.get(grid.nodeAt(10, 6));
+const crowd = new NavigationCrowd(grid);
+const walkers = actors.map(({ body, movement }) => ({
+  body,
+  agent: crowd.add(body, movement, { radius: 8, separation: 1, avoidance: 0.2 }),
+}));
+const target = new Vector();
+
+scene.systems.add(
+  {
+    fixedUpdate() {
+      field.advance(512);
+      for (const { body, agent } of walkers) {
+        if (field.targetAt(body.x, body.y, target)) agent.seek(target.x, target.y);
+        else agent.stop();
+      }
+    },
+  },
+  { order: SystemOrder.Physics - 2 },
+);
+scene.systems.add(crowd, { order: SystemOrder.Physics - 1 });
+```
+
+Advance each active field once per planning slice. A real cost revision invalidates old samples immediately. Each call spends at most the specified number of heap removals, including obsolete entries, with up to eight neighbours per removal. Initial buffer allocation, tile synchronisation and the grid's lazy clearance pass for larger footprints are separate costs. Settled cells are usable during a build. After `complete`, a missing sample means unreachable. A goal sample points at its centre. Choose an arrival radius or distribute slots for a gathering crowd.
+
+For authored routes or individual `Pathfinder` results, feed the current waypoint to `seek` instead. Own waypoint advancement and replanning in the scene. Only one controller should command each `NavigationMovement`. Use a live position and the adapter's `maxSpeed`. A `KinematicMovementComponent` can apply the request in the next physics phase. Remove an agent before disposing its body. A stopped agent remains a stationary neighbour.
+
+The grid guard checks a swept square with the body's actual radius and caps travel at half a cell per step. Automatic groups plan with `ceil(2 * radius / cellSize)` cells per side (up to 16) and require both side anchors on diagonals, even on an `always` grid. Avoid closing tiles on occupied cells. Manual fields retain the grid's diagonal rules by default. Choose `no-corner-cutting` for physical actors. Node IDs denote top-left anchors. For multi-cell fields, `targetAt` now reads and writes body centres. Subtract `(agentSize - 1) * cellSize / 2` from both goal coordinates before calling `pointToNode`. Remove any old manual offset around `targetAt`.
+
+Each steering query visits at most `12 * maxNeighbors + 9` candidate links and selects up to `maxNeighbors` nearby discs (default 8). Other agents can also apply reciprocal braking. Separation is extra space per body. Avoidance is the prediction horizon in seconds. Dense queues, opposing traffic, highly unequal radii, and external forces can still cause overlaps or stalls. Keep collision response in physics. Fixed steps and stable insertion order give repeatable results within a build. Cross-platform lockstep is not guaranteed.
 
 ## License
 

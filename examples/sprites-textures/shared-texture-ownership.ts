@@ -30,13 +30,20 @@ class FirstScene extends Scene {
       .setPosition(this.app.width * 0.7, 400);
     this.status.setPosition(80, 60);
     this.root.addChild(crisp, smooth, this.status);
-    this.inputs.onTrigger(Keyboard.Space, () => {
+
+    const change = (): void => {
       void this.app.scenes.change(SecondScene);
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, change);
+    crisp.interactive = true;
+    crisp.onPointerTap.add(change);
+    smooth.interactive = true;
+    smooth.onPointerTap.add(change);
   }
 
   override update(): void {
-    this.status.text = `First scene (Space: switch)\n${report(this)}`;
+    this.status.text = `First scene (tap a grid or press Space)\n${report(this)}`;
   }
 }
 
@@ -52,13 +59,18 @@ class SecondScene extends Scene {
 
     this.status.setPosition(80, 60);
     this.root.addChild(sprite, this.status);
-    this.inputs.onTrigger(Keyboard.Space, () => {
+
+    const change = (): void => {
       void this.app.scenes.change(FirstScene);
-    });
+    };
+
+    this.inputs.onTrigger(Keyboard.Space, change);
+    sprite.interactive = true;
+    sprite.onPointerTap.add(change);
   }
 
   override update(): void {
-    this.status.text = `Second scene (Space: switch)\n${report(this)}`;
+    this.status.text = `Second scene (tap a grid or press Space)\n${report(this)}`;
   }
 }
 // #endregion guide:shared-texture

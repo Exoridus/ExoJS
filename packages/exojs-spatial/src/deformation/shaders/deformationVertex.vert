@@ -1,8 +1,8 @@
-vec4 deformationHeader = deformationPose(0);
+vec4 deformationHeader = deformationPose(deformationRow, 0);
 int deformationJointCount = int(deformationHeader.z);
 int deformationActiveCount = int(deformationHeader.w);
 for (int morphIndex = 0; morphIndex < deformationActiveCount; morphIndex++) {
-  vec4 record = deformationPose(4 + deformationJointCount * 4 + morphIndex);
+  vec4 record = deformationPose(deformationRow, 4 + deformationJointCount * 4 + morphIndex);
   vec3 offsets = deformationMorph(int(record.x)).xyz;
   if (offsets.x >= 0.0) spatialPosition += deformationMorph(int(offsets.x) + gl_VertexID).xyz * record.y;
   if (offsets.y >= 0.0) vertexNormal += deformationMorph(int(offsets.y) + gl_VertexID).xyz * record.y;
@@ -18,7 +18,7 @@ if (deformationSets > 0) {
     vec4 weights = deformationSkin(offset + 1);
     for (int component = 0; component < 4; component++) {
       if (weights[component] > 0.0) {
-        deformationMatrix += deformationJoint(int(joints[component])) * weights[component];
+        deformationMatrix += deformationJoint(deformationRow, int(joints[component])) * weights[component];
         deformationWeight += weights[component];
       }
     }

@@ -57,6 +57,11 @@
       "import": "./dist/esm/renderer-sdk.js",
       "default": "./dist/esm/renderer-sdk.js"
     },
+    "./network": {
+      "types": "./dist/esm/network/index.d.ts",
+      "import": "./dist/esm/network/index.js",
+      "default": "./dist/esm/network/index.js"
+    },
     "./formats": {
       "types": "./dist/esm/formats.d.ts",
       "import": "./dist/esm/formats.js",
@@ -236,6 +241,7 @@
   },
   "prettier": "@codexo/exojs-config/prettier",
   "scripts": {
+    "network:lab": "node --conditions=@codexo/exojs-source --import tsx scripts/network-lab/server.ts",
     "bootstrap": "pnpm install --frozen-lockfile --ignore-scripts && pnpm build:tooling",
     "bootstrap:dev": "pnpm bootstrap && pnpm exec husky && pnpm build:all && pnpm exec playwright install chromium && pnpm doctor",
     "doctor": "tsx ./scripts/doctor.ts",
@@ -440,7 +446,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "dist/esm/spatial/index.js",
-      "limit": "68.7 KB",
+      "limit": "71.25 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -466,7 +472,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "57.5 KB",
+      "limit": "58.55 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -492,7 +498,7 @@
     {
       "name": "@codexo/exojs/spatial/lighting",
       "path": "dist/esm/spatial/lighting/index.js",
-      "limit": "19.8 KB",
+      "limit": "19.85 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",
@@ -504,7 +510,7 @@
     {
       "name": "@codexo/exojs/spatial/clustered-lights",
       "path": "dist/esm/spatial/clustered-lights/index.js",
-      "limit": "3.2 KB",
+      "limit": "3.25 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",
@@ -754,6 +760,7 @@
     "@types/css-font-loading-module": "0.0.14",
     "@types/jsdom": "^28.0.1",
     "@types/node": "^26.6.2",
+    "@types/ws": "^8.18.1",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/browser-webdriverio": "^5.0.0",
@@ -787,6 +794,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "~8.70.1",
     "vite": "^8.3.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.0"
   }
 }

@@ -9,6 +9,10 @@ ExoJS is a TypeScript-first browser runtime. Core lives at the root and optional
 - Preserve WebGL2 and WebGPU parity where supported. Respect allocations, lifetimes and ownership on hot paths. Measure material performance changes.
 - Keep source comments focused on durable constraints. Write concise English API documentation with ASCII punctuation. Preserve file line endings and follow `.gitattributes`.
 
+## Playground
+
+- Follow [the Playground design standard](examples/DESIGN.md) for all example, discovery, preview and export work. Start with a visible subject and a direct action. Ordinary demos must not ship persistent control panels or bars. Preserve direct routes for useful fixtures. Require desktop and compact interaction evidence before approval.
+
 ## Validation and release
 
 - Use targeted local formatting, lint, typechecks and named tests. The push hook runs static checks. Hosted CI qualifies the proposed change. Use full CI when the change affects shared inputs or when the release warrants it.

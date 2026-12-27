@@ -395,6 +395,117 @@ Skin defaults to 0.00002 times radius with a 0.1 micrometer floor. Override `ski
 
 The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/transfer-station) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
 
+### Traversal and contact placement
+
+[Sunbreak Pass](../../examples/spatial/sunbreak.ts) combines a fixed-clock motion track, a masked shoulder layer, controller movement and post-animation contact locks. Run the course automatically or press M for manual mode and tap or press E at each obstacle. D toggles walking, X releases an action, R restarts and Space pauses. While paused, tap or press I to compare poses. T or a tap at the top shows the contact points, timing and gestures. With diagnostics open, tap the left or right edge to choose a ledge. Tap the bottom to cancel an action or try an out-of-range target when idle. Use 1 and 2 for the low and high ledges, 3 for a rejected target. C switches camera projection.
+
+```ts
+import { CharacterController3D, CharacterTraversal3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { RootMotion3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+
+function makeClimber(world: PhysicsWorld3D, visual: Node3D, root: Node3D, shoulder: Node3D, elbow: Node3D, hand: Node3D) {
+  const body = new CharacterController3D(world, { radius: 0.23, halfHeight: 0.66, stepHeight: 0.22, position: new Vector3(0, 0.89, 0) });
+  const actions = new CharacterTraversal3D(body, {
+    distance: 2.5,
+    drop: 1,
+    jumpHeight: 0.8,
+    vaultHeight: 1,
+    mantleHeight: 2.3,
+    hangHeight: 1.8,
+    reach: 0.85,
+    clearance: 0.06,
+  });
+  const motion = new RootMotion3D(root);
+  const arm = new TwoBoneIk3D(shoulder, elbow, hand);
+  const intent = new Vector3();
+  let verticalSpeed = 0;
+
+  return {
+    actions,
+    tick(dt: number, evaluate: () => void, pole: Vector3, wrap: Vector3, gripWeight: number) {
+      const travel = motion.sample(evaluate, wrap);
+      if (actions.active) {
+        actions.step(dt);
+        verticalSpeed = 0;
+      } else {
+        verticalSpeed = (body.grounded ? 0 : verticalSpeed) - 9.81 * dt;
+        intent.set(travel.x, verticalSpeed * dt, travel.z);
+        body.move(intent, dt);
+      }
+      visual.position.copy(body.position);
+      visual.position.y -= body.centerHeight;
+      const grip = actions.active?.grip;
+      if (grip) arm.solve({ target: grip, pole, weight: gripWeight, maxBend: 2.6 });
+    },
+  };
+}
+```
+
+1. Step the shared world once. Start from support. Supply a desired world foot point to `actions.detect('grab', exit)` for a preview or `actions.start('grab', exit, 1.5)` to probe and acquire the controller. A grab holds at 30% until `climb()` or `cancel()`. Other choices are `step`, `jump`, `vault` and `mantle`. Ordinary walking already resolves small steps.
+2. Evaluate the native controller once inside the callback, including blends and masks. Restore any unanimated procedural joints from FK each tick. Use a dedicated translation joint below an unparented visual root. Pass zero for wrap displacement except on loop boundaries, where the callback fills the vector with the net signed local cycle translation. After evaluating a seek call `motion.reset()`. Do not register this manually sampled controller for automatic updates. In-place clips or no clips can supply a gameplay displacement directly.
+3. Give one owner the move. The example uses horizontal root displacement while walking and discards it during traversal. A blocked move consumes the sample. Resume gravity on the next tick after cancellation or failure. Use at least eight fixed ticks per action. A coarser tick fails before movement. The capsule sweeps a 24-segment preview and checks each actual displacement. A moving or invalidated contact cancels the action. Reacquire from support. An overhang, a blocking ceiling or an unsupported exit can reject a route.
+4. Copy the resolved body pose, then solve limbs in world space before palette preparation. The lip is a central contact. Offset and probe individual grips for the rig, and fade locks over their contact windows. The optional hang position refers to the capsule center. The solver uses three consecutive joints with zero joint origins and uniform absolute ancestor scale. Pole and target are world points. Bend limits are radians from straight at full weight. The returned distance includes residual reach error. End rotation, if supplied, is local. All nodes and controllers are borrowed.
+
+For a navigation agent with the Navigation II handler API, pass `new NavigationActions<NavigationLink3D>({ gap: actions.handler('jump', 0.8), ladder: actions.handler('grab', 1.5) })` as its actions. The keys match authored link kinds. The agent schedules movement instead of the movement block above. Grab handlers continue automatically. Link permissions, destination tolerance and timeout stay with the agent.
+
+These are kinematic trajectories for an upright capsule, with a forward face probe at the sole and a downward lip probe on the same body. They assume an accessible face, a walkable top and known approximate exit height. Individual hands, feet and clothing are visual contacts. They do not collide, exert forces or solve coupled whole-body balance. Root rotation and gameplay steering remain application-controlled.
+
+#### Authoring contacts
+
+Keep seconds alongside the original clip. Each named slot can repeat with non-overlapping windows. Split across a loop seam with separate release and entry ramps. Use the actual wrapped clip time (including playback speed), not render time. Supply the pass weight separately for a masked layer's influence.
+
+```ts
+import { type Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { LimbAnchor3D, PoseModifierStack3D, TwoBoneIk3D } from '@codexo/exojs/spatial/animation';
+
+export function makeGrip(arm: Node3D, elbow: Node3D, hand: Node3D, rail: Node3D) {
+  const windows = [{ slot: 'left', begin: 0.1, hold: 0.23, release: 0.4, end: 0.56 }];
+  const grip = new LimbAnchor3D('left', new TwoBoneIk3D(arm, elbow, hand), windows);
+  grip.bind({ frame: rail, point: new Vector3(0, 0.04, 0.18), maxBend: 2.8 });
+  const stack = new PoseModifierStack3D([arm, elbow, hand], [{ stage: 'contact', modifier: grip }]);
+  return { stack, grip };
+}
+```
+
+Omit `frame` for a copied world point. The optional pole is a borrowed world point and the end quaternion is local to the solved parent. Destroying the frame clears the binding on evaluation. Call `grip.bind(null)` on logical invalidation. An unreachable limb stops at its bend limit. Inspect `grip.residual` in world units during the hold and cancel if critical.
+
+Use one stack per model. Include all modified joints, excluding the moving body and extracted root. Call `stack.evaluate(clipTime, dt, sampleAndMove)` once per fixed tick. Inside the callback sample native layers, resolve movement once and align the model as above. The stack restores the previous unmodified local translations and rotations first. Reauthor procedural FK there. Scale and morph channels stay with the native target. Pose passes run first, followed by optional inertia, contact passes and finish passes in declaration order within each stage. A modifier must respect its supplied weight and only edit owned joints. Avoid moving a solved chain or its ancestors afterwards. Prepare skeleton, palette and atlas only after the stack returns.
+
+Keep ordinary crossfades in the controller. Before an abrupt clip switch or cancellation use `stack.transition(0.16)` and unbind outgoing contacts. This extrapolates the last two local poses with bounded travel and smooth decay into incoming FK, even on a second interruption. Incoming contacts take priority. For a discontinuous seek or replay call `stack.reset()`, restore any changed procedural defaults and rebaseline root motion. Resample paused poses with zero delta and no movement or event advance.
+
+#### Matching a translation track
+
+```ts
+import type { CharacterTraversal3D } from '@codexo/exojs/physics/3d';
+import type { Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { MotionWarp3D, type SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
+
+export function climbTo(actions: CharacterTraversal3D, clip: SpatialAnimationClip, root: Node3D, index: number, exit: Vector3) {
+  const warp = new MotionWarp3D(
+    clip,
+    index,
+    {
+      begin: 0.12,
+      end: 0.81,
+      maxCorrection: 0.35,
+      maxCorrectionSpeed: 0.85,
+      maxSpeed: 5,
+      maxYaw: 0.3,
+      maxYawSpeed: 0.7,
+    },
+    root.parent?.getWorldMatrix(),
+  );
+  return actions.startWarped('mantle', exit, warp, 0.15);
+}
+```
+
+Supply the native clip node index of a dedicated translation channel. Keep the parent basis constant during the action. Match one iteration, starting at time zero. Use a continuous track with enough authored clearance. The sampler subtracts the initial key, transforms the displacement by the captured basis and adds a smoothstep correction in clip seconds. The target is the final sample. Motion after the window keeps the remaining authored displacement. Peak correction speed is 1.5 times the correction length divided by window duration. The same bound applies to the optional signed visual yaw delta. The upright collider never tilts. Apply `actions.yawOffset` relative to the starting visual heading, without accumulating it or steering the root track again.
+
+The exit is a world foot point. Traversal probes it, matches the resulting capsule center, checks the corrected path and owns each fixed move. A rejected start returns false. After a successful start call `actions.step(dt)` once per fixed tick. Sample the visual clip at `actions.progress * clip.duration`, strip its translation with `RootMotion3D.reset()` after the seek, then align the model to the resolved body. Keep translation out of crossfades and masks during this action. Use native controller updates instead of seeks if playback events are required, keeping both clocks aligned. Warped grabs play straight through. On cancellation or failure release the slots, resume gravity and acquire a replacement from support. A moving visual grip can use a local frame. Moving collision support invalidates the plan.
+
+For other movement owners, `warp.match(start, destination, yaw)` accepts world points in the same frame and returns null outside correction limits. Its position samples are borrowed absolute proposals. Enforce `maxSpeed` on each displacement, sweep and resolve before publication as traversal does. No extra movement comes from IK. Sunbreak's raw comparison offsets only the visual model while the same checked capsule path runs.
+
 ### Imported rest geometry
 
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.
@@ -410,3 +521,59 @@ export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
 ```
 
 Welding merges exactly equal positions across duplicated rendering vertices. Use it only where these positions represent one surface. For shared local shapes, omit the transform and cache per geometry identity, version and cook options. Reuse the same shape on several bodies. Convert source units to meters before cooking. Use `cookConvexGeometry3D(geometry, transform)` to fit a solid to the referenced vertices and set its offset to the returned center. Avoid applying a baked transform a second time. Collision snapshots never follow skin, morph or vertex animation. No embedded physics extension is required or interpreted.
+
+## Cloth on the fixed clock
+
+Import `Cloth2D` from `@codexo/exojs/physics` or `Cloth3D` from `@codexo/exojs/physics/3d`. Each object simulates one rectangular sheet. Particle zero is the top left. Columns advance along +X and rows along +Y in pixels in 2D or -Y in meters in 3D. A new spatial sheet faces +Z. Gravity defaults to 980 px/s² or -9.81 m/s². Use one clock. Either register the sheet as a system after the rigid world or call `step(seconds)` once per fixed update and track it for destruction. The sheet has no accumulator.
+
+```ts
+import { Mesh, Scene, SystemOrder } from '@codexo/exojs';
+import { Cloth2D } from '@codexo/exojs/physics';
+
+class Pennant extends Scene {
+  private readonly cloth = new Cloth2D({ columns: 17, rows: 13, width: 240, height: 180, pins: [0, 8, 16] });
+  private readonly mesh = new Mesh({ vertices: new Float32Array(17 * 13 * 2), indices: this.cloth.indices });
+
+  override init(): void {
+    this.addChild(this.mesh);
+    this.systems.add(this.cloth, { order: SystemOrder.Physics + 1 });
+  }
+
+  override update(): void {
+    this.cloth.sync(this.mesh, this.app.frameAlpha);
+  }
+}
+```
+
+Set `mass` per particle or pass a row-major array. The solver uses binary64 positions, semi-implicit prediction, implicit drag and XPBD multipliers accumulated per substep. Stretch constrains neighbor distances. Shear constrains both diagonals. Bend penalizes second differences along each row and column, a straight-rest approximation without a dihedral stiffness calibration. The planar sheet also constrains signed double triangle area against inversion. Zero compliance requests a hard constraint within the sweep budget. Larger values soften it. Use `null` to omit shear, bend or planar area. Compliance depends on the constraint and lattice resolution. The optional `tether` limits distance to a top-row pin in the same column, with 1.005 allowing 0.5 percent extra reach. It leaves compressed folds free.
+
+Each axis has at least two particles and the grid holds up to 65,535 to reserve the WebGL2 primitive restart index. Use spacing from 0.000001 to 1,000,000 world units and masses from 1e-9 to 1e9. Steps accept 1 microsecond to 250 ms. The solver takes the greater of the configured substeps (default four, maximum 32) and the number needed for 120 Hz prediction. It alternates sweep direction for up to 16 iterations per substep (default two). A positive tolerance allows early exit by maximum correction. Velocity reconstruction limits each component to `maxSpeed` (10,000 px/s or 100 m/s by default). This safety limit dissipates energy. Fixed inputs and tick order give reproducible replay on the same runtime. Changing the tick interval can change the solution.
+
+Use `pin(index, point)` after evaluating animation or stepping the rigid world to copy an updated world-space attachment target. Targets are interpolated over substeps. `release(index)` keeps the reconstructed velocity. `setAcceleration` replaces gravity, so include gravity in a wind field. For one-way contact supply up to 32 `{ center, radius }` obstacles. For example, borrow a circle collider's `worldCenter` or a sphere's `colliderPosition`. Keep the proxies live for the lifetime of the sheet. Particle sweeps use linearly moving circles or spheres, frictionless contact and pin priority. Obstacles do not receive reaction impulses. Use enough particles to resolve the smallest obstacle. Edges and faces can cross obstacles, overlapping proxies can conflict, and there is no guarantee against inversion or self-intersection. Self-contact needs separate broadphase and continuous edge and face tests. Tearing would require topology and render remapping. GPU solving and fluid coupling need separate synchronization and force-transfer contracts. These features are outside this solver.
+
+Borrow `x`, `y`, spatial `z` and `indices` read-only. For spatial rendering, initialize one mutable `Geometry3D` with the sheet indices and the standard position, normal, UV and color layout. Set color and alpha to one for white. Call `sync(geometry, alpha)` before rendering. It refreshes positions, area-weighted normals, bounds and the geometry version while preserving other attributes. Normals follow the winding and diagonals of the actual geometry, which must match the sheet vertex and triangle counts. Keep index byte ranges outside position and normal fields when sharing storage. Sync treats any two `SharedArrayBuffer` views as potentially sharing storage, even if their buffers differ in length after WebAssembly memory growth. UVs, colors and other preserved attributes must be finite. Use identity mesh transforms for world-space data. Keep skinned meshes separate to avoid applying bone transforms twice. The caller owns meshes, geometry and materials. See [Silk & Glass](../../examples/physics/silk-and-glass.ts) and [Wind Shrine](../../examples/spatial/wind-shrine.ts).
+
+## Prepared and runtime fracture
+
+Cook a `Fracture2D` or `Fracture3D` once for repeatable destruction, or construct it from impact-dependent cuts at runtime. Both take an intact shape and 1 to 64 local cuts. Each cut specifies a point on a line or plane and a nonzero normal. Each crossing replaces its cell in array order with the negative side then the positive side. Specify `fragment` to cut only one cell. A miss does nothing. If all miss, cooking throws. The default budget of 32 fragments can be changed to 2 through 128. Use `minArea` or `minVolume` to reject slivers. The entire asset fails on invalid geometry or budget overflow.
+
+```ts
+import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+
+const world = new PhysicsWorld();
+const shape = new BoxShape(120, 80);
+const asset = new Fracture2D(shape, [{ point: { x: 0, y: 0 }, normal: { x: 1, y: 0.2 } }]);
+const glass = world.add(new PhysicsBody({ type: 'static', colliders: [{ shape, density: 0.001 }] }));
+const group = asset.activate(world, glass, { fragment: 0, point: { x: -30, y: 0 }, impulse: { x: -50, y: 0 } });
+group.cull(body => body.y > 1000);
+group.destroy();
+world.destroy();
+```
+
+Activate only between steps. Collect hit commands during callbacks and process them after the world returns. Activation consumes the parent and retires its contacts, bindings owned by the world and incident joints through the ordinary destruction path. Rebind caller-owned visuals and any replacement joints explicitly. Pending forces are not transferred. New bodies inherit the material, filters, damping, gravity and sleeping policy. They inherit angular velocity and the linear velocity at each fragment centroid, including the parent's rotational contribution. An optional world-space impact applies once at the supplied point on the selected fragment. No extra separation energy is added. Normal solver contacts and damping operate beginning with the next tick.
+
+The parent must be an active dynamic or static solid with one collider. Use the same convex polygon or cooked hull identity, or a box with matching 3D half extents. Planar fixed rotation is unsupported. Static sources release with their authored positive density in 2D or collider mass in 3D. Hull cuts use centered collider coordinates even if the cooking input had an offset. Triangulate each convex face as a fan to render the closed caps. The output supplies geometry and mass properties. It does not preserve imported UVs, tangents, materials per face or skinning. Concave meshes, holes and arbitrary boolean operations require a different partitioner.
+
+Distances within a scale-dependent roundoff band are treated as coplanar. The native polygon and hull cookers enforce their own weld, convexity and vertex limits. A relative 1e-8 check on measure, first moment and inertia rejects inconsistent partitions. Before registration, activation checks finite positive inverse masses and moments, represented world offsets, center of mass and momentum including the impact. An unsafe split throws before consuming the parent or assigning fragment IDs. Recenter the scene if world coordinates are too large to represent fragment spacing. This is floating-point geometry. Handle a rejected cut by keeping the intact object. Prefer centered local coordinates. Bound live debris separately from the per-asset budget. Use `group.cull(predicate)` for game-specific bounds or age, then `group.destroy()` on teardown. The group drops detached or re-registered bodies without destroying them, even if a culling predicate transfers a body or invokes cleanup itself. Culling removes their mass and momentum from the simulation.
+
+Run `pnpm build` then `pnpm perf cloth-fracture` for local CPU timings. Each case warms up for 80 ticks and records 300 samples. Residuals are final maximum vertical edge strain, relative area error for the polygon cut, or relative mass error for a swap. Prepared and runtime swaps use identical cuts and include body creation and cleanup. The timer excludes rendering and recurring rigid-world solves.

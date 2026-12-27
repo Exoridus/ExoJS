@@ -11,17 +11,7 @@ import {
 import { type DiagonalPolicy, GridSpace, Pathfinder, type PathResult } from '@codexo/exojs/pathfinding';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
-// Click-to-move over a weighted grid. Everything here is plain data: a GridSpace
-// of costs and a Pathfinder, neither of which is a scene node, neither of which
-// is registered with the Application. The Graphics below only *draws* what the
-// query returned.
-//
-// The panel exposes the three decisions that actually change the answer:
-//   - jump-point pruning, which returns the same optimal path from far fewer
-//     expanded nodes (watch the counter) and switches itself off the moment the
-//     grid stops being uniform-cost, which is what painting mud does;
-//   - smoothing, which string-pulls the staircase out of the result;
-//   - agent size, which restricts the route to cells a 2x2 agent fits through.
+// Search the weighted grid independently of the rendered path.
 
 const CELL = 32;
 const COLUMNS = 40;

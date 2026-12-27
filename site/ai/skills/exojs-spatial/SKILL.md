@@ -14,3 +14,9 @@ Verify exact snapshot availability in the [version and resource map](references/
 - Discover spatial effects through the matching `@codexo/exojs/vfx` example. Confirm actual backend capabilities before using GPU-specific features. Inspect camera clipping, render order and borrowed-resource lifetime when the view is blank.
 
 Check the symbol index before attempting 3D rigid-body integration. The 2D physics entry point has 2D body and shape semantics. Keep any supported physics bindings in their own dimension.
+
+Use `Cloth3D` and `Fracture3D` from `@codexo/exojs/physics/3d`. Update attachments after animation and rigid motion. Sync cloth to mutable, unskinned geometry before drawing. For destruction, cook convex cuts in centered collider coordinates and activate between ticks. Wind Shrine shows the geometry updates, rigid bindings and recast lifecycle.
+
+For character traversal, see Sunbreak Pass. Step physics, sample the native animation layers, then move the capsule once. Use `CharacterTraversal3D` from `@codexo/exojs/physics/3d` instead of ordinary walking during an action. Use `RootMotion3D` and `TwoBoneIk3D` from `@codexo/exojs/spatial/animation` for translation extraction and world-space contacts. Discard root displacement while traversal owns movement. Align the visual root to the resolved body before solving each limb.
+
+Use one `PoseModifierStack3D` for corrected joints. Pass native clip seconds and fixed delta to evaluate. Use `LimbAnchor3D` for named windows with fixed world points or a moving visual frame. Use `MotionWarp3D` with a dedicated translation track and `CharacterTraversal3D.startWarped` for collision-checked target matching. Strip the sampled root once and release contacts on cancellation. See Sunbreak Pass for a complete fixed-step example.

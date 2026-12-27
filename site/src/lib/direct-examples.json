@@ -1,0 +1,1587 @@
+{
+  "start-here": [
+    {
+      "slug": "orb-dodge",
+      "path": "showcase/orb-dodge.js",
+      "language": "typescript",
+      "title": "Orb Dodge with a Gamepad",
+      "description": "Collect pickups and dodge hazards with WASD, arrows or a gamepad. Pause with P, Esc or Start and restart with Space or the south button.",
+      "backend": "core",
+      "tags": ["game", "input", "collision", "hud", "showcase", "gamepad"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "collect-survive",
+      "path": "showcase/collect-survive.js",
+      "language": "typescript",
+      "title": "Collect & Survive from Scratch",
+      "description": "Follow the guide to build a complete game from circles, collisions, a timer and a scene change. Move with WASD or the arrow keys.",
+      "backend": "core",
+      "tags": ["game", "input", "collision", "guide"],
+      "capabilities": ["keyboard"],
+      "level": "intro"
+    }
+  ],
+  "scenes-assets": [
+    {
+      "slug": "multiple-scenes",
+      "path": "application-scenes/multiple-scenes.js",
+      "language": "typescript",
+      "title": "Scene Lifecycle and Switching",
+      "description": "Click the scene or press Space to switch between Menu and Game with a built-in fade. Follow load, init, activate, update and destroy in the lifecycle readout.",
+      "backend": "core",
+      "tags": ["scene", "lifecycle"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "loading-screen",
+      "path": "application-scenes/loading-screen.js",
+      "language": "typescript",
+      "title": "Loading Progress and Retry",
+      "description": "Load three real images, watch their request states, deliberately break one URL, and retry only the failed resource. Slow queue is an explicit 400 ms test simulation.",
+      "backend": "core",
+      "tags": ["scene", "loader", "assets"],
+      "level": "intermediate",
+      "capabilities": ["keyboard"]
+    },
+    {
+      "slug": "asset-catalogs",
+      "path": "sprites-textures/asset-catalogs.js",
+      "language": "typescript",
+      "title": "Asset Catalogs",
+      "description": "Declare a typed Assets catalog, merge catalogs with compose, derive one with extend, and load them through two parallel queues with per-queue progress. N swaps the ground texture for the derived night catalog, G loads a ground texture by a computed path, M plays the streamed theme.",
+      "backend": "core",
+      "tags": ["loader", "assets", "sprite"],
+      "level": "intermediate",
+      "capabilities": ["keyboard"]
+    },
+    {
+      "slug": "explicit-preload",
+      "path": "application-scenes/explicit-preload.js",
+      "language": "typescript",
+      "title": "Explicit Preloading",
+      "description": "Preload six textures through the scene loader with live progress and cancellation, then build sprites from their real sizes.",
+      "backend": "core",
+      "tags": ["assets", "loading", "progress", "cancellation"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "shared-texture-ownership",
+      "path": "sprites-textures/shared-texture-ownership.js",
+      "language": "typescript",
+      "title": "Shared Textures and Ownership",
+      "description": "Tap either grid or press Space to switch scenes. Watch ownership change while two textures share one file and keep separate samplers.",
+      "backend": "core",
+      "tags": ["assets", "texture", "ownership", "sampling"],
+      "level": "intermediate",
+      "capabilities": ["keyboard"]
+    },
+    {
+      "slug": "native-exopack",
+      "path": "application-scenes/native-exopack.js",
+      "language": "typescript",
+      "title": "Native ExoPack Content",
+      "description": "Mount a real ExoPack, load island maps on demand, share one relay between scoped owners, and unmount without destroying held content. Read a large terrain asset in 1 KiB slices while observing actual block and byte counts.",
+      "backend": "core",
+      "tags": ["assets", "exopack", "streaming", "ownership"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "typed-custom-assets",
+      "path": "application-scenes/typed-custom-assets.js",
+      "language": "typescript",
+      "title": "Typed Custom Assets",
+      "description": "Register a validated palette asset type with assetTypes, load it through a typed descriptor, and see an invalid document rejected.",
+      "backend": "core",
+      "tags": ["assets", "custom-type", "validation"],
+      "level": "advanced"
+    },
+    {
+      "slug": "prefab-format-3",
+      "path": "scene-graph/prefab-format-3.js",
+      "language": "typescript",
+      "title": "Prefab Format 4",
+      "description": "Capture a prefab with a typed asset reference and instantiate it next to a saved format 4 document.",
+      "backend": "core",
+      "tags": ["scene", "prefab", "serialization", "assets"],
+      "level": "advanced"
+    },
+    {
+      "slug": "pause-blur",
+      "path": "showcase/pause-blur.js",
+      "language": "typescript",
+      "title": "Pause Menu",
+      "description": "Pause scene updates while a menu appears over the frozen world and an application tween fades in the blur; press Esc or click to pause and resume.",
+      "backend": "core",
+      "tags": ["fx", "scene"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "custom-transition",
+      "path": "application-scenes/custom-transition.js",
+      "language": "typescript",
+      "title": "Custom Transition",
+      "description": "Click or press Space to switch scenes through a custom two-bar wipe. The source demonstrates commit, completion and resource cleanup in a SceneTransition.",
+      "backend": "core",
+      "tags": ["scene", "scenes", "transition"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "pixelfx-transitions",
+      "path": "application-scenes/pixelfx-transitions.js",
+      "language": "typescript",
+      "title": "PixelFX Transitions",
+      "description": "Switch between two scenes through Burn Away, Pixel Dissolve or Star Iris frame-atlas transitions; the scene commit happens while the screen is fully covered. Press 1-3 to choose an effect, Space or click to replay.",
+      "backend": "core",
+      "tags": ["scene", "scenes", "transition", "pixel-art"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "level-loading-and-ownership",
+      "path": "tilemap/level-loading-and-ownership.js",
+      "language": "typescript",
+      "title": "Room Loading and Asset Ownership",
+      "description": "Enter and leave rooms while comparing retained shared assets and scene-owned resource disposal.",
+      "backend": "core",
+      "tags": ["tilemap", "loader", "scopes", "cancellation"],
+      "level": "advanced"
+    },
+    {
+      "slug": "cached-assets-offline",
+      "path": "application-scenes/cached-assets-offline.js",
+      "language": "typescript",
+      "title": "Cached Assets Offline",
+      "description": "Warm the generic prompts, turn on offline policy and try both sets. Clear the cache to turn a hit into a miss without disconnecting the browser.",
+      "backend": "core",
+      "tags": ["assets", "cache", "offline", "indexeddb"],
+      "level": "advanced"
+    }
+  ],
+  "input-ui": [
+    {
+      "slug": "action-mapping",
+      "path": "input/action-mapping.js",
+      "language": "typescript",
+      "title": "Input Actions and Rebinding",
+      "description": "Inspect raw input, deadzone and actions, then rebind with conflict, cancel and restoring saved bindings. WASD / arrows / stick move. Pulse uses Space / South. Stick radial deadzone 0.20; action threshold 0.15.",
+      "backend": "core",
+      "tags": ["input", "keyboard", "gamepad"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "key-rebinding",
+      "path": "input/key-rebinding.js",
+      "language": "typescript",
+      "title": "Key Rebinding",
+      "description": "Rebind the jump key at runtime: press J, then any key to assign it to jump (Space by default), and the choice is saved in localStorage as a stable input token and restored on reload. J rebinds on release. Escape cancels. R restores defaults.",
+      "backend": "core",
+      "tags": ["input", "keyboard"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "hud-and-widgets",
+      "path": "ui/hud-and-widgets.js",
+      "language": "typescript",
+      "title": "HUD and Widgets",
+      "description": "Change score and health with native buttons, a label and a progress bar. The UI scales to the displayed canvas.",
+      "backend": "core",
+      "tags": ["ui", "hud", "button", "widget"],
+      "level": "intro"
+    },
+    {
+      "slug": "player-stats",
+      "path": "ui/player-stats.js",
+      "language": "typescript",
+      "title": "Observable Player Stats",
+      "description": "Fire, reload, take hits and level up: writes to an observable player struct update a bound HUD, and a batched level-up updates it once.",
+      "backend": "core",
+      "tags": ["ui", "hud", "observable", "binding"],
+      "level": "intro"
+    },
+    {
+      "slug": "debug-inspector",
+      "path": "ui/debug-inspector.js",
+      "language": "typescript",
+      "title": "Live Debug Inspector",
+      "description": "Watch a moving ship's position and scale in an inspector panel bound to the node's own vectors, without per-frame UI code.",
+      "backend": "core",
+      "tags": ["ui", "debug", "observable", "binding", "vector", "diagnostics"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "multi-view-split-screen",
+      "path": "application-scenes/multi-view-split-screen.js",
+      "language": "typescript",
+      "title": "Local Split Screen",
+      "description": "Control two players in separate views and inspect independent camera following and viewport boundaries. Two players share the world. Each camera follows its own player.",
+      "backend": "core",
+      "tags": ["camera", "view", "scene", "gamepad"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    }
+  ],
+  "sprites-cameras": [
+    {
+      "slug": "nested-transforms",
+      "path": "scene-graph/nested-transforms.js",
+      "language": "typescript",
+      "title": "Parent and World Transforms",
+      "description": "Compare parent, local and world transforms in a sun, planet and moon hierarchy. Space or Pause stops the motion. Parent +15 degrees changes world positions, keeping local offsets.",
+      "backend": "core",
+      "tags": ["scene-graph", "animation"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "pivot-and-anchor",
+      "path": "scene-graph/pivot-and-anchor.js",
+      "language": "typescript",
+      "title": "Pivot and Anchor",
+      "description": "Compare three pivot and anchor origins on the same asymmetric sprite. Red cross: position / pivot. Cyan: world bounds. Same texture and angle.",
+      "backend": "core",
+      "tags": ["scene-graph", "sprite"],
+      "level": "intro"
+    },
+    {
+      "slug": "blendmodes",
+      "path": "sprites-textures/blendmodes.js",
+      "language": "typescript",
+      "title": "Blend Modes",
+      "description": "Press Left/Right or use the panel to step through all 18 blend modes applied to two overlapping tinted keys; the source alpha slider and motion toggle show how each mode composites. Cyan key = destination. Magenta key = source. Linear light, premultiplied alpha.",
+      "backend": "core",
+      "tags": ["sprite", "rendering", "fx"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "texture-sampling",
+      "path": "sprites-textures/texture-sampling.js",
+      "language": "typescript",
+      "title": "Texture Sampling and Pixel Snapping",
+      "description": "Compare nearest, linear and mipmapped sampling at two scales. Zoom with the wheel, press P to change pixel snapping and Space to pause.",
+      "backend": "core",
+      "tags": ["sprite", "texture", "sampling", "pixel-snap"],
+      "capabilities": ["keyboard", "pointer"],
+      "level": "intro"
+    },
+    {
+      "slug": "parallax-starfield",
+      "path": "scene-graph/parallax-starfield.js",
+      "language": "typescript",
+      "title": "Parallax Layers",
+      "description": "Compare three parallax layer speeds under the same camera motion. A/D, arrows or stick move. Drag the landscape.",
+      "backend": "core",
+      "tags": ["scene-graph", "rendering"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "mini-map",
+      "path": "render-targets/mini-map.js",
+      "language": "typescript",
+      "title": "Minimap",
+      "description": "Move with WASD, arrows or a gamepad stick while comparing the main view and circular minimap. Two cameras render the same world; the minimap follows the player through a render texture.",
+      "backend": "core",
+      "tags": ["rendering", "camera", "advanced"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "character-workshop",
+      "path": "scene-graph/character-workshop.js",
+      "language": "typescript",
+      "title": "Character Workshop: Attachments and Opacity",
+      "description": "Equip an animated adventurer by parenting a sword directly to its sprite. Compare inherited tint and alpha with composited group opacity, clipping and filters on a party of characters.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["scene", "sprite", "animation", "tint", "opacity", "retained", "studio"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "orbital-survey",
+      "path": "showcase/orbital-survey.js",
+      "language": "typescript",
+      "title": "Orbital Survey: Shared World and Hangar",
+      "description": "Command a fleet through two or four cameras, set world waypoints in each viewport, and inspect ships in a separate on-demand native render texture. One simulation step serves every view; native UI displays capture reuse.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["camera", "multi-view", "render-texture", "scene", "ui"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    }
+  ],
+  "animation-game-feel": [
+    {
+      "slug": "tween-chains",
+      "path": "tweens-animation/tween-chains.js",
+      "language": "typescript",
+      "title": "Tween Sequences",
+      "description": "Build a looping route from an array of waypoints by chaining Tweens once and restarting the first step after the last completes. The status shows the current leg.",
+      "backend": "core",
+      "tags": ["animation", "tween"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "easing-curves",
+      "path": "tweens-animation/easing-curves.js",
+      "language": "typescript",
+      "title": "Easing Explorer",
+      "description": "Select any built-in easing function with Left/Right or the panel buttons and watch a Sprite trace its large curve; overshoot stays visible above and below the 0-1 range.",
+      "backend": "core",
+      "tags": ["animation", "tween"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "screen-shake-on-explosion",
+      "path": "showcase/screen-shake-on-explosion.js",
+      "language": "typescript",
+      "title": "Impact Feedback",
+      "description": "Click or press Space to combine a particle burst, tint flash and camera shake. Pixel-aligned ground tiles remain joined during the impact.",
+      "backend": "core",
+      "tags": ["camera", "fx", "particles"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "gamepad-spaceship",
+      "path": "showcase/gamepad-spaceship.js",
+      "language": "typescript",
+      "title": "Fly a Spaceship",
+      "description": "Fly with keyboard or an optional controller and compare raw stick, deadzone, actions and opt-in haptics. WASD / arrows / stick thrust. Space / trigger fire. R / Select restarts. Momentum can differ from the nose.",
+      "backend": "core",
+      "tags": ["gamepad", "keyboard", "input", "audio", "scene", "showcase"],
+      "capabilities": [],
+      "level": "intermediate"
+    },
+    {
+      "slug": "boss-intro-sequence",
+      "path": "showcase/boss-intro-sequence.js",
+      "language": "typescript",
+      "title": "Boss Intro Sequence",
+      "description": "An in-game boss introduction written as one generator sequence on a Sequencer: it takes over input and camera, pans to the boss, plays a spatial roar with a shake, waits for a confirming press and hands control back while the world keeps moving. Fly right to trigger it. B replays, Esc skips, P pauses, N replaces the scene.",
+      "backend": "core",
+      "tags": ["animation", "audio", "input", "scene"],
+      "capabilities": ["audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "camera-rig-director",
+      "path": "showcase/camera-rig-director.js",
+      "language": "typescript",
+      "title": "Camera Rig Director",
+      "description": "Move with WASD or arrow keys. Press 1 for damped follow, 2 for weighted group framing, 3 for a boss cut, 4 for a sequenced reveal, or 5 for a spline rail. Select another shot during a transition to retarget from the current pose.",
+      "backend": "core",
+      "tags": ["animation", "camera", "input", "scene"],
+      "level": "intermediate"
+    }
+  ],
+  "graphics-text": [
+    {
+      "slug": "graphics-stroke-lab",
+      "path": "geometry-graphics/graphics-stroke-lab.js",
+      "language": "typescript",
+      "title": "Graphics Stroke Lab",
+      "description": "Inspect native caps, joins, dashes, aligned outlines and gradient-painted curved or concave contours. Seek deterministic frames, compare local, screen and minimum widths through extreme zoom, and explore adaptive grids and selection overlays with backend, target-density and native MSAA controls.",
+      "backend": "core",
+      "tags": ["graphics", "stroke", "quality", "zoom"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "vector-zoom-dpi",
+      "path": "geometry-graphics/vector-zoom-dpi.js",
+      "language": "typescript",
+      "title": "Vector Zoom and Target Density",
+      "description": "Keep the displayed size fixed while changing a RenderTexture's actual pixel dimensions. Zoom into live vector drawings and distinguish target pixel density from the browser's display DPR.",
+      "backend": "core",
+      "tags": ["graphics", "zoom", "dpi", "render-texture"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "large-graphics-reuse",
+      "path": "geometry-graphics/large-graphics-reuse.js",
+      "language": "typescript",
+      "title": "Large Graphics Reuse",
+      "description": "Hundreds of rosettes borrow one live GraphicsPath. Edit the shared source through Complexity and compare borrowed drawings with copied path snapshots, without assuming source sharing equals GPU batching.",
+      "backend": "core",
+      "tags": ["graphics", "path", "reuse", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "antialiasing-backends",
+      "path": "geometry-graphics/antialiasing-backends.js",
+      "language": "typescript",
+      "title": "Antialiasing Across Backends",
+      "description": "Compare identical geometry at identical target dimensions: a single-sample RenderTexture beside native 4x MSAA when supported. Switch WebGL2 and WebGPU by restarting the same lab with its settings preserved; polygon wedges reveal geometric edge coverage.",
+      "backend": "core",
+      "tags": ["graphics", "antialiasing", "webgpu", "webgl2"],
+      "level": "advanced"
+    },
+    {
+      "slug": "graphics-gradient",
+      "path": "geometry-graphics/graphics-gradient.js",
+      "language": "typescript",
+      "title": "Shapes and Gradients",
+      "description": "Inspect six drawn shapes and drag the endpoints of a gradient. Drag A / B. Arrow keys move a focused handle.",
+      "backend": "core",
+      "tags": ["graphics", "gradient", "fillStyle", "strokeStyle"],
+      "level": "intro"
+    },
+    {
+      "slug": "typographic-styling",
+      "path": "text-fonts/typographic-styling.js",
+      "language": "typescript",
+      "title": "Text Layout",
+      "description": "Compare wrapping, fonts, independent heading effects and a real missing-font fallback.",
+      "backend": "core",
+      "tags": ["text", "typography", "font"],
+      "level": "intro"
+    },
+    {
+      "slug": "multiline-and-wrap",
+      "path": "text-fonts/multiline-and-wrap.js",
+      "language": "typescript",
+      "title": "Multiline and Wrap",
+      "description": "Compare word wrapping, breaking a long unbroken token, and an unwrapped line. Three Text columns show how maxWidth and breakWords change the layout.",
+      "backend": "core",
+      "tags": ["text"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "mesh-typed-uniforms",
+      "path": "geometry-graphics/mesh-typed-uniforms.js",
+      "language": "typescript",
+      "title": "Mesh Typed Uniforms",
+      "description": "Declare a mesh material's uniforms once - a nested struct and a mat3 - and let the engine generate the matching GLSL block and WGSL struct for both backends.",
+      "backend": "core",
+      "tags": ["mesh", "shader", "rendering"],
+      "level": "advanced"
+    }
+  ],
+  "effects-rendering": [
+    {
+      "slug": "bloom-filter",
+      "path": "filters/bloom-filter.js",
+      "language": "typescript",
+      "title": "Bloom Threshold",
+      "description": "Adjust the linear-luminance threshold across six increasingly bright discs. Click the discs or press Space to compare Bloom on and off.",
+      "backend": "core",
+      "tags": ["fx", "bloom", "filter"],
+      "level": "intro"
+    },
+    {
+      "slug": "blur-filter",
+      "path": "filters/blur-filter.js",
+      "language": "typescript",
+      "title": "Sprite Filters",
+      "description": "Compare an original sprite with Blur, Drop Shadow, Grayscale or Sepia and inspect bypass. Same Kenney key, size, tint and transform on both sides.",
+      "backend": "core",
+      "tags": ["fx", "blur", "shadow", "filter"],
+      "level": "intro"
+    },
+    {
+      "slug": "color-matrix-filter",
+      "path": "filters/color-matrix-filter.js",
+      "language": "typescript",
+      "title": "Color Transforms",
+      "description": "The same colour ramp and painted background through a grayscale matrix, a sepia matrix, per-channel 1D curves and a 3D LUT grade, side by side with the original.",
+      "backend": "core",
+      "tags": ["fx", "color", "filter", "lut"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "metaballs",
+      "path": "filters/metaballs.js",
+      "language": "typescript",
+      "title": "Metaballs and Filter Order",
+      "description": "Drag the ringed blob into the moving circles, then pick blur-then-threshold, threshold-then-blur, or no filters and adjust blur strength to see how filter order changes the result.",
+      "backend": "core",
+      "tags": ["fx", "filter", "shader", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "render-to-texture",
+      "path": "render-targets/render-to-texture.js",
+      "language": "typescript",
+      "title": "Capture a Texture",
+      "description": "Compare a live render texture of moving sprites with a frozen snapshot. Press Capture or Space to capture a new frame into the right-hand texture. The scene owns both render textures until it ends.",
+      "backend": "core",
+      "tags": ["rendering", "advanced"],
+      "level": "intro"
+    },
+    {
+      "slug": "color-pipeline",
+      "path": "render-targets/color-pipeline.js",
+      "language": "typescript",
+      "title": "Colour Pipeline",
+      "description": "Compare colour and data textures, linear-light blending, alpha edges, raw and display readback, and an optional HDR value mapped to SDR; press Space or tap to switch the HDR panel between clamp and Reinhard.",
+      "backend": "core",
+      "tags": ["rendering", "color", "advanced"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "water-mirror",
+      "path": "render-targets/water-mirror.js",
+      "language": "typescript",
+      "title": "Water Reflection and Distortion",
+      "description": "Compare a live subject with its transparent, vertically flipped render-texture capture over a stable water surface. Pause motion, choose Calm or Ripples, or drag across the water to change displacement strength.",
+      "backend": "core",
+      "tags": ["fx", "rendering", "displacement", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "video-drawable",
+      "path": "sprites-textures/video-drawable.js",
+      "language": "typescript",
+      "title": "Play a Video Texture",
+      "description": "Choose one of two existing videos, then explicitly play, pause and seek while inspecting load and media states. Muted SDR video; keys 1 and 2 select clips, and clip changes preserve pause, seek and loop.",
+      "backend": "core",
+      "tags": ["sprite", "rendering"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "render-pipeline",
+      "path": "render-targets/render-pipeline.js",
+      "language": "typescript",
+      "title": "Composable Render Pipeline",
+      "description": "Compose named offscreen, blur, custom callback, and screen-space HUD passes; click or press Space to toggle the blur pass and compare the live bypass.",
+      "backend": "core",
+      "tags": ["rendering", "advanced", "fx"],
+      "level": "advanced"
+    },
+    {
+      "slug": "black-hole",
+      "path": "vfx/black-hole.js",
+      "language": "typescript",
+      "title": "Black Hole",
+      "description": "Bend a procedural star chart through one shared distortion field, with an accretion-inspired HDR surface and an undistorted foreground frame.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "inferno",
+      "path": "vfx/inferno.js",
+      "language": "typescript",
+      "title": "Inferno",
+      "description": "GPU smoke, rising heat, transported density, temperature-colored fire, bloom and shared temperature-gradient refraction.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "living-fog",
+      "path": "vfx/living-fog.js",
+      "language": "typescript",
+      "title": "Living Fog",
+      "description": "A moving traveler and analytic pillars disturb a GPU fog field. Stir the fog with the pointer and compare simulation resolutions.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "shockwave-impact-lab",
+      "path": "vfx/shockwave-impact-lab.js",
+      "language": "typescript",
+      "title": "Shockwave & Impact Lab",
+      "description": "Overlapping pressure waves share one GPU distortion field and one captured background. Click to add simultaneous impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "energy-shield",
+      "path": "vfx/energy-shield.js",
+      "language": "typescript",
+      "title": "Energy Shield",
+      "description": "Local refraction and an analytic emissive shield respond to multiple simultaneous interactive impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-transitions",
+      "path": "vfx/native-transitions.js",
+      "language": "typescript",
+      "title": "Native Procedural Transitions",
+      "description": "Native Burn Away, Pixel Dissolve, Star Iris and Portal transitions with safe slow-loading holds and borrowed scene captures.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "character-transport",
+      "path": "vfx/character-transport.js",
+      "language": "typescript",
+      "title": "Character Transport",
+      "description": "A sprite dissolves into device particles sampled from its own pixels, streams with trails to a pad while bending the scene, stirring a fluid wisp and lighting the way, then reassembles. WebGPU only.",
+      "backend": "webgpu",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "density-lighting",
+      "path": "vfx/density-lighting.js",
+      "language": "typescript",
+      "title": "Live Density & Light Transmission",
+      "description": "A shared GPU fluid density field attenuates native point and spot lights while moving obstacles and wind shape the fog.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "analytic-energy-surfaces",
+      "path": "vfx/analytic-energy-surfaces.js",
+      "language": "typescript",
+      "title": "Analytic Energy & Implicit Surfaces",
+      "description": "Moving attachment connections, branching multi-layer energy ribbons, GPU metaball fields and antialiased implicit surfaces with reversible analytic playback.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-effect-assets",
+      "path": "vfx/native-effect-assets.js",
+      "language": "typescript",
+      "title": "Reusable Native VFX Assets",
+      "description": "Load, edit, save and replay canonical versioned effects with typed parameters, independent map instances and moving native attachments.",
+      "backend": "core",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "gpu-native-fireworks",
+      "path": "vfx/gpu-native-fireworks.js",
+      "language": "typescript",
+      "title": "GPU Native Fireworks",
+      "description": "Device-owned spawning, bounded multistage GPU events, GPU ribbon history and a shared quad output from one particle population.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "particle-fluid-coupling",
+      "path": "vfx/particle-fluid-coupling.js",
+      "language": "typescript",
+      "title": "Particle / Fluid Coupling",
+      "description": "Native GPU particles sample fluid velocity and deposit density and temperature into the same shared field without playback readbacks.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "combined-explosion",
+      "path": "vfx/combined-explosion.js",
+      "language": "typescript",
+      "title": "Combined Explosion",
+      "description": "An explosion asset cues a real light flash, device particle debris and fluid fire; smoke from the same field dims point, line and sun lights on their way to the floor.",
+      "backend": "webgpu",
+      "tags": ["vfx", "lighting", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "projectile-impact",
+      "path": "vfx/projectile-impact.js",
+      "language": "typescript",
+      "title": "Projectile Impact",
+      "description": "A curl-driven device particle trail bends the scene through a per-frame particle snapshot, feeds smoke into a fluid, and an impact asset cues the shockwave.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "swarm-arena",
+      "path": "vfx/swarm-arena.js",
+      "language": "typescript",
+      "title": "Swarm Arena",
+      "description": "Hundreds of drones trigger impact assets whose sparks share one pooled device population, collide with a GPU occupancy field and leave detached trails, while a rotating sigil emits dust through shape sampling.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "webgpu"]
+    }
+  ],
+  "lighting": [
+    {
+      "slug": "color-transmission",
+      "path": "lighting/color-transmission.js",
+      "language": "typescript",
+      "title": "Colored Light Transmission",
+      "description": "Scrub a fixed lighting timeline to move a lamp and thin tinted panes. Toggle stacked filters, a solid wall, and an independent light to inspect linear RGB attenuation.",
+      "backend": "core",
+      "tags": ["lighting", "shadows", "shader"],
+      "capabilities": [],
+      "level": "advanced"
+    },
+    {
+      "slug": "light-cookies",
+      "path": "lighting/light-cookies.js",
+      "language": "typescript",
+      "title": "Light Cookies",
+      "description": "Four light shapes and two textures doing the work of geometry: window bars and leaf shade are cookies carried by the lights themselves (their bars drift with the lamp), a neon tube pools in a capsule, and a sun with no position throws parallel shadows. Use the time-of-day and sun sliders, and toggle cookies on and off.",
+      "backend": "core",
+      "tags": ["lighting", "shader", "texture"],
+      "capabilities": [],
+      "level": "intermediate"
+    },
+    {
+      "slug": "lightmap-normals",
+      "path": "lighting/lightmap-normals.js",
+      "language": "typescript",
+      "title": "Light a Normal-Mapped Surface",
+      "description": "Two lights follow the pointer over one cobbled floor: the left half has normals derived from each stone's alpha, the right half has none, so the relief and its slightly darker read show side by side. Light height and a normal-buffer view are in the panel. Left: alpha-derived normals. Right: no normal registration. Shared local light coordinates are mirrored into both halves.",
+      "backend": "core",
+      "tags": ["lighting", "material", "shader"],
+      "capabilities": [],
+      "level": "advanced"
+    }
+  ],
+  "particles": [
+    {
+      "slug": "emitter-basics",
+      "path": "particles/emitter-basics.js",
+      "language": "typescript",
+      "title": "Control a Particle Emitter",
+      "description": "Drag a particle emitter and adjust rate, lifetime and speed with simulation pause. Drag the flame and log. Size and color use elapsed / lifetime; displayed count follows rate and lifetime.",
+      "backend": "core",
+      "tags": ["particles"],
+      "level": "intro"
+    },
+    {
+      "slug": "cursor-attractor-particles",
+      "path": "particles/cursor-attractor-particles.js",
+      "language": "typescript",
+      "title": "Attract and Repel Particles",
+      "description": "Attract or repel a particle cloud and compare falloff, radius and pointer or keyboard placement. Move pointer / arrows to place force. Choose Attract or Repel in the controls. Acceleration changes velocity over time.",
+      "backend": "core",
+      "tags": ["particles", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "fireworks",
+      "path": "particles/fireworks.js",
+      "language": "typescript",
+      "title": "Fireworks",
+      "description": "Click anywhere to launch a firework rocket from the bottom at that x position; it bursts into flash, spark and ember layers at its apex, and rockets also launch on their own.",
+      "backend": "core",
+      "tags": ["particles", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "audio-reactive-particles",
+      "path": "showcase/audio-reactive-particles.js",
+      "language": "typescript",
+      "title": "Audio Reactive Particles",
+      "description": "Start the music, then compare bass-driven particle density and treble-driven spread using the live band meters. Pause, mute, or swap the band roles; detected beats change colour. Silence produces no new particles.",
+      "backend": "core",
+      "tags": ["audio", "reactive", "particles"],
+      "capabilities": ["audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "gpu-particles",
+      "path": "particles/gpu-particles.js",
+      "language": "typescript",
+      "title": "Particle Capacity",
+      "description": "Adjust the spawn rate and watch live occupancy, frame time, and whether particles run on WebGPU compute or the smaller WebGL2 fallback.",
+      "backend": "core",
+      "tags": ["particles", "webgpu", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "custom-wgsl-module",
+      "path": "particles/custom-wgsl-module.js",
+      "language": "typescript",
+      "title": "Custom Particle Module in TypeScript, GLSL and WGSL",
+      "description": "Compare one sway calculation across CPU updates, WebGL2 transform feedback and WebGPU compute. The status shows the active path.",
+      "backend": "core",
+      "tags": ["particles", "advanced", "webgpu", "webgl2"],
+      "level": "advanced"
+    },
+    {
+      "slug": "dissolve-reassemble",
+      "path": "particles/dissolve-reassemble.js",
+      "language": "typescript",
+      "title": "Dissolve & Reassemble",
+      "description": "Turn original RGBA artwork into colored particles, disperse it and reconstruct a glyph or halo. Control progress, targets and timing.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "color"],
+      "level": "advanced"
+    },
+    {
+      "slug": "arcane-blade",
+      "path": "particles/arcane-blade.js",
+      "language": "typescript",
+      "title": "Arcane Blade",
+      "description": "A native swept weapon trail with distance sampling, age retention and secondary sparks. Compare motion speeds, directions and camera zoom.",
+      "backend": "core",
+      "tags": ["particles", "trails", "geometry"],
+      "level": "advanced"
+    },
+    {
+      "slug": "particle-morphing-lab",
+      "path": "particles/particle-morphing-lab.js",
+      "language": "typescript",
+      "title": "Particle Morphing Lab",
+      "description": "Compare deterministic spatial, index and shuffled shape correspondence using sampled contours and triangle surfaces on CPU or automatic GPU simulation.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "advanced"],
+      "level": "advanced"
+    },
+    {
+      "slug": "magic-projectile",
+      "path": "particles/magic-projectile.js",
+      "language": "typescript",
+      "title": "Magic Projectile",
+      "description": "Native particle trails, distance events and analytic plane collisions combine with bounded inherited impact emissions.",
+      "backend": "core",
+      "tags": ["particles", "collision", "trails"],
+      "level": "advanced"
+    }
+  ],
+  "audio": [
+    {
+      "slug": "beat-intelligence-lab",
+      "title": "Beat Intelligence Laboratory",
+      "description": "Listen to generated difficult rhythms and compare authored references, causal beats and cancellable offline analysis. Inspect tempo alternatives, phase, meter uncertainty, onsets and prediction expiry.",
+      "tags": ["audio", "music", "analysis", "beat-map"],
+      "path": "audio-fx/beat-intelligence-lab.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "sound-pool",
+      "path": "audio-basics/sound-pool.js",
+      "language": "typescript",
+      "title": "Polyphonic Sound",
+      "description": "Hold Space, a mouse button or a finger to fire heavy impacts faster than they finish: the pool caps concurrent voices, each shot varies its pitch, and at capacity the oldest voice is evicted.",
+      "backend": "core",
+      "tags": ["audio", "sound", "pool"],
+      "capabilities": ["keyboard", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "music-loop",
+      "path": "audio-basics/music-loop.js",
+      "language": "typescript",
+      "title": "Music Playback and Crossfade",
+      "description": "Play two contrasting music streams, then drag the A/B crossfade to hear their gain balance. Space pauses both tracks.",
+      "backend": "core",
+      "tags": ["audio", "music"],
+      "capabilities": ["audio"],
+      "level": "intro"
+    },
+    {
+      "slug": "audio-buses",
+      "path": "audio-basics/audio-buses.js",
+      "language": "typescript",
+      "title": "Mix Music and Effects",
+      "description": "Mix looping music with three distinct effects. Adjust Master, Music and Effects independently; press 1-3 or use the sound buttons.",
+      "backend": "core",
+      "tags": ["audio", "buses"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "crossfade-tracks",
+      "path": "audio-basics/crossfade-tracks.js",
+      "language": "typescript",
+      "title": "Crossfade Tracks",
+      "description": "Choose Track A or Track B in the panel and watch each gain meter follow the scheduled two-second voice crossfade between the two looping tracks.",
+      "backend": "core",
+      "tags": ["audio", "crossfade"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "reverb-and-delay",
+      "path": "audio-fx/reverb-and-delay.js",
+      "language": "typescript",
+      "title": "Hear an Audio Effect",
+      "description": "Compare Dry, Small room, Hall and Echo on an existing impact or speech source and stop remaining effect tails. Compare the same short sound. Bypass keeps the source level unchanged.",
+      "backend": "core",
+      "tags": ["audio", "fx", "reverb", "delay"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intro"
+    },
+    {
+      "slug": "input-inspector",
+      "path": "audio-fx/input-inspector.js",
+      "language": "typescript",
+      "title": "Audio Input Inspector",
+      "description": "Select a microphone or generate a silent test signal. Inspect negotiated input settings, a PCM waveform, spectrum and block levels without enabling monitoring.",
+      "backend": "core",
+      "tags": ["audio", "microphone", "pcm", "analysis", "diagnostics"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "musical-tuner",
+      "path": "audio-fx/musical-tuner.js",
+      "language": "typescript",
+      "title": "Musical Tuner",
+      "description": "Generate a silent tone or explicitly open a microphone. Follow the measured note, cents, periodicity and pitch history, then release the source.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "microphone", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "melody-matching",
+      "path": "audio-fx/melody-matching.js",
+      "language": "typescript",
+      "title": "Singing and Melody Matching",
+      "description": "Compare a silent generated performance or an explicitly opened microphone against an original timed melody. Inspect observed and correct durations, pitch error, octave tolerance and a manual timing offset.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "music", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "rhythm-analysis",
+      "path": "audio-fx/rhythm-analysis.js",
+      "language": "typescript",
+      "title": "Rhythm Analysis",
+      "description": "Generate an accented pulse pattern and compare its authored TempoMap with detected beats, tempo, pulse score and experimental meter. Toggle monitoring or silence the input to inspect the detector response.",
+      "backend": "core",
+      "tags": ["audio", "rhythm", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "audio-calibration",
+      "path": "audio-fx/audio-calibration.js",
+      "language": "typescript",
+      "title": "Audio Calibration Laboratory",
+      "description": "Compare synthetic event pairs, apply a manual or median timing offset, and inspect jitter and drift. Read a separate browser output-clock snapshot to see its source and reported latency.",
+      "backend": "core",
+      "tags": ["audio", "calibration", "timing", "clock", "diagnostics"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "pcm-stream",
+      "path": "audio-fx/pcm-stream.js",
+      "language": "typescript",
+      "title": "Streaming PCM",
+      "description": "Feed stereo PCM through the music bus and inspect the bounded queue; stop the producer to hear starvation, then clear the queue, drain it or start a new stream. Playback starts on the first click or key press.",
+      "backend": "core",
+      "tags": ["audio", "pcm", "streaming", "synthesis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "gpu-pcm-stream",
+      "path": "audio-fx/gpu-pcm-stream.js",
+      "language": "typescript",
+      "title": "GPU Stereo PCM",
+      "description": "Generate stereo samples on the GPU, read bounded blocks back as packed bytes or floats chosen in the panel, and stream them through the music bus. Playback starts on the first click or key press; changing the format creates a fresh stream.",
+      "backend": "core",
+      "tags": ["audio", "pcm", "gpu", "readback", "synthesis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "advanced"
+    },
+    {
+      "slug": "source-effects-and-emitters",
+      "path": "audio-fx/source-effects-and-emitters.js",
+      "language": "typescript",
+      "title": "Source Effects and Emitters",
+      "description": "Play one loaded sound through two moving emitters, compare source, emitter and per-play inserts, overlap independent voices, adjust one runtime, and prepare or cancel a worklet before starting it.",
+      "backend": "core",
+      "tags": ["audio", "effects", "components", "spatial", "ownership"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "record-and-replay",
+      "path": "audio-fx/record-and-replay.js",
+      "language": "typescript",
+      "title": "Record and Replay",
+      "description": "Record generated tones or an explicitly opened microphone with monitoring off. Compare raw stream and processed PCM recording, then play the returned Sound directly or from a moving emitter.",
+      "backend": "core",
+      "tags": ["audio", "recording", "input", "effects", "spatial"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "compressor",
+      "path": "audio-fx/compressor.js",
+      "language": "typescript",
+      "title": "Compression",
+      "description": "A quiet music loop feeds a CompressorEffect; switch to the loud input to push the peaks over the threshold and watch the live gain-reduction meter. Threshold, ratio and bypass are in the panel.",
+      "backend": "core",
+      "tags": ["audio", "fx", "compressor"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "ducking",
+      "path": "audio-fx/ducking.js",
+      "language": "typescript",
+      "title": "Duck Music under Speech",
+      "description": "Start the music bed, then play speech and watch the music meter duck while the voice meter spikes: the DuckingEffect lowers the music bus whenever its sidechain voice bus is loud. Toggle Ducking to compare. Start the music, then Speak: the speech sidechain pulls the music bus down. Toggle Ducking to compare.",
+      "backend": "core",
+      "tags": ["audio", "fx", "ducking"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "convolution-rooms",
+      "path": "audio-fx/convolution-rooms.js",
+      "language": "typescript",
+      "title": "Convolution Rooms",
+      "description": "Strike four impact materials, each panned to its position, inside 30 measured rooms from a 1 ms tail to a cavern; step through the rooms with Left/Right or the panel.",
+      "backend": "core",
+      "tags": ["audio", "fx", "convolution", "reverb", "impulse-response"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "effect-chains",
+      "path": "audio-fx/effect-chains.js",
+      "language": "typescript",
+      "title": "Audio Effect Rack",
+      "description": "Pick one of four distinct effect chains, read its order on the rack and the spectrum, play an impact, and toggle bypass to compare it against the level-matched dry output.",
+      "backend": "core",
+      "tags": ["audio", "fx", "chain", "spectrum", "analyser"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "signal-graph",
+      "path": "audio-fx/signal-graph.js",
+      "language": "typescript",
+      "title": "Audio Signal Graph",
+      "description": "See the real routing from sources through bus effects to the master output: every box is a real source, effect or bus, every wire a real connection. Click a node to edit its parameters or bypass it and watch each bus level.",
+      "backend": "core",
+      "tags": ["audio", "bus", "effects", "graphics"],
+      "capabilities": ["pointer", "audio"],
+      "level": "advanced"
+    },
+    {
+      "slug": "vocoder",
+      "path": "audio-fx/vocoder.js",
+      "language": "typescript",
+      "title": "Vocoder",
+      "description": "Pick a spoken phrase and play it, then switch Processed off to compare the dry voice with the robot voice made by modulating a sustained saw carrier. Audio starts on the first click or key press.",
+      "backend": "core",
+      "tags": ["audio", "fx", "vocoder"],
+      "capabilities": ["pointer", "audio"],
+      "level": "advanced"
+    }
+  ],
+  "worlds-navigation": [
+    {
+      "slug": "signal-yard",
+      "path": "pathfinding/signal-yard.js",
+      "language": "typescript",
+      "title": "Signal Yard",
+      "description": "Chase moving beacons with up to 1,000 couriers. Rally, split, reverse or close a gate, then compare shared fields with individual A* deliveries.",
+      "backend": "core",
+      "tags": ["pathfinding", "crowd", "flow-field"],
+      "level": "advanced"
+    },
+    {
+      "slug": "otter-post",
+      "path": "pathfinding/otter-post.js",
+      "language": "typescript",
+      "title": "Otter Post",
+      "description": "Trade the river pass between two mail carriers, suspend sailings or raise the ferry cost. Watch the couriers choose the north bridge or take a boat across the same map.",
+      "backend": "core",
+      "tags": ["pathfinding", "navigation", "profiles", "traversal"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "tiled-isometric",
+      "path": "tilemap/tiled-isometric.js",
+      "language": "typescript",
+      "title": "Tilemap Projections",
+      "description": "Switch between one large isometric or hexagonal map and point at cells to inspect projected tile coordinates.",
+      "backend": "core",
+      "tags": ["tilemap", "tiled", "isometric", "pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "tile-chunks-and-bands",
+      "path": "tilemap/tile-chunks-and-bands.js",
+      "language": "typescript",
+      "title": "Layered Tile World",
+      "description": "Navigate a layered tile world and compare canopy, pixel snapping and fractional zoom.",
+      "backend": "core",
+      "tags": ["tilemap", "camera", "pixel-snap"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "tiled-map-import",
+      "path": "tilemap/tiled-map-import.js",
+      "language": "typescript",
+      "title": "Tiled Maps and Aseprite Animation",
+      "description": "Switch a dungeon between TMX with an external TSX tileset and TMJ, and its animated spirit between native Aseprite and JSON. Both pairs share one loading display and the same runtime types. Inspect a zone or reveal the wall collision rectangles.",
+      "backend": "core",
+      "tags": ["tilemap", "tiled", "objects", "aseprite", "animation", "loading"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "ldtk-world-import",
+      "path": "tilemap/ldtk-world-import.js",
+      "language": "typescript",
+      "title": "LDtk World Import",
+      "description": "Load a multi-level LDtk world, switch between its runtime TileMap levels and toggle the IntGrid overlay in the LDtk panel. Coloured squares come from getLdtkIntGridValueAt(), which resolves the raw Walls cells to their LDtk-authored name and colour, and entity fields are read from the converted ObjectLayer.",
+      "backend": "core",
+      "tags": ["tilemap", "ldtk", "intgrid"],
+      "level": "advanced"
+    },
+    {
+      "slug": "editor-objects-gameplay",
+      "path": "tilemap/editor-objects-gameplay.js",
+      "language": "typescript",
+      "title": "Editor Maps and Gameplay",
+      "description": "Turn authored map objects into an interactive keyboard or pointer puzzle. Select with arrows, confirm with Enter / South. Click the switch, then the gem.",
+      "backend": "core",
+      "tags": ["tilemap", "tiled", "objects", "spawner"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "grid-navigation",
+      "path": "pathfinding/grid-navigation.js",
+      "language": "typescript",
+      "title": "Pathfinding Playground",
+      "description": "Compare weighted navigation, JPS, smoothing, agent footprint and diagonal rules on editable scenarios. Click a goal, or paint walls and weighted mud.",
+      "backend": "core",
+      "tags": ["pathfinding", "grid", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "tiled-infinite-map",
+      "path": "tilemap/tiled-infinite-map.js",
+      "language": "typescript",
+      "title": "Streaming Tile Worlds",
+      "description": "Explore an authored island with Home and Explore, or pan freely with WASD, arrows or a stick. Cyan outlines mark loaded ground chunks; the readout distinguishes visible content from the resident cache. Blue areas contain no authored tiles.",
+      "backend": "core",
+      "tags": ["tilemap", "tiled", "streaming"],
+      "level": "advanced",
+      "capabilities": ["pointer"]
+    },
+    {
+      "slug": "worker-streamed-terrain",
+      "path": "tilemap/worker-streamed-terrain.js",
+      "language": "typescript",
+      "title": "Streamed Terrain",
+      "description": "Fly across a deterministic unbounded world with WASD and compare synchronous and worker-backed terrain sampling: pick the provider and sample cost, or roll a new seed, in the Provider panel. Raise the cost, then switch to worker to compare frame time while moving; the spinning character is a jank indicator.",
+      "backend": "core",
+      "tags": ["tilemap", "procedural", "worker"],
+      "level": "advanced",
+      "capabilities": ["keyboard", "webWorkers"]
+    }
+  ],
+  "physics-collision": [
+    {
+      "slug": "rectangles-collision",
+      "path": "showcase/rectangles-collision.js",
+      "language": "typescript",
+      "title": "Rectangles Collision",
+      "description": "Drag either rectangle over the other and detect AABB overlap in the update loop: both tint red and the overlap region lights up while the status shows its size. Foundational collision recipe.",
+      "backend": "core",
+      "tags": ["scene", "rendering"],
+      "level": "intro"
+    },
+    {
+      "slug": "kinematic-movement",
+      "path": "physics/kinematic-movement.js",
+      "language": "typescript",
+      "title": "Kinematic Movement",
+      "description": "Steer a kinematic body with WASD or the arrow keys; it stops at walls, slides along them when you push in at an angle, and comes to rest in tight corners. The status shows blocked or free with the surface normal.",
+      "backend": "core",
+      "tags": ["physics", "movement", "keyboard"],
+      "capabilities": ["keyboard"],
+      "level": "intro"
+    },
+    {
+      "slug": "character-movement",
+      "path": "physics/character-movement.js",
+      "language": "typescript",
+      "title": "Character Movement",
+      "description": "Move and double-jump a loaded character across grass, ramps and moving wooden platforms. Compare grounded, slope, step and one-way movement.",
+      "backend": "core",
+      "tags": ["physics", "movement", "platformer", "keyboard"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "tiled-map-physics-actor",
+      "path": "physics/tiled-map-physics-actor.js",
+      "language": "typescript",
+      "title": "Tiled Collision Map",
+      "description": "Load an authored .tmj room, build static bodies from its Collision object layer with buildObjectLayerColliders(), and toggle the authored collision outlines while a dynamic actor lands on them.",
+      "backend": "core",
+      "tags": ["physics", "tilemap", "collision"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "silk-and-glass",
+      "path": "physics/silk-and-glass.js",
+      "language": "typescript",
+      "title": "Silk & Glass",
+      "description": "Move the gold brush through the silk and tap the glass to steer the cuts. Tap the right side again to recast. Space cuts or resets.",
+      "backend": "core",
+      "tags": ["physics", "cloth", "fracture", "pointer"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    }
+  ],
+  "performance-diagnostics": [
+    {
+      "slug": "transform-bounds-lab",
+      "path": "scene-graph/transform-bounds-lab.js",
+      "language": "typescript",
+      "title": "Transform & Bounds Workshop",
+      "description": "Inspect a native ship assembly with degree-based shear, reflection, pivot offsets, retained group switching and independent world-space bounds references.",
+      "backend": "core",
+      "tags": ["scene", "transform", "shear", "bounds", "retained"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "pointer-and-hittest",
+      "path": "debug-layer/pointer-and-hittest.js",
+      "language": "typescript",
+      "title": "Interaction Inspector",
+      "description": "Drag overlapping sprites and press 1, 2 or 3 to bring that sprite to the front while the debug overlays show pointer targets, hit tests, and scene-graph bounds. The Output panel names the sprite each tap hit and where each drag ended.",
+      "backend": "core",
+      "tags": ["debug", "pointer", "input", "scene-graph"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "backend-comparison",
+      "path": "performance/backend-comparison.js",
+      "language": "typescript",
+      "title": "Sprite Batching Laboratory",
+      "description": "One seeded sprite workload with the performance overlay: change the sprite count (Up/Down), share one texture or spread over four (T) and switch between WebGL2 and WebGPU when available (B), or use the panel.",
+      "backend": "core",
+      "tags": ["performance", "batching", "rendering", "webgpu", "benchmark"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "retained-container",
+      "path": "scene-graph/retained-container.js",
+      "language": "typescript",
+      "title": "Retained Riverlands",
+      "description": "Explore 5,760 native terrain sprites with independent camera and group movement. Toggle sparse transform/tint mutations and a nested shadow; compare retained grouping with ordinary grouping and inspect actual submission/upload counters.",
+      "backend": "core",
+      "tags": ["scene-graph", "rendering", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "immediate-mode-rendering",
+      "path": "geometry-graphics/immediate-mode-rendering.js",
+      "language": "typescript",
+      "title": "Immediate-Mode Rendering",
+      "description": "Draw procedural geometry without a scene graph: gears via drawGeometry and a 2,400-spark field as one instanced RenderBatch. Turn batching off to draw each spark separately and watch the draw-call count.",
+      "backend": "core",
+      "tags": ["rendering", "geometry", "instancing", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "coroutine-loading",
+      "path": "performance/coroutine-loading.js",
+      "language": "typescript",
+      "title": "Coroutine Loading",
+      "description": "Spread world building over frames with a coroutine: a progress-driven loading bar, a share-based frame budget, and cancellation.",
+      "backend": "core",
+      "tags": ["performance", "coroutines"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    }
+  ],
+  "spatial": [
+    {
+      "slug": "harbor-mail",
+      "path": "spatial/harbor-mail.js",
+      "language": "typescript",
+      "title": "Harbor Mail",
+      "description": "Dispatch three couriers across a harbor with a ramp, stairs, an underpass and a one-way zipline. Inspect the baked navigation mesh and close the bridge to reroute deliveries.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pathfinding", "navigation"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "streaming-budget",
+      "path": "spatial/streaming-budget.js",
+      "language": "typescript",
+      "title": "Twin atmospheres",
+      "description": "Compare simultaneous and budgeted texture and mesh changes. Step from coarse to fine and inspect reservations, peak bytes and deferred work.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "texture", "diagnostics"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "geometry-districts",
+      "path": "spatial/geometry-districts.js",
+      "language": "typescript",
+      "title": "Terraced Gardens",
+      "description": "Orbit 25 groves of instanced trees. Inspect color-coded group detail, switch to natural shading and compare triangle counts as the camera moves.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "lod", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "retained-archipelago",
+      "path": "spatial/retained-archipelago.js",
+      "language": "typescript",
+      "title": "The Lantern Archipelago",
+      "description": "Explore 49 hierarchical districts with ordinary mesh parents, independently animated windmills and pixel keepers. Compare sparse and broad changes, inspect incremental preparation, and watch a synchronized map reuse the same directional shadow result.",
+      "backend": "core",
+      "tags": ["spatial", "retention", "hierarchy", "multi-view", "shadows", "hd2d"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "gpu-crystal-dunes",
+      "path": "spatial/gpu-crystal-dunes.js",
+      "language": "typescript",
+      "title": "The Luminous Expanse",
+      "description": "Orbit a persistent landscape of 16,384 to 100,000 crystals. Compare native CPU visibility with optional WebGPU compute and indirect draws, inspect upload traffic, and cull distant districts without a rendering readback. WebGL2 uses the same scene through its native CPU path.",
+      "backend": "core",
+      "tags": ["spatial", "instancing", "culling", "webgpu", "indirect"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "asset-gallery",
+      "path": "spatial/asset-gallery.js",
+      "language": "typescript",
+      "title": "Native Asset Gallery",
+      "description": "Load actual glTF and GLB files, inspect shared PBR materials, duplicate independent animated instances, and unload/reload each native Loader scope.",
+      "backend": "core",
+      "tags": ["3d", "gltf", "assets", "pbr", "animation"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "radio-showroom",
+      "path": "spatial/radio-showroom.js",
+      "language": "typescript",
+      "title": "Duet Radio Showroom",
+      "description": "Compare two copies of one glTF radio. Switch each enamel finish independently, rotate the instanced speaker grilles and toggle the imported dial lights.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "gltf", "instancing", "lighting", "variants"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "imported-character",
+      "path": "spatial/imported-character.js",
+      "language": "typescript",
+      "title": "Wayfarer Workshop - Animated Characters",
+      "description": "Direct an independently exported Blender character with native skeletal animation, motion crossfades, Smile and Blink morph layers, a hand attachment, and up to 97 independent poses sharing one model. Switch motion with 1-4, expressions with S/B, and crowd size with C.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "gltf", "animation", "skinning", "morph"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Original MIT artwork exported by Blender 4.3.2: 24 joints, four motion clips, two facial morph targets and five PBR materials.",
+        "Crowd members share immutable model resources and own independent native controllers and poses; displayed picking uses conservative posed bounds."
+      ]
+    },
+    {
+      "slug": "moon-rush",
+      "path": "spatial/moon-rush.js",
+      "language": "typescript",
+      "title": "Moon Rush",
+      "description": "Race alongside 96 independently animated astronauts. Select A for individual rendering or B for the shared pose atlas. Compare 3D draws, palette uploads and CPU time while the same race continues.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "animation", "skinning", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "lantern-relay",
+      "path": "spatial/lantern-relay.js",
+      "language": "typescript",
+      "title": "Lantern Relay",
+      "description": "Follow an animated glTF courier through a PBR courtyard with a joint-mounted lantern, soft embers, heat distortion and an independent camera view. Toggle screen-space diffuse illumination while the scene runs.",
+      "backend": "core",
+      "tags": ["spatial", "gltf", "animation", "lighting", "vfx", "hd2d", "multi-view", "showcase"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "material-layers",
+      "path": "spatial/material-layers.js",
+      "language": "typescript",
+      "title": "Surface Response",
+      "description": "Compare coated paint, polished resin and HDR signage under matched lighting. Vary one factor and inspect the material code.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pbr", "materials", "gltf"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": ["Requires renderable and filterable RGBA16F support."]
+    },
+    {
+      "slug": "transmission",
+      "path": "spatial/transmission.js",
+      "language": "typescript",
+      "title": "Glass Studies",
+      "description": "Follow a wave print through clear, frosted and tinted glass. Adjust refraction, thickness and thin-sheet transmission under moving lights.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pbr", "materials", "gltf"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": ["Requires renderable and filterable RGBA16F support."]
+    },
+    {
+      "slug": "material-environment",
+      "path": "spatial/material-environment.js",
+      "language": "typescript",
+      "title": "Material & Environment Studio",
+      "description": "Explore metallic and dielectric surfaces, normal maps, emissive accents, alpha coverage, and a shared HDR environment with live lighting controls.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pbr", "materials", "environment"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": [
+        "Uses a native RGBA16F spatial target and HDR composition; requires renderable and filterable RGBA16F support.",
+        "The shared studio environment and surface textures are generated once from deterministic authored data."
+      ]
+    },
+    {
+      "slug": "native-environment",
+      "path": "spatial/native-environment.js",
+      "language": "typescript",
+      "title": "The Aster Conservatory",
+      "description": "Inspect a spatial conservatory with 4,096 persistent texture-array instances, native indexed geometry, transparent surfaces, lighting and two cameras sharing one scene. Pick specimens, switch projection and view native 2D content on an in-world screen.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "instancing", "picking", "multi-view"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "transfer-station",
+      "path": "spatial/transfer-station.js",
+      "language": "typescript",
+      "title": "Transfer Station",
+      "description": "Ride a conveyor carried by a four-bar linkage. Reverse the belt, jump from the moving deck and inspect the driven hinge and its stops.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "controller"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "twin-flywheels",
+      "path": "spatial/twin-flywheels.js",
+      "language": "typescript",
+      "title": "Twin Flywheels",
+      "description": "Compare two compound rotors with equal mass. Swap the radii of their convex crystal weights, apply equal angular impulses and watch the spin rates change. Drop a shower of gems or inspect the individual colliders.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "convex", "compound"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "cargo-shift",
+      "path": "spatial/cargo-shift.js",
+      "language": "typescript",
+      "title": "Cargo Shift",
+      "description": "Topple a freight pyramid, ride a moving lift and fire buoys through a sensor. Click to apply a local impulse, drop 240 more crates or inspect native 3D contacts, sleep and collision bounds.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "sensors", "raycast"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "physics-vfx-arena",
+      "path": "spatial/physics-vfx-arena.js",
+      "language": "typescript",
+      "title": "The Aether Foundry",
+      "description": "Launch planar physics orbs through a spatial arena with moving fluid obstacles, an attached dye source and native particle effects. Fluid textures are shared directly on the GPU. Requires renderable and filterable RGBA16F support; the example validates this on startup.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "vfx", "fluid"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",
+        "Requires native renderable/filterable RGBA16F color targets on WebGL2 or WebGPU."
+      ]
+    },
+    {
+      "slug": "spatial-stellar-morph",
+      "path": "vfx/spatial-stellar-morph.js",
+      "language": "typescript",
+      "title": "Stellar Morph - Spatial Transport",
+      "description": "Sample native crystal and torus surfaces into a reversible spatial particle morph. Begin with 16,384 particles, scale to 1,048,576, orbit through the stream and reverse without rebuilding correspondence. Native ribbons, depth-aware lens distortion, bloom and bounded point-light proxies share the scene.",
+      "backend": "core",
+      "tags": ["spatial", "vfx", "particles", "morph", "gpu"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The source meshes are static CPU-geometry snapshots. Their opacity crossfade complements the sampled particle transition; it is not continuous topology deformation.",
+        "The million-particle control is a workload choice, not a throughput guarantee. WebGL2 uses CPU simulation."
+      ]
+    },
+    {
+      "slug": "spatial-arcane-arena",
+      "path": "vfx/spatial-arcane-arena.js",
+      "language": "typescript",
+      "title": "Arcane Spatial Arena",
+      "description": "Direct 32, 128 or 512 emitters into one shared spatial particle population. Native primitive contacts drive bounded sub-emission beside persistent swept trails, electric ribbons and soft nova particles. Click for a depth-aware refractive shockwave, use Space to pause, or orbit through the action.",
+      "backend": "core",
+      "tags": ["spatial", "vfx", "particles", "trails", "collision"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Contacts are bounded visual approximations, independent of gameplay physics. Capsule contact resolves endpoint penetration.",
+        "Diagnostic particle counts use one asynchronous read per second; simulation and rendering do not depend on these reads."
+      ]
+    },
+    {
+      "slug": "spatial-inferno",
+      "path": "vfx/spatial-inferno.js",
+      "language": "typescript",
+      "title": "Inferno - The Ember Vault",
+      "description": "Explore a fire-lit spatial chamber with rising GPU embers, soft smoke, depth-aware heat haze and two spatial slices borrowing one planar fluid presentation. Stoke the flames and compare particle-only and planar-field appearance. Two bounded light proxies illuminate the surrounding native geometry.",
+      "backend": "core",
+      "tags": ["spatial", "vfx", "fire", "smoke", "fluid"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The fluid simulation is explicitly two-dimensional. Crossed presentation slices and spatial particles approximate the atmosphere; this is not volumetric 3D combustion.",
+        "The optional planar field needs renderable/filterable RGBA16F textures. The spatial particle layers remain available without that field."
+      ]
+    }
+  ]
+}

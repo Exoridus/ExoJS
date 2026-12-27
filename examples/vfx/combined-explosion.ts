@@ -135,7 +135,6 @@ class CombinedExplosionScene extends Scene {
     const moon = new SunLight({ color: new Color(0x8fa6d8), intensity: 0.35, height: 1.5 });
     this.debris.blendMode = BlendModes.Additive;
     this.root.addChild(floor, ...crates, tube.setPosition(900, 90), moon.setRotation(25), this.flash, this.debris);
-    this.debris.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'COMBINED EXPLOSION',

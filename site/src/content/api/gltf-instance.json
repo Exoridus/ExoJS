@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 50,
+  "memberCount": 56,
   "counts": {
     "constructors": 0,
-    "methods": 28,
-    "properties": 22,
+    "methods": 31,
+    "properties": 25,
     "events": 0
   },
   "sections": [
@@ -646,6 +646,98 @@
           ],
           "returnType": "C | null",
           "description": "Lookup is by exact component class, as on ordinary 2D nodes."
+        },
+        {
+          "name": "getInstancedMesh",
+          "signature": "getInstancedMesh(node: Schema[\"nodes\"] | number, primitive?: number): InstancedMesh3D",
+          "signatureTokens": [
+            {
+              "text": "getInstancedMesh",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "node",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"nodes\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "primitive",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "InstancedMesh3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "node",
+              "type": "Schema[\"nodes\"] | number",
+              "optional": false
+            },
+            {
+              "name": "primitive",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "InstancedMesh3D",
+          "description": "Return the native rigid population for a node and primitive. Slots follow source accessor order."
         },
         {
           "name": "getMaterial",
@@ -1306,6 +1398,90 @@
           "description": ""
         },
         {
+          "name": "resetVariant",
+          "signature": "resetVariant(): this",
+          "signatureTokens": [
+            {
+              "text": "resetVariant",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Restore authored defaults without altering shared materials or other model instances."
+        },
+        {
+          "name": "selectVariant",
+          "signature": "selectVariant(variant: number | string): this",
+          "signatureTokens": [
+            {
+              "text": "selectVariant",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "variant",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "variant",
+              "type": "number | string",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Select by source index or unique name. Unmapped choices restore the authored material."
+        },
+        {
           "name": "setMorphWeight",
           "signature": "setMorphWeight(node: Schema[\"nodes\"] | number, target: Schema[\"morphTargets\"] | number, value: number): this",
           "signatureTokens": [
@@ -1901,6 +2077,72 @@
           "description": ""
         },
         {
+          "name": "instancedMeshes",
+          "signature": "instancedMeshes: readonly InstancedMesh3D[]",
+          "signatureTokens": [
+            {
+              "text": "instancedMeshes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "InstancedMesh3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "One native batch per rigid instanced primitive."
+        },
+        {
+          "name": "lights",
+          "signature": "lights: readonly GltfLightInstance[]",
+          "signatureTokens": [
+            {
+              "text": "lights",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfLightInstance",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "meshes",
           "signature": "meshes: readonly Mesh3D[]",
           "signatureTokens": [
@@ -1931,7 +2173,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Ordinary and deformed meshes, including individual morph fallback copies."
         },
         {
           "name": "model",
@@ -2405,6 +2647,35 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "selectedVariant",
+          "signature": "selectedVariant: null | number",
+          "signatureTokens": [
+            {
+              "text": "selectedVariant",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Source variant index, or null for the authored defaults."
         },
         {
           "name": "visible",

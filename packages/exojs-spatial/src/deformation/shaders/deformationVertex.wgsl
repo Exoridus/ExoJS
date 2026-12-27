@@ -1,8 +1,8 @@
-let deformationHeader = deformationPose(0u);
+let deformationHeader = deformationPose(deformationRow, 0u);
 let deformationJointCount = u32(deformationHeader.z);
 let deformationActiveCount = u32(deformationHeader.w);
 for (var morphIndex = 0u; morphIndex < deformationActiveCount; morphIndex++) {
-  let record = deformationPose(4u + deformationJointCount * 4u + morphIndex);
+  let record = deformationPose(deformationRow, 4u + deformationJointCount * 4u + morphIndex);
   let offsets = deformationMorph(u32(record.x)).xyz;
   if (offsets.x >= 0.0) { spatialPosition += deformationMorph(u32(offsets.x) + in.vertexIndex).xyz * record.y; }
   if (offsets.y >= 0.0) { vertexNormal += deformationMorph(u32(offsets.y) + in.vertexIndex).xyz * record.y; }
@@ -18,7 +18,7 @@ if (deformationSets > 0u) {
     let weights = deformationSkin(offset + 1u);
     for (var component = 0u; component < 4u; component++) {
       if (weights[component] > 0.0) {
-        deformationMatrix += deformationJoint(u32(joints[component])) * weights[component];
+        deformationMatrix += deformationJoint(deformationRow, u32(joints[component])) * weights[component];
         deformationWeight += weights[component];
       }
     }

@@ -869,7 +869,7 @@ export class Engine {
     return peaks;
   }
 
-  async play(p: Project, report: (error: Error) => void, from?: number) {
+  async play(p: Project, report: (error: Error) => void, from?: number, schedule?: () => number) {
     const revision = this.revision;
     await this.unlock();
 
@@ -940,6 +940,7 @@ export class Engine {
         }
 
         const player = this.audio.play(timeline, {
+          startAt: schedule?.(),
           beat: startBeat,
           seekPolicy: 'retrigger',
           lookAhead: playbackLookAhead(p, sequence),

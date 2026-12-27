@@ -650,14 +650,23 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     const severity = page.getByRole('combobox', { name: 'Console severity' });
 
     await severity.focus();
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
+    // macOS uses the arrow keys for the native select popup. Type-ahead works on the closed control.
+    const typeAhead = process.platform === 'darwin';
+    await page.keyboard.press(typeAhead ? 'e' : 'ArrowDown');
     assert((await severity.inputValue()) === 'error', 'the keyboard did not select the Errors filter');
     assert(
       (await outputEntries(page)).every(entry => entry.severity === 'error'),
       'non-error entries stayed visible behind the filter',
     );
-    await page.keyboard.press('Home');
+
+    if (typeAhead) {
+      // Leaving the select clears the search prefix before typing "All levels".
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+    }
+
+    await page.keyboard.press(typeAhead ? 'a' : 'Home');
+    assert((await severity.inputValue()) === 'all', 'the keyboard did not restore All levels');
     await outputToggle(page).focus();
     await page.keyboard.press('Space');
     assert(!(await outputOpen(page)), 'Space did not collapse the panel');
@@ -1342,6 +1351,23 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   return snippets;
 };
 
+const exampleCompilerConfig = (): ts.ParsedCommandLine => {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    resolve(repoRoot, 'tsconfig.examples.json'),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: diagnostic => {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+      },
+    },
+  );
+
+  assert(config, 'tsconfig.examples.json did not parse');
+
+  return config;
+};
+
 /** Type-checks every generated snippet as its own module against the engine sources. */
 const typecheckSnippets = async (snippets: string[]): Promise<void> => {
   await check(`asset browser generated snippets type-check (${snippets.length})`, async () => {
@@ -1358,19 +1384,7 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
         return file;
       }),
     );
-    const config = ts.getParsedCommandLineOfConfigFile(
-      resolve(repoRoot, 'tsconfig.examples.json'),
-      {},
-      {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: diagnostic => {
-          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-        },
-      },
-    );
-
-    assert(config, 'tsconfig.examples.json did not parse');
-
+    const config = exampleCompilerConfig();
     const program = ts.createProgram(files, { ...config.options, noEmit: true });
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
@@ -1387,6 +1401,39 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
 };
 
 const exampleLifecycleChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('example exports use the published engine declarations', async () => {
+    const { fileNames, options } = exampleCompilerConfig();
+    // Smoke runners receive the built site alone. Follow the public export map into
+    // its declaration tree so a local engine build cannot mask missing types.
+    const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
+      exports: Record<string, { types?: string } | string>;
+    };
+    const paths = Object.fromEntries(
+      Object.entries(options.paths ?? {}).filter(([name]) => name !== '@codexo/exojs' && !name.startsWith('@codexo/exojs/')),
+    );
+
+    for (const [key, entry] of Object.entries(pkg.exports)) {
+      if (typeof entry !== 'string' && entry.types) {
+        const name = `@codexo/exojs${key.slice(1)}`;
+        const file = join(distDir, 'vendor/exojs', entry.types.replace(/^\.\/dist\//, ''));
+        assert(ts.sys.fileExists(file), `Missing site declarations for ${name} at ${file}`);
+        paths[name] = [file];
+      }
+    }
+
+    const program = ts.createProgram(fileNames, { ...options, paths, customConditions: [], types: ['@webgpu/types'], noEmit: true });
+    const diagnostics = ts.getPreEmitDiagnostics(program);
+
+    assert(
+      diagnostics.length === 0,
+      ts.formatDiagnostics(diagnostics.slice(0, 10), {
+        getCanonicalFileName: name => name,
+        getCurrentDirectory: () => repoRoot,
+        getNewLine: () => '\n',
+      }),
+    );
+  });
+
   for (const width of [320, 390, 1280]) {
     for (const example of ['tweens-animation/tween-basics', 'showcase/boss-intro-cinematic']) {
       await check(`featured example layout: ${example} at ${width}px`, async () => {
@@ -1455,33 +1502,27 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
               page.evaluate<{
                 sprite: { x: number; y: number; right: number; bottom: number };
                 width: number;
-                panelTop: number;
-                pauseVisible: boolean;
+                height: number;
                 paused: boolean;
                 position: { x: number; y: number };
               }>(`(() => {
               const app = globalThis.__acceptanceApp, scene = app.scenes.currentScene;
               const scale = app.canvas.getBoundingClientRect().width / app.width;
-              const sprite = scene.sprite.getBounds(), panel = scene.panel.element.getBounds();
-              const pause = scene.panel.actions['Pause / Resume'].getBounds();
-              const scroll = scene.panel.element.children.find(node => node.constructor.name === 'ScrollContainer');
-              const viewport = scroll.getBounds();
+              const sprite = scene.sprite.getBounds();
               return { width: app.canvas.getBoundingClientRect().width, sprite: { x: sprite.x * scale, y: sprite.y * scale,
                 right: (sprite.x + sprite.width) * scale, bottom: (sprite.y + sprite.height) * scale },
-                panelTop: panel.y * scale, paused: scene.motionPaused, position: { ...scene.position },
-                pauseVisible: !scroll.clip && pause.y >= viewport.y && pause.y + pause.height <= viewport.y + viewport.height + 1 };
+                height:app.height*scale, paused:scene.motionPaused, position:{...scene.position} };
             })()`);
 
             const contained = async (state: string): Promise<void> => {
               const layout = await geometry();
               observations.push({ state, ...layout });
-              assert(layout.pauseVisible, `${state}: Pause must be visible without panel scrolling: ${JSON.stringify(layout)}`);
               assert(
                 layout.sprite.x >= 8 &&
                   layout.sprite.right <= layout.width * 0.6 &&
                   layout.sprite.y >= 32 &&
-                  layout.sprite.bottom <= layout.panelTop - 8,
-                `${state}: full actor must remain inside its column above the panel: ${JSON.stringify(layout)}`,
+                  layout.sprite.bottom <= layout.height - 8,
+                `${state}: full actor must remain inside its column: ${JSON.stringify(layout)}`,
               );
             };
 
@@ -1502,10 +1543,8 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
 
             const pause = async (): Promise<void> => {
               const point = await page.evaluate<{ x: number; y: number }>(`(() => {
-                const app = globalThis.__acceptanceApp, bounds = app.scenes.currentScene.panel.actions['Pause / Resume'].getBounds();
-                const canvas = app.canvas.getBoundingClientRect();
-                return { x: canvas.x + (bounds.x + bounds.width / 2) * canvas.width / app.width,
-                  y: canvas.y + (bounds.y + bounds.height / 2) * canvas.height / app.height };
+                const canvas=globalThis.__acceptanceApp.canvas.getBoundingClientRect();
+                return {x:canvas.x+36,y:canvas.y+18};
               })()`);
               await (phone ? page.touchscreen.tap(point.x, point.y) : page.mouse.click(point.x, point.y));
               await frames();
@@ -1541,32 +1580,24 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
             assert(!(await geometry()).paused, 'Visible Pause must resume the tween');
             await page.waitForFunction('!globalThis.__acceptanceApp.scenes.currentScene.moving');
 
-            // Easing uses the native stepper when the complete list cannot fit.
             const easeButton = await page.evaluate<{ x: number; y: number }>(`(() => {
-              const app = globalThis.__acceptanceApp;
-              let row;
-              const visit = node => { if (node.constructor.name === 'Label' && node.text === 'Ease') row = node.parent;
-                for (const child of node.children ?? []) visit(child); };
-              visit(app.scenes.currentScene._peekUI());
-              const button = row.children.find(node => node.visible && node.labelNode?.text === '>');
-              const bounds = button.getBounds(), canvas = app.canvas.getBoundingClientRect();
-              return { x: canvas.x + (bounds.x + bounds.width / 2) * canvas.width / app.width,
-                y: canvas.y + (bounds.y + bounds.height / 2) * canvas.height / app.height };
+              const canvas=globalThis.__acceptanceApp.canvas.getBoundingClientRect();
+              return {x:canvas.x+canvas.width*.8,y:canvas.y+canvas.height*.5};
             })()`);
-            const previousEase = await page.evaluate<string>('globalThis.__acceptanceApp.scenes.currentScene.panel.values.easing');
+            const previousEase = await page.evaluate<string>('globalThis.__acceptanceApp.scenes.currentScene.easing');
             await (phone ? page.touchscreen.tap(easeButton.x, easeButton.y) : page.mouse.click(easeButton.x, easeButton.y));
             await frames();
             assert(
-              (await page.evaluate<string>('globalThis.__acceptanceApp.scenes.currentScene.panel.values.easing')) !== previousEase,
+              (await page.evaluate<string>('globalThis.__acceptanceApp.scenes.currentScene.easing')) !== previousEase,
               'Clicking Ease must change the curve',
             );
-            await clickNativeControl(page.mainFrame(), 'Mode', 'DemoDropdown');
-            await page.keyboard.press('ArrowDown');
-            await frames();
-            await page.keyboard.press('ArrowDown');
-            await frames();
-            await page.keyboard.press('Enter');
-            await page.waitForFunction('globalThis.__acceptanceApp.scenes.currentScene.panel.values.mode === "Route"');
+
+            for (let step = 0; step < 2; step++) {
+              await (phone ? page.touchscreen.tap(easeButton.x, 18) : page.mouse.click(easeButton.x, 18));
+              await frames();
+            }
+
+            await page.waitForFunction('globalThis.__acceptanceApp.scenes.currentScene.mode === "Route"');
             await clickTarget(0.01, 0.99);
             await page.waitForFunction('globalThis.__acceptanceApp.scenes.currentScene.leg === 4');
             await page.waitForFunction('!globalThis.__acceptanceApp.scenes.currentScene.moving');
@@ -1575,7 +1606,7 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
 
             // Sample a curve that leaves [0, 1] throughout the real move.
             await page.evaluate(
-              'globalThis.__acceptanceApp.scenes.currentScene.panel.set("mode", "One-way"); globalThis.__acceptanceApp.scenes.currentScene.panel.set("easing", "elasticOut")',
+              'globalThis.__acceptanceApp.scenes.currentScene.mode="One-way"; globalThis.__acceptanceApp.scenes.currentScene.easing="elasticOut"',
             );
             await frames();
             await clickTarget(0.01, 0.99);
@@ -1587,13 +1618,13 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
               do {
                 await new Promise(requestAnimationFrame);
                 const scale = app.canvas.getBoundingClientRect().width / app.width;
-                const bounds = scene.sprite.getBounds(), panel = scene.panel.element.getBounds();
+                const bounds = scene.sprite.getBounds();
                 escaped ||= bounds.x * scale < 8 || (bounds.x + bounds.width) * scale > app.width * scale * 0.6 ||
-                  bounds.y * scale < 32 || bounds.y + bounds.height > panel.y - 8 / scale;
+                  bounds.y * scale < 32 || bounds.y + bounds.height > app.height - 8 / scale;
               } while (scene.moving);
               return escaped;
             })()`);
-            assert(!escaped, 'Elastic overshoot must keep the complete actor above the panel and inside its column');
+            assert(!escaped, 'Elastic overshoot must keep the complete actor inside its column');
 
             const holdOvershoot = async (): Promise<void> => {
               // Native Pause is tested above. Hold a real rendered overshoot
@@ -1620,7 +1651,7 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
             await frames();
             await contained('curve changed during paused overshoot');
             await pause();
-            await page.evaluate('globalThis.__acceptanceApp.scenes.currentScene.panel.set("easing", "elasticOut")');
+            await page.evaluate('globalThis.__acceptanceApp.scenes.currentScene.easing="elasticOut"');
             await frames();
             await clickTarget(0.99, 0.01);
             await page.waitForFunction('!globalThis.__acceptanceApp.scenes.currentScene.moving');
@@ -1743,6 +1774,45 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
   }
 
   await exampleSceneOwnershipChecks(browser, origin, base, check);
+  await check('Wind Shrine: impact point, shard ownership and reset', async () => {
+    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true });
+    watchPage(page);
+
+    try {
+      await page.goto(`${origin}${base}/preview.html?v=current`, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(`(async () => {
+        await window.__EXO_PROJECT_PREVIEW_READY__;
+        const { app } = await import('./examples/spatial/wind-shrine.js');
+        const scene = globalThis.shrine = app.scenes.currentScene;
+        // Freeze gravity so we can compare the cut faces with the exact picked point.
+        scene.playing = false;
+        globalThis.impact = scene.view.pick(656 * 4 / 3, 228 * 4 / 3).point;
+      })()`);
+      await page.mouse.click(656, 228);
+      await page.waitForFunction('shrine.pieces.size === 4');
+      const meetsHit = await page.evaluate<boolean>(`[...shrine.pieces].every(([mesh, { body }]) => {
+        const local = mesh.getWorldMatrix().clone().invert().transformPoint(impact, impact.clone());
+        return body.shape.vertices.some(vertex => local.distanceTo(vertex) < 1e-4);
+      })`);
+      assert(meetsHit, 'All four pieces must meet at the selected surface point.');
+      await page.evaluate('globalThis.targetShard = shrine.pieces.get(shrine.view.pick(800, 360).node)');
+      await page.touchscreen.tap(600, 270);
+      await page.waitForFunction('shrine.pieces.size === 5');
+      assert(
+        await page.evaluate(`targetShard.destroyed && targetShard.body.destroyed && targetShard.node.destroyed &&
+          targetShard.node.geometry.destroyed && shrine.world.bodies.length === 6 &&
+          [...shrine.pieces].every(([mesh, binding]) => binding.node === mesh && shrine.world.bodies.includes(binding.body))`),
+        'Only the tapped shard should be consumed and each live mesh must own a live binding.',
+      );
+      await page.mouse.click(80, 60);
+      assert(await page.evaluate('shrine.pieces.size === 5'), 'A miss should leave the shards alone.');
+      await page.keyboard.press('r');
+      await page.waitForFunction('shrine.pieces.size === 1 && shrine.world.bodies.length === 2');
+    } finally {
+      await page.close();
+    }
+  });
+
   await check('video controls: real shortcuts, playback, resize and end', async () => {
     const session = await openPlayground(browser, origin, base, 'sprites-textures/video-drawable', { width: 1000, height: 700 });
     const { page, pageErrors } = session;
@@ -2117,6 +2187,47 @@ const newTabChecks = async (browser: Browser, origin: string, base: string): Pro
 };
 
 const responsivePreviewChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('native fullscreen keeps the running canvas and restores the editor', async () => {
+    const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      const frame = await previewFrame(page);
+      const canvas = frame.locator('canvas').first();
+      await canvas.waitFor({ state: 'visible' });
+      const original = await canvas.elementHandle();
+      await page.getByRole('button', { name: 'Fullscreen canvas' }).click();
+      await frame.waitForFunction(() => document.fullscreenElement === document.querySelector('canvas'));
+      // Responsive examples can resize their backing store after the fullscreen event.
+      const originalWidth = await canvas.evaluate(element => {
+        const target = element as HTMLCanvasElement;
+        const width = target.width;
+        target.width = target.height;
+
+        return width;
+      });
+      await frame.waitForFunction(() => {
+        const box = document.querySelector('canvas')!.getBoundingClientRect();
+
+        return Math.abs(box.width - box.height) < 1;
+      });
+      await canvas.evaluate((element, width) => {
+        (element as HTMLCanvasElement).width = width;
+      }, originalWidth);
+      await frame.waitForFunction(() => {
+        const element = document.querySelector('canvas')!;
+        const box = element.getBoundingClientRect();
+
+        return Math.abs(box.width / box.height - element.width / element.height) < 0.01;
+      });
+      await frame.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(() => !document.fullscreenElement);
+      assert(await original?.evaluate(element => element.isConnected), 'fullscreen must preserve the live application');
+      assert(pageErrors.length === 0, pageErrors.join('\n'));
+    } finally {
+      await page.context().close();
+    }
+  });
+
   await check('acceptance responsive preview: resize and restore remain inside the surface', async () => {
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 
@@ -2229,25 +2340,27 @@ const crtChecks = async (browser: Browser, origin: string, base: string): Promis
           [first, second],
         );
 
-      const setSlider = async (name: string, key: 'Home' | 'End'): Promise<void> => {
-        await clickNativeControl(frame, name, 'Slider');
-        await page.keyboard.press(key);
+      const tune = async (x: number, y: number): Promise<void> => {
+        const bounds = (await canvas.boundingBox())!;
+        await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(bounds.x + x * (bounds.width - 2) + 1, bounds.y + y * (bounds.height - 2) + 1, { steps: 5 });
+        await page.mouse.up();
       };
 
       const on = await capture();
-      await clickNativeControl(frame, 'CRT', 'Toggle');
+      await canvas.click();
       assert((await difference(on, await capture())) > 500, 'CRT toggle changed no meaningful scene pixels');
-      await clickNativeControl(frame, 'CRT', 'Toggle');
+      await canvas.click();
       assert((await difference(on, await capture())) === 0, 'CRT toggle did not restore the frozen scene');
-      await setSlider('RGB separation', 'Home');
-      await setSlider('Effect strength', 'Home');
+      await tune(0, 1);
       const clean = await capture();
-      await setSlider('Effect strength', 'End');
+      await tune(0, 0);
       const strong = await capture();
       assert((await difference(clean, strong)) > 500, 'CRT strength changed no meaningful scene pixels');
-      await setSlider('RGB separation', 'End');
+      await tune(1, 0);
       assert((await difference(strong, await capture())) > 500, 'CRT RGB separation changed no meaningful scene pixels');
-      await setSlider('RGB separation', 'Home');
+      await tune(0, 0);
       const restoredDifference = await difference(strong, await capture());
       assert(restoredDifference === 0, `CRT RGB separation did not restore the frozen scene (${restoredDifference} pixels)`);
       assert(pageErrors.length === 0, pageErrors.join('\n'));
@@ -3164,8 +3277,8 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       await page.waitForFunction(
         "document.querySelector('iframe')?.contentDocument?.querySelector('canvas') && !('__helperRun' in document.querySelector('iframe').contentWindow)",
       );
-      await selectExample(page, 'filters/bloom-filter');
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel()?.uri.path.includes('bloom-filter')");
+      await selectExample(page, 'filters/crt-scanlines');
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel()?.uri.path.includes('crt-scanlines')");
       assert(
         await page.evaluate(
           `window.monaco.editor.getEditors().length===1 && !window.monaco.editor.getModels().some(model=>model.uri.toString()===${JSON.stringify(before.uri)})`,
@@ -3360,12 +3473,12 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction(
         'document.querySelector("iframe")?.contentWindow?.__draftEntry === "kept" && document.querySelector("iframe")?.contentWindow?.__draftHelper === "kept"',
       );
-      await selectExample(page, 'scene-graph/nested-transforms');
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
+      await selectExample(page, 'tweens-animation/frame-animation');
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await page.goBack();
       await page.waitForFunction(restored);
       await page.goForward();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await page.goBack();
       await page.waitForFunction(restored);
       await page.reload();
@@ -3569,8 +3682,8 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
         .getByRole('button', { name: 'Download recovery archive', exact: true })
         .waitFor({ state: 'visible' });
       await openExampleList(page);
-      await selectExample(page, 'scene-graph/nested-transforms');
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
+      await selectExample(page, 'tweens-animation/frame-animation');
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await page.goBack();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only working copy')");
       await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
@@ -3588,7 +3701,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
   });
 
   await check('reliability: delayed source cannot replace a newer example selection', async () => {
-    const { page } = await openPlayground(browser, origin, base, 'scene-graph/nested-transforms');
+    const { page } = await openPlayground(browser, origin, base, 'tweens-animation/frame-animation');
     let release!: () => void;
     const pending = new Promise<void>(resolve => {
       release = resolve;
@@ -3601,22 +3714,22 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     });
 
     try {
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       await selectExample(page, 'getting-started/hello-world');
       await waitFor(
         async () => delayed,
         count => count === 1,
         'the delayed authoritative source request',
       );
-      await selectExample(page, 'scene-graph/nested-transforms');
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
+      await selectExample(page, 'tweens-animation/frame-animation');
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('frame-animation')");
       const response = page.waitForResponse(url => url.url().includes('/hello-world.ts'));
       release();
       await response;
       await page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-      assert(page.url().includes('nested-transforms'), 'Late source leaves the current route unchanged');
+      assert(page.url().includes('frame-animation'), 'Late source leaves the current route unchanged');
       assert(
-        await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.includes('nested-transforms')"),
+        await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.includes('frame-animation')"),
         'Late source leaves the current model unchanged',
       );
       await previewFrame(page);

@@ -77,7 +77,7 @@ export class Showcase extends Scene {
   private frames: number[] = [];
   readonly finishes: Record<string, string | null> = {};
   eyeContact = false;
-  private hint: string | null = 'Click: look around with the mouse, Esc releases it. Wheel: zoom. Tab: inspect';
+  private hint: string | null = 'Drag to look around';
   input!: Input;
   panel!: Panel;
   private library!: Library;
@@ -880,17 +880,12 @@ export class Showcase extends Scene {
       }
     }
 
-    const locking = this.rig.mode === 'follow' && !this.input.pointer.pointerLocked;
     this.panel.prompt(
       !this.clip && stage.fires && !this.player!.busy && this.nearFire()
         ? `F: ${this.nearFire()!.lit ? 'put out' : 'light'} the fire bowl`
-        : locking && this.input.denied
-          ? 'The mouse cannot be locked here: drag with the right button'
-          : locking && this.input.lost
-            ? 'Click to look around again'
-            : this.time < 12
-              ? this.hint
-              : null,
+        : this.time < 3
+          ? this.hint
+          : null,
     );
   }
 

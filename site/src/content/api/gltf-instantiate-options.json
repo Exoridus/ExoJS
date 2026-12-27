@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -58,6 +58,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "environment",
+          "signature": "environment?: SpatialEnvironment",
+          "signatureTokens": [
+            {
+              "text": "environment",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialEnvironment",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Attach selected scene lights for this instance's lifetime. Omit for manual lighting."
         },
         {
           "name": "loop",

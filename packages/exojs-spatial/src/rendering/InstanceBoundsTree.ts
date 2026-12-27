@@ -1,4 +1,5 @@
 import type { Frustum } from '#math/Frustum';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 const clusterSize = 64;
 const axes = ['x', 'y', 'z'] as const;
@@ -117,6 +118,7 @@ export class InstanceBoundsTree {
     count: number,
     shadow: boolean,
     output: Uint32Array,
+    occlusion: SpatialOcclusion | null = null,
   ): number {
     let pending = 1;
     let visible = 0;
@@ -132,7 +134,13 @@ export class InstanceBoundsTree {
         continue;
       }
 
-      if (mask > 0 && node < this.#leafCount) {
+      const coverage = occlusion === null ? -1 : occlusion._classify(this.#bounds, node * 6);
+
+      if (coverage === 1) {
+        continue;
+      }
+
+      if ((mask > 0 || coverage === 0) && node < this.#leafCount) {
         this.#stack[pending++] = node * 128 + 64 + mask;
         this.#stack[pending++] = node * 128 + mask;
 
@@ -155,7 +163,7 @@ export class InstanceBoundsTree {
           continue;
         }
 
-        if (mask === 0) {
+        if (mask === 0 && coverage < 0) {
           output[visible++] = slot;
 
           continue;
@@ -163,7 +171,7 @@ export class InstanceBoundsTree {
 
         tested++;
 
-        if (insidePlanes(planes, centers, slot * 4, mask)) {
+        if ((mask === 0 || insidePlanes(planes, centers, slot * 4, mask)) && (coverage < 0 || !occlusion!._hidden(centers, slot * 4))) {
           output[visible++] = slot;
         }
       }

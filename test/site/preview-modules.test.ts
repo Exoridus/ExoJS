@@ -91,13 +91,14 @@ it('resolves Crystal Dunes imports through the deployed public entries', () => {
   }
 });
 
-it('resolves optional spatial and 3D physics imports through the same Core package tree as their declared exports', () => {
+it('resolves optional streaming, spatial and 3D physics imports through the same Core package tree as their declared exports', () => {
   const { imports } = loadPreview('{}');
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { exports: Record<string, { import: string }> };
 
   expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
 
   for (const subpath of [
+    'streaming',
     'spatial/lod',
     'spatial/gltf',
     'spatial/gltf/formats',

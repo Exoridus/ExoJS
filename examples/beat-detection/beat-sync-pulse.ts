@@ -14,7 +14,7 @@ import { BeatDetector } from '@codexo/exojs/audio-fx';
 import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
 import { assets } from '@codexo/exojs-assets';
 
-/** Scale added to the sprite on each detected beat, decaying back to 1. */
+/** Scale added to the sprite on each detected beat, decaying back to the resting size. */
 const PULSE = 0.28;
 
 class BeatSyncPulseScene extends Scene {
@@ -47,15 +47,16 @@ class BeatSyncPulseScene extends Scene {
       schedule: [{ time: 0, count: 90 }],
       lifetime: new Constant(0.6),
       position: new Constant(new Vector(0, 0)),
-      velocity: ConeDirection.omni(80, 240),
-      scale: new Constant(new Vector(0.2, 0.2)),
+      velocity: ConeDirection.omni(110, 465),
+      scale: new Constant(new Vector(0.12, 0.12)),
+      tint: new Constant(new Color(0x5abced)),
     });
     this.particles.addSpawnModule(this.burst);
     this.particles.addUpdateModule(new AlphaFadeOverLifetime());
 
     // Shown while the browser still blocks audio (`app.audio.locked`); the
     // first click or keypress unlocks it and the queued music starts.
-    this.tapPrompt = new Text('Click or press any key to start the music', { fillColor: Color.white, fontSize: 22, align: 'center' })
+    this.tapPrompt = new Text('Tap to listen', { fillColor: Color.white, fontSize: 22, align: 'center' })
       .setAnchor(0.5, 0.5)
       .setPosition(width / 2, height - 64);
 
@@ -68,17 +69,15 @@ class BeatSyncPulseScene extends Scene {
 
     // Core defers playback until the AudioContext unlocks on the first
     // gesture, then starts automatically.
-    app.audio.play(this.music, { loop: true, volume: 0.6 });
+    const voice = app.audio.play(this.music, { loop: true, volume: 0.6 });
+    this.track({ destroy: () => voice.stop() });
   }
 
   override update(delta: Seconds): void {
     this.pulse = Math.max(0, this.pulse - delta * 1.2);
-    this.sprite.setScale(1 + this.pulse);
+    this.sprite.setScale(1.7 + this.pulse * 1.6);
     const bpm = this.detector.tempo;
-    this.tempoReadout.text =
-      bpm > 0
-        ? `${bpm.toFixed(1)} BPM  |  confidence ${this.detector.confidence.toFixed(2)}  |  onset ${this.detector.onsetStrength.toFixed(2)}`
-        : 'Listening for tempo...';
+    this.tempoReadout.text = bpm > 0 ? `${bpm.toFixed(1)} BPM` : this.app.audio.locked ? '' : 'Listening…';
   }
 
   override draw(context: RenderingContext): void {

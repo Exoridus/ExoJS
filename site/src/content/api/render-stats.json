@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 18,
+  "memberCount": 23,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 18,
+    "properties": 23,
     "events": 0
   },
   "sections": [
@@ -252,7 +252,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Wall-clock duration of the frame in milliseconds."
+          "description": "CPU-side wall time through rendering, before postFrame (ms). Neither pacing nor GPU time."
         },
         {
           "name": "gpuFrameTimeMs",
@@ -281,7 +281,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "GPU-side duration in milliseconds of the last frame whose hardware timer results have come back, or null when no such result exists yet. Reads null unless RenderBackend.setGpuTimingEnabled has been called and reported a hardware clock; there is no software substitute, so a device without one leaves this null for the whole session. GPU results resolve asynchronously, so this is **not** the frame the other counters describe - it trails them by at least one frame. It is likewise **not** zeroed by resetRenderStats, since the frame it belongs to has already ended by the time the value arrives. What the number covers differs by backend, and the two are not directly comparable: WebGL2 brackets the frame's whole GL command stream (uploads included), while WebGPU sums the execution of the frame's render passes and therefore excludes queue-side uploads."
+          "description": "GPU-side duration in milliseconds of the last frame whose hardware timer results have come back, or null when no such result exists yet. Reads null unless RenderBackend.setGpuTimingEnabled has been called and reported a hardware clock; there is no software substitute, so a device without one leaves this null for the whole session. GPU results resolve asynchronously, so this is **not** the frame the other counters describe - it trails them by at least one frame. It is likewise **not** zeroed by resetRenderStats, since the frame it belongs to has already ended by the time the value arrives. What the number covers differs by backend, and the two are not directly comparable: WebGL2 brackets the frame's whole GL command stream (uploads included), while WebGPU sums the execution of the frame's render passes and therefore excludes queue-side uploads. The legacy sum can include only a subset of passes. Prefer gpuSampleMs for complete, newly published data."
         },
         {
           "name": "gpuMemoryBytes",
@@ -303,6 +303,171 @@
           "params": [],
           "returnType": null,
           "description": "Estimated bytes of live GPU memory: the sum over all resident textures (width · height · bytesPerPixel, including mip chains) plus all resident GPU buffers (byteLength). The GPU exposes no VRAM query, so the engine books every allocation and free itself; this is an upper-bound estimate of the engine-owned footprint, not a driver figure. Unlike the other counters this is a **running total**, not a per-frame accumulator: it is **not** zeroed by resetRenderStats - live resources outlive frames. It rises when textures/buffers are created and falls when they are destroyed."
+        },
+        {
+          "name": "gpuSampleComplete",
+          "signature": "gpuSampleComplete?: boolean",
+          "signatureTokens": [
+            {
+              "text": "gpuSampleComplete",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "False for partial pass sums in the legacy cache."
+        },
+        {
+          "name": "gpuSampleFrame",
+          "signature": "gpuSampleFrame?: null | number",
+          "signatureTokens": [
+            {
+              "text": "gpuSampleFrame",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Source and publication ticks for the cached value. Delay is their difference."
+        },
+        {
+          "name": "gpuSampleMs",
+          "signature": "gpuSampleMs?: null | number",
+          "signatureTokens": [
+            {
+              "text": "gpuSampleMs",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "New, complete hardware measurement on this tick only. Never inferred from pacing."
+        },
+        {
+          "name": "gpuSampleReceivedFrame",
+          "signature": "gpuSampleReceivedFrame?: null | number",
+          "signatureTokens": [
+            {
+              "text": "gpuSampleReceivedFrame",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuTimingScope",
+          "signature": "gpuTimingScope?: \"gl-stream\" | \"render-passes\" | null",
+          "signatureTokens": [
+            {
+              "text": "gpuTimingScope",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gl-stream\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"render-passes\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Null when unavailable or disabled. A clock without a result is pending."
         },
         {
           "name": "queueSubmissions",

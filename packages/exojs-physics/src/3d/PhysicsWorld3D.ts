@@ -138,6 +138,15 @@ export class PhysicsWorld3D {
     return this._active.length;
   }
 
+  /** @internal Require synchronous registration and retirement for a body swap. */
+  public _assertBetweenSteps(): void {
+    this._check();
+
+    if (this._busy) {
+      throw new Error('Expected a mutation between fixed steps.');
+    }
+  }
+
   public get destroyed(): boolean {
     return this._destroyed;
   }

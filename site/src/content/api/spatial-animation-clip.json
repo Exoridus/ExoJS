@@ -6,10 +6,10 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/animation",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 1,
-    "methods": 1,
+    "methods": 2,
     "properties": 5,
     "events": 0
   },
@@ -154,6 +154,89 @@
           ],
           "returnType": "AnimationSampler",
           "description": ""
+        },
+        {
+          "name": "bindTranslation",
+          "signature": "bindTranslation(nodeIndex: number): (time: number, out: Vector3) => void",
+          "signatureTokens": [
+            {
+              "text": "bindTranslation",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "nodeIndex",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "time",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "nodeIndex",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "(time: number, out: Vector3) => void",
+          "description": "Read an absolute local translation with native interpolation, without advancing playback or dispatching events."
         }
       ],
       "paragraphs": [],
