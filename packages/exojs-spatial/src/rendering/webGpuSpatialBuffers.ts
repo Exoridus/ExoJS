@@ -62,6 +62,7 @@ export interface GpuShader {
   defaults: GPUBuffer | null;
 }
 
+export const visibilityViewsBytes = 384;
 const maximumFloat = 3.402823466e38;
 /** DrawControl: eight words followed by the population matrix. */
 export const drawControlBytes = 80;
@@ -373,6 +374,7 @@ export const supportsWebGpuSpatialVisibility = (device: GPUDevice, source: Insta
   const vertexStorage = readGpuLimit(limits, 'maxStorageBuffersInVertexStage', limits.maxStorageBuffersPerShaderStage);
 
   return (
+    readGpuLimit(limits, 'maxUniformBufferBindingSize', visibilityViewsBytes) >= visibilityViewsBytes &&
     limits.maxStorageBuffersPerShaderStage >= 4 &&
     vertexStorage >= 2 &&
     readGpuLimit(limits, 'maxUniformBuffersPerShaderStage', 2) >= 2 &&
