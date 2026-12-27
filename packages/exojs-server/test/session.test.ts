@@ -402,3 +402,29 @@ test('retires and replaces one session with a compatible checkpoint while the ot
   expect([restored.state, other.state]).toEqual([3, 4]);
   host.stop();
 });
+
+test('a late result reanchors the client after bounded catch-up without relaxing timing policy', async () => {
+  const { host, room } = start();
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+
+  try {
+    const client = await join(host, 'x');
+    const results: string[] = [];
+    client.onResult = (_, result) => results.push(result);
+    clock.mockReturnValue(1000);
+    host.advance(1000);
+    expect(room.tick).toBe(5);
+    expect(client.tick).toBe(30);
+    client.action(10);
+    await setImmediate();
+    expect(results).toEqual(['late']);
+    expect(client.tick).toBe(5);
+    client.action(2);
+    await setImmediate();
+    expect(results).toEqual(['late', 'accepted']);
+    expect(room.state).toBe(2);
+  } finally {
+    clock.mockRestore();
+    host.stop();
+  }
+});

@@ -299,13 +299,13 @@ export class SessionClient<Intent, Sample, View> {
       this._seen.set(a, b);
       this.onSample?.(a, this._schema.sample.decode(c), b);
     } else if (lane === 'ordered') {
-      this._ordered(kind, a, b, c);
+      this._ordered(frame);
     } else {
       throw new Error('Unexpected lane');
     }
   }
 
-  private _ordered(kind: unknown, a: unknown, b: unknown, c: unknown): void {
+  private _ordered([kind, a, b, c, tick]: unknown[]): void {
     if (kind === 'network' && this.connection instanceof SessionConnection) {
       this.connection.push(a);
     } else if (kind === 'drain') {
@@ -319,6 +319,8 @@ export class SessionClient<Intent, Sample, View> {
       counter(c) &&
       (b === 'accepted' || b === 'late' || b === 'denied' || b === 'conflict' || b === 'expired')
     ) {
+      // A stalled host can discard whole ticks. A rejected write produces no view to correct the estimate.
+      this._clock(tick);
       this.onResult?.(a, b, c);
     } else {
       throw new Error('Invalid server message');

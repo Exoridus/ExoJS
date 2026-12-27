@@ -317,7 +317,7 @@ export class Session<State, Intent, Sample, View> {
       }
 
       this.stats.retries++;
-      wire.send('ordered', ['result', sequence, prior?.result ?? 'expired', prior?.revision ?? this._revision]);
+      wire.send('ordered', ['result', sequence, prior?.result ?? 'expired', prior?.revision ?? this._revision, this._tick]);
 
       return;
     }
@@ -338,7 +338,7 @@ export class Session<State, Intent, Sample, View> {
       seat.receipts.shift();
     }
 
-    wire.send('ordered', ['result', sequence, result, this._revision]);
+    wire.send('ordered', ['result', sequence, result, this._revision, this._tick]);
   }
 
   private _decide(seat: Seat, intent: Intent, tick: number, revision: number): Outcome {
