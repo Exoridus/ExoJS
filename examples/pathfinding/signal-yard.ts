@@ -10,11 +10,20 @@ import {
   type Seconds,
   Vector,
 } from '@codexo/exojs';
-import { type CrowdAgent, FlowFieldCache, GridSpace, NavigationCrowd, Pathfinder, type PathResult } from '@codexo/exojs/pathfinding';
+import {
+  type CrowdAgent,
+  type CrowdGroup,
+  FlowFieldCache,
+  GridSpace,
+  NavigationCrowd,
+  Pathfinder,
+  type PathResult,
+} from '@codexo/exojs/pathfinding';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
-// Signal Yard. Three fleets share a freight terminal. Switch the central lock
-// while they are moving, or replay the same launch with individual A* routes.
+// Chase three roaming beacons through the terminal. Rally them together to
+// share one field, then fan out or send them back across the switching gate.
+// The two delivery modes retain the same fixed-dock comparison.
 const CELL = 16;
 const WIDTH = 80;
 const HEIGHT = 36;
@@ -44,13 +53,14 @@ class Courier {
   public angle = 0;
 
   public constructor(
-    crowd: NavigationCrowd,
+    crowd: NavigationCrowd | CrowdGroup,
     public x: number,
     public y: number,
     public readonly fleet: number,
     public readonly maxSpeed: number,
+    public readonly radius: number,
   ) {
-    this.agent = crowd.add(this, this, { radius: 3.3, separation: 0.6, avoidance: 0.12 });
+    this.agent = crowd.add(this, this, { radius, separation: 0.6, avoidance: 0.12 });
   }
 
   public move(direction: Readonly<PointLike>, distance: number): void {
@@ -73,6 +83,10 @@ class Yard {
   );
   public readonly crowd = new NavigationCrowd(this.grid);
   public readonly couriers: Courier[] = [];
+  public readonly beacons = DOCKS.map(y => new Vector(center(72), center(y)));
+  public rally = false;
+  public east = true;
+  private clock = 0;
   public closed = false;
   public delivered = 0;
   public searches = 0;
@@ -86,8 +100,19 @@ class Yard {
   public constructor(
     count: number,
     public readonly shared: boolean,
+    public readonly chase: boolean,
   ) {
-    this.fields = shared ? this.goals.map(goal => this.cache.get(goal)) : [];
+    const groups = this.beacons.map(beacon => {
+      if (!chase) {
+        return;
+      }
+
+      const group = this.crowd.createGroup({ goalRadius: 86 });
+      group.follow(beacon);
+
+      return group;
+    });
+    this.fields = shared && !chase ? this.goals.map(goal => this.cache.get(goal)) : [];
     // A repeatable permutation spreads the same starts across both planners.
     const cells: number[] = [];
 
@@ -102,7 +127,16 @@ class Yard {
 
     for (let i = 0; i < count; i++) {
       const n = cells[i]!;
-      this.couriers.push(new Courier(this.crowd, center(this.grid.nodeX(n)), center(this.grid.nodeY(n)), i % 3, 86 + ((i * 17) % 27)));
+      this.couriers.push(
+        new Courier(
+          groups[i % 3] ?? this.crowd,
+          center(this.grid.nodeX(n)),
+          center(this.grid.nodeY(n)),
+          i % 3,
+          86 + ((i * 17) % 27),
+          chase ? 2.8 + (i % 5) * 0.55 : 3.3,
+        ),
+      );
     }
   }
 
@@ -124,6 +158,21 @@ class Yard {
           this.grid.setCost(x, y, 0);
         }
       }
+    }
+
+    if (this.chase) {
+      this.clock += step;
+
+      for (let i = 0; i < 3; i++) {
+        const phase = this.clock * 0.68 + (this.rally ? 0 : i * 2.094);
+        const x = (this.east ? 1144 : 136) + 34 * Math.cos(phase);
+        const y = this.rally ? 288 + 115 * Math.sin(phase) : center(DOCKS[i]!) + 22 * Math.sin(phase);
+        this.beacons[i]!.set(x, y);
+      }
+
+      this.crowd.fixedUpdate(step);
+
+      return;
     }
 
     if (this.shared) {
@@ -189,10 +238,11 @@ class Yard {
   }
 }
 
-const inGate = (c: Courier): boolean => Math.abs(c.x - center(39.5)) < CELL + 4 && Math.abs(c.y - center(17.5)) < 3 * CELL + 4;
+const inGate = (c: Courier): boolean =>
+  Math.abs(c.x - center(39.5)) < CELL + Math.max(4, c.radius) && Math.abs(c.y - center(17.5)) < 3 * CELL + Math.max(4, c.radius);
 
 // Build the static floor and the drone meshes only once per launch.
-const floor = (): Graphics => {
+const floor = (chase: boolean): Graphics => {
   const g = new Graphics();
   g.fillColor = new Color(0x0d1b2b);
   g.drawRectangle(0, 0, 1280, 576);
@@ -242,6 +292,26 @@ const floor = (): Graphics => {
     g.drawRectangle(l + 6, t + 3, width - 12, 2);
   }
 
+  if (chase) {
+    for (const x of [136, 1144]) {
+      for (let i = 0; i < 3; i++) {
+        const y = center(DOCKS[i]!);
+        g.fillColor = new Color(SIGNALS[i]!, 0.045);
+        g.drawCircle(x, y, 78);
+        g.lineColor = new Color(SIGNALS[i]!, 0.25);
+        g.lineWidth = 2;
+
+        for (let k = 0; k < 12; k++) {
+          g.drawArc(x, y, 78, (k * Math.PI) / 6, (k * Math.PI) / 6 + 0.12);
+        }
+
+        g.lineWidth = 0;
+      }
+    }
+
+    return g;
+  }
+
   for (let i = 0; i < 3; i++) {
     const y = center(DOCKS[i]!);
     g.fillColor = new Color(SIGNALS[i]!, 0.13);
@@ -267,6 +337,8 @@ const floor = (): Graphics => {
 class SignalYard extends Scene {
   private readonly world = new Container();
   private readonly fleet = new Container();
+  private readonly loading = floor(false);
+  private readonly pursuit = floor(true);
   private readonly locks = new Graphics();
   private readonly markers: Graphics[] = [];
   private readonly drones: Graphics[] = [];
@@ -282,10 +354,16 @@ class SignalYard extends Scene {
   private reset = true;
 
   public override init(): void {
-    this.world.addChild(floor(), this.locks, this.fleet);
+    this.world.addChild(this.loading, this.pursuit, this.locks, this.fleet);
     DOCKS.forEach((y, i) => {
       const ring = new Graphics();
       ring.setPosition(center(76), center(y));
+      ring.fillColor = new Color(SIGNALS[i]!, 0.12);
+      ring.drawCircle(0, 0, 26);
+      ring.fillColor = new Color(SIGNALS[i]!);
+      ring.drawPolygon([0, -11, 11, 0, 0, 11, -11, 0]);
+      ring.fillColor = new Color(0x102033);
+      ring.drawCircle(0, 0, 5);
       ring.lineColor = new Color(SIGNALS[i]!);
       ring.lineWidth = 3;
 
@@ -300,26 +378,52 @@ class SignalYard extends Scene {
       scene: this,
       layout: 'bar',
       controls: {
-        planner: choice('Planner', ['Shared fields', 'Individual A*']),
+        planner: choice('Mode', ['Beacon chase', 'Shared fields', 'Individual A*']),
         count: choice('Couriers', ['100', '500', '1000'], '500'),
+        gate: choice('Gate', ['Open', 'Close']),
       },
       actions: {
-        'Switch gate': () => this.yard.switchGate(),
+        'Rally / split': () => {
+          this.chase();
+          this.yard.rally = !this.yard.rally;
+        },
+        Reverse: () => {
+          this.chase();
+          this.yard.east = !this.yard.east;
+        },
         Replay: () => {
           this.reset = true;
         },
       },
-      onChange: () => {
-        this.reset = true;
+      onChange: key => {
+        if (key === 'gate') {
+          this.yard?.switchGate();
+        } else {
+          this.reset = true;
+        }
       },
     });
     this.restart();
   }
 
+  private chase(): void {
+    if (!this.yard.chase) {
+      this.panel!.set('planner', 'Beacon chase');
+      this.restart();
+    }
+  }
+
   private restart(): void {
     const values = this.panel!.values;
     this.yard?.crowd.destroy();
-    this.yard = new Yard(Number(values['count']), values['planner'] === 'Shared fields');
+    this.yard = new Yard(Number(values['count']), values['planner'] === 'Shared fields', values['planner'] === 'Beacon chase');
+
+    if (values['gate'] === 'Close') {
+      this.yard.switchGate();
+    }
+
+    this.loading.visible = !this.yard.chase;
+    this.pursuit.visible = this.yard.chase;
     this.fleet.removeChildren();
 
     for (const drone of this.drones) {
@@ -334,7 +438,13 @@ class SignalYard extends Scene {
       drone.fillColor = new Color(signal, 0.2);
       drone.drawPolygon([-17, 0, -1, -3, -1, 3]);
       drone.fillColor = new Color(signal);
-      drone.drawPolygon([5, 0, -3, 3.8, -1.5, 0, -3, -3.8]);
+
+      if (this.yard.chase) {
+        drone.drawCircle(0, 0, c.radius);
+      } else {
+        drone.drawPolygon([5, 0, -3, 3.8, -1.5, 0, -3, -3.8]);
+      }
+
       drone.fillColor = new Color(0xffffff);
       drone.drawRectangle(0, -1, 2, 2);
       this.drones.push(drone);
@@ -366,9 +476,10 @@ class SignalYard extends Scene {
         gate = yard.grid.costAt(GATE, 15) > 0 ? 'draining' : 'shut';
       }
 
-      this.panel!.status(
-        `${planner}  ·  ${yard.delivered} delivered  ·  Gate ${gate}  ·  ${(this.elapsed / this.samples).toFixed(2)} ms/step`,
-      );
+      const mode = yard.chase
+        ? `${yard.rally ? 'Rally' : 'Split'} ${yard.east ? 'east' : 'west'}  ·  ${yard.crowd.fieldCount} ${yard.crowd.fieldCount === 1 ? 'field' : 'fields'}`
+        : `${planner}  ·  ${yard.delivered} delivered`;
+      this.panel!.status(`${mode}  ·  Gate ${gate}  ·  ${(this.elapsed / this.samples).toFixed(2)} ms/step`);
       this.samples = 0;
       this.elapsed = 0;
     }
@@ -390,8 +501,11 @@ class SignalYard extends Scene {
       drone.rotation = c.angle;
     }
 
-    for (const ring of this.markers) {
-      ring.rotation = this.clock * 75;
+    for (let i = 0; i < 3; i++) {
+      const ring = this.markers[i]!;
+      const beacon = yard.beacons[i]!;
+      ring.setPosition(yard.chase ? beacon.x : center(76), yard.chase ? beacon.y : center(DOCKS[i]!));
+      ring.rotation = this.clock * 75 + i * 40;
     }
 
     this.locks.clear();
