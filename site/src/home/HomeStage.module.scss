@@ -494,15 +494,18 @@
   }
 }
 
-// Little room, or a large zoom: the letters would lie over the text.
-@media (height <= 560px) {
-  .progress {
-    display: none;
+// The word stands higher there, and the link would lie on its letters.
+@media (height <= 720px) {
+  .hero-copy .link {
+    padding-inline: 14px;
+    background: var(--ground);
   }
 }
 
-@media (height <= 560px) and (width <= 400px) {
-  .hero-copy > p {
+// Little room, or a large zoom: the letters would lie over the text, and the text over the word.
+@media (height <= 560px) {
+  .hero-copy > p,
+  .progress {
     display: none;
   }
 }

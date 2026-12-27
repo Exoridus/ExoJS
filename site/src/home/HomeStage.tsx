@@ -3,6 +3,7 @@ import { type CSSProperties, type RefObject, useCallback, useEffect, useRef, use
 import { Glyph } from '../components/Glyph';
 import { css } from '../components/react-utils';
 import { Wordmark } from '../components/Wordmark';
+import { siteBuild } from '../lib/site-build-info';
 import { CopyCommand } from './CopyCommand';
 import styles from './HomeStage.module.scss';
 import { LiveCode } from './LiveCode';
@@ -116,8 +117,8 @@ const Status = ({ status, backend, start, rest, restart }: SceneHandle): JSX.Ele
   );
 };
 
-/** Import paths the latest release does not have yet. */
-const UNRELEASED: ReadonlySet<string> = new Set(['physics/3d']);
+/** Import paths the site of Next can show before a release has them. The site of a release never needs the note. */
+const UNRELEASED: ReadonlySet<string> = new Set(siteBuild.channel === 'next' ? ['physics/3d'] : []);
 
 /** The import paths a chapter talks about. */
 const Modules = ({ names }: { names: readonly string[] }): JSX.Element => (
@@ -190,16 +191,18 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
     setTyped(null);
   }
 
+  // The header can turn the page to the other half of the day in the meantime.
+  const written = typed !== null && typed >= DUSK === dark ? typed : null;
+
   const clockFor = useCallback(
     (value: number) => {
-      // The header can turn the page to the other half of the day in the meantime.
-      if (typed !== null && typed >= DUSK === dark) {
-        return typed;
+      if (written !== null) {
+        return written;
       }
 
       return dark ? hour : Math.max(hour, Math.min(EVENING, hour + value * HOURS_PER_CHAPTER));
     },
-    [dark, hour, typed],
+    [dark, hour, written],
   );
 
   const apply = useCallback(
@@ -488,7 +491,7 @@ export const HomeStage = ({ baseUrl, nativeHostUrl }: HomeStageProps): JSX.Eleme
             <LiveCode
               key={attempt}
               live={live}
-              hour={clockFor(CODE_CHAPTER)}
+              hour={written ?? Math.round(clockFor(CODE_CHAPTER) * 4) / 4}
               onHour={value => {
                 setTyped(value);
                 setHour(value);

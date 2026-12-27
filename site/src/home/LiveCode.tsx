@@ -21,7 +21,19 @@ interface LiteralProps {
  */
 const Literal = ({ label, value, min, max, step, disabled, onChange }: LiteralProps): JSX.Element => {
   const [draft, setDraft] = useState<string | null>(null);
-  const change = (next: number): void => onChange(Number(Math.min(max, Math.max(min, next)).toFixed(2)));
+  const [shown, setShown] = useState(value);
+
+  const change = (next: number): void => {
+    const rounded = Number(Math.min(max, Math.max(min, next)).toFixed(2));
+    setShown(rounded);
+    onChange(rounded);
+  };
+
+  // The value changed somewhere else. What was typed is no longer what the scene shows.
+  if (shown !== value) {
+    setShown(value);
+    setDraft(null);
+  }
 
   return (
     <input
@@ -73,15 +85,7 @@ export const LiveCode = ({ live, hour, onHour, onRun }: LiveCodeProps): JSX.Elem
       <div>
         <i>plaza</i>.hour ={' '}
         <b>
-          <Literal
-            label="Hour of the day"
-            min={7}
-            max={24}
-            step={0.25}
-            disabled={!live}
-            value={Math.round(hour * 4) / 4}
-            onChange={onHour}
-          />
+          <Literal label="Hour of the day" min={7} max={24} step={0.25} disabled={!live} value={hour} onChange={onHour} />
         </b>
         ;
       </div>

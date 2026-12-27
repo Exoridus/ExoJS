@@ -526,9 +526,14 @@ export const runHomeChecks = async (browser: Browser, baseUrl: string, renderer:
     await typed.fill('22');
     await theme('dark');
     assert.equal(await typed.inputValue(), '22');
-    await typed.fill('12');
+    await typed.fill('12.1');
     await theme('light');
-    assert.equal(await typed.inputValue(), '12');
+    assert.equal(await typed.inputValue(), '12.1');
+    await typed.fill('12');
+    // Leaving the chapter with the field still focused lets the sun go on, in the field as well.
+    await page.mouse.wheel(0, 900);
+    await page.waitForFunction(() => document.querySelector('nav[aria-label="Chapters"] button[aria-current]')?.textContent === 'S');
+    assert.equal(await typed.inputValue(), await typed.getAttribute('aria-valuenow'));
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForFunction(() => document.documentElement.dataset.scene === 'top');
     assert.equal(await page.getByRole('slider', { name: 'Time of day' }).inputValue(), '12');
