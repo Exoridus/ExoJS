@@ -402,19 +402,42 @@ export const renderOfflineAudio = async (
   const endSec = sequence.tempo.beatToTime(endBeat);
   const bodyDuration = Math.max(0.01, endSec - startSec);
   const anySolo = p.tracks.some(t => t.solo);
-  const audibleTracks = p.tracks.map((t, index) => ({
-    track: t,
-    index,
-    audible: !t.muted && (!anySolo || t.solo),
-    notes: sequence.tracks[index].notes
-      .filter(n => n.beat + n.duration > startBeat && n.beat < endBeat)
-      .map(n => ({
-        note: n.note,
-        velocity: n.velocity ?? 1,
-        beat: Math.max(startBeat, n.beat),
-        endBeat: Math.min(endBeat, n.beat + n.duration),
-      })),
-  }));
+  let automationEvents = 0;
+  const audibleTracks = p.tracks.map((track, index) => {
+    const audible = !track.muted && (!anySolo || track.solo);
+    const curve = audible ? expressionCurve(track, sequence.tempo) : [];
+    const notes = sequence.tracks[index].notes
+      .filter(n => audible && n.beat + n.duration > startBeat && n.beat < endBeat)
+      .map(n => {
+        const beat = Math.max(startBeat, n.beat);
+        const releaseBeat = Math.min(endBeat, n.beat + n.duration);
+        let first = 0,
+          last = curve.length;
+
+        while (first < last) {
+          const mid = Math.floor((first + last) / 2);
+
+          if (curve[mid].beat <= beat) {
+            first = mid + 1;
+          } else {
+            last = mid;
+          }
+        }
+
+        // Bound the overlap across all voices before allocating any Web Audio nodes.
+        while (last < curve.length && curve[last].beat < releaseBeat) {
+          if (++automationEvents > 100000) {
+            throw Error('Reduce overlapping expression automation');
+          }
+
+          last++;
+        }
+
+        return { note: n.note, velocity: n.velocity ?? 1, beat, endBeat: releaseBeat, first, last };
+      });
+
+    return { track, audible, notes, curve };
+  });
 
   const maxRelease = audibleTracks.reduce(
     (max, item) => (item.audible && item.notes.length ? Math.max(max, ...item.track.regions.map(r => r.envelope.release)) : max),
@@ -592,8 +615,6 @@ export const renderOfflineAudio = async (
   masterPanner.connect(masterGain);
   masterGain.connect(ctx.destination);
 
-  let automationEvents = 0;
-
   // Schedule each audible track's expression automation and notes.
   for (const item of audibleTracks) {
     if (!item.audible || !item.notes.length) {
@@ -603,7 +624,7 @@ export const renderOfflineAudio = async (
     const trackGain = ctx.createGain();
     trackGain.gain.setValueAtTime(item.track.volume, 0);
 
-    const curve = expressionCurve(item.track, sequence.tempo).map(segment => ({
+    const curve = item.curve.map(segment => ({
       start: lead + sequence.tempo.beatToTime(segment.beat) - startSec,
       end: lead + sequence.tempo.beatToTime(segment.end) - startSec,
       from: segment.from,
@@ -613,26 +634,13 @@ export const renderOfflineAudio = async (
 
     // TimelineControls initializes at attack and starts no further ramps after note-off.
     // A ramp already in progress continues through release.
-    const expressionAt = (attack: number, release: number) => {
+    const expressionAt = (attack: number, first: number, end: number) => {
       if (!curve.length) {
         return trackGain;
       }
 
-      let lo = 0,
-        hi = curve.length;
-
-      while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-
-        if (curve[mid].start <= attack) {
-          lo = mid + 1;
-        } else {
-          hi = mid;
-        }
-      }
-
       const node = ctx.createGain();
-      const last = curve[lo - 1];
+      const last = curve[first - 1];
 
       if (last && last.end > attack) {
         const fraction = (attack - last.start) / (last.end - last.start);
@@ -642,7 +650,7 @@ export const renderOfflineAudio = async (
         node.gain.value = last?.to ?? 1;
       }
 
-      for (let i = lo; i < curve.length && curve[i].start < release; i++) {
+      for (let i = first; i < end; i++) {
         const point = curve[i];
 
         if (point.end > point.start) {
@@ -650,10 +658,6 @@ export const renderOfflineAudio = async (
           node.gain.linearRampToValueAtTime(point.to, point.end);
         } else {
           node.gain.setValueAtTime(point.to, point.start);
-        }
-
-        if (options.audition && ++automationEvents > 100000) {
-          throw Error('Reduce overlapping expression automation');
         }
       }
 
@@ -665,7 +669,7 @@ export const renderOfflineAudio = async (
     for (const n of item.notes) {
       const noteStart = lead + Math.max(0, sequence.tempo.beatToTime(n.beat) - startSec);
       const noteEnd = Math.max(noteStart, lead + sequence.tempo.beatToTime(n.endBeat) - startSec);
-      const exprGain = expressionAt(noteStart, noteEnd);
+      const exprGain = expressionAt(noteStart, n.first, n.last);
       const regions = matchRegions(item.track.regions, n.note, n.velocity);
 
       for (const r of regions) {
