@@ -1,0 +1,41 @@
+---
+title: The click at the centre of the harbour
+description: A ferry passes in front of you. Its engine jumps from one ear to the other. The first clue is a coordinate that disappears.
+topic: Audio
+release: v0.19.1
+date: '2026-10-07'
+cover: crossing.webp
+---
+
+import Crossing from '../../components/blog/Crossing.astro';
+
+<Crossing />
+
+## Move from −1 to +1
+
+The ferry is 100 units ahead. Two units of sideways movement barely change its bearing. Yet the old mapping sends the entire signal from left to right in that step. In 0.19.1 both samples round to an even split.
+
+The reason lies in how Web Audio finds a horizontal direction. It projects away height. ExoJS used to put the second coordinate of a flat game world on that height axis. Once projected, the ferry had no depth left. All the panner could tell was which side of the listener it was on. Smoothing those coordinates could only delay the jump.
+
+The [corrected mapping](https://github.com/Exoridus/ExoJS/blob/v0.19.1/src/audio/BaseVoice.ts) sends world Y to panner Z and elevation to panner Y. Keep your gameplay code in world coordinates. For a directional engine voice, follow the boat once and update the cone as the hull turns.
+
+```ts
+voice.follow(boat);
+
+// In update, after steering
+voice.orientation = boat.rotation;
+```
+
+[Position and orientation](https://github.com/Exoridus/ExoJS/blob/v0.19.1/examples/guides/spatial-audio/positional-scene.ts) are separate. A voice that follows a node picks up its position automatically. Its cone still needs the rotation.
+
+## If one ear is still quiet, bypass the effect
+
+There was another way to lose a channel. Feed a stereo recording through a fully wet pitch shifter and the old worklet processed only the left input. A partial mix could disguise the problem because the right ear still got the dry sound.
+
+The patch processes both channels in BitCrusher, Granular and PitchShift. Vocoder applies one modulator envelope to both carrier channels. The [browser tests](https://github.com/Exoridus/ExoJS/blob/v0.19.1/packages/exojs-audio-fx/test/browser/worklet-channels.audio.test.ts) isolate those paths. When diagnosing a mix, start with the dry pass, then listen at full wet.
+
+## When can the mixer say “ready”?
+
+Seeing signal on a meter proves very little if a failed worklet passes dry audio through. [AudioEffect.ready](https://github.com/Exoridus/ExoJS/blob/v0.19.1/src/audio/AudioEffect.ts) now waits for setup, including the worklet. It can remain pending until the browser unlocks audio. If setup fails, the promise rejects. Destroying a pending effect rejects it with `AbortError`. [BeatDetector](https://github.com/Exoridus/ExoJS/blob/v0.19.1/packages/exojs-audio-fx/src/BeatDetector.ts) follows the same rule.
+
+**Upgrade check.** Review custom effect setup and audition existing tremolo and distortion presets. Even at patch level the sound can change. In particular, distortion at zero drive is now transparent.

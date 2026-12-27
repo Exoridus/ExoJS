@@ -1,0 +1,88 @@
+---
+import Diagram from './Diagram.astro';
+
+const samples = [
+  [-200, 0, 19],
+  [-50, 0, 38],
+  [-10, 0, 48],
+  [-1, 0, 50],
+  [1, 100, 50],
+  [10, 100, 52],
+  [50, 100, 62],
+  [200, 100, 81],
+];
+---
+
+<Diagram id="crossing">
+  <svg
+    viewBox="0 0 960 540"
+    role="img"
+    aria-label="The old panner switches abruptly from left to right. The fixed panner passes through the centre."
+  >
+    <rect width="960" height="540" fill="#141b36" />
+    <g fill="none" stroke="#264467" stroke-width="2">
+      {[55, 95, 135, 175, 215, 255, 295, 335, 375, 415].map(r => (
+        <circle cx="480" cy="324" r={r} />
+      ))}
+      <path d="M480 0V385M0 324H960" />
+    </g>
+    <path d="M80 124H880" stroke="#75c5ca" stroke-width="3" stroke-dasharray="10 10" />
+    <path data-bearing d="M480 324L380 124" stroke="#ffc21c" stroke-width="4" />
+    <g data-ferry transform="translate(380 124)">
+      <path d="M-150 -22L-60 -12V12L-150 22L-90 0Z" fill="#8feaf4" opacity=".6" />
+      <path d="M-60 -32H24L76 0L24 32H-60Z" fill="#ffc21c" />
+      <path d="M-46 -21H16L43 0L16 21H-46Z" fill="#ce5a49" />
+      <rect x="-32" y="-13" width="48" height="26" fill="#feecd8" />
+    </g>
+    <path d="M438 335V324A42 42 0 0 1 522 324V335" fill="none" stroke="#f4f5ff" stroke-width="10" />
+    <rect x="431" y="318" width="25" height="38" rx="8" fill="#ff977f" />
+    <rect x="504" y="318" width="25" height="38" rx="8" fill="#6fc8d4" />
+    <g font-size="32" fill="#fff" font-weight="650">
+      {['Before', '0.19.1'].map((label, i) => (
+        <g transform={`translate(58 ${420 + i * 66})`}>
+          <text y="10">{label}</text>
+          <text x="169" y="10">
+            L
+          </text>
+          <rect x="213" y="-14" width="562" height="28" fill="#ff977f" />
+          <rect data-right x={i ? 561.44 : 775} y="-14" width={i ? 213.56 : 0} height="28" fill="#6fc8d4" />
+          <text x="806" y="10">
+            R
+          </text>
+        </g>
+      ))}
+    </g>
+  </svg>
+  <Fragment slot="controls">
+    <label>
+      Ferry position
+      <input type="range" min="0" max="7" step="1" value="1" data-samples={JSON.stringify(samples)} />
+    </label>
+    <output>x = −50 · Right share 0% → 38%</output>
+  </Fragment>
+  <Fragment slot="caption">
+    Eight recorded Chromium samples from <a href="https://github.com/Exoridus/ExoJS/pull/811">PR #811</a>. Each step selects one measured
+    position. Coral shows the left share and blue shows the right. The diagram is silent.
+  </Fragment>
+</Diagram>
+<script>
+  const crossing = document.querySelector<HTMLElement>('#crossing')!;
+  const control = crossing.querySelector('input')!;
+  const samples = JSON.parse(control.dataset.samples!) as [number, number, number][];
+  const update = () => {
+    const [x, before, after] = samples[control.valueAsNumber]!;
+    const cx = 480 + 2 * x;
+    crossing.querySelector('[data-ferry]')!.setAttribute('transform', `translate(${cx} 124)`);
+    crossing.querySelector('[data-bearing]')!.setAttribute('d', `M480 324L${cx} 124`);
+    crossing.querySelectorAll('[data-right]').forEach((bar, i) => {
+      const width = (i ? after : before) * 5.62;
+      bar.setAttribute('x', String(775 - width));
+      bar.setAttribute('width', String(width));
+    });
+    control.setAttribute('aria-valuetext', `x = ${x}`);
+    crossing.querySelector('output')!.value = `x = ${x} · Right share ${before}% → ${after}%`;
+  };
+  crossing.querySelector<HTMLElement>('.controls')!.hidden = false;
+  control.addEventListener('input', update);
+  update();
+</script>
