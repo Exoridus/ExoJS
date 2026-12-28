@@ -285,7 +285,7 @@ The rule of thumb: gameplay is `this.inputs`; system input is `app.input`.
 - **`ButtonAction`** — `value` (0..1), `active`, `pressed`, `released`. Sources may be digital or analog; the strongest one wins. `pressed` and `released` both fire on the same frame for a tap that started and ended between two frames, so a fast press is never missed.
 - **`AxisAction`** — a signed `value` in -1..1, from a stick axis or from two opposing button groups (`{ negative, positive }`). Either side may be omitted for a one-sided axis.
 - **`VectorAction`** — a 2D `value`, from `{ x, y }` stick axes or from `{ up, down, left, right }` buttons. The result is clamped to unit length, so a digital diagonal is no faster than a cardinal direction.
-- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. Covered in their own chapter, [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences).
+- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. See [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences).
 
 Pass one binding directly or several as an array; options are always a separate second argument (`new ButtonAction(GamepadButton.RightTrigger, { threshold: 0.5 })`).
 

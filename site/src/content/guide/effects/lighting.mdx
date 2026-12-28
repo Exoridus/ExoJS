@@ -11,7 +11,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 `@codexo/exojs/lighting` offers three different ways to shade a 2D scene. They share light nodes and registration concepts, but they are not interchangeable quality levels that produce the same picture at different speeds.
 
-The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Version 0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/guide/getting-started/setup/) to match your installation to the guide version.
+Since v0.21 a lighting system can belong to the scene that registers it. Import the model from the lighting entry above, then add it to `this.systems` in the scene. Version 0.20 needs the explicit host and registration form described below. See [Setup](/ExoJS/guide/getting-started/setup/) to match your installation to the guide version.
 
 ## Choose the model
 
@@ -47,7 +47,7 @@ A light or enabled occluder component first looks in `scene.systems`. One lighti
 
 Use `app.systems` for lighting shared across scenes. An options-only lightmap or radiance system needs its registry before you can read renderer properties such as `quality`. Removing it releases that renderer, and re-adding it creates another. `ForwardLighting` without a post-filter chain can create its renderer immediately, so you can build a `LitMaterial` before registration. Scene systems update after scene code has moved the lights.
 
-On version 0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. The current version also supports that explicit path for separately managed geometry.
+On version 0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. Later versions also support that explicit path for separately managed geometry.
 
 ## Keep emitters and occluders separate
 
@@ -79,7 +79,7 @@ Use the same atlas layout for albedo and normals. A material binding is shared b
 
 The normal prepass of the lightmap and radiance models stores one normal per covered pixel. Overlapping registered surfaces resolve by registration order within that prepass, not by an inferred full scene ordering. Test layered surfaces rather than assuming that a single normal buffer describes every overlap.
 
-In the current development version, `LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
+`LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
 
 Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/playground/?example=lighting/many-lights&version=current) lets you drag a light over the same normal map. To experiment with elevation, set `material.receiverElevation` on the shared floor material.
 

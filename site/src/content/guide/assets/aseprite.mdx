@@ -65,7 +65,7 @@ Keep `asepriteExtension` only for id-addressed `{ type: 'asepriteSheet' }` loads
 
 Like any `AnimatedSprite`, playback advances on its own once the sprite is in the scene tree — the engine's `AnimationSystem` ticks it every frame. See the [Animation](/ExoJS/guide/rendering/animation/) guide for the full clip/playback API.
 
-The parsed clips are also exposed directly on `sheet.clips` — a read-only `Map` keyed by tag name — so you can inspect what was imported or build a sprite by hand:
+The parsed clips are also exposed directly on `sheet.clips` — a read-only `Map` keyed by tag name — so you can inspect what was imported or build a sprite by hand. In this and the following fragments `sheet` is `this.sheet` from the scene above, after `load()`:
 
 ```ts
 sheet.clips.size;          // number of tags

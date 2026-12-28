@@ -76,6 +76,8 @@ Importing the package no longer types bare `.tmj` paths at the TypeScript level;
 
 ## Reading the map
 
+The short listings from here on are fragments. In them `map` is a `TiledMap`, the source document, and not the `TileMap` that the first scene draws. To try one, import `TiledMap` from `@codexo/exojs-tiled` and add this to that scene's `load()`: `const map = await this.loader.load({ type: TiledMap, source: 'levels/forest.tmj' })`. Rename the variable if you keep both.
+
 `TiledMap` exposes the parsed metadata, layers, and the resolved tileset textures:
 
 ```ts

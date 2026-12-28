@@ -74,7 +74,7 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
 </script>
 ```
 
-Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see the [v0.20 migration guide](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) for the replacement patterns.
+Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see [Upgrade a pre-0.20 project](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) for the replacement patterns.
 
 The debug bundle (`exo.debug.esm.js`) is external-Core and needs `@codexo/exojs` resolved to the same Core module, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
 
@@ -92,13 +92,13 @@ Visit the deployed URL with the intended subdirectory and reload it directly. Co
 
 When embedding in a framework, let the host own its DOM and destroy the application when the host is permanently removed. Await asynchronous application teardown where the hosting API permits it, and handle its rejection at that boundary. See [React integration](/ExoJS/guide/integrations/react/) for the maintained React host.
 
-Use [Troubleshooting](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene) for failures and [Performance](/ExoJS/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.
+Use [Diagnose a broken scene](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene) for failures and [Performance](/ExoJS/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.
 
 ## Upgrade a pre-0.20 project
 
 ### Runtime imports move to Core subpaths
 
-The seven runtime implementations now ship inside `@codexo/exojs`. Their private workspace packages are not installed by applications. The old public names remain forwarding compatibility shims for the 0.20 line; import the same symbols from a Core subpath in new code:
+The seven runtime implementations now ship inside `@codexo/exojs`. Their private workspace packages are not installed by applications. The old public names remain forwarding compatibility shims for the 0.20 line; import the same symbols from a Core subpath in new code. The right column lists the v0.20 names. A later release can move a symbol again, so after this step take the import line for your installed version from its [API reference](/ExoJS/api/).
 
 | Before (0.19.x)                    | After (v0.20)                   |
 | ---------------------------------- | ------------------------------- |

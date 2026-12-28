@@ -27,13 +27,13 @@ Those boundaries are useful when embedding a canvas in a web application: the br
 
 ## Distribution and maturity
 
-ExoJS ships ESM and TypeScript declarations; since v0.20 there are no prebuilt IIFE global bundles. A page loads the runtime as a module script - either bundled, or directly from `dist/esm` with an import map. The [Setup guide](/ExoJS/guide/getting-started/setup/) starts with ESM and a bundler; the [v0.20 migration guide](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) covers the script-tag and import changes.
+ExoJS ships ESM and TypeScript declarations; since v0.20 there are no prebuilt IIFE global bundles. A page loads the runtime as a module script - either bundled, or directly from `dist/esm` with an import map. The [Setup guide](/ExoJS/guide/getting-started/setup/) starts with ESM and a bundler; [Upgrade a pre-0.20 project](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) covers the script-tag and import changes.
 
 The project is pre-1.0. Pin exact package versions and read release notes before upgrading. Match documentation to your installed release: the `next` branch can describe features not yet published on npm.
 
 ## Browser capabilities
 
-Automatic backend selection tries WebGPU and falls back to WebGL2. A shared scene API does not make every device or optional feature equivalent: custom shader paths, GPU-compute particles, audio, gamepads, and worker features have their own requirements. Consult [Backend selection](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) and test the devices you intend to support rather than assuming that a browser name guarantees a capability.
+Automatic backend selection tries WebGPU and falls back to WebGL2. A shared scene API does not make every device or optional feature equivalent: custom shader paths, GPU-compute particles, audio, gamepads, and worker features have their own requirements. Consult [Compare WebGPU and WebGL2](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) and test the devices you intend to support rather than assuming that a browser name guarantees a capability.
 
 ## Find the right surface
 

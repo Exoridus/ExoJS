@@ -14,7 +14,7 @@ A visible character proves the camera can see a mesh. It tells you nothing about
 
 ## Start with one moving part
 
-Use a self-contained glTF 2.0 binary with a named clip and geometry near the origin, about two units tall. Put it at `public/assets/actor.glb`. Replace `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). Keep the loader prefix empty. For a multi-file export, load the `.gltf` and serve every referenced buffer and image relative to that document.
+Save [the courier model](/ExoJS/vendor/exojs-assets/media/models/wayfarer.glb) ([MIT license](/ExoJS/vendor/exojs-assets/media/licenses/wayfarer-character.txt)) as `public/assets/actor.glb`, or use your own glTF 2.0 binary with a named clip and geometry near the origin, about two units tall. Replace `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). Keep the loader prefix empty. For a multi-file export, load the `.gltf` and serve every referenced buffer and image relative to that document.
 
 <SourceSnippet source="examples/guides/gltf/actor.ts" region="actor" title="src/main.ts" />
 

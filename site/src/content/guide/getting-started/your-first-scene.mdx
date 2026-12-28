@@ -27,7 +27,7 @@ The maintained starter's scene contains one graphics object:
 
 The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
 
-To try a texture, put a small PNG at `public/assets/hero.png` and import `Sprite` from `@codexo/exojs`. In `init()` add `this.root.addChild(new Sprite('assets/hero.png'))`. The minimal starter sets no loader prefix. The texture loads when the scene first needs it and is released with the scene. [Migrating to path-based assets](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes) covers preloading with `assets.load()` and the cases that still use the loader.
+To try a texture, put a small PNG at `public/assets/hero.png` and add `Sprite` to the import that already brings in `Graphics`. Then add an `init()` method to `MainScene`: `public override init(): void { this.root.addChild(new Sprite('assets/hero.png')); }`. The image appears at the top left. The minimal starter sets no loader prefix. The texture loads when the scene first needs it and is released with the scene. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/#the-short-path-construct-from-a-path) covers preloading with `assets.load()` and the cases that still use the loader.
 
 ## Update state, then draw it
 
@@ -64,7 +64,7 @@ Make one change at a time and predict the result before running it:
 
 This is the basic loop: create state, change it during updates, and let the scene's default draw render the root. If nothing appears, check that the scene is registered and started, its node is attached, and the canvas is mounted. A custom `draw` override replaces the default and must submit the content it wants to show.
 
-The [Hello World playground example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
+The [First Animated Sprite example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
 
@@ -72,9 +72,9 @@ The [Hello World playground example](/ExoJS/playground/?version=current&example=
 
 <OrbitLesson />
 
-Stop at 0°/s, then toggle **Spin in place**. The local offset changes from 166 to zero. Set the speed to 90°/s. A turn takes four seconds in either case. The arm rotates at the same rate, but a child farther from its origin travels farther in each second.
+Run the scene and drag the speed to 0°/s, then toggle **Spin in place**. The caption shows the local offset change from 166 to 0. Set the speed to 90°/s. A turn takes four seconds in either case. The arm rotates at the same rate, but a child farther from its origin travels farther in each second.
 
-Save [the sky](/ExoJS/guide-art/dusk.svg) and [Kenney’s CC0 satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/assets/` using their original filenames. Save this module as `src/orbit.ts`.
+Save [the sky](/ExoJS/guide-art/dusk.svg) and [Kenney’s CC0 satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/assets/` using their original filenames. Save this module as `src/orbit.ts`. Its `load()` awaits both images, so a missing file rejects startup instead of leaving an empty orbit.
 
 <SourceSnippet source="examples/guides/orbit/orbit.ts" region="orbit" title="src/orbit.ts" />
 

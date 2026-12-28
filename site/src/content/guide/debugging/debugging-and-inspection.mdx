@@ -10,7 +10,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 Start with the smallest failing scene and one question. Is the object outside the view? Does the pointer reach the intended node? Did loading finish? Is a filter attached twice? The optional `@codexo/exojs/debug` entry point provides overlays for inspecting a running application without moving debugging logic into the scene.
 
-For an empty canvas or failed startup, begin with [Troubleshooting](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene). The overlay itself needs a usable application and is not a replacement for handling initialization errors.
+For an empty canvas or failed startup, begin with [Diagnose a broken scene](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene). The overlay itself needs a usable application and is not a replacement for handling initialization errors.
 
 ## Diagnose a broken scene
 
@@ -90,7 +90,7 @@ Check the canvas sizing policy and pixel ratio. CSS size, logical game coordinat
 
 ### Backend or performance problems
 
-WebGPU availability depends on the actual browser, device, driver, context, and engine selection policy. Falling back to WebGL2 is not itself a failure. Inspect the selected backend after startup and consult [Backend selection](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for measured parity and feature boundaries.
+WebGPU availability depends on the actual browser, device, driver, context, and engine selection policy. Falling back to WebGL2 is not itself a failure. Inspect the selected backend after startup and consult [Compare WebGPU and WebGL2](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for measured parity and feature boundaries.
 
 For slow output, separate simulation, submission, pixel work, and memory. A filter is not necessarily one GPU pass, and hiding a node does not automatically stop its game logic. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/#visibility-and-input) helps locate the problem; [Performance](/ExoJS/guide/debugging/performance/) explains how to measure it.
 
@@ -182,4 +182,4 @@ In the playground, the Output panel under the preview shows what the running exa
 
 Once the failure is understood, capture the smallest useful contract: a resource releases when its scope ends, a scene navigation rejects cleanly, an interaction scope traps focus, or a render tree contains the intended filter. A structural assertion catches structural drift; a visual or GPU claim still needs the corresponding rendering evidence.
 
-Use [Performance](/ExoJS/guide/debugging/performance/) for measurement and [Backend selection](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for capability and parity questions. Keep the test tied to the behavior rather than to the prose that happened to describe it.
+Use [Performance](/ExoJS/guide/debugging/performance/) for measurement and [Compare WebGPU and WebGL2](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for capability and parity questions. Keep the test tied to the behavior rather than to the prose that happened to describe it.

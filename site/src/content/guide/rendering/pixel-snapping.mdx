@@ -22,7 +22,7 @@ panel.pixelSnapMode = PixelSnapMode.Geometry;  // panel is a NineSliceSprite —
 mapNode.pixelSnapMode = PixelSnapMode.Geometry; // mapNode is a TileMapNode (or TileMapView) — cascades to chunks
 ```
 
-The value is the numeric `PixelSnapMode` enum exported from `@codexo/exojs` — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behaviour). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
+The value is a member of the numeric `PixelSnapMode` enum imported above — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behaviour). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
 
 ## Render-only, by contract
 
@@ -105,4 +105,4 @@ Chunk origins snap on the shared device grid, and a chunk's internal tile geomet
 
 Enable motion in the sampling example. Hold magnification constant and switch Pixel snap from None to Position: the sprite origins now move in device-pixel steps on both rows. Compare Nearest and Linear in that same mode. Snapping changes where geometry lands, while the sampler still decides which texels contribute to each pixel.
 
-The next section, [Effects](/ExoJS/guide/effects/filters/), builds directly on the rendering chapters — filters, particles, and post-processing chains that layer mood and motion onto a scene.
+Continue with [Render targets](/ExoJS/guide/rendering/render-targets/), which draws a scene into a texture you can reuse.

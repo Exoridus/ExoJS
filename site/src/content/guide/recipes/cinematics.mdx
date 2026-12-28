@@ -39,7 +39,7 @@ The sequence above runs as follows:
 | 3.5s | The flow scene starts closing the shutter bars. |
 | 4.1s | The bars are closed; the return to gameplay begins. |
 
-Each tween operates independently — they don't need to know about each other. The `delay()` method offsets the start time. The `.onUpdate()` callback on the title tween drives the character reveal, mirroring the typewriter pattern from [UI patterns](/ExoJS/guide/runtime/ui-and-widgets/#dialogues-and-progress).
+Each tween operates independently — they don't need to know about each other. The `delay()` method offsets the start time. The `.onUpdate()` callback on the title tween drives the character reveal, mirroring the typewriter pattern from [Dialogues and progress](/ExoJS/guide/runtime/ui-and-widgets/#dialogues-and-progress).
 
 ## Gating input
 
@@ -146,4 +146,4 @@ An in-game boss introduction written as one sequence: it takes over input and ca
 
 ## Where to go next
 
-Continue with [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/), which covers the shape primitives, SAT-based overlap response, and quadtree broad-phase that gameplay is built on — the last building block before the capstone game. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/playground/) and edit the examples directly.
+Continue with [Build Collect & Survive](/ExoJS/guide/recipes/build-orb-dodge/), which combines input, collision, scoring and scene changes in one small game. If overlap checks are new to you, read [Collision detection](/ExoJS/guide/recipes/gameplay-collision/) first. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/playground/) and edit the examples directly.

@@ -295,7 +295,7 @@ For most projects the scene's `update` and `draw` hooks are enough; reach for th
 
 ## Pausing while the tab is hidden
 
-Browsers throttle background tabs to roughly 1 fps. For games this usually shows up as motion artifacts when the user comes back. Toggle `pauseOnHidden` to skip update + render entirely while the tab is hidden:
+Browsers slow down or stop animation frames in a hidden tab, and the rate differs between them. A game can therefore creep forward unseen. Set `pauseOnHidden` to skip update and render until the tab is visible again:
 
 ```ts
 import type { Application } from '@codexo/exojs';
@@ -308,7 +308,7 @@ application.pauseOnHidden = true;
 Tools and background-active simulations should leave it off; games and animated demos should turn it on.
 
 <Callout type="info" title="Pause hidden tabs for games">
-Background tabs throttle to ~1fps, which surfaces as motion artifacts when the player returns. Set `app.pauseOnHidden = true` for games and demos; leave it off for tools and background simulations.
+A hidden tab may still deliver occasional frames. Set `app.pauseOnHidden = true` for games and demos; leave it off for tools and background simulations.
 </Callout>
 
 ## When the GPU is lost

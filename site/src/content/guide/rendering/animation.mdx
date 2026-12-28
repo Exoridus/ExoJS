@@ -55,7 +55,7 @@ const dismissPanel = async (scene: Scene, panel: Sprite): Promise<void> => {
 
 The returned `TweenRun` represents one execution. Its `outcome` is `undefined` while pending, including during pause. Its `done` promise resolves with the terminal outcome. Finishing every cycle yields `completed`; stopping the tween, calling `run.cancel()`, starting it again, or ending its owning scene yields `cancelled`. A failure during interpolation, such as a throwing easing function, yields `failed` with the original error. Cancelling an old run after a restart leaves the replacement running.
 
-Version 0.20 returns the tween from `.start()` and uses lifecycle callbacks for completion. On the current development version, change fluent assignments such as `const move = tween.start()` to `const move = tween.play()` when later code calls `move.pause()` or `move.stop()`.
+Since v0.21 `.start()` returns the run instead of the tween. When updating older code, change fluent assignments such as `const move = tween.start()` to `const move = tween.play()` when later code calls `move.pause()` or `move.stop()`.
 
 ### Tween lifecycle
 
@@ -167,7 +167,7 @@ The sequencer also has lifecycle controls of its own, independent of any individ
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
 
-Version 0.20 includes `TweenSequencer` for tween-only stages. On the current development version, a generator script can wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/guide/recipes/cinematics/) for a complete sequence.
+`TweenSequencer` covers tween-only stages. A generator script can also wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/guide/recipes/cinematics/) for a complete sequence.
 
 ### Interruption and replacement
 
@@ -360,4 +360,4 @@ Tap the walker or press Space to pause and resume. Edit the frame rate in the wa
 
 ## Where to go next
 
-Continue with [Render targets](/ExoJS/guide/rendering/render-targets/), which covers off-screen rendering — how to draw into a `RenderTexture` and reuse it as a sprite texture for compositing, caching, or post-processing.
+Continue with [From a walk cycle to a weighted rig](/ExoJS/guide/rendering/character-rigs/), which replaces hand-written clip switching with a state graph.

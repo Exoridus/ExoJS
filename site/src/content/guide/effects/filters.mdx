@@ -34,7 +34,7 @@ sprite.filters = [blur, tint];
 
 Set `filters` to an empty array to clear the chain. Assigning a new array replaces the old one — you don't need to manually remove individual filters. An empty array means no extra render passes.
 
-The [Render pipeline debugging](/ExoJS/guide/debugging/debugging-and-inspection/) chapter covers pass-count inspection and reduction strategies.
+[Inspect filter structure](/ExoJS/guide/debugging/debugging-and-inspection/#inspect-filter-structure-not-imaginary-gpu-timings) shows how to count the attached filters.
 
 <Callout type="debug" title="Find which node is spending passes">
 The `RenderPassInspector` groups filters and masks by node. Find the owning node there, bypass one effect, and compare draw-call counts or a GPU frame capture. A filter entry can issue several draws internally.
@@ -342,7 +342,7 @@ A filter transforms a drawable's rendered pixels — it operates on the 2D outpu
 - Use a `MeshMaterial` for per-vertex effects: displacement, custom lighting, procedural geometry.
 - Use both together: a `MeshMaterial` on the mesh, plus a filter on the mesh's parent container.
 
-Continue with [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/), which covers attaching a `MeshMaterial` in detail.
+[Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) covers attaching a `MeshMaterial` in detail.
 
 ## Examples
 
@@ -368,4 +368,4 @@ The reflection captures the moving scene into a texture, flips it, and applies a
 
 ## Where to go next
 
-Continue with [Particles](/ExoJS/guide/effects/particles/), which covers the data-oriented particle system — spawn modules, update modules, distributions, and CPU/GPU auto-routing.
+Continue with [Post-processing](/ExoJS/guide/effects/post-processing/), which moves from one filtered node to an ordered chain of passes over the frame.
