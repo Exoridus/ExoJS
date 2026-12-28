@@ -4,7 +4,7 @@ import { getCollection, render } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
-import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_PARTS } from '../../lib/guide-structure';
+import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_PARTS } from '../../lib/guide-structure';
 import DocsSidebar from '../DocsSidebar.astro';
 import GuideMeta from '../GuideMeta.astro';
 import GuidePager from '../GuidePager.astro';
@@ -75,6 +75,8 @@ const apiEntries = await getCollection('api');
 const apiEntryById = new Map<string, CollectionEntry<'api'>>(
   apiEntries.map((item: CollectionEntry<'api'>) => [item.id, item] as [string, CollectionEntry<'api'>]),
 );
+const moved = GUIDE_MOVED_SECTIONS[chapterPath];
+const movedHref = moved ? guideHref(moved.to) : null;
 const relatedApi = chapterMeta.apiLinks.map(slug => {
   const apiEntry = apiEntryById.get(slug);
 
@@ -183,6 +185,19 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     <GuidePager previous={previousLink} next={nextLink} />
   </article>
 </DocsLayout>
+
+{moved && <script is:inline define:vars={{ movedHref, sections: moved.sections }}>
+  const forward = () => {
+    const id = window.location.hash.slice(1);
+
+    if (sections.includes(id) && !document.getElementById(id)) {
+      window.location.replace(movedHref + window.location.search + window.location.hash);
+    }
+  };
+
+  forward();
+  window.addEventListener('hashchange', forward);
+</script>}
 
 <script is:inline>
   (() => {

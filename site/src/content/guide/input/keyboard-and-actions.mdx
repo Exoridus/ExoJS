@@ -12,6 +12,15 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
 
+## Move something first
+
+<a id="action-mapping"></a>
+<ExamplePreview chapter="input" slug="action-mapping" />
+
+Click the preview, then use WASD and Space, or a controller's left stick and South button. Hold D and add W: the diagonal is no faster than a straight line. Both devices drive the same two named actions.
+
+Use [named actions](#named-actions) for gameplay controls. The single-key bindings in the next sections suit shortcuts, menus and rebinding screens.
+
 ## Scene-scoped bindings
 
 The scene's `this.inputs` registry creates bindings that are automatically disposed when the scene unloads. Four listener types cover the common patterns:
@@ -32,7 +41,7 @@ Each returns an `InputBinding` you can call `.unbind()` on to detach early. The 
   title="examples/guides/keyboard-and-actions/trigger-threshold.ts"
 />
 
-For held-key patterns — movement, continuous actions — use `onActive`/`onStop` to track a boolean flag, then consume it in `update`:
+If you handle a held key without an action map, track it with `onActive`/`onStop` and consume the flag in `update`:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/movement.ts"
@@ -304,16 +313,11 @@ Choose a listener when an edge should call a handler during the input phase, bef
 <a id="keyboard"></a>
 <ExamplePreview chapter="input" slug="keyboard" />
 
-WASD movement with `onActive`/`onStop` — the standard held-key pattern.
+WASD movement with `onActive`/`onStop`.
 
 <ExamplePreview chapter="input" slug="key-rebinding" />
 
-Press J to enter rebind mode, then press any key to reassign the jump action.
-
-<a id="action-mapping"></a>
-<ExamplePreview chapter="input" slug="action-mapping" />
-
-A single sprite controlled by both keyboard (WASD + Space) and gamepad (left stick + South button), demonstrating the "best input wins" pattern.
+Press J to enter rebind mode, then press the key that should jump from now on. Escape cancels. J and R are reserved.
 
 <TryIt
   examples={['input/keyboard', 'input/key-rebinding', 'input/action-mapping']}

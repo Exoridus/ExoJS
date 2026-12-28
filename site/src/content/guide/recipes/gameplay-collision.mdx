@@ -13,6 +13,14 @@ ExoJS provides a geometry-based collision system built on shape primitives and t
 
 These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics` subpath.
 
+## See an overlap
+
+<a id="examples"></a>
+<a id="rectangles-collision"></a>
+<ExamplePreview chapter="showcase" slug="rectangles-collision" />
+
+Drag one box onto the other. The shared area turns white and the status shows its size in pixels. Pull them apart and the status returns to **No overlap**. `intersectsWith` answers that yes-or-no question once per frame.
+
 ## Enemies and physics sensors
 
 Use a scene-owned PhysicsWorld when enemies participate in simulation or sensor events. This complete program loads round artwork for a controllable wooden player and stationary metal enemies, then uses component-owned bodies and a single sensor dispatcher. Run the example with the workspace asset library, click or tab to the mounted canvas, and move with WASD.
@@ -272,13 +280,6 @@ ExoJS collision is the right choice for:
 - Fast-moving objects where tunneling is a concern (use the sweep functions)
 
 For joints, gravity, friction, and restitution, the [scene-owned physics world](/ExoJS/guide/physics/physics-basics/) can advance bodies and present their transforms on scene nodes.
-
-## Examples
-
-<a id="rectangles-collision"></a>
-<ExamplePreview chapter="showcase" slug="rectangles-collision" />
-
-Two animated sprites with collision detection — rotation, scale, and containment feedback with cyan (contained) and red (overlapping) tinting.
 
 ## Where to go next
 

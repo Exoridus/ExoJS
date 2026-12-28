@@ -189,7 +189,7 @@ The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/lo
 
 ## Demo media for prototypes
 
-The playground examples load their textures, sounds, maps and videos from the workspace `@codexo/exojs-assets` library. Its catalog contains ordinary descriptors, so the same calls apply: `this.loader.get(assets.textures.ship)` claims a texture placeholder, and `await this.loader.load(assets.videos.highRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
+The playground examples load their textures, sounds, maps and videos from `@codexo/exojs-assets`, a demo library that is not published on npm. Its catalog contains ordinary descriptors, so the same calls apply: `this.loader.get(assets.textures.ship)` claims a texture placeholder, and `await this.loader.load(assets.videos.highRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
 
 ```ts
 import { assets } from '@codexo/exojs-assets';
@@ -351,7 +351,7 @@ Saved scenes and prefabs write typed references. A texture reference is `{ "$typ
 
 ### A complete preload and scene-switch workflow
 
-This program uses shipped demo media. Use the workspace `@codexo/exojs-assets` library alongside Core. Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransition` and reuses the prepared scene. The incoming scene starts its sound only after activation and audio unlock, owns the voice, and removes its external unlock callback on teardown. Loading/navigation failures remain visible at the initiating boundary.
+Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransition` and reuses the prepared scene. The incoming scene starts its sound only after activation and audio unlock, owns the voice, and removes its external unlock callback on teardown. Loading/navigation failures remain visible at the initiating boundary.
 
 <SourceSnippet source="examples/guides/model-b-plus/scene-navigation.ts" region="scene-navigation" language="ts" title="Prepare, activate, unlock, play, and clean up" />
 

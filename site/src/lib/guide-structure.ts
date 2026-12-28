@@ -1025,6 +1025,41 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
   },
 ];
 
+/**
+ * Sections that moved to another chapter while their old chapter stayed. A bookmark such as
+ * `rendering/animation/#attaching-nodes-to-bones` is forwarded only when the old page has no such heading.
+ */
+export const GUIDE_MOVED_SECTIONS: Readonly<Record<string, { readonly to: string; readonly sections: readonly string[] }>> = {
+  'rendering/animation': {
+    to: 'rendering/character-rigs',
+    sections: [
+      'clips',
+      'states-parameters-and-transitions',
+      'cross-fades-layers-and-masks',
+      'events-and-gameplay-timing',
+      'typed-events-from-authored-rigs',
+      'checking-imported-payloads',
+      'completion-and-sequences',
+      'procedural-sources',
+      'migrating-from-animatedsprite',
+      'a-rig-in-code',
+      'loading-skeleton-files',
+      'cutout-characters',
+      'attaching-nodes-to-bones',
+      'procedural-bones-and-constraints',
+      'weighted-meshes',
+      'mesh-shapes',
+      'clipping',
+      'importing-spine-data',
+      'update-order',
+      'performance',
+      'action-character',
+      'mech-titan',
+      'mech-serpent',
+      'weighted-deformation',
+    ],
+  },
+};
 export const GUIDE_REDIRECTS: Readonly<Record<string, string>> = {
   'getting-started/ai-assisted-development': 'getting-started/setup#use-a-coding-agent-with-this-build',
   'getting-started/migration-v020': 'shipping/deployment#upgrade-a-pre-020-project',
