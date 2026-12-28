@@ -124,7 +124,12 @@ describe('benchmark engine source resolution', () => {
     expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
   });
 
-  test.each(['lighting', 'vfx', 'tilemap', 'physics'])('resolves the official %s package entry to the same source checkout', async name => {
-    expect(await resolvedId(`@codexo/exojs/${name}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));
+  test.each([
+    ['lighting/2d', 'lighting'],
+    ['vfx', 'vfx'],
+    ['tilemap', 'tilemap'],
+    ['physics/2d', 'physics'],
+  ])('resolves the official %s package entry to the same source checkout', async (entry, name) => {
+    expect(await resolvedId(`@codexo/exojs/${entry}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));
   });
 });

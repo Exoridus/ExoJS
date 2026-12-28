@@ -3200,6 +3200,23 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       assert(result.docs.length > 0 && result.signature === 'limitBytes', 'missing hover or constructor signature');
       assert(result.errors.includes(2345) && !result.errors.includes(2307), 'incorrect streaming diagnostics');
 
+      const collisions = await page.evaluate<string[]>(`(async () => {
+        const m = window.monaco;
+        const model = m.editor.getEditors()[0].getModel();
+        const file = model.uri.toString();
+        const lookup = async source => {
+          model.setValue(source);
+          const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+          const items = await worker.getPackageSuggestions(file, source.length, 'Text', false);
+          return items.filter(item => item.name === 'Text').map(item => item.source);
+        };
+        return [...await lookup('new Text'), ...await lookup('export {}; class Text {} new Text')];
+      })()`);
+      assert(
+        collisions.join() === '@codexo/exojs/rendering',
+        `DOM globals should allow imports and local declarations should hide them: ${collisions.join()}`,
+      );
+
       const historical = await page.evaluate<string[]>(`(async () => {
         const m = window.monaco;
         const defaults = m.languages.typescript.typescriptDefaults;

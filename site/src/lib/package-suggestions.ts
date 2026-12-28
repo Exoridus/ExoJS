@@ -59,7 +59,10 @@ export const packageSuggestions = (
       identifier,
       compiler.SymbolFlags.Type | compiler.SymbolFlags.Value | compiler.SymbolFlags.Alias,
     )) {
-      visible.add(symbol.name);
+      // DOM globals such as Text can be shadowed by a module import.
+      if (symbol.declarations?.some(declaration => declaration.getSourceFile() === model)) {
+        visible.add(symbol.name);
+      }
     }
 
     for (const statement of model.statements) {

@@ -186,7 +186,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
   it.each([
     ['math', 'Vector, Matrix, Vector3, Matrix4, Transform3D', ['math', 'core']],
     ['audio/dsp', 'AudioAnalyser', ['audio', 'audio-fx', 'core']],
-    ['navigation', 'NavigationCrowd', ['pathfinding', 'math', 'core']],
+    ['navigation/2d', 'NavigationCrowd', ['pathfinding', 'math', 'core']],
     ['navigation/3d', 'NavigationQuery3D', ['pathfinding']],
     ['network', 'NetworkClient, WebSocketConnection', ['network', 'core']],
   ] as const)('keeps the %s workload independent of rendering and unrelated systems', async (entry, names, allowed) => {
