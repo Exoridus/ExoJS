@@ -25,11 +25,14 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
-  const homeHref = `${baseUrl}`;
-  const guideHref = `${baseUrl}guide/`;
-  const playgroundHref = `${baseUrl}playground/`;
-  const apiHref = `${baseUrl}api/`;
-  const benchmarksHref = `${baseUrl}benchmarks/`;
+  // Stable 0.22 uses localized routes. Later builds redirect these bookmarks.
+  const navigationBase = useClientValue(() => (location.pathname.startsWith('/ExoJS/blog/') ? '/ExoJS/' : baseUrl), baseUrl);
+  const homeHref = navigationBase;
+  const docsBase = navigationBase === '/ExoJS/' && currentPath.startsWith(`${baseUrl}blog/`) ? '/ExoJS/en/' : navigationBase;
+  const guideHref = `${docsBase}guide/`;
+  const playgroundHref = `${docsBase}playground/`;
+  const apiHref = `${docsBase}api/`;
+  const benchmarksHref = `${docsBase}benchmarks/`;
   const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
@@ -101,7 +104,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
           <a href={benchmarksHref} data-active={currentPath.startsWith(benchmarksHref) ? 'true' : 'false'}>
             Benchmarks
           </a>
-          <ToolsMenu baseUrl={baseUrl} currentPath={currentPath} />
+          <ToolsMenu baseUrl={navigationBase} currentPath={currentPath} />
           <a href={blogHref} data-active={currentPath.startsWith(`${baseUrl}blog/`) ? 'true' : 'false'}>
             Blog
           </a>
@@ -163,7 +166,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
           <section className={css(styles, 'sheet-block')}>
             <h3>TOOLS</h3>
             <div className={css(styles, 'sheet-links')}>
-              {siteTools(baseUrl).map(({ href, title }) => (
+              {siteTools(navigationBase).map(({ href, title }) => (
                 <a key={href} href={href} onClick={dismissSheets}>
                   {title}
                 </a>

@@ -4,17 +4,18 @@ date: '2026-12-15'
 release: v0.22.0
 kind: Release
 topic: 3D · HD-2D · Animation · VFX
+interaction: Explore in 3D
 cover: fox.webp
 description: A 3D world can now be a sprite in your 2D scene. Import a rigged character, light the set and send a ribbon of light behind its ears.
 ---
 
 import Stage from '../../components/blog/Stage.astro';
 
-<Stage scene="fox" version="0.22.0" alt="An orange fox in a clearing at sunset watches a blue light circle among red mushrooms." actions={['Change light', 'Turn camera', 'Move spark']}>
-  Watch the blue trail pass behind the fox. Turn the camera to see the distance between the trees. With reduced motion, move the spark to compare two poses of the trail.
+<Stage scene="fox" version="0.22.0" alt="An orange fox in a clearing at sunset watches a blue light circle among red mushrooms." actions={['Moonlight', 'Side view', 'Move spark', 'Separate layers']} pressed={[false, false, null, false]}>
+  Choose Separate layers. The whole forest shrinks while the trail marker stays put. Watch the blue spark pass behind the fox. Turn the camera to see the distance between the trees. With reduced motion, move the spark to compare two poses of the trail.
 </Stage>
 
-ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. This forest has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
+ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. Try it with `npm install @codexo/exojs@0.22.0` in a Vite project and open the full source above. This forest has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
 
 ## The line that connects the two scenes
 
@@ -34,7 +35,7 @@ this.root.addChild(view.display);
 
 That last line puts an ordinary sprite in the scene graph. In the scene’s draw hook, call `view.render(context)` to fill its texture, then `context.render(this.root)` to draw the result with your other 2D content.
 
-Think about an equipment screen. You can turn a sword under a light in a small view and keep the labels, inventory grid and input in 2D. You choose the resolution of the sword preview separately. The trade-off is an extra render target and the work of drawing the sword into it.
+This is one way to build an HD-2D scene, where flat artwork and a world with depth share the screen. Think about an equipment screen. You can turn a sword under a light in a small view and keep the labels, inventory grid and input in 2D. You choose the resolution of the sword preview separately. The trade-off is an extra render target and the work of drawing the sword into it.
 
 The [original design](https://github.com/Exoridus/ExoJS/pull/1291) keeps spatial rendering behind an optional import. A 2D game keeps its existing transform format. In 0.22 drawables can also parent nodes directly, and `Camera2D` owns its pose and projection. Check those changes if you maintain a custom camera.
 
@@ -44,7 +45,7 @@ A health bar above the forest can stay in the 2D graph. A pixel character walkin
 
 That distinction matters for effects too. Draw a bright line over the final image and it will cross the fox’s face even on the far side of the orbit. Our spark leaves a strip of geometry in the world. The depth test hides the right pieces as the camera moves. Only then does bloom spread the bright pixels across the image.
 
-## Give the model a performance
+## Load the fox and play a clip
 
 The new glTF loader imports geometry, physically based materials, skins and animation clips. Here’s the fox in two steps, with `source` pointing to [the GLB used here](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox).
 

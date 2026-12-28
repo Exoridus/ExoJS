@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { writeLocaleRedirects } from '../../scripts/pages/legacy-routes.ts';
+import { publicationFiles } from '../../scripts/pages/publication.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import {
   assertSiteBuildIdentity,
@@ -98,6 +99,11 @@ export const finalizeSiteBuild = (dir: string): void => {
   }
 
   const manifest = createSiteBuildManifest(dir, identity as unknown as SiteBuildIdentity);
+
+  if (!identity.localTest) {
+    publicationFiles(dir, manifest);
+  }
+
   writeFileSync(join(dir, SITE_BUILD_FILE), serializeSiteBuildManifest(manifest));
   console.log(
     `[site-build] ${manifest.channel} ${manifest.basePath} ${manifest.sourceSha.slice(0, 12)} ${manifest.packageVersion}: ` +

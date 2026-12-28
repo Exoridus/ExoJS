@@ -12,7 +12,7 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
     const index = new URL('blog/', root);
 
     for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 980 });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.emulateMedia({ colorScheme: width === 390 ? 'light' : 'dark' });
       await page.goto(new URL('guide/', root).href);
 
@@ -29,7 +29,10 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       assert(paths.length >= 7);
       const filter = page.locator('[data-filters]');
 
-      for (const kind of ['Release', 'Showcase', 'Engineering']) {
+      const kinds = await filter.locator('button').evaluateAll(nodes => nodes.map(button => button.getAttribute('value')).filter(Boolean));
+      assert(kinds.includes('Release') && kinds.includes('Engineering'));
+
+      for (const kind of kinds) {
         await filter.locator(`[value="${kind}"]`).press('Enter');
         assert.equal(await page.locator(`[data-kind]:visible:not([data-kind="${kind}"])`).count(), 0);
         assert((await page.locator('[data-kind]:visible').count()) > 0);
@@ -53,6 +56,7 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       for (const slug of ['wayfarer', 'afterglow', 'pulse', 'switchbacks', 'last-claim', 'crossing', 'half-light']) {
         const article = new URL(`${slug}/`, index);
         assert(paths.includes(article.pathname));
+        article.searchParams.set('backend', 'webgl2');
         await page.goto(article.href, { waitUntil: 'networkidle' });
         assert.equal(await page.locator('article h1').count(), 1);
         assert.equal(await page.locator('article canvas').count(), 0);
@@ -72,7 +76,39 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
         await page.screenshot({ path: join(shots, `${slug}-${width}.png`), fullPage: true });
 
         if (await page.locator('[data-start]').count()) {
-          await page.locator('[data-start]').waitFor();
+          const start = page.locator('[data-start]');
+          await start.waitFor();
+          const trigger = await start.locator('span').boundingBox();
+          assert(trigger && trigger.y + trigger.height <= page.viewportSize()!.height, slug);
+          await start.click();
+          const stage = page.locator('figure.live');
+          const actions = stage.locator('[data-change]');
+          await stage.locator('canvas').waitFor();
+          await stage.locator('[data-change]:enabled').first().waitFor();
+          await actions.first().press('Enter');
+          const status = stage.getByRole('status');
+          await page.waitForFunction(() => {
+            const text = document.querySelector('figure.live [role=status]')?.textContent;
+
+            return text && text !== 'Scene running.' && text !== 'Loading…';
+          });
+          assert(await actions.first().isEnabled(), await status.innerText());
+
+          if (slug === 'pulse') {
+            assert.match(await status.innerText(), /energy 2/);
+            await actions.first().click();
+            await actions.nth(1).click();
+            assert.match(await status.innerText(), /YOU WIN/);
+          }
+
+          if (slug === 'wayfarer') {
+            await actions.last().press('Enter');
+            assert.equal(await actions.last().getAttribute('aria-pressed'), 'true');
+          }
+
+          await stage.locator('[data-stop]').press('Enter');
+          assert.equal(await stage.locator('canvas').count(), 0);
+          assert(await start.evaluate(button => document.activeElement === button));
           const source = await page.getByText('Full source', { exact: true }).getAttribute('href');
           assert(source);
           const code = await page.request.get(new URL(source, article).href);

@@ -17,6 +17,7 @@ interface Props {
   /** The page begins with a scene behind the header, and places the version status itself. */
   scenic?: boolean;
   editorial?: boolean;
+  cover?: string;
 }
 
 const {
@@ -27,6 +28,7 @@ const {
   compact = false,
   scenic = false,
   editorial = false,
+  cover,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
@@ -39,6 +41,16 @@ const currentPath = Astro.url.pathname;
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <ChannelHead />
+    {cover && (
+      <>
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
+        <meta property="og:image" content={`${STABLE_SITE}blog/${cover}`} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
       <link rel="canonical" href={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
     )}

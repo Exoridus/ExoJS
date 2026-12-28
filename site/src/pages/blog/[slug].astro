@@ -2,6 +2,7 @@
 import { type CollectionEntry, render } from 'astro:content';
 
 import Byline from '../../components/blog/Byline.astro';
+import { Glyph } from '../../components/Glyph';
 import AppShell from '../../layouts/AppShell.astro';
 import { blogRoot, posts } from '../../lib/blog';
 
@@ -12,10 +13,7 @@ export const getStaticPaths = async () => {
     params: { slug: post.id },
     props: {
       post,
-      related:
-        stories.find(other => other.id !== post.id && post.data.release && other.data.release === post.data.release) ??
-        stories[i + 1] ??
-        stories[i - 1],
+      related: stories[(i + 1) % stories.length],
     },
   }));
 };
@@ -29,10 +27,12 @@ const { title, description, release } = post.data;
 const { Content } = await render(post);
 ---
 
-<AppShell title={`${title} · ExoJS Blog`} description={description} editorial>
+<AppShell title={`${title} · ExoJS Blog`} description={description} editorial cover={post.data.cover}>
   <article data-pagefind-body>
     <header>
-      <a href={blogRoot}>← All stories</a>
+      <a href={blogRoot}>
+        <Glyph name="back" /> All stories
+      </a>
       <Byline post={post} />
       <h1>{title}</h1>
       <p>{description}</p>
@@ -41,15 +41,74 @@ const { Content } = await render(post);
       <Content />
     </div>
     <footer>
-      {release && <a href={`https://github.com/Exoridus/ExoJS/releases/tag/${release}`}>Full changelog for {release} ↗</a>}
-      {related && <a href={`${blogRoot}${related.id}/`}>Read next · {related.data.title} →</a>}
+      {release && (
+        <a href={`https://github.com/Exoridus/ExoJS/releases/tag/${release}`}>
+          Full changelog for {release}{' '}
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 14 14 2M4 2h10v10" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </a>
+      )}
+      {related && <a href={`${blogRoot}${related.id}/`}>Read next · {related.data.title}</a>}
     </footer>
   </article>
 </AppShell>
+<script>
+  const source = document.querySelector<HTMLAnchorElement>('.prose .source a');
+  for (const block of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
+    const row = document.createElement('div');
+    row.className = 'snippet';
+    const name = source?.pathname.split('/').pop()?.replace('.txt', '') ?? 'example';
+    const label = document.createElement('span');
+    label.textContent = name + (name === 'pulse' ? '.tsx' : '.ts') + ' · excerpt';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy';
+    const feedback = document.createElement('span');
+    feedback.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(block.textContent ?? '');
+        feedback.textContent = 'Copied';
+      } catch {
+        feedback.textContent = 'Select the code to copy manually.';
+      }
+    });
+    row.append(label);
+    if (source) {
+      const link = document.createElement('a');
+      link.href = source.href;
+      link.textContent = 'Scene source';
+      row.append(link);
+    }
+    row.append(feedback, copy);
+    block.before(row);
+  }
+</script>
 <style>
+  .prose :global(.snippet) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    background: var(--color-surface-2);
+    padding: 4px 12px;
+    font: var(--text-sm) var(--f-mono);
+  }
+
+  .prose :global(.snippet button) {
+    margin-left: auto;
+    font: inherit;
+    min-height: 44px;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    color: var(--color-here);
+  }
+
   article {
     width: min(90%, 47rem);
-    margin: clamp(28px, 5vw, 72px) auto 6rem;
+    margin: clamp(28px, 3vw, 44px) auto 6rem;
     font-size: clamp(1.08rem, 1.5vw, 1.22rem);
     line-height: 1.7;
     overflow-wrap: anywhere;
@@ -57,12 +116,12 @@ const { Content } = await render(post);
 
   header > a {
     display: inline-block;
-    margin-bottom: 2em;
+    margin-bottom: 1em;
     font-size: var(--text-md);
   }
 
   h1 {
-    font-size: clamp(2.5rem, 6vw, 4.8rem);
+    font-size: clamp(2.1rem, 5vw, 4.25rem);
     letter-spacing: -0.048em;
     line-height: 1.02;
     text-wrap: balance;
@@ -70,7 +129,7 @@ const { Content } = await render(post);
   }
 
   header p {
-    font-size: clamp(1.25rem, 2vw, 1.52rem);
+    font-size: clamp(1.1rem, 1.8vw, 1.4rem);
     line-height: 1.46;
     color: var(--fg-muted);
     margin: 0 0 1.4em;
@@ -107,12 +166,13 @@ const { Content } = await render(post);
   }
 
   .prose :global(pre code) {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    white-space: pre;
+    overflow-wrap: normal;
   }
 
   .prose :global(pre) {
-    margin: 1.5em 0;
+    margin: 0 0 1.5em;
+    overflow-x: auto;
   }
 
   footer {

@@ -1,5 +1,6 @@
 ---
 import Byline from '../../components/blog/Byline.astro';
+import { Glyph } from '../../components/Glyph';
 import AppShell from '../../layouts/AppShell.astro';
 import { blogRoot, posts } from '../../lib/blog';
 
@@ -10,7 +11,7 @@ const stories = await posts();
   <section aria-label="Blog">
     <h1>ExoJS Blog</h1>
     <div data-filters hidden role="group" aria-label="Filter stories">
-      {['', 'Release', 'Engineering', 'Showcase'].map(kind => (
+      {['', ...new Set(stories.map(post => post.data.kind))].map(kind => (
         <button type="button" value={kind} aria-pressed={kind === ''}>
           {kind === 'Release' ? 'Releases' : kind || 'All'}
         </button>
@@ -19,16 +20,18 @@ const stories = await posts();
     </div>
     {stories.map((post, i) => (
       <a data-kind={post.data.kind} href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
-        <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+        <div class="thumb">
+          <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+          <strong>
+            <Glyph name="play" size={14} />
+            {post.data.interaction}
+          </strong>
+        </div>
         <div>
           <Byline post={post} />
           <h2>{post.data.title}</h2>
           <p>{post.data.description}</p>
-          {
-            <span>
-              Read the story <span aria-hidden="true">→</span>
-            </span>
-          }
+          {<span>Read the story</span>}
         </div>
       </a>
     ))}
@@ -178,6 +181,23 @@ const stories = await posts();
     max-width: 54ch;
     font-size: var(--text-lg);
     line-height: 1.5;
+  }
+
+  .thumb {
+    position: relative;
+  }
+
+  .thumb strong {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: var(--color-night);
+    color: var(--color-night-text);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font: 600 var(--text-xs) / 1.4 var(--f-mono);
+    padding: 6px 10px;
   }
 
   .story div > span {

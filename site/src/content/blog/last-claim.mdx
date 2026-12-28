@@ -4,16 +4,17 @@ description: Leave the mine with a ruby in your inventory. In ExoJS 0.20 the lev
 topic: Assets · Loading · Video
 release: v0.20.0
 date: '2026-11-27'
+interaction: Try the inventory
 cover: orbit.webp
 ---
 
 import Stage from '../../components/blog/Stage.astro';
 
-<Stage scene="orbit" version="0.20.0" alt="A cut ruby floats above a plinth inside a violet cavern. A second ruby sits in the inventory slot." actions={['Leave / enter mine', 'Toggle inventory']}>
+<Stage scene="orbit" version="0.20.0" alt="A cut ruby floats above a plinth inside a violet cavern. A second ruby sits in the inventory slot." actions={['Mine', 'Inventory']} pressed={[true, true]}>
   Leave the mine, then close the inventory. Open both in reverse order. When both rubies are visible, the preview checks whether the two sprites actually share a texture.
 </Stage>
 
-The little square in the corner is the reason I like this change. A level designer can put a ruby on a plinth. Someone working on inventory can pick the same image from the asset folder. Neither has to know which screen will close first.
+Watch the claim count as you leave the mine. A level designer can put a ruby on a plinth. Someone working on inventory can pick the same image from the asset folder. Neither has to know which screen will close first.
 
 ExoJS 0.20 gives the application, a scene and a temporary group of resources the same `load()` call. The object you call it on answers the important question. **Who still needs this asset?**
 

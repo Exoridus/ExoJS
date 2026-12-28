@@ -37,6 +37,7 @@ const blog = defineCollection({
       .string()
       .regex(/^v\d+\.\d+\.\d+$/)
       .optional(),
+    interaction: z.string().min(1),
     cover: z.string().regex(/^[a-z0-9-]+\.(webp|svg)$/),
   }),
 });

@@ -1,4 +1,15 @@
-import { Application, BloomFilter, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Time } from 'exojs-022';
+import {
+  Application,
+  BloomFilter,
+  Color,
+  FixedResolutionCanvasSizing,
+  Graphics,
+  type RenderingContext,
+  Scene,
+  type Seconds,
+  Text,
+  Time,
+} from 'exojs-022';
 import {
   Camera3D,
   createBox3D,
@@ -55,7 +66,24 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal, breakdown =
         }),
       );
       this.view.display.filters = [this.track(new BloomFilter({ threshold: 0.78, intensity: 0.42, strength: 7, levels: 3 }))];
-      this.root.addChild(this.view.display);
+      const display = this.view.display;
+      const paper = new Graphics();
+      paper.fillColor = new Color(0x101c32);
+      paper.drawRectangle(0, 0, 960, 540);
+      this.root.addChild(paper, display);
+      const label = new Graphics();
+      label.fillColor = new Color(0x101c32);
+      label.drawRectangle(34, 34, 266, 56);
+      label.fillColor = new Color(0xffc21c);
+      label.drawRectangle(34, 34, 7, 56);
+      const caption = (text: string, x: number, y: number, color = 0xfff6dc) =>
+        new Text(text, { fontSize: 26, fillColor: new Color(color) }).setPosition(x, y);
+      const explanation = caption('2D  /  TEXT', 58, 135, 0xffc21c);
+      const sprite = caption('3D  /  ONE SPRITE', 619, 462);
+      explanation.visible = sprite.visible = false;
+      const marker = caption('01   FOX TRAIL', 60, 46);
+      label.visible = marker.visible = !breakdown;
+      this.root.addChild(label, marker, explanation, sprite);
 
       const actor = this.model.instantiate({ loop: true });
       actor.setScale(0.026).setPosition(-0.22, 0.01, 0).setRotationEuler(1.13);
@@ -231,6 +259,15 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal, breakdown =
           environment.fogColor = night ? [0.02, 0.025, 0.1] : [0.12, 0.29, 0.46];
 
           return night ? 'Moonlight' : 'Sunset';
+        }
+
+        if (index === 3) {
+          const apart = !sprite.visible;
+          explanation.visible = sprite.visible = apart;
+          display.setScale(apart ? 0.65 : 1);
+          display.setPosition(apart ? 304 : 0, apart ? 90 : 0);
+
+          return apart ? 'The label stays put. Only the 3D sprite shrinks.' : 'Layers together';
         }
 
         if (index === 2) {

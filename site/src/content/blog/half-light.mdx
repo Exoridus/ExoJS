@@ -4,13 +4,14 @@ description: Fade a waterfront scene down to 15%. Can you still pick out the win
 topic: Rendering
 release: v0.19.0
 date: '2026-10-06'
+interaction: Compare fades
 cover: flare.webp
 ---
 
 import Stage from '../../components/blog/Stage.astro';
 import HalfLight from '../../components/blog/HalfLight.astro';
 
-<Stage scene="flare" version="0.19.0" alt="A moonlit waterfront appears twice. The orange lanterns and distant windows stay much brighter on the right." actions={['Full light', 'Half', 'Last 15%']}>
+<Stage scene="flare" pressed={[false, true, false]} version="0.19.0" alt="A moonlit waterfront appears twice. The orange lanterns and distant windows stay much brighter on the right." actions={['Full light', 'Half', 'Last 15%']}>
   Left, a calculated reference that scales the painted sRGB values. Right, ExoJS 0.19 draws a translucent black rectangle over the original colours. Start at full light. At 15%, look for the windows across the water.
 </Stage>
 
@@ -30,7 +31,7 @@ A small wrinkle if you check the frame with an eyedropper. The formula rounds to
 
 Revisit artwork and effects tuned to compensate for a dark blend. A glow painted extra bright to survive the old fade can overwhelm its surroundings now.
 
-## Give the crater map a different job
+## Why a normal map needs raw values
 
 Suppose you replace the flat disc in the scene with painted artwork and a normal map. Both files might be PNGs. One contains colour. The other stores directions encoded as numbers. Decode the normal map as sRGB and a value near the middle of its range shifts towards one end. The lighting changes before you even move the sun.
 

@@ -66,4 +66,16 @@ const { id } = Astro.props;
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
+
+  @media (width <= 560px) {
+    .controls :global(label:has(input[type='range'])) {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+
+    .controls :global(input[type='range']) {
+      width: 100%;
+    }
+  }
 </style>

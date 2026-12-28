@@ -92,6 +92,31 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
         );
       };
 
+      const energyCell = (n: number) => {
+        const x = 420 + n * 60;
+        fill(0x45406c).drawRoundedRectangle(x - 24, 86, 48, 22, 4);
+
+        return (
+          <Graphics
+            x={x}
+            y={86}
+            visible={charge.map(value => value > n)}
+            ref={cell => {
+              cell.fillColor = new Color(blue);
+              cell.drawRoundedRectangle(-24, 0, 48, 22, 4);
+            }}
+          />
+        );
+      };
+
+      const incoming = new Graphics();
+      incoming.fillColor = new Color(pink);
+      incoming.drawRoundedRectangle(0, 0, 340, 16, 8);
+      incoming.drawCircle(0, 8, 24);
+      incoming.fillColor = new Color(0xfff6df);
+      incoming.drawCircle(0, 8, 13);
+      incoming.drawRoundedRectangle(0, 5, 335, 6, 3);
+      incoming.visible = false;
       const bolt = new Graphics();
       bolt.fillColor = new Color(0xfff79e);
       bolt.drawRoundedRectangle(285, 239, 390, 12, 6);
@@ -106,13 +131,25 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
           <Container x={215} y={245}>
             {left}
           </Container>
-          <Container x={745} y={245} rotation={Math.PI}>
+          <Container x={745} y={245} rotation={180}>
             {right}
           </Container>
           {field}
           {bolt}
-          <Text text={charge.map(n => `CELL  ${n} / 3`)} x={42} y={36} fontSize={30} fillColor={new Color(blue)} />
-          <Text text="RIVAL" x={718} y={36} fontSize={30} fillColor={new Color(pink)} />
+          {incoming}
+          {energyCell(0)}
+          {energyCell(1)}
+          {energyCell(2)}
+          <Text
+            text={charge.map(n => `ENERGY  ${n} / 3`)}
+            x={480}
+            y={54}
+            anchor={{ x: 0.5, y: 0.5 }}
+            fontSize={34}
+            fillColor={new Color(blue)}
+          />
+          <Text text="YOUR HULL" x={42} y={36} fontSize={30} fillColor={new Color(blue)} />
+          <Text text="RIVAL HULL" x={718} y={36} fontSize={30} fillColor={new Color(pink)} />
           {meter(hp, 42, blue)}
           {meter(enemy, 718, pink)}
           <Text text={caption} x={480} y={467} anchor={{ x: 0.5, y: 0.5 }} fontSize={42} fillColor={new Color(0xffffff)} />
@@ -151,18 +188,25 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
           else caption.value = next ? `INCOMING   /   ${next}` : 'RIVAL RECHARGING';
         });
         flash?.cancel();
+        incoming.visible = false;
+        left.visible = hp.value > 0;
+        right.visible = enemy.value > 0;
         bolt.visible = false;
         field.visible = false;
         if (!still && !restart)
           flash = clock.play(function* (context) {
             field.visible = i === 0;
             bolt.visible = i === 1;
-            yield* context.wait(0.28);
-            field.visible = false;
+            if (bolt.visible) yield* context.wait(0.18);
             bolt.visible = false;
+            incoming.setPosition(i === 0 ? 350 : 286, 237);
+            incoming.visible = hit > 0 && enemy.value > 0;
+            yield* context.wait(0.36);
+            incoming.visible = false;
+            field.visible = false;
           });
 
-        return `${caption.value}. Hull ${hp.value}, charge ${charge.value}, rival ${enemy.value}.`;
+        return `${caption.value}. Hull ${hp.value}, energy ${charge.value}, rival ${enemy.value}.`;
       };
     }
   }

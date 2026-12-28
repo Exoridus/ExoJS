@@ -1,4 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Scene, Sprite } from 'exojs-020';
+import { Application, Color, FixedResolutionCanvasSizing, Graphics, Scene, Sprite, Text } from 'exojs-020';
 
 export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
   let action!: (i: number) => Promise<string>;
@@ -81,6 +81,19 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
       let level: Awaited<ReturnType<typeof acquire>> | undefined = await acquire('mine', 480, 235);
       let bag: typeof level | undefined = await acquire('inventory', 112, 111);
 
+      const ribbon = new Graphics();
+      rect(ribbon, 0x171433, 193, 447, 574, 68);
+      const owners = new Text('', { fontSize: 27, fillColor: new Color(0xffd597) }).setAnchor(0.5).setPosition(480, 481);
+      this.root.addChild(ribbon, owners);
+
+      const describe = () => {
+        const count = Number(!!level) + Number(!!bag);
+        const textures = level && level.texture === bag?.texture ? 1 : count;
+        owners.text = `${count} CLAIM${count === 1 ? '' : 'S'}   /   ${textures} TEXTURE${textures === 1 ? '' : 'S'}`;
+      };
+
+      describe();
+
       action = async i => {
         if (i === 0) {
           if (level) {
@@ -96,6 +109,7 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
           pack.visible = !!bag;
         }
 
+        describe();
         if (level && bag) return level.texture === bag.texture ? 'Two owners, one texture.' : 'Two distinct textures.';
         if (level) return `Mine only. Texture ready: ${String(level.texture.ready)}`;
         if (bag) return `Inventory only. Texture ready: ${String(bag.texture.ready)}`;

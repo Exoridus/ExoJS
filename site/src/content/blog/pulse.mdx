@@ -4,18 +4,17 @@ description: Fire now or store the next hit? Play a three-hit duel built with na
 topic: Reactive Core · JSX · Sequencing
 release: v0.21.0
 date: '2026-12-08'
+interaction: Play the duel
 cover: pulse.webp
 ---
 
 import Stage from '../../components/blog/Stage.astro';
 
-The blue ship has one cell of energy. Firing spends every cell you have. Blocking turns incoming damage into energy, up to three cells. You can see exactly what the other pilot is about to do.
-
 <Stage scene="pulse" version="0.21.0" alt="Two fighters face off against a striped sunset. Both have three hull segments. One point of damage is incoming." actions={['Block', 'Fire', 'Reset']}>
-  You fly blue. The bars show hull strength. Try firing on the first turn, then reset and see if you can win without a scratch.
+  You fly blue. Fire spends all your energy. Block stores the incoming damage, up to three cells. Try firing first, then reset and win without a scratch.
 </Stage>
 
-My favourite part of this little game is the line of text in the top left. It looks like a perfectly ordinary score counter. Here’s the interesting bit of the scene that creates it.
+Watch the energy cells between the two hull meters. Block twice and the next shot can empty all three pink bars. How does the cockpit know what the weapons system is about to do?
 
 ```tsx
 /** @jsxImportSource @codexo/exojs */
@@ -23,7 +22,7 @@ import { Observable, Text } from '@codexo/exojs';
 
 const charge = new Observable(1);
 const readout = (
-  <Text text={charge.map(n => 'CELL  ' + n + ' / 3')} />
+  <Text text={charge.map(n => 'ENERGY  ' + n + ' / 3')} />
 );
 ```
 
@@ -37,7 +36,7 @@ That order matters. We resolve the turn inside [`Observable.batch`](https://gith
 
 This is where 0.21’s reactive core and native JSX fit together. [Native JSX](https://github.com/Exoridus/ExoJS/pull/1161) constructs the graph once. A binding can update a property on an existing node. When the graph itself needs to change, `Conditional` owns the lifetime of a branch and `ForEach` can keep rows alive by key. Try the [native widget HUD](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/jsx/game-hud.tsx) for a layout that also has to make room for its text.
 
-## Give the shield its own timing
+## Cancel the flash without undoing the turn
 
 You can fire while the shield is still visible. The turn has already resolved. The flash belongs to a short sequence on the scene clock, which we can cancel when the next input arrives. With reduced motion we skip that sequence altogether. Both versions play by the same rules.
 

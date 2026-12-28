@@ -2,15 +2,16 @@
 title: 'Afterglow: Inside the Clearing'
 date: '2026-12-28'
 release: v0.22.0
-kind: Showcase
+kind: Engineering
 topic: Art direction · Trails
+interaction: Take the scene apart
 cover: moon.webp
 description: One camera turn gives away the trick behind our mountain skyline. Take the forest apart and follow the path of a single spark.
 ---
 
 import Stage from '../../components/blog/Stage.astro';
 
-<Stage scene="fox" breakdown version="0.22.0" alt="The clearing viewed from the side in cool moonlight, with a warm fox against the trees." actions={['Toggle pines', 'Turn camera', 'Toggle bloom', 'Move spark']}>
+<Stage scene="fox" breakdown version="0.22.0" alt="The clearing viewed from the side in cool moonlight, with a warm fox against the trees." actions={['Pines', 'Side view', 'Bloom', 'Move spark']} pressed={[true, true, true, null]}>
   Hide the pines, then turn the camera. The distant mountains are made from the same shape as the branches. Bring the trees back and switch off bloom to see where the spark casts light.
 </Stage>
 
