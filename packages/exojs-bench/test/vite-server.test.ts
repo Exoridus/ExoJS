@@ -108,16 +108,21 @@ describe('benchmark engine source resolution', () => {
     );
   });
 
-  test.each(['rendering/webgl2/shaders/sprite.vert', 'rendering/shaders/output.frag', 'rendering/shaders/output.wgsl'])(
-    'keeps the real shader source for %s',
-    async source => {
-      expect(resolveEngineImport(`#${source}`, ENGINE_IMPORTER)).toBeNull();
-      const path = resolve(ROOT, 'src', source);
-      expect(await resolvedId(`#${source}`, ENGINE_IMPORTER)).toBe(vitePath(path));
-      const transformed = await server.environments.client.transformRequest(`/@fs/${vitePath(path)}`);
-      expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
-    },
-  );
+  test.each([
+    ['src', 'rendering/webgl2/shaders/sprite.vert'],
+    ['src', 'rendering/shaders/output.frag'],
+    ['src', 'rendering/shaders/output.wgsl'],
+    ['packages/exojs-vfx/src', 'shaders/vfx-refraction.frag'],
+    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.vert'],
+    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.wgsl'],
+  ] as const)('keeps the real shader source in its owning package: %s/%s', async (directory, source) => {
+    const importer = resolve(ROOT, directory, 'index.ts');
+    const path = resolve(ROOT, directory, source);
+    expect(resolveEngineImport(`#${source}`, importer)).toBeNull();
+    expect(await resolvedId(`#${source}`, importer)).toBe(vitePath(path));
+    const transformed = await server.environments.client.transformRequest(`/@fs/${vitePath(path)}`);
+    expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
+  });
 
   test.each(['lighting', 'vfx', 'tilemap', 'physics'])('resolves the official %s package entry to the same source checkout', async name => {
     expect(await resolvedId(`@codexo/exojs/${name}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));

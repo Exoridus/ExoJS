@@ -303,25 +303,9 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
       headers: { ...CROSS_ORIGIN_ISOLATION_HEADERS },
       ...(https !== undefined && { https: { key: https.key, cert: https.cert } }),
     },
-    // Resolve the engine's `#*` subpath imports to its TypeScript source.
-    //
-    // The nearest package.json to the adapter files is `@codexo/exojs-bench`'s -
-    // which deliberately does NOT redefine `#*` (Node forbids an `imports` target
-    // escaping the package with `../`). A single alias maps every `#...` specifier
-    // straight to `<repo>/src/...`, reproducing the root map's pure `#* → ./src/*`
-    // wildcard exactly. Engine modules imported through it still resolve their OWN
-    // internal `#*` imports via the root package.json map + `@codexo/exojs-source`
-    // condition below, so the engine graph is measured exactly as it ships.
-    // `.vert`/`.frag`/`.wgsl` specifiers carry their extension and are handled by
-    // `realShaderPlugin`'s transform.
-    resolve: {
-      ...(production
-        ? {}
-        : {
-            alias: [...SOURCE_PACKAGE_ALIASES, { find: /^#(.*)\.(vert|frag|wgsl)$/, replacement: `${ENGINE_SRC}/$1.$2` }],
-            conditions: srcConditions,
-          }),
-    },
+    // Both Core and VFX declare package-local shader imports. Let Vite resolve
+    // them from the importing package before realShaderPlugin loads their text.
+    resolve: production ? {} : { alias: SOURCE_PACKAGE_ALIASES, conditions: srcConditions },
     ssr: { resolve: { conditions: srcConditions } },
     // `noDiscovery` keeps the automatic dep scanner OFF - it runs esbuild over
     // the whole import graph, which would choke on the engine's `.vert`/`.frag`
