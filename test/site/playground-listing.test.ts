@@ -11,7 +11,10 @@ const { createRoot } = siteRequire('react-dom/client');
 const listSavedWork = vi.fn(async () => ({ projects: [], issues: [] }));
 vi.doMock('../../site/src/lib/project-library', () => ({ listSavedWork }));
 vi.doMock('../../site/src/components/ExampleBrowser', () => ({ ExampleBrowser: () => null }));
-vi.doMock('../../site/src/components/PlaygroundGallery', () => ({ PlaygroundGallery: () => null }));
+vi.doMock('../../site/src/components/PlaygroundGallery', () => ({
+  PlaygroundGallery: ({ savedWorkReady }: { savedWorkReady: boolean }) =>
+    createElement('section', { 'data-saved-work-ready': savedWorkReady }),
+}));
 const { Playground } = await import('../../site/src/components/Playground');
 
 let root: ReturnType<typeof createRoot>;
@@ -50,3 +53,30 @@ it.each(['/playground/#/current/spatial/tide-runner', '/playground/?project=abc'
     expect(listSavedWork).not.toHaveBeenCalled();
   },
 );
+
+it('does not mark a gallery return ready until the newest saved-work listing completes', async () => {
+  const pending: Array<() => void> = [];
+  const delayed = (): Promise<{ projects: []; issues: [] }> =>
+    new Promise(resolve => pending.push(() => resolve({ projects: [], issues: [] })));
+  const ready = (): string | null | undefined => host.querySelector('section')?.getAttribute('data-saved-work-ready');
+
+  const navigate = async (address: string): Promise<void> => {
+    await act(async () => {
+      window.history.replaceState(null, '', address);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+  };
+
+  await mount('/playground/');
+  expect(ready()).toBe('true');
+  await navigate('/playground/#/current/spatial/tide-runner');
+  listSavedWork.mockImplementationOnce(delayed).mockImplementationOnce(delayed);
+  await navigate('/playground/');
+  expect(ready()).toBe('false');
+  await navigate('/playground/');
+  expect(pending).toHaveLength(2);
+  await act(async () => pending[0]!());
+  expect(ready()).toBe('false');
+  await act(async () => pending[1]!());
+  expect(ready()).toBe('true');
+});

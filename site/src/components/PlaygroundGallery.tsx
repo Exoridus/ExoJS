@@ -28,6 +28,8 @@ export interface GalleryProps {
   loadError: string | null;
   baseUrl: string;
   projects?: readonly ProjectSummary[];
+  /** The current saved-work listing has finished reading and comparing stored projects. */
+  savedWorkReady?: boolean;
   /** Projects of this page visit whose changes could not be saved. */
   unsavedProjects?: readonly ProjectSummary[];
   onSelectExample(path: string): void;
@@ -66,6 +68,7 @@ export const PlaygroundGallery = ({
   loadError,
   baseUrl,
   projects = EMPTY_PROJECTS,
+  savedWorkReady = true,
   unsavedProjects = EMPTY_PROJECTS,
   onSelectExample,
   onRetryCatalog,
@@ -284,7 +287,13 @@ export const PlaygroundGallery = ({
   const total = `${filtered.length} ${subject}${filtered.length === 1 ? 'example' : 'examples'}`;
 
   return (
-    <section ref={rootRef} className={css(styles, 'root')} aria-labelledby={`${id}-title`} data-playground-gallery>
+    <section
+      ref={rootRef}
+      className={css(styles, 'root')}
+      aria-labelledby={`${id}-title`}
+      data-playground-gallery
+      data-saved-work-ready={savedWorkReady}
+    >
       <header className={css(styles, 'header')}>
         <div>
           <h1 id={`${id}-title`}>Playground</h1>
