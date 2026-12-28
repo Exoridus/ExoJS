@@ -23,7 +23,7 @@ import {
 
 /**
  * The composer joins two independently qualified channel trees into the one
- * tree Pages serves: Stable at the root, Next under `next/`. It adds only
+ * tree Pages serves: Stable at the root, Next under `next/`. For channels without a blog it adds only
  * `channels.json` and `.nojekyll`, and it proves that neither channel's bytes
  * changed on the way.
  */
@@ -356,5 +356,51 @@ describe('findCrossChannelReferences (W01)', () => {
       { file: 'bad.html', url: '/ExoJS/_astro/app.js' },
       { file: 'bad.html', url: '/ExoJS/brand/x.svg' },
     ]);
+  });
+});
+
+describe('Shared publication', () => {
+  const meta = '<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://exoridus.github.io/ExoJS/blog/">';
+  const stableBlog = { ...stableFiles, '_publication/index.html': `${meta}Stable archive` };
+  it('mounts a single indexable archive, preserving both inputs and their manifests', () => {
+    const out = join(work, 'out');
+    const stable = buildChannel('stable', 'a', stableBlog);
+    const page = `${meta}<a href="/ExoJS/next/blog/fox/">Fox</a><script src="/ExoJS/next/_astro/app.js"></script>`;
+    const next = buildChannel('next', '1', {
+      ...nextFiles,
+      'blog/index.html': page,
+      'blog/fox.webp': 'bytes',
+      'blog/source/fox.txt': 'source',
+    });
+    const report = compose(out, stable, next);
+    expect(report.problems).toEqual([]);
+    expect(report.forecast?.bytes).toBe(report.bytes);
+    const html = readFileSync(join(out, 'blog/index.html'), 'utf8');
+    expect(html).not.toContain('noindex');
+    expect(html).toContain('href="/ExoJS/blog/fox/"');
+    expect(html).toContain('src="/ExoJS/next/_astro/app.js"');
+    expect(readFileSync(join(out, 'next/blog/index.html'), 'utf8')).toBe(page);
+    expect(readFileSync(join(out, 'blog/source/fox.txt'), 'utf8')).toBe('source');
+
+    for (const path of ['', 'next/'] as const) {
+      const target = join(work, path ? 'extracted-next' : 'extracted-stable');
+      extractComposedChannel(out, path, target);
+      expect(hashTreeFiles(target)).toEqual(hashTreeFiles(path ? next : stable));
+    }
+  });
+  it('keeps the archive available with Stable alone', () => {
+    const out = join(work, 'out');
+    expect(compose(out, buildChannel('stable', 'a', stableBlog), null).problems).toEqual([]);
+    expect(readFileSync(join(out, 'blog/index.html'), 'utf8')).toContain('Stable archive');
+  });
+  it('refuses unrecognised blog paths and missing canonical metadata', () => {
+    const stable = buildChannel('stable', 'a', stableBlog);
+
+    for (const files of [{ 'blog/index.html': meta, 'blog/other.js': 'x' }, { 'blog/index.html': 'unexpected' }] as Array<
+      Record<string, string>
+    >) {
+      const next = buildChannel('next', files['blog/other.js'] ? '1' : '2', { ...nextFiles, ...files });
+      expect(() => compose(join(work, 'out'), stable, next)).toThrow(/Unsupported blog path|Missing publication metadata/);
+    }
   });
 });

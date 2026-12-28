@@ -47,6 +47,12 @@ export const serveBuiltSite = (root: string, base: string): Promise<{ port: numb
 
   const load = async (urlPath: string): Promise<ServedFile | null> => {
     let filePath = resolve(join(root, urlPath));
+
+    // Standalone Stable smoke has no Pages composer to mount the archive.
+    if (urlPath.startsWith('/blog/') && !(await stat(join(root, 'blog')).catch(() => null))) {
+      filePath = resolve(join(root, '_publication', urlPath.slice('/blog/'.length)));
+    }
+
     const stats = await stat(filePath).catch(() => null);
 
     if (stats?.isDirectory()) {
