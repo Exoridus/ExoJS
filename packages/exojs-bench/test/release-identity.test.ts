@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { acquireValidationLock, recoverValidationLock } from '../../../scripts/lib/validation-lock';
-import { withBenchmarkLock } from '../src/shared/benchmarkLock';
+import { acquireBenchmarkLease, withBenchmarkLock } from '../src/shared/benchmarkLock';
 import { assertReportExecution, executionIdentity, fingerprintProductionExecutable, readExecutionStamp } from '../src/shared/execution';
 
 let root: string;
@@ -15,6 +15,65 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
+});
+
+test.each([
+  ['missing', undefined],
+  ['malformed', '{'],
+  ['foreign', JSON.stringify({ pid: process.ppid, host: 'foreign.invalid', token: 'lease' })],
+  ['wrong token', JSON.stringify({ pid: process.ppid, token: 'other' })],
+  ['exited process', JSON.stringify({ pid: Number(execFileSync(process.execPath, ['-p', 'process.pid'])), token: 'lease' })],
+  ['same process', JSON.stringify({ pid: process.pid, token: 'lease' })],
+])('rejects inherited benchmark leases with a %s owner record', async (_, record) => {
+  const path = join(root, 'bench.lock');
+  vi.stubEnv('EXOJS_BENCHMARK_LEASE', 'lease');
+
+  if (record !== undefined) {
+    writeFileSync(path, record);
+  }
+
+  expect(() => acquireBenchmarkLease(path)).toThrow(/Invalid inherited/);
+  await expect(withBenchmarkLock(async () => 42, path)).rejects.toThrow(/Invalid inherited/);
+});
+
+test('allows an inheriting child, excludes competitors and rejects the released token', () => {
+  const path = join(root, 'bench.lock');
+  vi.stubEnv('EXOJS_BENCHMARK_LEASE', undefined);
+  const lease = acquireBenchmarkLease(path)!;
+  const token = process.env['EXOJS_BENCHMARK_LEASE']!;
+
+  try {
+    execFileSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `
+        import assert from 'node:assert/strict';
+        const { acquireBenchmarkLease, withBenchmarkLock } = await import(process.argv[1]);
+        const path = process.argv[2];
+        assert.equal(acquireBenchmarkLease(path), null);
+        assert.equal(await withBenchmarkLock(async () => 42, path), 42);
+        delete process.env.EXOJS_BENCHMARK_LEASE;
+        assert.throws(() => acquireBenchmarkLease(path), /already owns/);
+        await assert.rejects(withBenchmarkLock(async () => 42, path), /already owns/);
+      `,
+      new URL('../src/shared/benchmarkLock.ts', import.meta.url).href,
+      path,
+    ]);
+  } finally {
+    lease.release();
+  }
+
+  expect(process.env['EXOJS_BENCHMARK_LEASE']).toBeUndefined();
+  const next = acquireBenchmarkLease(path)!;
+
+  try {
+    lease.release();
+    expect(process.env['EXOJS_BENCHMARK_LEASE']).toBeDefined();
+    vi.stubEnv('EXOJS_BENCHMARK_LEASE', token);
+    expect(() => acquireBenchmarkLease(path)).toThrow(/Invalid inherited/);
+  } finally {
+    next.release();
+  }
 });
 
 test('excludes a concurrent run and releases the lock after an ordinary failure', async () => {

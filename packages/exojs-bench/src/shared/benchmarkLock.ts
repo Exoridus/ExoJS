@@ -15,12 +15,28 @@ export const benchmarkLockPath = (): string =>
 
 export const recoverBenchmarkLock = (): ReturnType<typeof recoverValidationLock> => recoverValidationLock(benchmarkLockPath(), 'benchmark');
 
+const inheritsBenchmarkLease = (path: string): boolean => {
+  const inherited = process.env[LEASE];
+
+  if (inherited === undefined) {
+    return false;
+  }
+
+  const owner = inspectLockOwner(path);
+
+  if (owner.state !== 'live' || owner.record?.token !== inherited || owner.record.pid === process.pid) {
+    throw new Error(`Invalid inherited benchmark lease for ${path}.`);
+  }
+
+  return true;
+};
+
 /**
  * Takes the host lease for a process that measures in one stretch, or `null` when the process runs under a lease its
  * parent holds. Throws while another owner holds the lease.
  */
 export const acquireBenchmarkLease = (path = benchmarkLockPath()): { readonly path: string; release(): void } | null => {
-  if (process.env[LEASE] !== undefined) {
+  if (inheritsBenchmarkLease(path)) {
     return null;
   }
 
@@ -33,7 +49,10 @@ export const acquireBenchmarkLease = (path = benchmarkLockPath()): { readonly pa
   return {
     path,
     release: () => {
-      delete process.env[LEASE];
+      if (process.env[LEASE] === lock.token) {
+        delete process.env[LEASE];
+      }
+
       lock.release();
     },
   };
@@ -44,15 +63,7 @@ export const withBenchmarkLock = async <T>(
   path = benchmarkLockPath(),
   wait?: { signal: AbortSignal; onWait: (owner: string) => void },
 ): Promise<T> => {
-  const inherited = process.env[LEASE];
-
-  if (inherited !== undefined) {
-    const owner = inspectLockOwner(path);
-
-    if (owner.state !== 'live' || owner.record?.token !== inherited || owner.record.pid === process.pid) {
-      throw new Error(`Invalid inherited benchmark lease for ${path}.`);
-    }
-
+  if (inheritsBenchmarkLease(path)) {
     return run(() => undefined);
   }
 
