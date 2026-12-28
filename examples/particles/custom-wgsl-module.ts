@@ -6,6 +6,7 @@ import {
   ParticleSystem,
   RateSpawn,
   UpdateModule,
+  VectorRange,
   type WgslContribution,
 } from '@codexo/exojs/particles';
 import { assets } from '@codexo/exojs-assets';
@@ -70,7 +71,9 @@ class CustomWgslModuleScene extends Scene {
       new RateSpawn({
         rate: new Constant(1800),
         lifetime: new Constant(2),
-        velocity: new Constant(new Vector(0, -130)),
+        // Different launch speeds keep the plume visibly moving. Identical particles
+        // would all trace the same curve and look like a still image.
+        velocity: new VectorRange(-25, 25, -190, -90),
         scale: new Constant(new Vector(0.2, 0.2)),
       }),
     );

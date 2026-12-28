@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { globSync, readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -138,6 +138,15 @@ describe('guide accuracy', () => {
     });
 
     expect(wrong).toEqual([]);
+  });
+
+  it('keeps the engine tint out of custom mesh examples while its scale differs per backend', () => {
+    // WebGL2 supplies `u_tint` as 0..255 and WebGPU as 0..1, so a shader that multiplies by it turns white on WebGL2.
+    const readers = globSync('examples/**/*.ts', { exclude: ['**/node_modules/**'] }).filter(file =>
+      /\buniform vec4 u_tint\b|\bu_mesh\.tint\b/u.test(readFileSync(file, 'utf8')),
+    );
+
+    expect(readers).toEqual([]);
   });
 
   it('draws the rotated child where the engine puts it', () => {
