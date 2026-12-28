@@ -35,7 +35,7 @@ const { scene, alt, actions, version } = Astro.props;
 </figure>
 <script>
   interface Program {
-    stage: (mount: HTMLElement, signal: AbortSignal) => Promise<{ backend: string; action: (i: number) => string }>;
+    stage: (mount: HTMLElement, signal: AbortSignal) => Promise<{ backend: string; action: (i: number) => string | Promise<string> }>;
   }
   const programs = import.meta.glob<Program>('../../../historical/*.{ts,tsx}');
   for (const figure of document.querySelectorAll<HTMLElement>('[data-scene-name]')) {
@@ -82,8 +82,23 @@ const { scene, alt, actions, version } = Astro.props;
           button.disabled = false;
           button.addEventListener(
             'click',
-            () => {
-              status.textContent = scene.action(i);
+            async () => {
+              for (const control of changes) {
+                control.disabled = true;
+              }
+              try {
+                const result = await scene.action(i);
+                if (!signal.aborted) {
+                  status.textContent = result;
+                  for (const control of changes) {
+                    control.disabled = false;
+                  }
+                }
+              } catch {
+                if (!signal.aborted) {
+                  stop('Scene interrupted. Try again.');
+                }
+              }
             },
             { signal },
           );

@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro';
 
 import { blogRedirect } from '../../../lib/blog';
 
-export const getStaticPaths = () => (blogRedirect ? [] : ['fox', 'pulse'].map(scene => ({ params: { scene } })));
+export const getStaticPaths = () => (blogRedirect ? [] : ['fox', 'pulse', 'orbit'].map(scene => ({ params: { scene } })));
 
 export const GET: APIRoute = ({ params }) => {
   const name = params.scene!;
