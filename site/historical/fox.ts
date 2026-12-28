@@ -273,7 +273,8 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal, breakdown =
         if (index === 2) {
           time += Math.PI;
           trail.clear();
-          if (still) pose();
+          if (!still) return 'Spark moved half an orbit. The trail starts over.';
+          pose();
 
           return Math.sin(time) > 0 ? 'Light in front' : 'Light behind';
         }

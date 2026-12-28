@@ -30,9 +30,19 @@ const write = (root: string, path: string, content: string): void => {
   writeFileSync(file, content, { flag: 'wx' });
 };
 
-const html = (id: string, route: string, title: string, sha: string, stableId: string, runtime: boolean, summary?: string): string => {
+const html = (
+  id: string,
+  route: string,
+  title: string,
+  sha: string,
+  stableId: string,
+  runtime: boolean,
+  hasBlog: boolean,
+  summary?: string,
+): string => {
   const base = `/ExoJS/${id}/`;
   const notice = archiveVersionNotice(id, stableId, sha, runtime);
+  const blogLink = hasBlog ? '<a href="/ExoJS/blog/">Blog</a>' : '';
 
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
@@ -40,7 +50,8 @@ const html = (id: string, route: string, title: string, sha: string, stableId: s
       `${title} - ExoJS ${id}`,
     )}</title><meta name="description" content="${escape(summary ?? `${title} for ExoJS ${id}`)}"><link rel="stylesheet" href="/ExoJS/_versions/reader.css"></head>` +
     `<body><header><nav aria-label="Release navigation"><a href="${base}">ExoJS ${id}</a><a href="${base}guide/">Guides</a>` +
-    `<a href="${base}api/">API</a><a href="${base}playground/">Examples</a><a href="${base}benchmarks/">Benchmarks</a><details data-archive-versions><summary>Version · ${id}</summary></details></nav></header>` +
+    `<a href="${base}api/">API</a><a href="${base}playground/">Examples</a><a href="${base}benchmarks/">Benchmarks</a>` +
+    `${blogLink}<details data-archive-versions><summary>Version · ${id}</summary></details></nav></header>` +
     `<main><aside class="version-notice" data-tone="${notice.tone}" role="note" aria-label="Version status"><div><strong>${escape(notice.title)}</strong><p>${escape(notice.message)}</p></div><a href="${notice.stableHref}">Open stable</a></aside>` +
     `<div data-version-reader data-version="${escape(id)}" data-route="${escape(route)}"><h1>${escape(
       title,
@@ -281,6 +292,8 @@ export const composeArchivePlatform = (
   );
   let pages = 0;
 
+  const hasBlog = existsSync(join(output, 'blog/index.html'));
+
   for (const entry of publishedEntries.filter(version => version.id.startsWith('v'))) {
     const manifest = store.loadManifest(entry);
     const ref = manifest.resources.find(item => item.path === 'indexes/search.json');
@@ -318,7 +331,11 @@ export const composeArchivePlatform = (
         .find(item => item.route === route)
         ?.text.replace(/\s+/g, ' ')
         .slice(0, 220);
-      write(output, `${entry.id}/${route}index.html`, html(entry.id, route, title, entry.sourceSha, stableEntry.id, runtime, summary));
+      write(
+        output,
+        `${entry.id}/${route}index.html`,
+        html(entry.id, route, title, entry.sourceSha, stableEntry.id, runtime, hasBlog, summary),
+      );
       pages++;
     }
   }

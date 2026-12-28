@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { globSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Browser } from 'playwright';
@@ -26,7 +27,9 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       const links = page.locator('main a:has(time)');
       const paths = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
       assert.equal(new Set(paths).size, paths.length);
-      assert(paths.length >= 7);
+      // Drafts live outside this collection. Every archive entry must come from published MDX.
+      const published = globSync('**/*.mdx', { cwd: new URL('../src/content/blog/', import.meta.url) });
+      assert.equal(paths.length, published.length);
       const filter = page.locator('[data-filters]');
 
       const kinds = await filter.locator('button').evaluateAll(nodes => nodes.map(button => button.getAttribute('value')).filter(Boolean));
@@ -53,12 +56,28 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       });
       await page.screenshot({ path: join(shots, `index-${width}.png`), fullPage: true });
 
-      for (const slug of ['wayfarer', 'afterglow', 'pulse', 'switchbacks', 'last-claim', 'crossing', 'half-light']) {
+      for (const slug of ['exojs-0-22', 'afterglow', 'exojs-0-21', 'screen-space-strokes', 'exojs-0-20', 'exojs-0-19-1', 'exojs-0-19']) {
         const article = new URL(`${slug}/`, index);
         assert(paths.includes(article.pathname));
         article.searchParams.set('backend', 'webgl2');
         await page.goto(article.href, { waitUntil: 'networkidle' });
         assert.equal(await page.locator('article h1').count(), 1);
+
+        if (['/ExoJS/blog/', '/ExoJS/next/blog/'].includes(index.pathname)) {
+          const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+          assert.equal(canonical, `https://exoridus.github.io/ExoJS/blog/${slug}/`);
+        }
+
+        const linksInStory = await page
+          .locator('article a[href]')
+          .evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).pathname));
+
+        for (const path of linksInStory) {
+          if (path.startsWith(index.pathname) && path !== index.pathname && path.endsWith('/')) {
+            assert(paths.includes(path), `Missing article linked from ${slug}: ${path}`);
+          }
+        }
+
         assert.equal(await page.locator('article canvas').count(), 0);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const tracks = await page
@@ -94,14 +113,14 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
           });
           assert(await actions.first().isEnabled(), await status.innerText());
 
-          if (slug === 'pulse') {
+          if (slug === 'exojs-0-21') {
             assert.match(await status.innerText(), /energy 2/);
             await actions.first().click();
             await actions.nth(1).click();
             assert.match(await status.innerText(), /YOU WIN/);
           }
 
-          if (slug === 'wayfarer') {
+          if (slug === 'exojs-0-22') {
             await actions.last().press('Enter');
             assert.equal(await actions.last().getAttribute('aria-pressed'), 'true');
           }
