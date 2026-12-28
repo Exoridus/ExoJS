@@ -1,4 +1,4 @@
-# @codexo/exojs/physics
+# @codexo/exojs/physics/2d
 
 A TypeScript 2D rigid-body runtime for ExoJS: bodies, colliders, joints, sensors, contact policy, spatial queries, and scene-node binding.
 
@@ -12,13 +12,13 @@ The former `@codexo/exojs-physics` package name remains a 0.20 compatibility shi
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. Import its public classes from `@codexo/exojs/physics`; no second runtime package is required.
+This module ships inside Core. Import its public classes from `@codexo/exojs/physics/2d`; no second runtime package is required.
 
 ## Start a scene-owned world
 
 ```ts
 import { Scene, SystemOrder } from '@codexo/exojs';
-import { BoxShape, Collider, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, Collider, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 export class GameScene extends Scene {
   override init(): void {
@@ -51,7 +51,7 @@ The scene registry drives and destroys this world: it steps once per application
 
 ```ts
 import { Graphics } from '@codexo/exojs/rendering';
-import { CircleShape, PhysicsBodyComponent } from '@codexo/exojs/physics';
+import { CircleShape, PhysicsBodyComponent } from '@codexo/exojs/physics/2d';
 
 const ball = new Graphics();
 const physics = ball.addComponent(new PhysicsBodyComponent({ colliders: [{ shape: new CircleShape(12) }] }));
@@ -102,7 +102,7 @@ The [solved contact guide](https://exoridus.github.io/ExoJS/en/guide/physics/joi
 ```ts
 import { BehaviorComponent, Scene, SystemOrder } from '@codexo/exojs';
 import { Container } from '@codexo/exojs/rendering';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 class Drift extends BehaviorComponent {
   public constructor(private readonly movement: KinematicMovementComponent) {
@@ -144,7 +144,7 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
 
 const controls = new ActionMap({
   walk: new AxisAction({ negative: Keyboard.A, positive: Keyboard.D }),
@@ -210,7 +210,7 @@ MIT © Codexo
 
 ## Native 3D rigid bodies
 
-Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. The simulation runs synchronously in one JavaScript realm and needs no renderer, engine singleton or binary initialization. The optional projected overlay lives at `@codexo/exojs/debug/physics-3d`. The 2D entry has no dependency on either entry.
+Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. The simulation runs synchronously in one JavaScript realm and needs no renderer, engine singleton or binary initialization. The optional projected overlay lives at `@codexo/exojs/debug/physics/3d`. The 2D entry has no dependency on either entry.
 
 ### Ownership and time
 
@@ -220,7 +220,7 @@ Construct a `PhysicsBody3D` independently, then register it with `world.add(body
 
 Use exactly one clock. Add the world as a system to the scene or application to follow its fixed updates. Registry removal detaches the world and resets interpolation history. Registry teardown destroys registered worlds. Calling `step(seconds)` on a registered world throws. For custom ordering, call `step(seconds)` once from the scene's `fixedUpdate` on an unregistered world. Present bound nodes with `binding.sync(app.frameAlpha)` in `update`.
 
-For standalone variable frames use `TimeStepper` from `@codexo/exojs/physics`. Run `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`, then `binding.sync(clock.alpha)`. After a pause, clear any partial tick with `clock.reset()` and collapse the old poses with `world.resetInterpolation()`. A change in step duration invalidates warm starts.
+For standalone variable frames use `TimeStepper` from `@codexo/exojs/physics/2d`. Run `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`, then `binding.sync(clock.alpha)`. After a pause, clear any partial tick with `clock.reset()` and collapse the old poses with `world.resetInterpolation()`. A change in step duration invalidates warm starts.
 
 A binding borrows a body and a unit-scale spatial node. Dynamic poses flow to the scene through `sync(alpha)`. Explicit `teleport` resets both interpolation endpoints and preserves velocity. Use `syncToPhysics()` for author-controlled kinematic targets and static relocation. A target moves the center of mass linearly and follows the shortest rotation over the next fixed step. A velocity-driven kinematic keeps moving until given a new velocity or target. The parent chain must be rigid with unit scale. A bound node must have zero origin. Size meshes in geometry or child transforms. Detaching or reparenting a node leaves the simulation intact. Release the binding before destroying either participant.
 
@@ -517,7 +517,8 @@ For other movement owners, `warp.match(start, destination, yaw)` accepts world p
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.
 
 ```ts
-import { BodyType, cookGeometry3D, PhysicsBody3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { BodyType } from '@codexo/exojs/physics';
+import { cookGeometry3D, PhysicsBody3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import type { Mesh3D } from '@codexo/exojs/spatial';
 
 export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
@@ -530,12 +531,12 @@ Welding merges exactly equal positions across duplicated rendering vertices. Use
 
 ## Cloth on the fixed clock
 
-Import `Cloth2D` from `@codexo/exojs/physics` or `Cloth3D` from `@codexo/exojs/physics/3d`. Each object simulates one rectangular sheet. Particle zero is the top left. Columns advance along +X and rows along +Y in pixels in 2D or -Y in meters in 3D. A new spatial sheet faces +Z. Gravity defaults to 980 px/s² or -9.81 m/s². Use one clock. Either register the sheet as a system after the rigid world or call `step(seconds)` once per fixed update and track it for destruction. The sheet has no accumulator.
+Import `Cloth2D` from `@codexo/exojs/physics/2d` or `Cloth3D` from `@codexo/exojs/physics/3d`. Each object simulates one rectangular sheet. Particle zero is the top left. Columns advance along +X and rows along +Y in pixels in 2D or -Y in meters in 3D. A new spatial sheet faces +Z. Gravity defaults to 980 px/s² or -9.81 m/s². Use one clock. Either register the sheet as a system after the rigid world or call `step(seconds)` once per fixed update and track it for destruction. The sheet has no accumulator.
 
 ```ts
 import { Mesh } from '@codexo/exojs/rendering';
 import { Scene, SystemOrder } from '@codexo/exojs';
-import { Cloth2D } from '@codexo/exojs/physics';
+import { Cloth2D } from '@codexo/exojs/physics/2d';
 
 class Pennant extends Scene {
   private readonly cloth = new Cloth2D({ columns: 17, rows: 13, width: 240, height: 180, pins: [0, 8, 16] });
@@ -565,7 +566,7 @@ Borrow `x`, `y`, spatial `z` and `indices` read-only. For spatial rendering, ini
 Cook a `Fracture2D` or `Fracture3D` once for repeatable destruction, or construct it from impact-dependent cuts at runtime. Both take an intact shape and 1 to 64 local cuts. Each cut specifies a point on a line or plane and a nonzero normal. Each crossing replaces its cell in array order with the negative side then the positive side. Specify `fragment` to cut only one cell. A miss does nothing. If all miss, cooking throws. The default budget of 32 fragments can be changed to 2 through 128. Use `minArea` or `minVolume` to reject slivers. The entire asset fails on invalid geometry or budget overflow.
 
 ```ts
-import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 const world = new PhysicsWorld();
 const shape = new BoxShape(120, 80);

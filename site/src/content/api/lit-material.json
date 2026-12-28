@@ -4,7 +4,7 @@
   "symbol": "LitMaterial",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 21,
   "counts": {
@@ -27,7 +27,7 @@
         "# Ownership",
         "The material owns neither the lighting system nor the textures. `destroy()` releases only the GPU resources cached against this material."
       ],
-      "importLine": "import { LitMaterial } from '@codexo/exojs/lighting'",
+      "importLine": "import { LitMaterial } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

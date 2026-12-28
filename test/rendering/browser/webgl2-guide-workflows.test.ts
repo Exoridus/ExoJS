@@ -11,7 +11,7 @@
  * through a stand-in. The start spy calls the original implementation and only
  * captures ownership for assertions and teardown.
  */
-import { CharacterMovementComponent, PhysicsBodyComponent } from '@codexo/exojs/physics';
+import { CharacterMovementComponent, PhysicsBodyComponent } from '@codexo/exojs/physics/2d';
 import { commands, page, server, userEvent } from 'vitest/browser';
 
 import { Sound } from '#audio/Sound';

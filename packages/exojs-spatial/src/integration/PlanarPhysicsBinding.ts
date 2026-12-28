@@ -1,5 +1,5 @@
 import { Vector } from '@codexo/exojs/math';
-import type { PhysicsBody } from '@codexo/exojs/physics';
+import type { PhysicsBody } from '@codexo/exojs/physics/2d';
 
 import type { Node3D } from '#Node3D';
 

@@ -1,5 +1,5 @@
 import type { Vector3Like } from '@codexo/exojs/math';
-import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
+import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics/2d';
 import { BoxShape3D, createConvexHull3D, Fracture3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 

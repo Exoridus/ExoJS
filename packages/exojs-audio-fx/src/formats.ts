@@ -1,5 +1,5 @@
 /** Data-only musical format descriptors for asset imports; safe to load in build tools. */
-import type { AssetImportFormat } from '@codexo/exojs/formats';
+import type { AssetImportFormat } from '@codexo/exojs/assets/formats';
 
 import {
   audioInstrumentBankFormat,

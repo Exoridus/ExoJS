@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { AnimationClip, type AnimationKey } from '@codexo/exojs/animation';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import { BlendModes, Graphics, ScaleModes, Text, Texture } from '@codexo/exojs/rendering';
 import {

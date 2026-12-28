@@ -1,5 +1,5 @@
 import type { Vector } from '@codexo/exojs/math';
-import type { NavigationSpace } from '@codexo/exojs/navigation';
+import type { NavigationSpace } from '@codexo/exojs/navigation/2d';
 
 declare const rooms: ReadonlyArray<{ x: number; y: number; exits: readonly number[]; travelTime: number }>;
 

@@ -213,7 +213,7 @@ export const subpathConsumerSource = (subpath: string): string =>
   `import * as entry from '@codexo/exojs/${subpath}';\n\nexport type Surface = typeof entry;\nexport const surface: Surface = entry;\n`;
 
 const CONSUMER_TS = `import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input'; import { Application, Scene } from '@codexo/exojs'; import { Container } from '@codexo/exojs/rendering';
-import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics-2d';
+import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics/2d';
 import { ParticleSystem, particlesExtension } from '@codexo/exojs/vfx';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
 import { TiledMap, tiledExtension } from '@codexo/exojs-tiled';
@@ -222,13 +222,13 @@ import '@codexo/exojs-tiled/formats';
 import '@codexo/exojs-aseprite/binary';
 import '@codexo/exojs-aseprite/formats';
 import '@codexo/exojs-ldtk/formats';
-import { PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { AudioAnalyser, ReverbEffect } from '@codexo/exojs/audio/dsp'; import { BeatDetector } from '@codexo/exojs/audio/music';
 import { AsepriteSheet, asepriteExtension } from '@codexo/exojs-aseprite';
 import { LdtkMap, ldtkExtension } from '@codexo/exojs-ldtk';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
-import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting';
-import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/navigation';
+import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting/2d';
+import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/navigation/2d';
 import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
 import { GpuField } from '@codexo/exojs/vfx';
 
@@ -293,7 +293,7 @@ ${CORE_SUBPATHS.map(subpath => `import * as ${namespaceFor(subpath)} from '@code
 
 export const entries = { ${CORE_SUBPATHS.map(namespaceFor).join(', ')} };
 
-export function physicsLayer(app: Application, world: physicsEntry.PhysicsWorld): debugEntry.DebugLayer {
+export function physicsLayer(app: Application, world: physics_2dEntry.PhysicsWorld): debugEntry.DebugLayer {
     return new debug_physics_2dEntry.PhysicsDebugDraw(app, world);
 }
 
@@ -304,17 +304,17 @@ export function isNode(value: unknown): value is Container {
 
 const NODE_SMOKE = `import * as exo from '@codexo/exojs';
 import * as debug from '@codexo/exojs/debug';
-import * as physicsDebug from '@codexo/exojs/debug/physics-2d';
+import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
 import * as music from '@codexo/exojs/audio/music';
 import * as tilemap from '@codexo/exojs/tilemap';
 import * as tiled from '@codexo/exojs-tiled';
-import * as physics from '@codexo/exojs/physics';
+import * as physics from '@codexo/exojs/physics/2d';
 import * as audioFx from '@codexo/exojs/audio/dsp';
 import * as aseprite from '@codexo/exojs-aseprite';
 import * as ldtk from '@codexo/exojs-ldtk';
 import * as tilemapPhysics from '@codexo/exojs/tilemap/physics';
-import * as lighting from '@codexo/exojs/lighting';
-import * as pathfinding from '@codexo/exojs/navigation';
+import * as lighting from '@codexo/exojs/lighting/2d';
+import * as pathfinding from '@codexo/exojs/navigation/2d';
 import * as skeleton from '@codexo/exojs/skeleton';
 import * as vfx from '@codexo/exojs/vfx';
 
@@ -322,7 +322,7 @@ const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
   ['@codexo/exojs Scene', typeof exo.Scene === 'function'],
   ['@codexo/exojs/debug DebugOverlay', typeof debug.DebugOverlay === 'function'],
-  ['@codexo/exojs/debug/physics-2d PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(physicsDebug.PhysicsDebugDraw) === debug.DebugLayer],
+  ['@codexo/exojs/debug/physics/2d PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(physicsDebug.PhysicsDebugDraw) === debug.DebugLayer],
   ['@codexo/exojs/vfx ParticleSystem', typeof vfx.ParticleSystem === 'function'],
   ['@codexo/exojs/vfx particlesExtension', vfx.particlesExtension != null],
   ['@codexo/exojs/tilemap TileMap', typeof tilemap.TileMap === 'function'],
@@ -330,7 +330,7 @@ const checks = [
   ['@codexo/exojs-tiled TiledMap', typeof tiled.TiledMap === 'function'],
   ['@codexo/exojs-tiled tiledExtension', tiled.tiledExtension != null],
   ['facade TileMap identity (tiled === tilemap)', tiled.TileMap === tilemap.TileMap],
-  ['@codexo/exojs/physics PhysicsWorld', typeof physics.PhysicsWorld === 'function'],
+  ['@codexo/exojs/physics/2d PhysicsWorld', typeof physics.PhysicsWorld === 'function'],
   ['@codexo/exojs/audio/dsp AudioAnalyser', typeof audioFx.AudioAnalyser === 'function'],
   ['@codexo/exojs/audio/music BeatDetector', typeof music.BeatDetector === 'function'],
   ['@codexo/exojs/audio/dsp ReverbEffect', typeof audioFx.ReverbEffect === 'function'],
@@ -341,12 +341,12 @@ const checks = [
   ['facade ldtk TileMap identity (ldtk === tilemap)', ldtk.TileMap === tilemap.TileMap],
   ['@codexo/exojs/tilemap/physics TileColliderStreamer', typeof tilemapPhysics.TileColliderStreamer === 'function'],
   ['@codexo/exojs/tilemap/physics buildObjectLayerColliders', typeof tilemapPhysics.buildObjectLayerColliders === 'function'],
-  ['@codexo/exojs/lighting Lighting', typeof lighting.Lighting === 'function'],
-  ['@codexo/exojs/lighting LitMaterial', typeof lighting.LitMaterial === 'function'],
-  ['@codexo/exojs/lighting PointLight', typeof lighting.PointLight === 'function'],
-  ['@codexo/exojs/navigation Pathfinder', typeof pathfinding.Pathfinder === 'function'],
-  ['@codexo/exojs/navigation GridSpace', typeof pathfinding.GridSpace === 'function'],
-  ['@codexo/exojs/navigation WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
+  ['@codexo/exojs/lighting/2d Lighting', typeof lighting.Lighting === 'function'],
+  ['@codexo/exojs/lighting/2d LitMaterial', typeof lighting.LitMaterial === 'function'],
+  ['@codexo/exojs/lighting/2d PointLight', typeof lighting.PointLight === 'function'],
+  ['@codexo/exojs/navigation/2d Pathfinder', typeof pathfinding.Pathfinder === 'function'],
+  ['@codexo/exojs/navigation/2d GridSpace', typeof pathfinding.GridSpace === 'function'],
+  ['@codexo/exojs/navigation/2d WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
   ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
   ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
   ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],

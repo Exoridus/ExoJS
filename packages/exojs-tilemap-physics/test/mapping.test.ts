@@ -1,4 +1,4 @@
-import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { ObjectKind, type TileMapObject } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 

@@ -4,7 +4,7 @@
   "symbol": "Light",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 101,
   "counts": {
@@ -25,7 +25,7 @@
         "A light draws nothing itself and has no bounds, so it is never culled, batched or captured; what it costs is one row in the lighting system's data for as long as it is registered.",
         "A light in a scene registers itself: while it is in an active scene, it joins that scene's lighting system - the only Lighting in `scene.systems`, or else the only one in `app.systems` - and leaves it when it leaves the scene. That is done by a component every light carries, so it follows the scene's own rules for membership, retention and teardown. With several lighting systems to choose from it joins none on its own; register it with Lighting.add, which is never undone by scene membership. Destroying a registered light unregisters it."
       ],
-      "importLine": "import { Light } from '@codexo/exojs/lighting'",
+      "importLine": "import { Light } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

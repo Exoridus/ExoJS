@@ -11,7 +11,7 @@ import {
   PhysicsBodyComponent,
   PhysicsWorld,
   PolygonShape,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
 import { Container, Graphics, type RenderingContext, Sprite, Spritesheet } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';

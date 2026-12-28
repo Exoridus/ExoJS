@@ -158,12 +158,8 @@ for (const entry of runtimeEntries) {
   }
 }
 
-// JSX transforms require the compiler entries. Both independent solvers
-// accept the same body and fracture contracts without loading the other one.
-const shared = new Map([
-  ...['Fragment', 'JSX'].map(name => [name, '/jsx,/jsx-dev-runtime,/jsx-runtime'] as const),
-  ...['BodyType', 'MaterialCombine', 'FragmentGroup', 'FractureCut', 'FractureImpact'].map(name => [name, '/physics,/physics/3d'] as const),
-]);
+// JSX transforms require the compiler entries.
+const shared = new Map(['Fragment', 'JSX'].map(name => [name, '/jsx,/jsx-dev-runtime,/jsx-runtime'] as const));
 
 for (const [name, paths] of owners) {
   if (paths.length > 1 && paths.sort().join() !== shared.get(name)) {

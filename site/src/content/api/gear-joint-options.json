@@ -4,7 +4,7 @@
   "symbol": "GearJointOptions",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GearJointOptions } from '@codexo/exojs/physics'",
+      "importLine": "import { GearJointOptions } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

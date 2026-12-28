@@ -1,4 +1,4 @@
-# @codexo/exojs/lighting
+# @codexo/exojs/lighting/2d
 
 Three 2D lighting models for ExoJS: per-sprite forward lighting, shadowed frame lightmaps, and radiance-cascade light propagation. Lights are scene nodes; occluders describe the geometry that blocks them.
 
@@ -17,7 +17,7 @@ This module ships inside Core and exposes directly constructed systems, not a `l
 ```ts
 import { Color, Scene } from '@codexo/exojs';
 import { Graphics } from '@codexo/exojs/rendering';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 
 export class LitScene extends Scene {
   override init(): void {
@@ -58,7 +58,7 @@ An experimental Lightmap filter attenuates a ray where it crosses a world-space 
 
 ```ts
 import { Container } from '@codexo/exojs/rendering';
-import { OccluderComponent, PolygonOccluder } from '@codexo/exojs/lighting';
+import { OccluderComponent, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 
 const pane = new Container().setPosition(120, 80);
 const filter = new PolygonOccluder(

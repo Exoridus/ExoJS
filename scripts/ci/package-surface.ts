@@ -366,13 +366,18 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
 const importDomains: Record<string, readonly string[]> = {
   '.': ['./extensions', './jsx', './animation', './assets', './audio', './math', './input', './platform', './rendering', './ui'],
   './renderer-sdk': ['./rendering'],
-  './debug': ['./debug/physics-2d'],
+  './debug': ['./debug/physics/2d'],
+  './physics': ['./physics/2d'],
+  './physics/3d': ['./physics'],
+  './lighting': ['./lighting/2d'],
+  './formats': ['./assets/formats'],
+  './streaming': ['./assets/streaming'],
   './tilemap': ['./extensions'],
   './particles': ['./vfx', './extensions'],
   './audio-fx/formats': ['./audio/formats'],
   './audio-fx': ['./audio/dsp', './audio/music'],
   './tilemap-physics': ['./tilemap/physics'],
-  './pathfinding': ['./navigation', './navigation/3d'],
+  './pathfinding': ['./navigation/2d', './navigation/3d'],
   './vfx': ['./extensions'],
   './spatial': ['./lighting/3d', './animation/3d', './math'],
   './spatial/gpu': ['./spatial'],
@@ -385,7 +390,7 @@ const importDomains: Record<string, readonly string[]> = {
 const renamedImports: Record<string, string> = {
   '.#Node2D': './rendering#Container',
   '.#RetainedGroup': './rendering#RetainedContainer',
-  './physics#MaterialOptions': './physics#ContactMaterialOptions',
+  './physics#MaterialOptions': './physics/2d#ContactMaterialOptions',
   './tilemap#TextStyle': './tilemap#TileTextStyle',
 };
 

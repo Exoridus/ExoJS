@@ -4,7 +4,7 @@
   "symbol": "NavigationProfile",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared permissions. Lengths use the native space's units. Zero area weight excludes the area."
       ],
-      "importLine": "import { NavigationProfile } from '@codexo/exojs/navigation'",
+      "importLine": "import { NavigationProfile } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

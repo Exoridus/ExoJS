@@ -11,7 +11,7 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS provides a geometry-based collision system built on shape primitives and the Separating Axis Theorem (SAT). Every shape implements the `Collidable` interface, giving you three levels of collision query: boolean overlap (`intersectsWith`), penetration response (`collidesWith`), and point containment (`contains`). A [`Quadtree`](/ExoJS/api/quadtree/) provides spatial partitioning for broad-phase culling when you have many objects.
 
-These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics` subpath.
+These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics/2d` subpath.
 
 ## Enemies and physics sensors
 

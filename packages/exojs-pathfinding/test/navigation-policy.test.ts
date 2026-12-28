@@ -8,7 +8,7 @@ import {
   Pathfinder,
   TileNavigationSpace,
   WaypointGraph,
-} from '@codexo/exojs/navigation';
+} from '@codexo/exojs/navigation/2d';
 import {
   bakeNavigation3D,
   NavigationAgent3D,

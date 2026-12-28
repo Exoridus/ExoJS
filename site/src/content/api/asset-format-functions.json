@@ -1,10 +1,10 @@
 {
   "title": "Asset Format Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/formats.",
+  "description": "Free functions and constants exported from @codexo/exojs/assets/formats.",
   "symbol": "Asset Format Functions",
   "kind": "namespace",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/formats. Import any of them directly, for example `import { isJsonRecord } from '@codexo/exojs/formats'`."
+        "Free functions and constants exported from @codexo/exojs/assets/formats. Import any of them directly, for example `import { isJsonRecord } from '@codexo/exojs/assets/formats'`."
       ],
       "importLine": null,
       "sourceLink": null

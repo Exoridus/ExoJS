@@ -4,7 +4,7 @@
   "symbol": "Fragment2D",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { Fragment2D } from '@codexo/exojs/physics'",
+      "importLine": "import { Fragment2D } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

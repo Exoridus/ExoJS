@@ -655,7 +655,7 @@ Every slot with an attachment renders as an ordinary `Sprite` (or `Mesh`) child 
 
 ```ts
 import { Container } from '@codexo/exojs/rendering';
-import { PointLight } from '@codexo/exojs/lighting';
+import { PointLight } from '@codexo/exojs/lighting/2d';
 import type { Skeleton } from '@codexo/exojs/skeleton';
 
 declare const titan: Skeleton;
@@ -677,7 +677,7 @@ Keep a `PhysicsBodyComponent` on a separate node so its body remains that node's
 import { AnimationClip } from '@codexo/exojs/animation';
 import { Container } from '@codexo/exojs/rendering';
 import { type Scene, SystemOrder } from '@codexo/exojs';
-import { CircleShape, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { Skeleton } from '@codexo/exojs/skeleton';
 
 declare const scene: Scene;

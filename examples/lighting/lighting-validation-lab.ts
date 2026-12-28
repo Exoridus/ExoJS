@@ -10,9 +10,9 @@ import {
   PolygonOccluder,
   SunLight,
   TilemapOccluder,
-} from '@codexo/exojs/lighting';
+} from '@codexo/exojs/lighting/2d';
 import { type PointLike } from '@codexo/exojs/math';
-import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, Graphics, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { choice, type DemoPanel, demoPanel, slider, startExample } from '@examples/runtime';

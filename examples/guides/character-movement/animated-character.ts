@@ -8,7 +8,7 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
 import { AnimatedSprite, Graphics, Spritesheet, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 

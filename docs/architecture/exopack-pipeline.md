@@ -128,7 +128,7 @@ An import emits a frozen plain descriptor. Importing it performs no network requ
 // vite.config.ts
 import { defineConfig } from 'vite';
 import { exojs, nativeAssetImports } from '@codexo/exojs-build';
-import { spritesheetImport } from '@codexo/exojs/formats';
+import { spritesheetImport } from '@codexo/exojs/assets/formats';
 import project from './exo.config';
 
 export default defineConfig({

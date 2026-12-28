@@ -1,7 +1,7 @@
 // #region guide:sprite-movement
 import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
 import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Graphics, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 

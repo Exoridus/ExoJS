@@ -1,4 +1,4 @@
-import { type Lighting, LightmapLighting, PointLight, PolygonOccluder } from '@codexo/exojs/lighting';
+import { type Lighting, LightmapLighting, PointLight, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, tilemapExtension, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { AlphaFadeOverLifetime, Curve, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 

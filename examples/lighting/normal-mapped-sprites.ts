@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting';
+import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
 import { Container, DataTexture, type RenderingContext, ScaleModes, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 

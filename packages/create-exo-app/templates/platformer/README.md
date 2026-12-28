@@ -1,6 +1,6 @@
 # Platformer template
 
-Side-scrolling starter wired to `@codexo/exojs/physics`: a dynamic player body, static level geometry, camera follow, and the two timing rules that make a jump feel right.
+Side-scrolling starter wired to `@codexo/exojs/physics/2d`: a dynamic player body, static level geometry, camera follow, and the two timing rules that make a jump feel right.
 
 ## Where things are
 

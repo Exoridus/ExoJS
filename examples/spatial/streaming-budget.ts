@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { type RefinementTicket, StreamingBudget, type StreamingResidency } from '@codexo/exojs/assets/streaming';
 import { Texture, WrapModes } from '@codexo/exojs/rendering';
 import { createSphere3D, createTorus3D, type Geometry3D, LitMaterial3D, type Mesh3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
-import { type RefinementTicket, StreamingBudget, type StreamingResidency } from '@codexo/exojs/streaming';
 import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

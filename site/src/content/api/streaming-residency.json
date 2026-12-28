@@ -4,7 +4,7 @@
   "symbol": "StreamingResidency",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/streaming",
+  "importPath": "@codexo/exojs/assets/streaming",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Release only after the owner has actually retired the resource."
       ],
-      "importLine": "import { StreamingResidency } from '@codexo/exojs/streaming'",
+      "importLine": "import { StreamingResidency } from '@codexo/exojs/assets/streaming'",
       "sourceLink": null
     },
     {

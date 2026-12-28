@@ -26,7 +26,7 @@ import type { PhysicsMatrixOutcome, PhysicsProvenance } from './types';
 export type { PhysicsMatrixOutcome, PhysicsProvenance } from './types';
 
 /** npm package name of the native physics arm, resolved for version provenance. */
-const NATIVE_PHYSICS_PACKAGE = '@codexo/exojs/physics';
+const NATIVE_PHYSICS_PACKAGE = '@codexo/exojs/physics/2d';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE_DIR = resolve(HERE, 'page');

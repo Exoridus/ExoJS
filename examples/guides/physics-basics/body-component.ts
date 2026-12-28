@@ -1,5 +1,5 @@
 import { Color, Scene, SystemOrder } from '@codexo/exojs';
-import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:body-component

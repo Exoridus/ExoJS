@@ -4,7 +4,7 @@
   "symbol": "LineLight",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 104,
   "counts": {
@@ -27,7 +27,7 @@
         "# Shadows",
         "Under `lightmap`, a nonzero-length segment casts four polar shadow fans from stratified positions along its length. Their weighted visibility approximates an extended area emitter and produces a geometrically varying penumbra even with zero `softness`. This is four-point sampling, not an analytic solution; long lines can show finite-sample banding and cost four shadow rows and up to four filtered shadow lookups per fragment. A zero-length line uses one row. LightOptions.softness additionally softens each sampled ray. `radiance` transports from its capsule emitter; `forward` currently has no occluder-shadow path."
       ],
-      "importLine": "import { LineLight } from '@codexo/exojs/lighting'",
+      "importLine": "import { LineLight } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

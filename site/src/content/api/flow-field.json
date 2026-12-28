@@ -4,7 +4,7 @@
   "symbol": "FlowField",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Reverse Dijkstra tree for one destination node and square footprint. Advance once per planning slice. Only settled cells of the current revision can steer, even when a tile edit interrupts a build."
       ],
-      "importLine": "import { FlowField } from '@codexo/exojs/navigation'",
+      "importLine": "import { FlowField } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

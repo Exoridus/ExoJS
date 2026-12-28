@@ -140,6 +140,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-physics',
     role: 'runtime-module',
     subpath: 'physics',
+    publicEntry: 'physics/2d',
     legacyName: '@codexo/exojs-physics',
   },
   {
@@ -155,6 +156,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-lighting',
     role: 'runtime-module',
     subpath: 'lighting',
+    publicEntry: 'lighting/2d',
     legacyName: '@codexo/exojs-lighting',
   },
   {
@@ -162,7 +164,7 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-pathfinding',
     role: 'runtime-module',
     subpath: 'pathfinding',
-    publicEntry: 'navigation',
+    publicEntry: 'navigation/2d',
     legacyName: '@codexo/exojs-pathfinding',
   },
   {

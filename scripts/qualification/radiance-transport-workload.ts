@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 import { Color } from '@codexo/exojs';
-import { type Light, PointLight } from '@codexo/exojs/lighting';
+import { type Light, PointLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import { type DataTexture, type TextureFormat } from '@codexo/exojs/rendering';
 

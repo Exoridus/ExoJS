@@ -4,7 +4,7 @@
  *
  * @module
  */
-import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat, AssetSchemaType } from '@codexo/exojs/formats';
+import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat, AssetSchemaType } from '@codexo/exojs/assets/formats';
 import {
   isJsonRecord,
   jsonNames,
@@ -13,7 +13,7 @@ import {
   type TileMapObjectProperties,
   TileMapObjectTypes,
   tileMapSchemaType,
-} from '@codexo/exojs/formats';
+} from '@codexo/exojs/assets/formats';
 
 import { ldtkMapFormat, ldtkProjectFormat } from './ldtkFormat';
 

@@ -1,6 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
-import { BoxShape, Cloth2D, Fracture2D, type FragmentGroup, PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
+import { type FragmentGroup } from '@codexo/exojs/physics';
+import { BoxShape, Cloth2D, Fracture2D, PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics/2d';
 import { Graphics, Mesh } from '@codexo/exojs/rendering';
 
 const columns = 25,

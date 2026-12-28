@@ -1,4 +1,4 @@
-import { Pathfinder, WaypointGraph } from '@codexo/exojs/navigation';
+import { Pathfinder, WaypointGraph } from '@codexo/exojs/navigation/2d';
 
 declare const controller: { walkTo: (x: number, y: number) => void; jump: (impulse: number) => void };
 

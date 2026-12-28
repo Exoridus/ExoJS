@@ -4,7 +4,7 @@
   "symbol": "ClothOptions2D",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 19,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ClothOptions2D } from '@codexo/exojs/physics'",
+      "importLine": "import { ClothOptions2D } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

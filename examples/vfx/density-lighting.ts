@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { DensityMedium, FieldEmission, LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
+import { DensityMedium, FieldEmission, LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting/2d';
 import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { FluidField, FluidObstacle, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 import { type DemoPanel, demoPanel, slider, startExample, toggle } from '@examples/runtime';

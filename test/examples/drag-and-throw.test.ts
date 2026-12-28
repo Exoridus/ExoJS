@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 import * as debug from '@codexo/exojs/debug';
-import * as physicsDebug from '@codexo/exojs/debug/physics-2d';
-import * as physics from '@codexo/exojs/physics';
+import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
+import * as physics from '@codexo/exojs/physics/2d';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
 

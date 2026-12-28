@@ -1,7 +1,14 @@
 import { Application, BehaviorComponent, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics-2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
 import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
-import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import {
+  BoxShape,
+  CircleShape,
+  KinematicMovementComponent,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '@codexo/exojs/physics/2d';
 import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 

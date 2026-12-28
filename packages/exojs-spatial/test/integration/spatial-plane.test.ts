@@ -1,7 +1,7 @@
 import { Vector } from '@codexo/exojs/math';
 import { Quaternion } from '@codexo/exojs/math';
 import { Vector3 } from '@codexo/exojs/math';
-import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { describe, expect, test } from 'vitest';
 
 import { PlanarPhysicsBinding } from '#integration/PlanarPhysicsBinding';

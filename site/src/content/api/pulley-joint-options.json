@@ -4,7 +4,7 @@
   "symbol": "PulleyJointOptions",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { PulleyJointOptions } from '@codexo/exojs/physics'",
+      "importLine": "import { PulleyJointOptions } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

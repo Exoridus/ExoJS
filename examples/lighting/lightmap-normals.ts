@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
-import { AlphaNormals, LightmapLighting, type NormalSource, PointLight } from '@codexo/exojs/lighting';
+import { AlphaNormals, LightmapLighting, type NormalSource, PointLight } from '@codexo/exojs/lighting/2d';
 import { Container, type RenderingContext, ScaleModes, Sprite, Texture } from '@codexo/exojs/rendering';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

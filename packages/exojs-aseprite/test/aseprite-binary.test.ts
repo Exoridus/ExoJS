@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 
-import type { AssetAnalysisContext } from '@codexo/exojs/formats';
+import type { AssetAnalysisContext } from '@codexo/exojs/assets/formats';
 import { describe, expect, it } from 'vitest';
 
 import { AssetTypeRegistry } from '../../../src/assets/AssetTypeRegistry';

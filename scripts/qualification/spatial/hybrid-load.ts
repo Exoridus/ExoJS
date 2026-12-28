@@ -1,6 +1,6 @@
 /** Fixed-step native 2D physics and VFX presented in the benchmark's spatial world. */
 import { Color, type Scene, Time } from '@codexo/exojs';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, type RenderingContext, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   createBox3D,

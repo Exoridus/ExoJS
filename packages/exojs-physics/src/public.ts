@@ -8,12 +8,11 @@ export { CharacterMovementComponent, type CharacterMovementOptions } from './Cha
 export { Cloth2D, type ClothOptions2D } from './cloth/Cloth2D';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
-export type { MaterialOptions as ContactMaterialOptions, MaterialCombine } from './ContactMaterial';
+export type { MaterialOptions as ContactMaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
 export { Fracture2D, type FractureOptions2D, type Fragment2D } from './fracture/Fracture2D';
-export type { FractureCut, FractureImpact, FragmentGroup } from './fracture/partition';
 export {
   type AxisConstraint,
   GearJoint,
@@ -51,5 +50,5 @@ export type { ShapeMassProperties, ShapeType } from './shapes/Shape';
 export { Shape } from './shapes/Shape';
 export type { TimeStepperOptions } from './TimeStepper';
 export { TimeStepper } from './TimeStepper';
-export { BodyType, type CollisionFilter } from './types';
+export type { CollisionFilter } from './types';
 export { defaultFilter, shouldCollide } from './types';

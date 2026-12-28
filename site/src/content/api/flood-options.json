@@ -4,7 +4,7 @@
   "symbol": "FloodOptions",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Pathfinder.floodFrom."
       ],
-      "importLine": "import { FloodOptions } from '@codexo/exojs/navigation'",
+      "importLine": "import { FloodOptions } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

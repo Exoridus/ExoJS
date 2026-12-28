@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import {
   BlendModes,

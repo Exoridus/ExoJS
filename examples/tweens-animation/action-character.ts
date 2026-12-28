@@ -16,7 +16,7 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
 import { Container, Graphics, ScaleModes, Sprite, Spritesheet, Text, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
 import { assets } from '@codexo/exojs-assets';

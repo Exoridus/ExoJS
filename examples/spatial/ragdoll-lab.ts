@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics-3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
 import { Vector3 } from '@codexo/exojs/math';

@@ -4,7 +4,7 @@
   "symbol": "PhysicsDebug3D",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/debug/physics-3d",
+  "importPath": "@codexo/exojs/debug/physics/3d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Project solver geometry onto a dedicated Graphics in view texture pixels. The caller owns all three inputs. Attach the overlay above the view with the same presentation transform. Draw at the latest fixed pose (binding alpha 1). Lines are frustum-clipped but deliberately visible through other objects."
       ],
-      "importLine": "import { PhysicsDebug3D } from '@codexo/exojs/debug/physics-3d'",
+      "importLine": "import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d'",
       "sourceLink": null
     },
     {

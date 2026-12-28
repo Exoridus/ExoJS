@@ -4,7 +4,7 @@
   "symbol": "AssetImportFormat",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "How build tooling turns files of one format into typed asset descriptors: which suffixes it claims, which runtime type a descriptor names, and, optionally, how the file's content refines the loaded resource's type.",
         "Only AssetFormat and runtime are required. Without analyze, a descriptor is typed by its runtime type alone. Analysis reads authored files as data and never loads them through an application."
       ],
-      "importLine": "import { AssetImportFormat } from '@codexo/exojs/formats'",
+      "importLine": "import { AssetImportFormat } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

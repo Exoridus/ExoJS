@@ -8,7 +8,7 @@ import {
   PointLight,
   PolygonOccluder,
   RadianceLighting,
-} from '@codexo/exojs/lighting';
+} from '@codexo/exojs/lighting/2d';
 import { Container, Graphics, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 import { Label } from '@codexo/exojs/ui';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';

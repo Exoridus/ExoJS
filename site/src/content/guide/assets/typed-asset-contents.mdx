@@ -78,7 +78,7 @@ assets.project.worlds;
 List the formats in the bundler config. Each format package exports its definitions from a `/formats` entry that loads in Node without a browser, an application or a renderer:
 
 ```ts no-check -- a Vite config of a consumer project
-import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/formats';
+import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
 import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { exojs } from '@codexo/exojs-build';
@@ -134,7 +134,7 @@ Here `asset-formats.ts` default-exports the list the bundler config passes to `e
 A format needs an id, its suffixes and the runtime type a descriptor names. Content analysis is optional; without it a descriptor is typed by its runtime type alone. The runtime module must resolve from the project, for example through a `#` subpath import:
 
 ```ts no-check -- uses a consumer project's own runtime type
-import type { AssetImportFormat } from '@codexo/exojs/formats';
+import type { AssetImportFormat } from '@codexo/exojs/assets/formats';
 
 export const questsImport: AssetImportFormat = {
   id: 'com.example.quests',

@@ -1,4 +1,4 @@
-# @codexo/exojs/navigation
+# @codexo/exojs/navigation/2d
 
 Weighted-grid and waypoint-graph path queries for ExoJS, plus navigation agents that follow the routes. Use it to find a route through your navigation model and to move an actor along it through a movement you choose; collision response, animation, and special traversal remain the movement's and the game's responsibilities.
 
@@ -17,7 +17,7 @@ Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationA
 ## Find a route on a grid
 
 ```ts
-import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation/2d';
 
 const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), {
   cellSize: 32,
@@ -34,13 +34,13 @@ Zero-cost cells are blocked; positive costs describe traversal weight. `findPath
 
 ## Navigate an agent
 
-`NavigationAgentComponent` plans a route through any navigation space, progresses along it and replans when the route goes stale. It never moves its node itself: a `NavigationMovement` - anything with `maxSpeed`, `move` and `stop` - performs the motion, such as `KinematicMovementComponent` from `@codexo/exojs/physics` or a few lines that write a node position.
+`NavigationAgentComponent` plans a route through any navigation space, progresses along it and replans when the route goes stale. It never moves its node itself: a `NavigationMovement` - anything with `maxSpeed`, `move` and `stop` - performs the motion, such as `KinematicMovementComponent` from `@codexo/exojs/physics/2d` or a few lines that write a node position.
 
 ```ts
 import { Container } from '@codexo/exojs/rendering';
 import { type PointLike } from '@codexo/exojs/math';
 import { type Seconds } from '@codexo/exojs';
-import { GridSpace, NavigationAgentComponent, type NavigationMovement } from '@codexo/exojs/navigation';
+import { GridSpace, NavigationAgentComponent, type NavigationMovement } from '@codexo/exojs/navigation/2d';
 
 class NodeMovement implements NavigationMovement {
   public constructor(
@@ -75,7 +75,7 @@ Register a `NavigationScheduler` in the scene so its agents share one query allo
 ```ts
 import { Container } from '@codexo/exojs/rendering';
 import { type Scene, SystemOrder } from '@codexo/exojs';
-import { GridSpace, NavigationAgentComponent, NavigationScheduler, type NavigationSchedulerOptions } from '@codexo/exojs/navigation';
+import { GridSpace, NavigationAgentComponent, NavigationScheduler, type NavigationSchedulerOptions } from '@codexo/exojs/navigation/2d';
 
 declare const scene: Scene;
 
@@ -116,7 +116,7 @@ Disable, removal, stop and teardown cancel pending work. If the selected schedul
 `TileNavigationSpace` turns a tile layer into a navigation space with a cost callback and keeps itself in step with tile edits and chunk streaming, resampling only the chunks that changed. It reads the layer through a structural contract, so the package has no dependency on `@codexo/exojs/tilemap`.
 
 ```ts
-import { TileNavigationSpace } from '@codexo/exojs/navigation';
+import { TileNavigationSpace } from '@codexo/exojs/navigation/2d';
 import type { TileLayer } from '@codexo/exojs/tilemap';
 
 declare const ground: TileLayer;
@@ -157,7 +157,7 @@ Use one crowd per interacting population. [Signal Yard](../../examples/pathfindi
 ```ts
 import { type PointLike } from '@codexo/exojs/math';
 import { type Scene, SystemOrder } from '@codexo/exojs';
-import { GridSpace, NavigationCrowd, type NavigationMovement, NavigationPolicy } from '@codexo/exojs/navigation';
+import { GridSpace, NavigationCrowd, type NavigationMovement, NavigationPolicy } from '@codexo/exojs/navigation/2d';
 
 type Actor = { body: Readonly<PointLike>; movement: NavigationMovement; radius: number };
 declare const scene: Scene, runner: Actor, team: Actor[], beacon: PointLike;
@@ -192,7 +192,7 @@ Use a `FlowFieldCache` per grid or tile space for many actors with the same dest
 ```ts
 import { type PointLike, Vector } from '@codexo/exojs/math';
 import { type Scene, SystemOrder } from '@codexo/exojs';
-import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/navigation';
+import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/navigation/2d';
 
 declare const scene: Scene;
 declare const actors: readonly { body: Readonly<PointLike>; movement: NavigationMovement }[];

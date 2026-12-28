@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Graphics, LinearGradient, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 

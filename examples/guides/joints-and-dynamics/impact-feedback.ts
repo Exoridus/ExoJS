@@ -1,6 +1,6 @@
 import { Scene, type Seconds, Signal, SystemOrder } from '@codexo/exojs';
 import { type PointLike } from '@codexo/exojs/math';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 // #region guide:impact-feedback
 export class ImpactScene extends Scene {

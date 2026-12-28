@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import { type AnimationController, type AnimationParameters } from '@codexo/exojs/animation';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import { BlendModes, Container, Graphics, ScaleModes, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { type BoneSocket, Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';

@@ -18,6 +18,11 @@ export const qualificationAliases = (directory: string, source = false): Record<
   }
 
   for (const [name, previous] of Object.entries({
+    'physics/2d': 'physics',
+    'lighting/2d': 'lighting',
+    'navigation/2d': 'pathfinding',
+    'assets/formats': 'formats',
+    'assets/streaming': 'streaming',
     'audio/music': 'audio-fx',
     'audio/dsp': 'audio-fx',
     'audio/formats': 'audio-fx/formats',

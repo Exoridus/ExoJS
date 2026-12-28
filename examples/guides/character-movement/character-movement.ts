@@ -10,7 +10,7 @@ import {
   PhysicsBody,
   PhysicsBodyComponent,
   type PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
 import { Container } from '@codexo/exojs/rendering';
 
 declare const world: PhysicsWorld;

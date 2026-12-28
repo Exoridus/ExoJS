@@ -28,7 +28,7 @@
     "imports": {
       "@codexo/exojs/rendering": ["Sprite", "Graphics", "Container", "RenderTexture"],
       "@codexo/exojs/vfx": ["ParticleSystem"],
-      "@codexo/exojs/lighting": []
+      "@codexo/exojs/lighting/2d": []
     }
   },
   "exojs-spatial": {
@@ -55,7 +55,7 @@
     "guides": ["physics/physics-basics", "physics/joints-and-dynamics", "physics/character-movement", "recipes/gameplay-collision"],
     "examples": ["physics/sprite-follows-body", "physics/character-movement", "physics/silk-and-glass"],
     "imports": {
-      "@codexo/exojs/physics": ["PhysicsWorld", "BoxShape", "Cloth2D", "Fracture2D"],
+      "@codexo/exojs/physics/2d": ["PhysicsWorld", "BoxShape", "Cloth2D", "Fracture2D"],
       "@codexo/exojs/tilemap/physics": []
     }
   },
@@ -71,7 +71,7 @@
     "examples": ["getting-started/lazy-sprite"],
     "imports": {
       "@codexo/exojs/rendering": ["Sprite", "Texture"],
-      "@codexo/exojs/formats": [],
+      "@codexo/exojs/assets/formats": [],
       "@codexo/exojs-build": ["exojs"]
     }
   },

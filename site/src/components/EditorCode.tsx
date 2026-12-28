@@ -6,7 +6,6 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import CssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
-import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import {
   type ChangeEvent,
   type ReactNode,
@@ -22,6 +21,7 @@ import {
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { findFootgunCandidates, footgunMessage, type QuickInfoResponse, returnsPromise } from '../lib/footgun-diagnostics';
+import TsWorker from '../lib/package.worker?worker';
 import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { type PlaygroundDraft, playgroundDraftKey, playgroundDrafts } from '../lib/playground-drafts';
 import { isEditableSharedFile } from '../lib/preview-modules';
@@ -32,6 +32,7 @@ import { buildExampleUrl, buildGithubRawExampleUrl, buildPublicUrl } from '../li
 import { CURRENT_VERSION_ID, isCurrentVersion } from '../lib/versions';
 import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import styles from './EditorCode.module.scss';
+import { registerPackageCompletions } from './package-completions';
 import { ProjectCode, type ProjectLanguageService } from './ProjectCode';
 import { css } from './react-utils';
 
@@ -1375,6 +1376,7 @@ const configureMonacoOnce = (): Promise<void> => {
   }
 
   configureLanguageDefaults();
+  registerPackageCompletions();
   monacoConfiguredPromise = Promise.resolve();
 
   return monacoConfiguredPromise;

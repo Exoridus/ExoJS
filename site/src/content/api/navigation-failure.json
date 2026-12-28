@@ -4,7 +4,7 @@
   "symbol": "NavigationFailure",
   "kind": "type",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { NavigationFailure } from '@codexo/exojs/navigation'",
+      "importLine": "import { NavigationFailure } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

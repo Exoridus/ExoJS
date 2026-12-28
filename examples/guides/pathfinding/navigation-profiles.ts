@@ -8,7 +8,7 @@ import {
   type PathEdge,
   Pathfinder,
   WaypointGraph,
-} from '@codexo/exojs/navigation';
+} from '@codexo/exojs/navigation/2d';
 import {
   NavigationAgent3D,
   type NavigationLink3D,

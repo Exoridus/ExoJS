@@ -1,5 +1,5 @@
 import { Scene, type Seconds } from '@codexo/exojs';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Sprite } from '@codexo/exojs/rendering';
 
 // #region guide:drop-scene

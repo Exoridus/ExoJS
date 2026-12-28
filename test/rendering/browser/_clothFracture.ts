@@ -1,5 +1,5 @@
 import { Color } from '@codexo/exojs';
-import { BoxShape, Cloth2D, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, Cloth2D, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Cloth3D } from '@codexo/exojs/physics/3d';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Container, Graphics, Mesh, RenderingContext } from '@codexo/exojs/rendering';

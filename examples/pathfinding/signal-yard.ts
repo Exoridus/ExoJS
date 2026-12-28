@@ -8,7 +8,7 @@ import {
   NavigationCrowd,
   Pathfinder,
   type PathResult,
-} from '@codexo/exojs/navigation';
+} from '@codexo/exojs/navigation/2d';
 import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 

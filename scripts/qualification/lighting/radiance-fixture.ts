@@ -7,7 +7,7 @@ import {
   PointLight,
   PolygonOccluder,
   RadianceLighting,
-} from '@codexo/exojs/lighting';
+} from '@codexo/exojs/lighting/2d';
 import { Container, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import {

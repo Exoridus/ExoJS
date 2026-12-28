@@ -1,4 +1,4 @@
-import { NavigationActions } from '@codexo/exojs/navigation';
+import { NavigationActions } from '@codexo/exojs/navigation/2d';
 import {
   bakeNavigation3D,
   CharacterNavigation3D,

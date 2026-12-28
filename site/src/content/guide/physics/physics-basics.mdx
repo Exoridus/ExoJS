@@ -8,7 +8,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Physics and scene ownership
 
-Use `@codexo/exojs/physics` when gameplay needs rigid bodies, contact response, joints, or queries against a simulated world. For a pointer hit test or a few geometric overlap checks, [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/) may be sufficient.
+Use `@codexo/exojs/physics/2d` when gameplay needs rigid bodies, contact response, joints, or queries against a simulated world. For a pointer hit test or a few geometric overlap checks, [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/) may be sufficient.
 
 The physics package is a library and a system, not an application extension descriptor. It ships inside Core; construct a `PhysicsWorld`, and give that world an owner. There is no physics registration import to activate globally.
 
@@ -38,7 +38,7 @@ Use the workspace `@codexo/exojs-assets` library for the media, click or tab to 
 
 Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviours. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
 
-An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
+An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics/2d` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
 
 A world registered in `app.systems` instead of the scene's is an advanced setup with different scheduling: it steps before any scene code in each fixed step, so a scene command reaches it one step later, and it keeps stepping while the scene is paused.
 

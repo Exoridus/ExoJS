@@ -4,7 +4,7 @@
   "symbol": "NavigationTraversal",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An explicit rule. Omit action for an ordinary, permission-gated walk."
       ],
-      "importLine": "import { NavigationTraversal } from '@codexo/exojs/navigation'",
+      "importLine": "import { NavigationTraversal } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

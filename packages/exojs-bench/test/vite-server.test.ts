@@ -76,7 +76,7 @@ describe('benchmark engine source resolution', () => {
 
   test('resolves physics overlays through their public entry', async () => {
     expect(resolveEngineImport('#physics-debug', ENGINE_IMPORTER)).toBeNull();
-    expect(await resolvedId('@codexo/exojs/debug/physics-2d', ENGINE_IMPORTER)).toBe(
+    expect(await resolvedId('@codexo/exojs/debug/physics/2d', ENGINE_IMPORTER)).toBe(
       vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')),
     );
   });

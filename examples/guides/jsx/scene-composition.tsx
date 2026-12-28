@@ -1,6 +1,6 @@
 import { Color, Scene } from '@codexo/exojs';
 import { jsxTransaction } from '@codexo/exojs/jsx';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 import { Container, Graphics, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { Label, Panel } from '@codexo/exojs/ui';
 

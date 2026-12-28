@@ -4,7 +4,7 @@
   "symbol": "ForwardLightingOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What ForwardLighting takes whether or not it was given a host."
       ],
-      "importLine": "import { ForwardLightingOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { ForwardLightingOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

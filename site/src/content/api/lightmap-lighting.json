@@ -4,7 +4,7 @@
   "symbol": "LightmapLighting",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 28,
   "counts": {
@@ -25,7 +25,7 @@
         "Light no longer costs a loop iteration per fragment per light, so there is no cap on how many there may be, and the accumulated field is a texture a shadow term folds into: each light gets one polar row built from the registered occluder sources. Normals come from a prepass over the surfaces registered with Lighting.normalsFrom rather than from a material.",
         "This renderer lights the frame an application drew, installs its passes in that application's frame slot, and follows its surface when it resizes. Built from options alone, it takes that application from the registry it is added to (see Lighting). Given a host as the first argument, it is built at once against that host, which is read and never owned; pass the scene the system belongs to as LightingOptions.scene then, so its passes are in that frame slot only while the scene is the one on screen."
       ],
-      "importLine": "import { LightmapLighting } from '@codexo/exojs/lighting'",
+      "importLine": "import { LightmapLighting } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

@@ -3,7 +3,7 @@ import { AudioInstrument, AudioOutputClock, AudioRegion, getAudioContext, Sound 
 import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
 import { AudioTimeline, type AudioTimelinePlayback, BeatDetector, type MusicalClockSnapshot } from '@codexo/exojs/audio/music';
 import { Keyboard } from '@codexo/exojs/input';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 import { Vector } from '@codexo/exojs/math';
 import { Container, Graphics, Texture } from '@codexo/exojs/rendering';
 import { Label } from '@codexo/exojs/ui';

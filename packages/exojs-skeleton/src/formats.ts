@@ -4,8 +4,8 @@
  *
  * @module
  */
-import type { AssetImportFormat } from '@codexo/exojs/formats';
-import { isJsonRecord, jsonNames, jsonRecord } from '@codexo/exojs/formats';
+import type { AssetImportFormat } from '@codexo/exojs/assets/formats';
+import { isJsonRecord, jsonNames, jsonRecord } from '@codexo/exojs/assets/formats';
 
 import { skeletonFormat } from './skeletonFormat';
 

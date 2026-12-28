@@ -4,7 +4,7 @@
   "symbol": "SunLight",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 102,
   "counts": {
@@ -28,7 +28,7 @@
         "A sun's shadow map is a LINE, not a circle. There is no centre to measure angles from, so instead of an angular bin per direction it has one bin per strip across the light's direction, holding how far along the light the nearest occluder in that strip sits. The strips span the visible world; casters are collected beyond it by `fieldMargin` so an upstream wall still shadows the view before entering the picture.",
         "Because the shape has no radius, LightOptions.softness widens the penumbra in strips rather than in degrees - the same knob, a different unit."
       ],
-      "importLine": "import { SunLight } from '@codexo/exojs/lighting'",
+      "importLine": "import { SunLight } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

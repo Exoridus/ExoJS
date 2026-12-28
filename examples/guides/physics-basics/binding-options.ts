@@ -1,4 +1,4 @@
-import { CircleShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Sprite } from '@codexo/exojs/rendering';
 
 // #region guide:binding-options

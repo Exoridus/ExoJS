@@ -4,7 +4,7 @@
   "symbol": "FieldEmissionOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a borrowed scalar field emits light."
       ],
-      "importLine": "import { FieldEmissionOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { FieldEmissionOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

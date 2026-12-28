@@ -3156,6 +3156,76 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
 };
 
 const fileTabChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('Monaco package completions, auto-imports and language service', async () => {
+    const { page } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      await page.waitForFunction(
+        "window.monaco?.editor.getEditors()[0]?.getModel() && window.monaco.languages.typescript.typescriptDefaults.getExtraLibs()['file:///node_modules/@codexo/exojs/assets/streaming.d.ts']",
+        undefined,
+        { timeout: 90000 },
+      );
+
+      for (const [source, name, expected] of [
+        ["import { } from '@codexo/exojs/assets/str", '@codexo/exojs/assets/streaming', "import { } from '@codexo/exojs/assets/streaming"],
+        ['new PhysicsWorld3', 'PhysicsWorld3D', "import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';"],
+        ['new Vector3', 'Vector3', "import { Vector3 } from '@codexo/exojs/math';"],
+        ['let ticket: RefinementTick', 'RefinementTicket', "import type { RefinementTicket } from '@codexo/exojs/assets/streaming';"],
+        ['new StreamingBudg', 'StreamingBudget', "import { StreamingBudget } from '@codexo/exojs/assets/streaming';"],
+      ] as const) {
+        await page.evaluate(`(() => {
+          const editor = window.monaco.editor.getEditors()[0];
+          editor.setValue(${JSON.stringify(source)});
+          editor.setPosition({lineNumber: 1, column: ${source.length + 1}});
+          editor.focus();
+          editor.trigger('test', 'editor.action.triggerSuggest', {});
+        })()`);
+        await page.locator('.suggest-widget.visible .monaco-list-row.focused .label-name').filter({ hasText: name }).first().waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(`window.monaco.editor.getEditors()[0].getValue().startsWith(${JSON.stringify(expected)})`);
+      }
+
+      const result = await page.evaluate<{ docs: string; signature: string; errors: number[] }>(`(async () => {
+        const m = window.monaco;
+        const model = m.editor.getEditors()[0].getModel();
+        model.setValue(model.getValue() + "('bad')");
+        const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+        const file = model.uri.toString();
+        const pos = model.getValue().lastIndexOf('StreamingBudget');
+        const hover = await worker.getQuickInfoAtPosition(file, pos + 1);
+        const help = await worker.getSignatureHelpItems(file, model.getValue().lastIndexOf('(') + 1, {});
+        const errors = await worker.getSemanticDiagnostics(file);
+        return { docs: hover.documentation.map(part => part.text).join(''), signature: help.items[0].parameters[0].name, errors: errors.map(error => error.code) };
+      })()`);
+      assert(result.docs.length > 0 && result.signature === 'limitBytes', 'missing hover or constructor signature');
+      assert(result.errors.includes(2345) && !result.errors.includes(2307), 'incorrect streaming diagnostics');
+
+      const historical = await page.evaluate<string[]>(`(async () => {
+        const m = window.monaco;
+        const defaults = m.languages.typescript.typescriptDefaults;
+        const root = 'file:///node_modules/@codexo/exojs/';
+        defaults.setExtraLibs([
+          { filePath: root + 'package.json', content: JSON.stringify({ types: './dist/esm/index.d.ts' }) },
+          { filePath: root + 'dist/esm/index.d.ts', content: 'export declare class Sprite {}' },
+          { filePath: root + 'pathfinding.d.ts', content: 'export declare class Pathfinder {}' },
+        ]);
+        const model = m.editor.createModel('new Sprit', 'typescript', m.Uri.parse('file:///examples/legacy/main.ts'));
+        try {
+          const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+          const file = model.uri.toString();
+          const symbols = await worker.getPackageSuggestions(file, 9, 'Sprit', false);
+          const packages = await worker.getPackageSuggestions(file, 9, '@codexo/exojs/', true);
+          return [...symbols, ...packages].map(item => item.source);
+        } finally {
+          model.dispose();
+        }
+      })()`);
+      assert(historical.join(',') === '@codexo/exojs,@codexo/exojs/pathfinding', 'version switch leaked modern imports');
+    } finally {
+      await page.context().close();
+    }
+  });
+
   await check('file tabs preserve edits and run the entry while a helper is open', async () => {
     const session = await openPlayground(browser, origin, base, 'getting-started/hello-world');
     const { page } = session;

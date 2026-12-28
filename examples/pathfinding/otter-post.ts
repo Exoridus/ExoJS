@@ -6,7 +6,7 @@ import {
   NavigationPolicy,
   type PathEdge,
   WaypointGraph,
-} from '@codexo/exojs/navigation';
+} from '@codexo/exojs/navigation/2d';
 import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 

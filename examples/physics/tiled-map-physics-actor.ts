@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics-2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
 import { Vector } from '@codexo/exojs/math';
-import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, type Texture } from '@codexo/exojs/rendering';
 import type { TileMap } from '@codexo/exojs/tilemap';
 import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';

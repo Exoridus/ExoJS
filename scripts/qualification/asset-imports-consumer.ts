@@ -335,7 +335,7 @@ export const questsType = new QuestsType();
 );
 write(
   'asset-formats.ts',
-  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/formats';
+  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
 import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';

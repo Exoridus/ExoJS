@@ -167,7 +167,7 @@ assets.world.getTileLayer('Ground'); // a layer the map lacks is a compile error
 - Descriptor sources are relative to the asset root, Vite's `publicDir` by default (`assetRoot` under Rollup), which is served and copied as is: multi-file formats keep their relative references, and nothing is inlined or hashed. A claimed import outside the root fails the build.
 - Only listed formats claim files, each suffix has one default export, and ordinary `.json`, `?url` and `?raw` imports are untouched. A second interpretation of a file is a named export, such as `project` for a streaming LDtk project.
 - The plugin writes a declaration beside each asset (`world.d.tmj.ts`), keeps it current in builds and dev servers, and strips it from the output. Enable `allowArbitraryExtensions` in `tsconfig.json`. Commit the declarations, or generate them before `tsc` with `exo assets types <root> --declarations`; `assetDeclarations: 'check'` fails a build on stale ones.
-- Project formats implement `AssetImportFormat` from `@codexo/exojs/formats`: an id, suffixes, the runtime type a descriptor names, and optionally an analyzer that types the content.
+- Project formats implement `AssetImportFormat` from `@codexo/exojs/assets/formats`: an id, suffixes, the runtime type a descriptor names, and optionally an analyzer that types the content.
 
 ## Shaders as files
 

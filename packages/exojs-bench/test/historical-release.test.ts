@@ -176,7 +176,7 @@ const fixture = () => {
           fixedDelta: 1 / 60,
           caveats: ['Synthetic fixture uses equal simulated steps.'],
         },
-        libraries: libraries(['@codexo/exojs/physics', 'matter-js', 'planck', '@dimforge/rapier2d-compat', '@newkrok/nape-js']),
+        libraries: libraries(['@codexo/exojs/physics/2d', 'matter-js', 'planck', '@dimforge/rapier2d-compat', '@newkrok/nape-js']),
         results: resolvePhysicsMatrix(PHYSICS_ARMS, referencePhysics).map(spec => ({
           spec: { ...spec, rawSamples: true },
           status: 'ok',

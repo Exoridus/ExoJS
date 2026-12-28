@@ -79,7 +79,7 @@
       "import": "./dist/esm/renderer-sdk.js",
       "default": "./dist/esm/renderer-sdk.js"
     },
-    "./lighting": {
+    "./lighting/2d": {
       "types": "./dist/esm/lighting/index.d.ts",
       "import": "./dist/esm/lighting/index.js",
       "default": "./dist/esm/lighting/index.js"
@@ -125,6 +125,11 @@
       "default": "./dist/esm/skeleton/formats.js"
     },
     "./physics": {
+      "types": "./dist/esm/physics/shared.d.ts",
+      "import": "./dist/esm/physics/shared.js",
+      "default": "./dist/esm/physics/shared.js"
+    },
+    "./physics/2d": {
       "types": "./dist/esm/physics/index.d.ts",
       "import": "./dist/esm/physics/index.js",
       "default": "./dist/esm/physics/index.js"
@@ -134,7 +139,7 @@
       "import": "./dist/esm/physics/3d/index.js",
       "default": "./dist/esm/physics/3d/index.js"
     },
-    "./navigation": {
+    "./navigation/2d": {
       "types": "./dist/esm/pathfinding/index.d.ts",
       "import": "./dist/esm/pathfinding/index.js",
       "default": "./dist/esm/pathfinding/index.js"
@@ -164,7 +169,7 @@
       "import": "./dist/esm/assets/index.js",
       "default": "./dist/esm/assets/index.js"
     },
-    "./formats": {
+    "./assets/formats": {
       "types": "./dist/esm/formats.d.ts",
       "import": "./dist/esm/formats.js",
       "default": "./dist/esm/formats.js"
@@ -174,7 +179,7 @@
       "import": "./dist/esm/exopack.js",
       "default": "./dist/esm/exopack.js"
     },
-    "./streaming": {
+    "./assets/streaming": {
       "types": "./dist/esm/streaming.d.ts",
       "import": "./dist/esm/streaming.js",
       "default": "./dist/esm/streaming.js"
@@ -229,12 +234,12 @@
       "import": "./dist/esm/debug/index.js",
       "default": "./dist/esm/debug/index.js"
     },
-    "./debug/physics-2d": {
+    "./debug/physics/2d": {
       "types": "./dist/esm/physics/debug/index.d.ts",
       "import": "./dist/esm/physics/debug/index.js",
       "default": "./dist/esm/physics/debug/index.js"
     },
-    "./debug/physics-3d": {
+    "./debug/physics/3d": {
       "types": "./dist/esm/physics/3d/debug.d.ts",
       "import": "./dist/esm/physics/3d/debug.js",
       "default": "./dist/esm/physics/3d/debug.js"
@@ -450,7 +455,7 @@
       ]
     },
     {
-      "name": "@codexo/exojs/lighting",
+      "name": "@codexo/exojs/lighting/2d",
       "path": "dist/esm/lighting/index.js",
       "limit": "52 KB",
       "gzip": true,
@@ -464,7 +469,7 @@
       ]
     },
     {
-      "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+      "name": "@codexo/exojs/lighting/2d (lightmap, no cascades)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ LightmapLighting, PointLight, SpotLight, PolygonOccluder }",
       "limit": "22.6 KB",
@@ -479,7 +484,7 @@
       ]
     },
     {
-      "name": "@codexo/exojs/lighting (forward, no occluder tracing)",
+      "name": "@codexo/exojs/lighting/2d (forward, no occluder tracing)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ ForwardLighting, PointLight, SpotLight, LitMaterial, NormalMap }",
       "limit": "5.62 KB",

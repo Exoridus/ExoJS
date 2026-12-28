@@ -9,8 +9,8 @@ import {
   type NavigationSchedulerOptions,
   TileNavigationSpace,
   WaypointGraph,
-} from '@codexo/exojs/navigation';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+} from '@codexo/exojs/navigation/2d';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container } from '@codexo/exojs/rendering';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
 import { type Label } from '@codexo/exojs/ui';

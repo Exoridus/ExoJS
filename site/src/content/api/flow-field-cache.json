@@ -4,7 +4,7 @@
   "symbol": "FlowFieldCache",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Scene-owned LRU for a small working set of objectives. Grid identity fixes terrain and diagonal policy. Eviction drops ownership without changing a field held by a caller. Revisions rebuild that same field in place."
       ],
-      "importLine": "import { FlowFieldCache } from '@codexo/exojs/navigation'",
+      "importLine": "import { FlowFieldCache } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { type DiagonalPolicy, GridSpace, Pathfinder, type PathResult } from '@codexo/exojs/navigation';
+import { type DiagonalPolicy, GridSpace, Pathfinder, type PathResult } from '@codexo/exojs/navigation/2d';
 import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 

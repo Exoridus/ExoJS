@@ -1,7 +1,7 @@
 // #region guide:enemy-sensors
 import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
 import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
-import { CircleShape, type Collider, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, type Collider, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Sprite, type Texture } from '@codexo/exojs/rendering';
 import { Label } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';

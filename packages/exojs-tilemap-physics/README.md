@@ -2,9 +2,9 @@
 
 Static physics colliders from ExoJS tilemap collision geometry.
 
-> An optional Core subpath connecting `@codexo/exojs/tilemap` and `@codexo/exojs/physics`. Construct its API directly; importing it registers nothing.
+> An optional Core subpath connecting `@codexo/exojs/tilemap` and `@codexo/exojs/physics/2d`. Construct its API directly; importing it registers nothing.
 
-`@codexo/exojs/tilemap` never imports physics and `@codexo/exojs/physics` never imports tilemap; this package is the seam between them, so both stay usable on their own.
+`@codexo/exojs/tilemap` never imports physics and `@codexo/exojs/physics/2d` never imports tilemap; this package is the seam between them, so both stay usable on their own.
 
 ## Installation
 
@@ -19,7 +19,7 @@ npm install --save-exact @codexo/exojs
 Only orthogonal and isometric layers have the rectangular logical cells required by tile collision. Constructing a `TileColliderStreamer` for a staggered or hexagonal layer throws immediately, before creating physics bodies; these grids require colliders built separately.
 
 ```ts
-import { PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1600 } });

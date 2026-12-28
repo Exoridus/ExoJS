@@ -3,7 +3,7 @@
  * without importing the runtime, renderer, animation scheduler, or image decoder.
  * @module
  */
-import type { AssetImportFormat } from '@codexo/exojs/formats';
+import type { AssetImportFormat } from '@codexo/exojs/assets/formats';
 
 import { readGltfContainer } from './gltfContainer';
 import { array, GLTF_LIMITS, type GltfRecord, name, record, requireGltfValue } from './gltfData';

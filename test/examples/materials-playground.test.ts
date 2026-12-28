@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import * as physics from '@codexo/exojs/physics';
+import * as physics from '@codexo/exojs/physics/2d';
 import { ScriptTarget, transpileModule } from 'typescript';
 import { expect, it, vi } from 'vitest';
 

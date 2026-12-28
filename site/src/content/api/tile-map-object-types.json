@@ -4,7 +4,7 @@
   "symbol": "TileMapObjectTypes",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The objects an analyzer found on a map's object layers, collected into the per-layer object schemas of a `TileMapSchema`."
       ],
-      "importLine": "import { TileMapObjectTypes } from '@codexo/exojs/formats'",
+      "importLine": "import { TileMapObjectTypes } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

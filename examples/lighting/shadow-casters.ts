@@ -1,6 +1,6 @@
 import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { type InteractionEvent, Keyboard, type Pointer } from '@codexo/exojs/input';
-import { AlphaOccluder, LightmapLighting, PointLight, SpotLight } from '@codexo/exojs/lighting';
+import { AlphaOccluder, LightmapLighting, PointLight, SpotLight } from '@codexo/exojs/lighting/2d';
 import { Container, RepeatingSprite, ScaleModes, Sprite, Texture } from '@codexo/exojs/rendering';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 

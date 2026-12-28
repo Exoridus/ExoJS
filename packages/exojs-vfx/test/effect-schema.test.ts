@@ -1,5 +1,5 @@
 import { Color } from '@codexo/exojs';
-import { PointLight, SpotLight } from '@codexo/exojs/lighting';
+import { PointLight, SpotLight } from '@codexo/exojs/lighting/2d';
 import { Container } from '@codexo/exojs/rendering';
 import { GpuParticleAdaptation, ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs-module-particles';
 import { describe, expect, test, vi } from 'vitest';

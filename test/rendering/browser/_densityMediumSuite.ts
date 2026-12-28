@@ -1,5 +1,5 @@
 import { Color } from '@codexo/exojs';
-import { ForwardLighting, LightmapLighting, LineLight, LitMaterial, PointLight, SunLight } from '@codexo/exojs/lighting';
+import { ForwardLighting, LightmapLighting, LineLight, LitMaterial, PointLight, SunLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import { ShaderFilter, Sprite, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';

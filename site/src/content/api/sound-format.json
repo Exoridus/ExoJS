@@ -4,7 +4,7 @@
   "symbol": "soundFormat",
   "kind": "namespace",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The built-in `sound` format: short clips, fully decoded for low-latency playback."
       ],
-      "importLine": "import { soundFormat } from '@codexo/exojs/formats'",
+      "importLine": "import { soundFormat } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

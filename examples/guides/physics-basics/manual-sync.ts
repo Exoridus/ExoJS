@@ -1,5 +1,5 @@
 import { radiansToDegrees } from '@codexo/exojs/math';
-import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });

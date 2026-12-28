@@ -63,13 +63,13 @@ const probeScript = `
     // export the debug tree, so the debug check is between the two module
     // trees that do share DebugLayer (debug and physics).
     report.imports.root = typeof core.Application === 'function';
-    report.identity.physicsDebugDraw = subpaths['debug/physics-2d'].PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
+    report.identity.physicsDebugDraw = subpaths['debug/physics/2d'].PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
     report.identity.tilemapNode = subpaths.tilemap.TileMapNode.prototype instanceof subpaths.rendering.Container;
     report.identity.particles = subpaths.vfx.ParticleSystem.prototype instanceof subpaths.rendering.Drawable;
     const spatialNode = new subpaths.spatial.Node3D();
     report.identity.spatialSignal = spatialNode.onDestroy instanceof core.Signal;
     spatialNode.destroy();
-    const {PhysicsDebug3D}=await import('@codexo/exojs/debug/physics-3d');
+    const {PhysicsDebug3D}=await import('@codexo/exojs/debug/physics/3d');
     report.imports.physics3D=typeof subpaths['physics/3d'].PhysicsWorld3D==='function' && typeof PhysicsDebug3D==='function';
     report.imports.spatialLighting = typeof subpaths['lighting/3d'].ScreenSpaceLighting === 'function';
     report.imports.spatialClusteredLights = typeof subpaths['lighting/3d'].enableClusteredLights === 'function';

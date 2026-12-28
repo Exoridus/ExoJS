@@ -1,8 +1,8 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
 import { ActionMap, ButtonAction, Keyboard, VectorAction } from '@codexo/exojs/input';
 import { type PointLike, Rectangle } from '@codexo/exojs/math';
-import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/navigation';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/navigation/2d';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, Graphics, ScaleModes, Sprite, TextureRegion } from '@codexo/exojs/rendering';
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';

@@ -4,7 +4,7 @@
   "symbol": "ForwardLighting",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 28,
   "counts": {
@@ -26,7 +26,7 @@
         "```ts const lighting = new ForwardLighting({ maxLights: 16 }); ```",
         "Without a `post` chain its renderer exists from construction, so a LitMaterial can bind to it before the system is registered. A filter chain is a frame pass and needs an application: built from options alone, the renderer is then created when the system is added to a registry."
       ],
-      "importLine": "import { ForwardLighting } from '@codexo/exojs/lighting'",
+      "importLine": "import { ForwardLighting } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

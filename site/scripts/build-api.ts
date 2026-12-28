@@ -181,7 +181,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     functionsTitle: 'Navigation 3D Functions',
   },
   {
-    importPath: '@codexo/exojs/debug/physics-2d',
+    importPath: '@codexo/exojs/debug/physics/2d',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/debug/index.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',
@@ -251,6 +251,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
     importPath: '@codexo/exojs/physics',
     subsystem: 'physics',
+    entryPoint: 'packages/exojs-physics/src/shared.ts',
+    tsconfig: 'packages/exojs-physics/tsconfig.json',
+    sourceMarker: 'packages/exojs-physics/src/',
+  },
+  {
+    importPath: '@codexo/exojs/physics/2d',
+    subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/index.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',
     sourceMarker: 'packages/exojs-physics/src/',
@@ -264,7 +271,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-physics/src/3d/',
   },
   {
-    importPath: '@codexo/exojs/debug/physics-3d',
+    importPath: '@codexo/exojs/debug/physics/3d',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/3d/debug.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',
@@ -292,14 +299,14 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-tilemap-physics/src/',
   },
   {
-    importPath: '@codexo/exojs/lighting',
+    importPath: '@codexo/exojs/lighting/2d',
     subsystem: 'lighting',
     entryPoint: 'packages/exojs-lighting/src/index.ts',
     tsconfig: 'packages/exojs-lighting/tsconfig.json',
     sourceMarker: 'packages/exojs-lighting/src/',
   },
   {
-    importPath: '@codexo/exojs/navigation',
+    importPath: '@codexo/exojs/navigation/2d',
     subsystem: 'pathfinding',
     entryPoint: 'packages/exojs-pathfinding/src/index.ts',
     tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
@@ -382,14 +389,14 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-skeleton/src/spine',
   },
   {
-    importPath: '@codexo/exojs/streaming',
+    importPath: '@codexo/exojs/assets/streaming',
     subsystem: 'assets',
     entryPoint: 'src/streaming.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/assets/StreamingBudget.ts',
   },
   {
-    importPath: '@codexo/exojs/formats',
+    importPath: '@codexo/exojs/assets/formats',
     subsystem: 'assets',
     entryPoint: 'src/formats.ts',
     tsconfig: 'tsconfig.json',

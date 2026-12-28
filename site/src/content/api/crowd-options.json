@@ -4,7 +4,7 @@
   "symbol": "CrowdOptions",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared fixed-step work limits."
       ],
-      "importLine": "import { CrowdOptions } from '@codexo/exojs/navigation'",
+      "importLine": "import { CrowdOptions } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

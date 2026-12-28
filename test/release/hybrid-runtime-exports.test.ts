@@ -57,7 +57,7 @@ const physicsDebugUrl = new URL('./node_modules/@codexo/exojs/dist/esm/physics/d
 ${physicsDebugFirst ? 'const physicsDebug = await import(physicsDebugUrl.href);' : ''}
 const debug = await import('@codexo/exojs/debug');
 ${physicsDebugFirst ? '' : 'const physicsDebug = await import(physicsDebugUrl.href);'}
-const draw = await import('@codexo/exojs/debug/physics-2d');
+const draw = await import('@codexo/exojs/debug/physics/2d');
 const empty = [];
 for (const entry of entries) {
   if (Object.keys(await import(entry)).length === 0) empty.push(entry);

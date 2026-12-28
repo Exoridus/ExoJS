@@ -1,4 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { StreamingBudget } from '@codexo/exojs/assets/streaming';
 import { AssetPack } from '@codexo/exojs/exopack';
 import { type InputBinding, Keyboard, type Pointer } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
@@ -17,7 +18,6 @@ import {
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
 import { GeometryLod } from '@codexo/exojs/spatial';
-import { StreamingBudget } from '@codexo/exojs/streaming';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics-3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
 import { PhysicsBinding3D, type PhysicsBody3D } from '@codexo/exojs/physics/3d';
 import { Graphics } from '@codexo/exojs/rendering';
 import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D } from '@codexo/exojs/spatial';

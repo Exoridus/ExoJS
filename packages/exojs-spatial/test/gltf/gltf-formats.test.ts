@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { AssetAnalysisContext } from '@codexo/exojs/formats';
+import type { AssetAnalysisContext } from '@codexo/exojs/assets/formats';
 import { describe, expect, test } from 'vitest';
 
 import { gltfFormat, gltfImport } from '#gltf/formats';

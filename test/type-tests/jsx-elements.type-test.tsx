@@ -9,7 +9,7 @@ import type {
   JsxNodeProps,
 } from '@codexo/exojs/jsx';
 import { jsxConstruct } from '@codexo/exojs/jsx';
-import { type LineLight, PointLight, type SpotLight, type SunLight } from '@codexo/exojs/lighting';
+import { type LineLight, PointLight, type SpotLight, type SunLight } from '@codexo/exojs/lighting/2d';
 import {
   AnimatedSprite,
   type BitmapText,

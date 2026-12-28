@@ -93,7 +93,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   physics: {
     label: 'Physics (Core subpaths)',
     description:
-      'Use @codexo/exojs/physics for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
+      'Use @codexo/exojs/physics/2d for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
   },
   aseprite: {
     label: 'Aseprite (official extension)',
@@ -110,12 +110,12 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   lighting: {
     label: 'Lighting (Core subpath)',
     description:
-      'Use @codexo/exojs/lighting for 2D lighting and @codexo/exojs/lighting/3d for spatial lights, clustering and screen-space lighting.',
+      'Use @codexo/exojs/lighting/2d for 2D lighting and @codexo/exojs/lighting/3d for spatial lights, clustering and screen-space lighting.',
   },
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
     description:
-      'Use @codexo/exojs/navigation for weighted grids and waypoint graphs and @codexo/exojs/navigation/3d for navigation meshes and agents.',
+      'Use @codexo/exojs/navigation/2d for weighted grids and waypoint graphs and @codexo/exojs/navigation/3d for navigation meshes and agents.',
   },
   vfx: {
     label: 'Visual effects (Core subpath)',

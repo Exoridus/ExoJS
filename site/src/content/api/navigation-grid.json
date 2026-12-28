@@ -4,7 +4,7 @@
   "symbol": "NavigationGrid",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 19,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Group-owned square cost view over GridSpace or TileNavigationSpace. Refreshes its finite window on revision."
       ],
-      "importLine": "import { NavigationGrid } from '@codexo/exojs/navigation'",
+      "importLine": "import { NavigationGrid } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

@@ -79,7 +79,7 @@ test('a bounded ExoPack reader can render a coarse native primitive before fetch
 });
 
 test('a deferred refinement starts no ExoPack blocks and failed reads return the grant', async () => {
-  const { StreamingBudget } = await import('@codexo/exojs/streaming');
+  const { StreamingBudget } = await import('@codexo/exojs/assets/streaming');
   const source = createTorus3D(1, 0.1, 24, 12);
   const levels = await cookGeometryLods('ring', source, { ratios: [0.2] });
   const pack = new AssetPack(

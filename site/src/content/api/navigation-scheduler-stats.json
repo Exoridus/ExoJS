@@ -4,7 +4,7 @@
   "symbol": "NavigationSchedulerStats",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/navigation",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Live counters owned by one NavigationScheduler."
       ],
-      "importLine": "import { NavigationSchedulerStats } from '@codexo/exojs/navigation'",
+      "importLine": "import { NavigationSchedulerStats } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

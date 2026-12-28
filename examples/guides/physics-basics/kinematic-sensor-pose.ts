@@ -1,7 +1,7 @@
 // #region guide:kinematic-sensor-pose
 import { Application, Color, Scene, SceneAvailability, SystemOrder } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, Graphics, Text } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 

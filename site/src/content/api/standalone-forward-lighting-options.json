@@ -4,7 +4,7 @@
   "symbol": "StandaloneForwardLightingOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The same, for a system built without a host. A `post` chain is a frame pass, so a system built with one gets its renderer only once it is added to a registry, which supplies the application whose frame slot runs it."
       ],
-      "importLine": "import { StandaloneForwardLightingOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { StandaloneForwardLightingOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {
