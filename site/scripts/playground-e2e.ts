@@ -51,6 +51,7 @@ import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
+import { publicationMount } from './serve-built-site';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -97,6 +98,7 @@ const MIME: Record<string, string> = {
 };
 
 const startServer = async (root: string, base: string): Promise<{ server: Server; origin: string }> => {
+  const mount = publicationMount(root);
   const server = createServer((request, response) => {
     void (async () => {
       let urlPath = decodeURIComponent((request.url ?? '/').split('?')[0]!);
@@ -107,7 +109,7 @@ const startServer = async (root: string, base: string): Promise<{ server: Server
         return;
       }
 
-      urlPath = urlPath.slice(base.length) || '/';
+      urlPath = mount(urlPath.slice(base.length) || '/');
       let filePath = resolve(join(root, urlPath));
 
       if (!filePath.startsWith(root)) {

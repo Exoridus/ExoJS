@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -36,6 +37,14 @@ interface ServedFile {
   type: string;
 }
 
+// A standalone Stable build has the fallback archive but no Pages composer.
+// Resolve the same mount for both local test servers before path validation.
+export const publicationMount = (root: string) => {
+  const staged = !existsSync(join(root, 'blog')) && existsSync(join(root, '_publication', 'index.html'));
+
+  return (path: string): string => (staged ? path.replace(/^\/blog\//, '/_publication/') : path);
+};
+
 export const serveBuiltSite = (root: string, base: string): Promise<{ port: number; server: Server }> => {
   // Every playground page pulls the editor shell, Monaco and the vendored
   // engine typings - upwards of a thousand files - and the run asks for the same
@@ -48,11 +57,6 @@ export const serveBuiltSite = (root: string, base: string): Promise<{ port: numb
   const load = async (urlPath: string): Promise<ServedFile | null> => {
     let filePath = resolve(join(root, urlPath));
 
-    // Standalone Stable smoke has no Pages composer to mount the archive.
-    if (urlPath.startsWith('/blog/') && !(await stat(join(root, 'blog')).catch(() => null))) {
-      filePath = resolve(join(root, '_publication', urlPath.slice('/blog/'.length)));
-    }
-
     const stats = await stat(filePath).catch(() => null);
 
     if (stats?.isDirectory()) {
@@ -64,6 +68,7 @@ export const serveBuiltSite = (root: string, base: string): Promise<{ port: numb
     return body && { body, type: MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' };
   };
 
+  const mount = publicationMount(root);
   const server = createServer((req, res) => {
     let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
 
@@ -76,7 +81,7 @@ export const serveBuiltSite = (root: string, base: string): Promise<{ port: numb
       return;
     }
 
-    urlPath = urlPath.slice(base.length) || '/';
+    urlPath = mount(urlPath.slice(base.length) || '/');
 
     const path = relative(root, resolve(join(root, urlPath)));
 
