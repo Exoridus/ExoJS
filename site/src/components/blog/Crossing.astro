@@ -62,7 +62,7 @@ const samples = [
   </Fragment>
   <Fragment slot="caption">
     Eight recorded Chromium samples from <a href="https://github.com/Exoridus/ExoJS/pull/811">PR #811</a>. Each step selects one measured
-    position. Coral shows the left share and blue shows the right. The diagram is silent.
+    position. Coral shows the left share and blue shows the right. Listen below with headphones at low volume.
   </Fragment>
 </Diagram>
 <script>
@@ -86,3 +86,100 @@ const samples = [
   control.addEventListener('input', update);
   update();
 </script>
+<div hidden data-listen>
+  <button type="button" data-pan>
+    Before
+  </button>
+  <button type="button" data-pan>
+    0.19.1
+  </button>
+  <button type="button" disabled data-mute>
+    Stop
+  </button>
+  <span role="status"></span>
+</div>
+<script>
+  import { sweep } from '../../lib/blog-audio';
+  const listen = document.querySelector<HTMLElement>('[data-listen]')!;
+  const mute = listen.querySelector<HTMLButtonElement>('[data-mute]')!;
+  const status = listen.querySelector<HTMLElement>('[role=status]')!;
+  let audio: AudioContext | undefined;
+  let timer = 0;
+  const end = () => {
+    clearTimeout(timer);
+    if (audio) {
+      void audio.close();
+    }
+    audio = undefined;
+    mute.disabled = true;
+    status.textContent = '';
+  };
+  listen.hidden = false;
+  listen.querySelectorAll<HTMLButtonElement>('[data-pan]').forEach((button, i) => {
+    button.addEventListener('click', async () => {
+      end();
+      try {
+        const context = new AudioContext();
+        audio = context;
+        timer = window.setTimeout(end, 5000);
+        mute.disabled = false;
+        await context.resume();
+        if (context !== audio) {
+          return;
+        }
+        const source = sweep(context, i === 1);
+        source.onended = () => {
+          if (context === audio) {
+            end();
+          }
+        };
+        status.textContent = i ? 'Playing the corrected sweep' : 'Playing the original mapping';
+      } catch {
+        if (audio?.state !== 'running') {
+          end();
+          status.textContent = 'Audio unavailable. Use the measured positions above.';
+        }
+      }
+    });
+  });
+  mute.addEventListener('click', end);
+  window.addEventListener('pagehide', end);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      end();
+    }
+  });
+  new IntersectionObserver(([entry]) => {
+    if (!entry?.isIntersecting) {
+      end();
+    }
+  }).observe(listen);
+</script>
+<style>
+  [data-listen]:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 1em;
+    font-size: 1rem;
+  }
+  button {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    padding: 10px 16px;
+    border: 0;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled {
+    background: var(--color-surface-2);
+    color: var(--fg-muted);
+  }
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+</style>
