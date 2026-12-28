@@ -45,6 +45,7 @@ import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
+import { runGuideChecks } from './guide-e2e';
 import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
@@ -3808,6 +3809,12 @@ const workspaceChecks = async (browser: Browser, origin: string, base: string): 
   });
 };
 
+const guideChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('guide lessons, deep links, previews and sources', async () => {
+    console.log(`[e2e] Guide: ${(await runGuideChecks(browser, `${origin}${base}/`)).join('; ')}`);
+  });
+};
+
 const homeChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('homepage scene start, suspension, loss, recovery and play', async () => {
     const passed = await runHomeChecks(browser, `${origin}${base}/`, 'webgl2');
@@ -3852,6 +3859,7 @@ const main = async (): Promise<void> => {
       'example-lifecycle': () => exampleLifecycleChecks(browser, origin, base),
       console: () => consoleChecks(browser, origin, base),
       'widget-lab': () => widgetLabChecks(browser, origin, base),
+      guide: () => guideChecks(browser, origin, base),
       assets: async () => typecheckSnippets(await assetChecks(browser, origin, base)),
       home: () => homeChecks(browser, origin, base),
     };

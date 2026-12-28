@@ -14,7 +14,10 @@ export const mountOrbit = async (
     private sky!: Sprite;
 
     public override async load(): Promise<void> {
-      const image = await this.loader.load({ type: 'svg', source: skyPath, width: 960, height: 420 });
+      const { image } = await this.loader.load({
+        image: { type: 'svg', source: skyPath, width: 960, height: 420 },
+        satellite: { type: 'texture', source: satellitePath },
+      });
       this.sky = new Sprite(this.track(new Texture(image)));
     }
 

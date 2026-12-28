@@ -21,10 +21,12 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       Speed <input type="range" min="0" max="90" step="15" value="45" /> <output>45°/s</output>
     </label>
   </div>
-  <figcaption aria-live="polite">One orbit takes eight seconds. Set the radius to zero to isolate rotation.</figcaption>
+  <figcaption aria-live="polite">One orbit takes eight seconds. Choose Spin in place to set the radius to zero.</figcaption>
 </figure>
 
 <script>
+  import { describeOrbit } from '../lib/orbit-lesson';
+
   for (const host of document.querySelectorAll<HTMLElement>('[data-orbit]')) {
     const play = host.querySelector<HTMLButtonElement>('[data-play]')!;
     const mode = host.querySelector<HTMLButtonElement>('[data-mode]')!;
@@ -36,10 +38,7 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
     let active: Promise<import('@codexo/exojs').Application> | undefined;
 
     function describe(): void {
-      const motion = settings.radius === 0 ? 'Spin' : 'Orbit';
-      status.textContent = settings.speed
-        ? `${motion} · radius ${settings.radius} · ${360 / settings.speed} s per turn`
-        : 'Motion paused at 0°/s.';
+      status.textContent = describeOrbit(settings);
       satellite.style.left = settings.radius ? '67.292%' : '50%';
       host.querySelector('output')!.value = `${settings.speed}°/s`;
     }
@@ -55,6 +54,7 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       try {
         const app = await pending;
         await app.destroy();
+        status.textContent = 'Stopped. Run the scene to start a new turn.';
       } catch {
         status.textContent = 'Could not stop the scene cleanly. Reload the page before retrying.';
       } finally {
@@ -85,7 +85,7 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       } catch {
         active = undefined;
         play.textContent = 'Retry';
-        status.textContent = 'Startup failed. Check WebGL2 or WebGPU availability and reload the assets.';
+        status.textContent = 'Startup failed. Retry to load the images again. If it fails again, check that WebGL2 or WebGPU is available.';
       } finally {
         play.disabled = false;
       }
@@ -160,6 +160,7 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
   input {
     flex: 1;
     min-width: 64px;
+    min-height: 24px;
     width: 80px;
     accent-color: var(--accent);
   }

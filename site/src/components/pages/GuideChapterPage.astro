@@ -278,6 +278,13 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     overflow-wrap: anywhere;
   }
 
+  /* The header stays pinned from 761px up. Without this offset a deep link hides its own heading. */
+  @media (width >= 761px) {
+    .chapter-content :global([id]) {
+      scroll-margin-top: var(--header-height);
+    }
+  }
+
   .chapter-content :global(:not(pre) > code) {
     overflow-wrap: anywhere;
     white-space: normal;

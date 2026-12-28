@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { Capability } from '../lib/examples-catalog';
 import type { Example } from '../lib/types';
@@ -34,10 +34,20 @@ export const GuideExamplePreview = ({
     () => false,
   );
   const [started, setStarted] = useState(false);
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(false);
 
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
   }, [baseUrl]);
+
+  // Stopping unmounts the focused Stop button, which would drop keyboard focus to the page.
+  useEffect(() => {
+    if (!started && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      playButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [started]);
 
   const parsedCapabilities = useMemo(() => parseCapabilities(capabilities), [capabilities]);
   const exampleMeta: Example = useMemo(
@@ -61,9 +71,10 @@ export const GuideExamplePreview = ({
       <div className={css(styles, 'root')}>
         <div className={css(styles, 'preview-gate')}>
           <button
+            ref={playButtonRef}
             type="button"
             className={css(styles, 'preview-play')}
-            aria-label={`Play ${previewTitle} preview`}
+            aria-label={ready ? `Play Preview: ${previewTitle}` : `Preparing preview… ${previewTitle}`}
             disabled={!ready}
             onClick={() => setStarted(true)}
           >
@@ -78,7 +89,14 @@ export const GuideExamplePreview = ({
 
   return (
     <div className={css(styles, 'root')}>
-      <button className={css(styles, 'preview-stop')} type="button" onClick={() => setStarted(false)}>
+      <button
+        className={css(styles, 'preview-stop')}
+        type="button"
+        onClick={() => {
+          restoreFocusRef.current = true;
+          setStarted(false);
+        }}
+      >
         Stop preview
       </button>
       <div className={css(styles, 'preview')}>

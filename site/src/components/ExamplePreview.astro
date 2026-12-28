@@ -76,7 +76,8 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
         capabilities={capabilities}
       />
     </div>
-    <div class="embed-source" role="region" aria-label={`${exampleTitle} source`}>
+    {/* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus here to scroll the source. */}
+    <div class="embed-source" role="region" aria-label={`${exampleTitle} source`} tabindex="0">
       <pre><code>{displaySource}</code></pre>
     </div>
   </div>
@@ -165,6 +166,11 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
     background: var(--bg-code);
     max-height: 260px;
     overflow: auto;
+  }
+
+  .embed-source:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -3px;
   }
 
   .embed-source pre {
