@@ -37,7 +37,7 @@ The two dashed rays touch the ends of the wall. A reading line 400 units from th
 
 ### Try it in the renderer
 
-Change `lamp.x + 80` to `lamp.x + 160`. Leave the polygon alone. If you also change its local points you will offset the shadow twice.
+Replace `src/main.ts` in the minimal starter with the complete program below. Change `lamp.x + 80` to `lamp.x + 160`. The wall moves right and the shadow narrows at a fixed point beyond it. Leave the polygon alone or you will offset the shadow twice.
 
 <SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="A scene-owned lightmap, point light and wall occluder" />
 

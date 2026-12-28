@@ -13,6 +13,8 @@ Import spatial classes from the optional subpath. Existing `Sprite`, `Container`
 
 ## A spatial world inside an ordinary Scene
 
+Replace `src/main.ts` in the minimal starter with this complete program. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
+
 The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
 
 ```ts

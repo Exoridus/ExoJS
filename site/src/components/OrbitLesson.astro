@@ -21,7 +21,9 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       Speed <input type="range" min="0" max="90" step="15" value="45" /> <output>45°/s</output>
     </label>
   </div>
-  <figcaption aria-live="polite">One orbit takes eight seconds. Set the radius to zero to isolate rotation.</figcaption>
+  <figcaption aria-live="polite">
+    At 45°/s, one orbit takes eight seconds. Choose Spin in place to move the satellite to the centre.
+  </figcaption>
 </figure>
 
 <script>
@@ -55,6 +57,11 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       try {
         const app = await pending;
         await app.destroy();
+        speed.value = speed.defaultValue;
+        settings.speed = speed.valueAsNumber;
+        settings.radius = 166;
+        mode.setAttribute('aria-pressed', 'false');
+        describe();
       } catch {
         status.textContent = 'Could not stop the scene cleanly. Reload the page before retrying.';
       } finally {

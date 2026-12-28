@@ -7,7 +7,7 @@ import NextStep from '../../../components/NextStep.astro';
 
 # Setup and project layout
 
-`create-exo-app` creates a Vite + TypeScript project with an ExoJS scene already running. Use `minimal` for the shortest learning path:
+Run `node --version` first. The starters require Node 24 or newer. These commands create a Vite and TypeScript project with the **published** starter. Follow Stable for that installation.
 
 ```sh
 npm create exo-app@latest my-game -- --template minimal
@@ -16,9 +16,9 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Keep the development server running while editing the scene. The current templates declare Node 24 or newer. Check `node --version` before installing.
+Open the local URL printed by Vite. Look for a white square rotating on blue. Keep the server running and change `90` to `45` in `src/scenes/MainScene.ts`. A full turn should now take eight seconds.
 
-`@latest` installs the published starter. Use the site's Stable documentation with that release. When reading Next, check the installed Engine version before adopting an unreleased feature such as step-mode network prediction; changing a documentation or Playground version does not upgrade a local project. The generated `package.json` records the versions your project actually uses.
+**Reading Next?** Use the Playground on this site to try its examples. For a local preview, match the starter and runtime to the same source revision. A development package can share a version number with a release and have different exports. If an import fails, check your lockfile and installed declarations before changing the code. Switching the site version leaves your installation untouched.
 
 ## Choose a starting point
 

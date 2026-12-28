@@ -25,6 +25,10 @@ The template's build type-checks the project and writes `dist/`. Open the URL pr
 
 Use the lockfile and pinned compatible package versions in CI. Run the project's typecheck and tests before publishing. Serve the result over HTTP or HTTPS rather than opening `index.html` with `file://`.
 
+### Can I ship this as a desktop app?
+
+The starter builds web content. The Windows hosts are still under qualification. A successful browser preview verifies the content only. To evaluate a local desktop build, follow the [native runtime instructions](https://github.com/Exoridus/ExoJS/tree/next/native/runtime#contributor-builds) and [portable staging steps](https://github.com/Exoridus/ExoJS/tree/next/native/runtime/tools#portable-windows-staging) from the same checkout. Test the staged executable on Windows before distributing it.
+
 ## Configure a subdirectory deployment
 
 The template already pairs Vite's `base: './'` with `loader.basePath: 'assets/'`, so it can be deployed as a directory with a trailing slash. For a fixed site path such as `/my-game/`, you can set an absolute Vite base before building.

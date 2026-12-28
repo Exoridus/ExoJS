@@ -14,11 +14,11 @@ Loading answers two questions: **when is a value usable, and who keeps it alive?
 
 ## The short path: construct from a path
 
+Save a small PNG as `public/assets/hero.png` and replace `src/main.ts` in the minimal starter with this program. Look for the image at the top left. If the request goes to `assets/assets/hero.png`, remove the second prefix from the sprite path.
+
 A `Sprite` constructed from a path needs no explicit loader call when it joins a scene tree. Its texture stays idle before attachment, loads under the scene's claim after attachment, and fills in place when ready:
 
 <SourceSnippet source="examples/guides/model-b-plus/lazy-sprite.ts" region="lazy-sprite" language="ts" title="A lazy sprite" />
-
-This program expects `public/assets/hero.png`; it mounts its canvas and makes it reachable with Tab. Click or tab to the canvas before using keyboard controls in later recipes.
 
 A `Texture(path)` or `Sound(path)` alone names a resource; construction does not fetch it. In particular, `audio.play(sound)` does not load a sound. Await `this.assets.load({ hero: 'hero.png', theme: 'theme.ogg' })` for scene-owned prerequisites or `app.assets.load(...)` for application-owned ones. Both return an awaitable `LoadingQueue` with progress and cancellation. [Migrating to path-based assets](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes) shows the before and after, ownership rules and custom asset types. The rest of this page covers the loader and scope APIs underneath, which stay available for streamed media, shared lifetimes, per-asset options and caching.
 

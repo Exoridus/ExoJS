@@ -23,6 +23,8 @@ The scene's `this.inputs` registry creates bindings that are automatically dispo
 | `onActive(channel, callback)` | Every frame while the key is held down |
 | `onStop(channel, callback)` | Once when the key transitions from active to inactive |
 
+The next two blocks are alternative method fragments for a scene such as `src/scenes/MainScene.ts`. Merge the bindings into a single `init()` if you combine them. The first assumes your own `player.jump()` and `togglePause()`. The second uses the movement fields in its linked source. Import `Keyboard` as shown there.
+
 Each returns an `InputBinding` you can call `.unbind()` on to detach early. The `threshold` option (in ms) overrides the 300 ms default for `onTrigger`:
 
 <SourceSnippet

@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Two moves, one correction
 
-Your courier stands on cell 4. Tap right and immediately tap left. The client predicts 5, then 4. A gate closes on the server before the first move arrives. Where should the courier finish?
+Your courier stands on cell 4. Imagine tapping right and immediately tapping left. The table runs both moves for you. The client predicts 5, then 4. A gate closes on the server before the first move arrives. Where should the courier finish?
 
 ## Open the gate
 
@@ -20,7 +20,7 @@ With a closed gate the server stays at 4. The client drops the acknowledged righ
 
 ## Run the exchange
 
-Use a build with `@codexo/exojs/network`. Save this complete module as `src/prediction.ts`. Import `replayMove` into the starter entry and log `console.table(replayMove(true))`. The module needs no canvas. The numeric snapshot deliberately models one player and two moves.
+Use a build with `@codexo/exojs/network`. Save this complete module as `src/prediction.ts`. Replace `src/main.ts` with `import { replayMove } from './prediction';` and a second line, `console.table(replayMove(true));`. Open the browser console to see the four rows. The module needs no canvas. The numeric snapshot deliberately models one player and two moves.
 
 <SourceSnippet source="examples/guides/network/prediction.ts" region="prediction" title="src/prediction.ts" />
 
@@ -30,7 +30,7 @@ The client submits direction, never an absolute position. The decoder rejects a 
 
 Position is local and predictable. The gate is shared. In this second experiment any player may ask the server to open it. Send the same request twice before the next server turn. Should a double tap produce two changes?
 
-Append this code to `src/prediction.ts`. The imports in the first block include the replication types. Run `console.log(openGate(true))`. The replica is still closed immediately after queueing. After the pump it is open, with results `accepted` and `stale`. Try `openGate(false)` for a single acceptance.
+Append this fragment to `src/prediction.ts`. It reuses the imports and protocol above. In `src/main.ts`, add `openGate` to the named import alongside `replayMove` and run `console.log(openGate(true))`. The replica is still closed immediately after queueing. After the pump it is open, with results `accepted` and `stale`. Try `openGate(false)` for a single acceptance.
 
 <SourceSnippet source="examples/guides/network/prediction.ts" region="gate" title="src/prediction.ts · shared gate" />
 

@@ -283,6 +283,13 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     white-space: normal;
   }
 
+  /* Leave the destination visible below the sticky desktop header. */
+  @media (width > 760px) {
+    .chapter-content :global([id]) {
+      scroll-margin-top: calc(var(--header-height) + var(--s-3));
+    }
+  }
+
   .chapter-content :global(table) {
     display: block;
     max-width: 100%;

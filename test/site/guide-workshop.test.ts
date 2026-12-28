@@ -30,6 +30,36 @@ describe('guide workshop', () => {
     });
   }
 
+  it('provides the exact files consumed by the standalone collision and actor programs', () => {
+    for (const [chapter, source, region] of [
+      ['recipes/gameplay-collision', 'examples/guides/gameplay-collision/enemy-sensors.ts', 'enemy-sensors'],
+      ['rendering/gltf-character', 'examples/guides/gltf/actor.ts', 'actor'],
+    ] as const) {
+      const body = readFileSync(`site/src/content/guide/${chapter}.mdx`, 'utf8');
+      const program = extractSnippetRegion(source, region);
+      expect(program).not.toMatch(/@examples\/|@codexo\/exojs-assets/u);
+      const files = [...program.matchAll(/'assets\/([^']+)'/gu)].map(match => match[1]);
+      const links = [...body.matchAll(/\]\(\/ExoJS\/vendor\/exojs-assets\/media\/([^)]+)\)/gu)].map(match => match[1]);
+      expect(files.length).toBeGreaterThan(0);
+      expect(links).toHaveLength(files.length);
+
+      for (const path of links) {
+        expect(existsSync(`examples/assets/${path}`)).toBe(true);
+      }
+
+      for (const file of files) {
+        expect(links.some(link => link.endsWith(`/${file}`)) || body.includes(`public/assets/${file}`)).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the first scene on the starter import and reading path', () => {
+    const body = readFileSync('site/src/content/guide/getting-started/your-first-scene.mdx', 'utf8');
+    expect(body).not.toContain('import `Sprite` from `@codexo/exojs`');
+    const index = GUIDE_CHAPTERS.findIndex(chapter => chapter.path === 'getting-started/your-first-scene');
+    expect(body).toContain(`<NextStep href="/ExoJS/guide/${GUIDE_CHAPTERS[index + 1].path}/"`);
+  });
+
   it('keeps fenced API examples separate from prose and preserves line comments', () => {
     const directory = 'site/src/content/api';
     const examples = new Map<string, string[]>();

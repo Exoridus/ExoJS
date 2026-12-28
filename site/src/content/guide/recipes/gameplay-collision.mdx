@@ -15,9 +15,11 @@ These Core geometry queries do not simulate rigid bodies, friction, or constrain
 
 ## Enemies and physics sensors
 
-Use a scene-owned PhysicsWorld when enemies participate in simulation or sensor events. This complete program loads round artwork for a controllable wooden player and stationary metal enemies, then uses component-owned bodies and a single sensor dispatcher. Run the example with the workspace asset library, click or tab to the mounted canvas, and move with WASD.
+Save the [wooden ball](/ExoJS/vendor/exojs-assets/media/images/physics-wood-ball.png) and [metal ball](/ExoJS/vendor/exojs-assets/media/images/physics-metal-ball.png) in `public/assets/` under their original names. Replace `src/main.ts` in the minimal starter with this complete program. Leave the loader prefix empty.
 
-<SourceSnippet source="examples/guides/gameplay-collision/enemy-sensors.ts" region="enemy-sensors" language="ts" title="Mutual collision masks, collider identity, damage, and despawn" />
+Click the canvas or focus it with Tab. Hold **D** to roll through the middle enemy. Health drops from 3 to 2 and that ball disappears. Move back with **A**. Crossing the same spot again costs nothing. If the scene fails to start, check both PNG requests in the Network panel.
+
+<SourceSnippet source="examples/guides/gameplay-collision/enemy-sensors.ts" region="enemy-sensors" language="ts" title="src/main.ts" />
 
 Both masks admit the other category. Sensors report an enter without blocking motion. The map uses collider identity and removes its entry before node destruction; the component removes/destroys its body with that node. The world and its signal live in the same scene, so teardown ends the subscription. A handler attached to a longer-lived application world must instead be explicitly removed by its scene. For many enemies, keep one dispatcher rather than one world listener per enemy.
 
