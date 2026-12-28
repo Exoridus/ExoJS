@@ -1,12 +1,24 @@
 // Preserve the pre-split spatial workload, including math, lights and animation.
 // The two planar dependencies (Vector and Rectangle) were part of the external Core.
+export { QuaternionAnimationSource, SpatialAnimationTarget } from '@codexo/exojs/animation/3d';
+export { DirectionalLight3D, PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+export { Box3, Frustum, Matrix4, Plane3, Quaternion, Ray3, Sphere3, Transform3D, Vector3 } from '@codexo/exojs/math';
 export {
   Camera3D,
+  createArchBridge3D,
+  createBox3D,
+  createCrystal3D,
+  createCylinder3D,
+  createQuad3D,
+  createSpatialShaderSources,
+  createSphere3D,
+  createTerrainGrid3D,
+  createTorus3D,
   Geometry3D,
   INSTANCE_BYTES,
   INSTANCE_FLOATS,
-  InstanceFlag,
   InstancedMesh3D,
+  InstanceFlag,
   LitMaterial3D,
   Material3D,
   Mesh3D,
@@ -20,26 +32,14 @@ export {
   SpatialPrefab,
   SpatialPrefabAssetType,
   SpatialRaycaster,
-  SpatialRenderNode3D,
   SpatialRenderer,
+  SpatialRenderNode3D,
   SpatialShader,
+  spatialShaderSources,
   SpatialView,
   Sprite3D,
   TextureArray3D,
   UnlitMaterial3D,
   VERTEX3D_FLOATS,
   VERTEX3D_STRIDE,
-  createArchBridge3D,
-  createBox3D,
-  createCrystal3D,
-  createCylinder3D,
-  createQuad3D,
-  createSpatialShaderSources,
-  createSphere3D,
-  createTerrainGrid3D,
-  createTorus3D,
-  spatialShaderSources,
 } from '@codexo/exojs/spatial';
-export { QuaternionAnimationSource, SpatialAnimationTarget } from '@codexo/exojs/animation/3d';
-export { DirectionalLight3D, PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-export { Box3, Frustum, Matrix4, Plane3, Quaternion, Ray3, Sphere3, Transform3D, Vector3 } from '@codexo/exojs/math';
