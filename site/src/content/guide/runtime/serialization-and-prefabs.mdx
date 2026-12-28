@@ -104,7 +104,7 @@ A `Scene.deserialize` call supplies both `app.serializers` and the scene's asset
 
 These differences also apply to prefabs created from JSON. Await required assets and handle restoration errors at the save/navigation boundary.
 
-## Format 4 and typed asset references
+## Document version 5 and typed asset references
 
 Scenes and prefabs write `version: 5`. This version persists children on ordinary drawables, authored `modulate`, `alpha` and `groupOpacity`, and the canonical `shearX`/`shearY` names. Version-4 documents remain readable, including their legacy `skewX`/`skewY` fields; re-exporting writes version 5. Older runtimes reject the new version instead of silently dropping visual state or children. `Node2D` and `RetainedGroup` preserve the existing `Container` and `RetainedContainer` serializer identities.
 

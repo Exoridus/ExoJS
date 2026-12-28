@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_REDIRECTS } from '../../site/src/lib/guide-structure';
 import { describeOrbit } from '../../site/src/lib/orbit-lesson';
+import { SERIALIZATION_VERSION } from '../../src/core/serialization/types';
 import { Container } from '../../src/rendering/Container';
 
 const readChapter = (path: string): string => readFileSync(`site/src/content/guide/${path}.mdx`, 'utf8');
@@ -88,6 +89,21 @@ describe('guide accuracy', () => {
 
     expect(stale).toEqual([]);
     expect(Object.keys(GUIDE_REDIRECTS).every(path => !GUIDE_CHAPTER_BY_PATH.has(path))).toBe(true);
+  });
+
+  it('dates features by release, not by a development build that later ships', () => {
+    // These phrases were true when written and turned false with the next release.
+    const expiring = /current development version|\bOn Next,|, Next provides/u;
+    const stale = GUIDE_CHAPTERS.flatMap(({ path }) =>
+      proseLines(readChapter(path)).flatMap(([line, text]) => (expiring.test(text) ? [`${path}:${line} ${expiring.exec(text)?.[0]}`] : [])),
+    );
+
+    expect(stale).toEqual([]);
+  });
+
+  it('describes the document version that the serializer writes', () => {
+    expect(readChapter('runtime/serialization-and-prefabs')).toContain(`## Document version ${SERIALIZATION_VERSION} `);
+    expect(readChapter('runtime/serialization-and-prefabs')).toContain(`Scenes and prefabs write \`version: ${SERIALIZATION_VERSION}\`.`);
   });
 
   it('agrees with the pager about the neighbouring chapter', () => {
