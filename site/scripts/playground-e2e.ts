@@ -43,6 +43,7 @@ import ts from 'typescript';
 
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { checkBlog } from './blog-e2e';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
 import { runHomeChecks } from './home-e2e';
@@ -2551,6 +2552,10 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
 };
 
 const headerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('blog navigation, version independence and inline comparisons', () =>
+    checkBlog(browser, `${origin + base}/`, resolve(repoRoot, '.workspace/reports/playground-e2e/blog')),
+  );
+
   await check('legacy example listing redirects to the canonical Playground without JavaScript', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     watchPage(page);

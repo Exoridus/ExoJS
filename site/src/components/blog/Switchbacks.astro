@@ -81,12 +81,14 @@ const trail =
   const map = document.querySelector<HTMLElement>('#switchbacks')!;
   const zoom = map.querySelector('input')!;
   map.querySelector<HTMLElement>('.controls')!.hidden = false;
-  zoom.addEventListener('input', () => {
+  const update = () => {
     const scale = zoom.valueAsNumber / 100;
     map.querySelector('[data-map]')!.setAttribute('transform', `translate(480 270) scale(${scale}) translate(-480 -270)`);
     const screen = map.querySelector('[stroke-dasharray]')!;
     screen.setAttribute('stroke-width', String(10 / scale));
     screen.setAttribute('stroke-dasharray', `${20 / scale} ${20 / scale}`);
     map.querySelector('output')!.value = `${zoom.value}% · Local ${(10 * scale).toFixed(1)} · Screen 10`;
-  });
+  };
+  zoom.addEventListener('input', update);
+  update();
 </script>

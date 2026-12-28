@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+
+import type { Browser } from 'playwright';
+
+export const checkBlog = async (browser: Browser, root: string, shots: string): Promise<void> => {
+  const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  try {
+    const index = new URL('blog/', root);
+
+    if (index.pathname === '/ExoJS/blog/') {
+      // The suite serves just one artifact. Stable hands off through the matching route.
+      await page.route('**/next/blog/', route => route.fulfill({ status: 200, body: 'Shared index' }));
+      await page.goto(index.href);
+      await page.waitForURL(new URL('next/blog/', root).href);
+
+      return;
+    }
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 980 });
+      await page.emulateMedia({ colorScheme: width === 390 ? 'light' : 'dark' });
+      await page.goto(new URL('guide/', root).href);
+
+      if (width === 390) {
+        await page.locator('astro-island:has([data-app-header]):not([ssr])').first().waitFor({ state: 'attached' });
+        await page.getByRole('button', { name: 'Open menu' }).click();
+      }
+
+      await page.getByRole('link', { name: 'Blog', exact: true }).click();
+      await page.waitForURL(index.href);
+      const links = page.locator('main a:has(time)');
+      const paths = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+      assert.equal(new Set(paths).size, paths.length);
+      assert(paths.length >= 5);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(
+          [...document.querySelectorAll<HTMLImageElement>('main img')].map(image => {
+            image.loading = 'eager';
+
+            return image.decode();
+          }),
+        );
+      });
+      await page.screenshot({ path: join(shots, `index-${width}.png`), fullPage: true });
+
+      for (const slug of ['wayfarer', 'switchbacks', 'last-claim', 'crossing', 'half-light']) {
+        const article = new URL(`${slug}/`, index);
+        assert(paths.includes(article.pathname));
+        await page.goto(article.href, { waitUntil: 'networkidle' });
+        assert.equal(await page.locator('article h1').count(), 1);
+        assert.equal(await page.locator('article canvas').count(), 0);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const tracks = await page
+          .locator('.version-picker')
+          .first()
+          .locator('a')
+          .evaluateAll(nodes =>
+            nodes.map(node => [new URL(node.getAttribute('href')!, location.href).pathname, node.getAttribute('target')]),
+          );
+        assert.deepEqual(tracks.slice(0, 2), [
+          ['/ExoJS/', '_blank'],
+          ['/ExoJS/next/', '_blank'],
+        ]);
+
+        if (slug === 'wayfarer') {
+          await page.locator('[data-start]').waitFor();
+          await page.screenshot({ path: join(shots, `wayfarer-${width}.png`), fullPage: true });
+          continue;
+        }
+
+        const input = page.locator('figure input').first();
+        const output = page.locator('figure output');
+        const initial = await output.innerText();
+        await input.press(slug === 'last-claim' ? 'Space' : 'End');
+        assert.notEqual(await output.innerText(), initial);
+        await page.screenshot({ fullPage: true, path: join(shots, `${slug}-changed-${width}.png`) });
+      }
+    }
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.context().close();
+  }
+};

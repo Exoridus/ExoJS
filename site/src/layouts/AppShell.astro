@@ -5,7 +5,7 @@ import ChannelHead from '../components/ChannelHead.astro';
 import { ExoHeader } from '../components/ExoHeader';
 import VersionStatus from '../components/VersionStatus.astro';
 import { siteBuild } from '../lib/site-build-info';
-import { channelVersionLabel } from '../lib/version-notice';
+import { channelVersionLabel, previewNumber } from '../lib/version-notice';
 import archivo from '../styles/fonts/Archivo.woff2?url';
 
 interface Props {
@@ -82,7 +82,7 @@ const currentPath = Astro.url.pathname;
       {!compact && (
         <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
       )}
-      {!compact && !scenic && !editorial && <VersionStatus />}
+      {!compact && !scenic && (!editorial || previewNumber(siteBuild.basePath)) && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

@@ -3,34 +3,71 @@ import Byline from '../../components/blog/Byline.astro';
 import AppShell from '../../layouts/AppShell.astro';
 import { blogRedirect, blogRoot, posts } from '../../lib/blog';
 
-if (blogRedirect) {
-  return Astro.redirect('/ExoJS/next/blog/');
-}
-
-const stories = await posts();
+const stories = blogRedirect ? [] : await posts();
 ---
 
-<AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
-  <section aria-label="Blog">
-    <h1>ExoJS Blog</h1>
-    {stories.map((post, i) => (
-      <a href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
-        <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
-        <div>
-          <Byline post={post} />
-          <h2>{post.data.title}</h2>
-          <p>{post.data.description}</p>
-          {i === 0 && (
-            <span>
-              Read the story <span aria-hidden="true">→</span>
-            </span>
-          )}
-        </div>
-      </a>
-    ))}
-    {!stories.length && <p>Our first stories are in the works.</p>}
-  </section>
-</AppShell>
+{blogRedirect ? (
+  <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="robots" content="noindex" />
+      <title>ExoJS Blog</title>
+    </head>
+    <body>
+      <main>
+        <h1>ExoJS Blog</h1>
+        <p>
+          <a id="publication" href="/ExoJS/next/blog/">
+            Open the shared blog
+          </a>
+        </p>
+        <p>
+          Reading an offline snapshot? <a href="https://github.com/Exoridus/ExoJS/releases">Browse all releases on GitHub</a>.
+        </p>
+      </main>
+      <script>
+        // Standalone Stable artifacts can be served without the continuously updated channel.
+        const link = document.querySelector<HTMLAnchorElement>('#publication');
+        if (link) {
+          void fetch(link.href, { method: 'HEAD' })
+            .then(response => {
+              if (response.ok) {
+                location.replace(link.href);
+              } else {
+                link.hidden = true;
+              }
+            })
+            .catch(() => {
+              link.hidden = true;
+            });
+        }
+      </script>
+    </body>
+  </html>
+) : (
+  <AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
+    <section aria-label="Blog">
+      <h1>ExoJS Blog</h1>
+      {stories.map((post, i) => (
+        <a href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
+          <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+          <div>
+            <Byline post={post} />
+            <h2>{post.data.title}</h2>
+            <p>{post.data.description}</p>
+            {i === 0 && (
+              <span>
+                Read the story <span aria-hidden="true">→</span>
+              </span>
+            )}
+          </div>
+        </a>
+      ))}
+      {!stories.length && <p>Our first stories are in the works.</p>}
+    </section>
+  </AppShell>
+)}
 <style>
   section {
     max-width: 76rem;
@@ -81,7 +118,7 @@ const stories = await posts();
   }
 
   .lead h2 {
-    font-size: clamp(2rem, 4vw, 3.55rem);
+    font-size: clamp(1.9rem, 3.45vw, 3.08rem);
   }
 
   .story:hover h2 {

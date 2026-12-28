@@ -67,6 +67,10 @@ const groupForUrl = (url: string): string => {
     return 'Playground';
   }
 
+  if (url.includes('/blog/')) {
+    return 'Blog';
+  }
+
   return 'Site';
 };
 
