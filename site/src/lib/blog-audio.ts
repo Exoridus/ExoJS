@@ -1,4 +1,4 @@
-// Recreate the projection in PR #811 with a new, repeatable burst of filtered noise.
+// Compare the two panner axis mappings using the same repeatable burst of filtered noise.
 export const sweep = (context: AudioContext, corrected: boolean): AudioBufferSourceNode => {
   const buffer = context.createBuffer(1, 3 * context.sampleRate, context.sampleRate);
   const wave = buffer.getChannelData(0);
