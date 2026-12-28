@@ -11,15 +11,6 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
   try {
     const index = new URL('blog/', root);
 
-    if (index.pathname === '/ExoJS/blog/') {
-      // The suite serves just one artifact. Stable hands off through the matching route.
-      await page.route('**/next/blog/', route => route.fulfill({ status: 200, body: 'Shared index' }));
-      await page.goto(index.href);
-      await page.waitForURL(new URL('next/blog/', root).href);
-
-      return;
-    }
-
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 980 });
       await page.emulateMedia({ colorScheme: width === 390 ? 'light' : 'dark' });
@@ -35,7 +26,18 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       const links = page.locator('main a:has(time)');
       const paths = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
       assert.equal(new Set(paths).size, paths.length);
-      assert(paths.length >= 5);
+      assert(paths.length >= 7);
+      const filter = page.locator('[data-filters]');
+
+      for (const kind of ['Release', 'Showcase', 'Engineering']) {
+        await filter.locator(`[value="${kind}"]`).press('Enter');
+        assert.equal(await page.locator(`[data-kind]:visible:not([data-kind="${kind}"])`).count(), 0);
+        assert((await page.locator('[data-kind]:visible').count()) > 0);
+      }
+
+      await filter.getByText('All', { exact: true }).click();
+      assert.equal(await page.locator('[data-kind]:visible').count(), paths.length);
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(async () => {
         await document.fonts.ready;
         await Promise.all(
@@ -48,7 +50,7 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
       });
       await page.screenshot({ path: join(shots, `index-${width}.png`), fullPage: true });
 
-      for (const slug of ['wayfarer', 'switchbacks', 'last-claim', 'crossing', 'half-light']) {
+      for (const slug of ['wayfarer', 'afterglow', 'pulse', 'switchbacks', 'last-claim', 'crossing', 'half-light']) {
         const article = new URL(`${slug}/`, index);
         assert(paths.includes(article.pathname));
         await page.goto(article.href, { waitUntil: 'networkidle' });
@@ -67,18 +69,22 @@ export const checkBlog = async (browser: Browser, root: string, shots: string): 
           ['/ExoJS/next/', '_blank'],
         ]);
 
-        if (slug === 'wayfarer') {
+        await page.screenshot({ path: join(shots, `${slug}-${width}.png`), fullPage: true });
+
+        if (await page.locator('[data-start]').count()) {
           await page.locator('[data-start]').waitFor();
-          await page.screenshot({ path: join(shots, `wayfarer-${width}.png`), fullPage: true });
+          const source = await page.getByText('Full source', { exact: true }).getAttribute('href');
+          assert(source);
+          const code = await page.request.get(new URL(source, article).href);
+          assert(code.ok() && (await code.text()).includes('@codexo/exojs@'));
           continue;
         }
 
         const input = page.locator('figure input').first();
         const output = page.locator('figure output');
         const initial = await output.innerText();
-        await input.press(slug === 'last-claim' ? 'Space' : 'End');
+        await input.press('End');
         assert.notEqual(await output.innerText(), initial);
-        await page.screenshot({ fullPage: true, path: join(shots, `${slug}-changed-${width}.png`) });
       }
     }
 

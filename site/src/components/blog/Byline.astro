@@ -4,15 +4,19 @@ import type { CollectionEntry } from 'astro:content';
 interface Props {
   post: CollectionEntry<'blog'>;
 }
-const { date, release, topic } = Astro.props.post.data;
+const { date, release, topic, kind } = Astro.props.post.data;
 const published = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
   new Date(date),
 );
 ---
 
 <div class="byline">
-  <strong>{release ? `Release ${release}` : topic}</strong>
+  <strong>
+    {kind}
+    {release ? ` ${release}` : ''}
+  </strong>
   <time datetime={date}>{published}</time>
+  <span>{topic}</span>
 </div>
 <style>
   .byline {
@@ -22,7 +26,7 @@ const published = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'lon
     font-size: var(--text-xs);
     line-height: 1.6;
     font-family: var(--f-mono);
-    color: var(--fg-faint);
+    color: var(--fg-muted);
   }
 
   strong {

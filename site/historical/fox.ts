@@ -16,7 +16,7 @@ import { GltfAssetType, type GltfModel } from 'exojs-022/spatial/gltf';
 import { SweptTrail3D } from 'exojs-022/vfx';
 
 // Fox.glb from Khronos glTF Sample Assets. See the accompanying credits.
-export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
+export const stage = async (mount: HTMLElement, signal: AbortSignal, breakdown = false) => {
   const source = `${import.meta.env.BASE_URL}blog/fox.glb`;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let action!: (index: number) => string;
@@ -74,6 +74,8 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
       const lit = (color: number) => this.track(new LitMaterial3D({ color, specular: 0.03 }));
       const glow = (color: number, emissive: number) => this.track(new UnlitMaterial3D({ color, emissive, castShadow: false }));
 
+      const forest: Mesh3D[] = [];
+
       const add = (
         shape: typeof cube,
         material: LitMaterial3D | UnlitMaterial3D,
@@ -87,6 +89,7 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
         const mesh = new Mesh3D(shape, material);
         mesh.setPosition(x, y, z).setScale(w, h, d);
         world.addChild(mesh);
+        if (material === bark || needles.some(needle => needle === material)) forest.push(mesh);
 
         return mesh;
       };
@@ -243,6 +246,35 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
 
         return reverse ? 'Side view' : 'Front view';
       };
+
+      if (breakdown) {
+        const change = action;
+        change(0);
+        change(1);
+        const filters = [...this.view.display.filters];
+        let trees = true,
+          bloom = true;
+
+        action = index => {
+          if (index === 0) {
+            trees = !trees;
+            for (const tree of forest) tree.visible = trees;
+
+            return trees ? 'Pines restored' : 'Pines hidden. Look at the cones on the skyline.';
+          }
+
+          if (index === 1) return change(1);
+
+          if (index === 2) {
+            bloom = !bloom;
+            this.view.display.filters = bloom ? filters : [];
+
+            return bloom ? 'Bloom on' : 'Bloom off. The point light still reaches the ground.';
+          }
+
+          return change(2);
+        };
+      }
     }
 
     public override update(delta: Seconds): void {

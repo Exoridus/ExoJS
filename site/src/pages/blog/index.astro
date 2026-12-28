@@ -1,74 +1,114 @@
 ---
 import Byline from '../../components/blog/Byline.astro';
 import AppShell from '../../layouts/AppShell.astro';
-import { blogRedirect, blogRoot, posts } from '../../lib/blog';
+import { blogRoot, posts } from '../../lib/blog';
 
-const stories = blogRedirect ? [] : await posts();
+const stories = await posts();
 ---
 
-{blogRedirect ? (
-  <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="robots" content="noindex" />
-      <title>ExoJS Blog</title>
-    </head>
-    <body>
-      <main>
-        <h1>ExoJS Blog</h1>
-        <p>
-          <a id="publication" href="/ExoJS/next/blog/">
-            Open the shared blog
-          </a>
-        </p>
-        <p>
-          Reading an offline snapshot? <a href="https://github.com/Exoridus/ExoJS/releases">Browse all releases on GitHub</a>.
-        </p>
-      </main>
-      <script>
-        // Standalone Stable artifacts can be served without the continuously updated channel.
-        const link = document.querySelector<HTMLAnchorElement>('#publication');
-        if (link) {
-          void fetch(link.href, { method: 'HEAD' })
-            .then(response => {
-              if (response.ok) {
-                location.replace(link.href);
-              } else {
-                link.hidden = true;
-              }
-            })
-            .catch(() => {
-              link.hidden = true;
-            });
-        }
-      </script>
-    </body>
-  </html>
-) : (
-  <AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
-    <section aria-label="Blog">
-      <h1>ExoJS Blog</h1>
-      {stories.map((post, i) => (
-        <a href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
-          <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
-          <div>
-            <Byline post={post} />
-            <h2>{post.data.title}</h2>
-            <p>{post.data.description}</p>
-            {i === 0 && (
-              <span>
-                Read the story <span aria-hidden="true">→</span>
-              </span>
-            )}
-          </div>
-        </a>
+<AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
+  <section aria-label="Blog">
+    <h1>ExoJS Blog</h1>
+    <div data-filters hidden role="group" aria-label="Filter stories">
+      {['', 'Release', 'Engineering', 'Showcase'].map(kind => (
+        <button type="button" value={kind} aria-pressed={kind === ''}>
+          {kind === 'Release' ? 'Releases' : kind || 'All'}
+        </button>
       ))}
-      {!stories.length && <p>Our first stories are in the works.</p>}
-    </section>
-  </AppShell>
-)}
+      <output></output>
+    </div>
+    {stories.map((post, i) => (
+      <a data-kind={post.data.kind} href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
+        <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+        <div>
+          <Byline post={post} />
+          <h2>{post.data.title}</h2>
+          <p>{post.data.description}</p>
+          {
+            <span>
+              Read the story <span aria-hidden="true">→</span>
+            </span>
+          }
+        </div>
+      </a>
+    ))}
+    {!stories.length && <p>Our first stories are in the works.</p>}
+  </section>
+</AppShell>
+<script>
+  const filters = document.querySelector<HTMLElement>('[data-filters]')!;
+  const buttons = filters.querySelectorAll('button');
+  const stories = document.querySelectorAll<HTMLElement>('[data-kind]');
+  const choose = (kind: string) => {
+    let visible = 0;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === kind));
+    }
+    for (const story of stories) {
+      story.hidden = kind !== '' && story.dataset.kind !== kind;
+      if (!story.hidden) {
+        story.classList.toggle('lead', visible++ === 0);
+      }
+    }
+    filters.querySelector('output')!.value = visible + (visible === 1 ? ' story' : ' stories');
+  };
+  filters.hidden = false;
+  const sync = () => choose([...buttons].find(b => b.value.toLowerCase() === location.hash.slice(1))?.value ?? '');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      history.pushState(null, '', location.pathname + location.search + (button.value ? '#' + button.value.toLowerCase() : ''));
+      sync();
+    });
+  }
+  window.addEventListener('popstate', sync);
+  sync();
+</script>
 <style>
+  [data-filters]:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 6px clamp(8px, 2.4vw, 36px);
+    flex-wrap: wrap;
+    margin-bottom: clamp(20px, 4vw, 44px);
+    border-bottom: 1px solid var(--line);
+  }
+  button {
+    font: inherit;
+    font-weight: 650;
+    font-size: clamp(0.85rem, 2vw, 1.1rem);
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    min-height: 44px;
+    padding: 0;
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'],
+  button:hover {
+    color: var(--color-here);
+    border-color: currentcolor;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+  output {
+    font: var(--text-sm) var(--f-mono);
+    color: var(--fg-muted);
+    margin-left: auto;
+  }
+  .story[hidden] {
+    display: none;
+  }
+
+  @media (width<=550px) {
+    output {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
   section {
     max-width: 76rem;
     margin: auto;
@@ -133,6 +173,10 @@ const stories = blogRedirect ? [] : await posts();
     max-width: 54ch;
     font-size: var(--text-lg);
     line-height: 1.5;
+  }
+
+  .story div > span {
+    display: none;
   }
 
   .lead div > span {

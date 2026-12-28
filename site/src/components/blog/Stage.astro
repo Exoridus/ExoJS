@@ -6,13 +6,14 @@ interface Props {
   alt: string;
   actions: string[];
   version: string;
+  breakdown?: boolean;
 }
-const { scene, alt, actions, version } = Astro.props;
+const { scene, alt, actions, version, breakdown = false } = Astro.props;
 ---
 
-<figure class="live" data-scene-name={scene}>
+<figure class="live" data-scene-name={scene} data-breakdown={breakdown || undefined}>
   <div class="stage">
-    <img src={`${blogRoot}${scene}.webp`} alt={alt} width="960" height="540" />
+    <img src={`${blogRoot}${breakdown ? 'moon' : scene}.webp`} alt={alt} width="960" height="540" />
     <div data-mount aria-hidden="true"></div>
   </div>
   <figcaption>
@@ -35,7 +36,11 @@ const { scene, alt, actions, version } = Astro.props;
 </figure>
 <script>
   interface Program {
-    stage: (mount: HTMLElement, signal: AbortSignal) => Promise<{ backend: string; action: (i: number) => string | Promise<string> }>;
+    stage: (
+      mount: HTMLElement,
+      signal: AbortSignal,
+      breakdown: boolean,
+    ) => Promise<{ backend: string; action: (i: number) => string | Promise<string> }>;
   }
   const programs = import.meta.glob<Program>('../../../historical/*.{ts,tsx}');
   for (const figure of document.querySelectorAll<HTMLElement>('[data-scene-name]')) {
@@ -49,6 +54,7 @@ const { scene, alt, actions, version } = Astro.props;
     const stop = (message = '') => {
       active?.abort();
       active = undefined;
+      figure.removeAttribute('aria-busy');
       clearTimeout(timer);
       mount.replaceChildren();
       start.textContent = 'Run scene';
@@ -73,7 +79,7 @@ const { scene, alt, actions, version } = Astro.props;
         if (signal.aborted) {
           return;
         }
-        const scene = await stage(mount, signal);
+        const scene = await stage(mount, signal, figure.hasAttribute('data-breakdown'));
         if (signal.aborted) {
           return;
         }
@@ -83,16 +89,15 @@ const { scene, alt, actions, version } = Astro.props;
           button.addEventListener(
             'click',
             async () => {
-              for (const control of changes) {
-                control.disabled = true;
+              if (figure.hasAttribute('aria-busy')) {
+                return;
               }
+              figure.setAttribute('aria-busy', 'true');
               try {
                 const result = await scene.action(i);
                 if (!signal.aborted) {
                   status.textContent = result;
-                  for (const control of changes) {
-                    control.disabled = false;
-                  }
+                  figure.removeAttribute('aria-busy');
                 }
               } catch {
                 if (!signal.aborted) {

@@ -10,11 +10,11 @@ description: A 3D world can now be a sprite in your 2D scene. Import a rigged ch
 
 import Stage from '../../components/blog/Stage.astro';
 
-ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. The forest below has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
-
 <Stage scene="fox" version="0.22.0" alt="An orange fox in a clearing at sunset watches a blue light circle among red mushrooms." actions={['Change light', 'Turn camera', 'Move spark']}>
   Watch the blue trail pass behind the fox. Turn the camera to see the distance between the trees. With reduced motion, move the spark to compare two poses of the trail.
 </Stage>
+
+ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. The forest below has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
 
 ## The line that connects the two scenes
 

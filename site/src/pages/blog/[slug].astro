@@ -3,16 +3,21 @@ import { type CollectionEntry, render } from 'astro:content';
 
 import Byline from '../../components/blog/Byline.astro';
 import AppShell from '../../layouts/AppShell.astro';
-import { blogRedirect, blogRoot, posts } from '../../lib/blog';
+import { blogRoot, posts } from '../../lib/blog';
 
 export const getStaticPaths = async () => {
-  if (blogRedirect) {
-    return [];
-  }
-
   const stories = await posts();
 
-  return stories.map((post, i) => ({ params: { slug: post.id }, props: { post, related: stories[i + 1] ?? stories[i - 1] } }));
+  return stories.map((post, i) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      related:
+        stories.find(other => other.id !== post.id && post.data.release && other.data.release === post.data.release) ??
+        stories[i + 1] ??
+        stories[i - 1],
+    },
+  }));
 };
 
 interface Props {
@@ -93,6 +98,16 @@ const { Content } = await render(post);
     line-height: 1.5;
     color: var(--fg-muted);
     margin-top: 0.8em;
+  }
+
+  .prose :global(figure img) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .prose :global(pre code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .prose :global(pre) {

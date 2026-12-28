@@ -7,7 +7,7 @@ import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
 import { Glyph } from './Glyph';
-import { css, cx } from './react-utils';
+import { css, cx, useClientValue } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
 import { ToolsMenu } from './ToolsMenu';
 import { VersionPicker } from './VersionPicker';
@@ -29,7 +29,13 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   const playgroundHref = `${baseUrl}playground/`;
   const apiHref = `${baseUrl}api/`;
   const benchmarksHref = `${baseUrl}benchmarks/`;
-  const blogHref = `${baseUrl}blog/`;
+  const blogHref = useClientValue(
+    () =>
+      baseUrl === '/ExoJS/next/' && (location.pathname.startsWith('/ExoJS/blog/') || location.hostname === 'exoridus.github.io')
+        ? '/ExoJS/blog/'
+        : `${baseUrl}blog/`,
+    `${baseUrl}blog/`,
+  );
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -101,7 +107,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
             Benchmarks
           </a>
           <ToolsMenu baseUrl={baseUrl} currentPath={currentPath} />
-          <a href={blogHref} data-active={currentPath.startsWith(blogHref) ? 'true' : 'false'}>
+          <a href={blogHref} data-active={currentPath.startsWith(`${baseUrl}blog/`) ? 'true' : 'false'}>
             Blog
           </a>
         </nav>
