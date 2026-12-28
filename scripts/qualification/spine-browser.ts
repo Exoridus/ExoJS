@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
 import { Application, buildInfo, Color, Scene } from '@codexo/exojs';
-import { type AnimationController, type AnimationParameters } from '@codexo/exojs/animation';
+import type { AnimationController, AnimationParameters } from '@codexo/exojs/animation';
 import { BrowserPlatform } from '@codexo/exojs/platform';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Texture } from '@codexo/exojs/rendering';

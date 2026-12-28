@@ -14,6 +14,7 @@ import { build } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 
 import { browserProfile } from '../ci/browser-profiles.ts';
+import { runtimeImportMap } from '../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 import type { SpineBrowserHarness } from './spine-browser.ts';
 import { loadSpineCase, sampleSpineCase, type SpineCase } from './spine-case.ts';
@@ -173,21 +174,32 @@ const convertCases = (): void => {
   }
 };
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Spine native export qualification</title><style>html,body{margin:0;background:#161e2a}canvas{display:block}</style><script type="importmap">{"imports":{"@codexo/exojs":"/runtime/index.js","@codexo/exojs/rendering":"/runtime/rendering/public.js","@codexo/exojs/platform":"/runtime/platform/index.js","@codexo/exojs/skeleton":"/runtime/skeleton/index.js","@codexo/exojs/skeleton/spine":"/runtime/skeleton/spine.js"}}</script></head><body><script type="module" src="/browser.js"></script></body></html>`;
+const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="icon" href="data:,">
+    <title>Spine native export qualification</title>
+    <style>html,body{margin:0;background:#161e2a}canvas{display:block}</style>
+    <script type="importmap">${JSON.stringify({ imports: runtimeImportMap('/runtime') })}</script>
+  </head>
+  <body></body>
+</html>`;
 
 const openCase = async (page: Page, origin: string, fixture: SpineCase, backend: 'webgl2' | 'webgpu') => {
   await page.goto(origin, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.spineQualification !== undefined);
 
   return page.evaluate(
-    async ({ fixture, backend }) => {
+    async ({ fixture, backend, entry }) => {
+      // Await module evaluation so resolution errors reach the report immediately.
+      await import(entry);
       const harness: SpineBrowserHarness = window.spineQualification;
 
       harness.active = await harness.create(fixture, backend);
 
       return harness.active.metadata;
     },
-    { fixture, backend },
+    { fixture, backend, entry: '/browser.js' },
   );
 };
 

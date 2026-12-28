@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { runtimeAliases } from '../../scripts/lib/runtime-entries.ts';
+import { runtimeAliases, runtimeEntries, runtimeImportMap } from '../../scripts/lib/runtime-entries.ts';
 import { qualificationAliases } from '../../scripts/qualification/runtime-aliases.ts';
 
 const roots: string[] = [];
@@ -34,6 +34,21 @@ afterEach(() => {
 });
 
 describe('qualification checkout isolation', () => {
+  it('mounts every browser entry at its exported ESM file and skips type-only entries', () => {
+    const imports = runtimeImportMap('/runtime');
+
+    for (const entry of runtimeEntries) {
+      if (entry.import) {
+        expect(imports[entry.name]?.replace('/runtime/', './dist/esm/')).toBe(entry.import);
+      } else {
+        expect(imports).not.toHaveProperty(entry.name);
+      }
+    }
+
+    expect(imports['@codexo/exojs/animation']).toBe('/runtime/animation/index.js');
+    expect(imports['@codexo/exojs/skeleton/spine']).toBe('/runtime/skeleton/spine.js');
+  });
+
   it('uses the frozen manifest without adding current entries to it', () => {
     const root = snapshot({ '.': '', './rendering': '', './platform': '' });
     const aliases = runtimeAliases(root);

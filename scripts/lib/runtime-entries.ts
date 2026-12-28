@@ -49,6 +49,26 @@ export const runtimeEntries = Object.entries(manifest.exports).flatMap(([key, ta
   return [{ name, source, ...target }];
 });
 
+/** Map the public runtime names to one browser server's mounted dist/esm tree. */
+export const runtimeImportMap = (mount: string): Record<string, string> => {
+  const imports: Record<string, string> = {};
+  const prefix = './dist/esm/';
+
+  for (const entry of runtimeEntries) {
+    if (!entry.import) {
+      continue;
+    }
+
+    if (!entry.import.startsWith(prefix)) {
+      throw new Error(`Cannot serve ${entry.name} from dist/esm: ${entry.import}`);
+    }
+
+    imports[entry.name] = `${mount}/${entry.import.slice(prefix.length)}`;
+  }
+
+  return imports;
+};
+
 /** Always read the selected checkout or frozen distribution, never the driving revision. */
 export const runtimeAliases = (directory: string, source = false): Record<string, string> => {
   if (source) {

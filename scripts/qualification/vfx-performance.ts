@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { buildSync } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 
-import { runtimeEntries } from '../lib/runtime-entries.ts';
+import { runtimeImportMap } from '../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 import type { VfxBrowserObservation } from './vfx-performance-browser.ts';
 import {
@@ -300,7 +300,7 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
 
         assert(VFX_SCENARIOS.includes(scenario as VfxScenario), 'Unknown native example.');
         const imports = {
-          ...Object.fromEntries(runtimeEntries.flatMap(entry => (entry.import ? [[entry.name, entry.import.slice(1)]] : []))),
+          ...runtimeImportMap('/dist/esm'),
           '@examples/runtime': '/examples/shared/runtime.js',
           '@examples/vfx-scene': '/examples/shared/vfx-scene.js',
         };

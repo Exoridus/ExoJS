@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
 
 import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
-import { runtimeEntries } from '../lib/runtime-entries.ts';
+import { runtimeImportMap } from '../lib/runtime-entries.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..');
@@ -45,9 +45,7 @@ const MIME: Readonly<Record<string, string>> = {
   '.d.ts': 'text/plain',
 };
 
-const importMap = Object.fromEntries(
-  runtimeEntries.flatMap(entry => (entry.import ? [[entry.name, entry.import.replace('./dist/', '/')]] : [])),
-);
+const importMap = runtimeImportMap('/esm');
 const SUBPATHS = Object.keys(importMap)
   .filter(name => name !== '@codexo/exojs')
   .map(name => name.slice('@codexo/exojs/'.length));
