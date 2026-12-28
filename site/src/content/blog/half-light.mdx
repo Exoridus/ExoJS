@@ -1,13 +1,22 @@
 ---
-title: Half the light is 188
-description: Fade a white moon into a black sky. At the halfway point, two perfectly reasonable calculations give you different pictures.
+title: Half the Light Is 188
+description: Watch the last few seconds of a fade. How long should you still see the lanterns reflected in the water?
 topic: Rendering
 release: v0.19.0
 date: '2026-10-06'
-cover: half-light.webp
+cover: flare.webp
 ---
 
+import Stage from '../../components/blog/Stage.astro';
 import HalfLight from '../../components/blog/HalfLight.astro';
+
+<Stage scene="flare" version="0.19.0" alt="A moonlit waterfront appears twice. The orange lanterns and their reflections stay much brighter on the right." actions={['Full light', 'Half', 'Last 15%']}>
+  Left, a calculated reference that scales the painted sRGB values. Right, ExoJS 0.19 draws a translucent black rectangle over the original colours. Start at full light. At 15%, look for the windows across the water.
+</Stage>
+
+When both images are at full brightness, there’s very little to choose between them. Fade them down together and the left skyline disappears first. You can spend a lot of time adjusting the timing of a transition to compensate for a colour calculation.
+
+In ExoJS 0.19 we changed that calculation throughout the renderer. To see the arithmetic behind the shot, take one white pixel from the moon and fade it against black.
 
 <HalfLight />
 
@@ -17,11 +26,13 @@ A white pixel is 255, a black pixel is 0. Average the stored numbers and round t
 
 The right half follows the compositing rule in 0.19. ExoJS decodes colour into linear light, blends using premultiplied alpha, then encodes the result for display. Half of white’s intensity goes through the [sRGB transfer curve](https://github.com/Exoridus/ExoJS/blob/v0.19.0/src/core/colorTransfer.ts) and comes out at 188. It’s easiest to see during a fade because both calculations agree at the ends.
 
-**Upgrade check.** Revisit artwork and effects tuned to compensate for a dark blend. A glow painted extra bright to survive the old fade can overwhelm its surroundings now.
+A small wrinkle if you check the frame with an eyedropper. The formula rounds to 188. Our Chromium WebGL2 capture of the live scene on SwiftShader read 187 in the centre of the right moon and 128 on the left. Allow for quantisation when testing a real render target. Sample the live canvas, since the poster is compressed.
+
+Revisit artwork and effects tuned to compensate for a dark blend. A glow painted extra bright to survive the old fade can overwhelm its surroundings now.
 
 ## Give the crater map a different job
 
-The moon’s painted surface and its normal map might both be PNGs. One contains colour. The other stores directions encoded as numbers. Decode the normal map as sRGB and a value near the middle of its range shifts towards one end. The lighting changes before you even move the sun.
+Suppose you replace the flat disc in the scene with painted artwork and a normal map. Both files might be PNGs. One contains colour. The other stores directions encoded as numbers. Decode the normal map as sRGB and a value near the middle of its range shifts towards one end. The lighting changes before you even move the sun.
 
 Here’s the asset declaration as it shipped in 0.19. The painted surface can use the default. Mark the normal map explicitly.
 
