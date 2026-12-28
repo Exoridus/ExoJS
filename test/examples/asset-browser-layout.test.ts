@@ -19,6 +19,24 @@ const factory = (name: string, next: string, globals: Record<string, unknown> = 
   return runInNewContext(compiled, { ...Exo, ...globals });
 };
 
+it.each([
+  ['texture', false, 'Sprite'],
+  ['texture', true, 'ScaleModes, Sprite'],
+  ['svg', false, 'Sprite, Texture'],
+  ['svg', true, 'ScaleModes, Sprite, Texture'],
+] as const)('uses public rendering imports for %s snippets with nearest filtering %s', (type, nearest, names) => {
+  const key = type === 'svg' ? 'textures.iconPlay' : 'textures.ship';
+  const snippet = factory('textureSnippet', 'spritesheetSnippet', {
+    descriptors: new Map([[key, { type }]]),
+    program: factory('program', 'textureSnippet'),
+    round: factory('round', 'program'),
+  });
+  const code = snippet({ key }, { zoom: 1, nearest, width: 150, height: 150 });
+
+  expect(code).toContain("import { Application, Scene } from '@codexo/exojs';");
+  expect(code).toContain(`import { ${names} } from '@codexo/exojs/rendering';`);
+});
+
 it.each([128, 256])('relayouts atlas overlays for %i px frames without restarting animation or resetting settings', async frameWidth => {
   const area = { x: 272, width: 996, height: 796 };
   const image = document.createElement('canvas');

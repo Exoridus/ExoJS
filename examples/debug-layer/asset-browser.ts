@@ -2025,7 +2025,7 @@ await app.start(PreviewScene);
 const textureSnippet = (item: BrowserItem, state: { zoom: number; nearest: boolean; width: number; height: number }): string => {
   const svg = descriptors.get(item.key)!.type === 'svg';
   const scale = round(state.zoom);
-  const names = ['Application', 'Scene', 'Sprite', ...(svg ? ['Texture'] : []), ...(state.nearest ? ['ScaleModes'] : [])].sort();
+  const rendering = [...(state.nearest ? ['ScaleModes'] : []), 'Sprite', ...(svg ? ['Texture'] : [])];
   const load = svg
     ? `    // An SVG loads as an image; the texture over it is yours to destroy.
     const image = await this.loader.load({ ...assets.${item.key}, width: ${state.width}, height: ${state.height} });
@@ -2036,7 +2036,7 @@ const textureSnippet = (item: BrowserItem, state: { zoom: number; nearest: boole
       : `    const texture = await this.loader.load(assets.${item.key});`;
 
   return program(
-    [`import { ${names.join(', ')} } from '@codexo/exojs';`],
+    ["import { Application, Scene } from '@codexo/exojs';", `import { ${rendering.join(', ')} } from '@codexo/exojs/rendering';`],
     `  override async load(): Promise<void> {
 ${load}
     const sprite = new Sprite(texture).setAnchor(0.5).setScale(${scale}).setPosition(640, 360);
@@ -2056,7 +2056,7 @@ const spritesheetSnippet = (
     : `[${state.frames.map(name => JSON.stringify(name)).join(', ')}].map(name => sheet.getFrame(name))`;
 
   return program(
-    ["import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering'; import { Application, Scene } from '@codexo/exojs';"],
+    ["import { Application, Scene } from '@codexo/exojs';", "import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"],
     `  override async load(): Promise<void> {
     const [texture, data] = await Promise.all([this.loader.load(assets.${item.key}), this.loader.load(assets.${item.atlasKey})]);
     const sheet = new Spritesheet(texture, data);
@@ -2135,7 +2135,7 @@ ${
 const fontSnippet = (item: BrowserItem, state: { text: string; size: number; bitmap: boolean }): string =>
   state.bitmap
     ? program(
-        ["import { Application, Scene } from '@codexo/exojs'; import { BitmapText } from '@codexo/exojs/rendering';"],
+        ["import { Application, Scene } from '@codexo/exojs';", "import { BitmapText } from '@codexo/exojs/rendering';"],
         `  override async load(): Promise<void> {
     const font = await this.loader.load(assets.${item.key});
 
@@ -2143,7 +2143,7 @@ const fontSnippet = (item: BrowserItem, state: { text: string; size: number; bit
   }`,
       )
     : program(
-        ["import { Application, Color, Scene } from '@codexo/exojs'; import { Text } from '@codexo/exojs/rendering';"],
+        ["import { Application, Color, Scene } from '@codexo/exojs';", "import { Text } from '@codexo/exojs/rendering';"],
         `  override async load(): Promise<void> {
     // Loading a font registers its face with the document.
     const face = await this.loader.load(assets.${item.key});
