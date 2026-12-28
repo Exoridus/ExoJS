@@ -32,6 +32,7 @@ const blog = defineCollection({
     description: z.string().min(1),
     date: z.iso.date(),
     topic: z.string().min(1),
+    kind: z.enum(['Release', 'Engineering', 'Showcase']).default('Release'),
     release: z
       .string()
       .regex(/^v\d+\.\d+\.\d+$/)

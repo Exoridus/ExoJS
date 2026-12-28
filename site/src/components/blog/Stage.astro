@@ -1,0 +1,180 @@
+---
+import { blogRoot } from '../../lib/blog';
+
+interface Props {
+  scene: 'fox' | 'pulse' | 'orbit' | 'flare';
+  alt: string;
+  actions: string[];
+  version: string;
+}
+const { scene, alt, actions, version } = Astro.props;
+---
+
+<figure class="live" data-scene-name={scene}>
+  <div class="stage">
+    <img src={`${blogRoot}${scene}.webp`} alt={alt} width="960" height="540" />
+    <div data-mount aria-hidden="true"></div>
+  </div>
+  <figcaption>
+    <div class="actions" hidden>
+      <button type="button" data-start>
+        Run scene
+      </button>
+      {actions.map(label => (
+        <button type="button" data-change disabled>
+          {label}
+        </button>
+      ))}
+      <span role="status"></span>
+    </div>
+    <slot />
+    <div class="source">
+      ExoJS {version} · <a href={`${blogRoot}source/${scene}.txt`}>Full source</a>
+    </div>
+  </figcaption>
+</figure>
+<script>
+  interface Program {
+    stage: (mount: HTMLElement, signal: AbortSignal) => Promise<{ backend: string; action: (i: number) => string }>;
+  }
+  const programs = import.meta.glob<Program>('../../../historical/*.{ts,tsx}');
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-scene-name]')) {
+    const name = figure.dataset.sceneName!;
+    const mount = figure.querySelector<HTMLElement>('[data-mount]')!;
+    const start = figure.querySelector<HTMLButtonElement>('[data-start]')!;
+    const changes = [...figure.querySelectorAll<HTMLButtonElement>('[data-change]')];
+    const status = figure.querySelector<HTMLElement>('[role=status]')!;
+    let active: AbortController | undefined;
+    let timer = 0;
+    const stop = (message = '') => {
+      active?.abort();
+      active = undefined;
+      clearTimeout(timer);
+      mount.replaceChildren();
+      start.textContent = 'Run scene';
+      for (const button of changes) {
+        button.disabled = true;
+      }
+      status.textContent = message;
+    };
+    figure.querySelector<HTMLElement>('.actions')!.hidden = false;
+    start.addEventListener('click', async () => {
+      if (active) {
+        stop();
+        return;
+      }
+      active = new AbortController();
+      const { signal } = active;
+      start.textContent = 'Stop';
+      status.textContent = 'Loading…';
+      timer = window.setTimeout(() => stop('Preview ended.'), 45000);
+      try {
+        const { stage } = await programs[`../../../historical/${name}.${name === 'pulse' ? 'tsx' : 'ts'}`]!();
+        if (signal.aborted) {
+          return;
+        }
+        const scene = await stage(mount, signal);
+        if (signal.aborted) {
+          return;
+        }
+        status.textContent = scene.backend;
+        changes.forEach((button, i) => {
+          button.disabled = false;
+          button.addEventListener(
+            'click',
+            () => {
+              status.textContent = scene.action(i);
+            },
+            { signal },
+          );
+        });
+      } catch (error) {
+        if (!signal.aborted) {
+          console.warn('Blog preview unavailable', error);
+          stop('Live view unavailable. Showing the captured frame.');
+        }
+      }
+    });
+    new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting && active) {
+        stop();
+      }
+    }).observe(figure);
+    window.addEventListener('pagehide', () => stop());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stop();
+      }
+    });
+  }
+</script>
+<style>
+  .stage {
+    position: relative;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  [data-mount] {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage :global(canvas) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .actions:not([hidden]) {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  button {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    padding: 10px 18px;
+    font: inherit;
+    font-weight: 700;
+    min-height: 44px;
+    border: 0;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .live {
+    scroll-margin-top: 6rem;
+  }
+
+  .source {
+    margin-top: 0.6em;
+    font-family: var(--f-mono);
+    font-size: var(--text-sm);
+  }
+
+  button:disabled {
+    color: var(--fg-muted);
+    background: var(--color-surface-2);
+    cursor: default;
+  }
+
+  .actions button {
+    font-size: 0.92rem;
+    padding-inline: 12px;
+  }
+</style>

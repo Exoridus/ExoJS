@@ -1,53 +1,74 @@
 ---
-title: One model, two performances
+title: 'ExoJS 0.22: A New Dimension'
 date: '2026-12-15'
 release: v0.22.0
-topic: Animation
-cover: couriers.webp
-description: A courier runs for the last ferry. Another flags it down. How much of that scene do you need to load twice?
+kind: Release
+topic: 3D · HD-2D · Animation · VFX
+cover: fox.webp
+description: A 3D world can now be a sprite in your 2D scene. Import a rigged character, light the set and send a ribbon of light behind its ears.
 ---
 
-import Couriers from '../../components/blog/Couriers.astro';
+import Stage from '../../components/blog/Stage.astro';
 
-<Couriers />
+ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. The forest below has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
 
-## Send the same character on two errands
+<Stage scene="fox" version="0.22.0" alt="An orange fox in a clearing at sunset watches a blue light circle among red mushrooms." actions={['Change light', 'Turn camera', 'Move spark']}>
+  Watch the blue trail pass behind the fox. Turn the camera to see the distance between the trees. With reduced motion, move the spark to compare two poses of the trail.
+</Stage>
 
-The temptation is to duplicate the file, give each copy a different animation and load both. That works until someone adjusts the backpack. Now every copy needs a new export.
+## The line that connects the two scenes
 
-In 0.22, the optional glTF loader gives you a **model**. It owns the geometry, materials and animation clips. Instantiate it twice and each courier gets its own nodes, pose and playback clock. Here’s the core of the scene above, inside a scene with a spatial root called `world` and the URL of the [Wayfarer GLB](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/assets/models/wayfarer.glb) in `source`.
+```ts
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+
+const world = this.track(new Node3D());
+this.attachComponentRoot(world);
+const camera = this.track(new Camera3D({ fovY: 0.54 }));
+camera.setOrbit(-0.085, 0.14, 8.35, 0, 1.11, 0);
+
+const view = this.track(new SpatialView(world, camera, {
+  width: 960, height: 540, present: false,
+}));
+this.root.addChild(view.display);
+```
+
+That last line puts an ordinary sprite in the scene graph. In the scene’s draw hook, call `view.render(context)` to fill its texture, then `context.render(this.root)` to draw the result with your other 2D content.
+
+Think about an equipment screen. You can turn a sword under a light in a small view and keep the labels, inventory grid and input in 2D. You choose the resolution of the sword preview separately. The trade-off is an extra render target and the work of drawing the sword into it.
+
+The [original design](https://github.com/Exoridus/ExoJS/pull/1291) keeps spatial rendering behind an optional import. A 2D game keeps its existing transform format. In 0.22 drawables can also parent nodes directly, and `Camera2D` owns its pose and projection. Check those changes if you maintain a custom camera.
+
+## What should go behind a tree?
+
+A health bar above the forest can stay in the 2D graph. A pixel character walking through the forest needs the tree to cover it. The [HD-2D adventure](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/hd2d-adventure.ts) takes frames from a sprite sheet and places a `Sprite3D` in the world. The artwork stays flat. Its position now participates in depth.
+
+That distinction matters for effects too. Draw a bright line over the final image and it will cross the fox’s face even on the far side of the orbit. Our spark leaves a strip of geometry in the world. The depth test hides the right pieces as the camera moves. Only then does bloom spread the bright pixels across the image.
+
+## Give the model a performance
+
+The new glTF loader imports geometry, physically based materials, skins and animation clips. Here’s the fox in two steps, with `source` pointing to [the GLB used here](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox).
 
 ```ts
 import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
 
-// In the scene's async load hook
-const model = await this.loader.load({ type: GltfAssetType, source });
-const runner = model.instantiate({ loop: true });
-const signaler = model.instantiate({ loop: true });
-world.addChild(runner);
-world.addChild(signaler);
-runner.setPosition(-1.05, 0, 0);
-signaler.setPosition(1.05, 0, 0);
-runner.playAnimation('Run');
-signaler.playAnimation('Action');
+// In the scene's asynchronous load hook
+this.model = await this.loader.load({ type: GltfAssetType, source });
+
+// In init(), once the world exists
+const fox = this.model.instantiate({ loop: true });
+fox.setScale(0.026);
+world.addChild(fox);
+fox.playAnimation('Survey');
 ```
 
-Those clip names come from this file. Substitute another model and the names change with it. Sharing also has a limit. Each Wayfarer has five primitives and a separate pose to upload. A crowd still costs draw calls. The [qualification notes](https://github.com/Exoridus/ExoJS/blob/v0.22.0/docs/qualification/spatial-content.md) spell out what each actor adds.
+The tilt of the head comes from the asset. The lighting changes come from the scene. The fox keeps its imported material while the forest uses simple lit meshes. Switch to moonlight and look at the patch of grass under the spark. A point light follows the bright tip. The ribbon itself emits no light onto the ground.
 
-## Let the runner wave
+A second fox would share the mesh and materials, with its own skeleton pose and clock. Keep the model loaded for as long as its instances need it. Sharing saves a second copy of the geometry, but each pose still costs work.
 
-What if the runner has to flag down the ferry too? Switching the whole body to the action clip would interrupt the stride. The [original workshop](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/imported-character.ts) builds a masked upper-body layer for that job. The base clip keeps driving the legs. A separate layer controls smile and blink through morph weights, so a change of expression survives a change of gait.
+For a more involved rig, the [animation workshop](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/imported-character.ts) combines a running stride with an upper-body action and facial morphs. The [material studio](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/material-environment.ts) is a good next stop for reflections and roughness.
 
-A parcel is simpler. The artist has already put a socket in the right hand. Attach a mesh once and it follows the animated joint, even during a blend.
+## Putting the shot together
 
-```ts
-runner.attach('RightHandSocket', parcel);
-```
+The fox barely moves across the screen. That makes it a useful reference point for the camera, the shadow and the spark. [Inside the clearing](../afterglow/) breaks down the shot and shows how to keep a trail from cutting across the scene when its source jumps.
 
-## Light the whole cast
-
-One more consequence of sharing shows up at sunset. Assign an environment to the model’s physically based materials and both couriers pick up the same sky. The workshop builds the environment once, then applies it to every material. A material edit intended to highlight just the selected courier would reach its twin too. A separate pool of light under the selected actor keeps that cue local.
-
-The [Spatial guide at release](https://github.com/Exoridus/ExoJS/blob/v0.22.0/site/src/content/guide/rendering/native-spatial.mdx) covers setting up the view. For a character walking behind a spell, [the arena example](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/vfx/spatial-arcane-arena.ts) shows how spatial effects share depth with the scene.
-
-**Before upgrading a 2D project**, check the camera and scene graph. Drawables can now parent nodes directly, and `Camera2D` owns pose and projection.
+[Fox credits](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/Fox/README.md) · Model by PixelMannen (CC0), rig and animation © 2014 tomkranis, glTF conversion © 2017 Asobo Studio and scurest ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The model file is unchanged.
