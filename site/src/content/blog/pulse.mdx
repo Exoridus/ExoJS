@@ -1,0 +1,50 @@
+---
+title: 'ExoJS 0.21: One charge left'
+description: Fire now or store the next hit? Play a three-hit duel built with native JSX, then follow a single number from the combat rules to the cockpit.
+topic: Reactive Core · JSX · Sequencing
+release: v0.21.0
+date: '2026-12-08'
+cover: pulse.webp
+---
+
+import Stage from '../../components/blog/Stage.astro';
+
+The blue ship has one cell of energy. Firing spends every cell you have. Blocking turns incoming damage into energy, up to three cells. You can see exactly what the other pilot is about to do.
+
+<Stage scene="pulse" version="0.21.0" alt="Two fighters face off against a striped sunset. Both have three hull segments. One point of damage is incoming." actions={['Block', 'Fire', 'Reset']}>
+  You fly blue. The bars show hull strength. Try firing on the first turn, then reset and see if you can win without a scratch.
+</Stage>
+
+My favourite part of this little game is the line of text in the top left. It looks like a perfectly ordinary score counter. Here’s the interesting bit of the scene that creates it.
+
+```tsx
+/** @jsxImportSource @codexo/exojs */
+import { Observable, Text } from '@codexo/exojs';
+
+const charge = new Observable(1);
+const readout = (
+  <Text text={charge.map(n => 'CELL  ' + n + ' / 3')} />
+);
+```
+
+With the automatic JSX runtime, `readout` is an ExoJS `Text`. Add it to the scene, change its position, put a filter on it. The node stays put for the whole fight. When the shield absorbs a hit, the combat code writes `charge.value = Math.min(3, charge.value + hit)`. That one write changes both the damage available to your next shot and the number on screen.
+
+## What happens on a killing shot?
+
+Fire with a full cell bank. The rival loses its last three hull segments, the counter drops to zero and the incoming attack disappears. You win even if that attack would have destroyed your ship.
+
+That order matters. We resolve the turn inside [`Observable.batch`](https://github.com/Exoridus/ExoJS/pull/1161). A read inside the batch sees the new hull value straight away, so the combat rules can skip retaliation. Effects waiting for the result get the completed turn. The three pink segments each have a binding as small as `visible={enemy.map(n => n > index)}`.
+
+This is where 0.21’s reactive core and native JSX fit together. JSX constructs the graph once. A binding can update a property on an existing node. When the graph itself needs to change, `Conditional` owns the lifetime of a branch and `ForEach` can keep rows alive by key. Try the [native widget HUD](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/jsx/game-hud.tsx) for a layout that also has to make room for its text.
+
+## Give the shield its own timing
+
+You can fire while the shield is still visible. The turn has already resolved. The flash belongs to a short sequence on the scene clock, which we can cancel when the next input arrives. With reduced motion we skip that sequence altogether. Both versions play by the same rules.
+
+For a much more ambitious use of the clock, look at the [boss introduction](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/showcase/boss-intro-sequence.ts). And if you want to animate the fighter itself, 0.21’s [animation work](https://github.com/Exoridus/ExoJS/pull/1190) tackles a different timing problem. When physics advances in fixed steps, a pose and the events for that pose have to agree about which step just happened.
+
+## Beyond the cockpit
+
+On a larger battlefield the useful unit of ownership is often the scene. The same release brings [navigation agents](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/pathfinding/navigation-agents.ts) and scene-owned [lighting](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/lighting/basic-lightmap.ts) into that workflow. For behaviour that travels with a single object, start with [components on pooled projectiles](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/components/pooled-projectiles.ts).
+
+Upgrading an existing game? Check the changes to asset descriptors and light registration. If your game has a tactical map, there’s another detail worth a closer look. [How thick should a line be when you zoom out?](../switchbacks/)

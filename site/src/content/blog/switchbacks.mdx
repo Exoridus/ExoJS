@@ -1,9 +1,10 @@
 ---
 title: A trail you can read at any zoom
 description: A road should shrink with the landscape. The route to your next checkpoint should stay legible. In 0.21, the same path can do both.
-topic: Graphics
+kind: Engineering
+topic: Graphics · Screen space
 release: v0.21.0
-date: '2026-12-08'
+date: '2026-12-28'
 cover: switchbacks.webp
 ---
 
@@ -15,17 +16,17 @@ import Switchbacks from '../../components/blog/Switchbacks.astro';
 
 Zoom out until the next town comes into view. A ten-unit road should now take up less space. If the directions painted over it shrink too, they start to disappear precisely when the player needs them.
 
-The new stroke options let the road live in local space while a second pass lays down directions after the camera and parent transforms. Try this on a `Graphics` node attached to your map.
+ExoJS 0.21’s stroke options let the road live in local space while a second pass lays down directions after the camera and parent transforms. Try this on a `Graphics` node attached to your map.
 
 ```ts
 import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
 
 const route = new Graphics();
 route.lineColor = new Color(0xffc21c);
-route.lineWidth = 4;
+route.lineWidth = 10;
 route.strokeOptions = {
   widthSpace: 'screen',
-  dash: [12, 8],
+  dash: [20, 20],
   cap: 'round',
   join: 'round',
 };
@@ -37,12 +38,14 @@ One subtlety matters at the bend. Calling immediate `lineTo` repeatedly restarts
 
 ## Spend detail where the bend fills the screen
 
-A bend that covers four pixels in the overview can fill half the display at street level. ExoJS now chooses curve detail from its projected size. It can reuse a previous level through small changes of zoom. Panning alone leaves that detail intact.
+A bend that covers four pixels in the overview can fill half the display at street level. ExoJS [chooses](https://github.com/Exoridus/ExoJS/pull/1246) curve detail from its projected size. It can reuse a previous level through small changes of zoom. Panning alone leaves that detail intact.
 
 This lets an artist keep the quadratic curve in the map data. There’s no need to bake a separate polyline for every zoom level. The [graphics guide](https://github.com/Exoridus/ExoJS/blob/v0.21.0/site/src/content/guide/rendering/graphics.mdx) explains where explicit tolerances and active cutouts still matter.
 
 ## Take the map to a second display
 
-Move the window to a denser screen. The default canvas now tracks the display ratio up to 2. At that limit an 800 × 600 logical canvas has a 1600 × 1200 backing store. Your four-unit directions still occupy four logical units, sampled across eight physical pixels at a one-to-one CSS layout.
+Move the window to a denser screen. The default canvas now tracks the display ratio up to 2. At that limit an 800 × 600 logical canvas has a 1600 × 1200 backing store. Your ten-unit directions still occupy ten logical units, sampled across twenty physical pixels at a one-to-one CSS layout.
 
 **Upgrade check.** Passing `window.devicePixelRatio` yourself pins the initial value. Leave it out to follow later changes, or choose a fixed ratio deliberately to bound fill cost. See [canvas sizing in 0.21](https://github.com/Exoridus/ExoJS/blob/v0.21.0/site/src/content/guide/getting-started/resize-dpr-and-canvas.mdx).
+
+See [One charge left](../pulse/) for the rest of the 0.21 release.

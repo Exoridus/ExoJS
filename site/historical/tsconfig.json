@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["astro/client"], "noEmit": true },
-  "include": ["*.ts"]
+  "include": ["*.ts", "*.tsx"]
 }
