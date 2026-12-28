@@ -250,6 +250,10 @@ describe('local validation policy', () => {
   );
 
   it('uses package dependencies and special browser contracts', () => {
+    const physics = selectLocalPolicy(['packages/exojs-physics/src/PhysicsWorld.ts']);
+    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-tilemap-physics');
+    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-spatial');
+
     const pathfinding = selectLocalPolicy(['packages/exojs-pathfinding/src/Grid.ts']);
     expect(pathfinding.packageTypechecks).toContain('@codexo/exojs-module-pathfinding');
     expect(pathfinding.gates).toContain('lint');
