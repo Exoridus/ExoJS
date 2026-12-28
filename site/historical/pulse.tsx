@@ -42,7 +42,7 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
       const charge = new Observable(1);
       const round = new Observable(0);
       const caption = new Observable('INCOMING   /   1');
-      const threat = [1, 2, 0];
+      const threat = [1, 1, 2, 0];
       const blue = 0x5ef7e7,
         pink = 0xff4a85;
 
@@ -126,7 +126,7 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
         const restart = i === 2;
         if (!restart && (hp.value === 0 || enemy.value === 0)) return 'Round over. Choose Reset.';
         if (i === 1 && !charge.value) return 'No charge. Block a shot first.';
-        const hit = threat[round.value % 3];
+        const hit = threat[round.value % threat.length];
         Observable.batch(() => {
           if (restart) {
             hp.value = 3;
@@ -145,7 +145,7 @@ export const stage = async (mount: HTMLElement, signal: AbortSignal) => {
             round.value++;
           }
 
-          const next = threat[round.value % 3];
+          const next = threat[round.value % threat.length];
           if (enemy.value === 0) caption.value = 'YOU WIN';
           else if (hp.value === 0) caption.value = 'HULL LOST';
           else caption.value = next ? `INCOMING   /   ${next}` : 'RIVAL RECHARGING';

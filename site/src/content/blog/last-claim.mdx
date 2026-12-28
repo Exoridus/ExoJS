@@ -1,6 +1,6 @@
 ---
 title: What survives a level change?
-description: Leave the mine with a ruby in your inventory. In ExoJS 0.20 the level can release its copy of the artwork while the inventory keeps drawing from the very same texture.
+description: Leave the mine with a ruby in your inventory. In ExoJS 0.20 the level can release its claim on the artwork while the inventory keeps drawing from the very same texture.
 topic: Assets · Loading · Video
 release: v0.20.0
 date: '2026-11-27'
@@ -34,7 +34,7 @@ Closing the last owner releases the last claim. The browser may still have the f
 
 ## Turn back while the next room loads
 
-Keep the queue returned by `load()` before you await it. A loading screen can report progress and call `cancel()` if the player backs out. That pending request rejects with `AbortError`. Another owner waiting for the same file can still finish. Once the load succeeds, release the claim through its owner instead. The [queue tests](https://github.com/Exoridus/ExoJS/blob/v0.20.0/test/assets/loading-queue.test.ts) exercise the distinction.
+Keep the queue returned by `load()` before you await it. A loading screen can report progress and call `cancel()` if the player backs out. That pending request rejects with `AbortError`. Another owner waiting for the same file can still finish. Once the load succeeds, release the claim through its owner instead. The [queue tests](https://github.com/Exoridus/ExoJS/blob/v0.20.0/test/assets/load-cancellation.test.ts#L164) exercise the distinction.
 
 For a room with a map and several textures, give each entry a name in a [catalog](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/guides/loading-and-resources/level-catalogs.ts). The result keeps those names. This release replaces asset builders and tuples with plain descriptors such as `{ type: 'json', source: 'room.json' }`.
 

@@ -3,6 +3,7 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { appInfo } from '../lib/app-info';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { siteTools } from '../lib/site-tools';
+import { publicationHref } from '../lib/version-notice';
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
@@ -29,13 +30,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   const playgroundHref = `${baseUrl}playground/`;
   const apiHref = `${baseUrl}api/`;
   const benchmarksHref = `${baseUrl}benchmarks/`;
-  const blogHref = useClientValue(
-    () =>
-      baseUrl === '/ExoJS/next/' && (location.pathname.startsWith('/ExoJS/blog/') || location.hostname === 'exoridus.github.io')
-        ? '/ExoJS/blog/'
-        : `${baseUrl}blog/`,
-    `${baseUrl}blog/`,
-  );
+  const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {

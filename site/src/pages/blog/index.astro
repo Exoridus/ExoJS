@@ -72,6 +72,7 @@ const stories = await posts();
     margin-bottom: clamp(20px, 4vw, 44px);
     border-bottom: 1px solid var(--line);
   }
+
   button {
     font: inherit;
     font-weight: 650;
@@ -84,20 +85,24 @@ const stories = await posts();
     color: var(--fg-muted);
     cursor: pointer;
   }
+
   button[aria-pressed='true'],
   button:hover {
     color: var(--color-here);
     border-color: currentcolor;
   }
+
   button:focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 3px;
   }
+
   output {
     font: var(--text-sm) var(--f-mono);
     color: var(--fg-muted);
     margin-left: auto;
   }
+
   .story[hidden] {
     display: none;
   }

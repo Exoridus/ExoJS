@@ -33,9 +33,9 @@ With the automatic JSX runtime, `readout` is an ExoJS `Text`. Add it to the scen
 
 Fire with a full cell bank. The rival loses its last three hull segments, the counter drops to zero and the incoming attack disappears. You win even if that attack would have destroyed your ship.
 
-That order matters. We resolve the turn inside [`Observable.batch`](https://github.com/Exoridus/ExoJS/pull/1161). A read inside the batch sees the new hull value straight away, so the combat rules can skip retaliation. Effects waiting for the result get the completed turn. The three pink segments each have a binding as small as `visible={enemy.map(n => n > index)}`.
+That order matters. We resolve the turn inside [`Observable.batch`](https://github.com/Exoridus/ExoJS/blob/v0.21.0/src/core/Observable.ts#L681-L687). A read inside the batch sees the new hull value straight away, so the combat rules can skip retaliation. Effects waiting for the result get the completed turn. The three pink segments each have a binding as small as `visible={enemy.map(n => n > index)}`.
 
-This is where 0.21’s reactive core and native JSX fit together. JSX constructs the graph once. A binding can update a property on an existing node. When the graph itself needs to change, `Conditional` owns the lifetime of a branch and `ForEach` can keep rows alive by key. Try the [native widget HUD](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/jsx/game-hud.tsx) for a layout that also has to make room for its text.
+This is where 0.21’s reactive core and native JSX fit together. [Native JSX](https://github.com/Exoridus/ExoJS/pull/1161) constructs the graph once. A binding can update a property on an existing node. When the graph itself needs to change, `Conditional` owns the lifetime of a branch and `ForEach` can keep rows alive by key. Try the [native widget HUD](https://github.com/Exoridus/ExoJS/blob/v0.21.0/examples/guides/jsx/game-hud.tsx) for a layout that also has to make room for its text.
 
 ## Give the shield its own timing
 

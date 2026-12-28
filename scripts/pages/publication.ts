@@ -1,7 +1,7 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { SiteBuildManifest } from './site-manifest.ts';
+import { hashTreeFiles, type SiteBuildManifest } from './site-manifest.ts';
 
 // The composer is run from the trusted branch. Only article pages and their
 // local assets can become root files, never another part of a preview.
@@ -73,4 +73,31 @@ export const writePublication = (dir: string, files: PublicationFile[]): void =>
       writeFileSync(target, file.html);
     }
   }
+};
+
+// A second composer adds versioned documentation to an already composed
+// snapshot. Re-derive its publication from the verified channels rather
+// than treating every file under blog/ as trusted.
+export const verifyPublication = (root: string, stable: SiteBuildManifest, next: SiteBuildManifest | null): boolean => {
+  let files = next ? publicationFiles(join(root, 'next'), next) : [];
+
+  if (!files.length) {
+    files = publicationFiles(root, stable);
+  }
+
+  const dir = join(root, 'blog');
+
+  if (!existsSync(dir)) {
+    return files.length === 0;
+  }
+
+  if (hashTreeFiles(dir).length !== files.length) {
+    return false;
+  }
+
+  return files.every(file => {
+    const path = join(root, file.path);
+
+    return existsSync(path) && readFileSync(path).equals(file.html === undefined ? readFileSync(file.from) : Buffer.from(file.html));
+  });
 };

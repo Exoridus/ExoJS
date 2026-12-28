@@ -45,6 +45,20 @@ const currentPath = Astro.url.pathname;
     {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && siteBuild.channel === 'stable' && (
       <meta name="robots" content="noindex, nofollow" />
     )}
+    {editorial && siteBuild.basePath === '/ExoJS/next/' && <script is:inline>
+      // Next may also be served alone, before the trusted publisher has
+      // gained the blog mount. Preserve a usable standalone article.
+      if (location.pathname.startsWith('/ExoJS/next/blog/') && location.hostname === 'exoridus.github.io') {
+        const root = location.pathname.replace('/ExoJS/next/blog/', '/ExoJS/blog/');
+        void fetch(root, { method: 'HEAD' })
+          .then(response => {
+            if (response.ok) {
+              location.replace(root + location.search + location.hash);
+            }
+          })
+          .catch(() => undefined);
+      }
+    </script>}
     <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <link rel="icon" type="image/png" sizes="96x96" href={`${import.meta.env.BASE_URL}favicon-96x96.png`} />

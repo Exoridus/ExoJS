@@ -14,7 +14,7 @@ import Stage from '../../components/blog/Stage.astro';
   Watch the blue trail pass behind the fox. Turn the camera to see the distance between the trees. With reduced motion, move the spark to compare two poses of the trail.
 </Stage>
 
-ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. The forest below has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
+ExoJS 0.22 brings native 3D rendering to WebGL2 and WebGPU. The part I’d try first is where the two dimensions meet. This forest has a perspective camera, a skinned character and a moving light. Its final image goes through the same bloom filter you can put on a 2D sprite.
 
 ## The line that connects the two scenes
 
@@ -63,7 +63,7 @@ fox.playAnimation('Survey');
 
 The tilt of the head comes from the asset. The lighting changes come from the scene. The fox keeps its imported material while the forest uses simple lit meshes. Switch to moonlight and look at the patch of grass under the spark. A point light follows the bright tip. The ribbon itself emits no light onto the ground.
 
-A second fox would share the mesh and materials, with its own skeleton pose and clock. Keep the model loaded for as long as its instances need it. Sharing saves a second copy of the geometry, but each pose still costs work.
+A second fox would share the geometry and materials, with its own skeleton pose and clock. Tint a [shared material](https://github.com/Exoridus/ExoJS/blob/v0.22.0/packages/exojs-spatial/src/gltf/GltfModel.ts#L360) and both coats change. Keep the model loaded for as long as its instances need it. Sharing saves a second copy of the geometry, but each pose still costs work.
 
 For a more involved rig, the [animation workshop](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/imported-character.ts) combines a running stride with an upper-body action and facial morphs. The [material studio](https://github.com/Exoridus/ExoJS/blob/v0.22.0/examples/spatial/material-environment.ts) is a good next stop for reflections and roughness.
 

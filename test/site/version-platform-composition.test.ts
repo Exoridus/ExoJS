@@ -185,7 +185,10 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
     try {
       const composed = join(work, 'composed');
       build(composed, 'stable', sha);
+      const canonical = '<link rel="canonical" href="https://exoridus.github.io/ExoJS/blog/">';
+      write(composed, 'next/blog/index.html', `<meta name="robots" content="noindex, nofollow">${canonical}`);
       build(join(composed, 'next'), 'next', nextSha);
+      write(composed, 'blog/index.html', canonical);
       const store = new ContentStore(join(work, 'source'));
       const resource = store.resource(
         'site/src/content/api/sprite.json',
@@ -208,6 +211,10 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
       store.publish({ schemaVersion: 1, stable: release.id, next: next.id, versions: [entry, next] });
       const output = join(work, 'output');
       const projection = composeArchivePlatform(composed, store.root, output);
+      expect(readFileSync(join(output, 'blog/index.html'), 'utf8')).toBe(canonical);
+      write(composed, 'blog/index.html', 'wrong');
+      expect(() => composeArchivePlatform(composed, store.root, join(work, 'altered'))).toThrow('failed verification');
+      write(composed, 'blog/index.html', canonical);
       expect(projection.pages).toBeGreaterThan(0);
       expect(projection.renderedGuides).toBe(2);
       const readerStore = new ContentStore(join(output, '_versions'));

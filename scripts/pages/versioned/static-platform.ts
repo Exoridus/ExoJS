@@ -10,6 +10,7 @@ import { archiveVersionNotice } from '../../../site/src/lib/version-notice.ts';
 import { checkTreeSafety } from '../archive-safety.ts';
 import { verifyChannelTree } from '../channel-artifact.ts';
 import { writeLegacyChannelRoutes } from '../legacy-routes.ts';
+import { verifyPublication } from '../publication.ts';
 import { evaluateSiteSize } from '../site-budget.ts';
 import { hashTreeFiles, readSiteBuildManifest, type SiteBuildManifest, verifySiteTree } from '../site-manifest.ts';
 import { projectRenderedGuide } from './rendered-guide.ts';
@@ -74,7 +75,7 @@ export const composeArchivePlatform = (
   const stable = readSiteBuildManifest(composed);
   const safe = checkTreeSafety(composed);
   const stableProblems = verifySiteTree(composed, stable, {
-    allowExtra: path => path.startsWith('next/') || ['.nojekyll', 'channels.json'].includes(path),
+    allowExtra: path => path.startsWith('next/') || path.startsWith('blog/') || ['.nojekyll', 'channels.json'].includes(path),
   });
   const nextDir = join(composed, 'next');
   const next = existsSync(nextDir) ? readSiteBuildManifest(nextDir) : null;
@@ -84,6 +85,7 @@ export const composeArchivePlatform = (
     safe.length ||
     stableProblems.length ||
     nextProblems.length ||
+    !verifyPublication(composed, stable, next) ||
     stable.localTest ||
     stable.channel !== 'stable' ||
     stable.basePath !== '/ExoJS/' ||

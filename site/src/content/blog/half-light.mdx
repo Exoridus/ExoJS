@@ -1,6 +1,6 @@
 ---
 title: Half the Light Is 188
-description: Watch the last few seconds of a fade. How long should you still see the lanterns reflected in the water?
+description: Fade a waterfront scene down to 15%. Can you still pick out the windows on the far shore?
 topic: Rendering
 release: v0.19.0
 date: '2026-10-06'
@@ -10,7 +10,7 @@ cover: flare.webp
 import Stage from '../../components/blog/Stage.astro';
 import HalfLight from '../../components/blog/HalfLight.astro';
 
-<Stage scene="flare" version="0.19.0" alt="A moonlit waterfront appears twice. The orange lanterns and their reflections stay much brighter on the right." actions={['Full light', 'Half', 'Last 15%']}>
+<Stage scene="flare" version="0.19.0" alt="A moonlit waterfront appears twice. The orange lanterns and distant windows stay much brighter on the right." actions={['Full light', 'Half', 'Last 15%']}>
   Left, a calculated reference that scales the painted sRGB values. Right, ExoJS 0.19 draws a translucent black rectangle over the original colours. Start at full light. At 15%, look for the windows across the water.
 </Stage>
 
