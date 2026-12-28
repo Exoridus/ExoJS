@@ -9,7 +9,7 @@ class ActorScene extends Scene {
   private readonly view = this.track(new SpatialView(this.world, this.camera, { present: false }));
 
   public override async load(): Promise<void> {
-    const model = await this.loader.load({ type: GltfAssetType, source: 'assets/actor.glb' });
+    const model = await this.loader.load({ type: GltfAssetType, source: 'vendor/exojs-assets/media/models/wayfarer.glb' });
     const clip = model.animations[0];
 
     if (!clip) {

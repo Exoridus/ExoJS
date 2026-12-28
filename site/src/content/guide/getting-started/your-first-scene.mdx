@@ -76,7 +76,9 @@ The [Hello World playground example](/ExoJS/playground/?version=current&example=
 
 Choose **Run scene**, move **Speed** to 0°/s, then toggle **Spin in place**. The local offset changes from 166 to zero. Set the speed to 90°/s. A turn takes four seconds in either case. The arm rotates at the same rate, but a child farther from its origin travels farther in each second.
 
-Save [the sky](/ExoJS/guide-art/dusk.svg) and [Kenney’s CC0 satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/assets/` using their original filenames. Save this module as `src/orbit.ts`.
+For a local copy, save [the sky](/ExoJS/guide-art/dusk.svg) in `public/guide-art/` and [Kenney’s CC0 satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/vendor/exojs-assets/media/images/`. Keep the original filenames. Save this module as `src/orbit.ts`.
+
+In a single Playground tab, paste the module and append the entry below without its first import. Both files already share the same scope in that tab.
 
 <SourceSnippet source="examples/guides/orbit/orbit.ts" region="orbit" title="src/orbit.ts" />
 

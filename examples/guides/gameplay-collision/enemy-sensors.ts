@@ -16,8 +16,8 @@ class EnemySensorScene extends Scene {
 
   override async load(): Promise<void> {
     const textures = await this.assets.load({
-      player: 'assets/physics-wood-ball.png',
-      enemy: 'assets/physics-metal-ball.png',
+      player: 'vendor/exojs-assets/media/images/physics-wood-ball.png',
+      enemy: 'vendor/exojs-assets/media/images/physics-metal-ball.png',
     });
 
     this.playerTexture = textures.player;

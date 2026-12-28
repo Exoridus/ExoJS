@@ -14,7 +14,7 @@ A visible character proves the camera can see a mesh. It tells you nothing about
 
 ## Start with one moving part
 
-Save [Wayfarer](/ExoJS/vendor/exojs-assets/media/models/wayfarer.glb) as `public/assets/actor.glb`. The code starts the first clip, Idle. Change `model.animations[0]` to `model.animations[1]` to see the arms swing during Walk. For your own model, use a self-contained glTF 2.0 binary with a named clip and geometry near the origin, about two units tall. Replace `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). Keep the loader prefix empty. For a multi-file export, load the `.gltf` and serve every referenced buffer and image relative to that document.
+Run the code in the Playground, or save [Wayfarer](/ExoJS/vendor/exojs-assets/media/models/wayfarer.glb) as `public/vendor/exojs-assets/media/models/wayfarer.glb` in your project to match the Playground URL. The code starts the first clip, Idle. Change `model.animations[0]` to `model.animations[1]` to see the arms swing during Walk. For your own model, use a self-contained glTF 2.0 binary with a named clip and geometry near the origin, about two units tall. Replace `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). Keep the loader prefix empty. For a multi-file export, load the `.gltf` and serve every referenced buffer and image relative to that document.
 
 <SourceSnippet source="examples/guides/gltf/actor.ts" region="actor" title="src/main.ts" />
 

@@ -30,25 +30,25 @@ describe('guide workshop', () => {
     });
   }
 
-  it('provides the exact files consumed by the standalone collision and actor programs', () => {
+  it('uses the same media URLs in the Playground and the standalone lessons', () => {
     for (const [chapter, source, region] of [
       ['recipes/gameplay-collision', 'examples/guides/gameplay-collision/enemy-sensors.ts', 'enemy-sensors'],
       ['rendering/gltf-character', 'examples/guides/gltf/actor.ts', 'actor'],
+      ['assets/loading-and-resources', 'examples/guides/model-b-plus/lazy-sprite.ts', 'lazy-sprite'],
+      ['getting-started/your-first-scene', 'examples/guides/orbit/main.ts', 'main'],
     ] as const) {
       const body = readFileSync(`site/src/content/guide/${chapter}.mdx`, 'utf8');
       const program = extractSnippetRegion(source, region);
       expect(program).not.toMatch(/@examples\/|@codexo\/exojs-assets/u);
-      const files = [...program.matchAll(/'assets\/([^']+)'/gu)].map(match => match[1]);
-      const links = [...body.matchAll(/\]\(\/ExoJS\/vendor\/exojs-assets\/media\/([^)]+)\)/gu)].map(match => match[1]);
+      const prefix = /basePath: '([^']+)'/u.exec(program)?.[1] ?? '';
+      const files = [...program.matchAll(/'([^']+\.(?:png|svg|glb))'/gu)].map(match => prefix + match[1]);
       expect(files.length).toBeGreaterThan(0);
-      expect(links).toHaveLength(files.length);
-
-      for (const path of links) {
-        expect(existsSync(`examples/assets/${path}`)).toBe(true);
-      }
 
       for (const file of files) {
-        expect(links.some(link => link.endsWith(`/${file}`)) || body.includes(`public/assets/${file}`)).toBe(true);
+        expect(body).toContain(`](/ExoJS/${file})`);
+        expect(body).toContain(`public/${file.slice(0, file.lastIndexOf('/') + 1)}`);
+        const path = file.startsWith('guide-art/') ? `site/public/${file}` : file.replace('vendor/exojs-assets/media/', 'examples/assets/');
+        expect(existsSync(path)).toBe(true);
       }
     }
   });

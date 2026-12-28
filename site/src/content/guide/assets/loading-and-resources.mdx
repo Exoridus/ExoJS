@@ -14,7 +14,7 @@ Loading answers two questions: **when is a value usable, and who keeps it alive?
 
 ## The short path: construct from a path
 
-Save a small PNG as `public/assets/hero.png` and replace `src/main.ts` in the minimal starter with this program. Look for the image at the top left. If the request goes to `assets/assets/hero.png`, remove the second prefix from the sprite path.
+Run this program in the Playground. For the minimal starter, save [the satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/vendor/exojs-assets/media/images/` and replace `src/main.ts`. Look for the satellite at the top left. If the image is missing, check the request URL. The loader adds the directory, so give the sprite only the filename.
 
 A `Sprite` constructed from a path needs no explicit loader call when it joins a scene tree. Its texture stays idle before attachment, loads under the scene's claim after attachment, and fills in place when ready:
 
