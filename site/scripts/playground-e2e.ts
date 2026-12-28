@@ -774,6 +774,7 @@ const readCatalog = (): CatalogEntry[] => {
 const REPRESENTATIVES = [
   'textures.ship',
   'textures.iconPlay',
+  'cinder',
   'platformerCharacters',
   'keyboardMouseInputPrompts',
   'tilemaps.harborPlazaMap',
@@ -1022,7 +1023,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
 
       const code = await frame.locator('section[aria-label="Code"] pre').innerText();
 
-      const expected = id.includes('.') ? id : `textures.${id}Image`;
+      const expected = id === 'cinder' ? 'animations.cinderAtlas' : id.includes('.') ? id : `textures.${id}Image`;
       assert(code.includes(`assets.${expected}`), `the snippet does not reference assets.${expected}: ${code.slice(0, 200)}`);
       snippets.push(`// ${id}\n${code}`);
       await frame.getByRole('button', { name: 'Close', exact: true }).click();

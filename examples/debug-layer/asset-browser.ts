@@ -2054,13 +2054,20 @@ const spritesheetSnippet = (
   const frames = named
     ? `sheet.getAnimationFrameNames(${JSON.stringify(state.animation)}).map(name => sheet.getFrame(name))`
     : `[${state.frames.map(name => JSON.stringify(name)).join(', ')}].map(name => sheet.getFrame(name))`;
+  const aseprite = item.atlasKey === 'animations.cinderAtlas';
+  const imports = aseprite
+    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs-aseprite';"]
+    : ["import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"];
+  const load = aseprite
+    ? `    const { spritesheet: sheet } = await this.loader.load({ type: AsepriteSheet, source: assets.${item.atlasKey}.source });`
+    : `    const [texture, data] = await Promise.all([this.loader.load(assets.${item.key}), this.loader.load(assets.${item.atlasKey})]);
+    const sheet = new Spritesheet(texture, data);`;
 
   return program(
-    ["import { Application, Scene } from '@codexo/exojs';", "import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"],
+    ["import { Application, Scene } from '@codexo/exojs';", ...imports],
     `  override async load(): Promise<void> {
-    const [texture, data] = await Promise.all([this.loader.load(assets.${item.key}), this.loader.load(assets.${item.atlasKey})]);
-    const sheet = new Spritesheet(texture, data);
-    const sprite = new AnimatedSprite(texture, {
+${load}
+    const sprite = new AnimatedSprite(sheet.texture, {
       preview: { frames: ${frames}, fps: ${state.fps}, repeat: ${state.loop ? -1 : 1} },
     });
 
