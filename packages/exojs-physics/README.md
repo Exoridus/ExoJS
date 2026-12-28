@@ -335,15 +335,8 @@ An open chain of spherical joints hanging from a static anchor can use a coupled
 A cone-twist joint holds the anchors together and allows the axis to tip in any direction by up to `swing` radians (0 to pi). Supply a nonzero `axis` local to A. The joint captures the matching direction in B and zero twist from the initial relative orientation. The example below allows 60 degrees of swing and asymmetric axial twist. Set each anchor in its body's local coordinates so they coincide at creation.
 
 ```ts
-import {
-  BodyType,
-  BoxShape3D,
-  CapsuleShape3D,
-  Collider3D,
-  ConeTwistJoint3D,
-  PhysicsBody3D,
-  PhysicsWorld3D,
-} from '@codexo/exojs/physics/3d';
+import { BodyType } from '@codexo/exojs/physics';
+import { BoxShape3D, CapsuleShape3D, Collider3D, ConeTwistJoint3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 
 const world = new PhysicsWorld3D();
 const torso = world.add(
