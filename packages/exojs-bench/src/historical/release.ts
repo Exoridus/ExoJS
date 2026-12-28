@@ -542,7 +542,7 @@ export const readHistoricalRelease = (path: string, repoRoot = REPO_ROOT): Histo
 
       const expectedLibraries =
         domain === 'physics'
-          ? ['@codexo/exojs/physics/2d', 'matter-js', 'planck', '@dimforge/rapier2d-compat', '@newkrok/nape-js']
+          ? ['@codexo/exojs/physics', 'matter-js', 'planck', '@dimforge/rapier2d-compat', '@newkrok/nape-js']
           : ['pixi.js', 'phaser', 'excalibur'];
 
       if (
@@ -552,7 +552,7 @@ export const readHistoricalRelease = (path: string, repoRoot = REPO_ROOT): Histo
         report.libraries.some(
           library =>
             !expectedLibraries.includes(library.name) ||
-            versions.get(library.name === '@codexo/exojs/physics/2d' ? '@codexo/exojs' : library.name) !== library.version,
+            versions.get(library.name === '@codexo/exojs/physics' ? '@codexo/exojs' : library.name) !== library.version,
         )
       ) {
         fail(`Segment ${segment.attempt} changed or omitted a recorded toolchain version.`);
