@@ -29,6 +29,21 @@ describe('spatial environment color admission', () => {
     expect(() => environment.validate()).toThrow(RangeError);
   });
 
+  it.each(['ambientIntensity', 'sunIntensity'] as const)('rejects unrepresentable %s', property => {
+    const environment = new SpatialEnvironment();
+    environment[property] = 1e100;
+    expect(() => environment.validate()).toThrow(RangeError);
+  });
+
+  it.each([{ intensity: 1e100 }, { radius: 1e100 }, { position: { x: 0, y: -1e100, z: 0 } }])(
+    'rejects values outside float32 in assignment-only point lights: %j',
+    options => {
+      const environment = new SpatialEnvironment();
+      environment.pointLights.push(...Array.from({ length: 8 }, () => new PointLight3D()), new PointLight3D(options));
+      expect(() => environment.validate()).toThrow(RangeError);
+    },
+  );
+
   it('validates the shared public capacity independently of the strategy', () => {
     const environment = new SpatialEnvironment();
     const light = new PointLight3D();

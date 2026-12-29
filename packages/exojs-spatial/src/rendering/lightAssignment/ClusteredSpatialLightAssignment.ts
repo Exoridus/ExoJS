@@ -46,6 +46,15 @@ interface ViewHistory {
   recovery: number;
 }
 
+const canReuse = (track: ViewHistory | undefined, warm: boolean, changed: boolean, image: SpatialLightAssignment): boolean => {
+  if (track && (!warm || track.list !== image.listMode)) {
+    return false;
+  }
+
+  // Another camera can have packed the same image while this camera's inputs changed.
+  return changed ? image.recordsOnly : !track || (track.still > 0 && !(track.revisit && track.still === settleFrames));
+};
+
 /** One versioned image for both paths. Allocate grid storage only on the first actual bin. */
 export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
   #active?: Uint16Array;
@@ -87,7 +96,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const changed = this._captureInputs(camera, lights, mode);
     const track = auto ? this.#track(camera, previous) : undefined;
 
-    if (this.#canReuse(track, warm, changed)) {
+    if (canReuse(track, warm, changed, this)) {
       if (changed) {
         this._packRecords(lights, this.texels - this._punctualTexels);
         this.version++;
@@ -107,14 +116,6 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     }
 
     this.#packClusters(camera, lights, candidates, mode, track);
-  }
-
-  #canReuse(track: ViewHistory | undefined, warm: boolean, changed: boolean): boolean {
-    // Another camera can own an identical image while this one is recovering from overflow.
-    return (
-      (!changed || this.recordsOnly) &&
-      (!track || (warm && track.list === this.listMode && !(track.revisit && track.still === settleFrames)))
-    );
   }
 
   #prefersList(track: ViewHistory, candidates: number, count: number, warm: boolean, mode: SpatialLightAssignmentMode): boolean {

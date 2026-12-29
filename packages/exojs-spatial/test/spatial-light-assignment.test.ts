@@ -636,6 +636,28 @@ describe('spatial light assignment', () => {
     second.destroy();
   });
 
+  it('recovers when another camera already packed the same cleared lights as a list', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    a.assign(second, lights);
+    lights[256]!.position.x = -3;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(true);
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+
+    for (let frame = 0; frame < 4; frame++) {
+      a.assign(first, lights);
+    }
+
+    expect(a.listMode).toBe(false);
+    first.destroy();
+    second.destroy();
+  });
+
   it('falls back immediately on overflow and waits for sustained clearance', () => {
     const eye = new Camera3D({ position: { x: 0, y: 0, z: 10 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 80 }).sync('webgpu', 16 / 9);
     const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));

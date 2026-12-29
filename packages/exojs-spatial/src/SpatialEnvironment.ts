@@ -8,17 +8,18 @@ import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
 import type { PunctualLight3D } from './PunctualLight3D';
 
+const finiteFloat = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(Math.fround(value));
+const nonnegativeFloat = (value: unknown): boolean => finiteFloat(value) && value >= 0;
+
 const validateColor = (color: readonly number[]): void => {
-  if (!Array.isArray(color) || color.length !== 3) {
-    throw new RangeError('Environment colors must contain three finite linear RGB components.');
-  }
-
-  for (let index = 0; index < 3; index++) {
-    const component: unknown = color[index];
-
-    if (typeof component !== 'number' || !Number.isFinite(Math.fround(component)) || component < 0) {
-      throw new RangeError('Environment colors must contain three finite linear RGB components.');
-    }
+  if (
+    !Array.isArray(color) ||
+    color.length !== 3 ||
+    !nonnegativeFloat(color[0]) ||
+    !nonnegativeFloat(color[1]) ||
+    !nonnegativeFloat(color[2])
+  ) {
+    throw new RangeError('Invalid linear RGB color.');
   }
 };
 
@@ -174,22 +175,12 @@ export class SpatialEnvironment {
   }
 
   public validate(): void {
-    this._validateLight();
-    this._validateAtmosphere();
-  }
-
-  private _validateLight(): void {
     for (const color of [this.sunColor, this.skyAmbient, this.groundAmbient, this.fogColor]) {
       validateColor(color);
     }
 
-    if (
-      !Number.isFinite(this.sunIntensity) ||
-      this.sunIntensity < 0 ||
-      !Number.isFinite(this.ambientIntensity) ||
-      this.ambientIntensity < 0
-    ) {
-      throw new RangeError('Light intensity must be finite and nonnegative.');
+    if (!nonnegativeFloat(this.sunIntensity) || !nonnegativeFloat(this.ambientIntensity)) {
+      throw new RangeError('Invalid light intensity.');
     }
 
     const direction = this.sunDirection;
@@ -215,16 +206,17 @@ export class SpatialEnvironment {
 
       if (
         !(light.radius > 0) ||
-        !Number.isFinite(light.radius) ||
-        !Number.isFinite(light.intensity) ||
-        light.intensity < 0 ||
-        !Number.isFinite(light.position.x) ||
-        !Number.isFinite(light.position.y) ||
-        !Number.isFinite(light.position.z)
+        !finiteFloat(light.radius) ||
+        !nonnegativeFloat(light.intensity) ||
+        !finiteFloat(light.position.x) ||
+        !finiteFloat(light.position.y) ||
+        !finiteFloat(light.position.z)
       ) {
         throw new RangeError('Invalid spatial point light.');
       }
     }
+
+    this._validateAtmosphere();
   }
 
   private _validateAtmosphere(): void {
