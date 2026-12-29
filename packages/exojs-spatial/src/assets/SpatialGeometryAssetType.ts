@@ -21,10 +21,7 @@ export class SpatialGeometryAssetType extends AssetType<unknown, Geometry3D, und
 
     const indices = count > 65_535 ? new Uint32Array(data.indices) : new Uint16Array(data.indices);
 
-    return new Geometry3D(new Float32Array(data.vertices), indices, data.label, {
-      ...(data.stride === undefined ? {} : { stride: data.stride }),
-      ...(data.attributes === undefined ? {} : { attributes: data.attributes }),
-    });
+    return new Geometry3D(new Float32Array(data.vertices), indices, data.label, data);
   }
 
   public static toJSON(geometry: Geometry3D): SpatialGeometryData {

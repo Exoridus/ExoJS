@@ -62,6 +62,25 @@ describe('inert spatial asset formats and ownership', () => {
     expect(() => SpatialGeometryAssetType.toJSON(first)).toThrow('destroyed');
   });
 
+  test.each([
+    { location: '5', components: 1, offset: 48 },
+    { location: 5, components: '1', offset: 48 },
+    { location: 5, components: 1, offset: '48' },
+    { location: 5, components: 1.5, offset: 48 },
+    { location: 5, components: 2, offset: 48 },
+    { location: 5, components: 1, offset: 48, extra: true },
+  ])('rejects invalid serialized vertex attributes %j on an otherwise valid layout', attribute => {
+    const data = {
+      format: 'exojs-geometry3d',
+      version: 1,
+      stride: 52,
+      vertices: Array.from({ length: 39 }, () => 0),
+      indices: [0, 1, 2],
+      attributes: [attribute],
+    };
+    expect(() => SpatialGeometryAssetType.fromJSON(data)).toThrow(/attribute/i);
+  });
+
   test.each([[-1], [1.5], [65536], [0xffff_ffff], [Number.POSITIVE_INFINITY]])(
     'rejects invalid indices before integer narrowing: %j',
     indices => {

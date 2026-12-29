@@ -173,28 +173,16 @@ export const readGeometryData = (input: unknown): SpatialGeometryData => {
   const data = dataRecord(input, 'geometry', ['format', 'version', 'vertices', 'indices', 'label', 'stride', 'attributes']);
   dataHeader(data, 'exojs-geometry3d');
   const stride = data.stride === undefined ? VERTEX3D_STRIDE : dataNumber(data.stride, 'geometry.stride');
-  const attributes: SpatialVertexAttribute[] | undefined =
+  const attributes =
     data.attributes === undefined
       ? undefined
-      : dataArray(data.attributes, 'geometry.attributes', 11).map(value => {
-          const attribute = dataRecord(value, 'attribute', ['location', 'components', 'offset']);
-          const components = dataNumber(attribute.components, 'attribute.components');
-
-          if (components !== 1 && components !== 2 && components !== 3 && components !== 4) {
-            throw new RangeError('Attribute components must be in [1,4].');
-          }
-
-          return {
-            location: dataNumber(attribute.location, 'attribute.location'),
-            components,
-            offset: dataNumber(attribute.offset, 'attribute.offset'),
-          };
-        });
-
+      : dataArray(data.attributes, 'geometry.attributes', 11).map(value =>
+          dataRecord(value, 'attribute', ['location', 'components', 'offset']),
+        );
   const layout = geometryAttributes(stride, attributes);
   const vertexData = dataArray(data.vertices, 'geometry.vertices', 12_582_912);
   const indexData = dataArray(data.indices, 'geometry.indices', 3_145_728);
-  const count = geometryVertexCount(stride, vertexData.length, indexData.length);
+  const count = geometryVertexCount(stride, vertexData, indexData, false);
   const vertices = vertexData.map((value, index) => {
     if (typeof value !== 'number' || !Number.isFinite(Math.fround(value))) {
       throw new RangeError(`geometry.vertices[${index}] must be finite in Float32.`);
@@ -203,19 +191,14 @@ export const readGeometryData = (input: unknown): SpatialGeometryData => {
     return value;
   });
 
-  const indices = indexData.map((value, index) => {
-    const number = dataNumber(value, `indices[${index}]`);
-
-    if (!Number.isSafeInteger(number) || number < 0 || number > 0xffff_ffff) {
-      throw new RangeError('Geometry indices must be unsigned integers.');
-    }
-
-    // Check before requesting prefab textures or narrowing the indices to Uint16.
-    if (number >= count) {
+  // The bounded vertex count is stricter than Uint32. Validate before
+  // narrowing, without repeating the integer check on native typed arrays.
+  const indices = indexData.map(value => {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= count) {
       throw new RangeError('Geometry index is outside the vertex array.');
     }
 
-    return number;
+    return value;
   });
   const snapshot: SpatialGeometryData = Object.freeze({
     format: 'exojs-geometry3d',

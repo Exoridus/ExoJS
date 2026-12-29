@@ -175,15 +175,7 @@ export class Geometry3D {
   }
 
   private static _validate(vertices: Float32Array, indices: Uint16Array | Uint32Array, stride: number): void {
-    if (!(vertices instanceof Float32Array)) {
-      throw new RangeError('Geometry3D vertices must contain complete vertices for its declared stride.');
-    }
-
-    if (!(indices instanceof Uint16Array || indices instanceof Uint32Array)) {
-      throw new RangeError('Geometry3D indices must contain complete indexed triangles.');
-    }
-
-    const count = geometryVertexCount(stride, vertices.length, indices.length);
+    const count = geometryVertexCount(stride, vertices, indices, true);
 
     for (const value of vertices) {
       if (!Number.isFinite(value)) {

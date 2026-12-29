@@ -4,6 +4,7 @@ import { RenderTexture } from '@codexo/exojs/rendering';
 import type { Camera3D } from '#Camera3D';
 
 import type { PreparedLayer } from './spatialRendering';
+import { spatialSamplerKey } from './spatialSamplers';
 
 /** One bounded shadow result shared only by identical caster and light contracts. */
 export class SpatialShadowCache {
@@ -54,10 +55,7 @@ export class SpatialShadowCache {
         const texture = bindings.textures[slot]!;
         // Cutout coverage depends on the slot override, even for an unchanged texture.
         const sampler = bindings.samplers?.[slot];
-        this._append(sampler?.minFilter);
-        this._append(sampler?.magFilter);
-        this._append(sampler?.wrapS);
-        this._append(sampler?.wrapT);
+        this._append(sampler ? spatialSamplerKey(sampler) : undefined);
         this._append(texture);
 
         if (texture instanceof RenderTexture) {

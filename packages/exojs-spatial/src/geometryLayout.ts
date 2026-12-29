@@ -4,51 +4,59 @@ import type { SpatialVertexAttribute } from './Geometry3D';
 export const VERTEX3D_FLOATS = 12;
 export const VERTEX3D_STRIDE = VERTEX3D_FLOATS * 4;
 
+const isInteger = (value: unknown): value is number => Number.isInteger(value);
+
+// Asset records have already passed the plain-data check. Validate the numeric
+// layout here for both the decoder and callers constructing Geometry3D directly.
 export const geometryAttributes = (
   stride: number,
-  attributes: readonly SpatialVertexAttribute[] = [],
+  attributes: ReadonlyArray<SpatialVertexAttribute | Record<string, unknown>> = [],
 ): readonly SpatialVertexAttribute[] => {
-  if (!Number.isInteger(stride) || stride < VERTEX3D_STRIDE || stride > 2048 || stride % 4 !== 0) {
-    throw new RangeError('Geometry stride must be a multiple of four in [48, 2048].');
+  if (!isInteger(stride) || stride < VERTEX3D_STRIDE || stride > 2048 || stride % 4 !== 0) {
+    throw new RangeError('Geometry requires 4-byte aligned stride in [48, 2048].');
   }
 
-  const locations = new Set<number>();
+  // Only slots 5 through 15 are available. One mask also handles an empty layout.
+  let locations = 0;
 
   return Object.freeze(
     attributes.map(attribute => {
       const { location, components, offset } = attribute;
 
       if (
-        !Number.isInteger(location) ||
+        !isInteger(location) ||
         location < 5 ||
         location > 15 ||
-        locations.has(location) ||
-        ![1, 2, 3, 4].includes(components) ||
-        !Number.isInteger(offset) ||
+        (locations & (1 << location)) !== 0 ||
+        (components !== 1 && components !== 2 && components !== 3 && components !== 4) ||
+        !isInteger(offset) ||
         offset < VERTEX3D_STRIDE ||
         offset % 4 !== 0 ||
         offset + components * 4 > stride
       ) {
-        throw new RangeError('Invalid or overlapping built-in spatial vertex attribute.');
+        throw new RangeError('Invalid or duplicate vertex attribute.');
       }
 
-      locations.add(location);
+      locations |= 1 << location;
 
       return Object.freeze({ location, components, offset });
     }),
   );
 };
 
-export const geometryVertexCount = (stride: number, floats: number, indices: number): number => {
-  const bytes = floats * Float32Array.BYTES_PER_ELEMENT;
-
-  if (bytes % stride !== 0) {
-    throw new RangeError('Geometry3D vertices must contain complete vertices for its declared stride.');
+export const geometryVertexCount = (
+  stride: number,
+  vertices: Float32Array | readonly unknown[],
+  indices: Uint16Array | Uint32Array | readonly unknown[],
+  native: boolean,
+): number => {
+  if ((native && !(vertices instanceof Float32Array)) || vertices.length % (stride / 4) !== 0) {
+    throw new RangeError('Geometry3D requires complete Float32 vertices.');
   }
 
-  if (indices % 3 !== 0) {
-    throw new RangeError('Geometry3D indices must contain complete indexed triangles.');
+  if ((native && !(indices instanceof Uint16Array || indices instanceof Uint32Array)) || indices.length % 3 !== 0) {
+    throw new RangeError('Geometry3D requires complete indexed triangles.');
   }
 
-  return bytes / stride;
+  return vertices.length / (stride / 4);
 };
