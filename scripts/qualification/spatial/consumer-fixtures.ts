@@ -45,7 +45,7 @@ import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
 import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
 import { SpatialEnvironment, PointLight3D } from '@codexo/exojs/lighting/3d';
 const lit=new SpatialEnvironment(); for(let i=0;i<9;i++) lit.pointLights.push(new PointLight3D());
-lit.validate(); assert.equal(lit.lightingMode,'auto'); assert.equal(lit.maxPointLights,4096);
+lit.validate(); assert.equal(lit.lightingMode,'auto'); assert.equal(lit.maxPointLights,256);
 lit.lightingMode='fixed'; assert.throws(()=>{lit.maxPointLights=8},RangeError); enableClusteredLights(lit,{maxPointLights:32}); lit.validate();
 assert.throws(()=>enableClusteredLights(lit,{maxPointLights:4}),RangeError);
 assert.equal(typeof gpuSpatialVisibility.create,'function'); assert.equal(typeof gpuSpatialVisibility.supports,'function');

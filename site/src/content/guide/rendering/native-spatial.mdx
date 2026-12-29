@@ -203,7 +203,7 @@ for (let i = 0; i < 32; i++) {
 
 Pass the environment to a `SpatialView`. Check `view.metrics?.lightAssignmentListViews` and `clusterLightPairs` after rendering. Set `environment.lightingMode = 'fixed'` to evaluate every admitted point and visible punctual light, or `'clustered'` to force the grid. A forced cluster keeps the highest-priority 256 lights on overflow. Auto falls back to the full list to preserve all contributions. Built-in lit materials, PBR and illumination capture share this choice. The legacy scene block of a custom `SpatialShader` contains only the first eight point lights.
 
-All three modes share the same admission limit. `maxPointLights` defaults to 4096 and accepts integers from 8 to 4096. Set it to 8 before adding lights to keep the previous budget. Registered punctual lights count even when hidden. VFX layers retry when a slot becomes available. The compatibility helper `enableClusteredLights(environment, { maxPointLights: 64 })` selects auto and restores list sharing unless you pass `shareLists: false`.
+All three modes share the same admission limit. `maxPointLights` defaults to 256 and accepts integers from 8 to 4096. Set it to 8 before adding lights to keep the previous budget. Registered punctual lights count even when hidden. VFX layers retry when a slot becomes available. The compatibility helper `enableClusteredLights(environment, { maxPointLights: 64 })` selects auto and restores list sharing unless you pass `shareLists: false`. Calling the helper without a limit still selects 4096.
 
 ### Directional shadows
 

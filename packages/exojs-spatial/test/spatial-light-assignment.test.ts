@@ -705,6 +705,6 @@ describe('spatial light assignment', () => {
     clustered.pointLights.push(...lights);
     expect(() => clustered.validate()).not.toThrow();
     clustered.pointLights.push(new PointLight3D());
-    expect(() => clustered.validate()).toThrow(/at most 12 point and punctual lights/);
+    expect(() => clustered.validate()).toThrow(/13 point and punctual lights, more than 12/);
   });
 });

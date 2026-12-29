@@ -141,18 +141,47 @@ describe('shared light lists', () => {
     const env = new SpatialEnvironment();
     const eye = new Camera3D({ far: 60 }).sync('webgpu', 1);
     const lights = create(128, 12);
+    env.pointLights.push(...lights);
     const actual = new ClusteredSpatialLightAssignment();
     enableClusteredLights(env);
-    actual.assign(eye, lights, env._pointLightAssignment);
+    env._assignLights(eye, actual);
     const compact = actual.texels;
     enableClusteredLights(env, { shareLists: false });
-    actual.assign(eye, lights, env._pointLightAssignment);
+    env._assignLights(eye, actual);
     expect(actual.texels).toBeGreaterThan(compact);
-    actual.assign(eye, create(128, 128), env._pointLightAssignment);
+    env.pointLights.splice(0, lights.length, ...create(128, 128));
+    env._assignLights(eye, actual);
+    env.pointLights.splice(0, lights.length, ...lights);
     expect(actual.listMode).toBe(true);
     enableClusteredLights(env);
-    actual.assign(eye, lights, env._pointLightAssignment);
+    env._assignLights(eye, actual);
     expect(actual.texels).toBe(compact);
+  });
+
+  it('uses shared lists for moderate coverage without changing unshared or dense views', () => {
+    const eye = new Camera3D({ far: 60 }).sync('webgpu', 1);
+    const assignment = new ClusteredSpatialLightAssignment();
+    const mixed = create(256, 64);
+    assignment.assign(eye, mixed);
+    expect(assignment.listMode).toBe(false);
+
+    for (const [count, list] of [
+      [128, false],
+      [127, false],
+      [112, false],
+      [111, true],
+      [127, true],
+      [128, false],
+    ] as const) {
+      assignment.assign(eye, create(count, Math.floor(count / 4)));
+      expect(assignment.listMode).toBe(list);
+    }
+
+    assignment.assign(eye, mixed, 'unshared');
+    expect(assignment.listMode).toBe(true);
+    assignment.assign(eye, create(256, 128));
+    expect(assignment.listMode).toBe(true);
+    eye.destroy();
   });
 
   it('counts hidden nodes for admission but only visible punctual lights for assignment', () => {

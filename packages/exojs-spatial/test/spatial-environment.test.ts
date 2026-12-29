@@ -37,10 +37,15 @@ describe('spatial environment color admission', () => {
       environment.pointLights.push(light);
     }
 
-    expect(environment.maxPointLights).toBe(spatialLightAssignmentCapacity);
+    expect(environment.maxPointLights).toBe(256);
     expect(() => {
       environment.maxPointLights = 8;
     }).toThrow('more than 8');
+    expect(() => environment.validate()).not.toThrow();
+    environment.pointLights.length = 257;
+    environment.pointLights.fill(light);
+    expect(() => environment.validate()).toThrow(RangeError);
+    environment.maxPointLights = spatialLightAssignmentCapacity;
     expect(() => environment.validate()).not.toThrow();
     environment.pointLights.length = spatialLightAssignmentCapacity + 1;
     environment.pointLights.fill(light);

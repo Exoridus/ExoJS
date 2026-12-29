@@ -510,6 +510,7 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
             (_, index) => new PointLight3D({ position: { x: 0, y: 0, z: 0.5 }, radius: 1, intensity: index < 44 ? 0 : 0.01 }),
           ),
         );
+        crowded.maxPointLights = 300;
         crowded.lightingMode = 'clustered';
         const sparse = environment(grid(4, 0.5, 0.5, 1, 1));
         const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);

@@ -21,22 +21,8 @@ export const spatialLightClusterCount = spatialLightGridWidth * spatialLightGrid
  * index). The per-cluster bound also bounds the whole index list to clusters * 256 entries.
  */
 export const spatialLightsPerCluster = 256;
-/**
- * List-mode switch of a view whose camera or lights changed on consecutive frames: when its candidate cluster-light
- * pairs exceed this fraction of lights x clusters, every fragment evaluates every light record instead of its cluster
- * list, and no binning, cluster headers or index lists are packed or uploaded.
- *
- * Before list sharing, rebinning every frame cost about 7.5 ns of CPU binning and packing per pair plus the upload, so the list won
- * early. Measured on one desktop GPU (RTX 5070 Ti, WebGPU, 1080p, 256 lights, moving camera): at 0.10 the clusters
- * cost 0.37 ms GPU and 1.2 ms CPU per frame against 1.38 ms GPU and 0.5 ms CPU for the list; at 0.15 the list is
- * cheaper (clusters 0.45 ms GPU, 1.6 ms CPU). Not yet qualified on other GPUs.
- */
+// Reused assignments pay only for shading. Moving views also pay for binning and uploads.
 export const spatialLightListThresholdMoving = 0.125;
-/**
- * List-mode switch of a view assigned once and then reused: without per-frame binning only shading cost counts.
- * Measured as above with all inputs fixed per bin, cluster lists and the full list cost the same GPU time (1.39 and
- * 1.38 ms) at 0.75.
- */
 export const spatialLightListThresholdStatic = 0.75;
 const clusterHeaderTexel = 2;
 const sliceMargin = 1e-3;
@@ -112,7 +98,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
 
     const candidates = this.#project(camera, lights);
 
-    if (track && this.#prefersList(track, candidates, count, warm)) {
+    if (track && this.#prefersList(track, candidates, count, warm, mode)) {
       if (changed || !this.listMode) {
         this._packList(camera, lights, this.assignedLights, candidates);
       }
@@ -131,8 +117,13 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     );
   }
 
-  #prefersList(track: ViewHistory, candidates: number, count: number, warm: boolean): boolean {
-    const threshold = track.still >= settleFrames ? spatialLightListThresholdStatic : spatialLightListThresholdMoving;
+  #prefersList(track: ViewHistory, candidates: number, count: number, warm: boolean, mode: SpatialLightAssignmentMode): boolean {
+    // When whole-grid lights dominate, most cells reuse one range instead of paying for every pair.
+    const grid = warm && !track.list;
+    const shared =
+      mode === 'auto' && count >= (grid ? 112 : 128) && this.#covering * spatialLightClusterCount >= candidates * (grid ? 0.9 : 0.95);
+    const moving = shared ? 0.375 : spatialLightListThresholdMoving;
+    const threshold = track.still >= settleFrames ? spatialLightListThresholdStatic : moving;
     // Enter and leave on opposite sides of the measured crossover.
     const margin = track.list ? -0.02 : 0.02;
     const ratio = candidates / (count * spatialLightClusterCount);

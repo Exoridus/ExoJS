@@ -455,7 +455,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Combined admission limit for point and punctual lights, including effect lights. Defaults to 4096."
+          "description": "Combined admission limit for point and punctual lights, including effect lights. Defaults to 256."
         },
         {
           "name": "shadowBias",

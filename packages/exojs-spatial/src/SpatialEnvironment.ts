@@ -43,7 +43,7 @@ export class SpatialEnvironment {
   public shareLists = true;
 
   private _mode: SpatialLightingMode = 'auto';
-  private _limit = spatialLightAssignmentCapacity;
+  private _limit = 256;
   private readonly _combined: SpatialLight[] = [];
 
   /**
@@ -64,7 +64,7 @@ export class SpatialEnvironment {
   }
 
   /**
-   * Combined admission limit for point and punctual lights, including effect lights. Defaults to 4096.
+   * Combined admission limit for point and punctual lights, including effect lights. Defaults to 256.
    * @throws RangeError for a non-integer, a value outside 8 to 4096 or a limit below the current count.
    */
   public get maxPointLights(): number {
@@ -76,31 +76,28 @@ export class SpatialEnvironment {
       throw new RangeError(`maxPointLights must be an integer from 8 to ${spatialLightAssignmentCapacity}.`);
     }
 
-    const count = this.pointLights.length + this.punctualLights.length;
-
-    if (count > limit) {
-      throw new RangeError(`The environment already holds ${count} point and punctual lights, more than ${limit}.`);
-    }
-
+    this.#checkCapacity(limit);
     this._limit = limit;
   }
 
-  /** @internal */
-  public get _pointLightAssignment(): SpatialLightAssignmentMode {
-    if (this._mode === 'fixed') {
-      return 'list';
-    }
+  #checkCapacity(limit: number): void {
+    const count = this.pointLights.length + this.punctualLights.length;
 
-    if (this._mode === 'clustered') {
-      return this.shareLists ? 'clusters' : 'linear';
+    if (count > limit) {
+      throw new RangeError(`${count} point and punctual lights, more than ${limit}.`);
     }
-
-    return this.shareLists ? 'auto' : 'unshared';
   }
 
   /** @internal Built-in materials share a combined list. Custom scene blocks keep the original point lights. */
   public _assignLights(camera: Camera3D, assignment: SpatialLightAssignment): void {
-    const { pointLights, punctualLights, _pointLightAssignment: mode } = this;
+    const { pointLights, punctualLights, shareLists } = this;
+    let mode: SpatialLightAssignmentMode = 'list';
+
+    if (this._mode === 'clustered') {
+      mode = shareLists ? 'clusters' : 'linear';
+    } else if (this._mode === 'auto') {
+      mode = shareLists ? 'auto' : 'unshared';
+    }
 
     if (punctualLights.length === 0) {
       assignment.assign(camera, pointLights, mode);
@@ -204,9 +201,7 @@ export class SpatialEnvironment {
       throw new RangeError('Invalid directional light transform.');
     }
 
-    if (this.pointLights.length + this.punctualLights.length > this._limit) {
-      throw new RangeError(`SpatialEnvironment admits at most ${this._limit} point and punctual lights.`);
-    }
+    this.#checkCapacity(this._limit);
 
     for (const light of this.punctualLights) {
       if (!light.node.destroyed) {
