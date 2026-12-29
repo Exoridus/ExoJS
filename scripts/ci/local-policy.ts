@@ -307,6 +307,12 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         policy.bench = true;
         projects.add('exojs-bench');
         toolingFilters.add('packages/exojs-bench/test');
+
+        if (file === 'scripts/lib/validation-lock.ts') {
+          add(...SITE_GATES, 'docs:api:check');
+          toolingFilters.add('test/site');
+          policy.needsDist = true;
+        }
       }
     } else if (file === 'README.md' || CHECKED_README_PATHS.includes(file)) {
       add('format:check');

@@ -315,6 +315,7 @@ const SITE_BUILD_TOOLING = new Set([
   'scripts/build-extension.ts',
   'scripts/check-dist-fresh.ts',
   'scripts/dist-freshness.ts',
+  'scripts/lib/validation-lock.ts',
 ]);
 
 /**
