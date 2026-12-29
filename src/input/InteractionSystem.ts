@@ -744,11 +744,16 @@ export class InteractionSystem {
       return;
     }
 
+    const binding = this._rootBindings.binding(node, this._stage);
+
     try {
       this._retireHoverInSubtree(node);
     } finally {
-      for (const n of iterateInteractionSubtree(node)) {
-        this._unregisterNode(n);
+      // A pointerout callback can install a new observation of this root.
+      if (this._rootBindings.binding(node, this._stage) === binding) {
+        for (const n of iterateInteractionSubtree(node)) {
+          this._unregisterNode(n);
+        }
       }
     }
   }

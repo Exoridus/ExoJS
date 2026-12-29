@@ -17,6 +17,13 @@ export class InteractionRootBindings {
     return this._destroyed;
   }
 
+  /** Identity of the registration before a user callback can replace it. */
+  public binding(root: RenderNode, stage: Stage): RootBinding | undefined {
+    const current = this._roots.get(root);
+
+    return current?.stage === stage ? current : undefined;
+  }
+
   public attach(root: RenderNode, stage: Stage, observation?: InteractionObservation): void {
     if (this._destroyed) {
       return;
