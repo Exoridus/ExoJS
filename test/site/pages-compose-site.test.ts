@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -441,6 +441,20 @@ describe('shared model delivery', () => {
     expect(hashTreeFiles(dest)).toEqual(hashTreeFiles(next));
     writeFileSync(join(out, same), 'altered');
     expect(() => extractComposedChannel(out, 'next/', join(work, 'corrupt'))).toThrow('Invalid shared model');
+  });
+
+  it('recovers a sharing-capable Next candidate carried intact by an older publisher', () => {
+    const files = { [`${root}same.glb`]: model() };
+    const stable = buildChannel('stable', 'a', { ...stableFiles, ...files });
+    const next = buildChannel('next', 'b', { ...nextFiles, ...files, [MODEL_RESOLVER]: NEXT_RESOLVER });
+    cpSync(next, join(stable, 'next'), { recursive: true });
+
+    const dest = join(work, 'recovered');
+    extractComposedChannel(stable, 'next/', dest);
+    expect(hashTreeFiles(dest)).toEqual(hashTreeFiles(next));
+
+    rmSync(join(stable, 'next', root, 'same.glb'));
+    expect(() => extractComposedChannel(stable, 'next/', join(work, 'incomplete'))).toThrow('not intact');
   });
 
   it('keeps older resolvers and their media local', () => {

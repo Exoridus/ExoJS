@@ -312,9 +312,14 @@ export const extractComposedChannel = (composedDir: string, path: '' | 'next/', 
   const allowExtra = (file: string): boolean =>
     isReserved(file) || (generatedRecovery && file === '404.html') || isLegacyChannelRedirect(root, file, original, manifest.basePath);
   const restore = existsSync(join(composedDir, '_versions/scripts')) ? scriptRestorer(composedDir) : undefined;
+  // Earlier publishers copied sharing-capable candidates intact. Only a
+  // rewritten resolver can identify a physically deduplicated snapshot.
+  const resolver = join(root, MODEL_RESOLVER);
   const models =
     path === 'next/' &&
     manifest.files.some(file => file.path === MODEL_RESOLVER) &&
+    existsSync(resolver) &&
+    readFileSync(resolver, 'utf8') !== NEXT_RESOLVER &&
     sharedModels(composedDir, readSiteBuildManifest(composedDir), manifest);
   const physical = models ? models.manifest : manifest;
   const problems = verifySiteTree(root, physical, { ...(path === '' ? { allowExtra } : {}), ...(restore && { restore }) });
