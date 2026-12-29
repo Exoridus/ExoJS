@@ -1,8 +1,9 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/brand/wordmark-ExoJS.svg">
-    <img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/brand/wordmark-ExoJS-mono.svg" alt="ExoJS" width="206">
+    <img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/brand/wordmark-ExoJS-mono.svg" alt="ExoJS" width="180">
   </picture>
+  <img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/brand/companion-hero.webp" alt="The ExoJS companion waving" width="64" height="64">
 </p>
 
 <p align="center">
