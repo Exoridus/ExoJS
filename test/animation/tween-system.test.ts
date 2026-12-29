@@ -8,7 +8,7 @@ import { type Seconds, Time } from '#core/units';
 const sec = (seconds: number): Seconds => Time.seconds(seconds);
 const makeTarget = () => ({ x: 0, y: 0 });
 /** Number of tweens the system currently holds a reference to. */
-const trackedCount = (system: TweenSystem): number => (system as unknown as { _tweens: unknown[] })._tweens.length;
+const trackedCount = (system: TweenSystem): number => system['_tweens'].size;
 
 describe('Tween ownership during iteration', () => {
   test('a transferred tween is skipped by its old in-flight snapshot', () => {
@@ -428,5 +428,80 @@ describe('TweenSystem', () => {
     tween.resume();
     system.preFrame(sec(0.5));
     expect(target.x).toBeCloseTo(50, 5);
+  });
+});
+
+describe('TweenSystem callback lifetime', () => {
+  test('removing and re-adding a ticker defers it past this pass', () => {
+    const system = new TweenSystem();
+    const later = { update: vi.fn() };
+    const first = { update: () => system.removeTicker(first).removeTicker(later).addTicker(later) };
+    system.addTicker(first).addTicker(later);
+    system.preFrame(sec(1));
+    expect(later.update).not.toHaveBeenCalled();
+    system.preFrame(sec(1));
+    expect(later.update).toHaveBeenCalledOnce();
+  });
+
+  test('a nested frame cannot truncate the outer pass', () => {
+    const system = new TweenSystem();
+    let nested = false;
+    system.addTicker({
+      update: () => {
+        if (!nested) {
+          nested = true;
+          system.preFrame(sec(0.5));
+        }
+      },
+    });
+    const update = vi.fn();
+    system.addTicker({ update });
+    system.preFrame(sec(1));
+    expect(update.mock.calls).toEqual([[0.5], [1]]);
+  });
+
+  test('destroy inside a ticker cancels the rest and later sequencers cannot restart', () => {
+    const system = new TweenSystem();
+    const update = vi.fn();
+    system.addTicker({ update: () => system.destroy() }).addTicker({ update });
+    system.preFrame(sec(1));
+    expect(update).not.toHaveBeenCalled();
+    const child = new Tween(makeTarget()).to({ x: 10 }, 1);
+    const sequence = system.createSequencer().then(child).start();
+    expect(sequence.state).toBe(TweenSequencerState.Stopped);
+    expect(child.state).toBe(TweenState.Idle);
+  });
+
+  test('a throwing stop cannot strand later sequencers', () => {
+    const system = new TweenSystem();
+    system.addTicker({
+      update: vi.fn(),
+      stop: () => {
+        throw new Error('stop');
+      },
+    });
+    const sequence = system.createSequencer().wait(1).start();
+    expect(() => system.destroy()).toThrow('stop');
+    expect(sequence.state).toBe(TweenSequencerState.Stopped);
+  });
+
+  test('an onStart cancellation prevents advancement into a later stage', () => {
+    const system = new TweenSystem();
+    const later = system.create(makeTarget()).to({ x: 1 }, 1);
+    const sequence = system.createSequencer().wait(0).then(later);
+    sequence.onStart(() => sequence.stop()).start();
+    system.preFrame(sec(1));
+    expect(later.state).toBe(TweenState.Idle);
+    expect(sequence.state).toBe(TweenSequencerState.Stopped);
+  });
+
+  test('restarting cancels a previous stage even when paused', () => {
+    const system = new TweenSystem();
+    const later = system.create(makeTarget()).to({ x: 1 }, 1);
+    const sequence = system.createSequencer().wait(0).then(later).start();
+    system.preFrame(sec(0.5));
+    sequence.pause().start();
+    expect(later.state).toBe(TweenState.Stopped);
+    expect(trackedCount(system)).toBe(0);
   });
 });

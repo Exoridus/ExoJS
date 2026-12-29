@@ -378,13 +378,13 @@ describe('Tween', () => {
       system.create(target).to({ x: 100 }, 1).repeat(-1).play();
 
       system.preFrame(sec(1));
-      expect(system['_tweens']).toHaveLength(1);
+      expect(system['_tweens'].size).toBe(1);
 
       target.destroyed = true;
       system.preFrame(sec(1));
 
       // Released, not pinned in the system forever.
-      expect(system['_tweens']).toHaveLength(0);
+      expect(system['_tweens'].size).toBe(0);
     });
 
     test('onComplete does not fire when a tween stops because its target was destroyed', () => {

@@ -78,6 +78,7 @@ export class TweenSequencer {
   private _onStartCb: (() => void) | null = null;
   private _onCompleteCb: (() => void) | null = null;
   private _startFired = false;
+  private _revision = 0;
 
   public constructor(system?: TweenSystem) {
     this._system = system ?? null;
@@ -189,12 +190,20 @@ export class TweenSequencer {
    * and re-registers with the system if one is attached.
    */
   public start(): this {
+    this.stop();
+
+    if (this._system !== null && !this._system._registerTicker(this)) {
+      this._state = TweenSequencerState.Stopped;
+
+      return this;
+    }
+
     this._state = TweenSequencerState.Active;
     this._currentStageIndex = 0;
     this._direction = 1;
     this._repeatCount = this._repeatTotal;
+    this._revision++;
     this._startFired = false;
-    this._system?.addTicker(this);
     this._startCurrentStage();
 
     return this;
@@ -250,9 +259,15 @@ export class TweenSequencer {
       return;
     }
 
+    const revision = this._revision;
+
     if (!this._startFired) {
       this._startFired = true;
       this._onStartCb?.();
+
+      if (!this._isActive(revision)) {
+        return;
+      }
     }
 
     if (this._stages.length === 0) {
@@ -284,6 +299,10 @@ export class TweenSequencer {
         for (const tween of stage.tweens) {
           if (tween.state === TweenState.Active) {
             tween.update(deltaSeconds);
+
+            if (!this._isActive(revision)) {
+              return;
+            }
           }
         }
       }
@@ -303,6 +322,10 @@ export class TweenSequencer {
    * Map the logical `_currentStageIndex` to the real index in `_stages`,
    * accounting for yoyo reversal.
    */
+  private _isActive(revision: number): boolean {
+    return this._revision === revision && this._state === TweenSequencerState.Active;
+  }
+
   private _getActualStageIndex(): number {
     if (this._direction === 1) {
       return this._currentStageIndex;
