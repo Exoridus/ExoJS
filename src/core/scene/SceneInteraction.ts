@@ -207,7 +207,7 @@ export class SceneInteraction implements Destroyable {
     for (const observation of this._observations) {
       if (observation.attached) {
         observation.attached = false;
-        this._app.interaction.detachRoot(observation.root);
+        this._app.interaction.detachRoot(observation.root, observation);
       }
     }
 
@@ -241,7 +241,7 @@ export class SceneInteraction implements Destroyable {
         this._attach(observation);
       } else if (!wanted && observation.attached) {
         observation.attached = false;
-        this._app.interaction.detachRoot(observation.root);
+        this._app.interaction.detachRoot(observation.root, observation);
       }
     }
 
@@ -283,13 +283,13 @@ export class SceneInteraction implements Destroyable {
     observation.installing = true;
 
     try {
-      this._app.interaction.attachRoot(observation.root);
+      this._app.interaction.attachRoot(observation.root, observation);
     } finally {
       observation.installing = false;
     }
 
     if (observation.released || !this._allows(observation.when)) {
-      this._app.interaction.detachRoot(observation.root);
+      this._app.interaction.detachRoot(observation.root, observation);
     } else {
       observation.attached = true;
     }
@@ -322,7 +322,7 @@ export class SceneInteraction implements Destroyable {
     this._observations.delete(observation);
 
     if (observation.attached) {
-      this._app.interaction.detachRoot(observation.root);
+      this._app.interaction.detachRoot(observation.root, observation);
     }
   }
 

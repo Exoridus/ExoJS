@@ -22,9 +22,9 @@ describe('SceneInteraction', () => {
     const interaction = new SceneInteraction(app, () => SceneState.Active);
     const root = fakeRoot();
 
-    interaction.observe(root);
+    const observation = interaction.observe(root);
 
-    expect(app.interaction.attachRoot).toHaveBeenCalledWith(root);
+    expect(app.interaction.attachRoot).toHaveBeenCalledWith(root, observation);
   });
 
   test('release() detaches the observed root and is idempotent', () => {
@@ -35,7 +35,7 @@ describe('SceneInteraction', () => {
     const observation = interaction.observe(root);
 
     observation.release();
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root, observation);
     expect(app.interaction.detachRoot).toHaveBeenCalledTimes(1);
 
     observation.release();
@@ -50,7 +50,7 @@ describe('SceneInteraction', () => {
     const observation = interaction.observe(root);
 
     observation.destroy();
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root, observation);
   });
 
   test('destroy() on the facade releases every remaining observation', () => {
@@ -59,13 +59,13 @@ describe('SceneInteraction', () => {
     const rootA = fakeRoot();
     const rootB = fakeRoot();
 
-    interaction.observe(rootA);
-    interaction.observe(rootB);
+    const observationA = interaction.observe(rootA);
+    const observationB = interaction.observe(rootB);
 
     interaction.destroy();
 
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(rootA);
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(rootB);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(rootA, observationA);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(rootB, observationB);
     expect(app.interaction.detachRoot).toHaveBeenCalledTimes(2);
   });
 
@@ -87,10 +87,10 @@ describe('SceneInteraction', () => {
     const interaction = new SceneInteraction(app, () => SceneState.Active);
     const root = fakeRoot();
 
-    interaction.observe(root);
+    const observation = interaction.observe(root);
     interaction.suspend();
 
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root, observation);
   });
 
   test('resume() reattaches every observation suspend() detached', () => {
@@ -98,12 +98,12 @@ describe('SceneInteraction', () => {
     const interaction = new SceneInteraction(app, () => SceneState.Active);
     const root = fakeRoot();
 
-    interaction.observe(root);
+    const observation = interaction.observe(root);
     interaction.suspend();
     interaction.resume();
 
     expect(app.interaction.attachRoot).toHaveBeenCalledTimes(2); // once for observe(), once for resume()
-    expect(app.interaction.attachRoot).toHaveBeenLastCalledWith(root);
+    expect(app.interaction.attachRoot).toHaveBeenLastCalledWith(root, observation);
   });
 
   test('suspend() is idempotent — a second call does not detach again', () => {
@@ -315,16 +315,16 @@ describe('SceneInteraction — dormancy (registration while not Active)', () => 
     const rootA = fakeRoot();
     const rootB = fakeRoot();
 
-    interaction.observe(rootA);
-    interaction.observe(rootB);
+    const observationA = interaction.observe(rootA);
+    const observationB = interaction.observe(rootB);
 
     expect(app.interaction.attachRoot).not.toHaveBeenCalled();
 
     state = SceneState.Active;
     interaction.resume();
 
-    expect(app.interaction.attachRoot).toHaveBeenNthCalledWith(1, rootA);
-    expect(app.interaction.attachRoot).toHaveBeenNthCalledWith(2, rootB);
+    expect(app.interaction.attachRoot).toHaveBeenNthCalledWith(1, rootA, observationA);
+    expect(app.interaction.attachRoot).toHaveBeenNthCalledWith(2, rootB, observationB);
   });
 
   test('resume() is idempotent — calling it twice does not re-attach an already-attached observation', () => {
@@ -415,12 +415,12 @@ describe('SceneInteraction when policy', () => {
     );
     const root = fakeRoot();
 
-    interaction.observe(root, { when: SceneAvailability.Active });
+    const observation = interaction.observe(root, { when: SceneAvailability.Active });
     expect(app.interaction.attachRoot).toHaveBeenCalledTimes(1);
 
     paused = true;
     interaction.resume();
-    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root);
+    expect(app.interaction.detachRoot).toHaveBeenCalledWith(root, observation);
 
     paused = false;
     interaction.resume();
@@ -499,7 +499,7 @@ test('destroying during attachment releases the newly attached observation', () 
   vi.mocked(app.interaction.attachRoot).mockImplementation(() => {
     interaction.destroy();
   });
-  interaction.observe(root);
+  const observation = interaction.observe(root);
   interaction.destroy();
-  expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(root);
+  expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(root, observation);
 });

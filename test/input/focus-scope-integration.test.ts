@@ -601,3 +601,116 @@ describe('scene focus registration rollback', () => {
     h.im.destroy();
   });
 });
+
+describe('independent scope and observation lifetimes', () => {
+  it.each(['retry', 'resume', 'reobserve'])('restores a pre-existing trap on %s', operation => {
+    const h = createHarness();
+    const modal = new Container();
+    const outside = focusableNode();
+    h.scene.root.addChild(outside);
+    h.im.focus(outside);
+    let paused = false;
+    const interaction = new SceneInteraction(
+      { interaction: h.im } as Application,
+      () => SceneState.Active,
+      () => paused,
+    );
+    const scope = interaction.scope(modal);
+
+    if (operation === 'retry') {
+      outside.onBlur.once(() => {
+        throw new Error('observe failed');
+      });
+      expect(() => interaction.observe(modal)).toThrow('observe failed');
+      interaction.observe(modal);
+    } else if (operation === 'resume') {
+      outside.onBlur.once(() => {
+        paused = true;
+        interaction.resume();
+      });
+      interaction.observe(modal, { when: SceneAvailability.Active });
+      expect(modal._getStage()).toBeNull();
+      paused = false;
+      interaction.resume();
+    } else {
+      interaction.observe(modal).release();
+      interaction.observe(modal);
+    }
+
+    expect(scope.active).toBe(true);
+    h.im.focus(outside);
+    expect(h.im.focused === outside).toBe(false);
+    scope.release();
+    expect(h.im.focused === outside).toBe(true);
+    interaction.destroy();
+    h.im.destroy();
+  });
+
+  it.each(['observation', 'ui', 'scene'])('finishes %s removal when blur throws', kind => {
+    const h = createHarness();
+    const root = focusableNode();
+    root.interactive = true;
+    const interaction = new SceneInteraction({ interaction: h.im } as Application, () => SceneState.Active);
+    let detach: () => void;
+
+    if (kind === 'ui') {
+      h.im.attachUIRoot(root);
+      detach = () => h.im.detachUIRoot(root);
+    } else if (kind === 'scene') {
+      h.im.attachRoot(root);
+      detach = () => h.im.detachRoot(root);
+    } else {
+      detach = interaction.observe(root).release;
+    }
+
+    h.im.focus(root);
+    root.onBlur.once(() => {
+      throw new Error('blur failed');
+    });
+    expect(detach).toThrow('blur failed');
+    interaction.destroy();
+    expect(root._getStage() === null).toBe(true);
+    expect((h.im as unknown as { _interactiveNodes: Set<Container> })._interactiveNodes.has(root)).toBe(false);
+    h.im.destroy();
+  });
+
+  it('keeps a fresh observation installed by the outgoing blur handler', () => {
+    const h = createHarness();
+    const root = focusableNode();
+    const interaction = new SceneInteraction({ interaction: h.im } as Application, () => SceneState.Active);
+    const first = interaction.observe(root);
+    h.im.focus(root);
+    root.onBlur.once(() => {
+      interaction.observe(root);
+    });
+    first.release();
+    expect(root._getStage()).not.toBeNull();
+    interaction.destroy();
+    expect(root._getStage()).toBeNull();
+    h.im.destroy();
+  });
+});
+
+it.each(['scene', 'observation', 'descendant', 'reparented'])('releasing a second observation preserves the earlier %s binding', owner => {
+  const h = createHarness();
+  const root = owner === 'scene' ? h.scene.root : new Container();
+  const interaction = new SceneInteraction({ interaction: h.im } as Application, () => SceneState.Active);
+
+  if (owner === 'descendant') {
+    h.scene.root.addChild(root);
+  }
+
+  const first = owner === 'observation' || owner === 'reparented' ? interaction.observe(root) : undefined;
+
+  if (owner === 'reparented') {
+    h.scene.root.addChild(root);
+  }
+
+  const stage = root._getStage();
+  interaction.observe(root).release();
+  expect(root._getStage() === stage).toBe(true);
+  first?.release();
+  interaction.destroy();
+  expect(root._getStage() === null).toBe(owner === 'observation');
+  h.im.destroy();
+});
