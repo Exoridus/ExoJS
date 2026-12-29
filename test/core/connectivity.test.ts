@@ -188,3 +188,19 @@ test('a failed source unsubscribe leaves no observers and late hints cannot revi
   connectivity.destroy();
   expect(unsubscribe).toHaveBeenCalledOnce();
 });
+
+test('standalone connectivity retires both window listeners despite a failed first removal', () => {
+  const connectivity = new Connectivity();
+  const remove = vi.spyOn(window, 'removeEventListener').mockImplementationOnce(() => {
+    throw new Error('host failure');
+  });
+
+  try {
+    expect(() => connectivity.destroy()).toThrow('host failure');
+    expect(remove.mock.calls.map(call => call[0])).toContain('offline');
+    connectivity.destroy();
+    expect(remove.mock.calls.filter(call => call[0] === 'online')).toHaveLength(2);
+  } finally {
+    remove.mockRestore();
+  }
+});

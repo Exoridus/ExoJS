@@ -354,8 +354,10 @@ export class BrowserPlatform implements PlatformAdapter {
     release(() => this._unbindVisibility());
     release(() => this._unbindPointerLock());
     release(() => this._disarmPixelRatioQuery());
-    release(() => this._networkHints?.destroy());
-    this._networkHints = null;
+    release(() => {
+      this._networkHints?.destroy();
+      this._networkHints = null;
+    });
 
     if (errors.length > 0) {
       throw errors[0];
@@ -433,9 +435,8 @@ export class BrowserPlatform implements PlatformAdapter {
   }
 
   private _disarmPixelRatioQuery(): void {
-    const query = this._pixelRatioQuery;
+    this._pixelRatioQuery?.removeEventListener('change', this._pixelRatioHandler);
     this._pixelRatioQuery = null;
-    query?.removeEventListener('change', this._pixelRatioHandler);
   }
 
   private _bindVisibility(): void {
@@ -453,8 +454,8 @@ export class BrowserPlatform implements PlatformAdapter {
       return;
     }
 
-    this._visibilityBound = false;
     this._document.removeEventListener('visibilitychange', this._visibilityHandler);
+    this._visibilityBound = false;
   }
 
   private _bindPointerLock(): void {
@@ -472,7 +473,7 @@ export class BrowserPlatform implements PlatformAdapter {
       return;
     }
 
-    this._pointerLockBound = false;
     this._document.removeEventListener('pointerlockchange', this._pointerLockHandler);
+    this._pointerLockBound = false;
   }
 }

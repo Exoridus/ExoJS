@@ -85,7 +85,7 @@ export class Connectivity {
 
   private _subscription: PlatformSubscription | null;
   /** The source this instance built for itself, and must therefore tear down. */
-  private readonly _ownedSource: OwnedNetworkHintSource | null;
+  private _ownedSource: OwnedNetworkHintSource | null;
   private _state: ConnectivityState;
   private _mode: NetworkMode = 'auto';
 
@@ -175,18 +175,17 @@ export class Connectivity {
   public destroy(): void {
     const unsubscribe = this._subscription;
 
-    if (unsubscribe === null) {
-      return;
-    }
-
-    this._subscription = null;
-    this.onStateChange.destroy();
-    this.onModeChange.destroy();
-
     try {
-      unsubscribe();
+      if (unsubscribe !== null) {
+        this._subscription = null;
+        this.onStateChange.destroy();
+        this.onModeChange.destroy();
+        unsubscribe();
+      }
     } finally {
+      // Only a source we own can be retried after a failed host removal.
       this._ownedSource?.destroy();
+      this._ownedSource = null;
     }
   }
 

@@ -546,3 +546,42 @@ it('a failing browser detacher does not strand later subscriptions', () => {
   expect(remove).toHaveBeenCalledTimes(3);
   remove.mockRestore();
 });
+
+it.each(['visibilitychange', 'pointerlockchange', 'change', 'online', 'offline'])('retries failed shared %s removal', type => {
+  const platform = new BrowserPlatform(document.createElement('canvas'));
+  const query = new EventTarget();
+  vi.stubGlobal('matchMedia', () => query);
+  const target: EventTarget = type === 'change' ? query : type === 'online' || type === 'offline' ? window : document;
+  const original = target.removeEventListener.bind(target);
+  let failed = false;
+  const remove = vi.spyOn(target, 'removeEventListener').mockImplementation((event, handler, options) => {
+    if (event === type && !failed) {
+      failed = true;
+
+      throw new Error('removal failed');
+    }
+
+    original(event, handler, options);
+  });
+
+  try {
+    if (type === 'visibilitychange') {
+      platform.onVisibilityChange(vi.fn());
+    } else if (type === 'pointerlockchange') {
+      platform.onPointerLockChange(vi.fn());
+    } else if (type === 'change') {
+      platform.onPixelRatioChange(vi.fn());
+    } else {
+      platform.onNetworkHintChange(vi.fn());
+    }
+
+    expect(() => platform.destroy()).toThrow('removal failed');
+    platform.destroy();
+    const removals = remove.mock.calls.filter(call => call[0] === type);
+    expect(removals).toHaveLength(2);
+    expect(removals[0]?.[1]).toBe(removals[1]?.[1]);
+  } finally {
+    remove.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
