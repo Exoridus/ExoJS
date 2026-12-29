@@ -778,3 +778,19 @@ test('a throwing scope rolls back registration and removes the abort listener', 
   expect([scope.size, system.pending]).toEqual([0, 0]);
   expect(remove).toHaveBeenCalledOnce();
 });
+
+test('aborting before a scope inserts the handle cannot leave a cancelled item behind', () => {
+  const abort = new AbortController();
+  class Reentrant extends DestroyScope {
+    public override track<T extends Destroyable>(item: T): T {
+      abort.abort();
+
+      return super.track(item);
+    }
+  }
+  const system = new CoroutineSystem();
+  const scope = new Reentrant();
+  const job = system.queue(countTo(1), { scope, signal: abort.signal });
+  expect(job.status).toBe('cancelled');
+  expect([scope.size, system.pending]).toEqual([0, 0]);
+});

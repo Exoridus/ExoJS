@@ -395,3 +395,20 @@ describe('FrameLoop', () => {
     });
   });
 });
+
+test('a scheduler can stop the run before handing back its first request', () => {
+  const host = createHost();
+  const loop = new FrameLoop(host.platform, vi.fn(), stepMs);
+  vi.spyOn(host.platform, 'requestFrame').mockImplementationOnce(callback => {
+    host.scheduled.push(callback);
+    loop.stop();
+
+    return 17;
+  });
+  loop.start();
+  expect(loop.active).toBe(false);
+  expect(host.cancelled).toEqual([17]);
+  host.scheduled[0]!(16);
+  expect(host.scheduled).toHaveLength(1);
+  loop.destroy();
+});

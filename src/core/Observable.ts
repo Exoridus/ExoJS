@@ -65,7 +65,8 @@ const noop = (): void => undefined;
 /** Shared observation and derivation machinery; exported subclasses expose the public contract. */
 export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
   private _listeners: Signal<[T]> | null = null;
-  private _observers: Set<() => void> | null = null;
+  private _subscriptions: Map<ObservableListener<T>, () => void> | null = null;
+  private _observers: Map<() => void, () => void> | null = null;
   private _connected = false;
   private _ended = false;
   private _notifying = false;
@@ -77,32 +78,40 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
       return noop;
     }
 
-    const listeners = (this._listeners ??= new Signal<[T]>());
-    listeners.add(listener);
+    const subscriptions = (this._subscriptions ??= new Map<ObservableListener<T>, () => void>());
+    const existing = subscriptions.get(listener);
 
-    try {
-      this._connectIfNeeded(false);
-    } catch (error) {
-      listeners.remove(listener);
-      this._disconnectIfIdle();
-
-      throw error;
+    if (existing !== undefined) {
+      return existing;
     }
 
-    let active = true;
+    const listeners = (this._listeners ??= new Signal<[T]>());
 
-    return (): void => {
-      if (!active) {
+    const release = (): void => {
+      if (subscriptions.get(listener) !== release) {
         return;
       }
 
-      active = false;
+      subscriptions.delete(listener);
       listeners.remove(listener);
 
       if (!this._notifying) {
         this._disconnectIfIdle();
       }
     };
+
+    subscriptions.set(listener, release);
+    listeners.add(listener);
+
+    try {
+      this._connectIfNeeded(false);
+    } catch (error) {
+      release();
+
+      throw error;
+    }
+
+    return release;
   }
 
   /** @internal Immediate invalidation, including during a batch. Callbacks only mark pending work. */
@@ -111,27 +120,31 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
       return noop;
     }
 
-    const observers = (this._observers ??= new Set());
-    observers.add(invalidate);
+    const observers = (this._observers ??= new Map<() => void, () => void>());
+    const existing = observers.get(invalidate);
 
-    try {
-      this._connectIfNeeded(true);
-    } catch (error) {
-      observers.delete(invalidate);
-      this._disconnectIfIdle();
-
-      throw error;
+    if (existing !== undefined) {
+      return existing;
     }
 
-    let active = true;
-
-    return (): void => {
-      if (active) {
-        active = false;
+    const release = (): void => {
+      if (observers.get(invalidate) === release) {
         observers.delete(invalidate);
         this._disconnectIfIdle();
       }
     };
+
+    observers.set(invalidate, release);
+
+    try {
+      this._connectIfNeeded(true);
+    } catch (error) {
+      release();
+
+      throw error;
+    }
+
+    return release;
   }
 
   public map<U>(project: (value: T) => U): ReadonlyObservable<U> {
@@ -181,7 +194,7 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
   /** Marks internal dependents before any public listener can run. */
   protected _invalidate(): void {
     if (!this._ended) {
-      for (const invalidate of this._observers ?? []) {
+      for (const invalidate of this._observers?.keys() ?? []) {
         invalidate();
       }
     }
@@ -223,6 +236,8 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
     cancelReaction(this);
     this._listeners?.destroy();
     this._listeners = null;
+    this._subscriptions?.clear();
+    this._subscriptions = null;
     this._observers?.clear();
     this._observers = null;
     this._disconnectIfIdle();

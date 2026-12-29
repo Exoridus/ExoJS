@@ -530,7 +530,11 @@ export class CoroutineSystem implements Destroyable {
         scope.track(coroutine);
       } catch (error) {
         try {
-          coroutine.cancel();
+          if (coroutine.settled) {
+            scope.untrack(coroutine);
+          } else {
+            coroutine.cancel();
+          }
         } catch (cleanupError) {
           throw new AggregateError([error, cleanupError], 'Coroutine registration and rollback failed.', { cause: cleanupError });
         }
@@ -538,7 +542,14 @@ export class CoroutineSystem implements Destroyable {
         throw error;
       }
 
-      if (scope.destroyed || this._destroyed || coroutine.settled) {
+      // track() can abort before it adds the item, after settlement tried to remove it.
+      if (coroutine.settled) {
+        scope.untrack(coroutine);
+
+        return coroutine;
+      }
+
+      if (scope.destroyed || this._destroyed) {
         coroutine.cancel();
 
         return coroutine;

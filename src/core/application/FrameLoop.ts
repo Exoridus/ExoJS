@@ -56,7 +56,7 @@ export class FrameLoop {
   private readonly _frameTime = { frameIndex: 0, rawDelta: seconds(0), delta: seconds(0), fixedDelta: seconds(0), fixedSteps: 0 };
 
   private _active = false;
-  private _request = 0;
+  private _request: number | null = null;
   private _frameCount = 0;
   private _alpha = 0;
   /**
@@ -173,13 +173,41 @@ export class FrameLoop {
     }
 
     const handler = this._createHandler();
-    this._request = this._platform.requestFrame(handler);
     this._handler = handler;
     this._active = true;
+    this._schedule(handler);
+
+    if (!this._active || this._handler !== handler) {
+      return;
+    }
+
     this._lastFrameTimestamp = this._platform.now();
     this._frameClock.restart();
     this._fixed.reset();
     this._activeClock.start();
+  }
+
+  private _schedule(handler: (timestamp: number) => void): void {
+    this._request = null;
+    let request: number;
+
+    try {
+      request = this._platform.requestFrame(handler);
+    } catch (error) {
+      if (this._handler === handler) {
+        this._handler = null;
+        this.stop();
+      }
+
+      throw error;
+    }
+
+    // A custom scheduler may stop or replace the run before returning its handle.
+    if (this._active && this._handler === handler) {
+      this._request = request;
+    } else {
+      this._platform.cancelFrame(request);
+    }
   }
 
   private _createHandler(): (timestamp: number) => void {
@@ -193,7 +221,7 @@ export class FrameLoop {
       this._tick(timestamp);
 
       if (this._active && this._handler === handler) {
-        this._request = this._platform.requestFrame(handler);
+        this._schedule(handler);
       }
     };
 
@@ -215,7 +243,9 @@ export class FrameLoop {
     this._active = false;
 
     try {
-      this._platform.cancelFrame(this._request);
+      if (this._request !== null) {
+        this._platform.cancelFrame(this._request);
+      }
     } finally {
       this._activeClock.stop();
       this._frameClock.stop();

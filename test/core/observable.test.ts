@@ -974,3 +974,18 @@ describe('derived values over observed vectors', () => {
     }
   });
 });
+
+test('duplicate subscriptions cannot retire a later listener generation', () => {
+  const source = new Observable(0);
+  const listener = vi.fn();
+  const first = source.subscribe(listener);
+  const duplicate = source.subscribe(listener);
+  expect(source.subscriberCount).toBe(1);
+  first();
+  const current = source.subscribe(listener);
+  duplicate();
+  source.value = 1;
+  expect(listener).toHaveBeenCalledOnce();
+  current();
+  expect(source.subscriberCount).toBe(0);
+});
