@@ -181,6 +181,15 @@ describe('asepriteType - array fixture', () => {
     expect(loaderLoad).toHaveBeenCalledWith({ type: 'texture', source: '/assets/sprites/hero.png' });
   });
 
+  it('keeps the CDN host when the image path climbs past its root', async () => {
+    const source = '//cdn.example.com/art/hero.json';
+    const doc = loadFixture('hero.array.json') as { meta: { image: string } };
+    doc.meta.image = '../../textures/hero.png?v=2#sprite';
+    const { loadSheet, loaderLoad } = makeContext({ [source]: doc });
+    await loadSheet(source);
+    expect(loaderLoad).toHaveBeenCalledWith({ type: 'texture', source: '//cdn.example.com/textures/hero.png?v=2#sprite' });
+  });
+
   it('resolves a relative image ref against a protocol-relative source, preserving the authority', async () => {
     const { loadSheet, loaderLoad } = makeContext({ '//cdn.example.com/art/hero.json': loadFixture('hero.array.json') });
     await loadSheet('//cdn.example.com/art/hero.json');

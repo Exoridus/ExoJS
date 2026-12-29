@@ -38,18 +38,16 @@ export const resolveAsepriteUrl = (ref: string, base: string): string => {
     return new URL(ref, base).href;
   }
 
+  if (base.startsWith('//')) {
+    return new URL(ref, `https:${base}`).href.slice('https:'.length);
+  }
+
   const resolved = new URL(ref, syntheticOrigin + base.replace(/^\/+/, ''));
   const relative = resolved.href.slice(syntheticOrigin.length);
 
   // A root-relative base must produce a root-relative result again - dropping
   // the leading slash would make the browser re-resolve the reference against
   // the document base URL (e.g. `/site/assets/x.png` → `/site/site/assets/...`).
-  // A protocol-relative base keeps both slashes for the same reason; the
-  // synthetic resolution already dropped the authority prefix.
-  if (base.startsWith('//')) {
-    return `//${relative}`;
-  }
-
   return base.startsWith('/') ? `/${relative}` : relative;
 };
 

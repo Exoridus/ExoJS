@@ -55,6 +55,7 @@ import {
   mountAssetPack,
   type MountAssetPackOptions,
   reloadAssetPackRepresentation,
+  resolveMountedAsset,
   unmountAssetPack,
 } from './assetPackMounts';
 import type { AssetRef } from './AssetRef';
@@ -320,6 +321,20 @@ export class Loader {
    */
   public _canonicalize(type: AssetConstructor, source: string, options?: unknown, basePath = this._decoder.basePath): CanonicalAsset {
     return canonicalizeAssetRequest(this._typeRegistry, this.variants, this._packMounts, type, source, options, basePath);
+  }
+
+  /** A deferred derived load must never re-resolve its document against a different provider. @internal */
+  public _hasCurrentPack(asset: CanonicalAsset): boolean {
+    const mounted = resolveMountedAsset(this._packMounts, asset.locator, asset.source);
+
+    // The dependency request resolves the selected source once more. A
+    // chained variant must not redirect it to a loose URL or another entry.
+    return (
+      mounted !== undefined &&
+      mounted.pack === asset.pack &&
+      mounted.key === asset.packKey &&
+      this.variants.resolve(asset.source) === asset.source
+    );
   }
 
   /** Select the current explicitly mounted representation for a resident asset's reload. @internal */

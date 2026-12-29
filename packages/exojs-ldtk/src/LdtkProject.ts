@@ -3,16 +3,15 @@ import { AssetType } from '@codexo/exojs/assets';
 import type { MapLevelLoadContext, MapWorld, TileMap, TileSet } from '@codexo/exojs/tilemap';
 import { MapWorldRuntime } from '@codexo/exojs/tilemap';
 
-import type { LdtkData, LdtkLevel } from './LdtkData';
+import type { LdtkData } from './LdtkData';
 import { ldtkProjectFormat } from './ldtkFormat';
 import type { LdtkLevelEntry } from './ldtkLevelEntries';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
 import type { LdtkSchema } from './LdtkMap';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
 import { ldtkLevelToTileMap } from './ldtkToTileMap';
+import { loadExternalLevel } from './loadLdtkMap';
 import { loadLdtkProject } from './loadLdtkProject';
-import { resolveLdtkUrl } from './url';
-import { validateLdtkLevelData } from './validate';
 
 /** Options for {@link LdtkProject.createRuntime}. */
 export interface LdtkRuntimeOptions {
@@ -59,7 +58,7 @@ export interface LdtkRuntimeOptions {
  * - external `.ldtkl` level payloads - fetched when the level loads, claimed
  *   by that level's scope, released when it unloads;
  * - the conversion of a level into a runtime `TileMap`;
- * - anything the level's {@link import('@codexo/exojs-tilemap').MapObjectSpawner} creates.
+ * - anything the level's {@link import('@codexo/exojs/tilemap').MapObjectSpawner} creates.
  *
  * Load the whole project at once with the `ldtkMap` asset type instead
  * ({@link import('./LdtkMap').LdtkMap}) when a game is small enough not to
@@ -166,38 +165,9 @@ export class LdtkProject<Schema extends LdtkSchema = LdtkSchema> {
       throw new Error(`LdtkProject: level "${context.level.id}" has index ${context.level.index}, which is outside "${this.source}".`);
     }
 
-    const level = await this._resolveLevel(entry.level, context.scope);
+    const level = await loadExternalLevel(entry.level, this.source, context.scope);
 
     return ldtkLevelToTileMap(level, entry.worldIid, context.level.index, this.data, this.tilesets);
-  }
-
-  /**
-   * Fetch an externalized level's `.ldtkl` payload and merge it into the level
-   * record. The fetch is claimed by the level's own scope, so it is released
-   * when the level unloads and re-fetched (or served from the loader's cache)
-   * on a later load.
-   */
-  private async _resolveLevel(level: LdtkLevel, scope: LoaderScope): Promise<LdtkLevel> {
-    if (
-      level.layerInstances !== null ||
-      level.externalRelPath === undefined ||
-      level.externalRelPath === null ||
-      level.externalRelPath === ''
-    ) {
-      return level;
-    }
-
-    const url = resolveLdtkUrl(level.externalRelPath, this.source);
-    // Validated as strictly as an inlined level, with the `.ldtkl` file as the
-    // error source - a malformed external payload must fail as loudly.
-    const external = validateLdtkLevelData(await scope.load({ type: 'json', source: url }), url);
-    const fieldInstances = external.fieldInstances ?? level.fieldInstances;
-
-    return {
-      ...level,
-      layerInstances: external.layerInstances,
-      ...(fieldInstances !== undefined && { fieldInstances }),
-    };
   }
 }
 

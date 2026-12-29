@@ -209,6 +209,11 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
    * cache path, where it either hits or misses honestly. A type whose source is
    * derived rather than transported ignores it.
    *
+   * A mounted pack always supplies bytes to a type with a codec. A type
+   * without a codec may return `{ source: undefined }` with network access
+   * disabled to load its document through a dependency instead. It must
+   * request that dependency before its first asynchronous suspension.
+   *
    * This governs an ordinary load only. `Loader.cacheSource` asks for the
    * acquisition by name and does not consult this hook, so a type that
    * transports its own data is still explicitly cacheable through its codec.

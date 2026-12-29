@@ -409,6 +409,66 @@ describe('asset references keep their interpretation', () => {
     expect(() => migrate({ version: SERIALIZATION_VERSION + 1, root: { type: 'Container' } })).toThrow(/newer than the supported version/);
   });
 
+  test('retains JSON option keys and ignores cyclic runtime state without losing shared siblings', async () => {
+    interface Settings {
+      first: Record<string, unknown>;
+      second: Record<string, unknown>;
+      runtime?: unknown;
+    }
+    class CustomType extends AssetType<unknown, object, { settings: Settings }> {
+      public readonly id = 'com.example.settings';
+      public override readonly codec = binarySourceCodec;
+
+      public override resourceIdentity({ options }: { options?: { settings: Settings } }): string {
+        return options === undefined ? '' : JSON.stringify([options.settings.first, options.settings.second]);
+      }
+
+      public createFactory() {
+        return { create: async () => ({}) };
+      }
+    }
+
+    class Holder extends SceneNode {
+      public resource: object | null = null;
+    }
+
+    registerSerializer('Holder', Holder, {
+      write: (node, ctx) => ({ resource: ctx.keyFor(node.resource) }),
+      read: () => new Holder(),
+    });
+
+    const loader = createCoreLoader();
+    const type = new CustomType();
+    const shared = JSON.parse('{"__proto__":{"setting":0},"visible":false}') as Record<string, unknown>;
+    const settings: Settings = { first: shared, second: shared };
+    settings.runtime = settings;
+    const holder = new Holder();
+
+    try {
+      holder.resource = await loader.load({ type, source: 'custom.bin', settings });
+      const json = JSON.stringify(Prefab.from(holder, loader));
+      expect(JSON.parse(json)).toMatchObject({
+        root: { resource: { $type: type.id, source: 'custom.bin', options: { settings: { first: shared, second: shared } } } },
+      });
+      expect(json).not.toContain('runtime');
+      expect(json.match(/__proto__/g)).toHaveLength(2);
+
+      // The factory can still use an option whose nesting exceeds the
+      // metadata format. Refuse an identity-changing save at the usual seam.
+      let first: Record<string, unknown> = { leaf: true };
+
+      for (let index = 0; index < 3_000; index++) {
+        first = { child: first };
+      }
+
+      holder.resource = await loader.load({ type, source: 'deep.bin', settings: { first, second: shared } });
+      expect(() => serializeTree(holder, loader)).toThrow(/cannot be written as data/);
+    } finally {
+      holder.destroy();
+      loader.destroy();
+    }
+  });
+
   test('an identity option that cannot be represented as data refuses the save instead of dropping it', async () => {
     const shape = { kind: 'circle', toJSON: undefined as unknown, transform: () => 1 };
 

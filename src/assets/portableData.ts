@@ -10,7 +10,15 @@
  * would shift its neighbours.
  * @internal
  */
-export const toPortableData = (value: unknown): unknown => {
+export const toPortableData = (value: unknown): unknown => copyPortable(value, new Set());
+
+const copyPortable = (value: unknown, ancestors: Set<object>): unknown => {
+  // Match the ExoPack metadata depth bound (root at zero). The request
+  // log checks the projected identity before permitting a saved reference.
+  if (ancestors.size > 64) {
+    return undefined;
+  }
+
   if (value === null || typeof value === 'string' || typeof value === 'boolean') {
     return value;
   }
@@ -19,15 +27,26 @@ export const toPortableData = (value: unknown): unknown => {
     return Number.isFinite(value) ? value : undefined;
   }
 
-  if (typeof value !== 'object') {
+  if (typeof value !== 'object' || ancestors.has(value)) {
     return undefined;
   }
 
+  // Only a back edge is nonportable. Shared siblings are independent JSON values.
+  ancestors.add(value);
+
+  try {
+    return copyContainer(value, ancestors);
+  } finally {
+    ancestors.delete(value);
+  }
+};
+
+const copyContainer = (value: object, ancestors: Set<object>): unknown => {
   if (Array.isArray(value)) {
     const out: unknown[] = [];
 
     for (const element of value) {
-      const portable = toPortableData(element);
+      const portable = copyPortable(element, ancestors);
 
       if (portable === undefined) {
         return undefined;
@@ -48,9 +67,15 @@ export const toPortableData = (value: unknown): unknown => {
   const out: Record<string, unknown> = {};
 
   for (const [key, entry] of Object.entries(value)) {
-    const portable = toPortableData(entry);
+    const portable = copyPortable(entry, ancestors);
 
-    if (portable !== undefined) {
+    if (portable === undefined) {
+      continue;
+    }
+
+    if (key === '__proto__') {
+      Object.defineProperty(out, key, { value: portable, enumerable: true, configurable: true, writable: true });
+    } else {
       out[key] = portable;
     }
   }

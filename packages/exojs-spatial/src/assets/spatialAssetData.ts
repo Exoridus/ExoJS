@@ -1,4 +1,5 @@
 import type { SpatialVertexAttribute } from '#Geometry3D';
+import { geometryAttributes, geometryVertexCount, VERTEX3D_STRIDE } from '#geometryLayout';
 import type { SpatialMaterialOptions } from '#Material3D';
 import type { BillboardMode } from '#spatialTypes';
 
@@ -159,21 +160,20 @@ export const dataHeader = (record: Record<string, unknown>, format: string): voi
   }
 };
 
+// Prefab loading visits geometry during dependency discovery, construction and
+// materialization. Only our own deeply frozen snapshots can skip another copy.
+const geometrySnapshots = new WeakSet<object>();
+
 /** @internal */
 export const readGeometryData = (input: unknown): SpatialGeometryData => {
+  if (typeof input === 'object' && input !== null && geometrySnapshots.has(input)) {
+    return input as SpatialGeometryData;
+  }
+
   const data = dataRecord(input, 'geometry', ['format', 'version', 'vertices', 'indices', 'label', 'stride', 'attributes']);
   dataHeader(data, 'exojs-geometry3d');
-  const vertices = dataArray(data.vertices, 'geometry.vertices', 12_582_912).map((value, index) => dataNumber(value, `vertices[${index}]`));
-  const indices = dataArray(data.indices, 'geometry.indices', 3_145_728).map((value, index) => {
-    const number = dataNumber(value, `indices[${index}]`);
-
-    if (!Number.isSafeInteger(number) || number < 0 || number > 0xffff_ffff) {
-      throw new RangeError('Geometry indices must be unsigned integers.');
-    }
-
-    return number;
-  });
-  const attributes =
+  const stride = data.stride === undefined ? VERTEX3D_STRIDE : dataNumber(data.stride, 'geometry.stride');
+  const attributes: SpatialVertexAttribute[] | undefined =
     data.attributes === undefined
       ? undefined
       : dataArray(data.attributes, 'geometry.attributes', 11).map(value => {
@@ -184,22 +184,51 @@ export const readGeometryData = (input: unknown): SpatialGeometryData => {
             throw new RangeError('Attribute components must be in [1,4].');
           }
 
-          return Object.freeze({
+          return {
             location: dataNumber(attribute.location, 'attribute.location'),
             components,
             offset: dataNumber(attribute.offset, 'attribute.offset'),
-          });
+          };
         });
 
-  return Object.freeze({
+  const layout = geometryAttributes(stride, attributes);
+  const vertexData = dataArray(data.vertices, 'geometry.vertices', 12_582_912);
+  const indexData = dataArray(data.indices, 'geometry.indices', 3_145_728);
+  const count = geometryVertexCount(stride, vertexData.length, indexData.length);
+  const vertices = vertexData.map((value, index) => {
+    if (typeof value !== 'number' || !Number.isFinite(Math.fround(value))) {
+      throw new RangeError(`geometry.vertices[${index}] must be finite in Float32.`);
+    }
+
+    return value;
+  });
+
+  const indices = indexData.map((value, index) => {
+    const number = dataNumber(value, `indices[${index}]`);
+
+    if (!Number.isSafeInteger(number) || number < 0 || number > 0xffff_ffff) {
+      throw new RangeError('Geometry indices must be unsigned integers.');
+    }
+
+    // Check before requesting prefab textures or narrowing the indices to Uint16.
+    if (number >= count) {
+      throw new RangeError('Geometry index is outside the vertex array.');
+    }
+
+    return number;
+  });
+  const snapshot: SpatialGeometryData = Object.freeze({
     format: 'exojs-geometry3d',
     version: 1,
     vertices: Object.freeze(vertices),
     indices: Object.freeze(indices),
     ...(data.label === undefined ? {} : { label: dataString(data.label, 'geometry.label', 256) }),
-    ...(data.stride === undefined ? {} : { stride: dataNumber(data.stride, 'geometry.stride') }),
-    ...(attributes === undefined ? {} : { attributes: Object.freeze(attributes) }),
+    ...(data.stride === undefined ? {} : { stride }),
+    ...(attributes === undefined ? {} : { attributes: layout }),
   });
+  geometrySnapshots.add(snapshot);
+
+  return snapshot;
 };
 
 const materialKeys = [
@@ -277,12 +306,12 @@ export const resolveSpatialAssetSource = (reference: string, base: string): stri
     return new URL(reference, base).href;
   }
 
+  if (base.startsWith('//')) {
+    return new URL(reference, `https:${base}`).href.slice('https:'.length);
+  }
+
   const origin = 'https://exojs.invalid/';
   const path = new URL(reference, origin + base.replace(/^\/+/, '')).href.slice(origin.length);
-
-  if (base.startsWith('//')) {
-    return `//${path}`;
-  }
 
   return base.startsWith('/') ? `/${path}` : path;
 };

@@ -33,6 +33,28 @@ test('nested extensionless payloads use a safe binary representation format', ()
   }
 });
 
+test('reads a JSON document BOM and rejects malformed UTF-8 in dependency names', () => {
+  const project = mkdtempSync(join(tmpdir(), 'exopack-discovery-'));
+
+  try {
+    const assets = join(project, 'assets');
+    mkdirSync(assets);
+    const path = join(assets, 'level.prefab.json');
+    const config = resolveAssetConfig({ assets: { root: 'assets' } }, project);
+    const document = JSON.stringify({ version: 5, root: { type: 'Sprite', texture: { $type: 'texture', source: 'sky.png' } } });
+    writeFileSync(join(assets, 'sky.png'), 'png');
+    writeFileSync(path, `\uFEFF${document}`);
+    expect(discoverAssets(config).assets.find(asset => asset.key === 'level.prefab.json')?.dependencies).toEqual(['sky.png']);
+
+    const invalid = Buffer.from(document);
+    invalid[document.indexOf('sky.png')] = 0xff;
+    writeFileSync(path, invalid);
+    expect(() => discoverAssets(config)).toThrow(/Cannot inspect JSON asset "level.prefab.json"/);
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
 test('records references from native Tiled XML maps, tilesets and templates', () => {
   const project = mkdtempSync(join(tmpdir(), 'exopack-discovery-'));
 
@@ -66,6 +88,40 @@ test('records references from native Tiled XML maps, tilesets and templates', ()
     expect(dependencies('sets/art.tsx')).toEqual(['sets/tiles&more.png']);
     expect(dependencies('objects/box.tx')).toEqual(['sets/art.tsx']);
     expect(keys).not.toContain('maps/ignored.png');
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('discovers mixed-case suffixes while preserving dependency paths and typed analyzer input', () => {
+  const project = mkdtempSync(join(tmpdir(), 'exopack-discovery-'));
+
+  try {
+    const assets = join(project, 'assets');
+    mkdirSync(assets);
+    writeFileSync(join(assets, 'Sky.PNG'), 'png');
+    writeFileSync(join(assets, 'Hero.SPATIAL.JSON'), JSON.stringify({ materials: { sky: { texture: 'Sky.PNG' } } }));
+    writeFileSync(join(assets, 'World.LDTK'), '\uFEFF{"defs":{"tilesets":[{"relPath":"Sky.PNG"}]}}');
+    const config = resolveAssetConfig({ assets: { root: 'assets' } }, project);
+    const discovery = discoverAssets(config, [
+      {
+        id: 'ldtkMap',
+        extensions: ['ldtk'],
+        runtime: { module: '@codexo/exojs-ldtk', name: 'LdtkMap' },
+        analyze(context) {
+          context.json();
+
+          return { schema: { ref: 'object' } };
+        },
+      },
+    ]);
+
+    expect(discovery.assets.map(asset => [asset.key, asset.dependencies])).toEqual([
+      ['Hero.SPATIAL.JSON', ['Sky.PNG']],
+      ['Sky.PNG', []],
+      ['World.LDTK', ['Sky.PNG']],
+    ]);
+    expect(discovery.assets[2]?.type).toBe('ldtkMap');
   } finally {
     rmSync(project, { recursive: true, force: true });
   }

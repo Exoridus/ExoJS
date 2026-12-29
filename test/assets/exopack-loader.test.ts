@@ -535,6 +535,75 @@ describe('ExoPack acquisition through Loader', () => {
     loader.destroy();
   });
 
+  test('a derived map delegates its packed document to a byte-backed dependency exactly once', async () => {
+    class DerivedMap extends AssetType<void, string> {
+      public readonly id = 'derivedMap';
+
+      public override unacquiredSource(): { source: void } {
+        return { source: undefined };
+      }
+
+      public createFactory(): AssetFactory<void, string> {
+        return {
+          reload: {
+            prepare() {
+              throw new Error('Stale dependencies must fail before publication.');
+            },
+          },
+          async create(_, context) {
+            const document = await context.dependencies.load({ type: 'text', source: context.source });
+
+            return document.toUpperCase();
+          },
+        };
+      }
+    }
+
+    const loader = createLoader();
+    const pack = testPack({ 'level.map': 'forest', 'other.map': 'desert' }, { type: 'derivedMap' });
+    await loader.mount(pack);
+    const descriptor = { type: DerivedMap, source: 'level.map' };
+
+    try {
+      expect(await loader.load(descriptor)).toBe('FOREST');
+      expect(await loader.load({ type: 'text', source: descriptor.source })).toBe('forest');
+      expect(pack.read).toHaveBeenCalledOnce();
+      loader.variants.define('logical.map', [{ source: 'other.map' }]);
+      loader.variants.define('other.map', [{ source: 'loose.map' }]);
+      await expect(loader.load({ type: DerivedMap, source: 'logical.map' })).rejects.toThrow(/captured pack/);
+      loader.unmount(pack);
+      await expect(loader.reload(descriptor)).rejects.toThrow(/captured pack/);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test('a codec-less URL shortcut cannot substitute a URL for mounted bytes', async () => {
+    class UrlOnly extends AssetType<string, string> {
+      public readonly id = 'urlOnly';
+
+      public override unacquiredSource(): { source: string } {
+        return { source: 'https://remote.example/map' };
+      }
+
+      public createFactory(): AssetFactory<string, string> {
+        return { create: async url => url };
+      }
+    }
+
+    const loader = createLoader();
+    const pack = testPack({ 'level.map': 'forest' }, { type: 'urlOnly' });
+    await loader.mount(pack);
+
+    try {
+      await expect(loader.load({ type: UrlOnly, source: 'level.map' })).rejects.toThrow(/no source codec/);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test('URL-owning types must use verified packed bytes rather than their unacquired shortcut', async () => {
     const loader = createLoader();
     const shortcut = vi.fn(() => ({ source: 'unprotected URL' }));

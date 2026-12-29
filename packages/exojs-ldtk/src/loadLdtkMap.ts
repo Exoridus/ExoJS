@@ -1,5 +1,5 @@
 import { logger } from '@codexo/exojs';
-import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import type { AssetDependencyScope, AssetFactoryContext } from '@codexo/exojs/assets';
 import { TextureRegion } from '@codexo/exojs/rendering';
 import { type TileDefinition, TileSet } from '@codexo/exojs/tilemap';
 
@@ -143,9 +143,10 @@ export const buildLdtkTileDefinitions = (def: LdtkTilesetDef, tileCount: number)
  * That file also carries its own `fieldInstances`, which is authoritative -
  * the root document's copy is typically stripped or stale for externalized
  * levels. Levels that already carry `layerInstances` (not externalized) are
- * returned unchanged.
+ * returned unchanged. The caller supplies the owning map or streaming level scope.
+ * @internal
  */
-const loadExternalLevel = async (level: LdtkLevel, ldtkSource: string, context: AssetFactoryContext): Promise<LdtkLevel> => {
+export const loadExternalLevel = async (level: LdtkLevel, ldtkSource: string, dependencies: AssetDependencyScope): Promise<LdtkLevel> => {
   // Already-inlined level, or no external file to fetch: return as-is.
   if (
     level.layerInstances !== null ||
@@ -160,7 +161,22 @@ const loadExternalLevel = async (level: LdtkLevel, ldtkSource: string, context: 
   // Validated against the same level shape as an inlined level, with the
   // `.ldtkl` file itself as the error source - a malformed external payload
   // must fail as loudly as a malformed root document.
-  const external = validateLdtkLevelData(await context.dependencies.load({ type: 'json', source: externalUrl }), externalUrl);
+  const external = validateLdtkLevelData(await dependencies.load({ type: 'json', source: externalUrl }), externalUrl);
+
+  for (const field of ['iid', 'uid'] as const) {
+    if (external[field] !== level[field]) {
+      throw new LdtkFormatError(
+        externalUrl,
+        field,
+        `expected ${JSON.stringify(level[field])} from "${ldtkSource}", got ${JSON.stringify(external[field])}`,
+      );
+    }
+  }
+
+  if (external.layerInstances === null) {
+    throw new LdtkFormatError(externalUrl, 'layerInstances', 'expected an array of layers in the external file');
+  }
+
   const fieldInstances = external.fieldInstances ?? level.fieldInstances;
 
   return {
@@ -233,7 +249,7 @@ export const loadLdtkMap = async (context: AssetFactoryContext): Promise<LdtkMap
         return [def.uid, ts] as const;
       }),
     ),
-    Promise.all(getLdtkLevelEntries(data).map(entry => loadExternalLevel(entry.level, source, context))),
+    Promise.all(getLdtkLevelEntries(data).map(entry => loadExternalLevel(entry.level, source, context.dependencies))),
   ]);
 
   const tilesets = new Map<number, TileSet>();

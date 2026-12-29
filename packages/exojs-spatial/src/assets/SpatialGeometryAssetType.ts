@@ -1,6 +1,6 @@
 import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
 
-import { Geometry3D } from '#Geometry3D';
+import { Geometry3D, VERTEX3D_STRIDE } from '#Geometry3D';
 
 import { readGeometryData, type SpatialGeometryData } from './spatialAssetData';
 
@@ -17,14 +17,7 @@ export class SpatialGeometryAssetType extends AssetType<unknown, Geometry3D, und
 
   public static fromJSON(source: unknown): Geometry3D {
     const data = readGeometryData(source);
-    const count = data.vertices.length / ((data.stride ?? 48) / 4);
-
-    // Validate before narrowing to Uint16: truncation must never turn malformed indices into valid ones.
-    for (const index of data.indices) {
-      if (index >= count) {
-        throw new RangeError('Geometry index is outside the vertex array.');
-      }
-    }
+    const count = data.vertices.length / ((data.stride ?? VERTEX3D_STRIDE) / 4);
 
     const indices = count > 65_535 ? new Uint32Array(data.indices) : new Uint16Array(data.indices);
 

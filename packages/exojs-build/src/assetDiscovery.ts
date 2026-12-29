@@ -241,7 +241,9 @@ const structuredDependencies = (key: string, value: unknown): string[] => {
     return [];
   }
 
-  if (/\.(?:gltf|glb)$/.test(key)) {
+  const name = key.toLowerCase();
+
+  if (/\.(?:gltf|glb)$/.test(name)) {
     for (const field of ['buffers', 'images']) {
       const items = Array.isArray(data[field]) ? (data[field] as unknown[]) : [];
 
@@ -255,23 +257,23 @@ const structuredDependencies = (key: string, value: unknown): string[] => {
     }
   }
 
-  if (key.endsWith('.spritesheet.json') || key.endsWith('.aseprite.json')) {
+  if (name.endsWith('.spritesheet.json') || name.endsWith('.aseprite.json')) {
     add(record(data.meta)?.image);
   }
 
-  if (key.endsWith('.material3d.json')) {
+  if (name.endsWith('.material3d.json')) {
     add(data.texture);
   }
 
-  if (key.endsWith('.spatial.json')) {
+  if (name.endsWith('.spatial.json')) {
     for (const material of Object.values(record(data.materials) ?? {})) {
       add(record(material)?.texture);
     }
   }
 
-  const tiled = /\.(?:tmj|tsj|tj|world)$/.test(key);
-  const ldtk = /\.(?:ldtk|ldtkl)$/.test(key);
-  const native = /\.(?:scene|prefab|material|animation|vfx|skeleton)\.json$/.test(key);
+  const tiled = /\.(?:tmj|tsj|tj|world)$/.test(name);
+  const ldtk = /\.(?:ldtk|ldtkl)$/.test(name);
+  const native = /\.(?:scene|prefab|material|animation|vfx|skeleton)\.json$/.test(name);
 
   if (tiled) {
     walkReferences(data, ['source', 'image', 'template', 'fileName'], false, add);
@@ -467,10 +469,12 @@ const collectCandidates = (
   return { candidates, physical };
 };
 
+const textDecoder = new TextDecoder('utf-8', { fatal: true });
+
 const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, config: ResolvedAssetsConfig): string[] => {
   const { key, file, sourceBytes } = candidate;
 
-  if (key.endsWith('.glb') && settings.processor === 'gltf') {
+  if (/\.glb$/i.test(key) && settings.processor === 'gltf') {
     const fd = openSync(file, 'r');
 
     try {
@@ -492,7 +496,7 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
         throw new Error(`Truncated GLB: ${key}`);
       }
 
-      return structuredDependencies(key, JSON.parse(bytes.toString()) as unknown);
+      return structuredDependencies(key, JSON.parse(textDecoder.decode(bytes)) as unknown);
     } finally {
       closeSync(fd);
     }
@@ -500,7 +504,7 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
 
   const xmlMetadata = /\.(?:tmx|tsx|tx)$/i.test(key);
   const jsonMetadata =
-    /\.(?:(?:spritesheet|aseprite|material3d|spatial|scene|prefab|material|animation|vfx|skeleton)\.json|gltf|tmj|tsj|tj|world|ldtk|ldtkl)$/.test(
+    /\.(?:(?:spritesheet|aseprite|material3d|spatial|scene|prefab|material|animation|vfx|skeleton)\.json|gltf|tmj|tsj|tj|world|ldtk|ldtkl)$/i.test(
       key,
     );
 
@@ -525,7 +529,7 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
   let parsed: unknown;
 
   try {
-    parsed = JSON.parse(readFileSync(file, 'utf8')) as unknown;
+    parsed = JSON.parse(textDecoder.decode(readFileSync(file))) as unknown;
   } catch (error: unknown) {
     throw new Error(`Cannot inspect JSON asset "${key}".`, { cause: error });
   }
@@ -586,7 +590,7 @@ const describeCandidate = (
         throw new Error(`Asset analysis exceeds the metadata size limit: "${target}".`);
       }
 
-      return readFileSync(target, 'utf8');
+      return textDecoder.decode(readFileSync(target));
     },
     bytes: path => {
       const target = resolve(root.root, path);
