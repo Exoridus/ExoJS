@@ -26,7 +26,11 @@ export interface VitestJsonReport {
     readonly name: string;
     readonly status: string;
     readonly message?: string;
-    readonly assertionResults: ReadonlyArray<{ readonly status: string; readonly failureMessages: readonly string[] }>;
+    readonly assertionResults: ReadonlyArray<{
+      readonly fullName?: string;
+      readonly status: string;
+      readonly failureMessages: readonly string[];
+    }>;
   }>;
 }
 
@@ -67,6 +71,49 @@ export const timeoutOnlyFailures = (report: VitestJsonReport): string[] | null =
   }
 
   return files.length === 0 ? null : files;
+};
+
+// A successful exit can also mean that the failed test was skipped, renamed or
+// filtered out. Require positive evidence for each name, including duplicates.
+export const recheckPassed = (first: VitestJsonReport, retry: VitestJsonReport): boolean => {
+  const expected = new Map<string, number>();
+  const failed = new Set<string>();
+
+  for (const file of first.testResults) {
+    for (const test of file.assertionResults) {
+      const key = JSON.stringify([file.name, test.fullName]);
+
+      if (test.status === 'failed') {
+        if (test.fullName === undefined) {
+          return false;
+        }
+
+        failed.add(key);
+      }
+
+      expected.set(key, (expected.get(key) ?? 0) + 1);
+    }
+  }
+
+  for (const file of retry.testResults) {
+    if (file.status !== 'passed') {
+      return false;
+    }
+
+    for (const test of file.assertionResults) {
+      const key = JSON.stringify([file.name, test.fullName]);
+
+      if (failed.has(key)) {
+        if (test.status !== 'passed') {
+          return false;
+        }
+
+        expected.set(key, expected.get(key)! - 1);
+      }
+    }
+  }
+
+  return failed.size > 0 && [...failed].every(key => expected.get(key) === 0);
 };
 
 /** The arguments of the original run minus its reporters and output files, which the recheck replaces. */
@@ -120,12 +167,16 @@ const runVitest = (args: readonly string[], useAffectedPlan = false): Promise<{ 
       process.removeListener('SIGTERM', onTerminate);
     };
 
-    const forward = (target: NodeJS.WriteStream) => (chunk: Buffer) => {
-      target.write(chunk);
+    const forward = (target: NodeJS.WriteStream) => {
+      // A pipe may split a fatal diagnostic between writes. Keep each stream separate.
+      let tail = '';
 
-      if (!unhandled && UNHANDLED_ERRORS.test(chunk.toString())) {
-        unhandled = true;
-      }
+      return (chunk: Buffer) => {
+        target.write(chunk);
+        const text = tail + chunk.toString();
+        unhandled ||= UNHANDLED_ERRORS.test(text);
+        tail = text.slice(-64);
+      };
     };
 
     child.stdout.on('data', forward(process.stdout));
@@ -151,7 +202,7 @@ const withJsonReport = (args: readonly string[], file: string): string[] => {
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
 
-  if (args.includes('--coverage')) {
+  if (args.some(arg => /^--coverage(?:[.=]|$)/.test(arg))) {
     process.exitCode = (await runVitest(args, true)).code;
 
     return;
@@ -191,11 +242,19 @@ const main = async (): Promise<void> => {
 
     // A retry names the original failed files. It must never consume a plan
     // again or change scope if that plan was edited during the first run.
-    const recheck = await runVitest(recheckArguments(args, files, process.cwd()));
+    const retryFile = join(directory, 'retry.json');
+    const recheck = await runVitest(withJsonReport(recheckArguments(args, files, process.cwd()), retryFile));
 
     if (recheck.code !== 0 || recheck.unhandled) {
       console.error('\n[run-tests] The recheck failed too: these tests hang or fail, independent of load.');
       process.exitCode = recheck.code === 0 ? 1 : recheck.code;
+
+      return;
+    }
+
+    if (!report || !recheckPassed(report, JSON.parse(readFileSync(retryFile, 'utf8')) as VitestJsonReport)) {
+      console.error('\n[run-tests] The recheck did not pass every timed-out test.');
+      process.exitCode = 1;
 
       return;
     }

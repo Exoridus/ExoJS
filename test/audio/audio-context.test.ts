@@ -1,6 +1,5 @@
 import { AudioUnsupportedError } from '#audio/AudioUnsupportedError';
 
-import { mutable } from '../support/mutable';
 /**
  * Focused unit tests for `src/audio/audio-context.ts` - the lazy singleton
  * AudioContext/OfflineAudioContext, and the `onAudioContextReady` unlock
@@ -345,29 +344,25 @@ describe('audio/audio-context — interaction-gesture unlock lifecycle', () => {
     expect(readyHandler).toHaveBeenCalledTimes(1);
   });
 
-  it('addInteractionListeners()/removeInteractionListeners() no-op when `document` is unavailable', async () => {
+  it.each([false, true])('delivers readiness without a document (listeners already armed: %s)', async armed => {
     Object.defineProperty(globalThis, 'AudioContext', { configurable: true, value: UnlockableAudioContext });
-    Object.defineProperty(globalThis, 'OfflineAudioContext', { configurable: true, value: class {} });
-
     const { getAudioContext, onAudioContextReady } = await import('#audio/audioContext');
 
-    // First ensure monitoring starts with `document` available (adds the
-    // interaction listeners for real), then remove `document` before the
-    // successful unlock fires - exercising the second operand of
-    // `removeInteractionListeners`'s `!interactionListenersAdded ||
-    // !canUseDocument()` guard.
-    onAudioContextReady.once(() => {});
+    // Keep listeners off the shared document when it disappears before cleanup.
+    const target = document.implementation.createHTMLDocument();
+    const add = vi.spyOn(target, 'addEventListener');
+    vi.stubGlobal('document', armed ? target : undefined);
+
+    const ready = vi.fn();
+    onAudioContextReady.once(ready);
     const ctx = getAudioContext();
+    expect(add.mock.calls.some(([event]) => event === 'mousedown')).toBe(armed);
+    expect(ready).not.toHaveBeenCalled();
 
     vi.stubGlobal('document', undefined);
+    await ctx.resume();
 
-    // Directly resolve readiness without going through a DOM event (document
-    // is gone) - dispatch acts on the already-registered handlers.
-    mutable(ctx).state = 'running';
-    onAudioContextReady.dispatch(ctx);
-
-    // No throw despite `document` being unavailable at cleanup time.
-    expect(true).toBe(true);
+    expect(ready).toHaveBeenCalledExactlyOnceWith(ctx);
   });
 
   it('re-arms interaction listeners and resumes again after a later suspension (iOS interruption / bfcache restore)', async () => {
