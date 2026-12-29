@@ -9,7 +9,14 @@ type MeshoptExtension = (typeof meshoptExtensions)[number];
 /** Optional decoder. The application owns the module and any workers it configures. */
 export interface GltfMeshoptDecoder {
   readonly supported: boolean;
-  decodeGltfBufferAsync(count: number, stride: number, source: Uint8Array, mode: string, filter: string): Promise<Uint8Array>;
+  decodeGltfBufferAsync(
+    count: number,
+    stride: number,
+    source: Uint8Array,
+    mode: string,
+    filter: string,
+    signal?: AbortSignal,
+  ): Promise<Uint8Array>;
 }
 
 interface MeshoptView {
@@ -25,7 +32,7 @@ interface MeshoptView {
 
 export const permitsFallbackBounds = (view: MeshoptView | undefined): boolean => view?.extension === khrMeshopt && view.filter !== 'NONE';
 
-const meshoptCodec = (
+export const meshoptCodec = (
   mode: unknown,
   filter: unknown,
   stride: number,
@@ -178,7 +185,7 @@ export const decodeMeshoptView = async (
   let bytes: Uint8Array;
 
   try {
-    bytes = await decoder.decodeGltfBufferAsync(view.count, view.stride, source, view.mode, view.filter);
+    bytes = await decoder.decodeGltfBufferAsync(view.count, view.stride, source, view.mode, view.filter, signal);
   } catch (error) {
     checkAbort(signal);
 

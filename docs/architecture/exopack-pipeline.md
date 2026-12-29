@@ -214,11 +214,11 @@ The `gltf` rule validates source and output with the Khronos validator and store
 
 Only embedded PNG/JPEG images in recognized material slots are candidates. Masked and blended color, conflicting roles, external images and incompatible dimensions keep their original representation. Keep shared external images out of standalone KTX2 rules. External local buffers are embedded in the GLB and remain separate assets under conservative root inclusion. The pipeline tracks their hashes and group dependencies. No node joining, material merging, geometry simplification, hierarchy changes or animation rewriting occurs. Export without named buffers, buffer extras, optional meshopt fallback data or unknown extensions. Existing KHR meshopt and glTF AVIF require `experimental: true`. Neither is generated. Supply standard LDR sources without Draco or HDR Basis. The validator does not understand every extension. Inspect its warnings and run an import test on target devices.
 
-For a meshopt asset, install `meshoptimizer` in the consuming app and load with the spatial extension:
+Choose a [glTF decoder](gltf-assets.md#mesh-compression) for meshopt assets. The experimental native TypeScript decoder is included in the glTF entry point. For the WASM path, install `meshoptimizer` in the consuming app and configure it on first load.
 
 ```ts
 import { GltfAssetType } from '@codexo/exojs/gltf';
-import { MeshoptDecoder } from 'meshoptimizer';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 const type = new GltfAssetType(MeshoptDecoder);
 const model = await loader.load({ type, source: 'models/hero.glb' });

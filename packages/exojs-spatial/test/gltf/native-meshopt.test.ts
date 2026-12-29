@@ -1,0 +1,241 @@
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { beforeAll, expect, test } from 'vitest';
+
+import { NativeMeshoptDecoder } from '#gltf/meshopt/NativeMeshoptDecoder';
+
+const native = new NativeMeshoptDecoder();
+const attributes = 'ATTRIBUTES';
+
+beforeAll(async () => {
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+});
+
+const compare = async (count: number, stride: number, stream: Uint8Array, mode: string, filter = 'NONE'): Promise<Uint8Array> => {
+  const padded = new Uint8Array(stream.length + 5).fill(0xcd);
+  padded.set(stream, 3);
+  const input = padded.subarray(3, -2);
+  const reference = await MeshoptDecoder.decodeGltfBufferAsync(count, stride, stream, mode, filter);
+  const output = await native.decodeGltfBufferAsync(count, stride, input, mode, filter);
+  expect(output.buffer).not.toBe(input.buffer);
+  expect(output.byteLength).toBe(count * stride);
+  expect(output.buffer.byteLength).toBe(output.byteLength);
+  expect(Buffer.compare(output, reference)).toBe(0);
+  expect(Buffer.compare(input, stream)).toBe(0);
+
+  return output;
+};
+
+test.each([0, 1] as const)(
+  'v%i matches the independent WASM decoder through partial groups, block boundaries and all strides',
+  async version => {
+    for (let stride = 4; stride <= 256; stride += 4) {
+      const block = Math.min(256, Math.floor(512 / stride) * 16);
+
+      for (const count of [1, 15, 16, 17, block - 1, block, block + 1]) {
+        const bytes = new Uint8Array(count * stride);
+
+        for (let i = 0; i < bytes.length; ++i) {
+          const row = Math.floor(i / stride);
+          bytes[i] = (i % stride) % 7 === 0 ? row * 113 : (i % stride) * 13 + (row >> ((i % stride) % 6));
+        }
+
+        const stream = MeshoptEncoder.encodeVertexBufferLevel(bytes, count, stride, 3, version);
+        const output = await compare(count, stride, stream, attributes);
+        expect(Buffer.compare(output, bytes)).toBe(0);
+      }
+    }
+  },
+);
+
+test('rotated XOR, short and byte deltas in literal v1 lanes', async () => {
+  // Three independent channels, all literal. A 1-bit rotation turns 2 into 1.
+  const source = Uint8Array.of(
+    0xa1,
+    255,
+    255,
+    255,
+    1,
+    2,
+    3,
+    4,
+    1,
+    0,
+    2,
+    0,
+    2,
+    0,
+    0,
+    0,
+    ...new Uint8Array(9),
+    ...new Uint8Array(12),
+    0,
+    1,
+    0x12,
+  );
+  const result = await compare(1, 12, source, attributes);
+  expect([...result]).toEqual([255, 1, 254, 2, 255, 255, 1, 0, 1, 0, 0, 0]);
+});
+
+test.each([2, 4])('triangle history, restarts, explicit deltas and sequence baselines at stride %i', async stride => {
+  const Type = stride === 2 ? Uint16Array : Uint32Array;
+  const values = new Type([0, 1, 2, 2, 1, 3, 0, 1, 2, 65535, 0, 5, 6, 5, 7, 2, 3, 0, 777777, 2, 100005, 123, 999999, 10]);
+
+  for (const mode of ['TRIANGLES', 'INDICES']) {
+    const stream = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(values.buffer), values.length, stride, mode);
+    await compare(values.length, stride, stream, mode);
+  }
+
+  await compare(6, stride, Uint8Array.of(0xe1, 0xf0, 0xfe, 0, ...new Uint8Array(16)), 'TRIANGLES');
+  await compare(4, stride, Uint8Array.of(0xd1, 255, 255, 255, 255, 15, 2, 4, 5, 0, 0, 0, 0), 'INDICES');
+});
+
+test.each([0, 1] as const)('v%i matches octahedral, quaternion, color and exponential output', async version => {
+  const count = 513;
+  const vectors = new Float32Array(count * 4);
+  const colors = new Float32Array(count * 4);
+  const quaternions = new Float32Array(count * 4);
+
+  for (let i = 0; i < count; ++i) {
+    const angle = i * 0.17;
+    vectors.set([Math.sin(angle) * Math.cos(i), Math.sin(angle) * Math.sin(i), Math.cos(angle), i % 2 === 0 ? 1 : -1], i * 4);
+    colors.set([i / count, 1 - i / count, (i % 17) / 16, (i % 7) / 6], i * 4);
+    const q = [Math.sin(angle), Math.cos(angle), Math.sin(i), Math.cos(i)];
+    quaternions.set(
+      q.map(x => x / Math.SQRT2),
+      i * 4,
+    );
+  }
+
+  const check = async (data: Uint8Array, stride: number, filter: string): Promise<void> => {
+    await compare(count, stride, MeshoptEncoder.encodeGltfBuffer(data, count, stride, attributes, version), attributes, filter);
+  };
+
+  for (const stride of [4, 8]) {
+    for (const bits of [2, 6, stride * 2]) {
+      await check(MeshoptEncoder.encodeFilterOct(vectors, count, stride, bits), stride, 'OCTAHEDRAL');
+      await check(MeshoptEncoder.encodeFilterColor(colors, count, stride, bits), stride, 'COLOR');
+    }
+  }
+
+  for (const bits of [4, 12, 16]) {
+    await check(MeshoptEncoder.encodeFilterQuat(quaternions, count, 8, bits), 8, 'QUATERNION');
+  }
+
+  await check(MeshoptEncoder.encodeFilterExp(vectors, count, 16, 20), 16, 'EXPONENTIAL');
+  const limits = new Int32Array([(-100 << 24) | 0x800000, (100 << 24) | 0x7fffff]);
+  await compare(1, 8, MeshoptEncoder.encodeGltfBuffer(new Uint8Array(limits.buffer), 1, 8, attributes, version), attributes, 'EXPONENTIAL');
+});
+
+test.each([
+  [0, 4, attributes, 'NONE'],
+  [1.5, 4, attributes, 'NONE'],
+  [1, 0, attributes, 'NONE'],
+  [1, 6, attributes, 'NONE'],
+  [1, 260, attributes, 'NONE'],
+  [1 << 27, 4, attributes, 'NONE'],
+  [1, 4, attributes, 'QUATERNION'],
+  [1, 12, attributes, 'COLOR'],
+  [1, 12, attributes, 'OCTAHEDRAL'],
+  [1, 4, attributes, 'OTHER'],
+  [2, 2, 'TRIANGLES', 'NONE'],
+  [3, 2, 'TRIANGLES', 'EXPONENTIAL'],
+  [3, 1, 'INDICES', 'NONE'],
+  [3, 4, 'INDICES', 'COLOR'],
+  [1, 4, 'OTHER', 'NONE'],
+] as const)('reject invalid layout %i x %i %s %s', async (count, stride, mode, filter) => {
+  await expect(native.decodeGltfBufferAsync(count, stride, Uint8Array.of(0xa1), mode, filter)).rejects.toThrow(/glTF meshopt/);
+});
+
+test.each([attributes, 'TRIANGLES', 'INDICES'])(
+  'reject every truncation, wrong header and excess data in a minimal %s stream',
+  async mode => {
+    const count = 3;
+    const bytes = new Uint8Array(new Uint32Array([0, 1, 2]).buffer);
+    const stream = MeshoptEncoder.encodeGltfBuffer(bytes, count, 4, mode, 1);
+
+    const reject = async (source: Uint8Array): Promise<void> => {
+      await expect(native.decodeGltfBufferAsync(count, 4, source, mode)).rejects.toThrow();
+    };
+
+    for (let i = 0; i < stream.length; ++i) {
+      await reject(stream.subarray(0, i));
+    }
+
+    const wrong = stream.slice();
+    wrong[0] = mode === attributes ? 0xa2 : stream[0]! & 0xf0;
+    await reject(wrong);
+    await reject(Uint8Array.of(...stream, 0));
+  },
+);
+
+test('round the squared missing quaternion component to float32 before taking the square root', async () => {
+  const values = new Int16Array([-320, -1884, 2321, 4095]);
+  const stream = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(values.buffer), 1, 8, attributes, 1);
+  const bytes = await compare(1, 8, stream, attributes, 'QUATERNION');
+  expect([...new Int16Array(bytes.buffer)]).toEqual([-1811, -10660, 13132, 28005]);
+});
+
+test('reject nonzero unused selector bits without treating actual groups as padding', async () => {
+  for (const count of [1, 17, 33, 65]) {
+    const groups = Math.ceil(count / 16);
+    const header = new Uint8Array(Math.ceil(groups / 4));
+    header[header.length - 1] = 1 << (2 * (groups % 4));
+    const stream = Uint8Array.of(0xa1, 0xa8, ...header, ...new Uint8Array(24));
+    await expect(native.decodeGltfBufferAsync(count, 4, stream, attributes)).rejects.toThrow('group padding');
+  }
+});
+
+test('reject invalid predictor tags, tables, FIFO references and LEB128 with no terminator', async () => {
+  for (const tag of [3, 4, 16, 17, 255]) {
+    await expect(native.decodeGltfBufferAsync(1, 4, Uint8Array.of(0xa1, 0xaa, ...new Uint8Array(23), tag), attributes)).rejects.toThrow(
+      'channel',
+    );
+  }
+
+  const zeros = new Uint8Array(16);
+
+  for (const data of [
+    [0, ...zeros],
+    [0xf0, 0x10, ...zeros.slice(1)],
+    [0xf0, 0x0f, ...zeros.slice(1)],
+    [0xf0, ...zeros.slice(1), 1],
+    [0xff, 0xff, ...zeros],
+  ]) {
+    await expect(native.decodeGltfBufferAsync(3, 4, Uint8Array.of(0xe1, ...data), 'TRIANGLES')).rejects.toThrow();
+  }
+
+  await expect(native.decodeGltfBufferAsync(1, 2, Uint8Array.of(0xd1, 128, 128, 128, 128, 128, 0, 0, 0, 0), 'INDICES')).rejects.toThrow(
+    'varint',
+  );
+});
+
+test('reject invalid filter data and discard a cancelled decode without affecting concurrent calls', async () => {
+  for (const [filter, stride] of [
+    ['COLOR', 4],
+    ['OCTAHEDRAL', 8],
+    ['QUATERNION', 8],
+    ['EXPONENTIAL', 4],
+  ] as const) {
+    const bytes = new Uint8Array(stride);
+
+    if (filter === 'EXPONENTIAL') {
+      bytes[3] = 101;
+    }
+
+    const stream = MeshoptEncoder.encodeGltfBuffer(bytes, 1, stride, attributes, 1);
+    await expect(native.decodeGltfBufferAsync(1, stride, stream, attributes, filter)).rejects.toThrow('Invalid meshopt');
+  }
+
+  const count = 262145;
+  const source = new Uint8Array(count + 5);
+  source[0] = 0xd1;
+  const controller = new AbortController();
+  const pending = native.decodeGltfBufferAsync(count, 2, source, 'INDICES', 'NONE', controller.signal);
+  const other = native.decodeGltfBufferAsync(1, 2, source.subarray(0, 6), 'INDICES');
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  await expect(other).resolves.toEqual(new Uint8Array(2));
+  await expect(native.decodeGltfBufferAsync(count, 2, source, 'INDICES', 'NONE', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+});

@@ -148,19 +148,42 @@ Each PBR binding preserves independent minification, magnification, S wrap and T
 
 ## Mesh compression
 
-For `EXT_meshopt_compression`, pass an application-owned decoder such as the `meshoptimizer` package's `MeshoptDecoder`. Configure the type on the Loader's first use of glTF, or install it through an extension before loading any glTF assets.
+Configure one decoder on the Loader's first use of glTF. The default `GltfAssetType` installs none. Required meshopt fails before buffer acquisition if the decoder is absent or unsupported. Optional compression requires an authored fallback. With a decoder installed, the importer skips fallback-only buffers and reports decode errors without retrying another codec. It validates source ranges and budgets decoded bytes before decoding, then uses ordinary accessor, bounds and geometry checks.
+
+For an experimental TypeScript path without a meshopt dependency, WASM initialization or workers, use the public glTF entry point. The scope owns the load.
 
 ```ts
-import { MeshoptDecoder } from 'meshoptimizer';
-import { GltfAssetType } from '@codexo/exojs/gltf';
+import { GltfAssetType, NativeMeshoptDecoder } from '@codexo/exojs/gltf';
 
-const modelType = new GltfAssetType(MeshoptDecoder);
-const environment = await scope.load({ type: modelType, source: 'models/environment.glb' });
+const type = new GltfAssetType(new NativeMeshoptDecoder());
+const environment = await scope.load({ type, source: 'models/environment.glb' });
 ```
 
-The importer validates and budgets each decoded buffer view before the decoder runs, then uses the ordinary accessor and native geometry paths. It skips fallback-only buffers when the decoder is configured. Without a decoder, an optional extension uses the authored uncompressed views. Required meshopt fails before buffer acquisition. Applications own any decoder workers they configure. Cancellation abandons an in-flight result as soon as the decoder returns.
+For throughput-sensitive applications, keep the application-owned WASM decoder. Install `meshoptimizer` in the application and use its decoder entry point. The application owns any workers it configures.
 
-The same decoder option enables experimental `KHR_meshopt_compression` against Khronos [release candidate revision 3e9dfff9](https://github.com/KhronosGroup/glTF/blob/3e9dfff91d52cd79fa0169e8453b7fdaca663fd8/extensions/2.0/Khronos/KHR_meshopt_compression/README.md). KHR accepts both attribute stream versions and the COLOR filter. Use a decoder that supports those features, such as meshoptimizer 1.1.1. EXT accepts version 0 attribute streams and its original filter set.
+```ts
+import { GltfAssetType } from '@codexo/exojs/gltf';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+
+const type = new GltfAssetType(MeshoptDecoder);
+const environment = await scope.load({ type, source: 'models/environment.glb' });
+```
+
+### Native buffer views
+
+The native decoder follows [EXT_meshopt_compression](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md) and experimental [KHR_meshopt_compression](https://github.com/KhronosGroup/glTF/blob/3e9dfff91d52cd79fa0169e8453b7fdaca663fd8/extensions/2.0/Khronos/KHR_meshopt_compression/README.md). Its reference is the MIT-licensed [meshoptimizer v1.1.1](https://github.com/zeux/meshoptimizer/tree/b22872835dbabc56a6e4a366ea9917f62b7daf1a) by Arseny Kapoulkine. Tests use the independent compiled decoder in the pinned development package.
+
+| Mode       | EXT header | KHR header           | Decoded stride in bytes         | Filters                                                                                                    |
+| ---------- | ---------- | -------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| ATTRIBUTES | v0 `0xa0`  | v0 `0xa0`, v1 `0xa1` | 4 through 256 in multiples of 4 | NONE or EXPONENTIAL at any allowed stride, OCTAHEDRAL at 4 or 8, QUATERNION at 8, KHR-only COLOR at 4 or 8 |
+| TRIANGLES  | v1 `0xe1`  | v1 `0xe1`            | 2 or 4                          | NONE only, index count divisible by 3                                                                      |
+| INDICES    | v1 `0xd1`  | v1 `0xd1`            | 2 or 4                          | NONE only                                                                                                  |
+
+An omitted filter means NONE. The native profile requires zero-filled attribute tail padding and unused group selector bits for both versions, as emitted by the reference encoder. Other combinations, legacy v0 indices and future headers are unsupported. Attribute stride here describes the compressed extension's decoded records. Core glTF still limits a declared parent stride to 252. Filtered KHR views with real fallback data may use authored fallback bounds. Normalized filters allow one unit of rounding variation across implementations. EXPONENTIAL is exact. The bitstreams have no checksum, so structurally valid byte changes can decode to different values.
+
+Direct `decodeGltfBufferAsync(count, stride, source, mode, filter, signal?)` calls accept the union of the two profiles. The importer enforces the declared extension. Keep the input slice unchanged until settlement. Each call returns an independent little-endian `Uint8Array`. The decoder runs on the calling thread and yields between large chunks when given an abort signal. Small views run synchronously before promise settlement. The Loader checks cancellation before and after each view, including for five-argument external adapters that ignore the optional signal.
+
+The [offline cooker](exopack-pipeline.md) keeps its own encoder, validation decoder and simplifier. It can emit EXT v0 ATTRIBUTES or v1 INDICES when smaller, and accepts existing KHR input only with `experimental: true`. Choosing a runtime decoder leaves the asset bytes unchanged.
 
 ## Validation and admission limits
 

@@ -32,3 +32,4 @@ export type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } fr
 export { type GltfMesh, GltfModel, type GltfPrimitive } from './GltfModel';
 export type { GltfVariantMaterials } from './gltfSceneExtensions';
 export type { GltfSchema } from './gltfSchema';
+export { NativeMeshoptDecoder } from './meshopt/NativeMeshoptDecoder';

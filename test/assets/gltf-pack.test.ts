@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { GltfAssetType } from '@codexo/exojs/gltf';
+import { GltfAssetType, NativeMeshoptDecoder } from '@codexo/exojs/gltf';
 import { Matrix4 } from '@codexo/exojs/math';
 import { MeshoptDecoder } from 'meshoptimizer';
 
@@ -41,7 +41,10 @@ test.each([
   }
 });
 
-test('cooking retains instanced transforms, variant bindings and lights through a mounted meshopt GLB', async () => {
+test.each([
+  ['WASM', MeshoptDecoder],
+  ['native', new NativeMeshoptDecoder()],
+] as const)('mounted meshopt GLB retains instances, variants and lights (%s)', async (_label, decoder) => {
   const count = 32;
   const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
   const translations = new Float32Array(count * 3);
@@ -130,7 +133,7 @@ test('cooking retains instanced transforms, variant bindings and lights through 
       buffers: [{ name: 'Display' }, { extensions: { EXT_meshopt_compression: { fallback: true } } }],
       bufferViews: [{}, { extensions: { EXT_meshopt_compression: { count } } }],
     });
-    const model = await loader.load({ type: new GltfAssetType(MeshoptDecoder), source });
+    const model = await loader.load({ type: new GltfAssetType(decoder), source });
     expect(model.variants).toEqual(['Copper']);
     expect(model.lights).toMatchObject([{ type: 'point', intensity: 7, range: 8 }]);
     const instance = model.instantiate();
