@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Pathfinder } from '../src/Pathfinder';
 import { GridSpace } from '../src/spaces/GridSpace';
+import type { NavigationSpace } from '../src/types';
 import { createRandom, gridFrom, parseCosts, referenceCost, walkCost } from './helpers';
 
 const MAZE = [
@@ -225,4 +226,59 @@ describe('Pathfinder.floodFrom', () => {
 
     expect(region.costs).toEqual([0, 5, 6]);
   });
+});
+
+it('reopens cheaper routes under an admissible but inconsistent heuristic and charges the expansion', () => {
+  const space: NavigationSpace = {
+    nodeCapacity: 4,
+    maxDegree: 2,
+    revision: 0,
+    pointToNode: x => x,
+    nodeToPoint: (node, out) => out.set(node, 0),
+    heuristic: node => (node === 2 ? 4 : 0),
+    neighbors(node, _size, ids, costs) {
+      if (node === 0) {
+        ids.set([1, 2]);
+        costs.set([3, 1]);
+
+        return 2;
+      }
+
+      ids[0] = node === 2 ? 1 : 3;
+      costs[0] = node === 2 ? 1 : 4;
+
+      return node === 3 ? 0 : 1;
+    },
+  };
+  const finder = new Pathfinder();
+  expect(finder.findPath(space, 0, 3)).toMatchObject({ status: 'found', nodes: [0, 2, 1, 3], cost: 6, expandedNodes: 5 });
+  expect(finder.findPath(space, 0, 3, { maxExpandedNodes: 4 })).toMatchObject({ status: 'budget-exceeded', expandedNodes: 4 });
+});
+
+it.each([-1, 3, 0.5, NaN, Infinity])('rejects invalid grid node %s before expansion', node => {
+  const finder = new Pathfinder();
+  const space = gridFrom(['...']);
+  expect(finder.floodFrom(space, node, { maxExpandedNodes: 1 }).nodes).toEqual([]);
+  expect(finder.findPath(space, node, 2).expandedNodes).toBe(0);
+  expect(finder.findPath(space, 0, node).expandedNodes).toBe(0);
+});
+
+it.each(['path', 'flood'])('isolates nested queries from the outer %s workspace', kind => {
+  const finder = new Pathfinder();
+  const outer = gridFrom(['....']);
+  const inner = gridFrom(['...']);
+  const neighbors = outer.neighbors.bind(outer);
+
+  outer.neighbors = (...args) => {
+    const n = neighbors(...args);
+
+    if (args[0] === 0) {
+      expect(finder.floodFrom(inner, 0).nodes).toEqual([0, 1, 2]);
+    }
+
+    return n;
+  };
+
+  const result = kind === 'path' ? finder.findPath(outer, 0, 3, { pruning: false }) : finder.floodFrom(outer, 0);
+  expect(result.nodes).toEqual([0, 1, 2, 3]);
 });

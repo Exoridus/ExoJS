@@ -459,3 +459,18 @@ it('multiplies action and area prices and excludes a forbidden destination in 3D
   policy.configure({ areaCosts: { landing: 0 } });
   expect(query.findPath(p(1), p(1, 3), { actions }).reason).toBe('area');
 });
+
+it('an action availability check can query the same mesh without replacing the outer route', () => {
+  const policy = new NavigationPolicy({ domains: ['deck'], capabilities: ['grip'], maxClimb: 3 });
+  const query = new NavigationQuery3D(stacked, policy);
+  const actions = {
+    has(kind: string): boolean {
+      expect(query.findPath(p(1, 3), p(1, 3)).status).toBe('found');
+
+      return kind === 'ladder';
+    },
+  };
+  const route = query.findPath(p(1), p(1, 3), { actions });
+  expect(route.status).toBe('found');
+  expect(route.points.find(w => w.link)?.link?.id).toBe('B');
+});

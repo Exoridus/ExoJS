@@ -45,6 +45,7 @@ const defaults = new NavigationPolicy();
 
 /** One reusable search workspace. Returned routes own their point and ID arrays. */
 export class NavigationQuery3D {
+  private searching = false;
   private readonly state = new SearchState();
   private readonly arcs: { candidates: Int32Array; selected: Int32Array };
   private readonly denials = new Set<NavigationDenial>();
@@ -108,6 +109,20 @@ export class NavigationQuery3D {
 
   /** A* over portals followed by string pulling. Partial results end on the best settled polygon. */
   public findPath(from: Vector3Like, to: Vector3Like, options: NavigationQueryOptions3D = {}): NavigationPath3D {
+    if (this.searching) {
+      return new NavigationQuery3D(this.mesh, this.policy).findPath(from, to, options);
+    }
+
+    this.searching = true;
+
+    try {
+      return this.route(from, to, options);
+    } finally {
+      this.searching = false;
+    }
+  }
+
+  private route(from: Vector3Like, to: Vector3Like, options: NavigationQueryOptions3D): NavigationPath3D {
     const revision = this.revision;
     const empty = { revision, corridor: [], points: [], expandedNodes: 0, denials: [], cost: 0 };
 

@@ -85,16 +85,15 @@ export const runSearch = (
 
       state.touch(next);
 
-      if (closed[next] === 1) {
-        continue;
-      }
-
       const tentative = nodeCost + neighborCosts[i]!;
 
       if (tentative >= gScore[next]!) {
         continue;
       }
 
+      // Admissible heuristics need not be consistent. A strictly cheaper
+      // arrival must be expanded again, including in the node budget.
+      closed[next] = 0;
       gScore[next] = tentative;
       parent[next] = node;
 
