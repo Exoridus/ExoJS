@@ -1,5 +1,7 @@
 # Particle architecture evolution: scope and qualification
 
+This record covers the original implementation and its qualification limits. For current authoring use the [emitter example](../README.md#minimal-working-example), [GPU populations](gpu-populations.md), [shape morphing](morphing.md) or [trails](trails.md).
+
 ## Implemented scope
 
 This change extends the existing native particle runtime in several complete paths: sampled colored shapes and deterministic morphing, bounded synchronous events with inherited sub-emission, explicit simulation spaces and moving-source emission, visual plane collision, richer particle trails and independent swept attachment geometry. GPU spawning remains host-initialized, with adjacent-slot upload batching and a bounded WebGPU expiry-marker command path reducing transfer calls. The existing renderer, color pipeline, scene ownership, CPU fallback, transform feedback and compute systems remain the implementation foundation.

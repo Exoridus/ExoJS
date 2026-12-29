@@ -1,10 +1,12 @@
-# @codexo/exojs/physics/2d
+# Physics worlds
 
-A TypeScript 2D rigid-body runtime for ExoJS: bodies, colliders, joints, sensors, contact policy, spatial queries, and scene-node binding.
+Choose [2D rigid bodies](#start-a-scene-owned-world) or [3D rigid bodies](#native-3d-rigid-bodies). Both ship in Core. Import shared types from `@codexo/exojs/physics` and choose a dimension for the world and its colliders.
+
+[Character movement](#character-movement) · [Joints and contacts](https://exoridus.github.io/ExoJS/guide/physics/joints-and-dynamics/) · [Cloth](#cloth-on-the-fixed-clock) · [Fracture](#prepared-and-runtime-fracture)
 
 Use it for simulated motion and collision response. Core's geometric queries are sufficient for simpler hit tests and overlaps. This package contributes no application extension descriptor: construct a `PhysicsWorld` and give it a scene or another explicit owner.
 
-The former `@codexo/exojs-physics` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
+[Runtime modules and adapters](../../docs/README.md#packages)
 
 ## Install
 
@@ -12,7 +14,7 @@ The former `@codexo/exojs-physics` package name remains a 0.20 compatibility shi
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. Import its public classes from `@codexo/exojs/physics/2d`; no second runtime package is required.
+Use `@codexo/exojs/physics/2d` or `@codexo/exojs/physics/3d`. Import debug drawing separately from `@codexo/exojs/debug/physics/2d` or `@codexo/exojs/debug/physics/3d`.
 
 ## Start a scene-owned world
 
@@ -43,7 +45,7 @@ export class GameScene extends Scene {
 }
 ```
 
-The scene registry drives and destroys this world: it steps once per application fixed step, after the scene's own `fixedUpdate` and its behaviours, so a command they issue is applied by that same step. The snippet creates simulation only; bodies do not draw themselves. Use `world.attach(node, definition)` or `world.bind(body, node)` to connect visible nodes and add those nodes to the scene, which renders them with the rest of its root. The [Physics guide](https://exoridus.github.io/ExoJS/en/guide/physics/physics-basics/) supplies a complete, asset-free falling-box application.
+The scene registry drives and destroys this world: it steps once per application fixed step, after the scene's own `fixedUpdate` and its behaviours, so a command they issue is applied by that same step. The snippet creates simulation only; bodies do not draw themselves. Use `world.attach(node, definition)` or `world.bind(body, node)` to connect visible nodes and add those nodes to the scene, which renders them with the rest of its root. The [Physics guide](https://exoridus.github.io/ExoJS/guide/physics/physics-basics/) supplies a complete, asset-free falling-box application.
 
 ## Bodies owned by nodes
 
@@ -93,7 +95,7 @@ Set `breakForce` or `breakTorque` on a 2D joint to detach it above the specified
 
 `world.onContactSolved` emits owned, frozen snapshots of solved discrete manifolds. Its points include incoming relative normal velocity before forces/warm starting, outgoing velocity after restitution, and the final normal/tangent warm-start accumulators. Velocities include angular motion at each contact point. Accumulators are the final substep values, not total impulse over the fixed step. Sensors, disabled/sleeping contacts and CCD-only impacts do not produce these observations.
 
-The [solved contact guide](https://exoridus.github.io/ExoJS/en/guide/physics/joints-and-dynamics/#observe-solved-contacts) defines units, chain and point identity, exact sampling phases and a scene-owned feedback example. Keep damage, material selection and artistic thresholds in game code.
+The [solved contact guide](https://exoridus.github.io/ExoJS/guide/physics/joints-and-dynamics/#observe-solved-contacts) defines units, chain and point identity, exact sampling phases and a scene-owned feedback example. Keep damage, material selection and artistic thresholds in game code.
 
 ## Collision-aware movement
 
@@ -202,11 +204,7 @@ For tilemap collision, use [`@codexo/exojs/tilemap/physics`](https://github.com/
 
 ## Documentation
 
-[Physics guide](https://exoridus.github.io/ExoJS/en/guide/physics/physics-basics/) · [Joints and contact behavior](https://exoridus.github.io/ExoJS/en/guide/physics/joints-and-dynamics/) · [PhysicsWorld API](https://exoridus.github.io/ExoJS/en/api/physics-world/) · [Drag and Throw playground](https://exoridus.github.io/ExoJS/en/playground/?example=physics/sprite-follows-body) · [Kinematic Movement playground](https://exoridus.github.io/ExoJS/en/playground/?example=physics/kinematic-movement) · [Character movement guide](https://exoridus.github.io/ExoJS/en/guide/physics/character-movement/) · [Character Movement playground](https://exoridus.github.io/ExoJS/en/playground/?example=physics/character-movement)
-
-## License
-
-MIT © Codexo
+[Physics guide](https://exoridus.github.io/ExoJS/guide/physics/physics-basics/) · [Joints and contact behavior](https://exoridus.github.io/ExoJS/guide/physics/joints-and-dynamics/) · [PhysicsWorld API](https://exoridus.github.io/ExoJS/api/physics-world/) · [Drag and Throw playground](https://exoridus.github.io/ExoJS/playground/examples/physics/sprite-follows-body/) · [Kinematic Movement playground](https://exoridus.github.io/ExoJS/playground/examples/physics/kinematic-movement/) · [Character movement guide](https://exoridus.github.io/ExoJS/guide/physics/character-movement/) · [Character Movement playground](https://exoridus.github.io/ExoJS/playground/examples/physics/character-movement/)
 
 ## Native 3D rigid bodies
 
@@ -373,7 +371,7 @@ Twist is the signed rotation remaining after removing the shortest swing. Each o
 
 Zero swing acts like an undriven hinge. At pi the swing stop is disabled. For a single stop on a fully open cone, or during recovery past the midpoint toward opposition outside a bounded cone, the solver uses the principal twist in (-pi, pi]. Motion around the antipode can wind that coordinate without a full axial turn, so there is no continuous turn count for an open cone. Twist is undefined when the axes oppose each other. The solver suspends twist rows while cos(half the swing angle) is below 1e-5 and restarts from the current pose on exit. Like other velocity constraints, limits can overshoot under impact or with too few iterations.
 
-The [Ragdoll Lab](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/ragdoll-lab) combines seven sockets and four hinges per mannequin. Flex toggles the orange mannequin's knee and elbow drives. Release starts passive motion from rest, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
+The [Ragdoll Lab](https://exoridus.github.io/ExoJS/playground/examples/spatial/ragdoll-lab/) combines seven sockets and four hinges per mannequin. Flex toggles the orange mannequin's knee and elbow drives. Release starts passive motion from rest, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
 
 Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `world.removeJoint(joint)` to disconnect for later reuse or `joint.destroy()` to dispose of it. Active joint rows participate in the same impulse iterations and wake graph as contacts.
 
@@ -389,7 +387,7 @@ An upright capsule follows the support's lower-cap reference point, including ro
 
 Skin defaults to 0.00002 times radius with a 0.1 micrometer floor. Override `skinWidth` up to one tenth of the radius. Ground snap defaults to one sixth of the radius. The controller sweeps and projects the remaining intent against up to eight obstacles, supports walkable slopes and allows downhill slip on steeper ones. Step height and ground snap are in meters, maximum slope is in radians. A short leading-edge support test bridges the lip of a stair. Small bevels can also be walkable by the slope test. Even stationary moves try to separate initial overlaps. Recovery sweeps the correction against other obstacles, using `ignoreDepartingOverlap` for outward or tangential starts. A blocking obstacle sets `stuck`. Moving geometry can crush a capsule when the remaining space is too small. The application must handle those situations. Dynamic pushing applies one horizontal impulse per tick up to pushForce times the fixed interval, without two-way rigid-body coupling.
 
-The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/transfer-station) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
+The [Transfer Station](https://exoridus.github.io/ExoJS/playground/examples/spatial/transfer-station/) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
 
 ### Traversal and contact placement
 
@@ -578,3 +576,7 @@ The parent must be an active dynamic or static solid with one collider. Use the 
 Distances within a scale-dependent roundoff band are treated as coplanar. The native polygon and hull cookers enforce their own weld, convexity and vertex limits. A relative 1e-8 check on measure, first moment and inertia rejects inconsistent partitions. Before registration, activation checks finite positive inverse masses and moments, represented world offsets, center of mass and momentum including the impact. An unsafe split throws before consuming the parent or assigning fragment IDs. Recenter the scene if world coordinates are too large to represent fragment spacing. This is floating-point geometry. Handle a rejected cut by keeping the intact object. Prefer centered local coordinates. Bound live debris separately from the per-asset budget. Use `group.cull(predicate)` for game-specific bounds or age, then `group.destroy()` on teardown. The group drops detached or re-registered bodies without destroying them, even if a culling predicate transfers a body or invokes cleanup itself. Culling removes their mass and momentum from the simulation.
 
 Run `pnpm build` then `pnpm perf cloth-fracture` for local CPU timings. Each case warms up for 80 ticks and records 300 samples. Residuals are final maximum vertical edge strain, relative area error for the polygon cut, or relative mass error for a swap. Prepared and runtime swaps use identical cuts and include body creation and cleanup. The timer excludes rendering and recurring rigid-world solves.
+
+## License
+
+MIT © Codexo

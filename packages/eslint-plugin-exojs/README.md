@@ -1,24 +1,22 @@
 # @codexo/eslint-plugin-exojs
 
-ESLint rules for the mistakes ExoJS cannot reject at compile time and will not report at runtime either: a lifecycle hook made `async` that the frame loop never awaits, a render pass that second-guesses the `enabled` flag its pipeline already checked, a `destroy()` override that leaves the base's GPU resources resident, and a system that is built but never registered.
+Catch lifecycle errors that compile but break a frame or leave a resource alive. Start with the syntax rules for scene hooks, system registration and teardown. Use Node.js 24 or newer and ESLint 9 or newer.
 
-```bash
-npm install --save-dev @codexo/eslint-plugin-exojs
+```sh
+npm install --save-dev eslint @codexo/eslint-plugin-exojs
 ```
-
-The default rule tiers work on the parsed file alone. The optional `exoTypedPlugin` requires TypeScript parser services and the optional `typescript`/`typescript-eslint` peers; it is separate from the syntax-only presets and Oxlint entries.
 
 ## Setup
 
-```ts
-import { exoRulesConfig } from '@codexo/eslint-plugin-exojs';
-import { defineConfig } from 'eslint/config';
+For JavaScript, save this flat config as `eslint.config.mjs` and run `npx eslint src`.
 
-export default defineConfig([
-  //
-  ...exoRulesConfig({ files: ['src/**/*.ts'] }),
-]);
+```js
+import { exoRulesConfig } from '@codexo/eslint-plugin-exojs';
+
+export default [...exoRulesConfig({ files: ['src/**/*.js'] })];
 ```
+
+For TypeScript, keep your TypeScript parser configuration and include `src/**/*.ts` in the file patterns. The optional typed plugin needs parser services, TypeScript 5 or newer and typescript-eslint 8 or newer. The [scene lifecycle guide](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/) explains which hooks the engine awaits.
 
 `exoRulesConfig` registers the plugin under the `exojs` prefix and turns on one tier of rules. Register it by hand instead if you would rather choose rules individually:
 

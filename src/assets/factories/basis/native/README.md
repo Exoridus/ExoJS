@@ -54,7 +54,7 @@ Every compatible source/target pair must pass differential checks, including all
 
 ## Review package and qualification commands
 
-The [qualification tools](../../../../../scripts/qualification/NATIVE_BASIS.md) document reproducible fixture generation, CPU measurements, real worker tests, package checks and the native rendering lab. The [recorded CPU results](../../../../../scripts/qualification/results/native-basis/README.md) retain independent repetitions and describe the measured host and remaining hardware evidence.
+The [qualification tools](../../../../../scripts/qualification/NATIVE_BASIS.md) document reproducible fixture generation, CPU measurements, real worker tests, package checks and the native rendering lab. The [recorded CPU results](https://github.com/Exoridus/ExoJS/blob/3cd98dd2ba3dc7c765b1dd05cc2ec2c8030b6283/scripts/qualification/results/native-basis/README.md) retain independent repetitions and describe the measured host and remaining hardware evidence.
 
 `scripts/build-native-basis-package.ts` creates a private review package from a fresh engine build and compares the two shipped worker copies with the standalone qualification build. Each worker ships with its source licenses and notices. `scripts/verify-native-basis-artifacts.ts` audits the standalone codec, or a full extracted engine tree with `--scope engine`, for Basis binaries, generated reference glue, unaudited archives and forbidden worker dependencies or evaluation. The engine's optional general-purpose WASM asset API is outside this texture-runtime audit.
 

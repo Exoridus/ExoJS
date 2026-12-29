@@ -1,28 +1,64 @@
-# @codexo/exojs/vfx
+# Visual effects
 
-The unified optional native visual-effects entry point for ExoJS includes particles, reusable effect assets, GPU numeric fields, gas simulation, distortion, procedural geometry and native scene transitions. It uses the existing scene hierarchy, asset loader, renderer, animation and system contracts on WebGL2 and WebGPU. Importing Core alone does not import VFX. Individual named imports retain optional-module isolation.
+Use `@codexo/exojs/vfx` for particles, reusable timelines and fields. Start with a [single emitter](../exojs-particles/README.md) if all you need is a burst. Use a definition to replay a sequence of layers at different positions. The [particles guide](https://exoridus.github.io/ExoJS/guide/effects/particles/) explains simulation and rendering.
 
-Import particle emitters, simulation modules and effect layers from `@codexo/exojs/vfx`. The old `/particles` entry was removed in v0.23.
+## Install
 
-## Reusable definitions and independent playback
-
-```ts
-import { VisualEffect, VisualEffectSystem } from '@codexo/exojs/vfx';
-
-const effects = new VisualEffectSystem();
-scene.systems.add(effects);
-const campfire = await scene.loader.load({ type: VisualEffect, source: 'effects/campfire.vfx.json' });
-const instance = effects.play(campfire, { position: { x: 200, y: 400 }, seed: 42 });
-// Generated asset descriptors additionally preserve the authored parameter keys and types.
-// instance.stop() stops emission and drains residuals; instance.cancel() cancels immediately.
-const result = await instance.finished;
-instance.destroy();
+```sh
+npm install --save-exact @codexo/exojs
 ```
 
-The canonical `EffectTimeline` and declarative timeline array normalize into one versioned, validated document. Definitions are reusable; instances own playback, parameters, layer nodes and completion. The optional `VisualEffectSystem` integrates through `scene.systems`, without a mandatory Scene manager. Low-level `ParticleSystem` and field usage remain independent of composition.
+## Play a ring without an asset file
+
+Run this as `src/main.ts` in the minimal starter. The ring expands for one second. A scene system advances the effect and attaches it to the scene root.
+
+```ts
+import { Application, Scene } from '@codexo/exojs';
+import { VisualEffect, VisualEffectSystem } from '@codexo/exojs/vfx';
+
+const pulse = new VisualEffect({
+  id: 'pulse',
+  timeline: [
+    {
+      id: 'wave',
+      at: 0,
+      duration: 1,
+      layer: { type: 'ring', thickness: 4, tint: '#ffba60' },
+      tracks: [
+        {
+          property: 'radius',
+          keys: [
+            { t: 0, v: 4 },
+            { t: 1, v: 100 },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+class PulseScene extends Scene {
+  override init(): void {
+    const effects = new VisualEffectSystem();
+
+    this.systems.add(effects);
+    const instance = effects.play(pulse, { position: { x: 200, y: 150 } });
+
+    void instance.finished.then(() => instance.destroy());
+  }
+}
+
+const app = new Application({ scenes: { PulseScene }, canvas: { width: 400, height: 300, mount: 'body' } });
+
+await app.start(PulseScene);
+```
+
+Reuse the definition across plays. Each instance has its own clock, parameters and layer nodes. Keep the handle if you plan to replay it. Use `stop()` to drain residuals or `cancel()` to end immediately. Release the handle with `destroy()` when finished. To load authored effects, pass `{ type: VisualEffect, source: 'effects/pulse.vfx.json' }` to the scene loader.
+
+## Choose a workflow
 
 - [Composition, typed parameters and lifecycle](docs/composition.md)
-- [Native spatial composition and assets (next major)](docs/spatial-composition.md)
+- [Native spatial composition and assets](docs/spatial-composition.md)
 - [Spatial VFX ownership and backend contracts](docs/spatial-integration.md)
 - [Source-grounded spatial VFX decisions](docs/spatial-research.md)
 - [Native VFX asset format and generated parameter types](docs/asset-format.md)
@@ -33,7 +69,7 @@ The canonical `EffectTimeline` and declarative timeline array normalize into one
 - [Native transitions compared with PixelFX](docs/pixelfx-comparison.md)
 - [Native Lighting density extinction](../exojs-lighting/docs-density-medium.md)
 
-The current asset schema implements native particle layers, analytic rings and explicitly registered custom layer data. GPU programs, fluids and Lighting remain independently usable native APIs; their full serialized composition graphs are not yet builtin asset layer types. The integration report records remaining work and qualification boundaries.
+The [versioned format](docs/asset-format.md#canonical-timeline-entry) defines the supported layers and required resources. Import `LightEffectLayerType` separately from `@codexo/exojs/vfx/lighting`. A field contribution borrows the field supplied by its owner.
 
 ## Shared distortion
 

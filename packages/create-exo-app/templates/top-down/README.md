@@ -1,13 +1,13 @@
 # Top-down template
 
-A map that drives the game: the walls and the door you see are the walls and the door that block the player, both for its physics body and for its click-to-move pathfinding. The player walks by click or with WASD, and `E` opens and closes the door it stands next to.
+In the generated project, run `npm install` and `npm run dev` with Node.js 24 or newer. Open the URL Vite prints. Click to move or use WASD. Stand beside the door and press E. Inspect `src/main.ts` to choose between the Tiled and procedural scenes.
 
 ## Two scenes, one level
 
-- `TiledMapScene` loads `public/assets/town-square.tmj`. Right when a designer edits the level in [Tiled](https://www.mapeditor.org/).
-- `ProceduralMapScene` builds the same map in code from `src/level.ts`. Right when the layout is decided at runtime.
+- `TiledMapScene` loads `public/assets/town-square.tmj`. Use this when a designer edits the level in [Tiled](https://www.mapeditor.org/).
+- `ProceduralMapScene` builds the same map in code from `src/level.ts`. Use this for layouts decided at runtime.
 
-`main.ts` starts the Tiled one. Delete whichever you do not need — nothing else depends on the choice.
+`src/main.ts` starts `TiledMapScene`. To keep just one version, update the imports, scene registry and startup call together.
 
 Both extend `TopDownScene`, which reads everything from the map it is given:
 
@@ -37,7 +37,7 @@ The `Walls` and door tiles are placeholders from the atlas. Pick tiles that suit
 
 ## Smaller recipes
 
-The [sprite movement recipe](https://exoridus.github.io/ExoJS/en/guide/physics/physics-basics/#a-sprite-with-collision-aware-movement) isolates the existing body/motor components without map loading. The [enemy sensor recipe](https://exoridus.github.io/ExoJS/en/guide/recipes/gameplay-collision/#enemies-and-physics-sensors) adds named filter bits, a single event dispatcher, and component-owned despawn.
+The [sprite movement recipe](https://exoridus.github.io/ExoJS/guide/physics/physics-basics/#a-sprite-with-collision-aware-movement) isolates the existing body/motor components without map loading. The [enemy sensor recipe](https://exoridus.github.io/ExoJS/guide/recipes/gameplay-collision/#enemies-and-physics-sensors) adds named filter bits, a single event dispatcher, and component-owned despawn.
 
 ## Art
 

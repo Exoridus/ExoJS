@@ -1,6 +1,8 @@
-# @codexo/exojs/navigation/2d
+# Navigation and pathfinding
 
-Weighted-grid and waypoint-graph path queries for ExoJS, plus navigation agents that follow the routes. Use it to find a route through your navigation model and to move an actor along it through a movement you choose; collision response, animation, and special traversal remain the movement's and the game's responsibilities.
+Use `@codexo/exojs/navigation/2d` for weighted grids, waypoint graphs and agents. The pathfinder chooses a route. Your movement code handles collisions, animation and special traversal. See [grid pathfinding](https://exoridus.github.io/ExoJS/guide/pathfinding/grid-pathfinding/) for a complete scene.
+
+[Runtime modules and adapters](../../docs/README.md#packages)
 
 ## Install
 
@@ -12,7 +14,7 @@ This is a directly used library. It has no application extension descriptor or g
 
 ## Navigate in 3D
 
-Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationAgent3D` for Y-up walking surfaces. The [3D guide](../../site/src/content/guide/pathfinding/navigation-agents.mdx#navigate-stacked-3d-surfaces) covers baking, projection, revision handling, traversal ownership and the capsule controller adapter. [Harbor Mail](../../examples/spatial/harbor-mail.ts) is a runnable multi-level example.
+Import from `@codexo/exojs/navigation/3d`. Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationAgent3D` for Y-up walking surfaces. The [3D guide](../../site/src/content/guide/pathfinding/navigation-agents.mdx#navigate-stacked-3d-surfaces) covers baking, projection, revision handling, traversal ownership and the capsule controller adapter. [Harbor Mail](../../examples/spatial/harbor-mail.ts) is a runnable multi-level example.
 
 ## Find a route on a grid
 
@@ -109,7 +111,7 @@ Agents discover the scene scheduler automatically. Pass a scheduler instance to 
 
 Disable, removal, stop and teardown cancel pending work. If the selected scheduler becomes unavailable, its agents stop and wait for it to return. Automatically configured agents can also resume through a replacement in the same scene. Retention cancels work and restore requests fresh routes. Pause preserves the queue.
 
-`planning.stats` exposes a readonly `NavigationSchedulerStats` live view of queue depth, cumulative completions and cancellations, and the most recent step's query and expansion counts. Copy its fields to retain a snapshot. The allowance bounds whole path-query calls, not elapsed time. `search.maxExpandedNodes` applies per search pass; `snapToNearest` can require a second pass, and expansion counters include both. JPS scanning, nearest-node lookup, reconstruction and smoothing are additional work. There is no hard aggregate expansion or millisecond bound. See the [navigation guide](https://exoridus.github.io/ExoJS/en/guide/pathfinding/navigation-agents/) for lifecycle, latency and complete native physics setup.
+`planning.stats` exposes a readonly `NavigationSchedulerStats` live view of queue depth, cumulative completions and cancellations, and the most recent step's query and expansion counts. Copy its fields to retain a snapshot. The allowance bounds whole path-query calls, not elapsed time. `search.maxExpandedNodes` applies per search pass; `snapToNearest` can require a second pass, and expansion counters include both. JPS scanning, nearest-node lookup, reconstruction and smoothing are additional work. There is no hard aggregate expansion or millisecond bound. See the [navigation guide](https://exoridus.github.io/ExoJS/guide/pathfinding/navigation-agents/) for lifecycle, latency and complete native physics setup.
 
 ## Navigate a tile layer
 
@@ -148,7 +150,7 @@ Query budgets bound search work, not a guaranteed number of milliseconds. Keep p
 
 ## Documentation
 
-[Grid pathfinding](https://exoridus.github.io/ExoJS/en/guide/pathfinding/grid-pathfinding/) · [Waypoint graphs](https://exoridus.github.io/ExoJS/en/guide/pathfinding/waypoint-graphs/) · [Navigation agents](https://exoridus.github.io/ExoJS/en/guide/pathfinding/navigation-agents/) · [Pathfinder API](https://exoridus.github.io/ExoJS/en/api/pathfinder/)
+[Grid pathfinding](https://exoridus.github.io/ExoJS/guide/pathfinding/grid-pathfinding/) · [Waypoint graphs](https://exoridus.github.io/ExoJS/guide/pathfinding/waypoint-graphs/) · [Navigation agents](https://exoridus.github.io/ExoJS/guide/pathfinding/navigation-agents/) · [Pathfinder API](https://exoridus.github.io/ExoJS/api/pathfinder/)
 
 ## Share a goal and steer a crowd
 

@@ -45,7 +45,7 @@ The installed consumer verifies all four optional export entries, shared class i
 - Native pixel tests compare GPU deformation with separately constructed CPU reference geometry. They exercise lit and PBR materials, cutout shadows, signed morph weights, multiple views and real WebGL context restoration.
 - Independent BRDF integration and environment calculations check reciprocity, finite smooth/rough limits, energy bounds, constant-radiance normalization and directional convolution. Pixel tests cover packed channels, color transfer, alpha modes, texture transforms, independent sampler axes and tangent-space frames.
 
-The browser's standard WebGPU API can intentionally destroy a device but cannot request a spontaneous recoverable device loss. Follow the repository's existing [device-loss qualification contract](../../scripts/ci/VALIDATION.md#device-loss): native intentional-loss behavior and recording-device recovery are separate evidence. Do not label an intentional destruction as a recovered spontaneous loss.
+The browser's standard WebGPU API can intentionally destroy a device but cannot request a spontaneous recoverable device loss. Follow the repository's existing [intentional device-loss test](../../test/rendering/browser/webgpu-spatial-vfx.test.ts): native intentional-loss behavior and recording-device recovery are separate evidence. Do not label an intentional destruction as a recovered spontaneous loss.
 
 ## Reproducible content measurements
 

@@ -1,4 +1,6 @@
-# @codexo/exojs-bench
+# Benchmark workspace
+
+This private workspace runs from the repository root. Start with `pnpm bench --help`. Read the [methodology](docs/harness.md) before acquiring data or [read an existing report](docs/unified-reports.md) without running a benchmark. The [release procedure](docs/release-benchmark.md) covers release evidence.
 
 One acquisition command produces evidence for ExoJS analysis, cross-engine and backend comparisons, scaling, regressions and release qualification:
 
