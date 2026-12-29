@@ -28,17 +28,17 @@ Open the URL Vite prints. The white square turns once every four seconds. Change
 
 ## Try three scenes
 
-These examples open in the Next Playground with their matching runtime and source.
+Open a scene in the Next Playground to play it and edit its TypeScript.
 
 <p>
-  <a href="https://exoridus.github.io/ExoJS/next/playground/examples/geometry-graphics/graphics-quality-lab/"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/home/examples/graphics-quality-lab.webp" width="32%" alt="A compass drawn as vectors and magnified pixels"></a>
-  <a href="https://exoridus.github.io/ExoJS/next/playground/examples/spatial/hd2d-adventure/"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/home/examples/hd2d-adventure.webp" width="32%" alt="A lit village with a stone bridge across a river"></a>
-  <a href="https://exoridus.github.io/ExoJS/next/playground/examples/spatial/ragdoll-lab/"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/home/examples/ragdoll-lab.webp" width="32%" alt="Two jointed robots in a physics test room"></a>
+  <a href="https://exoridus.github.io/ExoJS/next/playground/#/current/vfx/arcane-portal"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/eed856a4487763945ca5e768e3a4aeff26a36b1a/.github/readme/portal-siege.webp" width="32%" alt="A pixel wizard faces a glowing blue lock in a torchlit dungeon"></a>
+  <a href="https://exoridus.github.io/ExoJS/next/playground/#/current/spatial/hd2d-adventure"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/home/examples/hd2d-adventure.webp" width="32%" alt="A lit village with a stone bridge across a river"></a>
+  <a href="https://exoridus.github.io/ExoJS/next/playground/#/current/spatial/tide-runner"><img src="https://raw.githubusercontent.com/Exoridus/ExoJS/2c0fe79405e2d435dbb037e88f1d9ec00c8a36fe/site/public/home/examples/tide-runner.webp" width="32%" alt="A yellow robot rides a ferry from a lighthouse to a windmill"></a>
 </p>
 
-- **[2D · Vector graphics](https://exoridus.github.io/ExoJS/next/playground/examples/geometry-graphics/graphics-quality-lab/)** — Press Space to compare the same compass drawn live and enlarged from a texture.
-- **[2.5D · Village walk](https://exoridus.github.io/ExoJS/next/playground/examples/spatial/hd2d-adventure/)** — Use the arrow keys to walk a pixel character between houses in a lit 3D village.
-- **[3D · Ragdoll lab](https://exoridus.github.io/ExoJS/next/playground/examples/spatial/ragdoll-lab/)** — Drag and throw either robot. Compare the passive joints with the powered ones.
+- **[2D · Portal Siege](https://exoridus.github.io/ExoJS/next/playground/#/current/vfx/arcane-portal)** — Tap the glowing lock to cast a spell and open the portal.
+- **[2.5D · Lantern Vale](https://exoridus.github.io/ExoJS/next/playground/#/current/spatial/hd2d-adventure)** — Walk with the arrow keys or tap to switch paths.
+- **[3D · Tide Runner](https://exoridus.github.io/ExoJS/next/playground/#/current/spatial/tide-runner)** — Board the ferry with WASD. Tap or press J to jump.
 
 ## Add ExoJS to a web project
 
