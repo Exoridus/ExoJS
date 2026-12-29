@@ -107,11 +107,13 @@ reports those unsupported features. Dropped attachment keys become empty slots w
 can continue. Other unsupported constraints and timelines can visibly change a Pro
 pose even when the supported geometry renders and animates correctly.
 
-The pinned Pro Spineboy files use `noRotationOrReflection` on their foot-tip
-bones. The converter maps every Spine transform mode to the native
-`BoneInherit` mode of the same name, used for setup transforms, animated
-poses, IK, sockets and weighted binds alike, so those feet keep their exported
-setup angle. Shear is still dropped, so a sheared parent can still differ.
+### Rotation-free inheritance
+
+The Pro foot tips use `noRotationOrReflection`. The converter reads both `transform` and `inherit` into the native v1 bone field. The origin follows the complete parent transform, including signed scale and translation. For the basis, take the unit parent x direction and its perpendicular as the axes of a symmetric stretch. Their factors are the length of the parent x column and the absolute perpendicular component of its y column. This discards shear, rotation and reflection while preserving anisotropy in skeleton space. Apply this stretch to the child's own rotated, signed axes. A tilted anisotropic stretch can change a direction even without inherited rotation.
+
+When x vanishes within machine precision relative to y, keep only the stretch along y. Two collapsed axes give zero stretch. IK, weighted binds and shape offsets on these bones use the minimum-norm inverse for numerically rank-one frames. It projects onto the surviving direction and assigns zero along the lost direction. A fully collapsed frame contributes only its origin and offers no direction to aim. The v1 shared bind cannot recover an unobservable local coordinate if the bone later expands.
+
+For #1194, use the pinned 4.2 Pro setup pose. For each of `front-foot` and `rear-foot`, map each packed influence's `(x, -y)` through its evaluated bone with `toSkeleton`, then sum by weight. Measure the direction from vertex 8 to 7 (zero-based) in y-down coordinates. Compare against a separate in-memory control with `noRotationOrReflection` changed to `normal` before conversion. The control isolates the historical fallback. Current `next` already contains the original mode mapping from #1215.
 
 Native weighted meshes store a shared bind position and weights. Spine exports
 store a local position for each influence. Reconstructing a shared bind position
