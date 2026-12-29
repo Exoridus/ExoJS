@@ -1,4 +1,4 @@
-import { type Texture, TextureRegion, View } from '@codexo/exojs';
+import { type Texture, TextureRegion, View } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import type { ChunkPayload } from '../src/ChunkSource';

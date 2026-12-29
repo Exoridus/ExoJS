@@ -61,7 +61,7 @@ To load bare paths or use the `asepriteBinary` id, install `asepriteBinaryExtens
 ```ts
 import '@codexo/exojs';
 
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface ExtensionKindMap {
     ase: 'asepriteBinary';
     aseprite: 'asepriteBinary';

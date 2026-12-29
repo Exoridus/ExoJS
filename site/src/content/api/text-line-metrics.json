@@ -4,7 +4,7 @@
   "symbol": "TextLineMetrics",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One laid-out line, in the same local space as GlyphPlacement."
       ],
-      "importLine": "import { TextLineMetrics } from '@codexo/exojs'",
+      "importLine": "import { TextLineMetrics } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

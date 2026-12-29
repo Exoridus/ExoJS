@@ -1,4 +1,5 @@
-import type { Application, Container, Destroyable, RenderingContext } from '@codexo/exojs';
+import type { Application, Destroyable } from '@codexo/exojs';
+import type { Container, RenderingContext } from '@codexo/exojs/rendering';
 
 import { LocalLayerCapture } from '../../examples/guides/render-targets/local-layer-capture';
 

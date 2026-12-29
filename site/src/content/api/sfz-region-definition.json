@@ -4,7 +4,7 @@
   "symbol": "SfzRegionDefinition",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 21,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A supported SFZ region. Sample references are normalized relative WAV paths."
       ],
-      "importLine": "import { SfzRegionDefinition } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { SfzRegionDefinition } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

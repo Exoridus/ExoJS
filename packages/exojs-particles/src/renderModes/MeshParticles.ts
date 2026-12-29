@@ -1,5 +1,5 @@
-import type { AttributeType, GeometryAttribute, Material } from '@codexo/exojs';
-import { Geometry } from '@codexo/exojs';
+import type { AttributeType, GeometryAttribute, Material } from '@codexo/exojs/rendering';
+import { Geometry } from '@codexo/exojs/rendering';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';

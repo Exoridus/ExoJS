@@ -4,7 +4,7 @@
   "symbol": "ViewShakeOptions",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Compatibility name for camera shake options."
       ],
-      "importLine": "import { ViewShakeOptions } from '@codexo/exojs'",
+      "importLine": "import { ViewShakeOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

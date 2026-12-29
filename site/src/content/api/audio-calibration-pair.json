@@ -4,7 +4,7 @@
   "symbol": "AudioCalibrationPair",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Two times in seconds for the same identified event, in the chosen observation and reference clocks."
       ],
-      "importLine": "import { AudioCalibrationPair } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioCalibrationPair } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

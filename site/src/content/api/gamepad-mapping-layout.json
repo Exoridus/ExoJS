@@ -4,7 +4,7 @@
   "symbol": "GamepadMappingLayout",
   "kind": "enum",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "Which index space a GamepadMapping's button and axis indices live in.",
         "Almost every mapping is written against the W3C \"standard\" layout the browser normalises known devices into. A `Raw` mapping instead encodes a device's unnormalised HID report order, which is only correct while the browser leaves that device unnormalised."
       ],
-      "importLine": "import { GamepadMappingLayout } from '@codexo/exojs'",
+      "importLine": "import { GamepadMappingLayout } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 import {
   bakeNavigation3D,
   NavigationAgent3D,
@@ -6,7 +7,7 @@ import {
   type NavigationPath3D,
   NavigationQuery3D,
   type NavigationSurface3D,
-} from '@codexo/exojs/pathfinding';
+} from '@codexo/exojs/navigation/3d';
 import {
   createBox3D,
   createCylinder3D,
@@ -16,8 +17,6 @@ import {
   type SpatialPickOptions,
   type SpatialPickResult,
   UnlitMaterial3D,
-  Vector3,
-  type Vector3Like,
 } from '@codexo/exojs/spatial';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

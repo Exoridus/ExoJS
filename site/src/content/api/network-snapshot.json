@@ -1,0 +1,111 @@
+{
+  "title": "NetworkSnapshot",
+  "description": "",
+  "symbol": "NetworkSnapshot",
+  "kind": "interface",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { NetworkSnapshot } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "acknowledged",
+          "signature": "acknowledged: number",
+          "signatureTokens": [
+            {
+              "text": "acknowledged",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "tick",
+          "signature": "tick: number",
+          "signatureTokens": [
+            {
+              "text": "tick",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "value",
+          "signature": "value: State",
+          "signatureTokens": [
+            {
+              "text": "value",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "State",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/protocol.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/protocol.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/protocol.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/protocol.ts"
+}

@@ -4,7 +4,7 @@
   "symbol": "CacheFirstPolicy",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "The default policy, and the right one for content that does not change behind a stable URL. A cache failure never fails a load that the network could still serve: a read failure is degraded into a miss, and a write failure is degraded into \"not cached this time\". Both are reported to Loader.onCacheError before they are degraded, so a store that is silently refusing every write stays diagnosable.",
         "A missing entry and a failing store therefore behave the same way HERE, and differently everywhere it matters - see CacheOnlyPolicy, which has no network leg to degrade onto."
       ],
-      "importLine": "import { CacheFirstPolicy } from '@codexo/exojs'",
+      "importLine": "import { CacheFirstPolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

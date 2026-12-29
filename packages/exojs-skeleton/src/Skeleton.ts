@@ -1,3 +1,4 @@
+import { Component, Signal } from '@codexo/exojs';
 import {
   type AnimationChannel,
   AnimationController,
@@ -8,15 +9,9 @@ import {
   AnimationPhase,
   type AnimationSystem,
   type AnimationTarget,
-  Component,
-  Container,
-  Geometry,
-  Mesh,
-  type Rectangle,
-  type RenderNode,
-  Signal,
-  Sprite,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { type Rectangle } from '@codexo/exojs/math';
+import { Container, Geometry, Mesh, type RenderNode, Sprite } from '@codexo/exojs/rendering';
 
 import type { Attachment, ClipAttachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
 import { Bone } from './Bone';

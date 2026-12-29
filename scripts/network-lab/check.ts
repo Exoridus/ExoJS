@@ -132,6 +132,55 @@ try {
   await a.screenshot({ path: `${dir}/reconnected.png` });
   await a.close();
   await b.close();
+  const station = await browser.newPage({
+    viewport: { width: 1250, height: 910 },
+    hasTouch: true,
+    recordVideo: { dir, size: { width: 1250, height: 910 } },
+  });
+  station.on('pageerror', error => errors.push(error.message));
+  station.on('console', message => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
+  station.setDefaultTimeout(8000);
+  await station.goto(`${address}lock`);
+  const views = station.locator('article');
+  const first = views.first();
+  const second = views.nth(1);
+  const synced = async (index: number, text: string) => views.nth(index).locator('b').filter({ hasText: text }).waitFor();
+  await station.locator('#race:enabled').waitFor();
+  assert.equal(await station.locator('#transport').inputValue(), 'ws');
+  assert.match(await station.locator('code').innerText(), /isOpen: boolean/u);
+  await station.screenshot({ path: `${dir}/airlock.png` });
+  await first.locator('.door').click();
+  await synced(0, 'Door open · r2');
+  await synced(1, 'Door open · r2');
+  await second.locator('.power').click();
+  await second.locator('aside').filter({ hasText: 'Denied' }).waitFor();
+  await station.locator('#join').click();
+  await synced(2, 'Door open · r2');
+  await second.locator('.leave').click();
+  await second.getByText('Reconnect').click();
+  await synced(1, 'Door open · r2');
+  await station.locator('#race:enabled').click();
+  await station.locator('aside').filter({ hasText: 'Stale' }).waitFor();
+  await synced(2, 'Door closed · r3');
+  await first.locator('.power').click();
+  await synced(1, 'Power off · r2');
+  await station.setViewportSize({ width: 390, height: 900 });
+  await first.locator('canvas').tap({ position: { x: 105, y: 122 } });
+  await first.locator('canvas').press('ArrowRight');
+  await station.waitForTimeout(500);
+  assert.ok(await station.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await station.screenshot({ path: `${dir}/airlock-touch.png`, fullPage: true });
+  await station.locator('#transport').selectOption('local');
+  await station.locator('#race:enabled').waitFor();
+  await first.locator('.door').tap();
+  await synced(1, 'Door open · r2');
+  await station.locator('#reset').click();
+  await synced(1, 'Door closed · r1');
+  await station.close();
   assert.deepEqual(errors, []);
 } finally {
   server.kill();

@@ -1,4 +1,6 @@
-import { Color, Container, Time, Vector } from '@codexo/exojs';
+import { Color, Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { ColorGradient } from '../src/distributions/ColorGradient';

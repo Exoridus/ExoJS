@@ -1,5 +1,6 @@
-import { DataTexture, DestroyScope, ShaderFilter, TextureFormat } from '@codexo/exojs';
+import { DestroyScope } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { DataTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-metaball-field.frag';
 import wgsl from '#shaders/vfx-metaball-field.wgsl';

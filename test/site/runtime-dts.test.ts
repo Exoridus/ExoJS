@@ -16,7 +16,9 @@ describe('examples/shared/runtime.d.ts', () => {
   });
 
   it('emits declaration dependencies as type-only imports', () => {
-    expect(renderRuntimeDts(repositoryRoot)).toContain('import type { Button, Panel, Scene, UITheme }');
+    const declarations = renderRuntimeDts(repositoryRoot);
+    expect(declarations).toContain('import type { Scene } from "@codexo/exojs"');
+    expect(declarations).toContain('import type { Button, Panel, UITheme } from "@codexo/exojs/ui"');
   });
 
   it('declares the helper kit the examples import', () => {

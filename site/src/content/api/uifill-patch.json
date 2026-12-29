@@ -4,7 +4,7 @@
   "symbol": "UIFillPatch",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Fill properties to override on a widget's background; omitted ones keep the skin's value."
       ],
-      "importLine": "import { UIFillPatch } from '@codexo/exojs'",
+      "importLine": "import { UIFillPatch } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

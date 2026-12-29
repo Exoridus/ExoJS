@@ -1,13 +1,7 @@
 import {
-  ActionMap,
   Application,
-  ButtonAction,
   Color,
   FixedResolutionCanvasSizing,
-  Graphics,
-  InputScope,
-  Keyboard,
-  type RenderingContext,
   Scene,
   SceneAvailability,
   type Seconds,
@@ -15,13 +9,11 @@ import {
   type SequenceGenerator,
   type SequenceHandle,
   Sequencer,
-  type Sound,
-  Sprite,
-  Text,
   Time,
-  VectorAction,
-  View,
 } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { ActionMap, ButtonAction, InputScope, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text, View } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

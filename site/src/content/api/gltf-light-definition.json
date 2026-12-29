@@ -4,7 +4,7 @@
   "symbol": "GltfLightDefinition",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable KHR_lights_punctual source definition, shared by every referencing node."
       ],
-      "importLine": "import { GltfLightDefinition } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfLightDefinition } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

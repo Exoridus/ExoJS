@@ -4,7 +4,7 @@
   "symbol": "AssetStatus",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Uniform, read-only load-status contract surfaced by every asset handle and ref. A public projection of the handle's internal `LoadState`: `Texture`, `Sound`, and AssetRef each expose `state`, `ready`, and `error` directly (plus their own `loaded` promise), so they structurally satisfy this interface. No separate status object is created."
       ],
-      "importLine": "import { AssetStatus } from '@codexo/exojs'",
+      "importLine": "import { AssetStatus } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

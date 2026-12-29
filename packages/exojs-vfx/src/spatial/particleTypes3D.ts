@@ -1,5 +1,6 @@
-import type { RenderTexture, Texture, TextureRegion } from '@codexo/exojs';
-import type { Box3, Geometry3D, Vector3Like } from '@codexo/exojs/spatial';
+import type { Box3, Vector3Like } from '@codexo/exojs/math';
+import type { RenderTexture, Texture, TextureRegion } from '@codexo/exojs/rendering';
+import type { Geometry3D } from '@codexo/exojs/spatial';
 
 import type { ParticleColliders3D } from './collision/ParticleColliders3D';
 import type { MorphToShape3D } from './MorphToShape3D';

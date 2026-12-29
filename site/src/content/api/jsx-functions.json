@@ -1,0 +1,226 @@
+{
+  "title": "JSX Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/jsx.",
+  "symbol": "JSX Functions",
+  "kind": "namespace",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs/jsx",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/jsx. Import any of them directly, for example `import { Fragment } from '@codexo/exojs/jsx'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "Fragment",
+          "signature": "Fragment(props: { children?: JsxChildren }): RenderNode",
+          "signatureTokens": [
+            {
+              "text": "Fragment",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "props",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "children",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JsxChildren",
+              "kind": "type"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "props",
+              "type": "{ children?: JsxChildren }",
+              "optional": false
+            }
+          ],
+          "returnType": "RenderNode",
+          "description": "Groups children without adding a level to the hierarchy: <>...</>. See JsxFragment for what a fragment becomes outside an element."
+        },
+        {
+          "name": "jsxTransaction",
+          "signature": "jsxTransaction(build: () => T): T",
+          "signatureTokens": [
+            {
+              "text": "jsxTransaction",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "build",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "build",
+              "type": "() => T",
+              "optional": false
+            }
+          ],
+          "returnType": "T",
+          "description": "Runs build and returns its result. When build throws, every node JSX constructed during the call is destroyed before the error propagates. Without a transaction, a failing element destroys only its own instance, and children built for it stay alive. The transaction knows only what JSX did. A node passed as a JSX child that JSX did not construct in this transaction is detached first and never destroyed, and so is every component JSX attached from a components prop. Everything else attached to a constructed node when build throws is destroyed with it, as destroying a container destroys its subtree, whoever created it: a node a ref, an element function or a jsxConstruct adapter attached with addChild is not detached. Attach such caller-owned nodes after the transaction returns, or detach them yourself before rethrowing. Nodes created with new and never attached to a constructed node are not touched. Use it where a failed tree must not keep resources, handlers or bindings alive. Transactions nest: an inner transaction that completes hands its nodes to the enclosing one. Construction must be synchronous; nodes built after build returns are not covered."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "jsxConstruct",
+          "signature": "jsxConstruct: unique symbol",
+          "signatureTokens": [
+            {
+              "text": "jsxConstruct",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unique",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "symbol",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Static method a scene-node class declares when JSX cannot pass its props to the constructor as one options object, for example because the constructor takes a texture or a string first. Classes whose constructor takes nothing or a single options object need no adapter. JSX calls Class[jsxConstruct](props) with every prop except children, components, ref, the shared node properties and the signal handlers, and expects a new instance back. The node property names are reserved, so an option that shares one needs a different prop name, as BitmapText's fontScale does. Type the parameter with JsxAdapterProps and construct with new this(...), so a subclass that keeps the constructor signature inherits the adapter: ts class Badge extends Container { public constructor(public readonly rank: number) { super(); } public static [jsxConstruct](props: JsxAdapterProps<{ readonly rank: number }>): Badge { return new this(props.rank); } }  A first adapter in a class hierarchy may also declare this as the constructor type it calls, as Sprite does. JSX then rejects a subclass whose constructor no longer fits until that subclass declares its own adapter, which omits this."
+        },
+        {
+          "name": "jsxFunctionProps",
+          "signature": "jsxFunctionProps: unique symbol",
+          "signatureTokens": [
+            {
+              "text": "jsxFunctionProps",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unique",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "symbol",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Static inherited list of function-valued data properties. A function for one of these props is passed literally instead of executed as a binding reader. Use an explicit observable handle for a reactive function value. ts static readonly [jsxFunctionProps] = ['filter'] as const;  Events, refs and constructor factories without setters already have their own classification and need no entry here."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

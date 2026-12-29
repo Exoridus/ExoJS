@@ -4,7 +4,7 @@
   "symbol": "AnimationStateOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A state: what to play and how it may be interrupted."
       ],
-      "importLine": "import { AnimationStateOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimationStateOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -1,28 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
 import {
-  ActionMap,
   AnimationClip,
   type AnimationClipDefinition,
   AnimationController,
   type AnimationKey,
   type AnimationLayerOptions,
   type AnimationTransitionOptions,
-  Application,
-  AxisAction,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  Sprite,
-  Spritesheet,
-  SystemOrder,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { ActionMap, AxisAction, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
 import {
   BoxShape,
   CapsuleShape,
@@ -30,7 +16,8 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
+import { Container, Graphics, ScaleModes, Sprite, Spritesheet, Text, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';

@@ -1,4 +1,5 @@
-import type { Frustum } from '#math/Frustum';
+import type { Frustum } from '@codexo/exojs/math';
+
 import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 const clusterSize = 64;

@@ -2,16 +2,17 @@
 
 import type { Seconds } from '@codexo/exojs';
 import type { Signal } from '@codexo/exojs';
-import type { ReadonlyRectangle } from '@codexo/exojs';
-import { Matrix, SceneNode } from '@codexo/exojs';
-import { Rectangle } from '@codexo/exojs';
-import { Drawable } from '@codexo/exojs';
+import { SceneNode } from '@codexo/exojs';
 import { logger } from '@codexo/exojs';
-import { Spritesheet } from '@codexo/exojs';
-import { Texture } from '@codexo/exojs';
 import type { RendererBinding } from '@codexo/exojs/extensions';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import { Matrix } from '@codexo/exojs/math';
+import { Rectangle } from '@codexo/exojs/math';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { Drawable } from '@codexo/exojs/rendering';
+import { Spritesheet } from '@codexo/exojs/rendering';
+import { Texture } from '@codexo/exojs/rendering';
 
 import type { ParticleEventDispatcher } from '#events/ParticleEventDispatcher';
 import type { ParticleEventModule } from '#events/ParticleEventModule';

@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { AutoWahEffect } from '../../src/effects/AutoWahEffect';
 
@@ -134,7 +134,7 @@ describe('AutoWahEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { AutoWahEffect: FreshAutoWahEffect } = await import('../../src/effects/AutoWahEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshAutoWahEffect();
       expect(() => effect.inputNode).toThrow('AutoWahEffect not yet initialized.');
 

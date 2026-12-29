@@ -1,4 +1,5 @@
 {
+  "extends": "../../../packages/exojs-config/typescript/distribution-paths.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -9,15 +10,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["@webgpu/types"],
-    "paths": {
-      "@codexo/exojs-runtime-contracts": ["../typescript/src/index.ts"],
-      "@codexo/exojs": ["../../../dist/esm/index.d.ts"],
-      "@codexo/exojs/renderer-sdk": ["../../../dist/esm/renderer-sdk.d.ts"],
-      "@codexo/exojs/spatial": ["../../../dist/esm/spatial/index.d.ts"],
-      "@codexo/exojs/vfx": ["../../../dist/esm/vfx/index.d.ts"],
-      "@codexo/exojs/exopack": ["../../../dist/esm/exopack.d.ts"]
-    }
+    "types": ["@webgpu/types"]
   },
   "include": ["src/**/*.ts"]
 }

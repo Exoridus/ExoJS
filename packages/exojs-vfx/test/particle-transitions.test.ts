@@ -1,12 +1,7 @@
-import {
-  type MeshMaterial,
-  type RenderBatch,
-  type RenderingContext,
-  RenderTexture,
-  type SceneTransitionEnvironment,
-  Time,
-} from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type SceneTransitionEnvironment, Time } from '@codexo/exojs';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type MeshMaterial, type RenderBatch, type RenderingContext, RenderTexture } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ParticleDissolveSceneTransition } from '../src/transitions/ParticleDissolveSceneTransition';

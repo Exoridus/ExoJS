@@ -3,8 +3,8 @@
   "description": "The data half of a platform event: every field, none of the suppression calls. Structured-cloneable, so this is the shape an event takes when it has to cross a worker boundary - a DOM event object never can.",
   "symbol": "PlatformEventData",
   "kind": "type",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The data half of a platform event: every field, none of the suppression calls. Structured-cloneable, so this is the shape an event takes when it has to cross a worker boundary - a DOM event object never can."
       ],
-      "importLine": "import { PlatformEventData } from '@codexo/exojs'",
+      "importLine": "import { PlatformEventData } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,7 @@
-import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
-import { AnimatedSprite, type AnimatedSpriteClipDefinition, AssetType, Spritesheet, type Texture, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
+import { AssetType } from '@codexo/exojs/assets';
+import { AnimatedSprite, type AnimatedSpriteClipDefinition, Spritesheet, type Texture } from '@codexo/exojs/rendering';
 
 import {
   type AsepriteData,

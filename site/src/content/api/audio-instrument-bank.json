@@ -4,7 +4,7 @@
   "symbol": "AudioInstrumentBank",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Registry of borrowed instruments with numeric and named program identities."
       ],
-      "importLine": "import { AudioInstrumentBank } from '@codexo/exojs'",
+      "importLine": "import { AudioInstrumentBank } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

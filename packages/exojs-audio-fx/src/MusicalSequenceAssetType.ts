@@ -1,4 +1,4 @@
-import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs';
+import { type AssetFactory, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
 
 import { musicalArray, musicalDocument, musicalKeys, musicalNumbers, musicalRecord } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';

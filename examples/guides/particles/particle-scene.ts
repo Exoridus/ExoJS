@@ -1,5 +1,6 @@
-import { type RenderingContext, Scene, type Seconds } from '@codexo/exojs';
-import { type ParticleSystem } from '@codexo/exojs/particles';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
+import { type ParticleSystem } from '@codexo/exojs/vfx';
 
 // #region guide:particle-scene
 class ParticleScene extends Scene {

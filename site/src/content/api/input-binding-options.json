@@ -4,7 +4,7 @@
   "symbol": "InputBindingOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options shared by every binding factory method."
       ],
-      "importLine": "import { InputBindingOptions } from '@codexo/exojs'",
+      "importLine": "import { InputBindingOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

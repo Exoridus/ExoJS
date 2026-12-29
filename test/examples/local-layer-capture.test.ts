@@ -1,18 +1,17 @@
+import { Color, Signal } from '@codexo/exojs';
+import { type Rectangle } from '@codexo/exojs/math';
 import {
-  Color,
   Container,
   Graphics,
   type Mesh,
-  type Rectangle,
   RenderingContext,
   RenderTexture,
   ScaleModes,
-  Signal,
   Sprite,
   Texture,
   TextureFormat,
   WrapModes,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import { LocalLayerCapture } from '../../examples/guides/render-targets/local-layer-capture';
 import { createWebGl2Harness } from '../perf/rendering/harness';

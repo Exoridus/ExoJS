@@ -4,7 +4,7 @@
  * gap behind a wall, whatever the light's reach or the camera's scale.
  */
 
-import { LightmapLighting, PointLight, PolygonOccluder } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';

@@ -1,18 +1,11 @@
-import {
-  Application,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  type LoaderScope,
-  type RenderingContext,
-  Slider,
-  TextureFormat,
-} from '@codexo/exojs';
-import { createBox3D, createCylinder3D, type SpatialPickResult, Vector3 } from '@codexo/exojs/spatial';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { Vector3 } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
+import { createBox3D, createCylinder3D, type SpatialPickResult } from '@codexo/exojs/spatial';
 import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import { Button, Label, Slider } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

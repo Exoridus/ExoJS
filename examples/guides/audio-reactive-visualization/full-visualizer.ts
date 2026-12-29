@@ -1,6 +1,10 @@
-import type { RenderingContext, Seconds } from '@codexo/exojs';
-import { Application, Color, Graphics, type Music, Scene } from '@codexo/exojs';
-import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
+import type { Seconds } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { type Music } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import type { RenderingContext } from '@codexo/exojs/rendering';
+import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:full-visualizer
 

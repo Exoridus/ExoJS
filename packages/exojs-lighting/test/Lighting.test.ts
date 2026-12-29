@@ -1,18 +1,15 @@
+import { Color, Signal, SystemRegistry } from '@codexo/exojs';
+import { Matrix, Rectangle } from '@codexo/exojs/math';
 import {
-  Color,
   ColorMatrixFilter,
   Container,
   type Filter,
-  Matrix,
-  Rectangle,
   RenderPipeline,
   RenderTexture,
-  Signal,
   Sprite,
-  SystemRegistry,
   Texture,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { ForwardBackend } from '../src/backends/ForwardBackend';

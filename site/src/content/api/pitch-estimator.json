@@ -4,7 +4,7 @@
   "symbol": "PitchEstimator",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Stateful monophonic period estimator for contiguous or frame-stamped Float32 PCM."
       ],
-      "importLine": "import { PitchEstimator } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PitchEstimator } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

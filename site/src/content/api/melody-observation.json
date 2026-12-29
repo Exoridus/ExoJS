@@ -4,7 +4,7 @@
   "symbol": "MelodyObservation",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A pitch estimate at its analysis time (the detector window center), on one monotonically increasing clock."
       ],
-      "importLine": "import { MelodyObservation } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MelodyObservation } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

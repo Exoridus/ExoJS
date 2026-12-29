@@ -1,4 +1,4 @@
-import { Rectangle, Vector } from '@codexo/exojs';
+import { Rectangle, Vector } from '@codexo/exojs/math';
 
 // #region guide:hitbox-tracking
 const enemyHitbox: Rectangle = new Rectangle(0, 0, 100, 100);

@@ -1,5 +1,5 @@
-import { ShaderFilter } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { ShaderFilter } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-fluid-multigrid.frag';
 import wgsl from '#shaders/vfx-fluid-multigrid.wgsl';

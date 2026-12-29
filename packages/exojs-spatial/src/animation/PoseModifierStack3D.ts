@@ -1,5 +1,6 @@
-import { Quaternion } from '#math/Quaternion';
-import { Vector3 } from '#math/Vector3';
+import { Quaternion } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
+
 import type { Node3D } from '#Node3D';
 
 export interface PoseModifier3D {

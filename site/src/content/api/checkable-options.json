@@ -4,7 +4,7 @@
   "symbol": "CheckableOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options shared by the two-state controls (Checkbox, Toggle)."
       ],
-      "importLine": "import { CheckableOptions } from '@codexo/exojs'",
+      "importLine": "import { CheckableOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

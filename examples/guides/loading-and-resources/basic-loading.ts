@@ -1,5 +1,6 @@
 // #region guide:required-scene
-import { Scene, Sprite, type Texture } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 
 export class HeroScene extends Scene {
   private texture!: Texture;
@@ -18,7 +19,7 @@ export class HeroScene extends Scene {
 // #endregion guide:required-scene
 
 // #region guide:scope-ownership
-import type { LoaderScope } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 
 export const demonstrateClaims = async (parent: LoaderScope): Promise<void> => {
   const level = parent.createScope({ name: 'level' });

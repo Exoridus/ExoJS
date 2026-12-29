@@ -1,4 +1,5 @@
-import type { Geometry3D, Matrix4 } from '@codexo/exojs/spatial';
+import type { Matrix4 } from '@codexo/exojs/math';
+import type { Geometry3D } from '@codexo/exojs/spatial';
 
 import { type ConvexHull3D, createConvexHull3D } from './ConvexHull3D';
 import { Vec } from './math';

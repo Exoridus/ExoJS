@@ -1,0 +1,134 @@
+{
+  "title": "WebGl2RetainedGeometryRef",
+  "description": "Reference to the renderer-owned, persistent, SHARED geometry an indexed retained batch draws (mesh opt-in). The vertex + index buffers live in the recording renderer's own long-lived cache (the mesh renderer's `_staticGeometryCache`, uploaded once per `Geometry`, shared across frames/groups); the group bundle stores only the thin per-instance node-index stream, never the geometry bytes. Absent (`geometry` omitted / `null`) for the self-contained instance-stream renderers (sprite / nine- slice / repeating), whose batch VAO carries no index buffer and draws with `drawArraysInstanced` - the existing path, unchanged.",
+  "symbol": "WebGl2RetainedGeometryRef",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Reference to the renderer-owned, persistent, SHARED geometry an indexed retained batch draws (mesh opt-in). The vertex + index buffers live in the recording renderer's own long-lived cache (the mesh renderer's `_staticGeometryCache`, uploaded once per `Geometry`, shared across frames/groups); the group bundle stores only the thin per-instance node-index stream, never the geometry bytes. Absent (`geometry` omitted / `null`) for the self-contained instance-stream renderers (sprite / nine- slice / repeating), whose batch VAO carries no index buffer and draws with `drawArraysInstanced` - the existing path, unchanged."
+      ],
+      "importLine": "import { WebGl2RetainedGeometryRef } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "indexBuffer",
+          "signature": "indexBuffer: WebGl2RenderBuffer",
+          "signatureTokens": [
+            {
+              "text": "indexBuffer",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RenderBuffer",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "indexCount",
+          "signature": "indexCount: number",
+          "signatureTokens": [
+            {
+              "text": "indexCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "indexFormat",
+          "signature": "indexFormat: MeshIndexFormat",
+          "signatureTokens": [
+            {
+              "text": "indexFormat",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MeshIndexFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Width indexBuffer holds, so replay draws it with the type it was packed at."
+        },
+        {
+          "name": "vertexBuffer",
+          "signature": "vertexBuffer: WebGl2RenderBuffer",
+          "signatureTokens": [
+            {
+              "text": "vertexBuffer",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RenderBuffer",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+}

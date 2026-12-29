@@ -1,5 +1,5 @@
-import { TextureRegion } from '@codexo/exojs';
-import { type Texture } from '@codexo/exojs';
+import { TextureRegion } from '@codexo/exojs/rendering';
+import { type Texture } from '@codexo/exojs/rendering';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TileLayer } from '../src/TileLayer';

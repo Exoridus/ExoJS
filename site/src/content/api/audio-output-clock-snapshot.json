@@ -4,7 +4,7 @@
   "symbol": "AudioOutputClockSnapshot",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One correlated reading of the audio clock against the `performance.now()` timeline."
       ],
-      "importLine": "import { AudioOutputClockSnapshot } from '@codexo/exojs'",
+      "importLine": "import { AudioOutputClockSnapshot } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

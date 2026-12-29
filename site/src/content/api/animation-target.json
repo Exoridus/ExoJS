@@ -4,7 +4,7 @@
   "symbol": "AnimationTarget",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A target that exposes named channels of its own instead of, or in addition to, plain property paths - a skeleton exposing `'bone/rotation'`, say."
       ],
-      "importLine": "import { AnimationTarget } from '@codexo/exojs'",
+      "importLine": "import { AnimationTarget } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

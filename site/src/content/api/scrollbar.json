@@ -4,7 +4,7 @@
   "symbol": "Scrollbar",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 152,
   "counts": {
@@ -23,7 +23,7 @@
         "A scrollbar reports a position rather than applying one: dragging the thumb fires Scrollbar.onScroll with the new value and paints it, and the owner decides what to scroll. ScrollContainer wires that up itself, so a bar is only constructed directly to drive something else.",
         "The range comes from Scrollbar.setRange: how much is visible against how much there is. The thumb's length is the ratio of the two, never shorter than `minThumbLength`, and Scrollbar.overflowing is `false` while everything fits."
       ],
-      "importLine": "import { Scrollbar } from '@codexo/exojs'",
+      "importLine": "import { Scrollbar } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

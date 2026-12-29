@@ -1,20 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   BlurFilter,
   CallbackRenderPass,
-  Color,
   ColorMatrixFilter,
-  FixedResolutionCanvasSizing,
   Graphics,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 class PostProcessingChainScene extends Scene {
   private scene!: Graphics;

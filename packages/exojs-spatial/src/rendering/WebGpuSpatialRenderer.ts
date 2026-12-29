@@ -1,5 +1,6 @@
-import { Color, MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import { StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';

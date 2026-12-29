@@ -1,5 +1,5 @@
-import type { PointLike } from '@codexo/exojs';
-import { Vector } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
+import { Vector } from '@codexo/exojs/math';
 
 import { Collider, type ColliderOptions } from './Collider';
 import type { KinematicMovementComponent } from './KinematicMovementComponent';

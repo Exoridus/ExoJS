@@ -1,4 +1,5 @@
-import { FadeSceneTransition, GamepadButton, Keyboard, Scene } from '@codexo/exojs';
+import { FadeSceneTransition, Scene } from '@codexo/exojs';
+import { GamepadButton, Keyboard } from '@codexo/exojs/input';
 
 import { CinematicScene } from './cinematic-scene';
 

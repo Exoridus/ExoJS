@@ -3,8 +3,8 @@
   "description": "Specialized 2D transform access owned by one node. Obtain it from SceneNode.transform; it cannot replace a node's transform. Position, scale and origin are the node's existing vectors. Rotation and shear use degrees. Matrix and coordinate queries require caller-owned output storage, preserving cached state without allocating query results. World queries cross retained render boundaries; render-relative matrices remain an internal rendering concern.",
   "symbol": "Transform2D",
   "kind": "class",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "Specialized 2D transform access owned by one node. Obtain it from SceneNode.transform; it cannot replace a node's transform.",
         "Position, scale and origin are the node's existing vectors. Rotation and shear use degrees. Matrix and coordinate queries require caller-owned output storage, preserving cached state without allocating query results. World queries cross retained render boundaries; render-relative matrices remain an internal rendering concern."
       ],
-      "importLine": "import { Transform2D } from '@codexo/exojs'",
+      "importLine": "import { Transform2D } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

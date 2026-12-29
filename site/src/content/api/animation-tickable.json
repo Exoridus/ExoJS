@@ -4,7 +4,7 @@
   "symbol": "AnimationTickable",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Anything the AnimationSystem can advance on the frame or fixed-step clock."
       ],
-      "importLine": "import { AnimationTickable } from '@codexo/exojs'",
+      "importLine": "import { AnimationTickable } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,5 @@
-import type { RenderTexture } from '@codexo/exojs';
 import { observeNativeBackendLifetime, StencilAttachmentMode, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderTexture } from '@codexo/exojs/rendering';
 
 import fragment from './shaders/compose.frag';
 import vertex from './shaders/compose.vert';

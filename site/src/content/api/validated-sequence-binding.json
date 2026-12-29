@@ -4,7 +4,7 @@
   "symbol": "ValidatedSequenceBinding",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "ValidatedChordBinding for SequenceAction, which allows `'>'` and therefore more than one step."
       ],
-      "importLine": "import { ValidatedSequenceBinding } from '@codexo/exojs'",
+      "importLine": "import { ValidatedSequenceBinding } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

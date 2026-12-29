@@ -1,4 +1,4 @@
-import { ShaderFilter, UniformType } from '@codexo/exojs';
+import { ShaderFilter, UniformType } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
 import type { RenderingContext } from '#rendering/RenderingContext';

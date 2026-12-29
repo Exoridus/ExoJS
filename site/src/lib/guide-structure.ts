@@ -77,18 +77,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['application'],
       },
       {
-        path: 'getting-started/ai-assisted-development',
-        kind: 'reference',
-        level: 'intro',
-        learningGoals: [
-          'Find Skills and public API information for the installed ExoJS version',
-          'Install and update ExoJS Skills in a compatible coding agent',
-        ],
-        prerequisites: ['getting-started/setup'],
-        examples: [],
-        apiLinks: [],
-      },
-      {
         path: 'getting-started/your-first-scene',
         kind: 'tutorial',
         level: 'intro',
@@ -111,18 +99,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         prerequisites: ['getting-started/your-first-scene'],
         examples: ['getting-started/resize-and-dpr'],
         apiLinks: ['application'],
-      },
-      {
-        path: 'getting-started/migration-v020',
-        kind: 'reference',
-        level: 'intermediate',
-        learningGoals: [
-          'Replace the retired runtime package names with Core subpaths',
-          'Move script-tag consumers from the removed IIFE bundles to module scripts with an import map',
-        ],
-        prerequisites: ['getting-started/setup'],
-        examples: [],
-        apiLinks: ['application', 'loader'],
       },
     ],
   },
@@ -217,7 +193,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
         prerequisites: ['runtime/scenes-and-lifecycle'],
         examples: ['input/keyboard', 'input/key-rebinding', 'input/action-mapping'],
-        apiLinks: ['keyboard', 'input-system'],
+        apiLinks: ['keyboard', 'input-system', 'chord-action', 'sequence-action', 'action-map'],
       },
       {
         path: 'input/mouse-and-pointer',
@@ -241,18 +217,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['gamepad', 'input-system'],
       },
       {
-        path: 'input/chords-and-sequences',
-        kind: 'concept',
-        level: 'intermediate',
-        learningGoals: [
-          'Choose simultaneous chords or ordered input sequences',
-          'Handle sequence timing, cancellation, and progress correctly',
-        ],
-        prerequisites: ['input/keyboard-and-actions'],
-        examples: ['input/action-mapping', 'input/key-rebinding'],
-        apiLinks: ['chord-action', 'sequence-action', 'action-map'],
-      },
-      {
         path: 'runtime/ui-and-widgets',
         kind: 'concept',
         level: 'intermediate',
@@ -261,7 +225,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Coordinate layout, focus, modal interaction, and DOM accessibility',
         ],
         prerequisites: ['runtime/scenes-and-lifecycle', 'input/keyboard-and-actions'],
-        examples: ['ui/hud-and-widgets', 'ui/settings-menu', 'ui/text-entry-and-scrolling'],
+        examples: ['ui/hud-and-widgets', 'ui/settings-menu', 'ui/text-entry-and-scrolling', 'showcase/dialog-system'],
         apiLinks: ['uiroot', 'widget', 'button', 'panel', 'label', 'progress-bar', 'interaction-system'],
       },
       {
@@ -292,32 +256,8 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Release independent resource claims through their owning scope',
         ],
         prerequisites: ['runtime/scenes-and-lifecycle'],
-        examples: ['application-scenes/loading-screen'],
-        apiLinks: ['loader', 'texture'],
-      },
-      {
-        path: 'assets/migrating-to-model-b-plus',
-        kind: 'recipe',
-        level: 'intermediate',
-        learningGoals: [
-          'Replace descriptor and await boilerplate with path-backed Sprite, Texture and Sound',
-          'Preload with assets.load, register custom asset types, and know which loader APIs still fit',
-        ],
-        prerequisites: ['assets/loading-and-resources'],
-        examples: ['getting-started/game-loop', 'application-scenes/loading-screen'],
-        apiLinks: ['application', 'sprite', 'texture', 'loading-queue', 'loading-scene-transition'],
-      },
-      {
-        path: 'assets/asset-catalogs',
-        kind: 'concept',
-        level: 'intermediate',
-        learningGoals: [
-          'Compose named asset definitions without eagerly fetching them',
-          'Distinguish deferred catalog leaves from resolved values and validated data',
-        ],
-        prerequisites: ['assets/loading-and-resources'],
-        examples: ['sprites-textures/asset-catalogs'],
-        apiLinks: ['assets', 'asset-descriptor', 'loader-scope', 'asset-ref'],
+        examples: ['application-scenes/loading-screen', 'getting-started/game-loop'],
+        apiLinks: ['loader', 'texture', 'application', 'sprite', 'loading-queue', 'loading-scene-transition'],
       },
       {
         path: 'assets/device-variants',
@@ -352,8 +292,8 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Generate, load and keep current typed descriptors for authored asset files',
         ],
         prerequisites: ['assets/loading-and-resources'],
-        examples: [],
-        apiLinks: ['sound', 'spritesheet', 'animated-sprite', 'tile-map'],
+        examples: ['sprites-textures/asset-catalogs'],
+        apiLinks: ['sound', 'spritesheet', 'animated-sprite', 'tile-map', 'assets', 'asset-descriptor', 'loader-scope', 'asset-ref'],
       },
       {
         path: 'assets/aseprite',
@@ -531,6 +471,15 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
       },
       {
+        path: 'rendering/gltf-character',
+        kind: 'tutorial',
+        level: 'advanced',
+        learningGoals: ['Schedule an imported hierarchy and play a named clip', 'Distinguish a missing update from a rendering failure'],
+        prerequisites: ['rendering/native-spatial', 'assets/loading-and-resources'],
+        examples: ['spatial/imported-character', 'spatial/moon-rush', 'spatial/sunbreak'],
+        apiLinks: ['gltf-model', 'gltf-instance', 'spatial-view'],
+      },
+      {
         path: 'rendering/retained-containers',
         kind: 'concept',
         level: 'advanced',
@@ -575,11 +524,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'tweens-animation/frame-animation',
           'tweens-animation/tween-basics',
           'tweens-animation/tween-chains',
-          'tweens-animation/action-character',
-          'tweens-animation/mech-titan',
-          'tweens-animation/mech-serpent',
-          'tweens-animation/weighted-deformation',
-          'tweens-animation/mesh-shapes',
         ],
         apiLinks: [
           'tween',
@@ -591,6 +535,21 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'skeleton',
           'skeleton-data',
         ],
+      },
+      {
+        path: 'rendering/character-rigs',
+        kind: 'tutorial',
+        level: 'advanced',
+        learningGoals: ['Choose a controller for state transitions', 'Attach a socket and compare rigid and weighted motion'],
+        prerequisites: ['rendering/animation', 'runtime/components'],
+        examples: [
+          'tweens-animation/action-character',
+          'tweens-animation/mech-titan',
+          'tweens-animation/mech-serpent',
+          'tweens-animation/weighted-deformation',
+          'tweens-animation/mesh-shapes',
+        ],
+        apiLinks: ['animation-controller', 'animation-clip', 'skeleton', 'skeleton-data'],
       },
       {
         path: 'effects/filters',
@@ -738,20 +697,8 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Use timing and confidence without treating detection as an authoritative beatmap',
         ],
         prerequisites: ['audio/audio-basics'],
-        examples: ['beat-detection/beat-sync-pulse', 'showcase/audio-visualisation'],
+        examples: ['beat-detection/beat-sync-pulse', 'showcase/audio-visualisation', 'showcase/audio-reactive-particles'],
         apiLinks: ['beat-detector', 'audio-analyser'],
-      },
-      {
-        path: 'audio/audio-reactive-visualization',
-        kind: 'tutorial',
-        level: 'intermediate',
-        learningGoals: [
-          'Map one live analysis stream into bounded visual changes',
-          'Correlate audio time with presentation and own spectrum-history textures',
-        ],
-        prerequisites: ['audio/audio-basics', 'audio/beat-detection'],
-        examples: ['showcase/audio-visualisation', 'beat-detection/beat-sync-pulse', 'showcase/audio-reactive-particles'],
-        apiLinks: ['audio-analyser', 'beat-detector'],
       },
     ],
   },
@@ -867,6 +814,15 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
       },
       {
+        path: 'runtime/prediction',
+        kind: 'tutorial',
+        level: 'advanced',
+        learningGoals: ['Send two ordered inputs over a memory connection', 'Measure correction and replay at a server boundary'],
+        prerequisites: ['runtime/scenes-and-lifecycle', 'input/keyboard-and-actions'],
+        examples: [],
+        apiLinks: ['network-client', 'network-server', 'network-prediction', 'memory-connection', 'network-authority', 'network-replica'],
+      },
+      {
         path: 'runtime/serialization-and-prefabs',
         kind: 'concept',
         level: 'advanced',
@@ -910,30 +866,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: [],
       },
       {
-        path: 'recipes/game-feel',
-        kind: 'recipe',
-        level: 'intermediate',
-        learningGoals: [
-          'Combine bounded visual and audio feedback for a gameplay event',
-          'Prevent overlapping effects from fighting over shared properties',
-        ],
-        prerequisites: ['rendering/animation', 'audio/audio-basics'],
-        examples: ['showcase/screen-shake-on-explosion', 'showcase/gamepad-spaceship'],
-        apiLinks: [],
-      },
-      {
-        path: 'recipes/ui-patterns',
-        kind: 'recipe',
-        level: 'intermediate',
-        learningGoals: [
-          'Implement dialogue reveal and deliberate advance behavior',
-          'Keep choices, focus, text boundaries, and cancellation explicit',
-        ],
-        prerequisites: ['runtime/ui-and-widgets', 'input/keyboard-and-actions'],
-        examples: ['showcase/dialog-system'],
-        apiLinks: [],
-      },
-      {
         path: 'recipes/cinematics',
         kind: 'recipe',
         level: 'intermediate',
@@ -954,7 +886,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Read the maintained example as a composition of the Guide concepts',
         ],
         prerequisites: ['input/keyboard-and-actions', 'rendering/sprites', 'recipes/gameplay-collision'],
-        examples: ['showcase/orb-dodge'],
+        examples: ['showcase/orb-dodge', 'showcase/screen-shake-on-explosion', 'showcase/gamepad-spaceship'],
         apiLinks: ['scene', 'graphics', 'keyboard', 'text', 'color'],
       },
     ],
@@ -965,24 +897,19 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     description: 'Find the failing boundary, measure the right work, and verify the deployed build.',
     chapters: [
       {
-        path: 'shipping/troubleshooting',
-        kind: 'recipe',
-        level: 'intro',
-        learningGoals: [
-          'Trace a visible failure to its first observable cause',
-          'Produce a minimal reproduction with versions and backend context',
-        ],
-        prerequisites: ['getting-started/setup'],
-        examples: ['performance/backend-comparison', 'input/keyboard', 'input/gamepad', 'audio-basics/play-sound'],
-        apiLinks: [],
-      },
-      {
         path: 'debugging/debugging-and-inspection',
         kind: 'concept',
         level: 'intermediate',
         learningGoals: ['Inspect drawing, interaction, and filter structure', 'Distinguish diagnostic estimates from GPU measurements'],
         prerequisites: ['getting-started/your-first-scene'],
-        examples: ['performance/backend-comparison', 'debug-layer/pointer-and-hittest', 'render-targets/render-pipeline'],
+        examples: [
+          'performance/backend-comparison',
+          'debug-layer/pointer-and-hittest',
+          'render-targets/render-pipeline',
+          'input/keyboard',
+          'input/gamepad',
+          'audio-basics/play-sound',
+        ],
         apiLinks: ['debug-overlay', 'performance-layer', 'bounding-boxes-layer', 'hit-test-layer', 'render-pass-inspector-layer'],
       },
       {
@@ -995,19 +922,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
         prerequisites: ['debugging/debugging-and-inspection'],
         examples: ['performance/backend-comparison', 'particles/gpu-particles'],
-        apiLinks: ['performance-layer'],
-      },
-      {
-        path: 'debugging/backend-comparison',
-        kind: 'reference',
-        level: 'advanced',
-        learningGoals: [
-          'Understand automatic selection and explicit backend requirements',
-          'Read parity evidence without turning it into a universal support guarantee',
-        ],
-        prerequisites: ['getting-started/your-first-scene'],
-        examples: ['performance/backend-comparison'],
-        apiLinks: ['capabilities'],
+        apiLinks: ['performance-layer', 'capabilities'],
       },
       {
         path: 'shipping/deployment',
@@ -1019,7 +934,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
         prerequisites: ['getting-started/setup'],
         examples: [],
-        apiLinks: [],
+        apiLinks: ['application', 'loader'],
       },
       {
         path: 'shipping/typed-worklets-and-workers',
@@ -1089,18 +1004,6 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: [],
       },
       {
-        path: 'debugging/renderer-sdk-contract',
-        kind: 'reference',
-        level: 'advanced',
-        learningGoals: [
-          'Implement recording and recovery against the supported renderer SDK',
-          'Honor retained generations, borrowed buffers, and pass coordination',
-        ],
-        prerequisites: ['debugging/custom-renderers'],
-        examples: [],
-        apiLinks: [],
-      },
-      {
         path: 'runtime/writing-your-own-transition',
         kind: 'recipe',
         level: 'advanced',
@@ -1121,6 +1024,55 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     ],
   },
 ];
+
+/**
+ * Sections that moved to another chapter while their old chapter stayed. A bookmark such as
+ * `rendering/animation/#attaching-nodes-to-bones` is forwarded only when the old page has no such heading.
+ */
+export const GUIDE_MOVED_SECTIONS: Readonly<Record<string, { readonly to: string; readonly sections: readonly string[] }>> = {
+  'rendering/animation': {
+    to: 'rendering/character-rigs',
+    sections: [
+      'clips',
+      'states-parameters-and-transitions',
+      'cross-fades-layers-and-masks',
+      'events-and-gameplay-timing',
+      'typed-events-from-authored-rigs',
+      'checking-imported-payloads',
+      'completion-and-sequences',
+      'procedural-sources',
+      'migrating-from-animatedsprite',
+      'a-rig-in-code',
+      'loading-skeleton-files',
+      'cutout-characters',
+      'attaching-nodes-to-bones',
+      'procedural-bones-and-constraints',
+      'weighted-meshes',
+      'mesh-shapes',
+      'clipping',
+      'importing-spine-data',
+      'update-order',
+      'performance',
+      'action-character',
+      'mech-titan',
+      'mech-serpent',
+      'weighted-deformation',
+    ],
+  },
+};
+export const GUIDE_REDIRECTS: Readonly<Record<string, string>> = {
+  'getting-started/ai-assisted-development': 'getting-started/setup#use-a-coding-agent-with-this-build',
+  'getting-started/migration-v020': 'shipping/deployment#upgrade-a-pre-020-project',
+  'assets/migrating-to-model-b-plus': 'assets/loading-and-resources#upgrade-custom-assets-and-saved-scenes',
+  'assets/asset-catalogs': 'assets/typed-asset-contents#group-a-feature-into-a-catalog',
+  'input/chords-and-sequences': 'input/keyboard-and-actions#chords-and-sequences',
+  'recipes/ui-patterns': 'runtime/ui-and-widgets#dialogues-and-progress',
+  'debugging/renderer-sdk-contract': 'debugging/custom-renderers#the-renderer-sdk-contract',
+  'debugging/backend-comparison': 'debugging/performance#compare-webgpu-and-webgl2',
+  'shipping/troubleshooting': 'debugging/debugging-and-inspection#diagnose-a-broken-scene',
+  'recipes/game-feel': 'recipes/build-orb-dodge#design-the-hit-response',
+  'audio/audio-reactive-visualization': 'audio/beat-detection#draw-the-spectrum-and-the-beat',
+};
 
 export const GUIDE_PARTS: ReadonlyArray<GuidePartMeta> = RAW_PARTS.map((part, partIndex) => ({
   part: partIndex + 1,
@@ -1238,7 +1190,7 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
       { path: 'assets/loading-and-resources', goal: 'Acquire assets through the lifetime that actually needs them.' },
       { path: 'physics/physics-basics', goal: 'Connect simulated bodies to nodes and let the registered world step once.' },
       { path: 'runtime/coordinates-and-views', goal: 'Keep simulation independent of cameras and split-screen rendering.' },
-      { path: 'getting-started/migration-v020', goal: 'Use the current package entries when bringing older ExoJS code forward.' },
+      { path: 'runtime/prediction', goal: 'Predict a local action and reconcile with the server.' },
     ],
   },
   {
@@ -1255,7 +1207,6 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
       },
       { path: 'runtime/observable-values', goal: 'Update displayed state when it changes and own subscriptions.' },
       { path: 'runtime/jsx-construction', goal: 'Optionally express the same native node tree in TSX.' },
-      { path: 'recipes/ui-patterns', goal: 'Compose a dialogue with choices and deliberate input ownership.' },
       { path: 'integrations/react', goal: 'Let React own the host and ExoJS own its scene; keep their JSX runtimes distinct.' },
       { path: 'shipping/deployment', goal: 'Check asset URLs and the built application on its deployment base.' },
     ],
@@ -1301,15 +1252,23 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
       { path: 'effects/filters', goal: 'Try a filter before implementing a new renderer.' },
       { path: 'effects/custom-mesh-shaders', goal: 'Share uniforms and typed material inputs across shader backends.' },
       { path: 'effects/post-processing', goal: 'Compose frame passes with explicit activation and cleanup.' },
-      { path: 'debugging/backend-comparison', goal: 'Verify capabilities and choose useful parity checks.' },
       { path: 'debugging/custom-renderers', goal: 'Use the public renderer boundary for a genuinely new primitive.' },
       { path: 'debugging/authoring-extensions', goal: 'Package registrations with installation, rollback, and disposal.' },
-      { path: 'debugging/renderer-sdk-contract', goal: 'Check the exact contract when implementing a backend adapter.' },
     ],
   },
 ];
 
 export const GUIDE_TOPICS: ReadonlyArray<GuideTopic> = [
+  {
+    title: 'Animate a glTF character',
+    description: 'Load a model, schedule its hierarchy and test a moving pose.',
+    path: 'rendering/gltf-character',
+  },
+  {
+    title: 'Reconcile a networked move',
+    description: 'Watch two inputs cross a boundary the client cannot see.',
+    path: 'runtime/prediction',
+  },
   {
     title: 'Understand scene ownership',
     description: 'Translate familiar engine concepts into ExoJS loading, pause, retention, and teardown.',
@@ -1338,12 +1297,12 @@ export const GUIDE_TOPICS: ReadonlyArray<GuideTopic> = [
   {
     title: 'Build audio-reactive visuals',
     description: 'Map live analysis and beat estimates into bounded visual changes.',
-    path: 'audio/audio-reactive-visualization',
+    path: 'audio/beat-detection',
   },
   {
     title: 'Find a failure',
     description: 'Start with the observed symptom and inspect the relevant runtime boundary.',
-    path: 'shipping/troubleshooting',
+    path: 'debugging/debugging-and-inspection',
   },
   {
     title: 'Measure performance',

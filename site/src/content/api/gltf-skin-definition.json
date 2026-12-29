@@ -4,7 +4,7 @@
   "symbol": "GltfSkinDefinition",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfSkinDefinition } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfSkinDefinition } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

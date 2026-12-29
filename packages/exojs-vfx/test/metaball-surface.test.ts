@@ -1,5 +1,7 @@
-import { type RenderingContext, ShaderFilter, Signal } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { Signal } from '@codexo/exojs';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderingContext, ShaderFilter } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { DensitySurface } from '../src/DensitySurface';

@@ -1,13 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  type RenderingContext,
-  RenderTexture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { Container, Graphics, type RenderingContext, RenderTexture } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -17,13 +10,13 @@ import {
   InstancedMesh3D,
   LitMaterial3D,
   type Mesh3D,
-  PointLight3D,
   type SpatialPickResult,
   SpatialView,
   Sprite3D,
   TextureArray3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene, surfaceTexture } from '@examples/spatial-showcase';
 

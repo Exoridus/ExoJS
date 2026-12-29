@@ -184,13 +184,14 @@ for (const module of RUNTIME_MODULES) {
     scripts?: Record<string, string>;
   };
   const label = `runtime module ${module.subpath}`;
+  const owner = 'publicEntry' in module ? module.publicEntry : module.subpath;
   const legacyName = 'legacyName' in module ? module.legacyName : undefined;
   const issues = [
     manifest.name === module.name ? undefined : `is named "${manifest.name}", expected "${module.name}"`,
     manifest.private === true ? undefined : 'must be private',
     manifest.exports === undefined ? undefined : 'must not declare exports of its own',
     manifest.scripts?.['build'] === undefined ? undefined : 'must not have a build script (Core builds it)',
-    coreExports[`./${module.subpath}`] === undefined ? `is missing from the Core exports as "./${module.subpath}"` : undefined,
+    coreExports[`./${owner}`] === undefined ? `is missing from the Core exports as "./${owner}"` : undefined,
     (PUBLISH_ORDER as readonly string[]).includes(module.name) ? 'must not be in PUBLISH_ORDER' : undefined,
     // The retired name is published again, but only as the forwarder.
     legacyName !== undefined &&
@@ -204,7 +205,7 @@ for (const module of RUNTIME_MODULES) {
   ].filter((issue): issue is string => issue !== undefined);
 
   if (issues.length === 0) {
-    ok.push(`${label} ships only as @codexo/exojs/${module.subpath}`);
+    ok.push(`${label} ships through @codexo/exojs/${owner}`);
   } else {
     problems.push(...issues.map(issue => `${label} (${module.dir}) ${issue}`));
   }
@@ -227,8 +228,9 @@ for (const shim of LEGACY_SHIMS) {
     JSON.stringify(Object.keys(manifest.peerDependencies ?? {})) === '["@codexo/exojs"]' ? undefined : 'must peer on @codexo/exojs alone',
     manifest.scripts === undefined ? undefined : 'must not have scripts',
     workflow.includes(`--filter ${shim.name} build`) ? 'must not be built in release.yml' : undefined,
+    // Historical shims are checked with their declared peer by verify:external-consumers.
     ...shim.entries.map(entry =>
-      coreExports[`./${entry.target.slice('@codexo/exojs/'.length)}`] === undefined
+      shim.line === `${major}.${minor}` && coreExports[`./${entry.target.slice('@codexo/exojs/'.length)}`] === undefined
         ? `forwards ${entry.entry} to ${entry.target}, which Core does not export`
         : undefined,
     ),

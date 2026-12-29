@@ -4,7 +4,7 @@
   "symbol": "Toggle",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 151,
   "counts": {
@@ -22,7 +22,7 @@
         "A switch that slides between off and on, with an optional label beside it.",
         "Behaviourally identical to Checkbox - same state machine, same keyboard activation, same CheckableWidget.onChange - and different only in what it paints: the `toggleTrack` role carries the interaction states, the `toggleFill` role covers the track while `checked`, and the `toggleKnob` role slides to the side `checked` selects."
       ],
-      "importLine": "import { Toggle } from '@codexo/exojs'",
+      "importLine": "import { Toggle } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

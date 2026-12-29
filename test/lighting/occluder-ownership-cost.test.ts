@@ -1,4 +1,4 @@
-import { ForwardLighting, OccluderComponent, type OccluderSource } from '@codexo/exojs/lighting';
+import { ForwardLighting, OccluderComponent, type OccluderSource } from '@codexo/exojs/lighting/2d';
 
 import { Container } from '#rendering/Container';
 

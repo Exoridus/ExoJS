@@ -1,4 +1,6 @@
-import { type Application, Color, Signal, Sound, Text, Texture, Time } from '@codexo/exojs';
+import { type Application, Color, Signal, Time } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
+import { Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';

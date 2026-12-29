@@ -4,7 +4,7 @@
   "symbol": "LightmapLightingOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for LightmapLighting."
       ],
-      "importLine": "import { LightmapLightingOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { LightmapLightingOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

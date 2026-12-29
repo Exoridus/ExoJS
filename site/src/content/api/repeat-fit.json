@@ -4,7 +4,7 @@
   "symbol": "RepeatFit",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a `'repeat'` or `'mirror-repeat'` run fits its destination span exactly."
       ],
-      "importLine": "import { RepeatFit } from '@codexo/exojs'",
+      "importLine": "import { RepeatFit } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

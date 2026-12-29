@@ -4,7 +4,7 @@
   "symbol": "AnimationMask",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Which channels a layer may drive: path prefixes (`'arm_l'` matches `'arm_l/rotation'` and `'arm_l'` itself), or a function returning a weight in 0..1 (or a boolean) per channel path."
       ],
-      "importLine": "import { AnimationMask } from '@codexo/exojs'",
+      "importLine": "import { AnimationMask } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

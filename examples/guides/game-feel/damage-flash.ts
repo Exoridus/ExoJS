@@ -1,4 +1,7 @@
-import { Color, Ease, Keyboard, Scene, SceneAvailability, Sprite, type Texture } from '@codexo/exojs';
+import { Color, Scene, SceneAvailability } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class DamageScene extends Scene {

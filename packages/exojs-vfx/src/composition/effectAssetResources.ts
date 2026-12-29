@@ -1,4 +1,5 @@
-import type { AssetFactoryContext, Texture } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { EffectResource } from './EffectDefinition';
 

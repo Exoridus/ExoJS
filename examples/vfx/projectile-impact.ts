@@ -1,16 +1,5 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { BlendModes, Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import {
   DistortionField,
   DistortionPass,

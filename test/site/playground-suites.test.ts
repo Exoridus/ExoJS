@@ -31,6 +31,7 @@ const full = [
   'example-lifecycle',
   'console',
   'widget-lab',
+  'guide',
   'assets',
   'home',
 ];
@@ -65,6 +66,7 @@ describe('Playground CI suites', () => {
         'new-tab',
         'console',
         'widget-lab',
+        'guide',
       ],
     ],
     ['rendering', ['crt', 'mask', 'worker']],

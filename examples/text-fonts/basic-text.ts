@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class BasicTextScene extends Scene {

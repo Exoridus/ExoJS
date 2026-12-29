@@ -1,5 +1,5 @@
-import type { PointLike } from '@codexo/exojs';
-import { triangulate } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
+import { triangulate } from '@codexo/exojs/math';
 
 /** Vertices closer than this (px) are welded into one. */
 const weldEpsilon = 1e-4;

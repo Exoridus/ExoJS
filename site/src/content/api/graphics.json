@@ -4,7 +4,7 @@
   "symbol": "Graphics",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 140,
   "counts": {
@@ -25,7 +25,7 @@
         "Gradient styles are rasterized once to a DataTexture via Gradient.toTexture and sampled across each shape's local bounding box, so LinearGradient and RadialGradient render through the same texture path as a textured Mesh. The textures are owned by the Graphics and released on clear / destroy.",
         "Call clear to remove all child meshes and reset pen state. Because each shape is a separate Mesh, its tint and blend mode remain independent. The Graphics group inherits transforms, filters and masks from Container."
       ],
-      "importLine": "import { Graphics } from '@codexo/exojs'",
+      "importLine": "import { Graphics } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

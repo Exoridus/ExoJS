@@ -1,5 +1,5 @@
-import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
 import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
+import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import { Material3D } from '#Material3D';
 import { type SceneColorPass, sceneColorPass } from '#rendering/sceneColor';

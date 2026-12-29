@@ -3,8 +3,8 @@
 `AudioTimeline` binds samples and instruments directly to authored tracks. Each `AudioSystem.play()` call creates an independent native voice. The immutable `MusicalSequence` remains the reusable score and serialization format; applications do not construct a separate sequence player.
 
 ```ts
-import { AudioInstrument } from '@codexo/exojs';
-import { AudioTimeline } from '@codexo/exojs/audio-fx';
+import { AudioInstrument } from '@codexo/exojs/audio';
+import { AudioTimeline } from '@codexo/exojs/audio/music';
 
 const piano = new AudioInstrument(pianoSample);
 const timeline = new AudioTimeline({ bpm: 120, length: 4, loop: true, seed: 7 });

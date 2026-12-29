@@ -4,7 +4,7 @@
   "symbol": "UIBackground",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a widget paints its body."
       ],
-      "importLine": "import { UIBackground } from '@codexo/exojs'",
+      "importLine": "import { UIBackground } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

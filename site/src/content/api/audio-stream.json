@@ -4,7 +4,7 @@
   "symbol": "AudioStream",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 18,
   "counts": {
@@ -24,7 +24,7 @@
         "When the connection breaks - a network error, or the server ending the response of a live source - a URL-backed stream reopens the URL with exponential backoff, and a voice that was playing resumes once data arrives. After the configured attempts it reports `'disconnected'` and dispatches onError. reconnect starts a new round manually.",
         "Load it with `assets.load({ type: AudioStream, source: 'https://radio.example/stream' })`. Use Music for a finite track."
       ],
-      "importLine": "import { AudioStream } from '@codexo/exojs'",
+      "importLine": "import { AudioStream } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

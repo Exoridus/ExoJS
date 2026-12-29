@@ -1,3 +1,4 @@
+import { Time } from '@codexo/exojs';
 import {
   type AudioEffectDefinition,
   type AudioGenerator,
@@ -11,10 +12,9 @@ import {
   type PreparedPlayback,
   type Seekable,
   type Sound,
-  Time,
   type Voice,
-} from '@codexo/exojs';
-import { AudioRecording, AudioRecordingError, type AudioRecordingOptions } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio';
+import { AudioRecording, AudioRecordingError, type AudioRecordingOptions } from '@codexo/exojs/audio/dsp';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(): T => true as T;

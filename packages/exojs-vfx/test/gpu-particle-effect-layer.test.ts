@@ -1,4 +1,4 @@
-import { ParticleSystem } from '@codexo/exojs/particles';
+import { ParticleSystem } from '@codexo/exojs-module-particles';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { GpuParticleEffectLayer } from '../src/composition/EffectDefinition';

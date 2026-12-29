@@ -1,4 +1,5 @@
-import { type AudioBus, getAudioContext, registerAudioWorkletProcessor, type Seconds, Signal } from '@codexo/exojs';
+import { type Seconds, Signal } from '@codexo/exojs';
+import { type AudioBus, getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 
 import pcmStreamWorkletSource from './worklets/pcm-stream.worklet.ts?worklet';
 

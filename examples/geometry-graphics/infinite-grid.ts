@@ -1,15 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Scene,
-  type Seconds,
-  ShaderFilter,
-  Sprite,
-  Texture,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { ShaderFilter, Sprite, Texture, View } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const glsl = `#version 300 es

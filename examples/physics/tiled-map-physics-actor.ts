@@ -1,21 +1,10 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  SystemOrder,
-  type Texture,
-  Vector,
-} from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug';
-import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { Vector } from '@codexo/exojs/math';
+import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, type Texture } from '@codexo/exojs/rendering';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { buildObjectLayerColliders } from '@codexo/exojs/tilemap-physics';
+import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';
 import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, toggle } from '@examples/runtime';

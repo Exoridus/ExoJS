@@ -1,4 +1,5 @@
-import { type ReadonlyRectangle, Rectangle, type RenderTexture, type Texture } from '@codexo/exojs';
+import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs/math';
+import { type RenderTexture, type Texture } from '@codexo/exojs/rendering';
 
 import { readAlphaField } from '../readAlphaField';
 import type { OccluderPlacement } from './OccluderPlacement';

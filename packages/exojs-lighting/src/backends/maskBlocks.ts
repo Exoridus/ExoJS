@@ -1,14 +1,6 @@
-import { Shader } from '@codexo/exojs';
-import {
-  CallbackRenderPass,
-  type PassContext,
-  type ReadonlyRectangle,
-  type Rectangle,
-  RenderTexture,
-  ScaleModes,
-  ShaderFilter,
-  TextureFormat,
-} from '@codexo/exojs';
+import { type ReadonlyRectangle, type Rectangle } from '@codexo/exojs/math';
+import { Shader } from '@codexo/exojs/rendering';
+import { CallbackRenderPass, type PassContext, RenderTexture, ScaleModes, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
 import maskBlocksFragment from './shaders/mask-blocks.frag';
 import maskBlocksWgsl from './shaders/mask-blocks.wgsl';

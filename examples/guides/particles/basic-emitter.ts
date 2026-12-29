@@ -1,6 +1,7 @@
 // #region guide:basic-emitter
-import { Application, Color, type RenderingContext, Scene } from '@codexo/exojs';
-import { ApplyForce, ConeDirection, Constant, Curve, ParticleSystem, RateSpawn, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
+import { ApplyForce, ConeDirection, Constant, Curve, ParticleSystem, RateSpawn, ScaleOverLifetime } from '@codexo/exojs/vfx';
 
 class FountainScene extends Scene {
   private particles!: ParticleSystem;

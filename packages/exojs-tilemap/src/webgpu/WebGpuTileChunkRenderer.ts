@@ -1,21 +1,16 @@
 /// <reference types="@webgpu/types" />
-import { Matrix } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGpuRenderer,
-  type BlendModes,
-  DataTexture,
   fillShaderSource,
   getWebGpuBlendState,
   isSampleableTexture,
   packAffineMat4,
   packedGroupChanged,
   packSnapViewport,
-  type RenderTexture,
   retainedGroupUniformBytes,
   stencilContentDepthStencilState,
-  Texture,
-  type View,
   type WebGpuActiveRenderPass,
   type WebGpuBackend,
   type WebGpuRetainedBatchPayload,
@@ -23,6 +18,7 @@ import {
   type WebGpuRetainedNodeIndexRange,
   WebGpuStencilMode,
 } from '@codexo/exojs/renderer-sdk';
+import { type BlendModes, DataTexture, type RenderTexture, Texture, type View } from '@codexo/exojs/rendering';
 
 import type { TileQuad } from '../chunkGeometry';
 import type { TileChunkNode } from '../TileChunkNode';

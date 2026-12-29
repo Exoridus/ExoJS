@@ -4,7 +4,7 @@
   "symbol": "RenderPipeline",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 15,
   "counts": {
@@ -22,7 +22,7 @@
         "An ordered list of RenderPass steps, played once per frame against a RenderingContext.",
         "A `RenderPipeline` is **itself a `RenderPass`**, so pipelines nest freely and a disabled pipeline skips its whole subtree. It **owns** the passes added to it (exclusive ownership - a pass belongs to at most one pipeline): resize and destroy cascade to them. It never owns scene nodes or caller RenderTextures. Adding a pass that would create a direct or indirect cycle throws at add time."
       ],
-      "importLine": "import { RenderPipeline } from '@codexo/exojs'",
+      "importLine": "import { RenderPipeline } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,8 +1,10 @@
 /** @jsxImportSource @codexo/exojs */
-import { Button, Color, Container, Graphics, Label, Panel, Prefab, Sprite, Stack, Text } from '@codexo/exojs';
+import { Color, Prefab } from '@codexo/exojs';
 import type { JSX, JsxAdapterProps } from '@codexo/exojs/jsx';
 import { Fragment, jsxConstruct, JsxFragment, jsxTransaction } from '@codexo/exojs/jsx';
 import { jsx } from '@codexo/exojs/jsx-runtime';
+import { Container, Graphics, Sprite, Text } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, Stack } from '@codexo/exojs/ui';
 
 import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 

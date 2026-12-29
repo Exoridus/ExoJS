@@ -1,5 +1,6 @@
 // #region guide:landmark-reveal
-import { type CameraController, CameraRig, type CameraTransition, type PointLike, Spline2D } from '@codexo/exojs';
+import { type PointLike, Spline2D } from '@codexo/exojs/math';
+import { type CameraController, CameraRig, type CameraTransition } from '@codexo/exojs/rendering';
 
 export const revealLandmark = (camera: CameraController, end: Readonly<PointLike>): CameraTransition => {
   const { x, y } = camera.baseState;

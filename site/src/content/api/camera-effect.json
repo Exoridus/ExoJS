@@ -4,7 +4,7 @@
   "symbol": "CameraEffect",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Add a transient world-space offset to the rendered pose. Keep the callback stateless to share its rig safely."
       ],
-      "importLine": "import { CameraEffect } from '@codexo/exojs'",
+      "importLine": "import { CameraEffect } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

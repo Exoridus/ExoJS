@@ -4,7 +4,7 @@
   "symbol": "AnimatedSprite",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 148,
   "counts": {
@@ -25,7 +25,7 @@
         "Use AnimatedSprite.fromSpritesheet to create an instance directly from a Spritesheet's named animations.",
         "`Clips` names the clips the sprite was constructed with, so play, currentClip and the clip argument of onFrame and onComplete carry the declared names. Clips added at runtime with addClip are not among them, and the declared clips stay present: removeClip rejects a declared name and setClips must define every declared clip. play still validates at runtime."
       ],
-      "importLine": "import { AnimatedSprite } from '@codexo/exojs'",
+      "importLine": "import { AnimatedSprite } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

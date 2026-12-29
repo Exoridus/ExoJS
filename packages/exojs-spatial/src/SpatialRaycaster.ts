@@ -1,8 +1,8 @@
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
-import { Ray3 } from '#math/Ray3';
-import { Sphere3 } from '#math/Sphere3';
-import { Vector3 } from '#math/Vector3';
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Ray3 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 
 import type { Camera3D } from './Camera3D';
 import type { Geometry3D } from './Geometry3D';

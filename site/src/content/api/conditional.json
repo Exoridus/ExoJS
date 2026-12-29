@@ -4,7 +4,7 @@
   "symbol": "Conditional",
   "kind": "class",
   "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/jsx",
   "tier": "stable",
   "memberCount": 97,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A transparent native range whose JSX-owned content exists while `when` is true. Its rows participate directly in the surrounding container's layout. Removing the branch destroys JSX-created resources and detaches borrowed caller-owned nodes. Move or remove the range itself instead of its rows."
       ],
-      "importLine": "import { Conditional } from '@codexo/exojs'",
+      "importLine": "import { Conditional } from '@codexo/exojs/jsx'",
       "sourceLink": null
     },
     {

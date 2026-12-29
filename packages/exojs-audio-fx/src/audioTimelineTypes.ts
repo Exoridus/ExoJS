@@ -1,4 +1,5 @@
-import type { AudioBus, AudioInstrument, AudioRegion, Pausable, PlayOptions, Seconds, Signal, Sound, Voice } from '@codexo/exojs';
+import type { Seconds, Signal } from '@codexo/exojs';
+import type { AudioBus, AudioInstrument, AudioRegion, Pausable, PlayOptions, Sound, Voice } from '@codexo/exojs/audio';
 
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { MusicalBoundary, MusicalClock, MusicalQuantization } from './MusicalClock';

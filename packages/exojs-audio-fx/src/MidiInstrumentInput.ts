@@ -1,4 +1,4 @@
-import { type AudioBus, type AudioInstrument, type AudioSystem, InstrumentPerformance } from '@codexo/exojs';
+import { type AudioBus, type AudioInstrument, type AudioSystem, InstrumentPerformance } from '@codexo/exojs/audio';
 
 export interface MidiControlEvent {
   /** Zero-based MIDI channel. */

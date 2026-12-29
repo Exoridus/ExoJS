@@ -4,7 +4,21 @@
   border: 0;
   background: var(--color-code-bg);
   min-height: 280px;
-  max-height: 420px;
+}
+
+.preview-stop {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  color: var(--color-night-text);
+  background: var(--color-code-bg);
+  border: 0;
+  cursor: pointer;
+}
+
+.preview-stop:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -3px;
 }
 
 .preview {
@@ -61,7 +75,8 @@
   border-left: 11px solid currentcolor;
 }
 
-.preview-hint {
+/* Chapter prose colors its paragraphs for the page. This panel stays dark in both themes. */
+.root .preview-gate .preview-hint {
   margin: 0;
   text-align: center;
   color: var(--color-night-muted);

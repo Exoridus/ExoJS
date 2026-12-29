@@ -9,8 +9,8 @@ import { generateAssetModule } from '../../packages/exojs-build/src/assetImports
 import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const consumerSource = `import { AudioInstrument, AudioInstrumentBank, type AudioSystem, type Loader, type PreparedPlayback, type Sound } from '@codexo/exojs';
-import { AudioTimeline, type AudioTimelinePlayback, type BeatMap, type MidiFile, type MusicalClock, type MusicalSequence, OfflineBeatAnalyser } from '@codexo/exojs/audio-fx';
+const consumerSource = `import { AudioInstrument, AudioInstrumentBank, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs/audio'; import { type Loader } from '@codexo/exojs/assets';
+import { AudioTimeline, type AudioTimelinePlayback, type BeatMap, type MidiFile, type MusicalClock, type MusicalSequence, OfflineBeatAnalyser } from '@codexo/exojs/audio/music';
 import * as assets from './musical-assets.generated.js';
 
 export async function play(audio: AudioSystem, loader: Loader, sample: Sound): Promise<void> {
@@ -80,8 +80,8 @@ describe.runIf(runsAgainstBuild(['dist/esm/audio-fx/formats.js']))('installed na
 const calls = [];
 globalThis.AudioContext = class { constructor() { calls.push('context'); } };
 globalThis.setInterval = () => { calls.push('timer'); return 0; };
-const formats = await import('@codexo/exojs/audio-fx/formats');
-const fx = await import('@codexo/exojs/audio-fx');
+const formats = await import('@codexo/exojs/audio/formats');
+const fx = await import('@codexo/exojs/audio/music');
 if (calls.length || formats.musicalAudioImports.length !== 7 || 'MusicalSequencePlayer' in fx) throw new Error(JSON.stringify(calls));
 for (const format of formats.musicalAudioImports) if (!(format.runtime.name in fx)) throw new Error(format.runtime.name);
 console.log('MUSICAL_FORMATS_OK');

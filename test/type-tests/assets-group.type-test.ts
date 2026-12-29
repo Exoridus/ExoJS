@@ -1,7 +1,8 @@
 // Type contract for `Assets.group()` spread into `Assets.from`. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
-import { Assets, type Texture } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogResourceLeaf } from './helpers/catalog-leaf';
 

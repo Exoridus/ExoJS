@@ -1,10 +1,10 @@
 {
   "title": "Spatial glTF Formats Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/spatial/gltf/formats.",
+  "description": "Free functions and constants exported from @codexo/exojs/gltf/formats.",
   "symbol": "Spatial glTF Formats Functions",
   "kind": "namespace",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf/formats",
+  "importPath": "@codexo/exojs/gltf/formats",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/spatial/gltf/formats. Import any of them directly, for example `import { gltfImport } from '@codexo/exojs/spatial/gltf/formats'`."
+        "Free functions and constants exported from @codexo/exojs/gltf/formats. Import any of them directly, for example `import { gltfImport } from '@codexo/exojs/gltf/formats'`."
       ],
       "importLine": null,
       "sourceLink": null

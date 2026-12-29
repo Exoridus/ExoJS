@@ -1,13 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class CameraBasicScene extends Scene {

@@ -279,8 +279,8 @@ describe('typed asset imports in a real Vite build', () => {
     writeFile('node_modules/quest-runtime/package.json', { name: 'quest-runtime', types: 'index.d.ts' });
     writeFile('node_modules/level-runtime/index.d.ts', 'export declare class Level {}\nexport declare class LevelStream {}\n');
     writeFile('node_modules/level-runtime/package.json', { name: 'level-runtime', types: 'index.d.ts' });
-    writeFile('node_modules/@codexo/exojs/index.d.ts', 'export type TypedAssetDescriptor<D, R> = D & { readonly __resource?: R };\n');
-    writeFile('node_modules/@codexo/exojs/package.json', { name: '@codexo/exojs', types: 'index.d.ts' });
+    writeFile('node_modules/@codexo/exojs/assets.d.ts', 'export type TypedAssetDescriptor<D, R> = D & { readonly __resource?: R };\n');
+    writeFile('node_modules/@codexo/exojs/package.json', { name: '@codexo/exojs', exports: { './assets': { types: './assets.d.ts' } } });
     writeFile(
       'src/check.ts',
       [

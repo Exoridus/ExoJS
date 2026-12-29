@@ -1,8 +1,11 @@
-import { Application, Color, FixedResolutionCanvasSizing, Label, type RenderingContext, TextureFormat } from '@codexo/exojs';
-import { Camera3D, createBox3D, createSphere3D, Mesh3D, PointLight3D, SpatialView } from '@codexo/exojs/spatial';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
-import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, createBox3D, createSphere3D, Mesh3D, SpatialView } from '@codexo/exojs/spatial';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import { Label } from '@codexo/exojs/ui';
 import { DistortionSource3D, ParticleSystem3D } from '@codexo/exojs/vfx';
 import { wayfarer } from '@codexo/exojs-assets/models';
 import { startExample } from '@examples/runtime';

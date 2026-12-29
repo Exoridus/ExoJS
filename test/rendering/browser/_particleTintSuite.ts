@@ -1,5 +1,6 @@
-import { Color, Container, Geometry, RenderTexture, Texture, TextureFormat, Time } from '@codexo/exojs';
+import { Color, Time } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Container, Geometry, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   ApplyForce,
   GpuParticleProgram,

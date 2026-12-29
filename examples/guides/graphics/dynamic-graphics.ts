@@ -1,4 +1,5 @@
-import { Color, Graphics, Scene, type Seconds } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class BarChartScene extends Scene {
   private readonly chart = new Graphics();

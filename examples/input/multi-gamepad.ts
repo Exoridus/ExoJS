@@ -1,15 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type Gamepad,
-  GamepadAxis,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Gamepad, GamepadAxis } from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

@@ -4,7 +4,7 @@
   "symbol": "PhysicsBindingOptions",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Selects which side of a body-to-node link supplies the pose."
       ],
-      "importLine": "import { PhysicsBindingOptions } from '@codexo/exojs/physics'",
+      "importLine": "import { PhysicsBindingOptions } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

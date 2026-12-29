@@ -4,7 +4,7 @@
   "symbol": "TweenUpdateCallback",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Callback fired on every update during the active phase of a tween. Receives the eased progress in 0..1, after applying the easing function and accounting for yoyo direction."
       ],
-      "importLine": "import { TweenUpdateCallback } from '@codexo/exojs'",
+      "importLine": "import { TweenUpdateCallback } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

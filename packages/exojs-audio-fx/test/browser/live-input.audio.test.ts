@@ -1,4 +1,5 @@
-import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { PcmCapture } from '../../src/PcmCapture';

@@ -11,7 +11,7 @@
  * Run via:  pnpm test:browser:webgpu
  */
 
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 
 import type { Application } from '#core/Application';

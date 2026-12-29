@@ -1,4 +1,5 @@
-import { AudioInstrument, AudioInstrumentBank, AudioRegion, Sound, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioInstrument, AudioInstrumentBank, AudioRegion, Sound } from '@codexo/exojs/audio';
 import { describe, expect, it } from 'vitest';
 
 import { MidiFile, midiFileType } from '../src/MidiFile';

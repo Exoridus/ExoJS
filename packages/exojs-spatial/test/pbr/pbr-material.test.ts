@@ -1,4 +1,4 @@
-import { DataTexture, ScaleModes, Texture, TextureFormat, WrapModes } from '@codexo/exojs';
+import { DataTexture, ScaleModes, Texture, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { LitMaterial3D } from '#LitMaterial3D';

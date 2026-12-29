@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 
-import { Texture, Time, Vector } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { Constant } from '#distributions/Constant';
 import { BurstSpawn } from '#modules/BurstSpawn';

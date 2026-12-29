@@ -4,7 +4,7 @@
   "symbol": "BeatPrediction",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Conditional quantization against a detected pulse grid, never an authored transport."
       ],
-      "importLine": "import { BeatPrediction } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatPrediction } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

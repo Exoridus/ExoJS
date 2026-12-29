@@ -1,5 +1,6 @@
-import { Color, Graphics, Scene, SystemOrder } from '@codexo/exojs';
-import { CircleShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { Color, Scene, SystemOrder } from '@codexo/exojs';
+import { CircleShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {
   // #region guide:frame-alpha

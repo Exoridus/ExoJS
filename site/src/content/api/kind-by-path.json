@@ -4,7 +4,7 @@
   "symbol": "KindByPath",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The asset type inferred from a path literal, or `never` when unregistered."
       ],
-      "importLine": "import { KindByPath } from '@codexo/exojs'",
+      "importLine": "import { KindByPath } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

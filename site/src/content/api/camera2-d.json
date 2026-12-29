@@ -4,7 +4,7 @@
   "symbol": "Camera2D",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 38,
   "counts": {
@@ -22,7 +22,7 @@
         "Standalone two-dimensional camera pose and orthographic projection.",
         "Maintains a center position, a visible area size, a rotation, and an optional zoom level. Provides lazy-evaluated world-to-clip and clip-to-world transform matrices, a follow-target system for tracking scene nodes, and a procedural screen-shake effect. It owns no canvas, viewport, root or render target. Share it between Views to present one pose through independent destinations. CameraController owns rig motion; legacy follow/shake advance through update."
       ],
-      "importLine": "import { Camera2D } from '@codexo/exojs'",
+      "importLine": "import { Camera2D } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

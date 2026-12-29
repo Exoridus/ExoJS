@@ -4,7 +4,7 @@
   "symbol": "UIBackgroundNode",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The node a widget's painted surface currently uses: a Graphics for a vector fill, a NineSliceSprite or RepeatingSprite for a texture, an AnimatedSprite for a clip. Widgets expose theirs so a caller can reach the live node for effects or measurements; the widget owns it and swaps it whenever the skin's background kind changes."
       ],
-      "importLine": "import { UIBackgroundNode } from '@codexo/exojs'",
+      "importLine": "import { UIBackgroundNode } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

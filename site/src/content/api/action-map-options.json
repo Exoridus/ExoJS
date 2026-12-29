@@ -4,7 +4,7 @@
   "symbol": "ActionMapOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for an ActionMap."
       ],
-      "importLine": "import { ActionMapOptions } from '@codexo/exojs'",
+      "importLine": "import { ActionMapOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

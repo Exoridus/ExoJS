@@ -12,7 +12,8 @@
 // once at its default strictness and once with `--strictNullChecks false`
 // passed on the command line (see the script in package.json).
 
-import { type RenderingContext, Scene, type Seconds, type Synchronous, type System } from '@codexo/exojs';
+import { Scene, type Seconds, type Synchronous, type System } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 
 // ── Scene: synchronous overrides are accepted, exactly as before ────────────
 

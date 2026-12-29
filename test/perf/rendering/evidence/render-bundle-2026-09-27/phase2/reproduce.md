@@ -298,7 +298,7 @@ try {
   import { createWebGpuHarness, makeCanvasTexture, renderOnce } from '/test/perf/webgpu/webgpuAllocHarness.ts';
   import { buildSpriteScene } from '/test/perf/rendering/fixtures.ts';
   import { mixedScene } from './mixed.mjs';
-  import { Container, RetainedContainer, Sprite } from '@codexo/exojs';
+  import { Container, RetainedContainer, Sprite } from '@codexo/exojs/rendering';
   import { BlendModes } from '/src/rendering/types.ts';
   globalThis.__DEV__ = false;
   globalThis.bundleMode = false;
@@ -517,7 +517,7 @@ try {
 ## mixed.mjs
 
 ```js
-import { Container, RetainedContainer, Sprite, Text, NineSliceSprite, TextureRegion } from '@codexo/exojs';
+import { Container, RetainedContainer, Sprite, Text, NineSliceSprite, TextureRegion } from '@codexo/exojs/rendering';
 import { materializeRendererBindings } from '/src/extensions/materialize.ts';
 import { TileLayer, TileMap, TileMapNode, TileSet, TILE_TRANSFORM_IDENTITY, tilemapExtension } from '/packages/exojs-tilemap/src/index.ts';
 export const mixedScene = (backend, texture) => {

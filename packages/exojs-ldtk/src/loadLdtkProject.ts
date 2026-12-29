@@ -1,4 +1,4 @@
-import type { AssetFactoryContext } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
 import type { TileSet } from '@codexo/exojs/tilemap';
 
 import { LdtkProject } from './LdtkProject';

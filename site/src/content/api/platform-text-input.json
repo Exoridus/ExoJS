@@ -3,8 +3,8 @@
   "description": "The transport between a text-editing widget and whatever the host uses to receive real keyboard and IME input. The contract knows no text model: it mirrors state in (`setValue`), mirrors geometry in (`setBounds`, `setCaretRect`), states hints (`setHints`), and reports edits and composition progress out through its signals. `createTextInput` may return `null` - a host with no way to receive text input is a supported outcome, not an error. The widget renders and takes focus, but rejects edits.",
   "symbol": "PlatformTextInput",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -22,7 +22,7 @@
         "The transport between a text-editing widget and whatever the host uses to receive real keyboard and IME input. The contract knows no text model: it mirrors state in (`setValue`), mirrors geometry in (`setBounds`, `setCaretRect`), states hints (`setHints`), and reports edits and composition progress out through its signals.",
         "`createTextInput` may return `null` - a host with no way to receive text input is a supported outcome, not an error. The widget renders and takes focus, but rejects edits."
       ],
-      "importLine": "import { PlatformTextInput } from '@codexo/exojs'",
+      "importLine": "import { PlatformTextInput } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

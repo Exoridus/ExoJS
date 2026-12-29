@@ -4,7 +4,7 @@
   "symbol": "GltfError",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A malformed or unsupported glTF feature, with its source JSON path."
       ],
-      "importLine": "import { GltfError } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfError } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

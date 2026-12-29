@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Keyboard, Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 class SilkScene extends Scene {

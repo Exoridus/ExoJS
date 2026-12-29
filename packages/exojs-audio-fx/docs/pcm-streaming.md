@@ -3,8 +3,8 @@
 `PcmStreamSource` lives in `@codexo/exojs-audio-fx`. It feeds externally generated PCM through an AudioWorklet into a Core `AudioBus`; Core has no dependency on this package. No application extension descriptor is needed.
 
 ```ts
-import { getAudioContext } from '@codexo/exojs';
-import { PcmStreamSource } from '@codexo/exojs/audio-fx';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
 
 const stream = new PcmStreamSource({ channels: 2, capacityFrames: 8192, bus: app.audio.music });
 await stream.ready;

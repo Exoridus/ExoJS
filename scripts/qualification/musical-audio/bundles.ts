@@ -11,6 +11,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, version } from 'esbuild';
 
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../../source-hash.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 
 const { values } = parseArgs({
   options: {
@@ -27,21 +28,22 @@ assert(output.startsWith(resolve(arms.candidate, '.workspace') + sep), 'Keep mea
 assert(!existsSync(output), 'Preserve prior measurements; choose a new output directory.');
 mkdirSync(output, { recursive: true });
 const hash = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
-const audio = "import {AudioSystem,Sound,Music} from '@codexo/exojs';globalThis.audio={AudioSystem,Sound,Music};";
-const instrument = "import {AudioSystem,Sound,AudioInstrument} from '@codexo/exojs';globalThis.audio={AudioSystem,Sound,AudioInstrument};";
+const audio = "import { AudioSystem, Sound, Music } from '@codexo/exojs/audio';globalThis.audio={AudioSystem,Sound,Music};";
+const instrument =
+  "import { AudioSystem, Sound, AudioInstrument } from '@codexo/exojs/audio';globalThis.audio={AudioSystem,Sound,AudioInstrument};";
 const cases = {
   'ordinary-2d':
-    "import {Application,Scene,Sprite,Texture,Graphics} from '@codexo/exojs';globalThis.exo={Application,Scene,Sprite,Texture,Graphics};",
+    "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics } from '@codexo/exojs/rendering';globalThis.exo={Application,Scene,Sprite,Texture,Graphics};",
   'sound-music': audio,
   instrument,
-  timeline: `${instrument}import {AudioTimeline} from '@codexo/exojs/audio-fx';globalThis.AudioTimeline=AudioTimeline;`,
-  'beat-detector': "export {BeatDetector} from '@codexo/exojs/audio-fx';",
-  'offline-analysis': "export {OfflineBeatAnalyser,BeatMap} from '@codexo/exojs/audio-fx';",
-  'midi-import': "export {MidiFile} from '@codexo/exojs/audio-fx';",
-  'midi-input': "export {MidiInstrumentInput} from '@codexo/exojs/audio-fx';",
-  sfz: "export {loadSfz} from '@codexo/exojs/audio-fx';",
-  'format-descriptors': "export * from '@codexo/exojs/audio-fx/formats';",
-  'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio-fx';globalThis.audioFx=fx;`,
+  timeline: `${instrument}import { AudioTimeline } from '@codexo/exojs/audio/music';globalThis.AudioTimeline=AudioTimeline;`,
+  'beat-detector': "export { BeatDetector } from '@codexo/exojs/audio/music';",
+  'offline-analysis': "export { OfflineBeatAnalyser, BeatMap } from '@codexo/exojs/audio/music';",
+  'midi-import': "export { MidiFile } from '@codexo/exojs/audio/music';",
+  'midi-input': "export { MidiInstrumentInput } from '@codexo/exojs/audio/music';",
+  sfz: "export { loadSfz } from '@codexo/exojs/audio/music';",
+  'format-descriptors': "export * from '@codexo/exojs/audio/formats';",
+  'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio/dsp';import * as music from '@codexo/exojs/audio/music';globalThis.audioFx={...fx,...music};`,
 };
 const baselineCases = new Set(['ordinary-2d', 'sound-music', 'beat-detector', 'complete-audio-fx']);
 const measurements: Array<Record<string, unknown>> = [];
@@ -85,9 +87,7 @@ try {
         write: false,
         metafile: true,
         alias: {
-          '@codexo/exojs': join(root, 'dist/esm/index.js'),
-          '@codexo/exojs/audio-fx': join(root, 'dist/esm/audio-fx/index.js'),
-          '@codexo/exojs/audio-fx/formats': join(root, 'dist/esm/audio-fx/formats.js'),
+          ...qualificationAliases(root, false),
         },
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
         logLevel: 'silent',

@@ -1,4 +1,6 @@
-import { AnimationClip, AnimationPose, Mesh, Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, AnimationPose } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Mesh, Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData } from '../src/index';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '../src/spine';

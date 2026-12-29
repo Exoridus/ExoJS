@@ -1,5 +1,6 @@
-import { Node3D, Vector3 } from '@codexo/exojs/spatial';
-import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
+import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { Vector3 } from '@codexo/exojs/math';
+import { Node3D } from '@codexo/exojs/spatial';
 import { expect, it } from 'vitest';
 
 const clip = new SpatialAnimationClip({

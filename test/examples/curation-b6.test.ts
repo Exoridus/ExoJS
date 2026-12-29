@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 
-import { AttractToPoint, type ParticleBatch, RepelFromPoint } from '@codexo/exojs/particles';
+import { AttractToPoint, type ParticleBatch, RepelFromPoint } from '@codexo/exojs/vfx';
 import { describe, expect, it } from 'vitest';
 
 const source = (path: string): string => readFileSync(`examples/${path}.ts`, 'utf8');

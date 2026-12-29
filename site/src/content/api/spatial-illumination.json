@@ -4,7 +4,7 @@
   "symbol": "SpatialIllumination",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optional, caller-owned illumination. Ordinary views allocate no capture or illumination resources."
       ],
-      "importLine": "import { SpatialIllumination } from '@codexo/exojs/spatial'",
+      "importLine": "import { SpatialIllumination } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

@@ -1,8 +1,8 @@
+import { Matrix4 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
-import { Matrix4 } from '#math/Matrix4';
-import { Vector3 } from '#math/Vector3';
 
 import {
   createLightingReferenceScenes,

@@ -1,4 +1,5 @@
-import { type AssetFactoryContext, binaryType, ScaleModes, type Texture, TextureAssetType, WrapModes } from '@codexo/exojs';
+import { type AssetFactoryContext, binaryType, TextureAssetType } from '@codexo/exojs/assets';
+import { ScaleModes, type Texture, WrapModes } from '@codexo/exojs/rendering';
 
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import type { PbrTextureBinding } from '#pbr/PbrTextureBinding';

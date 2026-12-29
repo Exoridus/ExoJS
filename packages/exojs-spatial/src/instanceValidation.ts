@@ -1,4 +1,4 @@
-import type { Box3 } from '#math/Box3';
+import type { Box3 } from '@codexo/exojs/math';
 
 import type { Geometry3D } from './Geometry3D';
 import type { Material3D } from './Material3D';

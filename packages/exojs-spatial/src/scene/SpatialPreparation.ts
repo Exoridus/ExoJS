@@ -1,10 +1,10 @@
-import { type RenderTexture, Texture } from '@codexo/exojs';
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { type RenderTexture, Texture } from '@codexo/exojs/rendering';
 
 import type { Geometry3D } from '#Geometry3D';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { composeAffine, pushAffine } from '#rendering/populationTransform';

@@ -4,7 +4,7 @@
   "symbol": "ButtonTickState",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -23,7 +23,7 @@
         "Each occurrence is delivered to exactly one fixed step: a frame that runs no fixed step keeps its occurrences for the next one, and a frame that runs several delivers them to the first and none to the others. Every reader of the same step sees the same values; reading takes nothing away from another reader. Read it during a fixed step (`fixedUpdate` of a scene, behavior or system, or `Application.onFixedFrame`); outside one the counts are zero.",
         "Occurrences belong to the map that sampled them. They are dropped when that map stops being sampled before a fixed step could take them - its scene pauses or is suspended under a `when` policy that excludes it, the map is detached, or the application stops or skips frames while the document is hidden - so an old press never becomes a delayed action after resume. Opening or closing an InputScope above the map, or rebinding it, keeps what was already sampled."
       ],
-      "importLine": "import { ButtonTickState } from '@codexo/exojs'",
+      "importLine": "import { ButtonTickState } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

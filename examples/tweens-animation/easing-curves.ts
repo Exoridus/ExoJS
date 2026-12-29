@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  Ease,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel } from '@examples/runtime';
 

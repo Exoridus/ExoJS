@@ -1,4 +1,4 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 
 import { MorphToShape3D } from '../src/spatial/MorphToShape3D';
 import { ParticleShape3D } from '../src/spatial/ParticleShape3D';

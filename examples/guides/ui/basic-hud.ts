@@ -1,5 +1,6 @@
 // #region guide:basic-hud
-import { Application, Button, Color, Label, ProgressBar, Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Button, Label, ProgressBar } from '@codexo/exojs/ui';
 
 class HudScene extends Scene {
   override init(): void {

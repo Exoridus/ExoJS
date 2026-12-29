@@ -4,7 +4,7 @@
   "symbol": "DropdownItem",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One selectable entry of a Dropdown."
       ],
-      "importLine": "import { DropdownItem } from '@codexo/exojs'",
+      "importLine": "import { DropdownItem } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

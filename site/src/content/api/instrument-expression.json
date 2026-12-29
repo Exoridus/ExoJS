@@ -4,7 +4,7 @@
   "symbol": "InstrumentExpression",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { InstrumentExpression } from '@codexo/exojs'",
+      "importLine": "import { InstrumentExpression } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

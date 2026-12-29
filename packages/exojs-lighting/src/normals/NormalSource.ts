@@ -1,4 +1,4 @@
-import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 /**
  * Which way up a tangent-space normal map's green channel is authored.

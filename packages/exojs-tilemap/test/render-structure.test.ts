@@ -1,4 +1,4 @@
-import { type Texture, TextureRegion } from '@codexo/exojs';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { getTileGeometryRebuildCount, resetTileGeometryRebuildCount } from '../src/chunkGeometry';

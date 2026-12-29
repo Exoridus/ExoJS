@@ -1,19 +1,10 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Graphics,
-  type Music,
-  type Pausable,
-  ResponsiveCanvasSizing,
-  Scene,
-  SceneState,
-  Text,
-  Vector,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
+import { Application, Color, ResponsiveCanvasSizing, Scene, SceneState } from '@codexo/exojs';
+import { type Music, type Pausable, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import { Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Text } from '@codexo/exojs/rendering';
+import { AlphaFadeOverLifetime, ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 

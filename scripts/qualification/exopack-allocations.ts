@@ -241,7 +241,9 @@ const profileWorkload = async (run: () => Promise<WorkloadResult>) => {
 
 const measureCell = async (phase: Cell) => {
   const { AssetPack } = (await import(new URL('../../dist/esm/exopack.js', import.meta.url).href)) as typeof import('../../src/exopack.ts');
-  const { Loader } = (await import(new URL('../../dist/esm/index.js', import.meta.url).href)) as typeof import('../../src/index.ts');
+  const { Loader } = (await import(
+    new URL('../../dist/esm/assets/index.js', import.meta.url).href
+  )) as typeof import('../../src/assets/index.ts');
   const file = await open(filePath, 'r');
   const byteLength = (await file.stat()).size;
   const io = { requests: 0, acquiredBytes: 0 };

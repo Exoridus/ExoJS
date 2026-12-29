@@ -9,13 +9,11 @@ import {
   type ComponentTreeAnchor,
   Signal,
 } from '@codexo/exojs';
-
-import type { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
-import type { Quaternion } from '#math/Quaternion';
-import type { Vector3 } from '#math/Vector3';
-
-import { Transform3D } from './Transform3D';
+import type { Box3 } from '@codexo/exojs/math';
+import type { Quaternion } from '@codexo/exojs/math';
+import type { Vector3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Transform3D } from '@codexo/exojs/math';
 
 const emptyComponents: ReadonlyArray<Component<ComponentNode>> = Object.freeze([]);
 const emptyChildren: readonly Node3D[] = Object.freeze([]);

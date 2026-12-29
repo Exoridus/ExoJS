@@ -1,4 +1,6 @@
-import { ActionMap, ButtonAction, GamepadButton, Keyboard, Scene, type Seconds, Sprite } from '@codexo/exojs';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
+import { Sprite } from '@codexo/exojs/rendering';
 
 interface Player {
   onGround: boolean;

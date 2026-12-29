@@ -1,16 +1,6 @@
 /** Authored verbatim through the real Playground editor, then exported unchanged. */
-import {
-  Application,
-  Color,
-  type CompressedTextureFormat,
-  ManualCanvasSizing,
-  type RenderTexture,
-  ScaleModes,
-  Scene,
-  Sprite,
-  Texture,
-  TextureFormat,
-} from '@codexo/exojs';
+import { Application, Color, ManualCanvasSizing, Scene } from '@codexo/exojs';
+import { type CompressedTextureFormat, type RenderTexture, ScaleModes, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 export interface DeliveryTexture {
   file: string;

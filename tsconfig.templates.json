@@ -20,43 +20,14 @@
   // `node_modules` to built declarations instead. That makes the program pass or
   // fail on whether `dist/` happens to be present and current, which is a green
   // gate on a developer machine and a red one in CI.
-  "extends": "@codexo/exojs-config/typescript/consumer.json",
+  "extends": ["@codexo/exojs-config/typescript/consumer.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
     "customConditions": [
       "@codexo/exojs-source",
       "@codexo/exojs-particles-source",
       "@codexo/exojs-vfx-source",
       "@codexo/exojs-spatial-source"
-    ],
-    "paths": {
-      "@codexo/exojs": ["./src/index.ts"],
-      "@codexo/exojs/extensions": ["./src/extensions/index.ts"],
-      "@codexo/exojs/renderer-sdk": ["./src/renderer-sdk.ts"],
-      "@codexo/exojs/debug": ["./src/debug/index.ts"],
-      "@codexo/exojs/jsx": ["./src/jsx/index.ts"],
-      "@codexo/exojs/jsx-runtime": ["./src/jsx/runtime.ts"],
-      "@codexo/exojs/jsx-dev-runtime": ["./src/jsx/devRuntime.ts"],
-      "@codexo/exojs/particles": ["./packages/exojs-particles/src/index.ts"],
-      "@codexo/exojs-tiled": ["./packages/exojs-tiled/src/index.ts"],
-      "@codexo/exojs/tilemap": ["./packages/exojs-tilemap/src/index.ts"],
-      "@codexo/exojs-aseprite": ["./packages/exojs-aseprite/src/index.ts"],
-      "@codexo/exojs-ldtk": ["./packages/exojs-ldtk/src/index.ts"],
-      "@codexo/exojs/physics/3d/debug": ["./packages/exojs-physics/src/3d/debug.ts"],
-      "@codexo/exojs/physics/3d": ["./packages/exojs-physics/src/3d/index.ts"],
-      "@codexo/exojs/physics": ["./packages/exojs-physics/src/index.ts"],
-      "@codexo/exojs/tilemap-physics": ["./packages/exojs-tilemap-physics/src/index.ts"],
-      "@codexo/exojs/lighting": ["./packages/exojs-lighting/src/index.ts"],
-      "@codexo/exojs/pathfinding": ["./packages/exojs-pathfinding/src/index.ts"],
-      "@codexo/exojs/vfx/formats": ["./packages/exojs-vfx/src/formats/index.ts"],
-      "@codexo/exojs/vfx/lighting": ["./packages/exojs-vfx/src/lighting/index.ts"],
-      "@codexo/exojs/vfx": ["./packages/exojs-vfx/src/index.ts"],
-      "@codexo/exojs/spatial/lighting": ["./packages/exojs-spatial/src/lighting/index.ts"],
-      "@codexo/exojs/spatial/clustered-lights": ["./packages/exojs-spatial/src/clustered-lights/index.ts"],
-      "@codexo/exojs/spatial": ["./packages/exojs-spatial/src/index.ts"],
-      "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
-      "@codexo/exojs/skeleton": ["./packages/exojs-skeleton/src/index.ts"],
-      "@codexo/exojs/audio-fx": ["./packages/exojs-audio-fx/src/index.ts"]
-    }
+    ]
   },
   // `src/typings.d.ts` carries the engine build constants and the ambient
   // `?worklet` module, both of which the engine and package sources this

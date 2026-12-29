@@ -1,4 +1,5 @@
-import { Color, RenderNode, type Texture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { RenderNode, type Texture } from '@codexo/exojs/rendering';
 
 import type { Lighting } from '../Lighting';
 import { LightRegistration } from './LightRegistration';
@@ -73,7 +74,7 @@ export interface LightOptions {
  *
  * ```ts
  * player.addChild(torch);
- * app.tweens.to(torch, { intensity: 1.6 }, seconds(0.4));
+ * app.tweens.create(torch).to({ intensity: 1.6 }, 0.4).play();
  * ```
  *
  * A light draws nothing itself and has no bounds, so it is never culled,

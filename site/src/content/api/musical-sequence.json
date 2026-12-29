@@ -4,7 +4,7 @@
   "symbol": "MusicalSequence",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable authored score. AudioTimeline binds its tracks to sample resources."
       ],
-      "importLine": "import { MusicalSequence } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalSequence } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

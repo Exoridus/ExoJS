@@ -1,21 +1,18 @@
-import { Shader } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
+import { Shader } from '@codexo/exojs/rendering';
 import {
-  Application,
-  Color,
   type ColorTextureFormat,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
   type PixelRead,
   type PixelReader,
   type RenderingContext,
   RenderTexture,
-  Scene,
   ShaderFilter,
   Text,
   TextureFormat,
   UniformType,
-} from '@codexo/exojs';
-import { PcmStreamSource } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/rendering';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 const blockFrames = 1024;

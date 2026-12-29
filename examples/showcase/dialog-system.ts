@@ -1,21 +1,7 @@
-import {
-  ActionMap,
-  Application,
-  Button,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadButton,
-  Keyboard,
-  Panel,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
+import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, Text } from '@codexo/exojs/rendering';
+import { Button, Panel } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 

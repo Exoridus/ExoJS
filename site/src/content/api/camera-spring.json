@@ -4,7 +4,7 @@
   "symbol": "CameraSpring",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Move toward the desired pose with a critically damped spring at the given frequency in Hz."
       ],
-      "importLine": "import { CameraSpring } from '@codexo/exojs'",
+      "importLine": "import { CameraSpring } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

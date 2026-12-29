@@ -4,7 +4,7 @@
   "symbol": "SeamlessAdapter",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "Per-type strategy for seamless deferred asset handles (asset-system v2).",
         "A seamless type hands out a stable placeholder handle synchronously from `loader.get(source)`; when the payload arrives, fill transplants it into the handle **in place** so every existing consumer \"pops up\" without re-wiring. fail swaps in a visible error payload instead. The handle's identity never changes across the whole lifecycle."
       ],
-      "importLine": "import { SeamlessAdapter } from '@codexo/exojs'",
+      "importLine": "import { SeamlessAdapter } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

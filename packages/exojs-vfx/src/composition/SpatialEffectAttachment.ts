@@ -1,4 +1,5 @@
-import { Matrix4, Node3D, Quaternion, Vector3 } from '@codexo/exojs/spatial';
+import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
+import { Node3D } from '@codexo/exojs/spatial';
 
 import { readSpatialNumber } from '#spatial/spatialSampling';
 

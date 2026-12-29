@@ -4,7 +4,7 @@
   "symbol": "Material",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 15,
   "counts": {
@@ -27,7 +27,7 @@
         "A source without a schema keeps the untyped record: `material.uniforms` is a live map of the names declared at construction, and both languages' uniform declarations are the author's responsibility.",
         "Write a function that takes materials of either kind against AnyMaterial rather than the bare class, whose defaults describe the raw path."
       ],
-      "importLine": "import { Material } from '@codexo/exojs'",
+      "importLine": "import { Material } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

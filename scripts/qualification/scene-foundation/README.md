@@ -26,7 +26,7 @@ The qualification record delivered with the Draft PR identifies exact tested rev
 Ordinary native drawables can own equipment, labels and effects directly. The same parenting implementation performs admission, rollback, scene/component membership, asset-scope propagation and destruction.
 
 ```ts
-import { Camera2D, Node2D, RetainedGroup, Sprite, View } from '@codexo/exojs';
+import { Camera2D, Container as Node2D, RetainedContainer as RetainedGroup, Sprite, View } from '@codexo/exojs/rendering';
 
 const world = new Node2D();
 const environment = new RetainedGroup();

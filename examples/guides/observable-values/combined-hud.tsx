@@ -1,6 +1,7 @@
 // #region guide:combined-hud
 /** @jsxImportSource @codexo/exojs */
-import { computed, Label, Observable, ProgressBar, Stack } from '@codexo/exojs';
+import { computed, Observable } from '@codexo/exojs';
+import { Label, ProgressBar, Stack } from '@codexo/exojs/ui';
 
 export const player = Observable.struct({
   health: 80,

@@ -1,5 +1,5 @@
-import { getAudioContext } from '@codexo/exojs';
-import { PcmCapture } from '@codexo/exojs/audio-fx';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmCapture } from '@codexo/exojs/audio/dsp';
 
 import type { Command, ScoreEdit } from './commands';
 import { audition, slice } from './editing';

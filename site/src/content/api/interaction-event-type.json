@@ -4,7 +4,7 @@
   "symbol": "InteractionEventType",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "String literal union of every interaction event the InteractionSystem can deliver to a RenderNode. Handlers attach via the node's `interactive*` API."
       ],
-      "importLine": "import { InteractionEventType } from '@codexo/exojs'",
+      "importLine": "import { InteractionEventType } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

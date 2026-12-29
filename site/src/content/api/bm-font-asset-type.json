@@ -4,7 +4,7 @@
   "symbol": "BmFontAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "AngelCode BMFont text or BMFont JSON (including the symmetric distanceField extension from msdf-bmfont-xml), together with their page textures. JSON must be requested explicitly as `bmFont`; native msdf-atlas-gen JSON is not this format. A compatible text `distanceField` tag is also accepted. Some text exporters omit it; supply BmFontAssetOptions.distanceField then.",
         "The pages are claimed by the font's own dependency scope rather than by whichever consumer asked for the font: a deduplicated font serves many consumers, and the first of them to release it must not take the pages with it."
       ],
-      "importLine": "import { BmFontAssetType } from '@codexo/exojs'",
+      "importLine": "import { BmFontAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,10 +1,10 @@
-import { RenderTexture, Texture } from '@codexo/exojs';
+import type { Matrix4 } from '@codexo/exojs/math';
+import { RenderTexture, Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { createBox3D, createQuad3D } from '#geometryPrimitives';
 import { INSTANCE_FLOATS, InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import type { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';

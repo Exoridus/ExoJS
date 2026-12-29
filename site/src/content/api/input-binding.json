@@ -4,7 +4,7 @@
   "symbol": "InputBinding",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -24,7 +24,7 @@
         "Its Signals fire once the owner has advanced every binding and action map for the frame, so a callback reads all of them - this binding's own value and active included - at the frame's final state. The callback argument carries the value of the one transition it reports.",
         "Lifecycle: a binding lives until unbind is called, the owner disposes it, or - for scene-bound bindings - the scene unloads."
       ],
-      "importLine": "import { InputBinding } from '@codexo/exojs'",
+      "importLine": "import { InputBinding } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

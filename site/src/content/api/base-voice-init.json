@@ -4,7 +4,7 @@
   "symbol": "BaseVoiceInit",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction parameters shared by every concrete voice."
       ],
-      "importLine": "import { BaseVoiceInit } from '@codexo/exojs'",
+      "importLine": "import { BaseVoiceInit } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

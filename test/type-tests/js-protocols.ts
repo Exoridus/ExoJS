@@ -1,4 +1,5 @@
-import type { Container, InputBinding } from '../../src/index';
+import type { InputBinding } from '@codexo/exojs/input';
+import type { Container } from '@codexo/exojs/rendering';
 
 declare const binding: InputBinding;
 declare const container: Container;

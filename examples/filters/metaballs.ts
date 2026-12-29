@@ -1,14 +1,5 @@
-import {
-  Application,
-  BlurFilter,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  ShaderFilter,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { BlurFilter, Graphics, type RenderingContext, ShaderFilter } from '@codexo/exojs/rendering';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
 // Threshold pass: render solid cyan where the (blurred) red field is dense

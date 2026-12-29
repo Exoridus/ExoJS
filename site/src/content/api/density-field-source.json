@@ -4,7 +4,7 @@
   "symbol": "DensityFieldSource",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Borrowed, live numeric field in world coordinates. No VFX runtime dependency."
       ],
-      "importLine": "import { DensityFieldSource } from '@codexo/exojs/lighting'",
+      "importLine": "import { DensityFieldSource } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

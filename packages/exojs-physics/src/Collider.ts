@@ -1,4 +1,5 @@
-import type { AabbLike, PointLike, SceneNode } from '@codexo/exojs';
+import type { SceneNode } from '@codexo/exojs';
+import type { AabbLike, PointLike } from '@codexo/exojs/math';
 
 import { createAabb } from './Aabb';
 import { ContactMaterial, type MaterialOptions } from './ContactMaterial';

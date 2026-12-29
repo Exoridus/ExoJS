@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import { AngularResponse, type Body } from './Body';
 import { Joint, type JointAnchors3D, type PhysicsJoint3D } from './Joint3D';

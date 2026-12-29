@@ -4,7 +4,7 @@
   "symbol": "AudioRegionOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 21,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AudioRegionOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioRegionOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

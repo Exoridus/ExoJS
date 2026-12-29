@@ -4,7 +4,7 @@
   "symbol": "ScopeToken",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Opaque, stable identity for one scope pushed via InteractionSystem.pushScope. Release exactly that scope - wherever it currently sits in the stack - through the matching InteractionSystem.popScope call, regardless of whether other scopes were pushed (and are still active) above or below it.",
         "A token, not the scope's `root` node, is what identifies an entry: two scopes can legitimately share the same root (nesting a scope on a node that is already a scope root), and only a token distinguishes which of the two a given `popScope` call means to release."
       ],
-      "importLine": "import { ScopeToken } from '@codexo/exojs'",
+      "importLine": "import { ScopeToken } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

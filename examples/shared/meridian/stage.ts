@@ -1,6 +1,7 @@
 // Lighting setups and the places they belong to.
-import { Geometry3D, Mesh3D, Node3D, PointLight3D, type SpatialEnvironment } from '@codexo/exojs/spatial';
-import type { GltfInstance, GltfModel } from '@codexo/exojs/spatial/gltf';
+import type { GltfInstance, GltfModel } from '@codexo/exojs/gltf';
+import { PointLight3D, type SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Geometry3D, Mesh3D, Node3D } from '@codexo/exojs/spatial';
 import { PbrEnvironment } from '@codexo/exojs/spatial/pbr';
 import { assets } from '@codexo/exojs-assets';
 

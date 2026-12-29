@@ -1,4 +1,6 @@
-import { Application, Color, Ease, FixedResolutionCanvasSizing, Scene, Sprite, type Tween } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Ease, type Tween } from '@codexo/exojs/animation';
+import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 // A closed loop of waypoints expressed as fractions of the canvas so the path

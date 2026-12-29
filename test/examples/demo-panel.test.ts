@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { defaultUITheme } from '@codexo/exojs';
+import { defaultUITheme } from '@codexo/exojs/ui';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import {

@@ -1,4 +1,6 @@
-import { AnimationClip, Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../src/index';
 

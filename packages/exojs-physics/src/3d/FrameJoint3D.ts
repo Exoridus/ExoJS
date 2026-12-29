@@ -1,4 +1,4 @@
-import type { QuaternionLike } from '@codexo/exojs/spatial';
+import type { QuaternionLike } from '@codexo/exojs/math';
 
 import type { Body } from './Body';
 import { Joint, type JointAnchors3D, type JointDrive3D, type PhysicsJoint3D } from './Joint3D';

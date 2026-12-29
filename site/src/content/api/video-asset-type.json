@@ -4,7 +4,7 @@
   "symbol": "VideoAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Streaming video backed by a `<video>` element, usable as a texture source."
       ],
-      "importLine": "import { VideoAssetType } from '@codexo/exojs'",
+      "importLine": "import { VideoAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

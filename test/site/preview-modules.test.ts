@@ -77,7 +77,7 @@ it('resolves Crystal Dunes imports through the deployed public entries', () => {
     exports: Record<string, { import: string }>;
   };
   const specifiers = [...example.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]!);
-  expect(specifiers).toContain('@codexo/exojs/spatial/gpu');
+  expect(specifiers).toContain('@codexo/exojs/spatial');
 
   for (const specifier of specifiers) {
     expect(imports[specifier], `Unresolved example import: ${specifier}`).toBeDefined();
@@ -91,28 +91,17 @@ it('resolves Crystal Dunes imports through the deployed public entries', () => {
   }
 });
 
-it('resolves optional streaming, spatial and 3D physics imports through the same Core package tree as their declared exports', () => {
+it('maps exactly the runtime exports of the deployed Core package', () => {
   const { imports } = loadPreview('{}');
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { exports: Record<string, { import: string }> };
-
-  expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
-
-  for (const subpath of [
-    'streaming',
-    'spatial/lod',
-    'spatial/gltf',
-    'spatial/gltf/formats',
-    'spatial/pbr',
-    'spatial/animation',
-    'spatial/lighting',
-    'spatial/clustered-lights',
-    'physics/3d',
-    'physics/3d/debug',
-  ]) {
-    const entry = pkg.exports[`./${subpath}`];
-    expect(entry).toBeDefined();
-    expect(imports[`@codexo/exojs/${subpath}`]).toBe(`${entry!.import.replace('./dist/', './vendor/exojs/')}?no-cache=1`);
-  }
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { exports: Record<string, { import?: string }> };
+  const expected = Object.fromEntries(
+    Object.entries(pkg.exports).flatMap(([key, entry]) =>
+      entry.import ? [[`@codexo/exojs${key.slice(1)}`, `${entry.import.replace('./dist/', './vendor/exojs/')}?no-cache=1`]] : [],
+    ),
+  );
+  expect(
+    Object.fromEntries(Object.entries(imports).filter(([name]) => name === '@codexo/exojs' || name.startsWith('@codexo/exojs/'))),
+  ).toEqual(expected);
 });
 
 it('maps edited shared helpers to preview-owned modules and releases their URLs on pagehide', async () => {

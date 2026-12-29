@@ -1,4 +1,4 @@
-import { PointLight3D } from '@codexo/exojs/spatial';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
 
 import type { LightingSettings } from './contracts.ts';
 

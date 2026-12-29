@@ -4,7 +4,7 @@
   "symbol": "UniformSchemaOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "A uniform declaration on a Shader.",
         "`uniformSchema` declares one engine-named block and is the common case; `uniformBlockSchema` declares one or more named blocks explicitly. The two are alternatives and cannot both be given."
       ],
-      "importLine": "import { UniformSchemaOptions } from '@codexo/exojs'",
+      "importLine": "import { UniformSchemaOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

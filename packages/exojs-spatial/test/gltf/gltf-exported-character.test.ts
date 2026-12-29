@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { AnimationSystem, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AnimationSystem } from '@codexo/exojs/animation';
 import { describe, expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';

@@ -1,4 +1,6 @@
-import { Color, type Filter, Rectangle, type Scene, SceneState, type SystemContext } from '@codexo/exojs';
+import { Color, type Scene, SceneState, type SystemContext } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { type Filter } from '@codexo/exojs/rendering';
 
 import type { LightingBackend } from './backends/LightingBackend';
 import type { LightingHost, LightingScene } from './LightingHost';

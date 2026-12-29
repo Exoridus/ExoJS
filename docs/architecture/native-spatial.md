@@ -81,7 +81,7 @@ budgets before each refinement, and decode with `SpatialGeometryAssetType.fromJS
 Keep the current geometry alive until its replacement has loaded successfully.
 Limit decoded geometry and in-flight work separately from the pack block cache.
 
-Import `GeometryLod` from `@codexo/exojs/spatial/lod`. Create one selector
+Import `GeometryLod` from `@codexo/exojs/spatial`. Create one selector
 per object and view. Supply the errors in ascending
 level order and the original radius. Before rendering, pass the camera, world
 matrix, viewport pixel height and pixel tolerance to `select`. Set
@@ -152,7 +152,7 @@ Both implementations retain instance and ordering buffers, stable slot IDs, sele
 
 ## Optional GPU execution
 
-Import `gpuSpatialVisibility` from `@codexo/exojs/spatial/gpu` and supply it through `SpatialViewOptions.gpuVisibility` or `SpatialRenderer` options. The ordinary spatial entry does not include its compute shader or executor. The application still chooses its backend normally; WebGL2 uses the optimized CPU path. The provider creates no device, context, asynchronous startup phase or separate application runtime. Renderer ownership releases all provider buffers on source disposal, renderer disposal and device loss.
+Import `gpuSpatialVisibility` from `@codexo/exojs/spatial` and supply it through `SpatialViewOptions.gpuVisibility` or `SpatialRenderer` options. The ordinary spatial entry does not include its compute shader or executor. The application still chooses its backend normally; WebGL2 uses the optimized CPU path. The provider creates no device, context, asynchronous startup phase or separate application runtime. Renderer ownership releases all provider buffers on source disposal, renderer disposal and device loss.
 
 `InstancedMesh3D.visibility` selects `auto`, `cpu` or `gpu`. A request for GPU execution remains conditional on the supplied provider, native limits and valid ordering semantics. Automatic admission defaults to 4,096 active instances per explicit population or compiled compatible group, only when a provider is supplied. An explicit `visibility: 'gpu'` request bypasses the count threshold but still obeys provider, native-limit and ordering/material checks. The configurable threshold is an admission policy, not a measured hardware crossover.
 
@@ -230,6 +230,6 @@ The maintainer-approved spatial-only ceilings are 58.3 kB gzip for the complete 
 
 ## Deliberate limits and extension points
 
-The production path provides portable CPU frustum culling, persistent GPU storage and optional WebGPU culling/indirect execution through `@codexo/exojs/spatial/gpu`. Unsupported and ordering-sensitive cases retain CPU execution. Physical results qualify only their recorded source, adapter and workload; earlier frozen candidates do not qualify a later implementation automatically. The configurable automatic-admission threshold remains provisional and is not a universal hardware crossover.
+The production path provides portable CPU frustum culling, persistent GPU storage and optional WebGPU culling/indirect execution through `@codexo/exojs/spatial`. Unsupported and ordering-sensitive cases retain CPU execution. Physical results qualify only their recorded source, adapter and workload; earlier frozen candidates do not qualify a later implementation automatically. The configurable automatic-admission threshold remains provisional and is not a universal hardware crossover.
 
 There is no full glTF ecosystem, skeletal/morph-target runtime, comprehensive PBR/IBL, 3D physics, volumetric 3D fluid solver, navmesh or 3D editor. Indexed geometry, explicit custom attributes/material bindings, the existing animation runtime, inert asset types and dimension-specific scene nodes provide concrete extension points. No deferred audio work, package version change or release publication is part of this candidate.

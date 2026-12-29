@@ -1,4 +1,5 @@
-import { Time, Vector } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NavigationScheduler } from '../src/navigation/NavigationScheduler';

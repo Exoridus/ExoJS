@@ -4,7 +4,7 @@
   "symbol": "ParsedContainer",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Result of parseContainer: the validated head plus where the block area begins."
       ],
-      "importLine": "import { ParsedContainer } from '@codexo/exojs'",
+      "importLine": "import { ParsedContainer } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

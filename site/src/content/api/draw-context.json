@@ -4,7 +4,7 @@
   "symbol": "DrawContext",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "The shared rendering verbs that act on the active render target. Implemented by the frame-level RenderingContext (active target = the canvas by default) and the pass-scoped `PassContext` (active target = the pass target).",
         "Every verb operates on the *active* target and never resets the active view, so it is safe inside a pass redirect. Use backend only for raw draws or GPU state - never to switch target/view/clear, which would bypass the coordinator's clear-vs-load handling."
       ],
-      "importLine": "import { DrawContext } from '@codexo/exojs'",
+      "importLine": "import { DrawContext } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

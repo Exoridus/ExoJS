@@ -4,7 +4,7 @@
   "symbol": "NoopVoice",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 32,
   "counts": {
@@ -22,7 +22,7 @@
         "An already-ended Voice returned for degenerate play calls - a seek offset past the asset's duration, or a generator played before the `AudioContext` is unlocked. All controls are inert; `ended` is `true` from the start and NoopVoice.onEnd never fires.",
         "Optional native playback extensions can specialize this inert result while retaining their transport controls when browser audio is still locked."
       ],
-      "importLine": "import { NoopVoice } from '@codexo/exojs'",
+      "importLine": "import { NoopVoice } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

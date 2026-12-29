@@ -4,7 +4,7 @@
   "symbol": "ValueAssetKind",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Types whose catalog leaf is a deferred AssetRef: the built-in CoreValueAssetKinds plus every declaration-merged type that opts in with `isValue: true`."
       ],
-      "importLine": "import { ValueAssetKind } from '@codexo/exojs'",
+      "importLine": "import { ValueAssetKind } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

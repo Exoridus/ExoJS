@@ -1,4 +1,4 @@
-import type { Vector } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
 
 import type { NavigationSpace, PrunedExpansion } from '../types';
 import { DIRECTION_X, DIRECTION_Y, SQRT2 } from './gridGeometry';

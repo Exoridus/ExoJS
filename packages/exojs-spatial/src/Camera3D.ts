@@ -1,7 +1,7 @@
-import { Frustum } from '#math/Frustum';
-import { type ClipDepthMode, Matrix4 } from '#math/Matrix4';
-import type { Ray3 } from '#math/Ray3';
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import type { Ray3 } from '@codexo/exojs/math';
+import { Frustum } from '@codexo/exojs/math';
+import { type ClipDepthMode, Matrix4 } from '@codexo/exojs/math';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 
 import { Node3D } from './Node3D';
 

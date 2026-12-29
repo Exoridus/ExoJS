@@ -1,4 +1,5 @@
-import { Container, Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
+import { Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import {

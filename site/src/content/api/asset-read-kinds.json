@@ -4,7 +4,7 @@
   "symbol": "AssetReadKinds",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How the raw response is read before `decode` runs, when no codec or document parser is given."
       ],
-      "importLine": "import { AssetReadKinds } from '@codexo/exojs'",
+      "importLine": "import { AssetReadKinds } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
+import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs/audio';
 
 import duckingWorkletSource from '../worklets/ducking.worklet.ts?worklet';
 

@@ -1,19 +1,7 @@
-import {
-  Button,
-  Color,
-  type ColorTextureFormat,
-  Graphics,
-  type InteractionEvent,
-  Keyboard,
-  Label,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Texture,
-  TextureFormat,
-  WrapModes,
-} from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { type InteractionEvent, Keyboard, type Pointer } from '@codexo/exojs/input';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { type ColorTextureFormat, Graphics, type RenderingContext, Texture, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -23,12 +11,12 @@ import {
   type Material3D,
   Mesh3D,
   Node3D,
-  SpatialEnvironment,
   type SpatialPickOptions,
   type SpatialPickResult,
   SpatialView,
   type SpatialViewOptions,
 } from '@codexo/exojs/spatial';
+import { Button, Label } from '@codexo/exojs/ui';
 import { unitsPerCssPixel } from '@examples/runtime';
 
 /** Explicit native backend selection for reproducible Playground captures; ordinary visits use auto. */

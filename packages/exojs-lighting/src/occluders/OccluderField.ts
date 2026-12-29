@@ -1,4 +1,4 @@
-import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs';
+import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs/math';
 
 import type { OccluderDrawable, OccluderSink, OccluderSource } from './OccluderSource';
 

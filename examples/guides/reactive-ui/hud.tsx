@@ -1,22 +1,7 @@
 /** @jsxImportSource @codexo/exojs */
-import {
-  Application,
-  batch,
-  bound,
-  Button,
-  Color,
-  computed,
-  Conditional,
-  createState,
-  FixedResolutionCanvasSizing,
-  ForEach,
-  Label,
-  observable,
-  ProgressBar,
-  Scene,
-  Stack,
-  Toggle,
-} from '@codexo/exojs';
+import { Application, batch, bound, Color, computed, createState, FixedResolutionCanvasSizing, observable, Scene } from '@codexo/exojs';
+import { Conditional, ForEach } from '@codexo/exojs/jsx';
+import { Button, Label, ProgressBar, Stack, Toggle } from '@codexo/exojs/ui';
 
 // #region guide:model
 class Player {

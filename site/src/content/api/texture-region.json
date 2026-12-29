@@ -4,7 +4,7 @@
   "symbol": "TextureRegion",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -25,7 +25,7 @@
         "**Sub-regions** name an explicit rectangle. Their descriptor is fixed at construction and validated against the texture, which must therefore already know its dimensions - a still-loading texture makes the rectangle unverifiable, so the constructor throws. A later resize of the texture - a canvas source redrawn larger, say - does not update that rectangle: its extents and UVs stay as captured, so rebuild the region when the source's own dimensions change.",
         "**Whole-texture regions** omit the rectangle and cover the entire texture. They derive their geometry from the texture instead of capturing it, so one built from a loader handle that has not resolved yet reports zero dimensions for the moment and the real ones as soon as the payload lands. Nothing has to be rebuilt or invalidated for the region itself to become correct; consumers that cache geometry off it watch Texture.version."
       ],
-      "importLine": "import { TextureRegion } from '@codexo/exojs'",
+      "importLine": "import { TextureRegion } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

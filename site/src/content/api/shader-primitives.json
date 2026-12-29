@@ -4,7 +4,7 @@
   "symbol": "ShaderPrimitives",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 20,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "GLSL primitive type tokens used to describe WebGl2ShaderAttribute and WebGl2ShaderUniform data types. Values are WebGL2 GLenum constants returned by `gl.getActiveAttrib` / `gl.getActiveUniform`."
       ],
-      "importLine": "import { ShaderPrimitives } from '@codexo/exojs'",
+      "importLine": "import { ShaderPrimitives } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

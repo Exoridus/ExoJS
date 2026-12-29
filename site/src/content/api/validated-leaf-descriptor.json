@@ -4,7 +4,7 @@
   "symbol": "ValidatedLeafDescriptor",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "ValidatedAssetDescriptor for an input that must hand out a catalog leaf - a catalog field or `get()`: a type without a placeholder becomes the LeaflessCatalogEntry diagnostic."
       ],
-      "importLine": "import { ValidatedLeafDescriptor } from '@codexo/exojs'",
+      "importLine": "import { ValidatedLeafDescriptor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

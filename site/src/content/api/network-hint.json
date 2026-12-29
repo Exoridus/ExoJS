@@ -3,8 +3,8 @@
   "description": "What a host reports about network reachability. `'unknown'` is an answer, not a missing one: a host that cannot say whether a network exists is genuinely not saying it, and reading that as `'online'` would hide the difference from everything that has to decide on it.",
   "symbol": "NetworkHint",
   "kind": "type",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "What a host reports about network reachability.",
         "`'unknown'` is an answer, not a missing one: a host that cannot say whether a network exists is genuinely not saying it, and reading that as `'online'` would hide the difference from everything that has to decide on it."
       ],
-      "importLine": "import { NetworkHint } from '@codexo/exojs'",
+      "importLine": "import { NetworkHint } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

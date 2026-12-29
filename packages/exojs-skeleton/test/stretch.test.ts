@@ -1,4 +1,6 @@
-import { AnimationClip, type Mesh, Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { type Mesh, Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../src/index';
 import { convertSpineSkeleton } from '../src/spine';

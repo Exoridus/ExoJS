@@ -4,7 +4,7 @@
   "symbol": "BackendRenderPass",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "A low-level, backend-only render command. Implement this for custom passes that need direct RenderBackend access (custom shaders, backend-specific draw logic), and run it via RenderBackend.execute.",
         "This is the advanced escape hatch beneath the high-level, context-aware render-pass tree. It receives the backend (no camera) and is not a frame phase. High-level code composes `RenderPass` objects in a `RenderPipeline` instead; to run a `BackendRenderPass` inside a pipeline, bridge it from a `CallbackRenderPass` (`context.backend.execute(myBackendPass)`)."
       ],
-      "importLine": "import { BackendRenderPass } from '@codexo/exojs'",
+      "importLine": "import { BackendRenderPass } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

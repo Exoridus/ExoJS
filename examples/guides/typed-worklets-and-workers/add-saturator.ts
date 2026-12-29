@@ -1,5 +1,5 @@
 // #region guide:add-saturator
-import { registerAudioWorkletProcessor } from '@codexo/exojs';
+import { registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 
 import { saturatorName } from './dsp';
 import processorSource from './saturator.worklet.ts?worklet';

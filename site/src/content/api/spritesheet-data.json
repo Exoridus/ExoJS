@@ -4,7 +4,7 @@
   "symbol": "SpritesheetData",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "JSON-compatible descriptor that drives Spritesheet.parse. Matches the Aseprite / TexturePacker output format (subset).",
         "Written inline, `Frames` and `Animations` are inferred from the keys, and an animation naming a frame the table does not declare is a compile error."
       ],
-      "importLine": "import { SpritesheetData } from '@codexo/exojs'",
+      "importLine": "import { SpritesheetData } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

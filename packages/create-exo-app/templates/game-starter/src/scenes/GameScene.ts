@@ -1,5 +1,7 @@
 import type { Seconds } from '@codexo/exojs';
-import { Color, Keyboard, Scene, Text } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Text } from '@codexo/exojs/rendering';
 
 import { Player } from '../objects/Player';
 import { GameOverScene } from './GameOverScene';

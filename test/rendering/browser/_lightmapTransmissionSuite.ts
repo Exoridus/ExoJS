@@ -1,4 +1,4 @@
-import { LightmapLighting, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting/2d';
 import { expect, test } from 'vitest';
 
 import { Color } from '#core/Color';

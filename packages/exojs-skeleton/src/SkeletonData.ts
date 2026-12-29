@@ -1,5 +1,8 @@
-import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
-import { AnimationClip, type AnimationEvent, AssetType, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, type AnimationEvent } from '@codexo/exojs/animation';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
+import { AssetType } from '@codexo/exojs/assets';
+import { type Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Texture } from '@codexo/exojs/rendering';
 
 import {
   type Attachment,

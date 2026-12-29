@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import { Geometry, type Material } from '@codexo/exojs';
+import { Geometry, type Material } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GpuResourceAccountant } from '../../../src/rendering/GpuResourceAccountant';

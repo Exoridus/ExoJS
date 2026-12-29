@@ -3,6 +3,7 @@ title: 'Worlds and level streaming'
 description: 'Model a multi-level world, load and unload levels on demand with their own asset scopes, and turn the objects authored in a map into game objects with MapObjectSpawner.'
 ---
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
@@ -23,12 +24,18 @@ Nothing here watches a camera or guesses a streaming distance. That belongs to y
 
 Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The LDtk and Tiled extensions re-export it, so importing from either package gives you the same classes.
 
+## Switch rooms without leaking an atlas
+
+<ExamplePreview chapter="tilemap" slug="level-loading-and-ownership" />
+
+Choose **Go to other room**, then **Cancel pending** during the transition. The previous room should still draw. Let the next switch finish, then choose **Unload room**. Compare the live room count with claims on the shared atlas. One level disappearing does not imply a shared texture can be evicted. Check the last owner before diagnosing a leak.
+
 ## The world model
 
 A [`MapWorld`](/ExoJS/api/map-world/) is metadata about *where* levels are — never their contents. Each `MapLevel` in it carries a stable id, world-space bounds, whether its payload is stored externally, and the levels the editor recorded as adjacent.
 
 ```ts
-import { type LoaderScope } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import type { MapBounds, MapWorld } from '@codexo/exojs/tilemap';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
@@ -57,7 +64,9 @@ LDtk worlds have independent coordinate spaces, so a multi-world project yields 
 `LdtkProject` is the streaming entry point. It loads the document and every tileset atlas, and **no** level payload — external `.ldtkl` files are fetched only when the level they belong to is loaded.
 
 ```ts
-import { type Container, type Destroyable, type LoaderScope } from '@codexo/exojs';
+import { type Container } from '@codexo/exojs/rendering';
+import { type Destroyable } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
 export async function enterForest(root: Container, scope: LoaderScope): Promise<Destroyable> {
@@ -158,7 +167,7 @@ Because the dispatch table belongs to the instance, several games, tests, editor
 Pass it to a level load, or spawn from a `TileMap` directly:
 
 ```ts
-import type { Container } from '@codexo/exojs';
+import type { Container } from '@codexo/exojs/rendering';
 import type { MapObjectSpawner, MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 interface GameContext {

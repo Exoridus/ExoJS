@@ -1,4 +1,5 @@
-import { Application, Scene, Sprite } from '@codexo/exojs';
+import { Application, Scene } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 import { ship } from '@codexo/exojs-assets/textures';
 
 class MainScene extends Scene {

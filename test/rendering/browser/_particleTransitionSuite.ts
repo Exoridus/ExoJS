@@ -1,5 +1,6 @@
-import { Color, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import { ParticleDissolveSceneTransition } from '../../../packages/exojs-vfx/src/transitions/ParticleDissolveSceneTransition';

@@ -4,7 +4,7 @@
   "symbol": "ApplicationAssets",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "The application's assets: the asset types it can load, and assets it owns for its whole lifetime.",
         "Assets loaded here stay resident until the application is destroyed. Load scene assets through `scene.assets` instead, and shorter-lived groups through a scope from createScope."
       ],
-      "importLine": "import { ApplicationAssets } from '@codexo/exojs'",
+      "importLine": "import { ApplicationAssets } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

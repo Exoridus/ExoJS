@@ -4,7 +4,7 @@
   "symbol": "RenderingPrimitives",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "GPU primitive topology used when issuing draw calls. Values are WebGL2 GLenum constants (e.g. `gl.TRIANGLES`)."
       ],
-      "importLine": "import { RenderingPrimitives } from '@codexo/exojs'",
+      "importLine": "import { RenderingPrimitives } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

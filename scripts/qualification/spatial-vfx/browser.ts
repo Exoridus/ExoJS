@@ -1,20 +1,11 @@
 /// <reference types="@webgpu/types" />
 
-import { Application, Color, Graphics, type RenderingContext, Scene, Time } from '@codexo/exojs';
+import { Application, Color, Scene, Time } from '@codexo/exojs';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Box3, Vector3 } from '@codexo/exojs/math';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import {
-  Box3,
-  Camera3D,
-  createBox3D,
-  createTorus3D,
-  Material3D,
-  Mesh3D,
-  Node3D,
-  PointLight3D,
-  SpatialEnvironment,
-  SpatialView,
-  Vector3,
-} from '@codexo/exojs/spatial';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
+import { Camera3D, createBox3D, createTorus3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 import {
   DistortionSource3D,
   MorphToShape3D,

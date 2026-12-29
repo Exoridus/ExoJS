@@ -4,7 +4,7 @@
   "symbol": "AudioGeneratorOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for AudioGenerator."
       ],
-      "importLine": "import { AudioGeneratorOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioGeneratorOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

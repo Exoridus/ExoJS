@@ -5,7 +5,7 @@ import {
   AssetType,
   binarySourceCodec,
   binaryType,
-} from '@codexo/exojs';
+} from '@codexo/exojs/assets';
 
 import { GltfAccessor, type GltfBufferView, readGltfBufferView } from './GltfAccessor';
 import { readGltfAnimations, readGltfSkins } from './gltfAnimationData';

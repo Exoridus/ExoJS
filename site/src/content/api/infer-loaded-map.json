@@ -4,7 +4,7 @@
   "symbol": "InferLoadedMap",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Maps each key of a catalog DEFINITION record to its resolved runtime resource type.",
         "Keyed on CatalogEntry, not `AssetInput`: a materialized catalog may have been defined with bare path strings, which `AssetInput` (configs and `Asset` descriptors only) does not cover - the loader consumes the already materialized leaves and must not re-validate the definition entries."
       ],
-      "importLine": "import { InferLoadedMap } from '@codexo/exojs'",
+      "importLine": "import { InferLoadedMap } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

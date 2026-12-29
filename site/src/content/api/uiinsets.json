@@ -4,7 +4,7 @@
   "symbol": "UIInsets",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Per-edge pixel insets. A skin's insets are layout input, not decoration: they describe the content box a widget positions its content in, so changing them re-lays out the widget rather than only repainting it."
       ],
-      "importLine": "import { UIInsets } from '@codexo/exojs'",
+      "importLine": "import { UIInsets } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

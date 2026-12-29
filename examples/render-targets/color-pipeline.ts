@@ -1,22 +1,19 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
-  Application,
   BlendModes,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Keyboard,
   type OutputToneMapping,
   type RenderingContext,
   type RenderNode,
   RenderTexture,
   ScaleModes,
-  Scene,
   Sprite,
   Text,
   Texture,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 const COLUMNS = [40, 450, 860];

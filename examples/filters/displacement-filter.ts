@@ -1,18 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
-  Color,
   DataTexture,
   DisplacementFilter,
-  FixedResolutionCanvasSizing,
   type RenderingContext,
   ScaleModes,
-  Scene,
-  type Seconds,
   Sprite,
   type Texture,
   TextureFormat,
   WrapModes,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, slider, toggle } from '@examples/runtime';
 

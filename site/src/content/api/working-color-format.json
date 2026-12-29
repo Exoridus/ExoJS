@@ -4,7 +4,7 @@
   "symbol": "WorkingColorFormat",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The internal storage the scene renders into before the output transform. `'sdr'` (the default) is the existing eight-bit `Rgba8Srgb` working target. `'hdr'` allocates an `Rgba16F` working target instead, so a value above display white survives every intermediate pass instead of clamping before the tone map ever sees it - it does not change the output transform's own math, which already operates on unbounded linear input."
       ],
-      "importLine": "import { WorkingColorFormat } from '@codexo/exojs'",
+      "importLine": "import { WorkingColorFormat } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

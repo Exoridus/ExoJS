@@ -4,7 +4,7 @@
   "symbol": "CatalogEntry",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single catalog field input: a bare path string or a descriptor with a string source. The built-in descriptor shapes are listed so a literal's options - and a `parse` transform's parameter - are contextually typed."
       ],
-      "importLine": "import { CatalogEntry } from '@codexo/exojs'",
+      "importLine": "import { CatalogEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "UITheme",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Skins for every role, as resolved for a widget. `toggleFill` may be left out of a hand-written theme: a checked Toggle then uses the default theme's fill."
       ],
-      "importLine": "import { UITheme } from '@codexo/exojs'",
+      "importLine": "import { UITheme } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import type { Color, Rectangle } from '@codexo/exojs';
+import type { Color } from '@codexo/exojs';
+import type { Rectangle } from '@codexo/exojs/math';
 
 import type { LightingDebugView, LightingQuality } from '../Lighting';
 import type { Light } from '../lights/Light';

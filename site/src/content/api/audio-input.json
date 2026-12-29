@@ -1,10 +1,10 @@
 {
   "title": "AudioInput",
-  "description": "A live capture source, separate from a playing voice. Opening explicitly requests permission; constructing from an existing stream requests none. AudioSystem.open creates an analysis-only InputVoice. ```ts const mic = await AudioInput.open({ echoCancellation: false }); const input = app.audio.open(mic); const clip = await input.record(Time.seconds(2)); input.stop(); mic.destroy(); // The caller owns clip and destroys it when finished. ``` Track the input separately from the voice in the owning scene's DestroyScope. A borrowed stream is never stopped unless ownership was explicitly transferred.",
+  "description": "A live capture source, separate from a playing voice. Opening explicitly requests permission; constructing from an existing stream requests none. AudioSystem.open creates an analysis-only InputVoice. Track the input separately from the voice in the owning scene's DestroyScope. A borrowed stream is never stopped unless ownership was explicitly transferred.",
   "symbol": "AudioInput",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -20,10 +20,10 @@
       "members": [],
       "paragraphs": [
         "A live capture source, separate from a playing voice. Opening explicitly requests permission; constructing from an existing stream requests none. AudioSystem.open creates an analysis-only InputVoice.",
-        "```ts const mic = await AudioInput.open({ echoCancellation: false }); const input = app.audio.open(mic); const clip = await input.record(Time.seconds(2)); input.stop(); mic.destroy(); // The caller owns clip and destroys it when finished. ```",
+        "```ts\nconst mic = await AudioInput.open({ echoCancellation: false });\nconst input = app.audio.open(mic);\nconst clip = await input.record(Time.seconds(2));\ninput.stop();\nmic.destroy();\n// The caller owns clip and destroys it when finished.\n```",
         "Track the input separately from the voice in the owning scene's DestroyScope. A borrowed stream is never stopped unless ownership was explicitly transferred."
       ],
-      "importLine": "import { AudioInput } from '@codexo/exojs'",
+      "importLine": "import { AudioInput } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

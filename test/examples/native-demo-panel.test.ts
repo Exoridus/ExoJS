@@ -1,4 +1,5 @@
-import { Button, Container, Dropdown, Label, Panel, ScrollContainer, Slider, Toggle } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
+import { Button, Dropdown, Label, Panel, ScrollContainer, Slider, Toggle } from '@codexo/exojs/ui';
 import { expect, it, vi } from 'vitest';
 
 import { choice, demoPanel, slider, toggle } from '../../examples/shared/runtime.ts';

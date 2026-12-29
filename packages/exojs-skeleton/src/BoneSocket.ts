@@ -1,4 +1,4 @@
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 import type { Bone } from './Bone';
 

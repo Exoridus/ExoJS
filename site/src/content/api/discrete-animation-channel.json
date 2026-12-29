@@ -4,7 +4,7 @@
   "symbol": "DiscreteAnimationChannel",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A non-interpolated animatable value of a target, such as a frame or an attachment name."
       ],
-      "importLine": "import { DiscreteAnimationChannel } from '@codexo/exojs'",
+      "importLine": "import { DiscreteAnimationChannel } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

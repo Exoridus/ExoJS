@@ -1,4 +1,11 @@
-import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import {
+  BoxShape,
+  CircleShape,
+  KinematicMovementComponent,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '@codexo/exojs/physics/2d';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 import { AnimationClip, AnimationSystem } from '#animation/index';

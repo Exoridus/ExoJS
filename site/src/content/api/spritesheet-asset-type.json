@@ -4,7 +4,7 @@
   "symbol": "SpritesheetAssetType",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "Loads a Spritesheet from a TexturePacker-style JSON document and the image its `meta.image` names, resolved against the document's own location. The image is claimed by the sheet's dependency scope, so it lives as long as the sheet does.",
         "Installing it claims the `spritesheet.json` suffix; a request naming Spritesheet installs it on first use without claiming it."
       ],
-      "importLine": "import { SpritesheetAssetType } from '@codexo/exojs'",
+      "importLine": "import { SpritesheetAssetType } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

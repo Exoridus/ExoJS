@@ -1,6 +1,9 @@
-import { Color, Ease, Scene, type Seconds, Sprite, View } from '@codexo/exojs';
-import { AudioAnalyser, BeatDetector, type BeatInfo } from '@codexo/exojs/audio-fx';
-import { BurstSpawn, Constant } from '@codexo/exojs/particles';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { BeatDetector, type BeatInfo } from '@codexo/exojs/audio/music';
+import { Sprite, View } from '@codexo/exojs/rendering';
+import { BurstSpawn, Constant } from '@codexo/exojs/vfx';
 
 class BeatHookScene extends Scene {
   private analyser = new AudioAnalyser({ fftSize: 512 });

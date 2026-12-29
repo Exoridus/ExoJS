@@ -4,7 +4,7 @@
   "symbol": "GearJoint",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Couple two rotations to the fixed world. Add bearings separately to hold their shaft positions."
       ],
-      "importLine": "import { GearJoint } from '@codexo/exojs/physics'",
+      "importLine": "import { GearJoint } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

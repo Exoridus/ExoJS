@@ -4,7 +4,7 @@
   "symbol": "AssetCacheError",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -24,7 +24,7 @@
         "Extends Error, so callers can narrow with `error instanceof AssetCacheError` and read AssetCacheError.operation, AssetCacheError.store and AssetCacheError.key instead of matching on message text. The original `DOMException` stays reachable through Error.cause, which is what makes a quota failure (`QuotaExceededError`) distinguishable from a transaction or schema failure.",
         "The `DOMException`'s `name` and message are also appended to Error.message, so a log line that only prints the message still names the real cause."
       ],
-      "importLine": "import { AssetCacheError } from '@codexo/exojs'",
+      "importLine": "import { AssetCacheError } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

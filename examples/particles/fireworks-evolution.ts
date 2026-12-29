@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Random,
-  Scene,
-  type Seconds,
-  Time,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random, Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -24,7 +15,7 @@ import {
   Range,
   SpawnOnEvent,
   TrailParticles,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 
 const palette = [0xff9a9aff, 0xffffc890, 0xffa4ffd0, 0xffffa4df, 0xff8cdbff];

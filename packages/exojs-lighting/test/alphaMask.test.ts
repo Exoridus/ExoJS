@@ -1,4 +1,5 @@
-import { Geometry, Rectangle, RenderBackendType, type RenderBatch, RenderTexture, Sprite, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Geometry, RenderBackendType, type RenderBatch, RenderTexture, Sprite, Texture } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import { alphaMaskFlipY, releaseUnusedAlphaMaskBatches, writeAlphaMask } from '../src/backends/alphaMask';

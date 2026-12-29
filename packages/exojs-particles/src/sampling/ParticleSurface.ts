@@ -1,4 +1,4 @@
-import type { Random } from '@codexo/exojs';
+import type { Random } from '@codexo/exojs/math';
 
 /**
  * A 2D triangle surface that particles are emitted from. Core `Mesh` satisfies it structurally, and

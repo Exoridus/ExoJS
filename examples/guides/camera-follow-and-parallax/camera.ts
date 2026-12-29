@@ -1,4 +1,5 @@
-import { Color, Graphics, type RenderingContext, Scene, type Seconds, View } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, type RenderingContext, View } from '@codexo/exojs/rendering';
 
 class CameraScene extends Scene {
   private _view!: View;

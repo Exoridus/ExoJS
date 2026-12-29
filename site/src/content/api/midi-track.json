@@ -4,7 +4,7 @@
   "symbol": "MidiTrack",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One native score track, partitioned by channel and program at note attack."
       ],
-      "importLine": "import { MidiTrack } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MidiTrack } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

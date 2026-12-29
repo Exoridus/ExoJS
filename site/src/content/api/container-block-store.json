@@ -4,7 +4,7 @@
   "symbol": "ContainerBlockStore",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "A block is addressed by its hash, never by the pack it came from, so two packs that share a block share the stored entry - which is what makes an update cost only the blocks whose contents actually changed.",
         "Every method may fail or answer nothing without that being an error: a store is an optimisation, and a reader that gets nothing back simply fetches."
       ],
-      "importLine": "import { ContainerBlockStore } from '@codexo/exojs'",
+      "importLine": "import { ContainerBlockStore } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

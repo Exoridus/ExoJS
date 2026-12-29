@@ -1,4 +1,5 @@
-import { AudioEffect, type AudioEffectDefinition, getAudioContext, logger, Sound } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition, getAudioContext, Sound } from '@codexo/exojs/audio';
 
 /** Construction options for {@link ConvolutionEffect}. */
 export interface ConvolutionEffectOptions {

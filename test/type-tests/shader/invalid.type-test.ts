@@ -1,5 +1,5 @@
-import { Shader, ShaderFilter, UniformArray, UniformType } from '@codexo/exojs';
 import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk';
+import { Shader, ShaderFilter, UniformArray, UniformType } from '@codexo/exojs/rendering';
 
 import { custom, filter } from './consumer';
 import grain from './grain.shader';

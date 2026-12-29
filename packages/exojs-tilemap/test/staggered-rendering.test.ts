@@ -1,4 +1,4 @@
-import { type Texture, TextureRegion, View } from '@codexo/exojs';
+import { type Texture, TextureRegion, View } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { ChunkStreamer } from '../src/ChunkStreamer';

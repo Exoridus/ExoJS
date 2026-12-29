@@ -1,4 +1,6 @@
-import { type AabbLike, Container, logger, Matrix, Rectangle, RenderTexture, Sprite, Texture } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type AabbLike, Matrix, Rectangle } from '@codexo/exojs/math';
+import { Container, RenderTexture, Sprite, Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { AlphaOccluder } from '../src/occluders/AlphaOccluder';

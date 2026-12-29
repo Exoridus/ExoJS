@@ -12,6 +12,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, type Metafile } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import { planArms, type QualificationArm, unchangedSpatialWorld } from './campaign.ts';
 import { compareCells, summarizeComparisons } from './comparisons.ts';
@@ -227,15 +228,8 @@ const provenance = (root: string): Record<string, unknown> => {
 const compile = (root: string, arm: 'baseline' | 'previous' | 'candidate', kind: 'core' | 'spatial'): void => {
   const entry = join(import.meta.dirname, kind === 'core' ? 'core2d-browser.ts' : 'spatial-browser.ts');
   const source = values.source;
-  const gpuEntry = join(root, source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
   const alias: Record<string, string> = {
-    '@codexo/exojs': join(root, source ? 'src/index.ts' : 'dist/esm/index.js'),
-    '@codexo/exojs/renderer-sdk': join(root, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
-    '@codexo/exojs/spatial': join(root, source ? 'packages/exojs-spatial/src/index.ts' : 'dist/esm/spatial/index.js'),
-    '@codexo/exojs/spatial/gpu': existsSync(gpuEntry) ? gpuEntry : join(import.meta.dirname, 'gpu-unavailable.ts'),
-    '@codexo/exojs/physics': join(root, source ? 'packages/exojs-physics/src/index.ts' : 'dist/esm/physics/index.js'),
-    '@codexo/exojs/vfx': join(root, source ? 'packages/exojs-vfx/src/index.ts' : 'dist/esm/vfx/index.js'),
-    '@codexo/exojs/particles': join(root, source ? 'packages/exojs-particles/src/index.ts' : 'dist/esm/particles/index.js'),
+    ...qualificationAliases(root, source),
   };
   const name = `${arm}-${kind}.js`;
   const built = buildSync({

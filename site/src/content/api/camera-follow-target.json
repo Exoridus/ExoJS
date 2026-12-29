@@ -4,7 +4,7 @@
   "symbol": "CameraFollowTarget",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A target that a Camera2D can track - either a SceneNode or any `{x, y}` position object."
       ],
-      "importLine": "import { CameraFollowTarget } from '@codexo/exojs'",
+      "importLine": "import { CameraFollowTarget } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,8 +1,10 @@
 /** @jsxImportSource @codexo/exojs */
-import { Component, Container, Label, type SceneNode, Sprite } from '@codexo/exojs';
+import { Component, type SceneNode } from '@codexo/exojs';
 import type { JSX } from '@codexo/exojs/jsx';
 import { jsxTransaction } from '@codexo/exojs/jsx';
 import { jsx } from '@codexo/exojs/jsx-runtime';
+import { Container, Sprite } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 
 import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 

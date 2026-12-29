@@ -1,5 +1,5 @@
-import type { AssetFactory } from '@codexo/exojs';
-import { type AssetRequest, AssetType } from '@codexo/exojs';
+import type { AssetFactory } from '@codexo/exojs/assets';
+import { type AssetRequest, AssetType } from '@codexo/exojs/assets';
 import { TileMap } from '@codexo/exojs/tilemap';
 
 import { tileMapFormat } from './tiledFormat';

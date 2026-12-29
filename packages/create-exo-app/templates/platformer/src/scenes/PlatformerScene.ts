@@ -1,20 +1,11 @@
-import type { RenderingContext, Seconds, SpritesheetData } from '@codexo/exojs';
-import {
-  ActionMap,
-  AxisAction,
-  ButtonAction,
-  Container,
-  Keyboard,
-  Label,
-  Rectangle,
-  Scene,
-  Sprite,
-  Spritesheet,
-  SystemOrder,
-  Texture,
-  View,
-} from '@codexo/exojs';
-import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Seconds } from '@codexo/exojs';
+import { Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, AxisAction, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { RenderingContext, SpritesheetData } from '@codexo/exojs/rendering';
+import { Container, Sprite, Spritesheet, Texture, View } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 
 import { Player } from '../objects/Player';
 

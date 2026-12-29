@@ -4,7 +4,7 @@
   "symbol": "GraphicsAppearancePatch",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Appearance fields supported by retained rectangle drawings. Paint values are copied."
       ],
-      "importLine": "import { GraphicsAppearancePatch } from '@codexo/exojs'",
+      "importLine": "import { GraphicsAppearancePatch } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

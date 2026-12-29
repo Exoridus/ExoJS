@@ -4,7 +4,7 @@
   "symbol": "GltfTextureInfo",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfTextureInfo } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfTextureInfo } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

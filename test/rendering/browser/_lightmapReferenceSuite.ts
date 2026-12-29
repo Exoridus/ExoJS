@@ -11,7 +11,7 @@
  * profile could find.
  */
 
-import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting';
+import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting/2d';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Color } from '#core/Color';

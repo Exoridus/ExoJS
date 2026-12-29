@@ -1,17 +1,13 @@
 import {
   Color,
-  Geometry,
-  Graphics,
-  Matrix,
-  MeshMaterial,
   PhasedSceneTransition,
   type PhasedSceneTransitionOptions,
-  RenderBatch,
   type SceneTransitionPhaseContext,
   type SceneTransitionPhaseRequirements,
-  Sprite,
 } from '@codexo/exojs';
-import { RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { Matrix } from '@codexo/exojs/math';
+import { Geometry, Graphics, MeshMaterial, RenderBatch, Sprite } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import { isVfxBackendAvailable } from '#backendAvailability';
 

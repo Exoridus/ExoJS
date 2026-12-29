@@ -4,7 +4,7 @@
   "symbol": "TooltipOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Tooltip."
       ],
-      "importLine": "import { TooltipOptions } from '@codexo/exojs'",
+      "importLine": "import { TooltipOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

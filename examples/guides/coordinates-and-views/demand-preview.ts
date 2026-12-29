@@ -1,5 +1,6 @@
 // #region guide:demand-preview
-import { Camera2D, Color, type RenderingContext, type RenderNode, RenderTexture, type Scene, Sprite, View } from '@codexo/exojs';
+import { Color, type Scene } from '@codexo/exojs';
+import { Camera2D, type RenderingContext, type RenderNode, RenderTexture, Sprite, View } from '@codexo/exojs/rendering';
 
 export const createPreview = (scene: Scene, content: RenderNode): { view: View; image: Sprite } => {
   const target = scene.track(new RenderTexture(512, 512));
@@ -25,7 +26,7 @@ export const drawPreview = (context: RenderingContext, view: View, visible: bool
 // #endregion guide:demand-preview
 
 // #region guide:preview-input
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 // Input UVs span the displayed view's content: top-left (0, 0), bottom-right (1, 1).
 export const previewInput = (view: View, u: number, v: number, out: PointLike): PointLike => view.uvToWorld(u, v, out);

@@ -4,7 +4,7 @@
   "symbol": "LitMaterialOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for LitMaterial."
       ],
-      "importLine": "import { LitMaterialOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { LitMaterialOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

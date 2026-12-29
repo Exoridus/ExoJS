@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import { Ease, Scene, SceneAvailability, Time, TweenState } from '@codexo/exojs';
+import { Scene, SceneAvailability, Time } from '@codexo/exojs';
+import { Ease, TweenState } from '@codexo/exojs/animation';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 

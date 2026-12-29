@@ -1,17 +1,7 @@
-import {
-  Application,
-  Capabilities,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Capabilities, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
 const MAX_SPRITES = 2400;

@@ -1,6 +1,6 @@
 # Live audio, pitch and musical interaction
 
-Use the engine's shared audio graph to bring an input into a scene, inspect samples or pitch, and compare a performance with an authored chart. The input and recording APIs live in `@codexo/exojs`. Capture, analysis and musical comparison are available from `@codexo/exojs/audio-fx`. A scene can adopt any one of them independently. The musical implementation includes [direct musical timelines](musical-sequence.md), [native musical assets and MIDI](musical-assets.md), [sample instruments](sample-instruments.md), and [beat maps and timing intelligence](beat-maps.md).
+Use the engine's shared audio graph to bring an input into a scene, inspect samples or pitch, and compare a performance with an authored chart. The input and recording APIs live in `@codexo/exojs`. Capture, analysis and musical comparison are available from `@codexo/exojs/audio/dsp`. A scene can adopt any one of them independently. The musical implementation includes [direct musical timelines](musical-sequence.md), [native musical assets and MIDI](musical-assets.md), [sample instruments](sample-instruments.md), and [beat maps and timing intelligence](beat-maps.md).
 
 ## Scope and remaining boundaries
 
@@ -35,8 +35,10 @@ Signatures below show public construction and the principal calls. The linked gu
 Polling the latest pitch once per animation frame is enough to paint a tuner. Counting those reads as singing time would give a 120 Hz display twice as many chances as a 60 Hz display, and would count an old reading throughout a pause. For a take, subscribe once to the analysis stream. Supply the actual audio-clock instant of chart zero. The same comparison accepts timestamped observations from a file.
 
 ```ts
-import { Time, type Voice } from '@codexo/exojs';
-import { MelodyMatcher, MelodyReference, PitchDetector, TempoMap } from '@codexo/exojs/audio-fx';
+import { Time } from '@codexo/exojs';
+import { type Voice } from '@codexo/exojs/audio';
+import { MelodyMatcher, MelodyReference, TempoMap } from '@codexo/exojs/audio/music';
+import { PitchDetector } from '@codexo/exojs/audio/dsp';
 
 const grid = new TempoMap([{ beat: 0, bpm: 120 }]);
 const chart = new MelodyReference([

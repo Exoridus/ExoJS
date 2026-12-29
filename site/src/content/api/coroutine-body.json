@@ -1,6 +1,6 @@
 {
   "title": "CoroutineBody",
-  "description": "Work a CoroutineSystem advances one step per frame: a generator function whose every `yield` hands control back to the frame. Its return value becomes the coroutine's result, and each yielded value its Coroutine.progress. The `budget` argument reports how much of the driver's slice is left, so a body that wants to fill the frame loops on it and one that only wants to sequence over frames ignores it: ```ts // Sequencing: one yield is one frame. function* blink(): Generator<void, void> { for (let i = 0; i < 3; i++) { toggle(); yield; } } // Time-slicing: as many units as fit, reporting progress. const buildWorld = (map: WorldMap) => function* (budget: FrameBudget): Generator<number, World> { let placed = 0; while (placed < map.chunks.length) { do { placeChunk(map.chunks[placed++]!); } while (placed < map.chunks.length && budget.timeRemaining() > 0); yield placed / map.chunks.length; } return map.build(); }; ``` A body that takes arguments is written curried, as `buildWorld` is above, so the call site stays free of wrapper lambdas.",
+  "description": "Work a CoroutineSystem advances one step per frame: a generator function whose every `yield` hands control back to the frame. Its return value becomes the coroutine's result, and each yielded value its Coroutine.progress. The `budget` argument reports how much of the driver's slice is left, so a body that wants to fill the frame loops on it and one that only wants to sequence over frames ignores it: A body that takes arguments is written curried, as `buildWorld` is above, so the call site stays free of wrapper lambdas.",
   "symbol": "CoroutineBody",
   "kind": "type",
   "subsystem": "core",
@@ -21,11 +21,7 @@
       "paragraphs": [
         "Work a CoroutineSystem advances one step per frame: a generator function whose every `yield` hands control back to the frame. Its return value becomes the coroutine's result, and each yielded value its Coroutine.progress.",
         "The `budget` argument reports how much of the driver's slice is left, so a body that wants to fill the frame loops on it and one that only wants to sequence over frames ignores it:",
-        "```ts // Sequencing: one yield is one frame. function* blink(): Generator<void, void> { for (let i = 0; i < 3; i++) { toggle(); yield; } }",
-        "// Time-slicing: as many units as fit, reporting progress. const buildWorld = (map: WorldMap) => function* (budget: FrameBudget): Generator<number, World> { let placed = 0;",
-        "while (placed < map.chunks.length) { do { placeChunk(map.chunks[placed++]!); } while (placed < map.chunks.length && budget.timeRemaining() > 0);",
-        "yield placed / map.chunks.length; }",
-        "return map.build(); }; ```",
+        "```ts\n// Sequencing: one yield is one frame.\nfunction* blink(): Generator<void, void> {\n  for (let i = 0; i < 3; i++) {\n    toggle();\n    yield;\n  }\n}\n\n// Time-slicing: as many units as fit, reporting progress.\nconst buildWorld = (map: WorldMap) =>\n  function* (budget: FrameBudget): Generator<number, World> {\n    let placed = 0;\n\n    while (placed < map.chunks.length) {\n      do {\n        placeChunk(map.chunks[placed++]!);\n      } while (placed < map.chunks.length && budget.timeRemaining() > 0);\n\n      yield placed / map.chunks.length;\n    }\n\n    return map.build();\n  };\n```",
         "A body that takes arguments is written curried, as `buildWorld` is above, so the call site stays free of wrapper lambdas."
       ],
       "importLine": "import { CoroutineBody } from '@codexo/exojs'",

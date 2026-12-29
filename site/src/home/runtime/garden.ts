@@ -1,4 +1,6 @@
-import { BlendModes, Color, Container, Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Container, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { SHEETS } from './gardenFrames';
 import { COLUMNS, GardenWalker, isGround, isLedge, ROWS, TILE, tiles, WIDTH } from './gardenLevel';

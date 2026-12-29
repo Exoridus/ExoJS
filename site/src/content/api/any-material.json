@@ -4,7 +4,7 @@
   "symbol": "AnyMaterial",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "A material of any uniform schema.",
         "The bare `Material` type describes the untyped path, so a typed material is not one of them; code that accepts either - a renderer, a helper taking any material - names this instead."
       ],
-      "importLine": "import { AnyMaterial } from '@codexo/exojs'",
+      "importLine": "import { AnyMaterial } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

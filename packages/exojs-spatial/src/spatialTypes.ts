@@ -1,7 +1,7 @@
-import type { Color, RenderTexture, ScaleModes, Texture, WrapModes } from '@codexo/exojs';
-
-import type { QuaternionLike } from '#math/Quaternion';
-import type { Vector3Like } from '#math/Vector3';
+import type { Color } from '@codexo/exojs';
+import type { QuaternionLike } from '@codexo/exojs/math';
+import type { Vector3Like } from '@codexo/exojs/math';
+import type { RenderTexture, ScaleModes, Texture, WrapModes } from '@codexo/exojs/rendering';
 
 import type { Camera3D } from './Camera3D';
 import type { SpatialOcclusion } from './rendering/SpatialOcclusion';

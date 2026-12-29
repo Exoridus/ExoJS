@@ -4,7 +4,7 @@
   "symbol": "TextStyle",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 30,
   "counts": {
@@ -24,7 +24,7 @@
         "consumeDirty reads and clears the public dirty cycle without acknowledging changes on behalf of any node.",
         "Outline and shadow lengths are logical pixels in the local space of the node drawing the style, so they scale with node and camera transforms and not with the canvas pixel ratio. While a style is attached to text nodes, a change no attached node can draw throws TextEffectError and leaves the style unchanged."
       ],
-      "importLine": "import { TextStyle } from '@codexo/exojs'",
+      "importLine": "import { TextStyle } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

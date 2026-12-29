@@ -1,18 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Spritesheet,
-  Text,
-  TextureRegion,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Sprite, Spritesheet, Text, TextureRegion } from '@codexo/exojs/rendering';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet, WangSet } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { startExample, trackPressButtons, unitsPerCssPixel } from '@examples/runtime';

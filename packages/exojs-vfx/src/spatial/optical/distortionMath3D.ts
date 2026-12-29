@@ -1,4 +1,4 @@
-import type { Matrix4, Vector3Like } from '@codexo/exojs/spatial';
+import type { Matrix4, Vector3Like } from '@codexo/exojs/math';
 
 import { readSpatialNumber } from '#spatial/spatialSampling';
 

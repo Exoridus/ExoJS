@@ -1,5 +1,5 @@
 // The asset format contract as this package consumes it. It is the same
-// contract `@codexo/exojs/formats` declares, restated structurally because
+// contract `@codexo/exojs/assets/formats` declares, restated structurally because
 // Core is built with this package and so cannot be one of its dependencies; a
 // type test keeps the two mutually assignable.
 

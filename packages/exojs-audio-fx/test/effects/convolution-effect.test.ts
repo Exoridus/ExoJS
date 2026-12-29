@@ -1,4 +1,5 @@
-import { getAudioContext, logger, Sound } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { getAudioContext, Sound } from '@codexo/exojs/audio';
 
 import { ConvolutionEffect } from '../../src/effects/ConvolutionEffect';
 

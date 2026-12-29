@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { RingModulatorEffect } from '../../src/effects/RingModulatorEffect';
 
@@ -140,7 +140,7 @@ describe('RingModulatorEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { RingModulatorEffect: FreshRingModulatorEffect } = await import('../../src/effects/RingModulatorEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshRingModulatorEffect();
       expect(() => effect.inputNode).toThrow('RingModulatorEffect not yet initialized.');
 

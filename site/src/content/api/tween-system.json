@@ -4,7 +4,7 @@
   "symbol": "TweenSystem",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -23,7 +23,7 @@
         "Custom updatables (such as TweenSequencer) can be registered via TweenSystem.addTicker so they share the same frame tick.",
         "Update iteration uses a snapshot so callbacks may freely add or remove tweens during the same frame without corrupting the loop. Completed and stopped tweens are evicted automatically."
       ],
-      "importLine": "import { TweenSystem } from '@codexo/exojs'",
+      "importLine": "import { TweenSystem } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

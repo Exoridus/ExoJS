@@ -4,7 +4,7 @@
   "symbol": "AnimationPlayback",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -22,7 +22,7 @@
         "One run of a state, from AnimationController.play or an automatic transition. A finite run completes after the update that crosses its end applies and finalizes the controller pose, before system timeline notifications. Interruption before the endpoint, explicit cancellation or destruction before finalization cancels it. Source binding, sampling and pose-finalizer exceptions settle still-pending runs as failed and remain synchronous errors.",
         "Failure does not destroy the persistent controller or change its existing retry and queued-event behavior. Its owner decides whether to continue, restart or release it. Timeline listener exceptions do not fail playback. An explicitly nested evaluation may deliver notifications while its enclosing finalizer still owns the pending outcome; an exception escaping that finalizer fails the run. Wait for a run in a sequence with `yield* context.waitFor(playback)`."
       ],
-      "importLine": "import { AnimationPlayback } from '@codexo/exojs'",
+      "importLine": "import { AnimationPlayback } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "ScrollContainerOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for ScrollContainer."
       ],
-      "importLine": "import { ScrollContainerOptions } from '@codexo/exojs'",
+      "importLine": "import { ScrollContainerOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

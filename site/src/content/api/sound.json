@@ -4,7 +4,7 @@
   "symbol": "Sound",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 28,
   "counts": {
@@ -25,7 +25,7 @@
         "Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips.",
         "`Sprites` names the sprites the sound was constructed with. Sprites added at runtime with addSprite are not among them, and the declared sprites stay present: removeSprite rejects a declared name and setSprites must define every declared sprite. sprite still validates when it is called."
       ],
-      "importLine": "import { Sound } from '@codexo/exojs'",
+      "importLine": "import { Sound } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

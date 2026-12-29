@@ -4,7 +4,7 @@
   "symbol": "PcmCaptureBlock",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One full block of contiguous graph samples. Copy any samples needed after synchronous onData dispatch."
       ],
-      "importLine": "import { PcmCaptureBlock } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PcmCaptureBlock } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

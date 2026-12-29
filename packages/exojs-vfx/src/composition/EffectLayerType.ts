@@ -1,7 +1,7 @@
 /// <reference types="@webgpu/types" />
 
-import type { RenderNode, Texture } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderNode, Texture } from '@codexo/exojs/rendering';
 
 import type {
   CustomEffectLayer,

@@ -4,7 +4,7 @@
   "symbol": "LoadContainerOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How Loader.loadContainer fetches a container."
       ],
-      "importLine": "import { LoadContainerOptions } from '@codexo/exojs'",
+      "importLine": "import { LoadContainerOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

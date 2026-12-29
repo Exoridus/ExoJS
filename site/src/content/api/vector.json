@@ -4,7 +4,7 @@
   "symbol": "Vector",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 41,
   "counts": {
@@ -23,7 +23,7 @@
         "`Vector.temp` provides a shared scratch instance for intermediate calculations - never store the reference across frames. `Vector.zero` and `Vector.one` are read-only sentinel constants.",
         "The four static factory methods (`add`, `subtract`, `multiply`, `divide`) always allocate a new `Vector`. Instance methods mutate in place and return `this` for chaining."
       ],
-      "importLine": "import { Vector } from '@codexo/exojs'",
+      "importLine": "import { Vector } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

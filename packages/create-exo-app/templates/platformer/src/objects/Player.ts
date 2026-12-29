@@ -1,7 +1,8 @@
-import type { Seconds, Spritesheet } from '@codexo/exojs';
-import { type Sprite } from '@codexo/exojs';
-import type { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
-import { BoxShape } from '@codexo/exojs/physics';
+import type { Seconds } from '@codexo/exojs';
+import type { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { BoxShape } from '@codexo/exojs/physics/2d';
+import type { Spritesheet } from '@codexo/exojs/rendering';
+import { type Sprite } from '@codexo/exojs/rendering';
 
 const WIDTH = 56;
 const HEIGHT = 84;

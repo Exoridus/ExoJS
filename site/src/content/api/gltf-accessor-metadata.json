@@ -4,7 +4,7 @@
   "symbol": "GltfAccessorMetadata",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Source layout and validated bounds, without parser buffers or expanded source arrays."
       ],
-      "importLine": "import { GltfAccessorMetadata } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfAccessorMetadata } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "KeyEvent",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "`channel` is the input channel of the key - compare it with the `Keyboard` constants (e.g. `event.channel === Keyboard.Enter`).",
         "A handler may call KeyEvent.preventDefault to suppress ExoJS's own built-in handling for this key (currently `Tab` focus traversal and arrow-key/D-pad directional focus navigation), letting the focused widget consume the key itself. It affects engine behaviour only - the browser's own default was already decided synchronously when the platform event arrived, long before this envelope was dispatched."
       ],
-      "importLine": "import { KeyEvent } from '@codexo/exojs'",
+      "importLine": "import { KeyEvent } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,8 +1,8 @@
-import type { Texture } from '@codexo/exojs';
+import { Quaternion } from '@codexo/exojs/math';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { Material3D } from '#Material3D';
-import { Quaternion } from '#math/Quaternion';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { Sprite3D } from '#Sprite3D';

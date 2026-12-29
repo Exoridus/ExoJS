@@ -1,19 +1,15 @@
-import { Shader } from '@codexo/exojs';
 import {
   Color,
-  Ease,
-  Graphics,
-  type RenderingContext,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionFrame,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
-  ShaderFilter,
-  Sprite,
-  UniformType,
 } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Shader } from '@codexo/exojs/rendering';
+import { Graphics, type RenderingContext, ShaderFilter, Sprite, UniformType } from '@codexo/exojs/rendering';
 
 export const galleryDissolveShader = new Shader({
   glsl: {

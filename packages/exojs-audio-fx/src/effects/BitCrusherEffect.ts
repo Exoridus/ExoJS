@@ -1,4 +1,4 @@
-import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs/audio';
 
 import bitCrusherWorkletSource from '../worklets/bit-crusher.worklet.ts?worklet';
 

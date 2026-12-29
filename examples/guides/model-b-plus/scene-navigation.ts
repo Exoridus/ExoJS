@@ -1,18 +1,8 @@
 // #region guide:scene-navigation
-import {
-  Application,
-  Button,
-  Color,
-  Label,
-  LoadingSceneTransition,
-  Scene,
-  SceneAvailability,
-  SceneNavigationAbortedError,
-  Sound,
-  Sprite,
-  Stack,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, LoadingSceneTransition, Scene, SceneAvailability, SceneNavigationAbortedError } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
+import { Button, Label, Stack } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 
 class MenuScene extends Scene {

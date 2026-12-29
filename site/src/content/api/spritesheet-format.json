@@ -4,7 +4,7 @@
   "symbol": "spritesheetFormat",
   "kind": "namespace",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The sprite sheet format: a TexturePacker-style JSON document saved as `<name>.spritesheet.json`."
       ],
-      "importLine": "import { spritesheetFormat } from '@codexo/exojs/formats'",
+      "importLine": "import { spritesheetFormat } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

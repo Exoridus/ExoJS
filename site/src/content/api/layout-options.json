@@ -4,7 +4,7 @@
   "symbol": "LayoutOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Controls text flow and overflow - separate from TextStyle which describes visual appearance. Pass to Text or layoutText."
       ],
-      "importLine": "import { LayoutOptions } from '@codexo/exojs'",
+      "importLine": "import { LayoutOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

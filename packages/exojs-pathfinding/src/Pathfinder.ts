@@ -1,4 +1,4 @@
-import { Vector } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 
 import { runFlood, runSearch } from './core/search';
 import { SearchState } from './core/SearchState';

@@ -1,4 +1,5 @@
-import { DataTexture, type ReadonlyRectangle, TextureFormat } from '@codexo/exojs';
+import { type ReadonlyRectangle } from '@codexo/exojs/math';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Light } from '../lights/Light';
 import { TransportGeometry, transportTableWidth } from './transportGeometry';

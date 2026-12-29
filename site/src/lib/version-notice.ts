@@ -16,6 +16,11 @@ export interface VersionNotice {
 const stableHref = '/ExoJS/';
 export const STABLE_SITE = 'https://exoridus.github.io/ExoJS/';
 
+// The root publication can use the Next shell and its Pagefind bundle.
+// Keep archive navigation at the current mount, including standalone builds.
+export const publicationHref = (base: string, pathname: string, href: string): string =>
+  base === '/ExoJS/next/' && pathname.startsWith('/ExoJS/blog/') && href.startsWith(`${base}blog/`) ? href.replace(base, stableHref) : href;
+
 export const previewNumber = (basePath: string): string | undefined => /^\/ExoJS\/pr\/([1-9]\d*)\/$/.exec(basePath)?.[1];
 
 export const channelVersionLabel = (build: VersionBuildIdentity): string => {

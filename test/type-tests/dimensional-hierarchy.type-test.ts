@@ -1,4 +1,11 @@
-import { type Container, Node2D, type RetainedContainer, RetainedGroup, Sprite, Transform2D } from '@codexo/exojs';
+import { Transform2D } from '@codexo/exojs/math';
+import {
+  type Container,
+  Container as Node2D,
+  type RetainedContainer,
+  RetainedContainer as RetainedGroup,
+  Sprite,
+} from '@codexo/exojs/rendering';
 
 /** Isolated type experiment only; no spatial implementation enters the package. */
 class SpatialProbe {

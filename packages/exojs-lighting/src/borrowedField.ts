@@ -1,5 +1,6 @@
-import type { RenderTexture } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderTexture } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import type { DensityFieldSource } from './DensityMedium';
 

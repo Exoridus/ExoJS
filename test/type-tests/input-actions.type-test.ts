@@ -13,7 +13,7 @@
 // the catalog-input/-leaf overloads only) - every assertion below must hold
 // under both lanes it does run in.
 
-import type { Action, AnyActionMap, BindingConflict, Gamepad } from '@codexo/exojs';
+import type { Action, AnyActionMap, BindingConflict, Gamepad } from '@codexo/exojs/input';
 import {
   ActionMap,
   AxisAction,
@@ -25,7 +25,7 @@ import {
   Keyboard,
   PointerButton,
   VectorAction,
-} from '@codexo/exojs';
+} from '@codexo/exojs/input';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 

@@ -1,4 +1,4 @@
-import { PhysicsBody, type PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsBody, type PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { ReadonlyTileChunk, TileCellSource, TileLayer, TileMapObject } from '@codexo/exojs/tilemap';
 import { buildTileCollisionGeometry } from '@codexo/exojs/tilemap';
 

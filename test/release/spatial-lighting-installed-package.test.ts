@@ -80,7 +80,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/spatial/lighting/index.js', 'dist/esm
     test('selecting the capability includes its actual capture and gathering shaders', () => {
       const modules = lightingModules(
         'selected-spatial-lighting',
-        "import {ScreenSpaceLighting} from '@codexo/exojs/spatial/lighting';globalThis.light=new ScreenSpaceLighting();",
+        "import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';globalThis.light=new ScreenSpaceLighting();",
       );
       expect(modules.some(path => path.endsWith('/ScreenSpaceLighting.js'))).toBe(true);
       expect(modules.some(path => path.includes('/shaders/rayMarch.'))).toBe(true);

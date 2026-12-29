@@ -1,4 +1,5 @@
-import type { Color, Vector } from '@codexo/exojs';
+import type { Color } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
 
 import type { Distribution } from '#distributions/Distribution';
 import type { ParticleWriter } from '#ParticleStorage';

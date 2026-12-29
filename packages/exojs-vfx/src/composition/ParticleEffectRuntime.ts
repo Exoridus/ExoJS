@@ -1,4 +1,6 @@
-import { BlendModes, Color, Random, type RandomState, Time, Vector } from '@codexo/exojs';
+import { Color, Time } from '@codexo/exojs';
+import { Random, type RandomState, Vector } from '@codexo/exojs/math';
+import { BlendModes } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -11,7 +13,7 @@ import {
   ParticleSystem,
   RateSpawn,
   ScaleOverLifetime,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs-module-particles';
 
 import type { EffectParameterValue, EffectProperty, ParticleEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';

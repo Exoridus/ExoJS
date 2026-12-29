@@ -4,7 +4,7 @@
   "symbol": "TextFontMetrics",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "Vertical font metrics in logical pixels at one font size, as a glyph source reports them.",
         "Everything is measured from the line's own baseline: `ascent` is how far the baseline sits below the line box's top, `descent` how far the font reaches below it, `xHeight` the height of a lowercase letter above it. Text decorations are placed from these rather than from fractions of the font size, so a rule lands in the same relation to the letters in every typeface."
       ],
-      "importLine": "import { TextFontMetrics } from '@codexo/exojs'",
+      "importLine": "import { TextFontMetrics } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

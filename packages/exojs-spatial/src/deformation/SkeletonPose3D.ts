@@ -1,7 +1,7 @@
 import { Signal } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
 
 import { requireValue } from '#deformation/deformationData';
-import { Matrix4 } from '#math/Matrix4';
 import type { Node3D } from '#Node3D';
 import { matrixHandedness, multiplyAt, sameElements } from '#rendering/skinningMath';
 import { dispatchResourceSignal } from '#resourceSignals';

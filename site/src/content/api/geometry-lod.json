@@ -4,7 +4,7 @@
   "symbol": "GeometryLod",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/lod",
+  "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Keep one selector per view and rigid object. Level zero is the original mesh."
       ],
-      "importLine": "import { GeometryLod } from '@codexo/exojs/spatial/lod'",
+      "importLine": "import { GeometryLod } from '@codexo/exojs/spatial'",
       "sourceLink": null
     },
     {

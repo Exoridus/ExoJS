@@ -1,18 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  VectorAction,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 // #region guide:constants
 const CANVAS_WIDTH = 1280;

@@ -1,8 +1,8 @@
 import { runInNewContext } from 'node:vm';
 
-import { Mesh } from '@codexo/exojs';
-import { CircleShape, Cloth2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, Cloth2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Cloth3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D } from '@codexo/exojs/physics/3d';
+import { Mesh } from '@codexo/exojs/rendering';
 import { Geometry3D } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 

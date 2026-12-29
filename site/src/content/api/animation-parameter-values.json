@@ -4,7 +4,7 @@
   "symbol": "AnimationParameterValues",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Parameter values as declared, with literal `true`/`false`/number types widened."
       ],
-      "importLine": "import { AnimationParameterValues } from '@codexo/exojs'",
+      "importLine": "import { AnimationParameterValues } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

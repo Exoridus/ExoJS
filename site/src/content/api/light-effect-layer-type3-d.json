@@ -1,6 +1,6 @@
 {
   "title": "LightEffectLayerType3D",
-  "description": "Runtime for the optional `light3d` layer: register it in VisualEffectOptions3D.layerTypes or a VisualEffectAssetType3D. Each playing layer owns one PointLight3D and adds it to the borrowed SpatialEnvironment only while its window is open and it is enabled, at the layer's world position from the last update. It never lights anything through particles; it is an explicit light that an effect carries. Light layers are analytic and seek directly.",
+  "description": "Runtime for the optional `light3d` layer: register it in VisualEffectOptions3D.layerTypes or a VisualEffectAssetType3D. Each playing layer owns one PointLight3D and adds it to the borrowed SpatialEnvironment only while its window is open and it is enabled, at the layer's world position from the last update. A full environment defers admission until an update finds a free slot. It never lights anything through particles. It is an explicit light that an effect carries. Light layers are analytic and seek directly.",
   "symbol": "LightEffectLayerType3D",
   "kind": "class",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Runtime for the optional `light3d` layer: register it in VisualEffectOptions3D.layerTypes or a VisualEffectAssetType3D. Each playing layer owns one PointLight3D and adds it to the borrowed SpatialEnvironment only while its window is open and it is enabled, at the layer's world position from the last update. It never lights anything through particles; it is an explicit light that an effect carries. Light layers are analytic and seek directly."
+        "Runtime for the optional `light3d` layer: register it in VisualEffectOptions3D.layerTypes or a VisualEffectAssetType3D. Each playing layer owns one PointLight3D and adds it to the borrowed SpatialEnvironment only while its window is open and it is enabled, at the layer's world position from the last update. A full environment defers admission until an update finds a free slot. It never lights anything through particles. It is an explicit light that an effect carries. Light layers are analytic and seek directly."
       ],
       "importLine": "import { LightEffectLayerType3D } from '@codexo/exojs/vfx'",
       "sourceLink": null

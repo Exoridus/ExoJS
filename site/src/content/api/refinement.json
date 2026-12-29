@@ -4,7 +4,7 @@
   "symbol": "Refinement",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/streaming",
+  "importPath": "@codexo/exojs/assets/streaming",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A conservative bound for one explicitly requested visual change. All sizes are bytes."
       ],
-      "importLine": "import { Refinement } from '@codexo/exojs/streaming'",
+      "importLine": "import { Refinement } from '@codexo/exojs/assets/streaming'",
       "sourceLink": null
     },
     {

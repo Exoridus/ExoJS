@@ -4,7 +4,7 @@
   "symbol": "UniformFieldOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A field declared with metadata rather than as a bare type."
       ],
-      "importLine": "import { UniformFieldOptions } from '@codexo/exojs'",
+      "importLine": "import { UniformFieldOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

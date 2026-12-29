@@ -1,20 +1,16 @@
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  Application,
-  Color,
   Container,
   Graphics,
   GraphicsPath,
   LinearGradient,
-  Rectangle,
   type RenderingContext,
   RenderTexture,
-  ResponsiveCanvasSizing,
-  Scene,
-  type Seconds,
   Sprite,
   Text,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample } from '@examples/runtime';
 
 const width = 1080;

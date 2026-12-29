@@ -1,10 +1,10 @@
 {
   "title": "TremoloEffect",
-  "description": "Tremolo effect that amplitude-modulates the signal with a sine LFO using native WebAudio nodes. A sine-wave LFO drives a `GainNode`'s gain to produce the characteristic volume pulsing of tremolo. The base gain is `1 - depth / 2` and the LFO peak deviation is `depth / 2`, so the gain oscillates between `1 - depth` and `1`. Optionally the same LFO can drive a `StereoPannerNode.pan` for a synchronized auto-pan effect. Node graph (`autoPan = false`): ``` inputGain ┬── dryGain ──────────────────────────┐ │ ├── outputGain └── tremoloGain ── wetGain ─────────────┘ lfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain ``` Node graph (`autoPan = true`): ``` inputGain ┬── dryGain ──────────────────────────────────┐ │ ├── outputGain └── tremoloGain ── panner ── wetGain ──────────┘ lfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain lfoOscillator ── panGain (depth) ── panner.pan ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`; `tremoloGain.gain` base = `1 - depth / 2`.",
+  "description": "Tremolo effect that amplitude-modulates the signal with a sine LFO using native WebAudio nodes. A sine-wave LFO drives a `GainNode`'s gain to produce the characteristic volume pulsing of tremolo. The base gain is `1 - depth / 2` and the LFO peak deviation is `depth / 2`, so the gain oscillates between `1 - depth` and `1`. Optionally the same LFO can drive a `StereoPannerNode.pan` for a synchronized auto-pan effect. Node graph (`autoPan = false`): Node graph (`autoPan = true`): Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`; `tremoloGain.gain` base = `1 - depth / 2`.",
   "symbol": "TremoloEffect",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -21,13 +21,13 @@
       "paragraphs": [
         "Tremolo effect that amplitude-modulates the signal with a sine LFO using native WebAudio nodes.",
         "A sine-wave LFO drives a `GainNode`'s gain to produce the characteristic volume pulsing of tremolo. The base gain is `1 - depth / 2` and the LFO peak deviation is `depth / 2`, so the gain oscillates between `1 - depth` and `1`. Optionally the same LFO can drive a `StereoPannerNode.pan` for a synchronized auto-pan effect.",
-        "Node graph (`autoPan = false`): ``` inputGain ┬── dryGain ──────────────────────────┐ │ ├── outputGain └── tremoloGain ── wetGain ─────────────┘",
-        "lfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain ```",
-        "Node graph (`autoPan = true`): ``` inputGain ┬── dryGain ──────────────────────────────────┐ │ ├── outputGain └── tremoloGain ── panner ── wetGain ──────────┘",
-        "lfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain lfoOscillator ── panGain (depth) ── panner.pan ```",
+        "Node graph (`autoPan = false`):",
+        "```\ninputGain ┬── dryGain ──────────────────────────┐\n          │                                       ├── outputGain\n          └── tremoloGain ── wetGain ─────────────┘\n\nlfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain\n```",
+        "Node graph (`autoPan = true`):",
+        "```\ninputGain ┬── dryGain ──────────────────────────────────┐\n          │                                               ├── outputGain\n          └── tremoloGain ── panner ── wetGain ──────────┘\n\nlfoOscillator ── lfoGain (depth / 2) ── tremoloGain.gain\nlfoOscillator ── panGain (depth) ── panner.pan\n```",
         "Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`; `tremoloGain.gain` base = `1 - depth / 2`."
       ],
-      "importLine": "import { TremoloEffect } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { TremoloEffect } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

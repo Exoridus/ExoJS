@@ -1,16 +1,6 @@
-import {
-  Application,
-  bindProperty,
-  Color,
-  FixedResolutionCanvasSizing,
-  Label,
-  live,
-  Panel,
-  Scene,
-  type Seconds,
-  Sprite,
-  Stack,
-} from '@codexo/exojs';
+import { Application, bindProperty, Color, FixedResolutionCanvasSizing, live, Scene, type Seconds } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
+import { Label, Panel, Stack } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

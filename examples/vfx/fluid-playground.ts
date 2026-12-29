@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  RenderTexture,
-  Scene,
-  type Seconds,
-  ShaderFilter,
-  Sprite,
-  TextureFormat,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { type RenderingContext, RenderTexture, ShaderFilter, Sprite, TextureFormat } from '@codexo/exojs/rendering';
 import { FluidField, FluidSource, MacCormackAdvection } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 

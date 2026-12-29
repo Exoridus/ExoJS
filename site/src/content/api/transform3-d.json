@@ -3,8 +3,8 @@
   "description": "Dedicated spatial TRS transform. Mutating any vector or quaternion component invalidates its cached matrix.",
   "symbol": "Transform3D",
   "kind": "class",
-  "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 16,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Dedicated spatial TRS transform. Mutating any vector or quaternion component invalidates its cached matrix."
       ],
-      "importLine": "import { Transform3D } from '@codexo/exojs/spatial'",
+      "importLine": "import { Transform3D } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(node?: Node3D | null): Transform3D",
+          "signature": "new(node?: TransformOwner | null): Transform3D",
           "signatureTokens": [
             {
               "text": "new",
@@ -53,7 +53,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "Node3D",
+              "text": "TransformOwner",
               "kind": "type"
             },
             {
@@ -80,7 +80,7 @@
           "params": [
             {
               "name": "node",
-              "type": "Node3D | null",
+              "type": "TransformOwner | null",
               "optional": true
             }
           ],
@@ -921,11 +921,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-spatial/src/Transform3D.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/Transform3D.ts"
+        "label": "src/math/Transform3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Transform3D.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-spatial/src/Transform3D.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/Transform3D.ts"
+  "sourcePath": "src/math/Transform3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Transform3D.ts"
 }

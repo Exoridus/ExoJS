@@ -4,7 +4,7 @@
   "symbol": "RenderingContext",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 26,
   "counts": {
@@ -22,7 +22,7 @@
         "Owns rendering orchestration: builds, optimizes and plays the internal RenderPlan for a RenderNode subtree, manages render-target/view state for off-screen capture, and exposes the low-level backend as an escape hatch.",
         "The conceptual model is \"the context renders the node\": context.render(node) // into the active target (canvas by default) context.render(node, { view }) // override view (the world view, screenView, etc.) context.renderTo(node, { target }) // into a caller-owned off-screen target (per-frame) context.capture(node, { width, height }) // into a freshly allocated RenderTexture"
       ],
-      "importLine": "import { RenderingContext } from '@codexo/exojs'",
+      "importLine": "import { RenderingContext } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

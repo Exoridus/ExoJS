@@ -4,7 +4,7 @@
   "symbol": "AssetTypeClass",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A concrete AssetType class constructible without arguments. Naming the class in a descriptor or an AssetRef is the same as naming an instance of it: each application that loads the request installs one instance on first use, unless it already installed a type with the same id."
       ],
-      "importLine": "import { AssetTypeClass } from '@codexo/exojs'",
+      "importLine": "import { AssetTypeClass } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -44,7 +44,7 @@ interface AnimatedCell {
  *
  * ```ts
  * const animator = new TileAnimator(map.layers);
- * scene.systems.add({ update: (t) => animator.update(t.deltaSeconds) });
+ * scene.systems.add({ update: delta => animator.update(delta) });
  * ```
  *
  * The animator references - but never owns - the layers and their tilesets;

@@ -4,7 +4,7 @@
   "symbol": "AnimationController",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 34,
   "counts": {
@@ -25,7 +25,7 @@
         "Each update, per layer: the first applicable transition fires, playback advances, cross-fades progress; then the pose is blended layer by layer and written to the target, and only after that are state notifications and timeline events dispatched, so handlers observe the pose of the frame that crossed the event. A handler may play other states; events of a state that a handler replaced are not dispatched any more.",
         "Numeric channels cross-fade; discrete channels (frames, attachments) switch to the newly started state at once. Events fire only for the state a layer is moving to, never for the one fading out, so a hit marker cannot fire twice."
       ],
-      "importLine": "import { AnimationController } from '@codexo/exojs'",
+      "importLine": "import { AnimationController } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

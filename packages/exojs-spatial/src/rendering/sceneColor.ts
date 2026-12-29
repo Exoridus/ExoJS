@@ -1,5 +1,5 @@
-import { Texture, TextureFormat } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import sceneColorFragment from './shaders/sceneColor.frag';
 import sceneColorShader from './shaders/sceneColor.wgsl';

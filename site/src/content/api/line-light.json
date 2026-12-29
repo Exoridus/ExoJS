@@ -1,10 +1,10 @@
 {
   "title": "LineLight",
-  "description": "A segment that emits: a neon tube, a light strip, a laser. Falloff is measured from the nearest point on the segment, so the pool of light is a capsule rather than a disc. ```ts sign.addChild(new LineLight({ length: 120, color: Color.cyan })); ``` The segment runs along the node's own rotation and is centred on it, so aiming a tube is rotating it and moving one is moving the node. # Renderers All three renderers light a capsule. `forward` uses the nearest point on the segment in its sprite shader (but casts no occluder shadows); `lightmap` accumulates the capsule into its light target; `radiance` transports light from an extended capsule emitter. # Shadows Under `lightmap`, a nonzero-length segment casts four polar shadow fans from stratified positions along its length. Their weighted visibility approximates an extended area emitter and produces a geometrically varying penumbra even with zero `softness`. This is four-point sampling, not an analytic solution; long lines can show finite-sample banding and cost four shadow rows and up to four filtered shadow lookups per fragment. A zero-length line uses one row. LightOptions.softness additionally softens each sampled ray. `radiance` transports from its capsule emitter; `forward` currently has no occluder-shadow path.",
+  "description": "A segment that emits: a neon tube, a light strip, a laser. Falloff is measured from the nearest point on the segment, so the pool of light is a capsule rather than a disc. The segment runs along the node's own rotation and is centred on it, so aiming a tube is rotating it and moving one is moving the node. # Renderers All three renderers light a capsule. `forward` uses the nearest point on the segment in its sprite shader (but casts no occluder shadows); `lightmap` accumulates the capsule into its light target; `radiance` transports light from an extended capsule emitter. # Shadows Under `lightmap`, a nonzero-length segment casts four polar shadow fans from stratified positions along its length. Their weighted visibility approximates an extended area emitter and produces a geometrically varying penumbra even with zero `softness`. This is four-point sampling, not an analytic solution; long lines can show finite-sample banding and cost four shadow rows and up to four filtered shadow lookups per fragment. A zero-length line uses one row. LightOptions.softness additionally softens each sampled ray. `radiance` transports from its capsule emitter; `forward` currently has no occluder-shadow path.",
   "symbol": "LineLight",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 104,
   "counts": {
@@ -20,14 +20,14 @@
       "members": [],
       "paragraphs": [
         "A segment that emits: a neon tube, a light strip, a laser. Falloff is measured from the nearest point on the segment, so the pool of light is a capsule rather than a disc.",
-        "```ts sign.addChild(new LineLight({ length: 120, color: Color.cyan })); ```",
+        "```ts\nsign.addChild(new LineLight({ length: 120, color: Color.cyan }));\n```",
         "The segment runs along the node's own rotation and is centred on it, so aiming a tube is rotating it and moving one is moving the node.",
         "# Renderers",
         "All three renderers light a capsule. `forward` uses the nearest point on the segment in its sprite shader (but casts no occluder shadows); `lightmap` accumulates the capsule into its light target; `radiance` transports light from an extended capsule emitter.",
         "# Shadows",
         "Under `lightmap`, a nonzero-length segment casts four polar shadow fans from stratified positions along its length. Their weighted visibility approximates an extended area emitter and produces a geometrically varying penumbra even with zero `softness`. This is four-point sampling, not an analytic solution; long lines can show finite-sample banding and cost four shadow rows and up to four filtered shadow lookups per fragment. A zero-length line uses one row. LightOptions.softness additionally softens each sampled ray. `radiance` transports from its capsule emitter; `forward` currently has no occluder-shadow path."
       ],
-      "importLine": "import { LineLight } from '@codexo/exojs/lighting'",
+      "importLine": "import { LineLight } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

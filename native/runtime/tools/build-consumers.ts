@@ -1,3 +1,4 @@
+import { runtimeAliases } from '../../../scripts/lib/runtime-entries.ts';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { copyFile, cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
@@ -58,11 +59,7 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
 
   await mkdir(path.join(content, 'assets'), { recursive: true });
   const aliases = {
-    '@codexo/exojs': path.join(root, 'dist/esm/index.js'),
-    '@codexo/exojs/renderer-sdk': path.join(root, 'dist/esm/renderer-sdk.js'),
-    '@codexo/exojs/spatial': path.join(root, 'dist/esm/spatial/index.js'),
-    '@codexo/exojs/vfx': path.join(root, 'dist/esm/vfx/index.js'),
-    '@codexo/exojs/exopack': path.join(root, 'dist/esm/exopack.js'),
+    ...runtimeAliases(root, false),
     '@codexo/exojs-runtime-contracts': path.join(here, '../typescript/src/index.ts'),
   };
   const built = await build({

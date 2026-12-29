@@ -1,5 +1,6 @@
-import { DataTexture, Scene, type Seconds, Sprite, TextureFormat } from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { DataTexture, Sprite, TextureFormat } from '@codexo/exojs/rendering';
 
 class SpectrogramScene extends Scene {
   private analyser!: AudioAnalyser;

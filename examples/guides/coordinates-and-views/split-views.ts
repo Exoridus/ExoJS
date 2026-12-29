@@ -1,5 +1,6 @@
 // #region guide:split-views
-import { Camera2D, type RenderingContext, type RenderNode, type Scene, View } from '@codexo/exojs';
+import { type Scene } from '@codexo/exojs';
+import { Camera2D, type RenderingContext, type RenderNode, View } from '@codexo/exojs/rendering';
 
 export const createSplitViews = (scene: Scene, world: RenderNode, width: number, height: number): { left: View; right: View } => {
   const leftCamera = scene.track(new Camera2D({ size: { width: width / 2, height } }));
@@ -18,7 +19,8 @@ export const drawSplitWorld = (context: RenderingContext, left: View, right: Vie
 // #endregion guide:split-views
 
 // #region guide:pointer-world
-import type { Application, PointLike } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 export const pointerInWorld = (app: Application, view: View, pointer: PointLike): PointLike | null =>
   view.containsScreenPoint(pointer.x, pointer.y, app.width, app.height)

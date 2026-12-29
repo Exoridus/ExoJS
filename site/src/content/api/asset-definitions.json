@@ -4,7 +4,7 @@
   "symbol": "AssetDefinitions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 16,
   "counts": {
@@ -22,7 +22,7 @@
         "Every built-in asset type, keyed by its id, plus whatever extension packages declaration-merge into it.",
         "An entry declares the runtime `resource` it produces and the `config` it accepts; it may also carry `isValue: true` to mirror a type whose leaf is a deferred AssetRef rather than a heal-in-place handle - required for every type that ships no seamless adapter (see ValueAssetKind)."
       ],
-      "importLine": "import { AssetDefinitions } from '@codexo/exojs'",
+      "importLine": "import { AssetDefinitions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

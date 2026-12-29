@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { srcConditions } from '@codexo/exojs-config/vitest';
 
+import { runtimeAliases } from '../../../../scripts/lib/runtime-entries.ts';
 import { createShippedLayout, resolveCoreExport } from '../../../../scripts/lib/shipped-specifiers.ts';
 import { sha256, usesReleaseBuild } from './execution';
 import { readLibraryProvenance } from './provenance';
@@ -55,15 +56,7 @@ const productionImports = () => ({
  * fail every `instanceof` across the boundary, which is how a `ParticleSystem`
  * silently kept its default capacity instead of the one the cell asked for.
  */
-const SOURCE_PACKAGE_ALIASES: ReadonlyArray<{ find: string; replacement: string }> = [
-  { find: '@codexo/exojs/lighting', replacement: resolve(REPO_ROOT, 'packages/exojs-lighting/src/index.ts') },
-  { find: '@codexo/exojs/particles', replacement: resolve(REPO_ROOT, 'packages/exojs-particles/src/index.ts') },
-  { find: '@codexo/exojs/tilemap', replacement: resolve(REPO_ROOT, 'packages/exojs-tilemap/src/index.ts') },
-  { find: '@codexo/exojs/physics', replacement: resolve(REPO_ROOT, 'packages/exojs-physics/src/index.ts') },
-  { find: '@codexo/exojs/renderer-sdk', replacement: resolve(ENGINE_SRC, 'renderer-sdk.ts') },
-  { find: '@codexo/exojs/extensions', replacement: resolve(ENGINE_SRC, 'extensions/index.ts') },
-  { find: '@codexo/exojs', replacement: resolve(ENGINE_SRC, 'index.ts') },
-];
+const SOURCE_PACKAGE_ALIASES = Object.entries(runtimeAliases(REPO_ROOT, true)).map(([find, replacement]) => ({ find, replacement }));
 
 /**
  * Source roots whose `#*` specifiers belong to the package they sit in rather
@@ -73,6 +66,8 @@ const SOURCE_PACKAGE_ALIASES: ReadonlyArray<{ find: string; replacement: string 
  */
 const EXTENSION_SOURCE_ROOTS: readonly string[] = [
   resolve(REPO_ROOT, 'packages/exojs-particles'),
+  resolve(REPO_ROOT, 'packages/exojs-vfx'),
+  resolve(REPO_ROOT, 'packages/exojs-spatial'),
   resolve(REPO_ROOT, 'packages/exojs-tilemap'),
 ];
 
@@ -308,25 +303,9 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
       headers: { ...CROSS_ORIGIN_ISOLATION_HEADERS },
       ...(https !== undefined && { https: { key: https.key, cert: https.cert } }),
     },
-    // Resolve the engine's `#*` subpath imports to its TypeScript source.
-    //
-    // The nearest package.json to the adapter files is `@codexo/exojs-bench`'s -
-    // which deliberately does NOT redefine `#*` (Node forbids an `imports` target
-    // escaping the package with `../`). A single alias maps every `#...` specifier
-    // straight to `<repo>/src/...`, reproducing the root map's pure `#* → ./src/*`
-    // wildcard exactly. Engine modules imported through it still resolve their OWN
-    // internal `#*` imports via the root package.json map + `@codexo/exojs-source`
-    // condition below, so the engine graph is measured exactly as it ships.
-    // `.vert`/`.frag`/`.wgsl` specifiers carry their extension and are handled by
-    // `realShaderPlugin`'s transform.
-    resolve: {
-      ...(production
-        ? {}
-        : {
-            alias: [...SOURCE_PACKAGE_ALIASES, { find: /^#(.*)\.(vert|frag|wgsl)$/, replacement: `${ENGINE_SRC}/$1.$2` }],
-            conditions: srcConditions,
-          }),
-    },
+    // Both Core and VFX declare package-local shader imports. Let Vite resolve
+    // them from the importing package before realShaderPlugin loads their text.
+    resolve: production ? {} : { alias: SOURCE_PACKAGE_ALIASES, conditions: srcConditions },
     ssr: { resolve: { conditions: srcConditions } },
     // `noDiscovery` keeps the automatic dep scanner OFF - it runs esbuild over
     // the whole import graph, which would choke on the engine's `.vert`/`.frag`

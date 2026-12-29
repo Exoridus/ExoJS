@@ -1,0 +1,671 @@
+{
+  "title": "Audio Music Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/audio/music.",
+  "symbol": "Audio Music Functions",
+  "kind": "namespace",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio/music",
+  "tier": "stable",
+  "memberCount": 14,
+  "counts": {
+    "constructors": 0,
+    "methods": 7,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/audio/music. Import any of them directly, for example `import { centsBetween } from '@codexo/exojs/audio/music'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "centsBetween",
+          "signature": "centsBetween(frequencyHz: number, targetHz: number): number",
+          "signatureTokens": [
+            {
+              "text": "centsBetween",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "frequencyHz",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "targetHz",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "frequencyHz",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "targetHz",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Signed interval from targetHz to frequencyHz, in cents (1200 per octave)."
+        },
+        {
+          "name": "frequencyToMidi",
+          "signature": "frequencyToMidi(frequencyHz: number, referenceHz?: number): number",
+          "signatureTokens": [
+            {
+              "text": "frequencyToMidi",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "frequencyHz",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "referenceHz",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "frequencyHz",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "referenceHz",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "number",
+          "description": "Continuous equal-tempered MIDI pitch, relative to the supplied A4 frequency."
+        },
+        {
+          "name": "loadSfz",
+          "signature": "loadSfz(text: string, loadSample: SfzSampleLoader, options?: { signal?: AbortSignal }): Promise<AudioInstrument>",
+          "signatureTokens": [
+            {
+              "text": "loadSfz",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "text",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "loadSample",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzSampleLoader",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrument",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "loadSample",
+              "type": "SfzSampleLoader",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "{ signal?: AbortSignal }",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<AudioInstrument>",
+          "description": "Loads one decoded Sound per distinct sample path in the mapping. The caller controls sample resolution and lifetime. Forward the signal to the sample loader's underlying I/O to cancel a sample read already in progress."
+        },
+        {
+          "name": "midiToFrequency",
+          "signature": "midiToFrequency(midi: number, referenceHz?: number): number",
+          "signatureTokens": [
+            {
+              "text": "midiToFrequency",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "midi",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "referenceHz",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "midi",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "referenceHz",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "number",
+          "description": "Frequency of a continuous MIDI pitch. Throws for an unrepresentable result."
+        },
+        {
+          "name": "midiToNoteName",
+          "signature": "midiToNoteName(midi: number): string",
+          "signatureTokens": [
+            {
+              "text": "midiToNoteName",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "midi",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "midi",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "description": "Nearest note in MIDI 0..127, spelled with sharps; MIDI 60 is C4. Half steps round up."
+        },
+        {
+          "name": "noteNameToMidi",
+          "signature": "noteNameToMidi(name: string): number",
+          "signatureTokens": [
+            {
+              "text": "noteNameToMidi",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "name",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "MIDI 0..127 from scientific pitch notation, with an optional ASCII sharp or flat."
+        },
+        {
+          "name": "parseSfz",
+          "signature": "parseSfz(text: string): SfzDefinition",
+          "signatureTokens": [
+            {
+              "text": "parseSfz",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "text",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzDefinition",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "SfzDefinition",
+          "description": "Parses the supported SFZ mapping subset without reading audio. A format error identifies the offending line before any sample loads can begin."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "audioInstrumentBankType",
+          "signature": "audioInstrumentBankType: AudioInstrumentBankAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioInstrumentBankType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrumentBankAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "audioInstrumentType",
+          "signature": "audioInstrumentType: AudioInstrumentAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioInstrumentType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrumentAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "audioTimelineType",
+          "signature": "audioTimelineType: AudioTimelineAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioTimelineType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioTimelineAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "beatMapType",
+          "signature": "beatMapType: BeatMapAssetType",
+          "signatureTokens": [
+            {
+              "text": "beatMapType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BeatMapAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "midiFileType",
+          "signature": "midiFileType: MidiFileAssetType",
+          "signatureTokens": [
+            {
+              "text": "midiFileType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MidiFileAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "musicalSequenceType",
+          "signature": "musicalSequenceType: MusicalSequenceAssetType",
+          "signatureTokens": [
+            {
+              "text": "musicalSequenceType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MusicalSequenceAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sfzType",
+          "signature": "sfzType: SfzAssetType",
+          "signatureTokens": [
+            {
+              "text": "sfzType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

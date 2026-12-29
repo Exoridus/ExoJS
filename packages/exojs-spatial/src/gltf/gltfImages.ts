@@ -1,4 +1,4 @@
-import { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from '@codexo/exojs';
+import { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from '@codexo/exojs/assets';
 
 import { avifDimensions } from './gltfAvif';
 import { fail, GLTF_LIMITS } from './gltfData';

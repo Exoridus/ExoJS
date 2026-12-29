@@ -4,7 +4,7 @@
   "symbol": "View",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 48,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A two-dimensional presentation: camera, optional render root and destination, and a normalized viewport. It owns the camera it creates and borrows an explicitly supplied camera, root and target. Destroying a view never destroys borrowed resources. Existing pose accessors forward to the same camera state."
       ],
-      "importLine": "import { View } from '@codexo/exojs'",
+      "importLine": "import { View } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

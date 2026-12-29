@@ -4,7 +4,7 @@
   "symbol": "AudioRecordingOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Fixed-window graph recording. The input, its effects and its routing remain caller-owned."
       ],
-      "importLine": "import { AudioRecordingOptions } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioRecordingOptions } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

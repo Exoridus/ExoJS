@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import type { NavigationLink3D } from './bake';
 import { cross, distance, epsilon, lift, mix } from './geometry';

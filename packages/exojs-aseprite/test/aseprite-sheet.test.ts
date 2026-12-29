@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { AnimatedSprite, Spritesheet, Texture } from '@codexo/exojs';
+import { AnimatedSprite, Spritesheet, Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import type { AsepriteData, AsepriteDirection } from '../src/AsepriteData';

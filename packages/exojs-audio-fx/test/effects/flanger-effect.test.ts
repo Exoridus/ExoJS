@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { FlangerEffect } from '../../src/effects/FlangerEffect';
 
@@ -136,7 +136,7 @@ describe('FlangerEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { FlangerEffect: FreshFlangerEffect } = await import('../../src/effects/FlangerEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshFlangerEffect();
       expect(() => effect.inputNode).toThrow('FlangerEffect not yet initialized.');
 

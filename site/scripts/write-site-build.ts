@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { writeLocaleRedirects } from '../../scripts/pages/legacy-routes.ts';
+import { publicationFiles } from '../../scripts/pages/publication.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import {
   assertSiteBuildIdentity,
@@ -90,7 +91,19 @@ export const finalizeSiteBuild = (dir: string): void => {
   }
 
   writeLocaleRedirects(dir, basePath);
+
+  // The root blog belongs to the composer. Pagefind has already indexed
+  // its public URLs. Stage the Stable fallback before hashing the channel.
+  if (identity.channel === 'stable' && !identity.localTest && existsSync(join(dir, 'blog', 'index.html'))) {
+    renameSync(join(dir, 'blog'), join(dir, '_publication'));
+  }
+
   const manifest = createSiteBuildManifest(dir, identity as unknown as SiteBuildIdentity);
+
+  if (!identity.localTest) {
+    publicationFiles(dir, manifest);
+  }
+
   writeFileSync(join(dir, SITE_BUILD_FILE), serializeSiteBuildManifest(manifest));
   console.log(
     `[site-build] ${manifest.channel} ${manifest.basePath} ${manifest.sourceSha.slice(0, 12)} ${manifest.packageVersion}: ` +

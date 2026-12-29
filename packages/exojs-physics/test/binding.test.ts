@@ -1,4 +1,6 @@
-import { Container, Drawable, logger, type SceneNode, Vector } from '@codexo/exojs';
+import { logger, type SceneNode } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { Container, Drawable } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NativePhysicsBackend } from '../src/backend/NativePhysicsBackend';

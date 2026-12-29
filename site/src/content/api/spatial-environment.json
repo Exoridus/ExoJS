@@ -1,10 +1,10 @@
 {
   "title": "SpatialEnvironment",
-  "description": "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.",
+  "description": "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/lighting/3d` admits more.",
   "symbol": "SpatialEnvironment",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 19,
   "counts": {
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more."
+        "Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light; enableClusteredLights from `@codexo/exojs/lighting/3d` admits more."
       ],
-      "importLine": "import { SpatialEnvironment } from '@codexo/exojs/spatial'",
+      "importLine": "import { SpatialEnvironment } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

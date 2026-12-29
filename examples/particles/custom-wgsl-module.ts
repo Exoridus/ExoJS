@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Vector } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import {
   Constant,
   type GlslContribution,
@@ -6,8 +8,9 @@ import {
   ParticleSystem,
   RateSpawn,
   UpdateModule,
+  VectorRange,
   type WgslContribution,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
@@ -70,7 +73,9 @@ class CustomWgslModuleScene extends Scene {
       new RateSpawn({
         rate: new Constant(1800),
         lifetime: new Constant(2),
-        velocity: new Constant(new Vector(0, -130)),
+        // Different launch speeds keep the plume visibly moving. Identical particles
+        // would all trace the same curve and look like a still image.
+        velocity: new VectorRange(-25, 25, -190, -90),
         scale: new Constant(new Vector(0.2, 0.2)),
       }),
     );

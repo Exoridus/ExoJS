@@ -4,7 +4,7 @@
   "symbol": "BeatMapAssetType",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Load reusable analysis or authored beat metadata without analyzing its recording again."
       ],
-      "importLine": "import { BeatMapAssetType } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatMapAssetType } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

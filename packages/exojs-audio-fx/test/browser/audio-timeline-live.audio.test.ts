@@ -1,4 +1,5 @@
-import { AudioInstrument, AudioRegion, AudioSystem, getAudioContext, Sound, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioInstrument, AudioRegion, AudioSystem, getAudioContext, Sound } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { AudioTimeline } from '../../src/AudioTimeline';

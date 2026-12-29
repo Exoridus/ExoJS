@@ -1,19 +1,8 @@
-import {
-  Application,
-  AudioBus,
-  AudioGenerator,
-  AudioInput,
-  Color,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Graphics,
-  type InputVoice,
-  type RatePitched,
-  Scene,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { midiToNoteName, PitchDetector, type PitchObservation } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioBus, AudioGenerator, AudioInput, getAudioContext, type InputVoice, type RatePitched, type Voice } from '@codexo/exojs/audio';
+import { PitchDetector, type PitchObservation } from '@codexo/exojs/audio/dsp';
+import { midiToNoteName } from '@codexo/exojs/audio/music';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const ink = new Color(232, 241, 242);

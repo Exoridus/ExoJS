@@ -4,7 +4,7 @@
   "symbol": "AudioTimeline",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 17,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Direct sample and instrument authoring over the native AudioContext scheduler. Each AudioSystem.play call snapshots authored data and returns an independent native voice."
       ],
-      "importLine": "import { AudioTimeline } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioTimeline } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

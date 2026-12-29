@@ -4,7 +4,7 @@
   "symbol": "UINoBackground",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Widget surface that paints nothing - the whole node is its content."
       ],
-      "importLine": "import { UINoBackground } from '@codexo/exojs'",
+      "importLine": "import { UINoBackground } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

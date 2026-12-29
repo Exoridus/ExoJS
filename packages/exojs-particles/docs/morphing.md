@@ -5,7 +5,7 @@
 `ParticleShape`, `ShapeCorrespondence`, `ShapeSpawn` and `MorphToShape` turn a reusable colored point set into an ordinary native `ParticleSystem`. They use the existing particle extension, renderer, color pipeline and module composition. There is no separate effect engine, mandatory compilation step, graph editor or new Core dependency.
 
 ```ts
-import { MorphToShape, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/particles';
+import { MorphToShape, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/vfx';
 
 const source = ParticleShape.fromPixels(sourceImageData, { step: 2 });
 const target = ParticleShape.fromPath([-100, -100, 100, -100, 100, 100, -100, 100], {

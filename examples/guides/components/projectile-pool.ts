@@ -1,4 +1,5 @@
-import { Color, Component, type Container, Sprite, type Synchronous, Texture } from '@codexo/exojs';
+import { Color, Component, type Synchronous } from '@codexo/exojs';
+import { type Container, Sprite, Texture } from '@codexo/exojs/rendering';
 
 export interface ProjectileSpawn {
   readonly x: number;

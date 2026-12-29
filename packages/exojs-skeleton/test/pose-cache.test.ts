@@ -1,4 +1,5 @@
-import { Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData } from '../src/index';
 

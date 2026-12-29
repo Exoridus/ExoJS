@@ -1,23 +1,15 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneAvailability, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   AudioBus,
   AudioEmitterComponent,
   BiquadEffect,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
   type PlayOptions,
   type PreparedPlayback,
-  type RenderingContext,
-  Scene,
-  SceneAvailability,
-  type Seconds,
   type Sound,
-  Text,
   type Voice,
-} from '@codexo/exojs';
-import { BitCrusherEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio';
+import { BitCrusherEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type DemoPanel, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

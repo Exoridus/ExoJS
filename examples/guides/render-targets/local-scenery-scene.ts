@@ -1,4 +1,5 @@
-import { Color, Container, Graphics, type RenderingContext, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { LocalLayerCapture } from './local-layer-capture';
 

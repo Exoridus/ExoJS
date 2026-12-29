@@ -128,7 +128,7 @@ An import emits a frozen plain descriptor. Importing it performs no network requ
 // vite.config.ts
 import { defineConfig } from 'vite';
 import { exojs, nativeAssetImports } from '@codexo/exojs-build';
-import { spritesheetImport } from '@codexo/exojs/formats';
+import { spritesheetImport } from '@codexo/exojs/assets/formats';
 import project from './exo.config';
 
 export default defineConfig({
@@ -217,7 +217,7 @@ Only embedded PNG/JPEG images in recognized material slots are candidates. Maske
 For a meshopt asset, install `meshoptimizer` in the consuming app and load with the spatial extension:
 
 ```ts
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType } from '@codexo/exojs/gltf';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 const type = new GltfAssetType(MeshoptDecoder);

@@ -1,6 +1,6 @@
-import { Shader } from '@codexo/exojs';
+import { Shader } from '@codexo/exojs/rendering';
 // Final image: undoes the range compression the surfaces use for multisampling, then exposure, filmic curve and a light grade.
-import { ShaderFilter, UniformType } from '@codexo/exojs';
+import { ShaderFilter, UniformType } from '@codexo/exojs/rendering';
 
 import type { Vec3 } from './types.js';
 

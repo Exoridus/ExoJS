@@ -4,7 +4,7 @@
   "symbol": "Widget",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 138,
   "counts": {
@@ -23,7 +23,7 @@
         "Widgets read their look from the theme of the nearest themed ancestor - the layer's UIRoot, or any widget above them that set overrides with Widget.setTheme.",
         "Subclasses paint in Widget._repaint, place size-dependent content in Widget._relayout, and react to enable/disable in Widget._onEnabledChanged."
       ],
-      "importLine": "import { Widget } from '@codexo/exojs'",
+      "importLine": "import { Widget } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

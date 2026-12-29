@@ -1,6 +1,3 @@
-import { CharacterController3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { describe, expect, it } from 'vitest';
-
 import {
   bakeNavigation3D,
   CharacterNavigation3D,
@@ -8,7 +5,9 @@ import {
   NavigationMesh3D,
   NavigationQuery3D,
   type NavigationSurface3D,
-} from '../src/public';
+} from '@codexo/exojs/navigation/3d';
+import { CharacterController3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { describe, expect, it } from 'vitest';
 
 const p = (x: number, y = 0, z = 0) => ({ x, y, z });
 const strip = (x: number, y = 0, z = 0, end = y, width = 2): NavigationSurface3D => ({

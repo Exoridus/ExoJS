@@ -124,7 +124,7 @@ try {
   writeFileSync(
     mainFile,
     `${readFileSync(mainFile, 'utf8')}\n${[
-      "import { Sprite as NativeTextureSprite } from '@codexo/exojs';",
+      "import { Sprite as NativeTextureSprite } from '@codexo/exojs/rendering';",
       "const nativeTexture = await app.loader.load({ type: 'texture', source: '/texture.ktx2' });",
       'app.scenes.currentScene?.root.addChild(new NativeTextureSprite(nativeTexture));',
       '',

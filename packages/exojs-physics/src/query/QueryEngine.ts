@@ -1,4 +1,4 @@
-import type { AabbLike, PointLike } from '@codexo/exojs';
+import type { AabbLike, PointLike } from '@codexo/exojs/math';
 
 import { aabbContainsPoint, aabbOverlap, createAabb } from '../Aabb';
 import type { Collider } from '../Collider';

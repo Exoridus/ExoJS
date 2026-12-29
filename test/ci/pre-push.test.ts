@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,7 +48,7 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
     );
 
     expect(result.error).toBeUndefined();
-    expect(result.status).toBe(0);
+    assert.equal(result.status, 0, result.stderr);
 
     return {
       output: result.stdout,
@@ -63,7 +64,11 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'exojs-pre-push-'));
     cpSync(join(repository, 'scripts'), join(root, 'scripts'), { recursive: true });
-    mkdirSync(join(root, 'packages'));
+    // Lane selection now resolves the real public runtime entries from both files.
+    cpSync(join(repository, 'package.json'), join(root, 'package.json'));
+    const workspacePaths = 'packages/exojs-config/typescript/workspace-paths.json';
+    mkdirSync(join(root, 'packages/exojs-config/typescript'), { recursive: true });
+    cpSync(join(repository, workspacePaths), join(root, workspacePaths));
     mkdirSync(join(root, 'src/math'), { recursive: true });
     writeFileSync(join(root, 'src/math/Random.ts'), 'export const random = 1;\n');
     git('init', '-q');
@@ -103,7 +108,7 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
     });
 
     expect(result.error).toBeUndefined();
-    expect(result.status).toBe(0);
+    assert.equal(result.status, 0, result.stderr);
     expect(result.stdout).toContain('no committed files changed');
     expect(result.stdout).not.toContain('  unit:');
   });
@@ -122,7 +127,7 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
     });
 
     expect(result.error).toBeUndefined();
-    expect(result.status).toBe(0);
+    assert.equal(result.status, 0, result.stderr);
     expect([...result.stdout.matchAll(/lanes: deferred ([\w-]+) to mandatory CI\./g)].map(match => match[1])).toEqual([
       'webgl',
       'webgpu',

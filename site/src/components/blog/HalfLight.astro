@@ -1,0 +1,77 @@
+---
+import Diagram from './Diagram.astro';
+---
+
+<Diagram id="half-light">
+  <svg
+    viewBox="0 0 960 540"
+    role="img"
+    aria-label="Two halves of a moon compare a white layer over black. The linear-light half is brighter at intermediate opacity."
+  >
+    <rect width="960" height="540" fill="#201939" />
+    {Array.from({ length: 62 }, (_, i) => (
+      <circle cx={(i * 179) % 960} cy={(i * i * 31) % 460} r={(i % 3) + 1} fill="#bba9da" />
+    ))}
+    <circle cx="480" cy="247" r="205" stroke="#584378" fill="#161026" stroke-width="2" />
+    <ellipse cx="480" cy="247" rx="418" ry="78" fill="none" stroke="#ffba47" stroke-width="4" transform="rotate(-16 480 247)" />
+    <path data-moon d="M480 65A182 182 0 0 0 480 429Z" fill="#808080" />
+    <path data-moon d="M480 65A182 182 0 0 1 480 429Z" fill="#bcbcbc" />
+    <g fill="#292143" opacity=".22">
+      {[
+        [412, 175, 43],
+        [571, 294, 57],
+        [387, 312, 21],
+        [522, 142, 24],
+        [534, 371, 13],
+        [351, 233, 13],
+        [569, 194, 9],
+      ].map(([x, y, r]) => (
+        <circle cx={x} cy={y} r={r} />
+      ))}
+    </g>
+    <circle cx="845" cy="111" r="23" fill="#ffc21c" />
+    <g font-size="33" font-weight="650" fill="#fff" text-anchor="middle">
+      <text x="202" y="489">
+        Encoded
+      </text>
+      <text x="758" y="489">
+        Linear light
+      </text>
+      <text data-byte x="202" y="257" font-size="66">
+        128
+      </text>
+      <text data-byte x="758" y="257" font-size="66">
+        188
+      </text>
+    </g>
+  </svg>
+  <Fragment slot="controls">
+    <label>
+      White opacity
+      <input type="range" min="0" max="100" value="50" />
+    </label>
+    <output>50% · Encoded 128 · Linear light 188</output>
+  </Fragment>
+  <Fragment slot="caption">
+    Calculated comparison of white over black, using the release’s sRGB transfer curve. Values are 8-bit display codes for the flat areas
+    between craters. Try both ends, then return to halfway.
+  </Fragment>
+</Diagram>
+<script>
+  const moon = document.querySelector<HTMLElement>('#half-light')!;
+  const opacity = moon.querySelector('input')!;
+  moon.querySelector<HTMLElement>('.controls')!.hidden = false;
+  const update = () => {
+    const alpha = opacity.valueAsNumber / 100;
+    const encoded = Math.round(255 * alpha);
+    const linear = Math.round(255 * (alpha <= 0.0031308 ? 12.92 * alpha : 1.055 * alpha ** (1 / 2.4) - 0.055));
+    const values = [encoded, linear];
+    moon.querySelectorAll('[data-moon]').forEach((side, i) => side.setAttribute('fill', `rgb(${values[i]} ${values[i]} ${values[i]})`));
+    moon.querySelectorAll('[data-byte]').forEach((number, i) => {
+      number.textContent = String(values[i]);
+    });
+    moon.querySelector('output')!.value = `${opacity.value}% · Encoded ${encoded} · Linear light ${linear}`;
+  };
+  opacity.addEventListener('input', update);
+  update();
+</script>

@@ -4,7 +4,7 @@
   "symbol": "NavigationMotion3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Synchronous, world-space foot motion. The application owns the actor."
       ],
-      "importLine": "import { NavigationMotion3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationMotion3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

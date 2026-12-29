@@ -1,4 +1,4 @@
-import { getAudioContext, onAudioContextReady } from '@codexo/exojs';
+import { getAudioContext, onAudioContextReady } from '@codexo/exojs/audio';
 
 import type { PitchObservation } from '../src/dsp/PitchEstimator';
 import type { PcmCapture } from '../src/PcmCapture';

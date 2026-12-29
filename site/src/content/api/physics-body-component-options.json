@@ -4,7 +4,7 @@
   "symbol": "PhysicsBodyComponentOptions",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Configures the owned body and which side supplies its pose."
       ],
-      "importLine": "import { PhysicsBodyComponentOptions } from '@codexo/exojs/physics'",
+      "importLine": "import { PhysicsBodyComponentOptions } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

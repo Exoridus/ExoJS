@@ -1,9 +1,10 @@
-import { DepthTexture, logger, type RenderTexture, TextureFormat } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { Frustum } from '@codexo/exojs/math';
+import { type ClipDepthMode, Matrix4 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { DepthTexture, type RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 
-import { Frustum } from '#math/Frustum';
-import { type ClipDepthMode, Matrix4 } from '#math/Matrix4';
-import { Vector3 } from '#math/Vector3';
 import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 import {

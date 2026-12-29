@@ -1,4 +1,5 @@
-import { type Application, Component, Container, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
+import { type Application, Component, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { EffectLayerType } from '../src/composition/EffectLayerType';

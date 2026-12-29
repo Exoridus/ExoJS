@@ -4,7 +4,7 @@
   "symbol": "PcmCaptureSource",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Borrowed source in the shared audio graph. Null disconnects the capture tap."
       ],
-      "importLine": "import { PcmCaptureSource } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PcmCaptureSource } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

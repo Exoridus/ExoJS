@@ -1,4 +1,6 @@
-import { AudioStream, Scene, SceneAvailability, Text } from '@codexo/exojs';
+import { Scene, SceneAvailability } from '@codexo/exojs';
+import { AudioStream } from '@codexo/exojs/audio';
+import { Text } from '@codexo/exojs/rendering';
 
 // #region guide:live-stream
 class RadioScene extends Scene {

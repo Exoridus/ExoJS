@@ -1,14 +1,15 @@
+import type { Application, SignalSubscription } from '@codexo/exojs';
+import { DestroyScope, type Scene } from '@codexo/exojs';
+import type { CapturedChannelChange } from '@codexo/exojs/input';
+import { InputCapture } from '@codexo/exojs/input';
 import type {
-  Application,
-  CapturedChannelChange,
   PlatformAdapter,
   PlatformEventData,
   PlatformInputEvent,
   PlatformKeyboardEvent,
   PlatformPointerEvent,
-  SignalSubscription,
-} from '@codexo/exojs';
-import { DestroyScope, InputCapture, type OffscreenPlatform, type Scene } from '@codexo/exojs';
+} from '@codexo/exojs/platform';
+import { type OffscreenPlatform } from '@codexo/exojs/platform';
 
 export const captureConstructionBelongsToTheInputSystem = (): void => {
   // @ts-expect-error -- consumers receive captures; they do not construct engine snapshots

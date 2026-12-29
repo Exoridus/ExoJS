@@ -7,7 +7,7 @@
  * Run via:  pnpm test:browser:webgpu
  */
 
-import { ForwardLighting, LineLight, LitMaterial, NormalMap, PointLight, SpotLight } from '@codexo/exojs/lighting';
+import { ForwardLighting, LineLight, LitMaterial, NormalMap, PointLight, SpotLight } from '@codexo/exojs/lighting/2d';
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';

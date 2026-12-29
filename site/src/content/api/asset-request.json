@@ -4,7 +4,7 @@
   "symbol": "AssetRequest",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One request for an asset of a given type, as an identity hook sees it."
       ],
-      "importLine": "import { AssetRequest } from '@codexo/exojs'",
+      "importLine": "import { AssetRequest } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

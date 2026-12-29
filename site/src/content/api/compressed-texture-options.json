@@ -4,7 +4,7 @@
   "symbol": "CompressedTextureOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for CompressedTexture."
       ],
-      "importLine": "import { CompressedTextureOptions } from '@codexo/exojs'",
+      "importLine": "import { CompressedTextureOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

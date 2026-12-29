@@ -4,7 +4,7 @@
   "symbol": "AnimationEasingName",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Name of an Ease function, usable wherever clip data must stay JSON-serializable."
       ],
-      "importLine": "import { AnimationEasingName } from '@codexo/exojs'",
+      "importLine": "import { AnimationEasingName } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -1,26 +1,21 @@
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type InteractionEvent, type Pointer } from '@codexo/exojs/input';
 import {
-  Application,
-  Color,
   ColorMatrixFilter,
   DataTexture,
   DisplacementFilter,
   Graphics,
-  type InteractionEvent,
-  type Pointer,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  ResponsiveCanvasSizing,
   ScaleModes,
-  Scene,
-  type Seconds,
   Sprite,
   Text,
   type Texture,
   TextureFormat,
   WrapModes,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

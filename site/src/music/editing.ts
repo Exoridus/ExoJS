@@ -1,4 +1,4 @@
-import { type MusicalControlChange, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { type MusicalControlChange, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio/music';
 
 import type { Clip, Note, Project, Track } from './project';
 

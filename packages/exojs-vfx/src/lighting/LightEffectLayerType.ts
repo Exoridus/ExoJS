@@ -1,5 +1,5 @@
 import { Color } from '@codexo/exojs';
-import { type Light, PointLight, SpotLight } from '@codexo/exojs/lighting';
+import { type Light, PointLight, SpotLight } from '@codexo/exojs/lighting/2d';
 
 import type { EffectParameterValue, EffectProperty, LightEffectLayer } from '../composition/EffectDefinition';
 import { EffectFormatError } from '../composition/EffectFormatError';

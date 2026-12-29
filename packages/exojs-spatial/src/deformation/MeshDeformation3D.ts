@@ -1,9 +1,9 @@
 import { Signal } from '@codexo/exojs';
+import type { Box3 } from '@codexo/exojs/math';
+import type { Matrix4 } from '@codexo/exojs/math';
 
 import { requireValue } from '#deformation/deformationData';
 import type { Geometry3D } from '#Geometry3D';
-import type { Box3 } from '#math/Box3';
-import type { Matrix4 } from '#math/Matrix4';
 import { floatMaximum, floatMinimumNormal, growTransformed, sameElements, storageError, writeBounds } from '#rendering/skinningMath';
 import { dispatchResourceSignal } from '#resourceSignals';
 

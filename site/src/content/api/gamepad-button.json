@@ -4,7 +4,7 @@
   "symbol": "GamepadButton",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 30,
   "counts": {
@@ -23,7 +23,7 @@
         "Used by concrete GamepadMapping subclasses to declare a device's button layout. User code typically constructs these via `new GamepadButton(rawIndex, GamepadButton.South)` only when authoring a custom mapping.",
         "The static namespace exports (`GamepadButton.South`, `.East`, ...) carry the canonical channel offsets used to address each button."
       ],
-      "importLine": "import { GamepadButton } from '@codexo/exojs'",
+      "importLine": "import { GamepadButton } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

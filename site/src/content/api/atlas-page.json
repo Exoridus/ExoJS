@@ -4,7 +4,7 @@
   "symbol": "AtlasPage",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 13,
   "counts": {
@@ -22,7 +22,7 @@
         "A single texture page within a GlyphAtlas. Glyphs are packed into the page using a shelf-bin algorithm.",
         "In `'sdf'` mode the page owns a `DataTexture` (`r8`) filled with the single-channel distance field GlyphSdf computes. In `'color'` mode a Canvas 2D context preserves full glyph colours for emoji."
       ],
-      "importLine": "import { AtlasPage } from '@codexo/exojs'",
+      "importLine": "import { AtlasPage } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { runtimeSources } from '../lib/runtime-entries.ts';
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
 import { CHECKED_README_PATHS, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
@@ -88,52 +89,59 @@ const listSources = (dir: string): string[] =>
       })
     : [];
 
-/**
- * The Core subpaths of runtime modules a package imports. A runtime module is
- * reached through `@codexo/exojs/<subpath>` rather than through a dependency
- * declaration, so the manifest alone cannot say who depends on it.
- */
-const importedModuleSubpaths = (manifest: PackageManifest, subpaths: readonly string[]): string[] => {
-  const text = ['src', 'test']
-    .flatMap(dir => listSources(resolve('packages', manifest.directory, dir)))
-    .map(file => readFileSync(file, 'utf8'));
-
-  return subpaths.filter(subpath => text.some(source => source.includes(`'@codexo/exojs/${subpath}'`)));
-};
-
-const affectedPackages = (name: string): PackageManifest[] => {
+const packageConsumers = () => {
   const manifests = packages();
-  const subpaths = manifests
-    .filter(manifest => manifest.name.startsWith(RUNTIME_MODULE_PREFIX))
-    .map(manifest => manifest.name.slice(RUNTIME_MODULE_PREFIX.length));
-  const edges = new Map(
-    manifests.map(manifest => [
-      manifest.name,
-      [
-        ...Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies }),
-        ...importedModuleSubpaths(manifest, subpaths).map(subpath => `${RUNTIME_MODULE_PREFIX}${subpath}`),
-      ],
-    ]),
-  );
-  const selected = new Set([name]);
-  let changed = true;
+  const owners = new Map<string, string>();
 
-  while (changed) {
-    changed = false;
-
-    for (const manifest of manifests) {
-      if (selected.has(manifest.name)) {
-        continue;
-      }
-
-      if ((edges.get(manifest.name) ?? []).some(dependency => selected.has(dependency))) {
-        selected.add(manifest.name);
-        changed = true;
+  for (const manifest of manifests) {
+    if (manifest.name.startsWith(RUNTIME_MODULE_PREFIX)) {
+      for (const [entry, source] of Object.entries(runtimeSources)) {
+        if (source.startsWith(`packages/${manifest.directory}/`)) {
+          owners.set(entry, manifest.name);
+        }
       }
     }
   }
 
-  return manifests.filter(manifest => selected.has(manifest.name));
+  const edges = new Map<string, string[]>();
+
+  for (const manifest of manifests) {
+    const dependencies = new Set(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies }));
+
+    for (const file of ['src', 'test'].flatMap(dir => listSources(resolve('packages', manifest.directory, dir)))) {
+      for (const [, entry] of readFileSync(file, 'utf8').matchAll(/['"](@codexo\/exojs\/[\w/-]+)['"]/g)) {
+        const owner = owners.get(entry!);
+
+        if (owner) {
+          dependencies.add(owner);
+        }
+      }
+    }
+
+    edges.set(manifest.name, [...dependencies]);
+  }
+
+  return (name: string): PackageManifest[] => {
+    const selected = new Set([name]);
+    let changed = true;
+
+    while (changed) {
+      changed = false;
+
+      for (const manifest of manifests) {
+        if (selected.has(manifest.name)) {
+          continue;
+        }
+
+        if ((edges.get(manifest.name) ?? []).some(dependency => selected.has(dependency))) {
+          selected.add(manifest.name);
+          changed = true;
+        }
+      }
+    }
+
+    return manifests.filter(manifest => selected.has(manifest.name));
+  };
 };
 
 const hasUnitProject = (manifest: PackageManifest): boolean =>
@@ -262,6 +270,7 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
   const gates = new Set<string>();
   const projects = new Set<string>();
   const browsers = new Set<string>();
+  let affectedPackages: ReturnType<typeof packageConsumers> | undefined;
   const typechecks = new Set<string>();
   let broad = files.length === 0;
   let siteOnlyUnits = true;
@@ -366,6 +375,8 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       }
 
       add(...PACKAGE_GATES);
+
+      affectedPackages ??= packageConsumers();
 
       for (const affected of affectedPackages(manifest.name)) {
         if (affected.scripts?.typecheck && affected.name !== '@codexo/exojs-bench') {

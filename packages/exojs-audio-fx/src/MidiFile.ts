@@ -1,4 +1,5 @@
-import { type AssetFactory, AssetType, AudioInstrumentBank, binarySourceCodec } from '@codexo/exojs';
+import { type AssetFactory, AssetType, binarySourceCodec } from '@codexo/exojs/assets';
+import { AudioInstrumentBank } from '@codexo/exojs/audio';
 
 import { AudioTimeline } from './AudioTimeline';
 import type { AudioTimelineOptions, AudioTimelineSource } from './audioTimelineTypes';

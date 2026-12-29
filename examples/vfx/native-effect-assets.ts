@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type LoaderScope,
-  Scene,
-  type Seconds,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, Text } from '@codexo/exojs/rendering';
 import { ParticleSystem, VisualEffect, type VisualEffectDocument, type VisualEffectInstance, VisualEffectSystem } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';

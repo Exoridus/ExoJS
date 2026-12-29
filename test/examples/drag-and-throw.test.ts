@@ -2,11 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as core from '@codexo/exojs';
 import * as debug from '@codexo/exojs/debug';
-import * as physics from '@codexo/exojs/physics';
+import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
+import * as physics from '@codexo/exojs/physics/2d';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
+
+import * as core from '../support/example-runtime';
 
 interface DragScene extends core.Scene {
   world: physics.PhysicsWorld;
@@ -32,6 +34,7 @@ const createScene = () => {
     ...core,
     ...physics,
     ...debug,
+    ...physicsDebug,
     assets,
     window: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
     unitsPerCssPixel: () => 1,

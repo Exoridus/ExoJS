@@ -4,7 +4,7 @@
   "symbol": "Ticker",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Any object that can be driven each frame by a delta in seconds."
       ],
-      "importLine": "import { Ticker } from '@codexo/exojs'",
+      "importLine": "import { Ticker } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

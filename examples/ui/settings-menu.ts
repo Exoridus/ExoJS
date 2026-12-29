@@ -1,22 +1,7 @@
-import {
-  Application,
-  Button,
-  Color,
-  Dropdown,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  Panel,
-  ProgressBar,
-  Scene,
-  type Seconds,
-  Slider,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  Stack,
-  Toggle,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { type Sprite, Spritesheet, type SpritesheetData } from '@codexo/exojs/rendering';
+import { Button, Dropdown, Label, Panel, ProgressBar, Slider, Stack, Toggle } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 

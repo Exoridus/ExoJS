@@ -1,4 +1,5 @@
-import { Application, Button, Color, FixedResolutionCanvasSizing, Label, ProgressBar, Scene, Stack } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Button, Label, ProgressBar, Stack } from '@codexo/exojs/ui';
 import { unitsPerCssPixel } from '@examples/runtime';
 
 class HudScene extends Scene {

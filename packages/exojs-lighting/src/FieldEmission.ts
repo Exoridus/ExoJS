@@ -1,9 +1,10 @@
+import { Matrix } from '@codexo/exojs/math';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
   BlendModes,
   Geometry,
   INSTANCE_TRANSFORM_GLSL,
   INSTANCE_TRANSFORM_WGSL,
-  Matrix,
   MeshMaterial,
   type PassContext,
   RenderBatch,
@@ -12,8 +13,7 @@ import {
   type UniformFieldAccessors,
   UniformType,
   type View,
-} from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 import emissionCascadeFragment from './backends/shaders/chunks/emission-cascade.frag';
 import emissionCascadeWgsl from './backends/shaders/chunks/emission-cascade.wgsl';

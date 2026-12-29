@@ -4,7 +4,7 @@
   "symbol": "NineSliceOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Constructor options for NineSliceSprite."
       ],
-      "importLine": "import { NineSliceOptions } from '@codexo/exojs'",
+      "importLine": "import { NineSliceOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

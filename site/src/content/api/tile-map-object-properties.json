@@ -4,7 +4,7 @@
   "symbol": "TileMapObjectProperties",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The properties of one map object: each key's value type, and whether the runtime may omit it."
       ],
-      "importLine": "import { TileMapObjectProperties } from '@codexo/exojs/formats'",
+      "importLine": "import { TileMapObjectProperties } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

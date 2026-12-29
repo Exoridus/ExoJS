@@ -1,8 +1,8 @@
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Quaternion } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
-import { Quaternion } from '#math/Quaternion';
 import { growTransformed, matrixHandedness, multiplyAt, writeBounds } from '#rendering/skinningMath';
 
 let seed = 11;

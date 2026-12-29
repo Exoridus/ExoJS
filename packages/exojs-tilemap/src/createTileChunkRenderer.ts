@@ -1,5 +1,6 @@
 import type { Renderer } from '@codexo/exojs/renderer-sdk';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import type { TileChunkNode } from './TileChunkNode';
 import { WebGl2TileChunkRenderer } from './webgl2/WebGl2TileChunkRenderer';

@@ -1,18 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Label,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
   AlphaNormals,
   AlphaOccluder,
@@ -21,7 +8,9 @@ import {
   PointLight,
   PolygonOccluder,
   RadianceLighting,
-} from '@codexo/exojs/lighting';
+} from '@codexo/exojs/lighting/2d';
+import { Container, Graphics, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 

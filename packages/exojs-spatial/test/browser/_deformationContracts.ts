@@ -1,5 +1,6 @@
-import { Color, DataTexture, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { DataTexture, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test } from 'vitest';
 

@@ -1,19 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  Container,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  ResponsiveCanvasSizing,
-  Scene,
-  type Seconds,
-  Text,
-  VectorAction,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text, View } from '@codexo/exojs/rendering';
 import { ChunkStreamer, type TileLayer, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { TiledMap } from '@codexo/exojs-tiled';

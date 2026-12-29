@@ -4,5 +4,5 @@ import { defineRuntimeModule } from '@codexo/exojs-config/rolldown';
 export default defineRuntimeModule({
   root: import.meta.dirname,
   sourceCondition: null,
-  inputs: ['src/index.ts', 'src/debug/index.ts', 'src/3d/index.ts', 'src/3d/debug.ts'],
+  inputs: ['src/shared.ts', 'src/index.ts', 'src/debug/index.ts', 'src/3d/index.ts', 'src/3d/debug.ts'],
 });

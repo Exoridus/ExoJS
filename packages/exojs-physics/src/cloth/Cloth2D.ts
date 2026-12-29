@@ -1,4 +1,6 @@
-import type { Mesh, PointLike, Seconds } from '@codexo/exojs';
+import type { Seconds } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
+import type { Mesh } from '@codexo/exojs/rendering';
 
 import { ClothContact, type ClothObstacle } from './ClothContact';
 import { ClothGrid, type ClothOptions, range } from './ClothGrid';

@@ -4,7 +4,7 @@
   "symbol": "ConnectivityPolicyResolver",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "It holds no connectivity of its own. The decision is made from the CachePolicyResolutionContext.network snapshot the loader hands it per acquisition, which is what lets one resolver - and one `AssetCache` - be shared between applications that disagree about whether they may use the network.",
         "`allowsNetwork` already folds both halves of the question together - the environment's hint and the application's own mode - so this never has to know which one said no. `'unknown'` counts as allowed: the host is not claiming the network is gone, and refusing on no evidence would break every environment that reports nothing."
       ],
-      "importLine": "import { ConnectivityPolicyResolver } from '@codexo/exojs'",
+      "importLine": "import { ConnectivityPolicyResolver } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

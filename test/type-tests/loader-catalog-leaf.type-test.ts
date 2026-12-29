@@ -19,18 +19,10 @@
 // example project's settings, the engine's own strict profile and
 // `strictNullChecks: false`.
 
-import {
-  AssetRef,
-  Assets,
-  type BmFont,
-  type Loader,
-  type LoadingQueue,
-  type Music,
-  type Scene,
-  type Sound,
-  type Texture,
-  type Video,
-} from '@codexo/exojs';
+import { type Scene } from '@codexo/exojs';
+import { AssetRef, Assets, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type Music, type Sound } from '@codexo/exojs/audio';
+import { type BmFont, type Texture, type Video } from '@codexo/exojs/rendering';
 
 import { LoadPriority } from '#assets/Loader';
 
@@ -57,7 +49,7 @@ interface AtlasMetrics {
   readonly count: number;
 }
 
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     // A seamless resource type: no `isValue`, so its leaf heals in place.
     spriteAtlas: { resource: SpriteAtlas; config: { source: string } };

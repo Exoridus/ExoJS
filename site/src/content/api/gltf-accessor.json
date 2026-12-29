@@ -4,7 +4,7 @@
   "symbol": "GltfAccessor",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Decoder accessors retain compact component data; GltfModel keeps only metadata after native construction."
       ],
-      "importLine": "import { GltfAccessor } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfAccessor } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

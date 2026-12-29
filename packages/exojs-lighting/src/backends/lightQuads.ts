@@ -10,7 +10,7 @@ import {
   type Texture,
   TextureFormat,
   UniformType,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { OccluderField } from '../occluders/OccluderField';

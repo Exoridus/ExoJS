@@ -1,10 +1,10 @@
+import { Sphere3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Sphere3 } from '#math/Sphere3';
 
 const referenceOrder = (population: InstancedMesh3D, camera: Camera3D): number[] => {
   const result: number[] = [];

@@ -3,9 +3,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, Container, Graphics, Sprite, View } from '@codexo/exojs';
-import type { GridSpace, PathResult } from '@codexo/exojs/pathfinding';
-import type { CharacterMovementComponent, MouseJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Application } from '@codexo/exojs';
+import type { GridSpace, PathResult } from '@codexo/exojs/navigation/2d';
+import type { CharacterMovementComponent, MouseJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { Container, Graphics, Sprite, View } from '@codexo/exojs/rendering';
 import type { ChunkStreamer, MapObjectDescriptor, TileLayer, TileMap } from '@codexo/exojs/tilemap';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 

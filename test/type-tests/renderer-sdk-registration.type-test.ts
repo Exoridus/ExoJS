@@ -10,12 +10,11 @@
 import {
   AbstractWebGl2Renderer,
   AbstractWebGpuRenderer,
-  Drawable,
-  RenderBackendType,
   type Renderer,
   RendererRegistry,
   type WebGl2Backend,
 } from '@codexo/exojs/renderer-sdk';
+import { Drawable, RenderBackendType } from '@codexo/exojs/rendering';
 
 // Two distinct drawable subtypes - distinguished by a literal `kind` field so
 // they are not structurally interchangeable (an empty subclass body would be

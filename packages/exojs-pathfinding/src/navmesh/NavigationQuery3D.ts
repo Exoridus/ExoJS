@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import { runSearch } from '../core/search';
 import { SearchState } from '../core/SearchState';

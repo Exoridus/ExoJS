@@ -1,4 +1,4 @@
-import type { Rectangle } from '@codexo/exojs';
+import type { Rectangle } from '@codexo/exojs/math';
 
 import { QuadParticles } from '#renderModes/QuadParticles';
 

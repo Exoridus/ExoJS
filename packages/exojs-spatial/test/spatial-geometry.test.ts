@@ -1,3 +1,4 @@
+import { Vector3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { Geometry3D } from '#Geometry3D';
@@ -10,7 +11,6 @@ import {
   createTerrainGrid3D,
   createTorus3D,
 } from '#geometryPrimitives';
-import { Vector3 } from '#math/Vector3';
 import { TextureArray3D } from '#TextureArray3D';
 
 const factories = [

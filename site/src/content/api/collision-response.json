@@ -4,7 +4,7 @@
   "symbol": "CollisionResponse",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Result of a successful Collidable.collidesWith call. Contains the two participating shapes, the penetration depth, containment flags, and the minimum-translation vectors (normal + vector) needed to separate them."
       ],
-      "importLine": "import { CollisionResponse } from '@codexo/exojs'",
+      "importLine": "import { CollisionResponse } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "MidiFileControlEvent",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Preserved channel automation in quarter-note beats, with normalized values."
       ],
-      "importLine": "import { MidiFileControlEvent } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MidiFileControlEvent } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

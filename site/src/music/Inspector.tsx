@@ -1,5 +1,5 @@
 import { Time } from '@codexo/exojs';
-import { midiToNoteName, noteNameToMidi } from '@codexo/exojs/audio-fx';
+import { midiToNoteName, noteNameToMidi } from '@codexo/exojs/audio/music';
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Action, clamp, field, Icon, MuteSolo, pick } from './controls';

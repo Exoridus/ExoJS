@@ -1,4 +1,6 @@
 import { Component } from '@codexo/exojs';
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
@@ -10,8 +12,6 @@ import { SkeletonPose3D } from '#deformation/SkeletonPose3D';
 import { SkinWeights3D } from '#deformation/SkinWeights3D';
 import { Geometry3D } from '#Geometry3D';
 import { Material3D } from '#Material3D';
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
 import { Node3D } from '#Node3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';
 

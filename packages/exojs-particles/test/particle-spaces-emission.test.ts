@@ -1,4 +1,6 @@
-import { Container, type Matrix, RetainedContainer, Time, Vector } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { type Matrix, Vector } from '@codexo/exojs/math';
+import { Container, RetainedContainer } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Constant } from '../src/distributions/Constant';

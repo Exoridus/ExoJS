@@ -1,7 +1,7 @@
 /// <reference types="@webgpu/types" />
 
-import type { DepthTexture, RenderTexture } from '@codexo/exojs';
 import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { DepthTexture, RenderTexture } from '@codexo/exojs/rendering';
 import type { SpatialDrawContext } from '@codexo/exojs/spatial';
 
 import { readSpatialNumber } from '#spatial/spatialSampling';

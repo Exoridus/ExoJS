@@ -1,4 +1,5 @@
-import { type Application, DestroyScope, GamepadButton, type InputCapture, Keyboard } from '@codexo/exojs';
+import { type Application, DestroyScope } from '@codexo/exojs';
+import { GamepadButton, type InputCapture, Keyboard } from '@codexo/exojs/input';
 
 // #region guide:capture-timing
 export class TimingControls {

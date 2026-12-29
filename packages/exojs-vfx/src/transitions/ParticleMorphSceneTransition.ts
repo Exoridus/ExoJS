@@ -1,23 +1,25 @@
 import {
-  Geometry,
-  INSTANCE_TRANSFORM_GLSL,
-  INSTANCE_TRANSFORM_WGSL,
-  Matrix,
-  MeshMaterial,
-  RenderBatch,
-  type RenderingContext,
-  type RenderTexture,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionFrame,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
+} from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import {
+  Geometry,
+  INSTANCE_TRANSFORM_GLSL,
+  INSTANCE_TRANSFORM_WGSL,
+  MeshMaterial,
+  RenderBatch,
+  type RenderingContext,
+  type RenderTexture,
   Shader,
   Sprite,
   UniformType,
-} from '@codexo/exojs';
-import { RenderBackendType } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import { isVfxBackendAvailable } from '#backendAvailability';
 import fragment from '#shaders/chunks/particle-morph.frag';

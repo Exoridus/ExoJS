@@ -28,7 +28,7 @@ export interface ScenarioInstance {
 }
 
 export type Physics3DModule = typeof import('@codexo/exojs/physics/3d');
-export type Physics2DModule = typeof import('@codexo/exojs/physics');
+export type Physics2DModule = typeof import('@codexo/exojs/physics/2d');
 
 export const loadPhysics3D = async (entryPath?: string): Promise<Physics3DModule> => {
   const specifier = entryPath ? pathToFileURL(entryPath).href : '@codexo/exojs/physics/3d';
@@ -37,7 +37,7 @@ export const loadPhysics3D = async (entryPath?: string): Promise<Physics3DModule
 };
 
 export const loadPhysics2D = async (entryPath?: string): Promise<Physics2DModule> => {
-  const specifier = entryPath ? pathToFileURL(entryPath).href : '@codexo/exojs/physics';
+  const specifier = entryPath ? pathToFileURL(entryPath).href : '@codexo/exojs/physics/2d';
 
   return (await import(specifier)) as Physics2DModule;
 };

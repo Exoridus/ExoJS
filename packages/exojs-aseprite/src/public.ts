@@ -26,7 +26,7 @@ export { AsepriteFormatError } from './asepriteType';
 // ── Module augmentation - typed load calls ────────────────────────────────────
 import type { AsepriteSheet } from './AsepriteSheet';
 
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     asepriteSheet: {
       resource: AsepriteSheet;

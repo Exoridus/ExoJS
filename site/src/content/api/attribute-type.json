@@ -4,7 +4,7 @@
   "symbol": "AttributeType",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Scalar component type used by a geometry vertex attribute."
       ],
-      "importLine": "import { AttributeType } from '@codexo/exojs'",
+      "importLine": "import { AttributeType } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

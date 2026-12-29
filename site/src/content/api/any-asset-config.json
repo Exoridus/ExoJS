@@ -4,7 +4,7 @@
   "symbol": "AnyAssetConfig",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AnyAssetConfig } from '@codexo/exojs'",
+      "importLine": "import { AnyAssetConfig } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

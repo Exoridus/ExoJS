@@ -4,7 +4,7 @@
   "symbol": "AudioEmitterOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 27,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Defaults and per-call overrides accepted by AudioEmitterComponent."
       ],
-      "importLine": "import { AudioEmitterOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioEmitterOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

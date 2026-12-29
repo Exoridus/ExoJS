@@ -4,7 +4,7 @@
   "symbol": "GeometryUsage",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Buffer reuse hint used by geometry-aware render paths.",
         "- `static` - not expected to be mutated after creation; the only usage a retained recording may reference, and the one eligible for shared batched buffers. - `dynamic` - occasionally mutated; re-uploaded after Geometry.invalidate. - `stream` - mutated every frame; resolved like `dynamic` today, kept as a statement of intent for a backend that specialises on it."
       ],
-      "importLine": "import { GeometryUsage } from '@codexo/exojs'",
+      "importLine": "import { GeometryUsage } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

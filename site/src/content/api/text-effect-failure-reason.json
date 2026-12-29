@@ -4,7 +4,7 @@
   "symbol": "TextEffectFailureReason",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Why a text node cannot draw a requested outline or shadow.",
         "- `'no-distance-field'`: color glyphs (`Text` with `colorGlyphs`) or a plain bitmap font (`BitmapText` without `msdf`) render RGBA glyphs and have no distance to measure an effect against. - `'unknown-range'`: an MSDF font that does not declare its distance range, zero value and glyph padding. - `'invalid-range'`: an MSDF font whose declared range, zero value or padding cannot encode any outward distance. - `'insufficient-effect-capacity'`: the effect is larger than the distance field and the glyph quads reach."
       ],
-      "importLine": "import { TextEffectFailureReason } from '@codexo/exojs'",
+      "importLine": "import { TextEffectFailureReason } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

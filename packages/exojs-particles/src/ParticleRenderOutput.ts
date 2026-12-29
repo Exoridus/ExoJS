@@ -1,6 +1,7 @@
-import { Drawable, type Matrix, type Texture } from '@codexo/exojs';
 import type { RendererBinding } from '@codexo/exojs/extensions';
+import { type Matrix } from '@codexo/exojs/math';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
+import { Drawable, type Texture } from '@codexo/exojs/rendering';
 
 import { ParticleSystem } from '#ParticleSystem';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';

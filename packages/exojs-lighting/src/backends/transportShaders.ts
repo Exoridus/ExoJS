@@ -1,4 +1,4 @@
-import { Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs/rendering';
 
 import angularAverageFragment from './shaders/angular-average.frag';
 import angularAverageWgsl from './shaders/angular-average.wgsl';

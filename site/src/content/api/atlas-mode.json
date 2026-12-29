@@ -4,7 +4,7 @@
   "symbol": "AtlasMode",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Atlas rendering mode. Determines texture format and rasterization strategy. `'sdf'` uses a single-channel R8 DataTexture with EDT-based rasterization. `'color'` uses an RGBA canvas for emoji / colour-font glyphs. MSDF is supported for BitmapText via offline-generated atlases only."
       ],
-      "importLine": "import { AtlasMode } from '@codexo/exojs'",
+      "importLine": "import { AtlasMode } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

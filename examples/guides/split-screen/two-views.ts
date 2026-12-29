@@ -1,4 +1,6 @@
-import { Color, GamepadAxis, Graphics, type RenderingContext, Scene, type Seconds, Sprite, View } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { GamepadAxis } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, View } from '@codexo/exojs/rendering';
 
 interface PlayerInput {
   move: { x: number; y: number };

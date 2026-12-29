@@ -47,10 +47,10 @@ const NOT_INSTALLED = 'not-installed';
 
 /**
  * Packages released in lockstep with the engine, whose arm version must equal the
- * profile's. Physics is measured as the `@codexo/exojs/physics` subpath of Core;
+ * profile's. Physics is measured as the `@codexo/exojs/physics/2d` subpath of Core;
  * profiles recorded before it moved into Core name the retired package.
  */
-const LOCKSTEP_ARMS = new Set(['@codexo/exojs', '@codexo/exojs/physics', '@codexo/exojs-physics']);
+const LOCKSTEP_ARMS = new Set(['@codexo/exojs', '@codexo/exojs/physics', '@codexo/exojs/physics/2d', '@codexo/exojs-physics']);
 
 /**
  * Separate harness runs a published profile must pool.

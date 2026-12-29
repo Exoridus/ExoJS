@@ -4,7 +4,7 @@
   "symbol": "AssetSchemaType",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "A TypeScript type, as an analyzer describes an asset's content:",
         "- `{ literals }` is a union of string literals, `never` when empty; - `{ ref }` names `string`, `number`, `boolean`, `unknown` or `never`, or, with `from`, a type exported by that module; - `{ members }` is an object type, `{ union }` a union and `{ array }` a readonly array."
       ],
-      "importLine": "import { AssetSchemaType } from '@codexo/exojs/formats'",
+      "importLine": "import { AssetSchemaType } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

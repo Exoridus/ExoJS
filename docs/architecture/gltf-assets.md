@@ -1,6 +1,6 @@
 # Native glTF assets
 
-`@codexo/exojs/spatial/gltf` adds glTF 2.0 JSON and GLB as an opt-in native asset format. `GltfAssetType` uses the ordinary Loader for the document, external buffers, encoded images and decoded textures. It builds native geometry, PBR materials, skeleton definitions, morph targets and animation sources. A model instance is an ordinary `Node3D` hierarchy whose controller participates in the existing scene animation lifecycle.
+`@codexo/exojs/gltf` adds glTF 2.0 JSON and GLB as an opt-in native asset format. `GltfAssetType` uses the ordinary Loader for the document, external buffers, encoded images and decoded textures. It builds native geometry, PBR materials, skeleton definitions, morph targets and animation sources. A model instance is an ordinary `Node3D` hierarchy whose controller participates in the existing scene animation lifecycle.
 
 The implementation follows the [Khronos glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html), with the explicit feature and resource limits below. It does not import a third-party scene runtime, renderer, asset registry or animation scheduler.
 
@@ -8,7 +8,7 @@ The implementation follows the [Khronos glTF 2.0 specification](https://registry
 
 ```ts
 import { Node3D } from '@codexo/exojs/spatial';
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType } from '@codexo/exojs/gltf';
 
 const scope = app.loader.createScope({ name: 'characters' });
 const model = await scope.load({
@@ -152,7 +152,7 @@ For `EXT_meshopt_compression`, pass an application-owned decoder such as the `me
 
 ```ts
 import { MeshoptDecoder } from 'meshoptimizer';
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType } from '@codexo/exojs/gltf';
 
 const modelType = new GltfAssetType(MeshoptDecoder);
 const environment = await scope.load({ type: modelType, source: 'models/environment.glb' });
@@ -257,11 +257,11 @@ For separate Blender exports, keep the on-disk filenames unchanged. A relative U
 
 ## Typed imports
 
-The optional Node-safe `@codexo/exojs/spatial/gltf/formats` entry exports `gltfImport` and the shared `gltfFormat`. Its stable id is `spatial-gltf`, matching the runtime type. Register it with the existing build plugin:
+The optional Node-safe `@codexo/exojs/gltf/formats` entry exports `gltfImport` and the shared `gltfFormat`. Its stable id is `spatial-gltf`, matching the runtime type. Register it with the existing build plugin:
 
 ```ts
 import { exojs } from '@codexo/exojs-build';
-import { gltfImport } from '@codexo/exojs/spatial/gltf/formats';
+import { gltfImport } from '@codexo/exojs/gltf/formats';
 import { defineConfig } from 'vite';
 
 export default defineConfig({ plugins: exojs({ assetTypes: [gltfImport] }) });

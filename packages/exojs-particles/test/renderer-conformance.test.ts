@@ -10,8 +10,8 @@
  * which `particle-buffer-layout` covers. The WebGPU half of the binding has no
  * Node double and belongs to the browser lanes.
  */
-import { Texture } from '@codexo/exojs';
 import type { RendererBinding } from '@codexo/exojs/extensions';
+import { Texture } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
 import { describeRendererConformance } from '../../../test/support/renderer-conformance';

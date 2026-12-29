@@ -4,7 +4,7 @@
   "symbol": "RectangleLike",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Structural type for any object that describes an axis-aligned rectangle via a top-left origin and dimensions."
       ],
-      "importLine": "import { RectangleLike } from '@codexo/exojs'",
+      "importLine": "import { RectangleLike } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "Circle",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 20,
   "counts": {
@@ -23,7 +23,7 @@
         "For SAT-based collision the circle is approximated as a regular polygon with Circle.collisionSegments sides; normals and vertices are cached and regenerated lazily when the shape mutates.",
         "`Circle.temp` is a shared scratch instance for intermediate calculations."
       ],
-      "importLine": "import { Circle } from '@codexo/exojs'",
+      "importLine": "import { Circle } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

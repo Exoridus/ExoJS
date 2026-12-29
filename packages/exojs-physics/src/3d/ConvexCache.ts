@@ -1,4 +1,4 @@
-import type { QuaternionLike } from '@codexo/exojs/spatial';
+import type { QuaternionLike } from '@codexo/exojs/math';
 
 import type { CookedConvexMeta } from './ConvexMetadata';
 import type { Hull } from './geometry';

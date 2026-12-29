@@ -1,4 +1,4 @@
-import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/math';
 
 export const zero = Object.freeze({ x: 0, y: 0, z: 0 });
 export const identity = Object.freeze({ ...zero, w: 1 });

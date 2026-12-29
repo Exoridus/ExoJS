@@ -8,7 +8,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Physics and scene ownership
 
-Use `@codexo/exojs/physics` when gameplay needs rigid bodies, contact response, joints, or queries against a simulated world. For a pointer hit test or a few geometric overlap checks, [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/) may be sufficient.
+Use `@codexo/exojs/physics/2d` when gameplay needs rigid bodies, contact response, joints, or queries against a simulated world. For a pointer hit test or a few geometric overlap checks, [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/) may be sufficient.
 
 The physics package is a library and a system, not an application extension descriptor. It ships inside Core; construct a `PhysicsWorld`, and give that world an owner. There is no physics registration import to activate globally.
 
@@ -32,13 +32,13 @@ This complete program awaits the demo ball texture, fits a circle to its visible
 
 <SourceSnippet source="examples/guides/physics-basics/sprite-movement.ts" region="sprite-movement" language="ts" title="Ready artwork, a component-owned collider, and fixed-step movement" />
 
-Use the workspace `@codexo/exojs-assets` library for the media, click or tab to the canvas, and use WASD. The texture is loaded before reading its width. This circular artwork makes a radius from width appropriate; a padded atlas frame or an irregular sprite needs an authored inset, offset, or other shape. Visual scale does not resize collider geometry. The [animated character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) shows an explicit inset capsule and offset.
+Click or tab to the canvas and use WASD. The texture is loaded before reading its width. This circular artwork makes a radius from width appropriate; a padded atlas frame or an irregular sprite needs an authored inset, offset, or other shape. Visual scale does not resize collider geometry. The [animated character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) shows an explicit inset capsule and offset.
 
 ## Choose one clock
 
 Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviours. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
 
-An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
+An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics/2d` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
 
 A world registered in `app.systems` instead of the scene's is an advanced setup with different scheduling: it steps before any scene code in each fixed step, so a scene command reaches it one step later, and it keeps stepping while the scene is paused.
 
@@ -146,7 +146,7 @@ Shape casts reject segment/chain inputs because those do not enclose area. They 
 
 ## Level geometry and teardown
 
-`@codexo/exojs/tilemap-physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
+`@codexo/exojs/tilemap/physics` connects authored tile geometry to static bodies and streamed chunk lifetimes. Rendering a tilemap does not automatically create collision. Keep the physics bridge synchronized before the corresponding simulation step and release streamed colliders with their level owner.
 
 When the scene ends, its system registry destroys the registered world and its scene graph destroys the visible nodes. External listeners, application-owned worlds, or raw references retained by another subsystem still need their own lifetime decision. Do not keep a scene-owned body as a valid gameplay handle after its world has ended.
 

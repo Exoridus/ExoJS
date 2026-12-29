@@ -1,27 +1,12 @@
-import {
-  type AnimationController,
-  Application,
-  Color,
-  DataTexture,
-  type RenderingContext,
-  Scene,
-  Texture,
-  TextureFormat,
-} from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { type AnimationController } from '@codexo/exojs/animation';
+import { createSpatialAnimationController, DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Box3 } from '@codexo/exojs/math';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import {
-  Box3,
-  Camera3D,
-  createBox3D,
-  createSphere3D,
-  Material3D,
-  Mesh3D,
-  Node3D,
-  SpatialEnvironment,
-  SpatialView,
-} from '@codexo/exojs/spatial';
-import { createSpatialAnimationController, DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/spatial/animation';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
+import { DataTexture, type RenderingContext, Texture, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, createBox3D, createSphere3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 
 import { wayfarerUpperBody } from '../../examples/shared/wayfarer-animation.ts';

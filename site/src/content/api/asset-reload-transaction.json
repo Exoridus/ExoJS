@@ -4,7 +4,7 @@
   "symbol": "AssetReloadTransaction",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An in-place replacement prepared without changing any live resource. All methods are synchronous. The loader calls rollback if publication fails, including a partially completed commit, then always calls dispose."
       ],
-      "importLine": "import { AssetReloadTransaction } from '@codexo/exojs'",
+      "importLine": "import { AssetReloadTransaction } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

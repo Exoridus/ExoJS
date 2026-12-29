@@ -1,6 +1,6 @@
-import { Graphics } from '@codexo/exojs';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
 import { ConeTwistJoint3D, createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
+import { Graphics } from '@codexo/exojs/rendering';
 import { Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

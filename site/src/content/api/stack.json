@@ -4,7 +4,7 @@
   "symbol": "Stack",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 147,
   "counts": {
@@ -23,7 +23,7 @@
         "The stack re-flows itself whenever anything it lays out changes: a child is added, removed or reordered, a child widget resizes, or one of the layout properties below is set. Stack.layout exists for the cases the container cannot observe - a non-widget child whose drawn extent changed.",
         "A stack sizes itself to its content until Stack.setSize gives it an explicit box. From then on it keeps that box, and the leftover space along the flow direction is what Stack.setGrow distributes."
       ],
-      "importLine": "import { Stack } from '@codexo/exojs'",
+      "importLine": "import { Stack } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {
