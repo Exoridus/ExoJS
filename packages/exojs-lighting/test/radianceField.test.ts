@@ -81,6 +81,27 @@ const expectWalkTerms = (walker: Walker | null, binding: TransportBinding): void
 };
 
 describe('RadianceField transport wiring', () => {
+  test('switches the cascade mask walk even when the table textures stay the same', () => {
+    const field = fieldWith();
+    const masked = bindingFor(1, 9);
+    const vector = { ...masked, maskWidth: 0, maskHeight: 0 };
+
+    for (const binding of [vector, masked, vector]) {
+      field.useTransport(binding);
+      const filter = field['_transportCascade']!;
+      const shader = filter.shader;
+
+      for (const source of [shader.glsl!.fragment, shader.wgsl!]) {
+        expect(/maskHit\(a,\s*b\)/.test(source)).toBe(binding === masked);
+      }
+
+      field.useTransport(binding);
+      expect(field['_transportCascade']).toBe(filter);
+    }
+
+    field.destroy();
+  });
+
   test('keeps raw directions separate from one compact angular mean per finest probe', () => {
     const field = fieldWith();
     const view = new View(32, 32, 64, 64);

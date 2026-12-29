@@ -1,7 +1,8 @@
-import type { PointLike, ReadonlyRectangle } from '@codexo/exojs/math';
+import { Bounds, type PointLike, type ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { Light } from '../lights/Light';
 import { SunLight } from '../lights/SunLight';
+import { outsideShadowReach, shadowBlockSize } from '../occluders/shadowMap';
 
 export interface ShadowRowState {
   row: number;
@@ -103,7 +104,7 @@ export const removeStaleShadowRows = <T extends { epoch: number }>(rows: Map<Lig
 /**
  * Record `states[sample]` as built for this row, origin, axis, reach and
  * geometry in pass `epoch`, and answer whether the row has to be rebuilt:
- * `false` only when that same row was last built from exactly those inputs.
+ * changes outside an aligned row's reach cannot affect its depths.
  */
 export const claimShadowRow = (
   states: ShadowRowState[],
@@ -114,9 +115,10 @@ export const claimShadowRow = (
   axisX: number,
   axisY: number,
   radius: number,
-  geometryRevision: number,
+  geometry: ShadowGeometryRevision,
   epoch: number,
 ): boolean => {
+  const geometryRevision = geometry.current;
   const state = states[sample];
 
   if (state === undefined) {
@@ -127,6 +129,7 @@ export const claimShadowRow = (
 
   state.epoch = epoch;
 
+  // Only the last edit has bounds. Rotated rows keep the original light-space rejection test.
   if (
     state.row === row &&
     state.x === x &&
@@ -134,8 +137,11 @@ export const claimShadowRow = (
     state.axisX === axisX &&
     state.axisY === axisY &&
     state.radius === radius &&
-    state.geometryRevision === geometryRevision
+    (state.geometryRevision === geometryRevision ||
+      (state.geometryRevision === geometryRevision - 1 && axisX === 1 && axisY === 0 && outsideShadowReach(geometry.changed, x, y, radius)))
   ) {
+    state.geometryRevision = geometryRevision;
+
     return false;
   }
 
@@ -201,6 +207,8 @@ export const claimSunShadowRow = (
  * when either differs. `clear` drops the retained capacity and resets it.
  */
 export class ShadowGeometryRevision {
+  public readonly changed = new Bounds();
+  public readonly blocks: Bounds[] = [];
   private _segments = new Float32Array(0);
   private _segmentCount = -1;
   private _revision = 0;
@@ -211,35 +219,68 @@ export class ShadowGeometryRevision {
 
   public update(segments: Float32Array, count: number): number {
     const length = count * 4;
-    let changed = count !== this._segmentCount;
+    const stride = shadowBlockSize * 4;
+    const previous = this._segments;
+    const resized = count !== this._segmentCount;
 
-    if (!changed) {
-      for (let index = 0; index < length; index++) {
-        if (this._segments[index] !== segments[index]) {
-          changed = true;
+    if (previous.length < length) {
+      this._segments = new Float32Array(Math.max(length, previous.length * 2, 256 * 4));
+    }
 
-          break;
+    this.changed.reset();
+
+    for (let start = 0; start < length; start += stride) {
+      const end = Math.min(start + stride, length);
+
+      if (!resized) {
+        let index = start;
+
+        while (index < end && previous[index] === segments[index]) {
+          index++;
+        }
+
+        if (index === end) {
+          continue;
         }
       }
+
+      // Keep consecutive polygon edges together without assuming any particular topology.
+      const block = (this.blocks[start / stride] ??= new Bounds());
+
+      if (!resized) {
+        this.changed.addCoords(block.minX, block.minY).addCoords(block.maxX, block.maxY);
+      }
+
+      block.reset();
+
+      for (let at = start; at < end; at += 2) {
+        const x = segments[at] ?? NaN;
+        const y = segments[at + 1] ?? NaN;
+
+        this._segments[at] = x;
+        this._segments[at + 1] = y;
+        block.addCoords(x, y);
+      }
+
+      this.changed.addCoords(block.minX, block.minY).addCoords(block.maxX, block.maxY);
     }
 
-    if (!changed) {
-      return this._revision;
+    if (resized) {
+      this.changed.addCoords(-Infinity, -Infinity).addCoords(Infinity, Infinity);
     }
 
-    if (this._segments.length < length) {
-      this._segments = new Float32Array(Math.max(length, this._segments.length * 2, 256 * 4));
+    if (!this.changed.isEmpty) {
+      this._revision++;
     }
 
-    this._segments.set(segments.subarray(0, length));
     this._segmentCount = count;
-    this._revision++;
 
     return this._revision;
   }
 
   public clear(): void {
     this._segments = new Float32Array(0);
+    this.blocks.length = 0;
     this._segmentCount = -1;
     this._revision = 0;
   }

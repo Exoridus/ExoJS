@@ -25,6 +25,8 @@ export const lightingScenarios = [
   'radiance-lights',
   'radiance-historical',
   'direct-lightmap',
+  'direct-lightmap-static',
+  'direct-lightmap-geometry',
   'direct-forward',
   'direct-transmission',
 ] as const;

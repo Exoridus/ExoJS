@@ -50,6 +50,20 @@ test('mask hierarchy constants agree across CPU and shader implementations', () 
 /** A flat segment buffer as `OccluderField` hands one over. */
 const segmentBuffer = (...quads: number[][]): Float32Array => Float32Array.from(quads.flat());
 
+test('one segment and one emitter in a cell need no indirect lookups', () => {
+  const geometry = new TransportGeometry();
+  const lamps = [new PointLight({ radius: 10 }), new PointLight({ radius: 10 })];
+
+  lamps[0]!.position.set(5, 5);
+  lamps[1]!.position.set(55, 55);
+  geometry.build(segmentBuffer([1, 1, 2, 2], [52, 52, 58, 58]), 2, lamps, region, 10);
+  const tables = geometry.tables;
+  const cell = (5 * tables.gridWidth + 5) * transportChannels;
+
+  expect(tables.indexCount).toBe(0);
+  expect([...tables.cells.subarray(cell, cell + 4)]).toEqual([1, 1, 1, 1]);
+});
+
 /** The segment ids listed for the cell containing `(x, y)`. */
 const segmentsAt = (tables: TransportTables, x: number, y: number): number[] => ids(tables, x, y, 0);
 
@@ -71,7 +85,7 @@ const ids = (tables: TransportTables, x: number, y: number, channel: number): nu
   const found: number[] = [];
 
   for (let index = 0; index < count; index++) {
-    found.push(tables.indices[(offset + index) * transportChannels]!);
+    found.push(count === 1 ? offset : tables.indices[(offset + index) * transportChannels]!);
   }
 
   return found.sort((a, b) => a - b);
@@ -87,7 +101,7 @@ const listed = (tables: TransportTables, channel: number): number[] => {
     const count = tables.cells[at + channel + 1]!;
 
     for (let index = 0; index < count; index++) {
-      found.push(tables.indices[(offset + index) * transportChannels]!);
+      found.push(count === 1 ? offset : tables.indices[(offset + index) * transportChannels]!);
     }
   }
 
@@ -105,7 +119,7 @@ const cellsListing = (tables: TransportTables, channel: number, id: number): num
     let copies = 0;
 
     for (let index = 0; index < count; index++) {
-      if (tables.indices[(offset + index) * transportChannels] === id) {
+      if ((count === 1 ? offset : tables.indices[(offset + index) * transportChannels]) === id) {
         copies++;
       }
     }
@@ -285,7 +299,7 @@ describe('TransportGeometry', () => {
     expect(listed(geometry.tables, 0)).toEqual([]);
   });
 
-  test('gives every cell a range that no other cell overlaps', () => {
+  test('gives every indirect list a range that no other cell overlaps', () => {
     const geometry = new TransportGeometry();
     const lamp = new PointLight({ radius: 100 });
 
@@ -302,6 +316,10 @@ describe('TransportGeometry', () => {
       for (const channel of [0, 2]) {
         const offset = tables.cells[at + channel]!;
         const count = tables.cells[at + channel + 1]!;
+
+        if (count === 1) {
+          continue;
+        }
 
         for (let index = 0; index < count; index++) {
           expect(seen.has(offset + index)).toBe(false);
