@@ -328,7 +328,8 @@ vec2 maskPlace(vec2 world) {
 
 /** Whether a mask texel blocks, reading outside the grid as open. */
 bool maskBlocks(ivec2 texel, vec2 cells) {
-    if (texel.x < 0 || texel.y < 0 || float(texel.x) >= cells.x || float(texel.y) >= cells.y) {
+    // At every mask level negative coordinates convert above the unsigned texture extent.
+    if (any(greaterThanEqual(uvec2(texel), uvec2(cells)))) {
         return false;
     }
 
@@ -346,7 +347,7 @@ bool maskBlocks(ivec2 texel, vec2 cells) {
  * alone would let that stretch through.
  */
 bool blockHolds(ivec2 block, vec2 blocks) {
-    if (block.x < 0 || block.y < 0 || float(block.x) >= blocks.x || float(block.y) >= blocks.y) {
+    if (any(greaterThanEqual(uvec2(block), uvec2(blocks)))) {
         return false;
     }
 
@@ -355,7 +356,7 @@ bool blockHolds(ivec2 block, vec2 blocks) {
 
 /** Whether a superblock holds any conservative coarse block. */
 bool superblockHolds(ivec2 block, vec2 blocks) {
-    if (block.x < 0 || block.y < 0 || float(block.x) >= blocks.x || float(block.y) >= blocks.y) {
+    if (any(greaterThanEqual(uvec2(block), uvec2(blocks)))) {
         return false;
     }
 
