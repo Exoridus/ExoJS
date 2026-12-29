@@ -109,6 +109,44 @@ describe('FrameLoop', () => {
     loop.destroy();
   });
 
+  test('a restart during a tick owns the only successor, even if an old callback arrives late', () => {
+    const host = createHost();
+    const tick = vi.fn();
+    const loop = new FrameLoop(host.platform, tick, stepMs);
+    tick.mockImplementationOnce(() => {
+      loop.stop();
+      loop.start();
+    });
+
+    loop.start();
+    host.scheduled[0]!(16);
+    expect(host.scheduled).toHaveLength(2);
+    loop.stop();
+    loop.start();
+    host.scheduled[1]!(32);
+    expect(tick).toHaveBeenCalledTimes(1);
+    expect(host.scheduled).toHaveLength(3);
+    loop.destroy();
+    expect(host.cancelled).toEqual([1, 2, 3]);
+    host.scheduled[2]!(48);
+    expect(tick).toHaveBeenCalledTimes(1);
+  });
+
+  test('repeated starts and a failed frame request leave at most one live chain', () => {
+    const host = createHost();
+    const loop = new FrameLoop(host.platform, vi.fn(), stepMs);
+    vi.spyOn(host.platform, 'requestFrame').mockImplementationOnce(() => {
+      throw new Error('unavailable');
+    });
+    expect(() => loop.start()).toThrow('unavailable');
+    expect(loop.active).toBe(false);
+    loop.start();
+    loop.start();
+    expect(host.scheduled).toHaveLength(1);
+    loop.destroy();
+    expect(loop.active).toBe(false);
+  });
+
   test('the frame delta spans two frame timestamps, not two readings inside one frame', () => {
     const host = createHost();
     const loop = new FrameLoop(host.platform, vi.fn(), stepMs);

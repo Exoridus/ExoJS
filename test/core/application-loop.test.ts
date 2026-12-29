@@ -596,6 +596,7 @@ describe('Application.update() — loop timing', () => {
         observedDeltas.push(delta * 1000);
       });
 
+      setFrameLoopActive(app, false);
       (app as unknown as { _startFrameLoop: () => void })._startFrameLoop();
 
       const runFrame = (timestamp: number): void => {

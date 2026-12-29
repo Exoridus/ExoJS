@@ -52,7 +52,7 @@ export class FrameLoop {
   private readonly _frameClock: Clock;
   private readonly _fixed: FixedTimestep;
   private readonly _fixedSeconds: Seconds;
-  private readonly _handler: (timestamp: number) => void;
+  private _handler: ((timestamp: number) => void) | null = null;
   private readonly _frameTime = { frameIndex: 0, rawDelta: seconds(0), delta: seconds(0), fixedDelta: seconds(0), fixedSteps: 0 };
 
   private _active = false;
@@ -78,7 +78,7 @@ export class FrameLoop {
 
   public constructor(
     private readonly _platform: PlatformAdapter,
-    tick: (timestamp: number) => void,
+    private readonly _tick: (timestamp: number) => void,
     fixedStepMs: number,
     displayFrameSeconds?: Seconds,
   ) {
@@ -94,18 +94,6 @@ export class FrameLoop {
     this._fixed = new FixedTimestep(fixedStepMs, FixedTimestep.deriveMaxSteps(maxDeltaMs, fixedStepMs));
     this._fixedSeconds = seconds(fixedStepMs / 1000);
     this._frameTime.fixedDelta = this._fixedSeconds;
-
-    this._handler = (timestamp: number): void => {
-      tick(timestamp);
-
-      // Only the scheduled callback chains the next frame. The tick is
-      // reachable from outside the loop, so a manual call made while the loop
-      // is live would otherwise fork a second frame chain and silently double
-      // the frame rate.
-      if (this._active) {
-        this._request = this._platform.requestFrame(this._handler);
-      }
-    };
   }
 
   /** Whether the loop is live - a strict superset of the application being in its running state. */
@@ -180,12 +168,36 @@ export class FrameLoop {
    * identically.
    */
   public start(): void {
+    if (this._active) {
+      return;
+    }
+
+    const handler = this._createHandler();
+    this._request = this._platform.requestFrame(handler);
+    this._handler = handler;
     this._active = true;
-    this._request = this._platform.requestFrame(this._handler);
     this._lastFrameTimestamp = this._platform.now();
     this._frameClock.restart();
     this._fixed.reset();
     this._activeClock.start();
+  }
+
+  private _createHandler(): (timestamp: number) => void {
+    // One callback per run. A cancelled request can arrive after a restart,
+    // and the tick itself can stop and restart the loop.
+    const handler = (timestamp: number): void => {
+      if (this._handler !== handler) {
+        return;
+      }
+
+      this._tick(timestamp);
+
+      if (this._active && this._handler === handler) {
+        this._request = this._platform.requestFrame(handler);
+      }
+    };
+
+    return handler;
   }
 
   /**
@@ -326,6 +338,8 @@ export class FrameLoop {
   }
 
   public destroy(): void {
+    this._handler = null;
+    this.stop();
     this._startupClock.destroy();
     this._activeClock.destroy();
     this._frameClock.destroy();
