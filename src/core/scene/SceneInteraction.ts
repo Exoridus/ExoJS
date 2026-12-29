@@ -82,6 +82,7 @@ interface TrackedScope extends InteractionScope {
  * into `Active` (fresh activation or retention restore alike).
  */
 export class SceneInteraction implements Destroyable {
+  private _destroyed = false;
   private readonly _observations = new Set<TrackedObservation>();
   private readonly _scopes: TrackedScope[] = [];
 
@@ -90,6 +91,12 @@ export class SceneInteraction implements Destroyable {
     private readonly _getState: () => SceneState,
     private readonly _getPaused: () => boolean = () => false,
   ) {}
+
+  private _assertAlive(): void {
+    if (this._destroyed) {
+      throw new Error('SceneInteraction: the scene has been destroyed.');
+    }
+  }
 
   private _isLive(): boolean {
     return this._getState() === SceneState.Active;
@@ -117,6 +124,7 @@ export class SceneInteraction implements Destroyable {
    * permanently.
    */
   public observe(root: RenderNode, options: SceneInteractionOptions = {}): InteractionObservation {
+    this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
     const live = this._allows(when);
 
@@ -148,6 +156,7 @@ export class SceneInteraction implements Destroyable {
    * owning scope is `Active`, same as {@link SceneInteraction.observe}.
    */
   public scope(root: RenderNode, options: SceneInteractionOptions = {}): InteractionScope {
+    this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
     const token = this._allows(when) ? this._app.interaction.pushScope(root) : null;
 
@@ -233,14 +242,23 @@ export class SceneInteraction implements Destroyable {
   }
 
   public destroy(): void {
-    for (const observation of [...this._observations]) {
-      this._release(observation);
+    if (this._destroyed) {
+      return;
     }
 
-    this._observations.clear();
+    this._destroyed = true;
+    const errors: unknown[] = [];
 
-    for (const scope of [...this._scopes]) {
-      this._releaseScope(scope);
+    for (const handle of [...this._observations, ...this._scopes]) {
+      try {
+        handle.release();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    if (errors.length > 0) {
+      throw errors[0];
     }
   }
 

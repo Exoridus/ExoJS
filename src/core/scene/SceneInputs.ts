@@ -1,6 +1,6 @@
 import type { Application } from '#core/Application';
 import { SceneAvailability, sceneAvailabilityAllows } from '#core/scene/SceneAvailability';
-import { type SceneState } from '#core/scene/SceneState';
+import { SceneState } from '#core/scene/SceneState';
 import type { Destroyable } from '#core/types';
 import type { ActionMap, ActionRecord, AnyActionMap } from '#input/actions/ActionMap';
 import type { InputScope } from '#input/actions/InputScope';
@@ -62,6 +62,7 @@ export class SceneInputs implements Destroyable {
   private readonly _scopeAvailability = new Map<InputScope, SceneAvailability>();
   /** Reused across frames so a per-frame claim pass allocates nothing. */
   private readonly _masked = new Set<number>();
+  private _destroying = false;
   private _tracked = false;
   private _suspended = false;
 
@@ -104,6 +105,8 @@ export class SceneInputs implements Destroyable {
    * @throws {Error} If `scope` is already on this stack or on another scene's stack, or if one of its maps is already attached directly. A rejected push leaves the scope, the stack and every map unchanged.
    */
   public pushScope(scope: InputScope, options: SceneActionMapOptions = {}): InputScope {
+    this._assertAlive();
+
     if (this._scopeLevels.has(scope)) {
       throw new Error('SceneInputs: this InputScope is already on the stack.');
     }
@@ -166,6 +169,8 @@ export class SceneInputs implements Destroyable {
         map.detach();
       }
     }
+
+    this._untrackIfEmpty();
 
     return target;
   }
@@ -231,6 +236,21 @@ export class SceneInputs implements Destroyable {
     }
   }
 
+  private _assertAlive(): void {
+    const state = this._getState();
+
+    if (this._destroying || state === SceneState.Destroying || state === SceneState.Destroyed) {
+      throw new Error('SceneInputs: the scene has been destroyed.');
+    }
+  }
+
+  private _untrackIfEmpty(): void {
+    if (this._tracked && this._base.maps.size === 0 && this._scopes.length === 0) {
+      this._tracked = false;
+      this._app.input._detachScopeHost(this);
+    }
+  }
+
   /**
    * Register with the one input clock, once, as soon as there is anything to
    * sample. A facade that only creates `on*` bindings never reaches the clock
@@ -251,6 +271,7 @@ export class SceneInputs implements Destroyable {
    * the suspend does not surface as a fresh press on resume.
    */
   public attach<T extends ActionRecord>(map: ActionMap<T>, options: SceneActionMapOptions = {}): ActionMap<T> {
+    this._assertAlive();
     const when = options.when ?? SceneAvailability.Active;
 
     // A map sits on exactly one level of the stack. On two, it would be
@@ -292,6 +313,8 @@ export class SceneInputs implements Destroyable {
   /** Stop updating `map`. Called by {@link ActionMap.detach}. @internal */
   public _detachActionMap(map: AnyActionMap): void {
     if (this._base.delete(map)) {
+      this._untrackIfEmpty();
+
       return;
     }
 
@@ -503,23 +526,38 @@ export class SceneInputs implements Destroyable {
 
   /** Unbind every tracked binding. Called automatically when the owning scene ends permanently. */
   public destroy(): void {
+    if (this._destroying) {
+      return;
+    }
+
+    this._destroying = true;
+    const errors: unknown[] = [];
+
+    const release = (cleanup: () => void): void => {
+      try {
+        cleanup();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+
     for (const binding of this._bindings) {
-      binding.unbind();
+      release(() => binding.unbind());
     }
 
     for (const map of [...this._base.maps]) {
-      map.detach();
+      release(() => map.detach());
     }
 
     for (const level of this._scopeLevels.values()) {
       for (const map of [...level.maps]) {
-        map.detach();
+        release(() => map.detach());
       }
     }
 
     if (this._tracked) {
       this._tracked = false;
-      this._app.input._detachScopeHost(this);
+      release(() => this._app.input._detachScopeHost(this));
     }
 
     this._bindings.clear();
@@ -533,6 +571,11 @@ export class SceneInputs implements Destroyable {
     this._scopeLevels.clear();
     this._scopeAvailability.clear();
     this._masked.clear();
+    this._destroying = false;
+
+    if (errors.length > 0) {
+      throw errors[0];
+    }
   }
 
   private _bind(
@@ -541,6 +584,7 @@ export class SceneInputs implements Destroyable {
     callback: ((value: number) => void) | undefined,
     options?: SceneInputBindingOptions,
   ): InputBinding {
+    this._assertAlive();
     const when = options?.when ?? SceneAvailability.Active;
     const forwarded: InputBindingOptions | undefined =
       options === undefined
@@ -606,6 +650,7 @@ export class SceneInputs implements Destroyable {
       }
     });
 
+    binding._sceneBindings = this._bindings;
     this._bindings.add(binding);
 
     return binding;

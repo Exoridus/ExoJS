@@ -452,3 +452,24 @@ describe('SceneInteraction when policy', () => {
     expect(scope.active).toBe(true);
   });
 });
+
+test('failed detach still unwinds remaining observations and scopes and closes the facade', () => {
+  const app = createAppStub();
+  const interaction = new SceneInteraction(app, () => SceneState.Active);
+  const first = interaction.observe(fakeRoot());
+  const second = interaction.observe(fakeRoot());
+  const scope = interaction.scope(fakeRoot());
+  vi.mocked(app.interaction.detachRoot).mockImplementationOnce(() => {
+    throw new Error('detach failed');
+  });
+  expect(() => interaction.destroy()).toThrow('detach failed');
+  expect(app.interaction.detachRoot).toHaveBeenCalledTimes(2);
+  expect(scope.active).toBe(false);
+  expect(app.interaction.popScope).toHaveBeenCalledOnce();
+  first.release();
+  second.release();
+  interaction.destroy();
+  expect(() => interaction.observe(fakeRoot())).toThrow(/destroyed/);
+  expect(() => interaction.scope(fakeRoot())).toThrow(/destroyed/);
+  expect(app.interaction.detachRoot).toHaveBeenCalledTimes(2);
+});

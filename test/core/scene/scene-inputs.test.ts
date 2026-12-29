@@ -7,7 +7,7 @@ import { ActionMap } from '#input/actions/ActionMap';
 import { ButtonAction } from '#input/actions/ButtonAction';
 import { InputScope } from '#input/actions/InputScope';
 import type { ActionSample, ChannelEventBatch } from '#input/actions/types';
-import type { InputBinding } from '#input/InputBinding';
+import { InputBinding } from '#input/InputBinding';
 import type { ActionScopeHost } from '#input/InputSystem';
 import { ChannelSize, Keyboard } from '#input/types';
 
@@ -434,6 +434,31 @@ describe('SceneInputs action maps', () => {
       ),
     };
   };
+
+  test('removing the final scope or map unregisters the host and a stale facade cannot reclaim it', () => {
+    const { app, inputs } = createMapStub();
+    const map = new ActionMap({ jump: new ButtonAction(Keyboard.Space) });
+    inputs.attach(map);
+    inputs.pushScope(new InputScope([]));
+    map.detach();
+    expect(app.input._detachScopeHost).not.toHaveBeenCalled();
+    inputs.popScope();
+    expect(app.input._detachScopeHost).toHaveBeenCalledOnce();
+    inputs.attach(map);
+    map.detach();
+    expect(app.input._detachScopeHost).toHaveBeenCalledTimes(2);
+    inputs.destroy();
+    const stale = new SceneInputs(
+      app,
+      () => SceneState.Destroyed,
+      () => false,
+    );
+    stale.destroy();
+    expect(() => stale.attach(map)).toThrow(/destroyed/);
+    expect(() => stale.pushScope(new InputScope([]))).toThrow(/destroyed/);
+    expect(() => stale.onActive(Keyboard.Space)).toThrow(/destroyed/);
+    expect(map.attached).toBe(false);
+  });
 
   test('attaching a map registers it with the application input clock', () => {
     const { frame, inputs } = createMapStub();
@@ -959,4 +984,59 @@ describe('SceneInputs action maps — availability policy (when)', () => {
       expect(map.jump.pressed).toBe(false); // reattach baselines, doesn't replay a synthetic press
     });
   });
+});
+
+test('manual unbind releases both owners even when the channel detacher fails', () => {
+  const detacher = { detach: vi.fn() };
+  const app = {
+    input: {
+      onStart(channel: number, callback: (v: number) => void) {
+        const binding = new InputBinding([channel], {}, detacher);
+        binding.onStart.add(callback);
+
+        return binding;
+      },
+    },
+  } as unknown as Application;
+  const inputs = new SceneInputs(
+    app,
+    () => SceneState.Active,
+    () => false,
+  );
+
+  for (let i = 0; i < 100; i++) {
+    const binding = inputs.onActive(Keyboard.Space);
+    binding.unbind();
+    expect(inputs['_bindings'].size).toBe(0);
+    expect(binding['_detacher']).toBeNull();
+  }
+
+  const last = inputs.onActive(Keyboard.Space);
+  detacher.detach.mockImplementationOnce(() => {
+    throw new Error('detach failed');
+  });
+  expect(() => last.unbind()).toThrow('detach failed');
+  expect(inputs['_bindings'].size).toBe(0);
+  expect(last.onActive.count).toBe(0);
+  expect(last['_detacher']).toBeNull();
+  inputs.destroy();
+  expect(detacher.detach).toHaveBeenCalledTimes(101);
+});
+
+test('a throwing unbind does not strand later bindings during scene teardown', () => {
+  const { app, bindings } = createAppStub();
+  const inputs = new SceneInputs(
+    app,
+    () => SceneState.Active,
+    () => false,
+  );
+  inputs.onActive(Keyboard.Enter);
+  inputs.onActive(Keyboard.Space);
+  bindings[0]!.unbind.mockImplementationOnce(() => {
+    throw new Error('unbind failed');
+  });
+  expect(() => inputs.destroy()).toThrow('unbind failed');
+  expect(bindings[1]!.unbind).toHaveBeenCalledOnce();
+  inputs.destroy();
+  expect(bindings[0]!.unbind).toHaveBeenCalledOnce();
 });
