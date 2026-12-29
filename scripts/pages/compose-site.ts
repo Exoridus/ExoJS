@@ -15,6 +15,8 @@ import { createGitHubClient, type GitHubClient } from './github-api.ts';
 import { isLegacyChannelRedirect } from './legacy-routes.ts';
 import { publicationFiles, writePublication } from './publication.ts';
 import { type ChannelPlan, parseSelection, type Transport } from './select-channels.ts';
+import { MODEL_RESOLVER, NEXT_RESOLVER, sharedModels } from './shared-models.ts';
+import { scriptRestorer } from './shared-scripts.ts';
 import {
   evaluateSiteSize,
   forecastSiteSize,
@@ -40,7 +42,7 @@ export {
  * Joins the Stable and the Next channel tree into the one tree GitHub Pages
  * serves: Stable at the root, Next under `next/`. The composer adds
  * `channels.json` and `.nojekyll` and the shared blog, never runs or rebuilds
- * site code, and proves that both channels arrive byte for byte.
+ * site code, and verifies both channel inventories including shared models.
  *
  * Dependency-free and erasable TypeScript, run by the publisher with plain
  * `node` from the trusted default-branch checkout.
@@ -127,11 +129,17 @@ const treeBytes = (root: string): number => {
   return bytes;
 };
 
-const copyListed = (fromDir: string, toDir: string, manifest: SiteBuildManifest): void => {
+const copyListed = (fromDir: string, toDir: string, manifest: SiteBuildManifest, restore?: ReturnType<typeof scriptRestorer>): void => {
   for (const path of [...manifest.files.map(file => file.path), SITE_BUILD_FILE]) {
     const target = join(toDir, ...path.split('/'));
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(fromDir, ...path.split('/')), target);
+    const source = join(fromDir, ...path.split('/'));
+
+    if (restore && path.endsWith('.html')) {
+      writeFileSync(target, restore(path, readFileSync(source)));
+    } else {
+      copyFileSync(source, target);
+    }
   }
 };
 
@@ -230,7 +238,13 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
     Buffer.byteLength(serializeChannelsDocument(channels)) +
     statSync(join(options.stable.dir, SITE_BUILD_FILE)).size +
     (options.next === null ? 0 : statSync(join(options.next.dir, SITE_BUILD_FILE)).size);
-  const forecast = forecastSiteSize(stable, next, metadataBytes);
+  const models = next && sharedModels(options.stable.dir, stable, next);
+  const forecast = forecastSiteSize(stable, models?.manifest ?? next, metadataBytes);
+
+  if (models && next) {
+    forecast.sharedModelBytes = next.totalBytes - models.manifest.totalBytes;
+  }
+
   const predicted = evaluateSiteSize(forecast.bytes, options.budget);
 
   if (predicted.level === 'refuse') {
@@ -243,7 +257,11 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
   copyListed(options.stable.dir, outDir, stable);
 
   if (next !== null && options.next !== null) {
-    copyListed(options.next.dir, join(outDir, 'next'), next);
+    copyListed(options.next.dir, join(outDir, 'next'), models?.manifest ?? next);
+
+    if (models) {
+      writeFileSync(join(outDir, 'next', MODEL_RESOLVER), models.module);
+    }
   }
 
   writePublication(outDir, publication);
@@ -253,7 +271,7 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
   problems.push(...verifySiteTree(outDir, stable, { allowExtra: isReserved }).map(problem => `composed stable: ${problem}`));
 
   if (next !== null) {
-    problems.push(...verifySiteTree(join(outDir, 'next'), next).map(problem => `composed next: ${problem}`));
+    problems.push(...verifySiteTree(join(outDir, 'next'), models?.manifest ?? next).map(problem => `composed next: ${problem}`));
 
     for (const hit of findCrossChannelReferences(join(outDir, 'next'), SITE_CHANNEL_BASE.next, SITE_CHANNEL_BASE.stable)) {
       problems.push(`composed next: next/${hit.file} references the Stable channel at ${hit.url}`);
@@ -293,7 +311,13 @@ export const extractComposedChannel = (composedDir: string, path: '' | 'next/', 
   const original = new Set(manifest.files.map(file => file.path));
   const allowExtra = (file: string): boolean =>
     isReserved(file) || (generatedRecovery && file === '404.html') || isLegacyChannelRedirect(root, file, original, manifest.basePath);
-  const problems = verifySiteTree(root, manifest, path === '' ? { allowExtra } : {});
+  const restore = existsSync(join(composedDir, '_versions/scripts')) ? scriptRestorer(composedDir) : undefined;
+  const models =
+    path === 'next/' &&
+    manifest.files.some(file => file.path === MODEL_RESOLVER) &&
+    sharedModels(composedDir, readSiteBuildManifest(composedDir), manifest);
+  const physical = models ? models.manifest : manifest;
+  const problems = verifySiteTree(root, physical, { ...(path === '' ? { allowExtra } : {}), ...(restore && { restore }) });
 
   if (problems.length > 0) {
     throw new Error(
@@ -301,7 +325,23 @@ export const extractComposedChannel = (composedDir: string, path: '' | 'next/', 
     );
   }
 
-  copyListed(root, destDir, manifest);
+  copyListed(root, destDir, physical, restore);
+
+  if (models) {
+    writeFileSync(join(destDir, MODEL_RESOLVER), NEXT_RESOLVER);
+
+    for (const file of models.paths) {
+      const target = join(destDir, file);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(composedDir, file), target);
+    }
+
+    const restored = verifySiteTree(destDir, manifest);
+
+    if (restored.length) {
+      throw new Error(`Invalid reconstructed channel: ${restored.join(', ')}`);
+    }
+  }
 
   return manifest;
 };
@@ -487,7 +527,7 @@ const main = async (): Promise<void> => {
 
   if (report.forecast) {
     console.log(
-      `[compose-site] size forecast: ${report.forecast.bytes} bytes; stable ${report.forecast.stableBytes}, next ${report.forecast.nextBytes}, metadata ${report.forecast.metadataBytes}; identical cross-channel content ${report.forecast.crossChannelDuplicateBytes} bytes (preserved)`,
+      `[compose-site] size forecast: ${report.forecast.bytes} bytes; stable ${report.forecast.stableBytes}, next ${report.forecast.nextBytes}, metadata ${report.forecast.metadataBytes}; identical cross-channel content ${report.forecast.crossChannelDuplicateBytes} bytes (preserved), shared model savings ${report.forecast.sharedModelBytes ?? 0} bytes`,
     );
 
     for (const section of report.forecast.largestSections) {

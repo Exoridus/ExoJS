@@ -27,6 +27,7 @@ export interface SiteSizeForecast {
   nextBytes: number;
   metadataBytes: number;
   crossChannelDuplicateBytes: number;
+  sharedModelBytes?: number;
   largestSections: Array<{ section: string; bytes: number }>;
 }
 

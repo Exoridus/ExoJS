@@ -94,7 +94,11 @@ const sha256 = (data: Buffer | string): string => createHash('sha256').update(da
  * Throws on a symbolic link or any other non-regular entry, and on a name that
  * is not a valid site path. `exclude` receives root-relative paths.
  */
-export const hashTreeFiles = (root: string, exclude: (path: string) => boolean = () => false): SiteBuildFileEntry[] => {
+export const hashTreeFiles = (
+  root: string,
+  exclude: (path: string) => boolean = () => false,
+  restore?: VerifySiteTreeOptions['restore'],
+): SiteBuildFileEntry[] => {
   const files: SiteBuildFileEntry[] = [];
 
   const visit = (directory: string, prefix: string): void => {
@@ -126,7 +130,9 @@ export const hashTreeFiles = (root: string, exclude: (path: string) => boolean =
         continue;
       }
 
-      files.push({ path: rel, size: stats.size, sha256: sha256(readFileSync(abs)) });
+      const bytes = readFileSync(abs);
+      const content = restore ? restore(rel, bytes) : bytes;
+      files.push({ path: rel, size: content.length, sha256: sha256(content) });
     }
   };
 
@@ -312,6 +318,8 @@ export const readSiteBuildManifest = (root: string): SiteBuildManifest =>
 export interface VerifySiteTreeOptions {
   /** Root-relative paths that may exist beside the manifest's files. */
   allowExtra?: (path: string) => boolean;
+  /** Reconstruct logical candidate bytes from a published snapshot. */
+  restore?: (path: string, bytes: Buffer) => Buffer;
 }
 
 /**
@@ -323,7 +331,7 @@ export const verifySiteTree = (root: string, manifest: SiteBuildManifest, option
   let actual: SiteBuildFileEntry[];
 
   try {
-    actual = hashTreeFiles(root, path => isRootManifest(path) || allowExtra(path));
+    actual = hashTreeFiles(root, path => isRootManifest(path) || allowExtra(path), options.restore);
   } catch (error) {
     return [error instanceof Error ? error.message : String(error)];
   }

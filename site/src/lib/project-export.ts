@@ -1,5 +1,5 @@
 import { contentAttribution, selectContent } from '../../../packages/exojs-assets/src/content';
-import { loadContentManifest } from './asset-intelligence';
+import { catalogResolver, loadContentManifest } from './asset-intelligence';
 import { exportProjectArchive, getProjectPackageDependencies } from './project-archive';
 import { referencedCatalogPaths } from './project-catalog-assets';
 import { projectTextFiles } from './project-files';
@@ -77,14 +77,14 @@ export const downloadProject = async (project: PlaygroundProject, recoveryOnly =
   }
 
   if (!recoveryOnly && bundled.includes('@codexo/exojs-assets')) {
-    const manifest = await loadContentManifest();
+    const [manifest, assetUrl] = await Promise.all([loadContentManifest(), catalogResolver()]);
     const paths = await referencedCatalogPaths(projectTextFiles(project), manifest);
     const files = selectContent(manifest, paths);
 
     for (let start = 0; start < files.length; start += 8) {
       await Promise.all(
         files.slice(start, start + 8).map(async file => {
-          const response = await fetch(buildPublicUrl(`vendor/exojs-assets/media/${file.path}`));
+          const response = await fetch(assetUrl(file.path));
 
           if (!response.ok) {
             throw new Error(`Could not download ${file.path} (${response.status}).`);

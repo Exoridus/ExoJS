@@ -28,7 +28,12 @@ export const findUsedAssets = (
       ['vendor/exojs-assets/media/', 'examples/assets/'].some(prefix => {
         const catalogUrl = new URL(prefix + item.path, base);
 
-        return url.origin === catalogUrl.origin && url.pathname === catalogUrl.pathname;
+        return (
+          url.origin === catalogUrl.origin &&
+          (url.pathname === catalogUrl.pathname ||
+            (catalogUrl.pathname.startsWith('/ExoJS/next/vendor/exojs-assets/media/models/meridian/') &&
+              url.pathname === catalogUrl.pathname.replace('/ExoJS/next/', '/ExoJS/')))
+        );
       }),
     );
     const path = entry?.path ?? url.pathname.split('/').pop() ?? source;
