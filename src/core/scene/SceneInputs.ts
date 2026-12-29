@@ -245,7 +245,14 @@ export class SceneInputs implements Destroyable {
   }
 
   private _untrackIfEmpty(): void {
-    if (this._tracked && this._base.maps.size === 0 && this._scopes.length === 0) {
+    if (this._base.maps.size > 0 || this._scopes.length > 0) {
+      return;
+    }
+
+    // No clock samples this level while idle. The next map owns a fresh baseline.
+    this._base.clear();
+
+    if (this._tracked) {
       this._tracked = false;
       this._app.input._detachScopeHost(this);
     }

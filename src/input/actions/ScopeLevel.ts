@@ -63,6 +63,11 @@ export class ScopeLevel {
 
   public clear(): void {
     this._maps.clear();
+    this._mask.clear();
+    this._maskKnown = false;
+    this._wasMasked = false;
+    this._derived = null;
+    this._batches = [];
   }
 
   /**

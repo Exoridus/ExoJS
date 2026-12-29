@@ -473,3 +473,33 @@ test('failed detach still unwinds remaining observations and scopes and closes t
   expect(() => interaction.scope(fakeRoot())).toThrow(/destroyed/);
   expect(app.interaction.detachRoot).toHaveBeenCalledTimes(2);
 });
+
+test.each([true, false])('teardown inside pushScope releases the token, immediate = %s', immediate => {
+  const app = createAppStub();
+  let active = immediate;
+  const interaction = new SceneInteraction(app, () => (active ? SceneState.Active : SceneState.Ready));
+  const token = {} as ReturnType<typeof app.interaction.pushScope>;
+  vi.mocked(app.interaction.pushScope).mockImplementation(() => {
+    interaction.destroy();
+
+    return token;
+  });
+  const scope = interaction.scope(fakeRoot());
+  active = true;
+  interaction.resume();
+  interaction.destroy();
+  expect(scope.active).toBe(false);
+  expect(app.interaction.popScope).toHaveBeenCalledExactlyOnceWith(token);
+});
+
+test('destroying during attachment releases the newly attached observation', () => {
+  const app = createAppStub();
+  const interaction = new SceneInteraction(app, () => SceneState.Active);
+  const root = fakeRoot();
+  vi.mocked(app.interaction.attachRoot).mockImplementation(() => {
+    interaction.destroy();
+  });
+  interaction.observe(root);
+  interaction.destroy();
+  expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(root);
+});

@@ -126,22 +126,26 @@ export class SceneInteraction implements Destroyable {
   public observe(root: RenderNode, options: SceneInteractionOptions = {}): InteractionObservation {
     this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
-    const live = this._allows(when);
-
-    if (live) {
-      this._app.interaction.attachRoot(root);
-    }
-
     const observation: TrackedObservation = {
       root,
       when,
-      attached: live,
+      attached: false,
       released: false,
       release: () => this._release(observation),
       destroy: () => this._release(observation),
     };
 
     this._observations.add(observation);
+
+    try {
+      if (this._allows(when)) {
+        this._attach(observation);
+      }
+    } catch (error) {
+      this._release(observation);
+
+      throw error;
+    }
 
     return observation;
   }
@@ -158,12 +162,10 @@ export class SceneInteraction implements Destroyable {
   public scope(root: RenderNode, options: SceneInteractionOptions = {}): InteractionScope {
     this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
-    const token = this._allows(when) ? this._app.interaction.pushScope(root) : null;
-
     const scope: TrackedScope = {
       root,
       when,
-      token,
+      token: null,
       released: false,
       release: () => this._releaseScope(scope),
       destroy: () => this._releaseScope(scope),
@@ -173,6 +175,16 @@ export class SceneInteraction implements Destroyable {
     };
 
     this._scopes.push(scope);
+
+    try {
+      if (this._allows(when)) {
+        this._push(scope);
+      }
+    } catch (error) {
+      this._releaseScope(scope);
+
+      throw error;
+    }
 
     return scope;
   }
@@ -190,8 +202,8 @@ export class SceneInteraction implements Destroyable {
   public suspend(): void {
     for (const observation of this._observations) {
       if (observation.attached) {
-        this._app.interaction.detachRoot(observation.root);
         observation.attached = false;
+        this._app.interaction.detachRoot(observation.root);
       }
     }
 
@@ -200,8 +212,9 @@ export class SceneInteraction implements Destroyable {
         // A targeted release - InteractionSystem.popScope finds this exact
         // entry by its token wherever it sits, so entries can be released in
         // ANY order here without disturbing the others; no rebuild needed.
-        this._app.interaction.popScope(scope.token);
+        const token = scope.token;
         scope.token = null;
+        this._app.interaction.popScope(token);
       }
     }
   }
@@ -221,11 +234,10 @@ export class SceneInteraction implements Destroyable {
       const wanted = this._allows(observation.when);
 
       if (wanted && !observation.attached) {
-        this._app.interaction.attachRoot(observation.root);
-        observation.attached = true;
+        this._attach(observation);
       } else if (!wanted && observation.attached) {
-        this._app.interaction.detachRoot(observation.root);
         observation.attached = false;
+        this._app.interaction.detachRoot(observation.root);
       }
     }
 
@@ -233,10 +245,11 @@ export class SceneInteraction implements Destroyable {
       const wanted = this._allows(scope.when);
 
       if (wanted && scope.token === null) {
-        scope.token = this._app.interaction.pushScope(scope.root);
+        this._push(scope);
       } else if (!wanted && scope.token !== null) {
-        this._app.interaction.popScope(scope.token);
+        const token = scope.token;
         scope.token = null;
+        this._app.interaction.popScope(token);
       }
     }
   }
@@ -259,6 +272,27 @@ export class SceneInteraction implements Destroyable {
 
     if (errors.length > 0) {
       throw errors[0];
+    }
+  }
+
+  private _attach(observation: TrackedObservation): void {
+    this._app.interaction.attachRoot(observation.root);
+
+    if (observation.released) {
+      this._app.interaction.detachRoot(observation.root);
+    } else {
+      observation.attached = true;
+    }
+  }
+
+  private _push(scope: TrackedScope): void {
+    // Installing the focus trap can synchronously blur a node and release this handle.
+    const token = this._app.interaction.pushScope(scope.root);
+
+    if (scope.released || scope.token !== null) {
+      this._app.interaction.popScope(token);
+    } else {
+      scope.token = token;
     }
   }
 

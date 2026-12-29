@@ -448,3 +448,17 @@ describe('a map lives on exactly one level', () => {
     expect(() => h.inputs.attach(map)).not.toThrow();
   });
 });
+
+test('an empty host drops its mask history before a new map sees its first press', () => {
+  const h = createHarness();
+  h.inputs.pushScope(new InputScope(new ActionMap({ close: new ButtonAction(Keyboard.Escape) })));
+  h.frame();
+  h.inputs.popScope();
+  h.next();
+  h.frame();
+  h.next();
+  const map = h.inputs.attach(new ActionMap({ jump: new ButtonAction(Keyboard.Space) }));
+  h.set(Keyboard.Space, 1);
+  h.frame();
+  expect(map.jump.pressed).toBe(true);
+});
