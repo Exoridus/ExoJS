@@ -505,3 +505,23 @@ describe('TweenSystem callback lifetime', () => {
     expect(trackedCount(system)).toBe(0);
   });
 });
+
+test('restarting a sequence cannot stop a later execution of a transferred child', () => {
+  const owner = new TweenSystem();
+  const next = new TweenSystem();
+  const target = makeTarget();
+  const child = owner.create(target).to({ x: 1 }, 1);
+  const sequence = owner.createSequencer().wait(2).then(child);
+  child.onComplete(() => {
+    next.add(child);
+    target.x = 0;
+    child.play();
+    sequence.start();
+  });
+  sequence.start();
+  owner.preFrame(sec(2));
+  owner.preFrame(sec(1));
+  next.preFrame(sec(0.5));
+  expect(target.x).toBe(0.5);
+  expect(child.state).toBe(TweenState.Active);
+});
