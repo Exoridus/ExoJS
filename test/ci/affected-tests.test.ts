@@ -804,6 +804,17 @@ export default {
     expect(selection.fallbackReasons.join(' ')).toContain(file);
   });
 
+  it('retains the complete inventory and records bulk deletion reasons once', async () => {
+    const files = Array.from({ length: 100 }, (_, i) => `site/src/content/api/page-${i}.json`);
+    const selection = await select(...files);
+
+    expect(selection.mode).toBe('full');
+    expect(selection.tests.map(({ file }) => file)).toEqual(selection.inventory.map(({ file }) => file));
+    expect(selection.fallbackReasons).toHaveLength(files.length);
+    expect(selection.fallbackReasons.at(-1)).toContain(files.at(-1));
+    expect(selection.tests.every(entry => entry.reasons.length === 1 && entry.reasons[0]?.kind === 'full')).toBe(true);
+  });
+
   it('widens for a deleted or renamed source and an empty changed-file inventory', async () => {
     const initialized = await initialize();
 
