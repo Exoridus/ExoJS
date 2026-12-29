@@ -511,3 +511,34 @@ describe.each(['2D', '3D'] as const)('%s reentrant component ownership', dimensi
     node.destroy();
   });
 });
+
+test('a sibling transfer from a disable hook disables the old binding before activating the next', async () => {
+  const scene = new Scene();
+  const scope = await activate(scene);
+  const a = new Container();
+  const b = new Container();
+  scene.root.addChild(a);
+  scene.root.addChild(b);
+  const log: string[] = [];
+  class Sibling extends Component<ComponentNode> {
+    protected override onDisable(): void {
+      log.push(this.node === a ? 'leave a' : 'leave b');
+    }
+
+    protected override onEnable(): void {
+      log.push(this.node === a ? 'enter a' : 'enter b');
+    }
+  }
+  const sibling = a.addComponent(new Sibling());
+  class Mover extends Component<ComponentNode> {
+    protected override onDisable(): void {
+      a.removeComponent(sibling);
+      b.addComponent(sibling);
+    }
+  }
+  const mover = a.addComponent(new Mover());
+  mover.enabled = false;
+  expect(sibling.active).toBe(true);
+  expect(log).toEqual(['enter a', 'leave a', 'enter b']);
+  await scope.destroy();
+});

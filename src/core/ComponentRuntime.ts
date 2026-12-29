@@ -195,7 +195,7 @@ export class ComponentRuntime {
     const attachment = component._attachment;
 
     if (component.active) {
-      this._deactivate(component);
+      this._deactivate(component, true);
     }
 
     if (component._runtime !== this || component._attachment !== attachment) {
@@ -318,17 +318,18 @@ export class ComponentRuntime {
         return;
       }
 
-      if (component.active && component._member && isBehavior(component)) {
+      if (component.active && component._member && component._runtime === this && isBehavior(component)) {
         this._schedule(component);
       }
     });
   }
 
-  private _deactivate(component: Component<ComponentNode>): void {
+  private _deactivate(component: Component<ComponentNode>, leaving = false): void {
     this._unschedule(component);
+    const attachment = component._attachment;
 
-    this._runHook(() => {
-      if (!component.active) {
+    const disable = (): void => {
+      if (!component.active || component._attachment !== attachment || component._runtime !== this) {
         return;
       }
 
@@ -337,7 +338,14 @@ export class ComponentRuntime {
       } catch (error) {
         this._host.reportError(error);
       }
-    });
+    };
+
+    // Leaving must release the current binding before the node or scene changes.
+    if (leaving && this._draining) {
+      disable();
+    } else {
+      this._runHook(disable);
+    }
   }
 
   private _runHook(task: HookTask): void {

@@ -351,12 +351,15 @@ export abstract class Component<N extends ComponentNode = SceneNode> {
 
   /** Mark active and run {@link onEnable}; a throwing hook leaves it inactive. @internal */
   public _enable(): void {
+    const attachment = this._attachment;
     this._active = true;
 
     try {
       requireSynchronousComponentHook(this, 'onEnable', this.onEnable());
     } catch (error) {
-      this._active = false;
+      if (attachment === this._attachment) {
+        this._active = false;
+      }
 
       throw error;
     }
