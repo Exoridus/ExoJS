@@ -4,7 +4,7 @@
   "symbol": "OccluderComponentOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for OccluderComponent."
       ],
-      "importLine": "import { OccluderComponentOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { OccluderComponentOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import type { Vector3Like as V } from '@codexo/exojs/spatial';
+import type { Vector3Like as V } from '@codexo/exojs/math';
 
 import type { Body } from './Body';
 import { Block, Equation } from './JointBlock';

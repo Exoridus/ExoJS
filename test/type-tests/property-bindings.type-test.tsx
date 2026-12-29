@@ -1,17 +1,7 @@
 /** @jsxImportSource @codexo/exojs */
-import {
-  bindProperty,
-  Button,
-  Container,
-  Label,
-  live,
-  Observable,
-  Panel,
-  type ReadonlyObservable,
-  type Sprite,
-  Stack,
-  type WritableKeys,
-} from '@codexo/exojs';
+import { bindProperty, live, Observable, type ReadonlyObservable, type WritableKeys } from '@codexo/exojs';
+import { Container, type Sprite } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, Stack } from '@codexo/exojs/ui';
 
 declare const sprite: Sprite;
 declare const label: Label;

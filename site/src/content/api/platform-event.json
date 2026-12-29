@@ -3,8 +3,8 @@
   "description": "The part of a host event the input pipeline can act on: suppressing the host's own default handling of it. Both calls are the DOM's, and a real `Event` satisfies this interface as it is - the browser's events cross the seam untouched, with no wrapper and no copy. What the interface adds is that an adapter with no DOM behind it can satisfy the same contract with a plain object, which a DOM event class could never be reconstructed as on the far side of a `postMessage`.",
   "symbol": "PlatformEvent",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "The part of a host event the input pipeline can act on: suppressing the host's own default handling of it.",
         "Both calls are the DOM's, and a real `Event` satisfies this interface as it is - the browser's events cross the seam untouched, with no wrapper and no copy. What the interface adds is that an adapter with no DOM behind it can satisfy the same contract with a plain object, which a DOM event class could never be reconstructed as on the far side of a `postMessage`."
       ],
-      "importLine": "import { PlatformEvent } from '@codexo/exojs'",
+      "importLine": "import { PlatformEvent } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AudioSend",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -24,7 +24,7 @@
         "Created by `voice.addSend(bus)` and owned by that voice: it is torn down when the voice ends, so a caller only has to remove one early if the routing itself should change. The target bus is not owned - it keeps serving whoever else sends into it.",
         "A scene-deferred voice returns the same handle before its graph exists. Reading or changing its level allocates nothing while it is unbound. The current level is applied when playback starts; removal or cancellation beforehand prevents a native connection entirely."
       ],
-      "importLine": "import { AudioSend } from '@codexo/exojs'",
+      "importLine": "import { AudioSend } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "NavigationConditions",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Runtime overlay shared by profiles using the same node and link IDs."
       ],
-      "importLine": "import { NavigationConditions } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationConditions } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

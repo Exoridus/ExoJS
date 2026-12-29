@@ -1,4 +1,4 @@
-import { Geometry } from '@codexo/exojs';
+import { Geometry } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { ParticleSystem } from '../src/ParticleSystem';

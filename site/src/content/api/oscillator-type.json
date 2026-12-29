@@ -4,7 +4,7 @@
   "symbol": "OscillatorType",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { OscillatorType } from '@codexo/exojs'",
+      "importLine": "import { OscillatorType } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

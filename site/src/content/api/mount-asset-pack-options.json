@@ -4,7 +4,7 @@
   "symbol": "MountAssetPackOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Controls explicit replacement when two mounted packs declare the same logical asset."
       ],
-      "importLine": "import { MountAssetPackOptions } from '@codexo/exojs'",
+      "importLine": "import { MountAssetPackOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

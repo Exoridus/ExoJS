@@ -4,7 +4,7 @@
   "symbol": "OneOrMany",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single value or a list of alternatives. Actions accept one binding directly and several as an array - there are no variadic constructors, so the options object always stays an unambiguous second parameter."
       ],
-      "importLine": "import { OneOrMany } from '@codexo/exojs'",
+      "importLine": "import { OneOrMany } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

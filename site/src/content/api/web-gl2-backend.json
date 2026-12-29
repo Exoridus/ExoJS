@@ -1,0 +1,4686 @@
+{
+  "title": "WebGl2Backend",
+  "description": "WebGL 2.0 implementation of RenderBackend. Manages the GL context, texture and framebuffer caches keyed by user-side Texture/RenderTexture identity, the active VAO, shader program, blend mode, and scissor stack. Dispatches to per-drawable renderers (WebGl2SpriteRenderer, WebGl2MeshRenderer, WebGl2ParticleRenderer) registered in the RendererRegistry. Emits WebGl2Backend.onContextLost / WebGl2Backend.onContextRestored Signals when the browser loses or regains the GL context. On loss the `webglcontextlost` default is cancelled (`preventDefault`) so the browser schedules a `webglcontextrestored` event; on restore every device-bound GL object (texture / framebuffer / renderbuffer handles, renderer buffers, VAOs and shader programs, the shared transform texture, compositors and retained bundles) is evicted and rebuilt against the fresh context - mirroring the WebGPU backend's `_teardownDeviceState`. See _reinitializeDeviceState.",
+  "symbol": "WebGl2Backend",
+  "kind": "class",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 73,
+  "counts": {
+    "constructors": 1,
+    "methods": 51,
+    "properties": 18,
+    "events": 3
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "WebGL 2.0 implementation of RenderBackend. Manages the GL context, texture and framebuffer caches keyed by user-side Texture/RenderTexture identity, the active VAO, shader program, blend mode, and scissor stack. Dispatches to per-drawable renderers (WebGl2SpriteRenderer, WebGl2MeshRenderer, WebGl2ParticleRenderer) registered in the RendererRegistry.",
+        "Emits WebGl2Backend.onContextLost / WebGl2Backend.onContextRestored Signals when the browser loses or regains the GL context. On loss the `webglcontextlost` default is cancelled (`preventDefault`) so the browser schedules a `webglcontextrestored` event; on restore every device-bound GL object (texture / framebuffer / renderbuffer handles, renderer buffers, VAOs and shader programs, the shared transform texture, compositors and retained bundles) is evicted and rebuilt against the fresh context - mirroring the WebGPU backend's `_teardownDeviceState`. See _reinitializeDeviceState."
+      ],
+      "importLine": "import { WebGl2Backend } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(app: Application): WebGl2Backend",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "app",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Application",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "app",
+              "type": "Application",
+              "optional": false
+            }
+          ],
+          "returnType": "WebGl2Backend",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "acquireRenderTexture",
+          "signature": "acquireRenderTexture(width: number, height: number, format?: ColorTextureFormat): RenderTexture",
+          "signatureTokens": [
+            {
+              "text": "acquireRenderTexture",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "format",
+              "type": "ColorTextureFormat",
+              "optional": true
+            }
+          ],
+          "returnType": "RenderTexture",
+          "description": "Borrow a temporary RenderTexture of exactly width x height and format from the backend's pool, allocating one if no pooled entry matches. Hand it back with releaseRenderTexture - destroying a borrowed texture instead corrupts the pool. format defaults to Rgba8. Pass the working color format explicitly for a scratch surface that carries color through a filter, cache or compositor - the pool keys on it, so a mismatched request never aliases a differently-formatted entry."
+        },
+        {
+          "name": "bindMaterialSampler",
+          "signature": "bindMaterialSampler(options: SamplerOptions, unit: number): this",
+          "signatureTokens": [
+            {
+              "text": "bindMaterialSampler",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SamplerOptions",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unit",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "SamplerOptions",
+              "optional": false
+            },
+            {
+              "name": "unit",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Bind a material's base-texture sampler override to one texture unit. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "bindShader",
+          "signature": "bindShader(shader: WebGl2Shader | null): this",
+          "signatureTokens": [
+            {
+              "text": "bindShader",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shader",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Shader",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "shader",
+              "type": "WebGl2Shader | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "bindTexture",
+          "signature": "bindTexture(texture: RenderTexture | Texture | null, unit?: number): this",
+          "signatureTokens": [
+            {
+              "text": "bindTexture",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unit",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "texture",
+              "type": "RenderTexture | Texture | null",
+              "optional": false
+            },
+            {
+              "name": "unit",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "bindTransformBufferTexture",
+          "signature": "bindTransformBufferTexture(unit: number, minCount: number): this",
+          "signatureTokens": [
+            {
+              "text": "bindTransformBufferTexture",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unit",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "minCount",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "unit",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "minCount",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "bindVertexArrayObject",
+          "signature": "bindVertexArrayObject(vao: WebGl2VertexArrayObject | null): this",
+          "signatureTokens": [
+            {
+              "text": "bindVertexArrayObject",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "vao",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2VertexArrayObject",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "vao",
+              "type": "WebGl2VertexArrayObject | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "clear",
+          "signature": "clear(color?: Color): this",
+          "signatureTokens": [
+            {
+              "text": "clear",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "color",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "color",
+              "type": "Color",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "composeWithAlphaMask",
+          "signature": "composeWithAlphaMask(content: RenderTexture | Texture, mask: RenderTexture | Texture, x: number, y: number, width: number, height: number, blendMode: BlendModes): this",
+          "signatureTokens": [
+            {
+              "text": "composeWithAlphaMask",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "content",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mask",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "blendMode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "content",
+              "type": "RenderTexture | Texture",
+              "optional": false
+            },
+            {
+              "name": "mask",
+              "type": "RenderTexture | Texture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "blendMode",
+              "type": "BlendModes",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Composite content onto the active render target with each output pixel's alpha multiplied by the corresponding sample of mask.alpha. The mask is stretched-fit over the target rectangle (x, y, width, height) in world-space. Used internally by the non-Rectangle MaskSource paths on RenderNode.mask."
+        },
+        {
+          "name": "composeWithBackdropBlend",
+          "signature": "composeWithBackdropBlend(source: RenderTexture, x: number, y: number, width: number, height: number, mode: BlendModes): this",
+          "signatureTokens": [
+            {
+              "text": "composeWithBackdropBlend",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "mode",
+              "type": "BlendModes",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Composite source over the active render target under an advanced (backdrop-aware) blend mode. Captures the target's [x, y, width, height] region, runs the W3C blend formula in a shader, and draws the result back with normal premultiplied source-over. Used internally by the render-effect executor for the modes blendModeNeedsBackdrop reports for the destination being composited into."
+        },
+        {
+          "name": "createPixelReadback",
+          "signature": "createPixelReadback(source: RenderTexture, x: number, y: number, width: number, height: number, slots: number, dataType?: \"uint8\"): PixelReadback",
+          "signatureTokens": [
+            {
+              "text": "createPixelReadback",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "slots",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uint8\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelReadback",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "slots",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "\"uint8\"",
+              "optional": true
+            }
+          ],
+          "returnType": "PixelReadback",
+          "description": "Open a standing, non-blocking readback over width x height pixels of source at x, y from its top-left corner, with slots staging buffers. The backend drains it at every frame start and invalidates it on device loss; the caller destroys it. PixelReader is the checked, caller-facing wrapper and the way application code should reach this."
+        },
+        {
+          "name": "createPixelReadback",
+          "signature": "createPixelReadback(source: RenderTexture, x: number, y: number, width: number, height: number, slots: number, dataType: \"float32\"): PixelReadback<Float32Array<ArrayBufferLike>>",
+          "signatureTokens": [
+            {
+              "text": "createPixelReadback",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "slots",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"float32\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelReadback",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "slots",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "\"float32\"",
+              "optional": false
+            }
+          ],
+          "returnType": "PixelReadback<Float32Array<ArrayBufferLike>>",
+          "description": ""
+        },
+        {
+          "name": "createPixelReadback",
+          "signature": "createPixelReadback(source: RenderTexture, x: number, y: number, width: number, height: number, slots: number, dataType: PixelDataType): PixelReadback<PixelArray>",
+          "signatureTokens": [
+            {
+              "text": "createPixelReadback",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "slots",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelDataType",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelReadback",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelArray",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "slots",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "PixelDataType",
+              "optional": false
+            }
+          ],
+          "returnType": "PixelReadback<PixelArray>",
+          "description": ""
+        },
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "draw",
+          "signature": "draw(drawable: Drawable): this",
+          "signatureTokens": [
+            {
+              "text": "draw",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drawable",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drawable",
+              "type": "Drawable",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "drawInstanced",
+          "signature": "drawInstanced(mesh: Mesh, transforms: readonly Matrix[], tints: readonly Color[], count: number, instances?: InstanceDataView | null): this",
+          "signatureTokens": [
+            {
+              "text": "drawInstanced",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mesh",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Mesh",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transforms",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "tints",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "count",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "instances",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "InstanceDataView",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "mesh",
+              "type": "Mesh",
+              "optional": false
+            },
+            {
+              "name": "transforms",
+              "type": "readonly Matrix[]",
+              "optional": false
+            },
+            {
+              "name": "tints",
+              "type": "readonly Color[]",
+              "optional": false
+            },
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "instances",
+              "type": "InstanceDataView | null",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Submit an explicit instanced batch: draw mesh's geometry once with count per-instance (transform, tint) pairs, written into fresh shared transform slots, as a single instanced draw call. mesh carries the geometry, material, texture and blend mode; its own transform and tint are ignored. Only the first count entries of transforms / tints are read. Used internally by RenderingContext.drawBatch. The geometry must use the triangle-list topology and the standard mesh attribute layout; a supplied material must be instancing-compatible (default mesh material, or a custom shader declaring a_nodeIndex + u_transforms)."
+        },
+        {
+          "name": "execute",
+          "signature": "execute(pass: BackendRenderPass): this",
+          "signatureTokens": [
+            {
+              "text": "execute",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pass",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BackendRenderPass",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "pass",
+              "type": "BackendRenderPass",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "flush",
+          "signature": "flush(): this",
+          "signatureTokens": [
+            {
+              "text": "flush",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "flushPending",
+          "signature": "flushPending(): this",
+          "signatureTokens": [
+            {
+              "text": "flushPending",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Submit queued draws without ending the frame's GPU timing window. Part of the renderer SDK contract. This submits work without waiting for GPU completion."
+        },
+        {
+          "name": "getColorFormatCapabilities",
+          "signature": "getColorFormatCapabilities(format: ColorTextureFormat): ColorFormatCapabilities",
+          "signatureTokens": [
+            {
+              "text": "getColorFormatCapabilities",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorFormatCapabilities",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "ColorTextureFormat",
+              "optional": false
+            }
+          ],
+          "returnType": "ColorFormatCapabilities",
+          "description": "Whether a RenderTexture of this color format can be rendered into on this context. 'rgba8' is always supported; the float formats require the EXT_color_buffer_float WebGL2 extension. Callers should check this before allocating a float target and fall back to 'rgba8' themselves."
+        },
+        {
+          "name": "initialize",
+          "signature": "initialize(): Promise<WebGl2Backend>",
+          "signatureTokens": [
+            {
+              "text": "initialize",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": "Promise<WebGl2Backend>",
+          "description": ""
+        },
+        {
+          "name": "popScissorRect",
+          "signature": "popScissorRect(): this",
+          "signatureTokens": [
+            {
+              "text": "popScissorRect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Pop the most recently pushed scissor rectangle."
+        },
+        {
+          "name": "popStencilClip",
+          "signature": "popStencilClip(): this",
+          "signatureTokens": [
+            {
+              "text": "popStencilClip",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Pop the most recently pushed stencil clip, restoring the previous nesting level (or disabling the stencil test at the outermost level)."
+        },
+        {
+          "name": "pushScissorRect",
+          "signature": "pushScissorRect(bounds: Rectangle): this",
+          "signatureTokens": [
+            {
+              "text": "pushScissorRect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bounds",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Rectangle",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bounds",
+              "type": "Rectangle",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Push an axis-aligned scissor rectangle. Used internally by the Rectangle mask path on RenderNode.mask. Nested scissors intersect with the previous scissor on the stack."
+        },
+        {
+          "name": "pushStencilClip",
+          "signature": "pushStencilClip(shape: Geometry, transform: Matrix): this",
+          "signatureTokens": [
+            {
+              "text": "pushStencilClip",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shape",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Geometry",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transform",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "shape",
+              "type": "Geometry",
+              "optional": false
+            },
+            {
+              "name": "transform",
+              "type": "Matrix",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Push a geometric stencil clip. The shape silhouette (transformed by transform, the clipping node's global transform) is written into the stencil buffer; subsequent draws are restricted to fragments inside the shape. Nested clips intersect (ref-incremented). Used internally by the Geometry clipShape path on RenderNode.clip. Composes freely with the scissor stack. Both backends implement this with matching pixel-level behavior - WebGL2 via a stencil renderbuffer, WebGPU via a shared depth24plus-stencil8 attachment and stencil-enabled pipeline variants."
+        },
+        {
+          "name": "pushTransform",
+          "signature": "pushTransform(drawable: Drawable): number",
+          "signatureTokens": [
+            {
+              "text": "pushTransform",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drawable",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drawable",
+              "type": "Drawable",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Append a drawable's world transform (+ tint) to the shared transform buffer and return the slot it was written to. Used by instanced renderers for draws that arrive without a render-group upload boundary - i.e. a direct backend.draw(drawable) outside the plan player (activeDrawCommand === null), where no stable nodeIndex was assigned. Unlike _writeTransformCommand (fixed slot) this allocates a fresh slot, so a batch of synthetic draws does not collide on a single row. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "readPixels",
+          "signature": "readPixels(source: RenderTexture, x: number, y: number, width: number, height: number, dataType?: \"uint8\"): Promise<Uint8ClampedArray<ArrayBufferLike>>",
+          "signatureTokens": [
+            {
+              "text": "readPixels",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uint8\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8ClampedArray",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "\"uint8\"",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<Uint8ClampedArray<ArrayBufferLike>>",
+          "description": "Read back width x height RGBA components from source, starting at x, y measured from its top-left corner, with the top row first. Pending work is submitted first, so the pixels are those of everything drawn into source up to this call. WebGL2 reads into CPU memory and stalls until the GPU reaches this call; WebGPU copies into a staging buffer and awaits its map. Neither form is free, and the promise settles only once the bytes are actually available. uint8 accepts rgba8 and rgba8srgb (the latter as its stored, sRGB-encoded bytes); float32 accepts rgba16f/rgba32f and expands half-floats without normalization. The caller must validate the format and rectangle; RenderingContext.readPixels is the checked entry point."
+        },
+        {
+          "name": "readPixels",
+          "signature": "readPixels(source: RenderTexture, x: number, y: number, width: number, height: number, dataType: \"float32\"): Promise<Float32Array<ArrayBufferLike>>",
+          "signatureTokens": [
+            {
+              "text": "readPixels",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"float32\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "\"float32\"",
+              "optional": false
+            }
+          ],
+          "returnType": "Promise<Float32Array<ArrayBufferLike>>",
+          "description": ""
+        },
+        {
+          "name": "readPixels",
+          "signature": "readPixels(source: RenderTexture, x: number, y: number, width: number, height: number, dataType: PixelDataType): Promise<PixelArray>",
+          "signatureTokens": [
+            {
+              "text": "readPixels",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelDataType",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelArray",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "dataType",
+              "type": "PixelDataType",
+              "optional": false
+            }
+          ],
+          "returnType": "Promise<PixelArray>",
+          "description": ""
+        },
+        {
+          "name": "recordRetainedBatch",
+          "signature": "recordRetainedBatch(replayer: WebGl2RetainedBatchReplayer, words: Uint32Array, instanceCount: number, blendMode: BlendModes, textures: readonly RenderTexture | Texture | null[], textureCount: number, geometry?: WebGl2RetainedGeometryRef | null, rendererData?: unknown, nodeCount?: number): void",
+          "signatureTokens": [
+            {
+              "text": "recordRetainedBatch",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "replayer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchReplayer",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "words",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint32Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "instanceCount",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "blendMode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "textures",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "textureCount",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "geometry",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedGeometryRef",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "rendererData",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "nodeCount",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "replayer",
+              "type": "WebGl2RetainedBatchReplayer",
+              "optional": false
+            },
+            {
+              "name": "words",
+              "type": "Uint32Array",
+              "optional": false
+            },
+            {
+              "name": "instanceCount",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "blendMode",
+              "type": "BlendModes",
+              "optional": false
+            },
+            {
+              "name": "textures",
+              "type": "readonly RenderTexture | Texture | null[]",
+              "optional": false
+            },
+            {
+              "name": "textureCount",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "geometry",
+              "type": "WebGl2RetainedGeometryRef | null",
+              "optional": true
+            },
+            {
+              "name": "rendererData",
+              "type": "unknown",
+              "optional": true
+            },
+            {
+              "name": "nodeCount",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "void",
+          "description": "Record one just-drawn renderer flush into the open capture windows: the instance words are copied once into the INNERMOST frame's bundle, and one batch instruction referencing that bundle is appended to EVERY open frame's set (outer sets hold inner bundles' batches verbatim). Called by capable renderers from flush() while a capture is open. nodeCount is the batch's stats.submittedNodes contribution and defaults to instanceCount (one instance is one node). A renderer whose node expands into several instances must pass its own count - see RetainedBatchInstruction.nodeCount. It is the LAST parameter on purpose: inserting it next to instanceCount would silently shift the existing optional trailing arguments at every cross-package call site. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "releaseForColorNormalization",
+          "signature": "releaseForColorNormalization(destination: WebGLTexture): void",
+          "signatureTokens": [
+            {
+              "text": "releaseForColorNormalization",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "destination",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGLTexture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "destination",
+              "type": "WebGLTexture",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Part of WebGl2ColorNormalizationHost: hand the pass a destination that is safe to attach, and stop this backend from trusting its caches."
+        },
+        {
+          "name": "releaseRenderTexture",
+          "signature": "releaseRenderTexture(texture: RenderTexture): this",
+          "signatureTokens": [
+            {
+              "text": "releaseRenderTexture",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "texture",
+              "type": "RenderTexture",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Return a borrowed render texture for reuse. The pool is bounded in both entry count and total bytes, so a workflow whose intermediates resize every frame retires dead size classes instead of hoarding them: the least recently released entries are destroyed once either cap is exceeded. Never touch the texture again after releasing it."
+        },
+        {
+          "name": "resetStats",
+          "signature": "resetStats(): this",
+          "signatureTokens": [
+            {
+              "text": "resetStats",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "resize",
+          "signature": "resize(width: number, height: number): this",
+          "signatureTokens": [
+            {
+              "text": "resize",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "resolveRenderTarget",
+          "signature": "resolveRenderTarget(target: RenderTarget): void",
+          "signatureTokens": [
+            {
+              "text": "resolveRenderTarget",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTarget",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "target",
+              "type": "RenderTarget",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Publish a multisample target's current frame into the texture everything samples it through. A no-op for a single-sample target, for one that was never drawn into, and for one already resolved since its last draw. Depth and stencil stay multisample: blitFramebuffer cannot resolve them - a depth/stencil blit requires both sides at the same sample count - and nothing downstream of the resolve reads either, so the scene's own clipping is all that depends on them."
+        },
+        {
+          "name": "restoreAfterColorNormalization",
+          "signature": "restoreAfterColorNormalization(unitZeroBinding: WebGLTexture | null, activeUnit: number, activeBinding: WebGLTexture | null): void",
+          "signatureTokens": [
+            {
+              "text": "restoreAfterColorNormalization",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unitZeroBinding",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGLTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "activeUnit",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "activeBinding",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGLTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "unitZeroBinding",
+              "type": "WebGLTexture | null",
+              "optional": false
+            },
+            {
+              "name": "activeUnit",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "activeBinding",
+              "type": "WebGLTexture | null",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Part of WebGl2ColorNormalizationHost: re-apply what this backend owns, and record the texture bindings the pass put back so the unit cache keeps describing what GL holds - a render target the pass restored onto a unit has to stay releasable from it."
+        },
+        {
+          "name": "setAttachmentBlendModes",
+          "signature": "setAttachmentBlendModes(modes: null | readonly BlendModes[], fallback: BlendModes): this",
+          "signatureTokens": [
+            {
+              "text": "setAttachmentBlendModes",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "modes",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "fallback",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "modes",
+              "type": "null | readonly BlendModes[]",
+              "optional": false
+            },
+            {
+              "name": "fallback",
+              "type": "BlendModes",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Give each colour attachment of the bound target its own blend state for the draws that follow, from modes read in attachment order. An attachment past the end of modes blends with fallback, which is what the draw would have used anyway; entries past the target's attachment count are ignored. Pass null for modes to return to one blend state for the whole draw. Callers own that restore: indexed blend state outlives the draw that set it and setBlendMode would not notice, so everything drawn afterwards keeps blending per attachment. Throws a RenderError when the modes in force differ from one another and the context has no OES_draw_buffers_indexed - check supportsPerAttachmentBlend first. Modes that all agree are applied as one whole-draw blend state and need no extension. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "setBlendMode",
+          "signature": "setBlendMode(blendMode: BlendModes | null): this",
+          "signatureTokens": [
+            {
+              "text": "setBlendMode",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "blendMode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "blendMode",
+              "type": "BlendModes | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "setClearColor",
+          "signature": "setClearColor(color: Color): this",
+          "signatureTokens": [
+            {
+              "text": "setClearColor",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "color",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "color",
+              "type": "Color",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "setDepthWrite",
+          "signature": "setDepthWrite(enabled: boolean): this",
+          "signatureTokens": [
+            {
+              "text": "setDepthWrite",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "enabled",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Turn depth writes on or off for the draws that follow. The comparison stays \"always pass\", so this never changes what is visible - it only decides whether a draw's depth reaches the target's depth attachment. On a target without one the writes go nowhere. Callers own the restore: turn it back off after the draws that need it, or everything drawn afterwards writes depth too. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "setGpuTimingEnabled",
+          "signature": "setGpuTimingEnabled(enabled: boolean): boolean",
+          "signatureTokens": [
+            {
+              "text": "setGpuTimingEnabled",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "enabled",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Turn per-frame hardware GPU timing on or off, and report whether a hardware clock is active afterwards. Enabling returns false when the device exposes no GPU timer at all (EXT_disjoint_timer_query_webgl2 is absent, or the WebGPU device carries no timestamp-query feature). That is a capability answer, not a failure: there is no software substitute, so RenderStats.gpuFrameTimeMs simply stays null and a profiling UI should report the measurement as unavailable rather than retrying. A WebGPU backend has no device before initialize resolves: a request made earlier returns false, is kept, and is applied once the device exists. Ask again after initialization for the capability answer. Timing is off by default because it allocates GPU query objects and readback buffers, and it costs a timestamp pair per render pass while on. Turn it off again once the profiling UI that asked for it is gone; the call is idempotent in both directions."
+        },
+        {
+          "name": "setPipelineState",
+          "signature": "setPipelineState(state: PipelineState | null): this",
+          "signatureTokens": [
+            {
+              "text": "setPipelineState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PipelineState",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "state",
+              "type": "PipelineState | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Apply material depth/culling state; null restores ordinary 2D painter state."
+        },
+        {
+          "name": "setRenderTarget",
+          "signature": "setRenderTarget(target: RenderTarget | null): this",
+          "signatureTokens": [
+            {
+              "text": "setRenderTarget",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTarget",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "target",
+              "type": "RenderTarget | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "setView",
+          "signature": "setView(view: View | null): this",
+          "signatureTokens": [
+            {
+              "text": "setView",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "view",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "view",
+              "type": "View | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "shouldForceOpaqueTextureSample",
+          "signature": "shouldForceOpaqueTextureSample(_texture: RenderTexture | Texture): boolean",
+          "signatureTokens": [
+            {
+              "text": "shouldForceOpaqueTextureSample",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "_texture",
+              "type": "RenderTexture | Texture",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether the native storage emulates an opaque source using alpha-bearing storage. WebGL2 has native RGB block formats, so its sampled alpha already has the correct value. Part of the renderer SDK color-sampling contract."
+        },
+        {
+          "name": "shouldPremultiplyTextureSample",
+          "signature": "shouldPremultiplyTextureSample(texture: RenderTexture | Texture): boolean",
+          "signatureTokens": [
+            {
+              "text": "shouldPremultiplyTextureSample",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "texture",
+              "type": "RenderTexture | Texture",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether the draw shader must associate straight samples with alpha. Managed pixel uploads and browser sources are associated during upload. Compressed straight samples retain their declared association until drawing. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "stageViewportUniform",
+          "signature": "stageViewportUniform(shader: WebGl2Shader): void",
+          "signatureTokens": [
+            {
+              "text": "stageViewportUniform",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shader",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Shader",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "shader",
+              "type": "WebGl2Shader",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Stage the device-pixel viewport rect into shader's u_viewport uniform (a no-op when the program doesn't declare it). Staged unconditionally per flush alongside u_group - a vec4 uniform set is cheap - so every core vertex shader can snap a drawable's device origin whenever its transform-row flag is set. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "supportsColorFormat",
+          "signature": "supportsColorFormat(format: ColorTextureFormat): boolean",
+          "signatureTokens": [
+            {
+              "text": "supportsColorFormat",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "ColorTextureFormat",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether a RenderTexture of the given color format can be rendered into on this backend/context."
+        },
+        {
+          "name": "supportsReadbackFormat",
+          "signature": "supportsReadbackFormat(format: ColorTextureFormat): boolean",
+          "signatureTokens": [
+            {
+              "text": "supportsReadbackFormat",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "ColorTextureFormat",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Whether the format supports lossless typed readback on this backend."
+        },
+        {
+          "name": "trimRenderTexturePool",
+          "signature": "trimRenderTexturePool(): this",
+          "signatureTokens": [
+            {
+              "text": "trimRenderTexturePool",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Destroy every render texture currently sitting in the backend's reuse pool and empty it, freeing the VRAM they hold. The pool itself keeps working afterwards - acquireRenderTexture / releaseRenderTexture behave exactly as before, they just start from empty and re-allocate whatever intermediates are asked for next. This is a manual, opt-in operation, not something the engine calls on your behalf. It trades pooled VRAM for a burst of re-allocation the next time those sizes are needed, so call it at a point where you actually want that trade: a memory-pressure signal from the platform, a long idle pause, or tearing down a level whose filter/mask intermediates won't recur at the same sizes. Do not call it on every scene change - that would defeat the pool and reintroduce the allocation churn it exists to avoid."
+        },
+        {
+          "name": "unbindMaterialSampler",
+          "signature": "unbindMaterialSampler(unit: number): this",
+          "signatureTokens": [
+            {
+              "text": "unbindMaterialSampler",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unit",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "unit",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Restore a texture unit to its texture-owned sampler state. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "withNativeState",
+          "signature": "withNativeState(body: (context: WebGL2RenderingContext) => T, textureUnitCount?: number): T",
+          "signatureTokens": [
+            {
+              "text": "withNativeState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "body",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGL2RenderingContext",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "textureUnitCount",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "body",
+              "type": "(context: WebGL2RenderingContext) => T",
+              "optional": false
+            },
+            {
+              "name": "textureUnitCount",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "T",
+          "description": "Execute synchronous native draws on this backend's existing context. Pending engine draws are submitted first. On return or throw, the current engine target, viewport and clips are rebound, the painter pipeline is restored, and shader/vertex bindings are invalidated. Native code must not mutate or delete engine-owned objects, or change framebuffer attachment lists. textureUnitCount declares the units native code may touch, starting at zero. Those units are unbound on exit to prevent framebuffer feedback. Omit it to clear all units; a known count bounds the cost of a per-frame extension pass. Nested scopes are rejected because their restoration would interrupt the outer native pipeline. This submits work without waiting for the GPU."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "backendType",
+          "signature": "backendType: WebGl2",
+          "signatureTokens": [
+            {
+              "text": "backendType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "rendererRegistry",
+          "signature": "rendererRegistry: RendererRegistry<WebGl2Backend>",
+          "signatureTokens": [
+            {
+              "text": "rendererRegistry",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RendererRegistry",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "activeDrawCommand",
+          "signature": "activeDrawCommand: DrawCommand | null",
+          "signatureTokens": [
+            {
+              "text": "activeDrawCommand",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DrawCommand",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The draw command currently being submitted through the render-plan player, or null outside of one. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "clearColor",
+          "signature": "clearColor: Color",
+          "signatureTokens": [
+            {
+              "text": "clearColor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The colour the canvas root target is cleared to each frame. Mutable in place (backend.clearColor.copy(...)) - the new value takes effect on the next frame. Both backends initialise it from app.options.clearColor."
+        },
+        {
+          "name": "context",
+          "signature": "context: WebGL2RenderingContext",
+          "signatureTokens": [
+            {
+              "text": "context",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGL2RenderingContext",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "contextLost",
+          "signature": "contextLost: boolean",
+          "signatureTokens": [
+            {
+              "text": "contextLost",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "true while the WebGL context is lost, including before the browser has delivered its loss event. Draws are skipped until the context is restored."
+        },
+        {
+          "name": "maxColorAttachments",
+          "signature": "maxColorAttachments: number",
+          "signatureTokens": [
+            {
+              "text": "maxColorAttachments",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Colour attachments this device accepts in one render pass - the upper bound on a MultiRenderTarget's attachment count. At least 1 everywhere, and 1 before the backend is initialized. WebGL2 reports the lower of MAX_COLOR_ATTACHMENTS and MAX_DRAW_BUFFERS, since an attachment nothing can write to is not usable capacity; WebGPU reports limits.maxColorAttachments."
+        },
+        {
+          "name": "maxTextureSize",
+          "signature": "maxTextureSize: number",
+          "signatureTokens": [
+            {
+              "text": "maxTextureSize",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Largest texture extent, in texels, this device accepts on either axis (gl.MAX_TEXTURE_SIZE / maxTextureDimension2D). Read by the plan builder to clamp a barrier's resolution so a large filtered subtree on a high-ratio display cannot ask for a texture the device would refuse."
+        },
+        {
+          "name": "passCoordinator",
+          "signature": "passCoordinator: WebGl2PassCoordinator",
+          "signatureTokens": [
+            {
+              "text": "passCoordinator",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2PassCoordinator",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Internal render-pass coordinator. Owns target / view / clear orchestration and the scissor / stencil-clip stacks for this backend; not part of the public RenderBackend surface. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "renderGroupTransform",
+          "signature": "renderGroupTransform: Matrix | null",
+          "signatureTokens": [
+            {
+              "text": "renderGroupTransform",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Active per-group transform for the draws submitted until the next call. null means identity (no retained group). Renderers fold it into their vertex stage as u_group. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "renderTarget",
+          "signature": "renderTarget: RenderTarget",
+          "signatureTokens": [
+            {
+              "text": "renderTarget",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTarget",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "resourceAccounting",
+          "signature": "resourceAccounting: GpuResourceAccounting",
+          "signatureTokens": [
+            {
+              "text": "resourceAccounting",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuResourceAccounting",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Accounting for GPU storage and uploads owned by a custom native renderer."
+        },
+        {
+          "name": "rootResolution",
+          "signature": "rootResolution: number",
+          "signatureTokens": [
+            {
+              "text": "rootResolution",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Device pixels per logical unit of the canvas root target - the application's effective pixelRatio. The root target is sized in LOGICAL units while the canvas backing store carries whatever the sizing policy committed (logical x pixelRatio when the render resolution equals the logical view), so this is the ratio between them. It is the resolution an effect or cache target inherits when nothing overrides it (see TargetResolution); without it an internal target would be pinned at 1 and rasterize at 1/pixelRatio of the detail it is sampled over."
+        },
+        {
+          "name": "stats",
+          "signature": "stats: RenderStats",
+          "signatureTokens": [
+            {
+              "text": "stats",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderStats",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "supportedTextureFormats",
+          "signature": "supportedTextureFormats: readonly CompressedTextureFormat[]",
+          "signatureTokens": [
+            {
+              "text": "supportedTextureFormats",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Block-compressed texture formats this device can sample, most preferred first, or empty when it supports none. Availability is per device and per backend: desktop GPUs implement the BC family, mobile GPUs ETC2 and ASTC, and WebGPU only carries a family that was requested when the device was created. The order is the engine's own preference ranking, identical on both backends, and is what AssetVariantProfile selection ranks candidates by. Read it to decide what to ship or construct; binding a CompressedTexture in a format absent from this list throws a RenderError with code 'unsupported-format'."
+        },
+        {
+          "name": "supportsPerAttachmentBlend",
+          "signature": "supportsPerAttachmentBlend: boolean",
+          "signatureTokens": [
+            {
+              "text": "supportsPerAttachmentBlend",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this device can give each colour attachment of one draw its own blend state, which is what MeshMaterial.blendModes asks for. false before the backend is initialized. WebGPU always reports true - blend state is per target in a pipeline descriptor. WebGL2 reports whether OES_draw_buffers_indexed is available, which desktop drivers generally have and older mobile GPUs may not; a draw whose attachments would blend differently throws a RenderError without it, because there is no fallback that keeps what a multi-attachment pass is for."
+        },
+        {
+          "name": "surfacePixelRatio",
+          "signature": "surfacePixelRatio: number",
+          "signatureTokens": [
+            {
+              "text": "surfacePixelRatio",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The raster density a cache keyed on the canvas root uses for content that inherits it - see RenderBackend.surfacePixelRatio."
+        },
+        {
+          "name": "view",
+          "signature": "view: View",
+          "signatureTokens": [
+            {
+              "text": "view",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "events",
+      "title": "Events",
+      "members": [
+        {
+          "name": "onContextLost",
+          "signature": "onContextLost: Signal<[]>",
+          "signatureTokens": [
+            {
+              "text": "onContextLost",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "onContextRestored",
+          "signature": "onContextRestored: Signal<[]>",
+          "signatureTokens": [
+            {
+              "text": "onContextRestored",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "onRenderError",
+          "signature": "onRenderError: Signal<[RenderError]>",
+          "signatureTokens": [
+            {
+              "text": "onRenderError",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderError",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Dispatched when the backend detects a GPU error that does not surface as a synchronous exception - WGSL compilation errors, WebGPU uncaptured validation/OOM/internal errors. Synchronous failures (WebGL2 shader compile/link) throw RenderError from flush() instead and are caught by the Application frame guard. Deduplicated per unique message."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgl2/WebGl2Backend.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2Backend.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgl2/WebGl2Backend.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2Backend.ts"
+}

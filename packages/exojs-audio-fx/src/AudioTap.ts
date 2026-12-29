@@ -1,4 +1,4 @@
-import { type AudioBus, getAudioContext, isAudioContextReady, onAudioContextReady, type Voice } from '@codexo/exojs';
+import { type AudioBus, getAudioContext, isAudioContextReady, onAudioContextReady, type Voice } from '@codexo/exojs/audio';
 
 /** What an analysis tap can listen to. */
 export type AudioTapSource = AudioBus | Voice | MediaStream | AudioNode | null;

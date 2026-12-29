@@ -4,7 +4,7 @@
   "symbol": "SequenceActionOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for SequenceAction - the options every action shares, plus pattern timing and restart behavior."
       ],
-      "importLine": "import { SequenceActionOptions } from '@codexo/exojs'",
+      "importLine": "import { SequenceActionOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

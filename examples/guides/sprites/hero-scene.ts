@@ -1,4 +1,5 @@
-import { Scene, Sprite, type Texture } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 // #region guide:hero-scene

@@ -1,4 +1,5 @@
-import type { ReadonlyRectangle, RenderNode } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import type { RenderNode } from '@codexo/exojs/rendering';
 
 import type { AlphaOccluderDrawable } from './alphaTrace';
 

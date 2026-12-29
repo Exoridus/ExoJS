@@ -10,8 +10,8 @@ import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const declarationConsumer = `
-import { Color, Container, Texture, Time } from '@codexo/exojs';
-import { Matrix4, Mesh3D, Node3D, SpatialRenderNode3D, UnlitMaterial3D, Vector3, createBox3D } from '@codexo/exojs/spatial';
+import { Color, Time } from '@codexo/exojs'; import { Container, Texture } from '@codexo/exojs/rendering';
+import { Matrix4, Vector3 } from '@codexo/exojs/math'; import { Mesh3D, Node3D, SpatialRenderNode3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/spatial';
 import {
   DistortionSource3D, EffectTimeline3D, EnergyBeam3D, MorphToShape3D, ParticleColliders3D, ParticleEffectLayerType3D,
   ParticleShape3D, ParticleSystem, ParticleSystem3D, Ribbon3D, ShapeCorrespondence3D, SweptTrail3D,
@@ -143,9 +143,9 @@ void CpuParticlePopulation3D;
 
 const runtimeConsumer = `
 import assert from 'node:assert/strict';
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { Mesh3D, Node3D, SpatialRenderNode3D } from '@codexo/exojs/spatial';
-import * as legacy from '@codexo/exojs/particles';
+const legacy = await import(new URL('./node_modules/@codexo/exojs/dist/esm/particles/index.js', import.meta.url));
 import * as vfx from '@codexo/exojs/vfx';
 import { spatialVisualEffectImport } from '@codexo/exojs/vfx/formats';
 

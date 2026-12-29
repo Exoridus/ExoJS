@@ -4,7 +4,7 @@
   "symbol": "CsvAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "CSV and TSV tables, parsed into rows of raw field strings."
       ],
-      "importLine": "import { CsvAssetType } from '@codexo/exojs'",
+      "importLine": "import { CsvAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

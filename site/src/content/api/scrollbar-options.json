@@ -4,7 +4,7 @@
   "symbol": "ScrollbarOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Scrollbar."
       ],
-      "importLine": "import { ScrollbarOptions } from '@codexo/exojs'",
+      "importLine": "import { ScrollbarOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

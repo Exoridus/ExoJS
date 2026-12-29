@@ -4,7 +4,7 @@
   "symbol": "SequenceTickState",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What the current fixed step owns of a SequenceAction. See ButtonTickState for delivery."
       ],
-      "importLine": "import { SequenceTickState } from '@codexo/exojs'",
+      "importLine": "import { SequenceTickState } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

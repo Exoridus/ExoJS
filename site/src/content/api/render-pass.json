@@ -4,7 +4,7 @@
   "symbol": "RenderPass",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 6,
   "counts": {
@@ -23,7 +23,7 @@
         "`enabled`, `label`, resize, and destroy are part of the contract so every pass - including resource-owning effect passes - composes uniformly inside a RenderPipeline.",
         "**Exclusive ownership:** a `RenderPass` belongs to at most one RenderPipeline at a time (tracked via an internal slot). `removePass`/`clear`/`destroy` release it. This is what makes add-time cycle detection and safe cascade-destroy possible, and prevents a pass's `enabled`/`resize`/`destroy` state from being shared."
       ],
-      "importLine": "import { RenderPass } from '@codexo/exojs'",
+      "importLine": "import { RenderPass } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

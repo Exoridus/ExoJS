@@ -4,7 +4,7 @@
   "symbol": "ButtonLikeAction",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared mechanism behind every action that reduces a set of bound channels to a single on/off `active`/`pressed`/`released` (plus `value`) triad - ButtonAction (strongest of a set of alternative sources) and ChordAction (weakest of a set of required members). A subclass supplies only _aggregate and its own ActionBase._resolve; this base owns the batch-replay update loop, initial-baseline seeding, and reset."
       ],
-      "importLine": "import { ButtonLikeAction } from '@codexo/exojs'",
+      "importLine": "import { ButtonLikeAction } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

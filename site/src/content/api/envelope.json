@@ -4,7 +4,7 @@
   "symbol": "Envelope",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -23,7 +23,7 @@
         "attack: 0 → 1.0 (peak) over attack decay: 1.0 → sustainLevel over decay sustain: held at sustainLevel release: current → 0 over release (triggered by `release()`)",
         "Use `trigger()` to start the attack/decay/sustain phase, and `release()` to start the release phase. Multiple envelopes can target the same AudioParam; the latest schedule wins (cancel via `gain.cancelScheduledValues` if needed)."
       ],
-      "importLine": "import { Envelope } from '@codexo/exojs'",
+      "importLine": "import { Envelope } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { type BlendModes, type SamplerOptions, Shader, SpriteMaterial, UniformType } from '@codexo/exojs';
+import { type BlendModes, type SamplerOptions, Shader, SpriteMaterial, UniformType } from '@codexo/exojs/rendering';
 
 import type { ForwardBackend } from './backends/ForwardBackend';
 import type { Lighting } from './Lighting';

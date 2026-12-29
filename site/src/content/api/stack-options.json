@@ -4,7 +4,7 @@
   "symbol": "StackOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { StackOptions } from '@codexo/exojs'",
+      "importLine": "import { StackOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

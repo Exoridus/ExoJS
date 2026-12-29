@@ -1,17 +1,13 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   CallbackRenderPass,
-  Color,
-  FixedResolutionCanvasSizing,
   Graphics,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 class MinimapWithMaskScene extends Scene {
   private world!: Graphics;

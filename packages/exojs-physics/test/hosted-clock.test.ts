@@ -1,18 +1,7 @@
-import {
-  ActionMap,
-  Application,
-  BehaviorComponent,
-  ButtonAction,
-  Container,
-  Keyboard,
-  logger,
-  Scene,
-  type Seconds,
-  SystemOrder,
-  SystemRegistry,
-  Time,
-} from '@codexo/exojs';
+import { Application, BehaviorComponent, logger, Scene, type Seconds, SystemOrder, SystemRegistry, Time } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
 import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { Container } from '@codexo/exojs/rendering';
 import { Node3D } from '@codexo/exojs/spatial';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

@@ -11,7 +11,8 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { Application, Signal, Sprite } from '@codexo/exojs';
+import { Application, Signal } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type GlyphAtlasPool, resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';

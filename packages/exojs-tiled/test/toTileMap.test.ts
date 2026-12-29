@@ -1,4 +1,4 @@
-import { View } from '@codexo/exojs';
+import { View } from '@codexo/exojs/rendering';
 import { ChunkStreamer, ImageLayer, TileLayer, TileMap, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 

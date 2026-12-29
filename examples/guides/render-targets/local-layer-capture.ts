@@ -1,18 +1,6 @@
-import {
-  type Application,
-  Color,
-  Container,
-  type Destroyable,
-  Rectangle,
-  type RectangleLike,
-  type RenderingContext,
-  RenderTexture,
-  ScaleModes,
-  type SignalSubscription,
-  Sprite,
-  TextureFormat,
-  WrapModes,
-} from '@codexo/exojs';
+import { type Application, Color, type Destroyable, type SignalSubscription } from '@codexo/exojs';
+import { Rectangle, type RectangleLike } from '@codexo/exojs/math';
+import { Container, type RenderingContext, RenderTexture, ScaleModes, Sprite, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 
 interface LocalLayerCaptureOptions {
   readonly bounds: Readonly<RectangleLike>;

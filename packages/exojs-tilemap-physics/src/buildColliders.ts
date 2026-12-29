@@ -1,5 +1,6 @@
-import { logger, type PointLike } from '@codexo/exojs';
-import { BoxShape, CapsuleShape, ChainShape, CircleShape, type ColliderOptions, toConvexPolygonShapes } from '@codexo/exojs/physics';
+import { logger } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
+import { BoxShape, CapsuleShape, ChainShape, CircleShape, type ColliderOptions, toConvexPolygonShapes } from '@codexo/exojs/physics/2d';
 import {
   ObjectKind,
   type TileCollisionGeometry,

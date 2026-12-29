@@ -8,7 +8,7 @@ A tuner can compare its latest estimate with the expected pitch. Checking that r
 
 ```ts
 import { Time } from '@codexo/exojs';
-import { MelodyMatcher, MelodyReference, TempoMap } from '@codexo/exojs/audio-fx';
+import { MelodyMatcher, MelodyReference, TempoMap } from '@codexo/exojs/audio/music';
 
 const tempo = new TempoMap([
   { beat: 0, bpm: 120 },
@@ -57,7 +57,7 @@ A `TempoMap` begins at beat zero. Each change specifies an increasing beat and a
 ## Mapping paired event times
 
 ```ts
-import { AudioCalibration } from '@codexo/exojs/audio-fx';
+import { AudioCalibration } from '@codexo/exojs/audio/dsp';
 
 const calibration = AudioCalibration.estimate(
   [

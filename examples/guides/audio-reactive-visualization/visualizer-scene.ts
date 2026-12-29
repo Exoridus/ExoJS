@@ -1,6 +1,7 @@
 import type { Seconds } from '@codexo/exojs';
-import { type Music, Scene } from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { Scene } from '@codexo/exojs';
+import { type Music } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
 
 // #region guide:visualizer-scene
 class VisualizerScene extends Scene {

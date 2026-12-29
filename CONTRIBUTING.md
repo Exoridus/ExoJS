@@ -250,7 +250,7 @@ A public enum member's value is part of the API — it shows up in a debugger, i
   - the value is written into a GPU buffer — `PixelSnapMode` is packed into a `Float32Array` row and read by both shader families, so its numbering is a wire format, not a label.
 - **Ordering** is a fourth, narrower case: `SystemOrder` and `LogSeverity` are numeric because callers compare and interpolate them (`order: -450`, `severity >= Warning`).
 
-`const enum` stays reserved for hot internal discriminators that never cross the package boundary (`RenderEntryKind`, `ClipKind`, `CollisionType`).
+Reserve `const enum` for hot internal discriminators such as `RenderEntryKind` and `ClipKind`. Use a regular enum for public values such as `CollisionType` and `ChannelOffset` so TypeScript consumers can import them with `verbatimModuleSyntax` enabled.
 
 Prefer a plain string union over an enum when there is no need to reference the members as values — `CanvasSizingMode` is a union, not an enum, because callers only ever write the literal.
 
@@ -349,8 +349,8 @@ Do not ratchet a budget repeatedly to circumvent these thresholds. Earlier budge
 
 ## Distribution
 
-- npm packages are **modular and self-contained**: `@codexo/exojs` ships Core and, as opt-in subpaths, the runtime modules (`@codexo/exojs/tilemap`, `/particles`, `/audio-fx`, `/physics`, `/tilemap-physics`, `/lighting`, `/pathfinding`); the root entry never imports them. Adapters such as `@codexo/exojs-tiled` ship only their own product. There is no Core `/full` export and no aggregator package.
-- A runtime module's sources live in `packages/exojs-<module>/` as a private workspace package (`@codexo/exojs-module-<module>`) and are built only by the Core build, which emits them under `dist/esm/<subpath>/`. Every import a module makes of Core or of a sibling module lands on the same file the Core `exports` map names, so a consumer always has exactly one Core instance. The release roles live in `scripts/release/lockstep-packages.ts`.
-- Packages ship `.js` + `.d.ts` + source maps — **never raw `.ts` runtime entries**. The `exports` map is the public interface; the bundler profile is the supported type-resolution target (browser/bundler-first).
+- `@codexo/exojs` ships one runtime with a small root and explicit [domain entries](README.md#packages). Give each public name one canonical home. Use a separate entry when it isolates an optional dependency or represents a distinct API. Adapters such as `@codexo/exojs-tiled` ship separately.
+- A public entry may combine sources from `src/` and private workspace modules under `packages/`. The Core build emits one shared ESM tree. Route imports through the public entry points so consumers share one Core instance. The release roles live in `scripts/release/lockstep-packages.ts`.
+- Packages ship `.js`, `.d.ts` and source maps. The `exports` map defines the public interface. Check the packed declarations under both Bundler and NodeNext resolution.
 - Extensions are side-effect-free at the root; pass their descriptor to `ApplicationOptions.extensions` to equip an app. There is no global registry.
 - The synchronized offline snapshot (npm tarballs + versioned ESM vendor trees + examples + built site) is the GitHub Full Release archive.

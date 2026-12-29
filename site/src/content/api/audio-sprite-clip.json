@@ -4,7 +4,7 @@
   "symbol": "AudioSpriteClip",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Named sub-region of an AudioBuffer used as an audio sprite sheet. `start` / `end` are seconds into the buffer; `loop` makes the clip loop indefinitely when played."
       ],
-      "importLine": "import { AudioSpriteClip } from '@codexo/exojs'",
+      "importLine": "import { AudioSpriteClip } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

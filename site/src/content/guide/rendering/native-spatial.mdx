@@ -13,10 +13,14 @@ Import spatial classes from the optional subpath. Existing `Sprite`, `Container`
 
 ## A spatial world inside an ordinary Scene
 
+Replace `src/main.ts` in the minimal starter with this complete program. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
+
 The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
 
 ```ts
-import { Application, Color, Label, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Label } from '@codexo/exojs/ui';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 
 class SpatialScene extends Scene {
@@ -51,6 +55,8 @@ const app = new Application({
 await app.start(SpatialScene);
 ```
 
+Save it as `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). You should see a still green box, viewed from above one corner. Change the orbit distance `8` to `4` and the box fills more than twice as much of the view. Set the first angle, `0.65`, to `0` and only its front and top remain visible. The camera moves in both cases; the box stays at the world origin.
+
 `SpatialView.render()` updates its render texture. `view.display` is an ordinary native 2D Sprite that can be positioned, sized, clipped and composed in an existing interface. The normal scene UI renders after the scene draw. Alternatively, add the view as a native render pass: `execute()` renders and, when `present` is true, draws its display through the normal 2D compositor.
 
 Without explicit target dimensions, a view follows the application's screen size and pixel ratio. For an inventory preview, use `{ width: 384, height: 384, present: false, onDemand: true }`, then place its display in the UI. A caller-supplied `RenderTexture` remains caller-owned and must have a depth attachment.
@@ -71,12 +77,13 @@ Destroying a node destroys its owned hierarchy and components. Explicitly suppli
 
 The primitive factories provide boxes, quads, spheres, cylinders, toruses, crystals, terrain grids and arched bridge geometry. Reuse geometry and materials across objects. Scene preparation groups compatible meshes by geometry, shader, pass state and texture table; creating identical geometry separately prevents that reuse.
 
-`LitMaterial3D` provides hemisphere ambient illumination, one directional light, up to eight point lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
+`LitMaterial3D` provides hemisphere ambient illumination, one directional light, up to eight point lights unless you enable clustered lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
 
 `Sprite3D` is a spatial quad with its own 3D transform. It shares native `Texture`, `TextureRegion`, `Spritesheet`, frame clips and `RenderTexture` resources with 2D rendering. Width and height are world units, independent of atlas pixel dimensions. Billboard modes are `fixed`, `spherical` and `cylindrical` (Y-axis constrained). Fixed sprites use their spatial quaternion. Camera-facing sprites can additionally use `billboardRoll`; it rotates about the rendered quad center with a 16-bit full-turn representation. Anchor positioning occurs before camera-facing orientation.
 
 ```ts
-import { Rectangle, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 import { LitMaterial3D, Sprite3D } from '@codexo/exojs/spatial';
 
 const texture = new Texture('characters/traveler.png');
@@ -125,7 +132,7 @@ For native WebGPU compute culling and indexed indirect execution, import the opt
 
 ```ts
 import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
 
 const world = new Node3D();
 const camera = new Camera3D();
@@ -200,7 +207,7 @@ An on-demand view redraws after scene, camera, viewport, clear-color, target/sto
 
 ## Existing animation, assets, physics and VFX
 
-Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Quaternion additive composition and skeletal 3D animation are not implemented.
+Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Additive layers cannot blend quaternions. To play skinned clips from a model, continue with [Why is my glTF character standing still?](/ExoJS/guide/rendering/gltf-character/)
 
 `SpatialGeometryAssetType`, `SpatialMaterialAssetType` and `SpatialPrefabAssetType` use native Loader descriptors, dependency scopes, shared residency and disposal. Formats are inert, bounded, versioned JSON. A prefab instance owns its hierarchy and borrows the prefab's shared geometry/materials. Keep its Loader scope alive while instances use them. Texture paths resolve relative to the declaring asset. Custom executable shaders are runtime resources, not code embedded in prefab JSON.
 
@@ -213,6 +220,10 @@ Spatial animation uses the existing `AnimationController`, `AnimationSystem` and
 `SpatialShader` accepts complete GLSL ES3 and WGSL sources. `createSpatialShaderSources()` supplies the production shader text with native color helpers included, suitable as a starting point. Geometry attribute locations and scene/instance/order/texture bindings form the explicit extension contract. Programs and resource compatibility are prepared before draw submission. Custom shadow and weighted-transparency entry points are opt-in capabilities.
 
 `SpatialView.metrics` reports actual draw categories, culling, sorting, dirty upload ranges, world/order/uniform/geometry/texture bytes and native memory. These are execution counters; a short CPU submission time does not establish a short GPU frame. Use the production qualification harness for measured comparisons and inspect the recorded adapter identity. Software-adapter results do not qualify physical RTX performance.
+
+## Check a moving model
+
+A mesh can draw while its animation stays frozen. [Load and schedule a glTF actor](/ExoJS/guide/rendering/gltf-character/) to exercise the two paths separately. Use `view.metrics?.drawCalls` when reading optional diagnostics.
 
 ## Production examples
 

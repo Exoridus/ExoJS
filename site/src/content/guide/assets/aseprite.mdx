@@ -12,7 +12,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 > **Note:** `AsepriteSheet` ships as an official ExoJS extension package, separate from the core. Install `@codexo/exojs-aseprite` alongside `@codexo/exojs`:
 > ```sh
-> npm install @codexo/exojs @codexo/exojs-aseprite
+> npm install --save-exact @codexo/exojs @codexo/exojs-aseprite
 > ```
 
 Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet**, with *Output → JSON Data* enabled). Either *Array* or *Hash* frame layout works, and tags become animation clips.
@@ -65,7 +65,7 @@ Keep `asepriteExtension` only for id-addressed `{ type: 'asepriteSheet' }` loads
 
 Like any `AnimatedSprite`, playback advances on its own once the sprite is in the scene tree — the engine's `AnimationSystem` ticks it every frame. See the [Animation](/ExoJS/guide/rendering/animation/) guide for the full clip/playback API.
 
-The parsed clips are also exposed directly on `sheet.clips` — a read-only `Map` keyed by tag name — so you can inspect what was imported or build a sprite by hand:
+The parsed clips are also exposed directly on `sheet.clips` — a read-only `Map` keyed by tag name — so you can inspect what was imported or build a sprite by hand. In this and the following fragments `sheet` is `this.sheet` from the scene above, after `load()`:
 
 ```ts
 sheet.clips.size;          // number of tags
@@ -87,11 +87,11 @@ Aseprite frame tags carry a `direction`: `forward` (the default), `reverse`, `pi
 - `pingpong_reverse` — the mirrored shape, starting from `to`: `[2, 1, 0, 1]`.
 - A single-frame tag (`from === to`) always yields just that one frame, regardless of `direction`.
 
-One consequence: a ping-pong tag's resulting clip has **more frames than `to - from + 1`** — the bounce frames are appended, not looped separately — so `sheet.clips.get(name).frames.length` (and the tag's average fps, see below) already reflect the expanded sequence, not the raw tag range:
+One consequence: a ping-pong tag's resulting clip has **more frames than `to - from + 1`** — the bounce frames are appended, not looped separately — so `sheet.clips.get(name)?.frames.length` (and the tag's average fps, see below) already reflect the expanded sequence, not the raw tag range:
 
 ```ts
 // Aseprite tag: { name: 'idle', from: 0, to: 2, direction: 'pingpong' }
-sheet.clips.get('idle').frames.length; // 4 — plays [0, 1, 2, 1], not the 3 declared source frames
+sheet.clips.get('idle')?.frames.length; // 4 — plays [0, 1, 2, 1], not the 3 declared source frames
 ```
 
 ## One-shot playback (repeat)
@@ -129,8 +129,8 @@ Each clip still exposes an `fps` derived from the per-frame `duration` values As
 `fps` alone can't represent uneven timing, though — an artist holding one "impact" frame twice as long as the rest would get flattened to a single average interval. Each clip therefore also carries `frameDurations`, a per-frame hold-time array (`AnimatedSpriteClipDefinition.frameDurations`) converted from Aseprite's millisecond `duration` field to seconds. When present, `frameDurations` is authoritative during playback; `fps` is retained only as a display-only average. A non-positive frame duration falls back to the tag's average, the same degenerate case the `fps` calculation itself guards against.
 
 ```ts
-sheet.clips.get('walk').fps;             // 5 — display-only average
-sheet.clips.get('walk').frameDurations;  // [0.1, 0.2, 0.3] - authoritative hold times in seconds
+sheet.clips.get('walk')?.fps;             // 5 — display-only average
+sheet.clips.get('walk')?.frameDurations;  // [0.1, 0.2, 0.3] - authoritative hold times in seconds
 ```
 
 Frame indices in a tag that fall outside the frame array are skipped, and a tag whose entire (expanded) range is out of bounds produces no clip.
@@ -152,7 +152,7 @@ Aseprite's editor lets you define named **slices** — hitboxes, nine-patch bord
 ```ts
 sheet.slices.size;                 // number of named slices
 sheet.slices.has('hitbox');        // true when the 'hitbox' slice exists
-sheet.slices.get('hitbox').keys;   // AsepriteSliceKey[] — bounds per frame
+sheet.slices.get('hitbox')?.keys;   // AsepriteSliceKey[] — bounds per frame
 ```
 
 A slice's bounds can change per frame — each `AsepriteSlice` carries one `AsepriteSliceKey` per frame at which its shape changes, not one key per rendered frame. `sheet.getSlice(name, frameIndex)` resolves the key in effect on a sheet frame, joined with the slice's editor colour and user data, and returns `null` before the slice's first key. `clipFrameIndices` maps the frame a playing `AnimatedSprite` shows back to its sheet frame:

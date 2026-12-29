@@ -337,7 +337,7 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
       '',
       '## Documentation',
       '',
-      `- [AI-assisted development](./${page('guide/getting-started/ai-assisted-development/')})`,
+      `- [AI-assisted development](./${page('guide/getting-started/setup/')})`,
       '- [Version, guides, examples and Skill downloads](./ai/index.json)',
       '- [Public API index](./ai/api.json)',
       ...skills.map(skill => `- [${skill.name}](./ai/skills/${skill.name}/SKILL.md): ${skill.description}`),

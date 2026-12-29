@@ -4,7 +4,7 @@
   "symbol": "PitchDetector",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Monophonic analysis of channel zero from a borrowed graph source, using bounded PCM capture and a dedicated DSP worker."
       ],
-      "importLine": "import { PitchDetector } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PitchDetector } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

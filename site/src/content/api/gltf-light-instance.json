@@ -4,7 +4,7 @@
   "symbol": "GltfLightInstance",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One selected-scene light. The native light and its color are independent per node and instance."
       ],
-      "importLine": "import { GltfLightInstance } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfLightInstance } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

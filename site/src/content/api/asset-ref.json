@@ -4,7 +4,7 @@
   "symbol": "AssetRef",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Deferred handle for value assets (parsed JSON, text, CSV rows, ...), returned by `loader.get({ type: 'json', source: src })` / a bare value path and friends. Values cannot heal in place the way resource handles do, so the REF is the stable identity: value throws until `'ready'`, loaded resolves with the value itself, and a failed ref retries (healing in place) on the next `get`."
       ],
-      "importLine": "import { AssetRef } from '@codexo/exojs'",
+      "importLine": "import { AssetRef } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

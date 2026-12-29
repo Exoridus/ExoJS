@@ -4,7 +4,7 @@
   "symbol": "TweenState",
   "kind": "enum",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Lifecycle states of a Tween. A tween starts in `Idle`, transitions to `Active` once Tween.start is called, and ends in `Complete` (natural finish, all repeats exhausted) or `Stopped` (cancelled via Tween.stop). `Paused` is reachable from `Active` only."
       ],
-      "importLine": "import { TweenState } from '@codexo/exojs'",
+      "importLine": "import { TweenState } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "StreamingBudget",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/streaming",
+  "importPath": "@codexo/exojs/assets/streaming",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Scene-owned admission for optional visual refinements. No work starts automatically. One outstanding transition, at most 64 queued. The owner controls activation and eviction."
       ],
-      "importLine": "import { StreamingBudget } from '@codexo/exojs/streaming'",
+      "importLine": "import { StreamingBudget } from '@codexo/exojs/assets/streaming'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "SpatialAnimationClip",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared glTF-compatible TRS/morph keys for the existing AnimationController. No scheduler or independent playback state is created. Quaternion override crossfades are hemisphere-aligned normalized linear blends. Masks should include a whole rotation; additive quaternion composition is unsupported."
       ],
-      "importLine": "import { SpatialAnimationClip } from '@codexo/exojs/spatial/animation'",
+      "importLine": "import { SpatialAnimationClip } from '@codexo/exojs/animation/3d'",
       "sourceLink": null
     },
     {

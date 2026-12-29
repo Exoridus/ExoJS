@@ -4,7 +4,7 @@
   "symbol": "RingModulatorWaveform",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Carrier shapes a ring modulator can use; `'custom'` needs a `PeriodicWave` it never sets."
       ],
-      "importLine": "import { RingModulatorWaveform } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { RingModulatorWaveform } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

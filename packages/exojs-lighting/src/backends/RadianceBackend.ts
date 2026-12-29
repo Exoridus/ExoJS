@@ -1,4 +1,5 @@
-import { Rectangle, type RenderTexture, TextureFormat } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { type RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Light } from '../lights/Light';
 import type { OccluderField } from '../occluders/OccluderField';

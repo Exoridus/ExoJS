@@ -43,13 +43,16 @@ import ts from 'typescript';
 
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { checkBlog } from './blog-e2e';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
+import { runGuideChecks } from './guide-e2e';
 import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
+import { publicationMount } from './serve-built-site';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -96,6 +99,7 @@ const MIME: Record<string, string> = {
 };
 
 const startServer = async (root: string, base: string): Promise<{ server: Server; origin: string }> => {
+  const mount = publicationMount(root);
   const server = createServer((request, response) => {
     void (async () => {
       let urlPath = decodeURIComponent((request.url ?? '/').split('?')[0]!);
@@ -106,7 +110,7 @@ const startServer = async (root: string, base: string): Promise<{ server: Server
         return;
       }
 
-      urlPath = urlPath.slice(base.length) || '/';
+      urlPath = mount(urlPath.slice(base.length) || '/');
       let filePath = resolve(join(root, urlPath));
 
       if (!filePath.startsWith(root)) {
@@ -774,6 +778,7 @@ const readCatalog = (): CatalogEntry[] => {
 const REPRESENTATIVES = [
   'textures.ship',
   'textures.iconPlay',
+  'cinder',
   'platformerCharacters',
   'keyboardMouseInputPrompts',
   'tilemaps.harborPlazaMap',
@@ -1022,7 +1027,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
 
       const code = await frame.locator('section[aria-label="Code"] pre').innerText();
 
-      const expected = id.includes('.') ? id : `textures.${id}Image`;
+      const expected = id === 'cinder' ? 'animations.cinderAtlas' : id.includes('.') ? id : `textures.${id}Image`;
       assert(code.includes(`assets.${expected}`), `the snippet does not reference assets.${expected}: ${code.slice(0, 200)}`);
       snippets.push(`// ${id}\n${code}`);
       await frame.getByRole('button', { name: 'Close', exact: true }).click();
@@ -2451,7 +2456,7 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
         maxStep: number;
         windows: Array<{ peak: number; step: number; samples: number }>;
       }>(`(async () => {
-        const { AudioBus, getAudioContext } = await import('@codexo/exojs');
+        const { AudioBus, getAudioContext } = await import('@codexo/exojs/audio');
         const context = getAudioContext();
         await context.resume();
         const bus = new AudioBus('idle-regression');
@@ -2551,6 +2556,58 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
 };
 
 const headerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('guide: a legacy chapter reveals its destination below the header', async () => {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+
+    try {
+      await page.goto(`${origin}${base}/guide/debugging/backend-comparison/?keep=1`);
+      await page.waitForURL(`${origin}${base}/guide/debugging/performance/?keep=1#compare-webgpu-and-webgl2`);
+      await page.waitForFunction(() => {
+        const heading = document.querySelector(':target')?.getBoundingClientRect();
+        const header = document.querySelector('[data-app-header]')?.getBoundingClientRect();
+
+        return heading && header && heading.top >= header.bottom && heading.bottom < window.innerHeight;
+      });
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  await check('guide: stopping the orbit resets both controls and permits a fresh start', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    try {
+      await page.goto(`${origin}${base}/guide/`);
+      const orbit = page.locator('[data-orbit]');
+      const speed = orbit.getByRole('slider');
+      const spin = orbit.getByRole('button', { name: 'Spin in place' });
+      const run = orbit.getByRole('button', { name: 'Run scene' });
+      const stop = orbit.getByRole('button', { name: 'Stop & reset' });
+      const canvas = orbit.locator('canvas');
+
+      await run.tap();
+      await canvas.waitFor({ state: 'visible' });
+      await speed.press('End');
+      await spin.tap();
+      assert((await spin.getAttribute('aria-pressed')) === 'true' && (await speed.inputValue()) === '90', 'controls did not change');
+      await stop.tap();
+      await run.waitFor();
+      assert(!(await canvas.isVisible()), 'stopped canvas still visible');
+      assert((await speed.inputValue()) === '45' && (await spin.getAttribute('aria-pressed')) === 'false', 'stale orbit controls');
+      await run.tap();
+      await canvas.waitFor({ state: 'visible' });
+      assert((await orbit.locator('figcaption').innerText()).includes('8 s per turn'), 'restarted with stale motion');
+      await stop.tap();
+      await run.waitFor();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  await check('blog navigation, version independence and inline comparisons', () =>
+    checkBlog(browser, `${origin + base}/`, resolve(repoRoot, '.workspace/reports/playground-e2e/blog')),
+  );
+
   await check('legacy example listing redirects to the canonical Playground without JavaScript', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     watchPage(page);
@@ -3155,6 +3212,93 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
 };
 
 const fileTabChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('Monaco package completions, auto-imports and language service', async () => {
+    const { page } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      await page.waitForFunction(
+        "window.monaco?.editor.getEditors()[0]?.getModel() && window.monaco.languages.typescript.typescriptDefaults.getExtraLibs()['file:///node_modules/@codexo/exojs/assets/streaming.d.ts']",
+        undefined,
+        { timeout: 90000 },
+      );
+
+      for (const [source, name, expected] of [
+        ["import { } from '@codexo/exojs/assets/str", '@codexo/exojs/assets/streaming', "import { } from '@codexo/exojs/assets/streaming"],
+        ['new PhysicsWorld3', 'PhysicsWorld3D', "import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';"],
+        ['new Vector3', 'Vector3', "import { Vector3 } from '@codexo/exojs/math';"],
+        ['let ticket: RefinementTick', 'RefinementTicket', "import type { RefinementTicket } from '@codexo/exojs/assets/streaming';"],
+        ['new StreamingBudg', 'StreamingBudget', "import { StreamingBudget } from '@codexo/exojs/assets/streaming';"],
+      ] as const) {
+        await page.evaluate(`(() => {
+          const editor = window.monaco.editor.getEditors()[0];
+          editor.setValue(${JSON.stringify(source)});
+          editor.setPosition({lineNumber: 1, column: ${source.length + 1}});
+          editor.focus();
+          editor.trigger('test', 'editor.action.triggerSuggest', {});
+        })()`);
+        await page.locator('.suggest-widget.visible .monaco-list-row.focused .label-name').filter({ hasText: name }).first().waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(`window.monaco.editor.getEditors()[0].getValue().startsWith(${JSON.stringify(expected)})`);
+      }
+
+      const result = await page.evaluate<{ docs: string; signature: string; errors: number[] }>(`(async () => {
+        const m = window.monaco;
+        const model = m.editor.getEditors()[0].getModel();
+        model.setValue(model.getValue() + "('bad')");
+        const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+        const file = model.uri.toString();
+        const pos = model.getValue().lastIndexOf('StreamingBudget');
+        const hover = await worker.getQuickInfoAtPosition(file, pos + 1);
+        const help = await worker.getSignatureHelpItems(file, model.getValue().lastIndexOf('(') + 1, {});
+        const errors = await worker.getSemanticDiagnostics(file);
+        return { docs: hover.documentation.map(part => part.text).join(''), signature: help.items[0].parameters[0].name, errors: errors.map(error => error.code) };
+      })()`);
+      assert(result.docs.length > 0 && result.signature === 'limitBytes', 'missing hover or constructor signature');
+      assert(result.errors.includes(2345) && !result.errors.includes(2307), 'incorrect streaming diagnostics');
+
+      const collisions = await page.evaluate<string[]>(`(async () => {
+        const m = window.monaco;
+        const model = m.editor.getEditors()[0].getModel();
+        const file = model.uri.toString();
+        const lookup = async source => {
+          model.setValue(source);
+          const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+          const items = await worker.getPackageSuggestions(file, source.length, 'Text', false);
+          return items.filter(item => item.name === 'Text').map(item => item.source);
+        };
+        return [...await lookup('new Text'), ...await lookup('export {}; class Text {} new Text')];
+      })()`);
+      assert(
+        collisions.join() === '@codexo/exojs/rendering',
+        `DOM globals should allow imports and local declarations should hide them: ${collisions.join()}`,
+      );
+
+      const historical = await page.evaluate<string[]>(`(async () => {
+        const m = window.monaco;
+        const defaults = m.languages.typescript.typescriptDefaults;
+        const root = 'file:///node_modules/@codexo/exojs/';
+        defaults.setExtraLibs([
+          { filePath: root + 'package.json', content: JSON.stringify({ types: './dist/esm/index.d.ts' }) },
+          { filePath: root + 'dist/esm/index.d.ts', content: 'export declare class Sprite {}' },
+          { filePath: root + 'pathfinding.d.ts', content: 'export declare class Pathfinder {}' },
+        ]);
+        const model = m.editor.createModel('new Sprit', 'typescript', m.Uri.parse('file:///examples/legacy/main.ts'));
+        try {
+          const worker = await (await m.languages.typescript.getTypeScriptWorker())(model.uri);
+          const file = model.uri.toString();
+          const symbols = await worker.getPackageSuggestions(file, 9, 'Sprit', false);
+          const packages = await worker.getPackageSuggestions(file, 9, '@codexo/exojs/', true);
+          return [...symbols, ...packages].map(item => item.source);
+        } finally {
+          model.dispose();
+        }
+      })()`);
+      assert(historical.join(',') === '@codexo/exojs,@codexo/exojs/pathfinding', 'version switch leaked modern imports');
+    } finally {
+      await page.context().close();
+    }
+  });
+
   await check('file tabs preserve edits and run the entry while a helper is open', async () => {
     const session = await openPlayground(browser, origin, base, 'getting-started/hello-world');
     const { page } = session;
@@ -3808,6 +3952,12 @@ const workspaceChecks = async (browser: Browser, origin: string, base: string): 
   });
 };
 
+const guideChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('guide lessons, deep links, previews and sources', async () => {
+    console.log(`[e2e] Guide: ${(await runGuideChecks(browser, `${origin}${base}/`)).join('; ')}`);
+  });
+};
+
 const homeChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('homepage scene start, suspension, loss, recovery and play', async () => {
     const passed = await runHomeChecks(browser, `${origin}${base}/`, 'webgl2');
@@ -3852,6 +4002,7 @@ const main = async (): Promise<void> => {
       'example-lifecycle': () => exampleLifecycleChecks(browser, origin, base),
       console: () => consoleChecks(browser, origin, base),
       'widget-lab': () => widgetLabChecks(browser, origin, base),
+      guide: () => guideChecks(browser, origin, base),
       assets: async () => typecheckSnippets(await assetChecks(browser, origin, base)),
       home: () => homeChecks(browser, origin, base),
     };

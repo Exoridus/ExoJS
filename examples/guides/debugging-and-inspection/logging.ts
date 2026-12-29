@@ -1,5 +1,6 @@
-import { type Filter, logger, Scene, type Seconds, type Texture } from '@codexo/exojs';
+import { logger, Scene, type Seconds } from '@codexo/exojs';
 import type { RenderPassInspectorLayer } from '@codexo/exojs/debug';
+import { type Filter, type Texture } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {
   private texture!: Texture;

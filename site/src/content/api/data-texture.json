@@ -4,7 +4,7 @@
   "symbol": "DataTexture",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 51,
   "counts": {
@@ -33,7 +33,7 @@
         "const r8 = new DataTexture({ width: 256, height: 1, format: TextureFormat.R8 }); r8.buffer // Uint8Array",
         "const r32f = new DataTexture({ width: 256, height: 1, format: TextureFormat.R32F }); r32f.buffer // Float32Array"
       ],
-      "importLine": "import { DataTexture } from '@codexo/exojs'",
+      "importLine": "import { DataTexture } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

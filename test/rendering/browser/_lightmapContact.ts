@@ -17,7 +17,7 @@ import {
   PolygonOccluder,
   SpotLight,
   SunLight,
-} from '@codexo/exojs/lighting';
+} from '@codexo/exojs/lighting/2d';
 import { page, server } from 'vitest/browser';
 
 import type { Application } from '#core/Application';

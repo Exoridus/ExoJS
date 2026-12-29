@@ -4,7 +4,7 @@
   "symbol": "AssetLoadHandle",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A load in progress. Native handles expose the complete lifecycle. Custom handles need only provide the promise for their current load."
       ],
-      "importLine": "import { AssetLoadHandle } from '@codexo/exojs'",
+      "importLine": "import { AssetLoadHandle } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

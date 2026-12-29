@@ -1,4 +1,4 @@
-import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/math';
 
 import { Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
 import { Hull } from './geometry';

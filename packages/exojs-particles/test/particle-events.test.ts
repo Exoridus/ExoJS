@@ -1,4 +1,5 @@
-import { Color, Time, Vector } from '@codexo/exojs';
+import { Color, Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Constant } from '../src/distributions/Constant';

@@ -4,7 +4,7 @@
   "symbol": "InputCapture",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "Owned snapshot of one accepted atomic channel batch, emitted by InputSystem.onCapture. Safe to retain across later input and frames; neither the record nor its channel entries alias the engine's journal.",
         "This reports raw channel changes, not gameplay press edges. A gamepad button changing from 0.4 to 0.7 remains held; use its `onButtonDown` signal or an action's `tick` view for native press semantics."
       ],
-      "importLine": "import { InputCapture } from '@codexo/exojs'",
+      "importLine": "import { InputCapture } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

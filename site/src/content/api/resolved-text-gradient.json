@@ -4,7 +4,7 @@
   "symbol": "ResolvedTextGradient",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A text gradient with every optional field resolved and its stops normalized."
       ],
-      "importLine": "import { ResolvedTextGradient } from '@codexo/exojs'",
+      "importLine": "import { ResolvedTextGradient } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "UIThemeRole",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A themed surface. Roles are per painted surface, not per widget class: a progress bar draws its track and its fill from two independent roles."
       ],
-      "importLine": "import { UIThemeRole } from '@codexo/exojs'",
+      "importLine": "import { UIThemeRole } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

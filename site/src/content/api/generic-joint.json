@@ -4,7 +4,7 @@
   "symbol": "GenericJoint",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Independent translation and unwrapped relative angle constraints. Unspecified axes are free."
       ],
-      "importLine": "import { GenericJoint } from '@codexo/exojs/physics'",
+      "importLine": "import { GenericJoint } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

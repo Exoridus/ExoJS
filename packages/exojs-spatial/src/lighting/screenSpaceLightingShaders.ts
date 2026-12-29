@@ -1,4 +1,4 @@
-import { Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs/rendering';
 
 import rayFragment from './shaders/rayMarch.frag';
 import rayGpu from './shaders/rayMarch.wgsl';

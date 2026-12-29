@@ -1,17 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Mesh,
-  Random,
-  Scene,
-  type Seconds,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random, Vector } from '@codexo/exojs/math';
+import { BlendModes, Container, Graphics, Mesh } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -22,7 +12,7 @@ import {
   ParticleSystem,
   SweptTrail,
   TrailParticles,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const controls = {

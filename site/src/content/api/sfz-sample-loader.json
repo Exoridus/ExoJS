@@ -4,7 +4,7 @@
   "symbol": "SfzSampleLoader",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Resolves a validated relative path to a decoded Sound the caller continues to own."
       ],
-      "importLine": "import { SfzSampleLoader } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { SfzSampleLoader } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

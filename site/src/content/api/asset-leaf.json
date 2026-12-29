@@ -4,7 +4,7 @@
   "symbol": "AssetLeaf",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 0,
   "counts": {
@@ -24,7 +24,7 @@
         "A SeamlessAdapter hands out the resource itself, empty, and transplants the payload into that same object when it arrives, so consumers wired to it need no re-wiring.",
         "`'none'` declares that the type has no meaningful placeholder at all. Its assets cannot be held by a catalog under any name, and are loaded directly through a descriptor naming the type."
       ],
-      "importLine": "import { AssetLeaf } from '@codexo/exojs'",
+      "importLine": "import { AssetLeaf } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

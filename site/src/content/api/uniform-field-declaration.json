@@ -4,7 +4,7 @@
   "symbol": "UniformFieldDeclaration",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One entry of a UniformFields record."
       ],
-      "importLine": "import { UniformFieldDeclaration } from '@codexo/exojs'",
+      "importLine": "import { UniformFieldDeclaration } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

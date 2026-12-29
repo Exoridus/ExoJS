@@ -4,7 +4,7 @@
   "symbol": "NetworkOnlyPolicy",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "Always fetches, and neither reads nor writes any cache.",
         "For sources that must always be fresh - a live configuration file, a server-authoritative manifest - and for environments where persistence is unwanted. It writes nothing: a policy named network-only that still filled a cache would leave records no policy on the same route ever reads."
       ],
-      "importLine": "import { NetworkOnlyPolicy } from '@codexo/exojs'",
+      "importLine": "import { NetworkOnlyPolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,14 +1,6 @@
 // #region guide:custom-pass-scene
-import {
-  CallbackRenderPass,
-  Color,
-  Graphics,
-  type RenderingContext,
-  RenderNodePass,
-  RenderPipeline,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { CallbackRenderPass, Graphics, type RenderingContext, RenderNodePass, RenderPipeline } from '@codexo/exojs/rendering';
 
 export class CustomPassScene extends Scene {
   private ring!: Graphics;

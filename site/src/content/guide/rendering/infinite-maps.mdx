@@ -64,7 +64,7 @@ Evicted chunks are thrown away and regenerated from the source the next time you
 Both must be pure and deterministic, for the reason the callout above spells out. Here is a complete provider built on value-noise fBm and elevation-style biome bands:
 
 ```ts
-import { View } from '@codexo/exojs';
+import { View } from '@codexo/exojs/rendering';
 import { ChunkStreamer, createSampledChunkSource, TILE_TRANSFORM_IDENTITY, TileLayer, type TileSet } from '@codexo/exojs/tilemap';
 
 // The tileset you built from your tilesheet (see the Tilesets guide).
@@ -216,7 +216,7 @@ The same example lets you switch from synchronous sampling to worker-backed samp
 You do not have to generate terrain procedurally — you can stream a hand-authored infinite map made in Tiled. [`TiledMap.toTileMap()`](/ExoJS/api/tiled-map/) accepts `infinite: true` maps: each chunked tile layer converts to an **unbounded** runtime `TileLayer` with no tiles populated eagerly. Its data streams in on demand through a `ChunkSource` that `toTileMap()` builds as a side effect, retrievable with [`getChunkSource(layerId)`](/ExoJS/api/tiled-map/). That source re-slices Tiled's on-disk chunks onto the runtime chunk grid lazily, one requested chunk at a time.
 
 ```ts
-import { View } from '@codexo/exojs';
+import { View } from '@codexo/exojs/rendering';
 import { ChunkStreamer } from '@codexo/exojs/tilemap';
 import type { TiledMap } from '@codexo/exojs-tiled';
 

@@ -15,7 +15,7 @@ export enum ChannelSize {
  * Add a per-key/per-slot value to one of these to get an absolute channel
  * index suitable for {@link Input} construction.
  */
-export const enum ChannelOffset {
+export enum ChannelOffset {
   Keyboard = 0 * ChannelSize.Category,
   Pointers = 1 * ChannelSize.Category,
   Gamepads = 2 * ChannelSize.Category,

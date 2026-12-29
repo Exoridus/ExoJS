@@ -5,8 +5,9 @@
 ## A weapon wake
 
 ```ts
-import { Time, Vector } from '@codexo/exojs';
-import { Curve, SweptTrail } from '@codexo/exojs/particles';
+import { Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { Curve, SweptTrail } from '@codexo/exojs/vfx';
 
 const trail = new SweptTrail({
   capacity: 96,
@@ -38,7 +39,7 @@ Capacity bounds retained cross-sections, work per sample and mesh size. A large 
 ## Particle wakes
 
 ```ts
-import { Curve, ParticleSystem, TrailParticles } from '@codexo/exojs/particles';
+import { Curve, ParticleSystem, TrailParticles } from '@codexo/exojs/vfx';
 
 const sparks = new ParticleSystem({
   capacity: 256,

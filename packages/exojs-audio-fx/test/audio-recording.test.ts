@@ -1,11 +1,12 @@
-import { AudioBus, AudioInput, AudioSystem, getAudioContext, Sound, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioBus, AudioInput, AudioSystem, getAudioContext, Sound } from '@codexo/exojs/audio';
 
 import { AudioRecording } from '../src/AudioRecording';
 
 const nodes: AudioWorkletNode[] = [];
 const register = vi.hoisted(() => vi.fn());
-vi.mock('@codexo/exojs', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs')>()),
+vi.mock('@codexo/exojs/audio', async importOriginal => ({
+  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
   registerAudioWorkletProcessor: register,
 }));
 

@@ -4,7 +4,7 @@
   "symbol": "InputSystem",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 45,
   "counts": {
@@ -23,7 +23,7 @@
         "All raw inputs are written into a shared `Float32Array` channel buffer. Bind input listeners via the onTrigger / onActive / onStart / onStop factory methods (or via Gamepad.onTrigger-style methods on individual pads), or subscribe to the signal-style notifications (`onKeyDown`, `onPointerDown`, `onGamepadConnected`, `onAnyGamepadButtonDown`, ...).",
         "Driven each frame by Application.update's internal prepare stage (first, ahead of interaction/audio/tweens/rendering); constructed automatically - you do not instantiate this class yourself."
       ],
-      "importLine": "import { InputSystem } from '@codexo/exojs'",
+      "importLine": "import { InputSystem } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

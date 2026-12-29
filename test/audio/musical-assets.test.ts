@@ -6,7 +6,7 @@ import {
   MidiFile,
   musicalSequenceType,
   sfzType,
-} from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio/music';
 
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';

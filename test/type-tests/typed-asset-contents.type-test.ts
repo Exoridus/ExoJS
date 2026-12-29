@@ -4,17 +4,10 @@
 // statically known names are compile errors; untyped (dynamic) data keeps
 // accepting any string.
 
-import {
-  AnimatedSprite,
-  type AudioSpriteClip,
-  type Loader,
-  type LoadingQueue,
-  type Rectangle,
-  Sound,
-  Spritesheet,
-  type SpritesheetData,
-  type Texture,
-} from '@codexo/exojs';
+import { type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type AudioSpriteClip, Sound } from '@codexo/exojs/audio';
+import { type Rectangle } from '@codexo/exojs/math';
+import { AnimatedSprite, Spritesheet, type SpritesheetData, type Texture } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

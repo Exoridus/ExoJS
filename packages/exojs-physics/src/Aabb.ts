@@ -4,7 +4,7 @@
 // directly, and sharing one contract keeps colliders, spatial trees and query
 // bounds interchangeable across package boundaries.
 
-import type { AabbLike } from '@codexo/exojs';
+import type { AabbLike } from '@codexo/exojs/math';
 
 /** Create a zero-extent AABB at the origin. */
 export const createAabb = (): AabbLike => ({ minX: 0, minY: 0, maxX: 0, maxY: 0 });

@@ -1,0 +1,421 @@
+{
+  "title": "NetworkPredictionOptions",
+  "description": "",
+  "symbol": "NetworkPredictionOptions",
+  "kind": "interface",
+  "subsystem": "network",
+  "importPath": "@codexo/exojs/network",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 4,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { NetworkPredictionOptions } from '@codexo/exojs/network'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "distance",
+          "signature": "distance(before: Local, after: Local): number",
+          "signatureTokens": [
+            {
+              "text": "distance",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "before",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "after",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "before",
+              "type": "Local",
+              "optional": false
+            },
+            {
+              "name": "after",
+              "type": "Local",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Non-negative finite correction in application units."
+        },
+        {
+          "name": "present",
+          "signature": "present?(current: Local, before: Local, after: Local, elapsedMs: number): Local",
+          "signatureTokens": [
+            {
+              "text": "present",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "current",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "before",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "after",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "elapsedMs",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "current",
+              "type": "Local",
+              "optional": false
+            },
+            {
+              "name": "before",
+              "type": "Local",
+              "optional": false
+            },
+            {
+              "name": "after",
+              "type": "Local",
+              "optional": false
+            },
+            {
+              "name": "elapsedMs",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "Local",
+          "description": "Optional presentation-only offset decay. Default is an immediate snap."
+        },
+        {
+          "name": "select",
+          "signature": "select(world: World, id: number): Local",
+          "signatureTokens": [
+            {
+              "text": "select",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "world",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "World",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "id",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "world",
+              "type": "World",
+              "optional": false
+            },
+            {
+              "name": "id",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "Local",
+          "description": "Select immutable local simulation state from a complete authoritative world."
+        },
+        {
+          "name": "step",
+          "signature": "step(state: Local, input: Input, sequence: number): Local",
+          "signatureTokens": [
+            {
+              "text": "step",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "input",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Input",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "sequence",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Local",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "state",
+              "type": "Local",
+              "optional": false
+            },
+            {
+              "name": "input",
+              "type": "Input",
+              "optional": false
+            },
+            {
+              "name": "sequence",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "Local",
+          "description": "Pure fixed-step reducer shared with the game. Never mutate the arguments."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "capacity",
+          "signature": "capacity?: number",
+          "signatureTokens": [
+            {
+              "text": "capacity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum unacknowledged commands (default 64). Pause sampling when full."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/network/NetworkPrediction.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/network/NetworkPrediction.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/network/NetworkPrediction.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/network/NetworkPrediction.ts"
+}

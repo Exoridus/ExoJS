@@ -4,7 +4,7 @@
   "symbol": "AudioListener",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -24,7 +24,7 @@
         "A consequence worth knowing: listener motion used to be smoothed once, centrally, on the listener's own `AudioParam`s. It is now folded into each voice's relative position and smoothed per voice by the same SpatialSmoothingSettings. The audible result is the same ramp, but SpatialSmoothingSettings.teleportThreshold is now evaluated against the *relative* jump - a listener warp snaps every voice individually rather than snapping the listener once - and a moving listener costs one `setTargetAtTime` per spatial voice per frame instead of three in total.",
         "Owned by AudioSystem; one instance per Application. `velocity` feeds the Doppler calculation on every spatial BaseVoice - explicit when set, else auto-derived each frame from the listener's own position delta (same fallback BaseVoice.velocity uses). That path is unaffected by the virtualization: it has always worked in absolute world coordinates in JS."
       ],
-      "importLine": "import { AudioListener } from '@codexo/exojs'",
+      "importLine": "import { AudioListener } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

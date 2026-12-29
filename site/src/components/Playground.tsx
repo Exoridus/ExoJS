@@ -52,6 +52,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [projects, setProjects] = useState<readonly ProjectSummary[]>([]);
+  const [savedWorkReady, setSavedWorkReady] = useState(false);
   const [unsaved, setUnsaved] = useState<readonly ProjectSummary[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -62,6 +63,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
   const listingRef = useRef(0);
   const reloadProjects = useCallback(async (): Promise<void> => {
     const listing = ++listingRef.current;
+    setSavedWorkReady(false);
     // An edit made just before leaving the workspace is still on its way to storage.
     await flushProjectSessions();
     let saved: readonly ProjectSummary[] = [];
@@ -85,6 +87,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
 
     setProjects(saved);
     setUnsaved(getRetainedProjects().map(summaryOf));
+    setSavedWorkReady(problem === null);
 
     if (problem) {
       setNotice(problem);
@@ -267,6 +270,7 @@ export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
             loaded={loaded}
             loadError={loadError}
             projects={projects}
+            savedWorkReady={savedWorkReady}
             unsavedProjects={unsaved}
             onSelectExample={selectExample}
             onRetryCatalog={() => void loadExamples(route.version).then(reloadProjects)}

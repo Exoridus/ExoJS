@@ -4,7 +4,7 @@
   "symbol": "RenderPassOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options shared by every RenderPass."
       ],
-      "importLine": "import { RenderPassOptions } from '@codexo/exojs'",
+      "importLine": "import { RenderPassOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -8,7 +8,6 @@
 // one-way dependency has quietly stopped being usable - a project would have to
 // adapt by hand, which is the thing the structural typing exists to avoid.
 
-import type { Mesh, Sprite, Video } from '@codexo/exojs';
 import {
   AlphaOccluder,
   type AlphaOccluderDrawable,
@@ -18,8 +17,9 @@ import {
   type OccluderTileLayer,
   PhysicsOccluder,
   TilemapOccluder,
-} from '@codexo/exojs/lighting';
-import type { PhysicsWorld } from '@codexo/exojs/physics';
+} from '@codexo/exojs/lighting/2d';
+import type { PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { Mesh, Sprite, Video } from '@codexo/exojs/rendering';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
 
 declare const world: PhysicsWorld;

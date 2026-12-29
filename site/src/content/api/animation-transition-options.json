@@ -4,7 +4,7 @@
   "symbol": "AnimationTransitionOptions",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An automatic transition, checked once per update in declaration order; the first one that applies wins."
       ],
-      "importLine": "import { AnimationTransitionOptions } from '@codexo/exojs'",
+      "importLine": "import { AnimationTransitionOptions } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "PathContour",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One flattened subpath produced by GraphicsPath.contours."
       ],
-      "importLine": "import { PathContour } from '@codexo/exojs'",
+      "importLine": "import { PathContour } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

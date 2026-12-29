@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
 
 import type { GltfDocumentSource } from '#gltf/gltfData';
 

@@ -4,7 +4,7 @@
   "symbol": "MediaAudio",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -23,7 +23,7 @@
         "It holds the element and default playback parameters but does not play itself: `audio.play(media, options)` returns a voice for pause, resume, seek, loop, rate, volume and spatial control. An element has a single playhead, so there is **one active voice at a time** - playing again stops the previous voice. Playback routes through the `music` bus by default.",
         "Use Sound for short, frequently triggered clips that benefit from a decoded `AudioBuffer` and overlapping playback."
       ],
-      "importLine": "import { MediaAudio } from '@codexo/exojs'",
+      "importLine": "import { MediaAudio } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

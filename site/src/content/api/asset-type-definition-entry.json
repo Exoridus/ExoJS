@@ -4,7 +4,7 @@
   "symbol": "AssetTypeDefinitionEntry",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A constructor and its factory for application startup. Startup arrays can mix unrelated asset definitions. Their document history is validated at registration. Use AssetTypes.define for per-definition type checking of the constructor, factory, codec and migration chain."
       ],
-      "importLine": "import { AssetTypeDefinitionEntry } from '@codexo/exojs'",
+      "importLine": "import { AssetTypeDefinitionEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

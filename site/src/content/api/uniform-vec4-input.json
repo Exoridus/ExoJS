@@ -4,7 +4,7 @@
   "symbol": "UniformVec4Input",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A `vec4<f32>` value. A Color maps to RGBA with the colour channels normalized to 0..1; its alpha is already in that range."
       ],
-      "importLine": "import { UniformVec4Input } from '@codexo/exojs'",
+      "importLine": "import { UniformVec4Input } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

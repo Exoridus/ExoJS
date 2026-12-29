@@ -1,4 +1,6 @@
-import { Color, type ReadonlyRectangle, Rectangle, type Seconds, Texture, Time } from '@codexo/exojs';
+import { Color, type Seconds, Time } from '@codexo/exojs';
+import { type ReadonlyRectangle, Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 
 import { BoxArea } from '../src/distributions/BoxArea';
 import { CircleArea } from '../src/distributions/CircleArea';

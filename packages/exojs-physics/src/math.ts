@@ -3,7 +3,7 @@
 // trigonometric functions per vertex. The rotate/transform helpers write into a
 // caller-supplied `PointLike` sink so they allocate nothing at their call sites.
 
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 /** A rigid 2D transform: translation plus the precomputed sin/cos of `angle`. */
 export interface Transform {

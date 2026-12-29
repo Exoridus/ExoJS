@@ -4,7 +4,7 @@
   "symbol": "Button",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 153,
   "counts": {
@@ -22,7 +22,7 @@
         "Clickable button with a rounded background, a centered label, hover/pressed visual states, and keyboard activation (Enter / Space while focused). Listen to Button.onClick for activation.",
         "The button paints the `button` role of its inherited theme, one skin per state. Constructor options and the setters below are per-button overrides on top of that skin."
       ],
-      "importLine": "import { Button } from '@codexo/exojs'",
+      "importLine": "import { Button } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "CameraDamping",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Close half the difference to a stationary desired pose after each half-life. A zero half-life snaps."
       ],
-      "importLine": "import { CameraDamping } from '@codexo/exojs'",
+      "importLine": "import { CameraDamping } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

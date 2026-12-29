@@ -1,4 +1,4 @@
-﻿import { getAudioContext } from '@codexo/exojs';
+﻿import { getAudioContext } from '@codexo/exojs/audio';
 
 import { ReverbEffect } from '../../src/effects/ReverbEffect';
 

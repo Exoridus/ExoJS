@@ -157,7 +157,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Optional GPU visibility provider from @codexo/exojs/spatial/gpu. WebGL2 keeps CPU execution."
+          "description": "Optional GPU visibility provider from @codexo/exojs/spatial. WebGL2 keeps CPU execution."
         },
         {
           "name": "gpuVisibilityThreshold",

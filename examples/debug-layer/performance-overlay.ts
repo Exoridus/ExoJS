@@ -1,16 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 // The HUD counts every frame longer than this budget, paints those rows red,

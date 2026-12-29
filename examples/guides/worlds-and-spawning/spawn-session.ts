@@ -1,4 +1,4 @@
-import type { Container } from '@codexo/exojs';
+import type { Container } from '@codexo/exojs/rendering';
 import type { MapSpawnSession } from '@codexo/exojs/tilemap';
 
 // #region guide:spawn-session

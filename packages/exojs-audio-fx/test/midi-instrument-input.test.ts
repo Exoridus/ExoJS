@@ -1,4 +1,4 @@
-import type { AudioInstrument, AudioSystem } from '@codexo/exojs';
+import type { AudioInstrument, AudioSystem } from '@codexo/exojs/audio';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MidiInstrumentInput, type MidiInstrumentInputOptions } from '../src/MidiInstrumentInput';

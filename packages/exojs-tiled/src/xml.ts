@@ -32,7 +32,7 @@ export const tiledXmlExtension: Extension = Object.freeze({
   assets: [new TiledXmlTileMapAssetType(), sourceType],
 });
 
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     tileMapXml: {
       resource: TileMap;

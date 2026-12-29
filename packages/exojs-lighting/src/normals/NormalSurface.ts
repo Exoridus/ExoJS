@@ -1,4 +1,5 @@
-import type { Matrix, ReadonlyRectangle, RenderTexture, Texture } from '@codexo/exojs';
+import type { Matrix, ReadonlyRectangle } from '@codexo/exojs/math';
+import type { RenderTexture, Texture } from '@codexo/exojs/rendering';
 
 import type { NormalSource } from './NormalSource';
 

@@ -4,7 +4,7 @@
   "symbol": "AxisBinding",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A directly signed source (a stick axis) or a composite built from two button groups."
       ],
-      "importLine": "import { AxisBinding } from '@codexo/exojs'",
+      "importLine": "import { AxisBinding } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

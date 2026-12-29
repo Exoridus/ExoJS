@@ -1,6 +1,8 @@
 // Meridian character showcase: scene, party, equipment, effects and the inspection bench.
-import { type Application, Color, type RenderingContext, Scene, TextureFormat } from '@codexo/exojs';
-import { Camera3D, Node3D, PointLight3D, SpatialEnvironment, SpatialView } from '@codexo/exojs/spatial';
+import { type Application, Color, Scene } from '@codexo/exojs';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 
 import { CAST, GEAR, type GearInfo } from './meridian/cast.js';
 import { Character, Library } from './meridian/character.js';

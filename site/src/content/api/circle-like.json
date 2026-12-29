@@ -4,7 +4,7 @@
   "symbol": "CircleLike",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Structural type for any object that describes a circle via a centre point and radius."
       ],
-      "importLine": "import { CircleLike } from '@codexo/exojs'",
+      "importLine": "import { CircleLike } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

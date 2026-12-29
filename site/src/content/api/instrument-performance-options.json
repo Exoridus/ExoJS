@@ -4,7 +4,7 @@
   "symbol": "InstrumentPerformanceOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { InstrumentPerformanceOptions } from '@codexo/exojs'",
+      "importLine": "import { InstrumentPerformanceOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

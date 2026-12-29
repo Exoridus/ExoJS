@@ -4,7 +4,7 @@
   "symbol": "Ktx2Descriptor",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { Ktx2Descriptor } from '@codexo/exojs'",
+      "importLine": "import { Ktx2Descriptor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
+
 import type { Node3D } from '#Node3D';
 
 /** Extract blended translation from a dedicated motion joint. The caller owns animation and collision. */

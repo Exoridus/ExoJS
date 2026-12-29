@@ -1,4 +1,5 @@
-import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter, type Sound, Time, type Voice } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter, type Sound, type Voice } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { AudioRecording } from '../../src/AudioRecording';

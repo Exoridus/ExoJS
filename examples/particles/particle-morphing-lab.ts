@@ -1,5 +1,6 @@
-import { Application, Color, Graphics, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { MorphToShape, particlesExtension, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/particles';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
+import { MorphToShape, particlesExtension, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/vfx';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const sampleCount = 4096;

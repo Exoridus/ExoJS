@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib';
 import { build, version } from 'esbuild';
 import { type Browser, type CDPSession, chromium } from 'playwright';
 
+import { runtimeAliases } from '../../../../scripts/lib/runtime-entries.ts';
 import { writeJson } from '../shared/acquisition';
 import { withBenchmarkLock } from '../shared/benchmarkLock';
 import { readSourceStamp, REPO_ROOT, sha256 } from '../shared/execution';
@@ -53,10 +54,7 @@ const bundle = async (engine: Engine, source: boolean, sync: boolean, allocation
       ...(source
         ? {
             alias: {
-              '@codexo/exojs/renderer-sdk': join(REPO_ROOT, 'src/renderer-sdk.ts'),
-              '@codexo/exojs/physics/3d': join(REPO_ROOT, 'packages/exojs-physics/src/3d/index.ts'),
-              '@codexo/exojs/spatial': join(REPO_ROOT, 'packages/exojs-spatial/src/index.ts'),
-              '@codexo/exojs': join(REPO_ROOT, 'src/index.ts'),
+              ...runtimeAliases(REPO_ROOT, true),
             },
             conditions: ['@codexo/exojs-source', '@codexo/exojs-spatial-source'],
             loader: { '.frag': 'text', '.vert': 'text', '.wgsl': 'text' } as const,

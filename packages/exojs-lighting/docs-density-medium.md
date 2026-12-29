@@ -3,7 +3,7 @@
 `DensityMedium` lets `LightmapLighting` and a host-built `ForwardLighting` consume a live centered numeric field without importing the VFX runtime. `FluidField.scalars` is directly compatible. Its R channel already holds the fluid density used for smoke/fog presentation.
 
 ```ts
-import { DensityMedium, LightmapLighting } from '@codexo/exojs/lighting';
+import { DensityMedium, LightmapLighting } from '@codexo/exojs/lighting/2d';
 import { FluidField, FluidRenderer } from '@codexo/exojs/vfx';
 
 const fluid = new FluidField({
@@ -118,7 +118,7 @@ Browser regressions compare real GLSL and WGSL output with independently calcula
 `FieldEmission` borrows the same kind of centered scalar field and adds its values to `LightmapLighting` as light, so a fire, plasma or glowing deposit lights its surroundings without per-cell `Light` objects. The default channel is G, the temperature of `FluidField.scalars`; a `ParticleFieldContribution` target works the same way with the channel it deposits into. With `channel: 'rgb'` the field's R, G and B channels are linear RGB emission and `color` tints them, so particles depositing different rates per channel emit their own colors through one field, at the same sampling cost as a scalar channel.
 
 ```ts
-import { DensityMedium, FieldEmission, LightmapLighting } from '@codexo/exojs/lighting';
+import { DensityMedium, FieldEmission, LightmapLighting } from '@codexo/exojs/lighting/2d';
 
 const fire = new FieldEmission(fluid.scalars, {
   color: [1, 0.45, 0.12], // linear RGB per unit of emitting value

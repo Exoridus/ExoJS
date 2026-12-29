@@ -4,7 +4,7 @@
   "symbol": "AnimationClip",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "Numeric tracks interpolate between keys (see AnimationInterpolation) and hold their first and last value outside the keyed range. Rotation values are interpolated as authored, so a key at 0 and one at 720 spin twice; blending between clips takes the shortest path instead. Discrete tracks (sprite frames, attachment names, visibility) never interpolate.",
         "A channel the clip does not key is left to other clips, layers and the target's rest value."
       ],
-      "importLine": "import { AnimationClip } from '@codexo/exojs'",
+      "importLine": "import { AnimationClip } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

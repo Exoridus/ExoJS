@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import type { AssetFactoryContext, Destroyable, LoaderScope, Texture } from '@codexo/exojs';
+import type { Destroyable } from '@codexo/exojs';
+import type { AssetFactoryContext, LoaderScope } from '@codexo/exojs/assets';
+import type { Texture } from '@codexo/exojs/rendering';
 import { MapLevelSide, mapObjectDescriptors, MapObjectSpawner, TileMap } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 

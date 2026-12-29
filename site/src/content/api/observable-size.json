@@ -4,7 +4,7 @@
   "symbol": "ObservableSize",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 18,
   "counts": {
@@ -23,7 +23,7 @@
         "Batch mutations via `set()` fire at most one callback per call.",
         "It also implements ReadonlyObservable for optional observation by application code: its value is the size itself, and subscribers run after the callback. Observation costs nothing until the first subscription."
       ],
-      "importLine": "import { ObservableSize } from '@codexo/exojs'",
+      "importLine": "import { ObservableSize } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

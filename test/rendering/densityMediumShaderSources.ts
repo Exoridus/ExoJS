@@ -1,4 +1,4 @@
-import { RenderTexture, Shader, Texture } from '@codexo/exojs';
+import { RenderTexture, Shader, Texture } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';

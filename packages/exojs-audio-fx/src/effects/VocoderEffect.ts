@@ -1,4 +1,4 @@
-import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
+import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs/audio';
 
 import { validateVocoderBands } from '../dsp/validateVocoderBands';
 import vocoderWorkletSource from '../worklets/vocoder.worklet.ts?worklet';

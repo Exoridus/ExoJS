@@ -1,16 +1,6 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Time,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import {
   ApplyForce,
   ColorGradient,
@@ -24,7 +14,7 @@ import {
   ScaleOverLifetime,
   Turbulence,
   VectorRange,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 
 class BonfireScene extends Scene {

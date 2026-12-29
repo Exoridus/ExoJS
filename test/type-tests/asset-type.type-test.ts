@@ -13,12 +13,12 @@ import {
   type AssetRequest,
   type AssetSourceCodec,
   AssetType,
-  type Extension,
   jsonSourceCodec,
   type Loader,
   type LoadingQueue,
   textSourceCodec,
-} from '@codexo/exojs';
+} from '@codexo/exojs/assets';
+import { type Extension } from '@codexo/exojs/extensions';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

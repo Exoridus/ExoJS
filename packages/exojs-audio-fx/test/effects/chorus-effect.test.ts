@@ -1,4 +1,4 @@
-﻿import { getAudioContext } from '@codexo/exojs';
+﻿import { getAudioContext } from '@codexo/exojs/audio';
 
 import { ChorusEffect } from '../../src/effects/ChorusEffect';
 
@@ -109,7 +109,7 @@ describe('ChorusEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { ChorusEffect: FreshChorusEffect } = await import('../../src/effects/ChorusEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const filter = new FreshChorusEffect();
       expect(() => filter.inputNode).toThrow('ChorusEffect not yet initialized.');
 

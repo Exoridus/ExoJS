@@ -4,7 +4,7 @@
   "symbol": "JointBreakEvent",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Maximum dynamic endpoint loads in the substep that detached the joint."
       ],
-      "importLine": "import { JointBreakEvent } from '@codexo/exojs/physics'",
+      "importLine": "import { JointBreakEvent } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

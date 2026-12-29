@@ -1,4 +1,7 @@
-import { Application, BloomFilter, Color, FixedResolutionCanvasSizing, Keyboard, Label, Time } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { BloomFilter } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCrystal3D,
@@ -7,10 +10,10 @@ import {
   createTorus3D,
   LitMaterial3D,
   type Mesh3D,
-  PointLight3D,
   type SpatialPickResult,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { DistortionSource3D, EnergyBeam3D, ParticleColliders3D, ParticleSystem3D, SweptTrail3D } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene, surfaceTexture } from '@examples/spatial-showcase';

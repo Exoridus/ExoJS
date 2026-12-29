@@ -1,5 +1,6 @@
-import type { Application, Color, PointLike } from '@codexo/exojs';
-import { Graphics } from '@codexo/exojs';
+import type { Application, Color } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
+import { Graphics } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createRenderBackendDouble } from '../../../test/support/render-backend-double';

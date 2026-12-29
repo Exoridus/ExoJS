@@ -4,7 +4,7 @@
   "symbol": "BaseVoice",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 42,
   "counts": {
@@ -22,7 +22,7 @@
         "Shared base for the concrete voices (SoundVoice, AudioStreamVoice, AudioGeneratorVoice). Implements the common Voice control surface - volume, fade, stop, lifecycle Signal, bus routing - and the Spatializable capability via a lazily-inserted `PannerNode`.",
         "The voice graph is `<source> -> [panner] -> output(gain) -> [occlusion] -> [effects] -> bus.input`. The `output` gain is a stable tap point that per-voice sends and effects start from; the panner is inserted between the source and the gain only once the voice is actually spatialized. Concrete voices provide the source-specific hooks BaseVoice._routeThroughPanner, BaseVoice._routeDirect and BaseVoice._teardownSource."
       ],
-      "importLine": "import { BaseVoice } from '@codexo/exojs'",
+      "importLine": "import { BaseVoice } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

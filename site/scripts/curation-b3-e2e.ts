@@ -3,7 +3,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, Container, Graphics, Sprite, Vector, View } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
+import type { Container, Graphics, Sprite, View } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 const { values } = parseArgs({

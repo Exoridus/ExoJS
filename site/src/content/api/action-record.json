@@ -4,7 +4,7 @@
   "symbol": "ActionRecord",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The shape an ActionMap is built from."
       ],
-      "importLine": "import { ActionRecord } from '@codexo/exojs'",
+      "importLine": "import { ActionRecord } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

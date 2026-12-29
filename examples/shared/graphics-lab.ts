@@ -1,20 +1,16 @@
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  Application,
-  Color,
   Container,
   Graphics,
   GraphicsPath,
   Mesh,
-  Rectangle,
   type RenderingContext,
   RenderTexture,
-  ResponsiveCanvasSizing,
-  Scene,
-  type Seconds,
   Sprite,
   Text,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 /** Shared presentation and measurement plumbing; every mark is drawn by ExoJS. */

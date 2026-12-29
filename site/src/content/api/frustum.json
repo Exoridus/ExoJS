@@ -3,8 +3,8 @@
   "description": "Six inward-facing world-space planes, extracted from a view-projection matrix.",
   "symbol": "Frustum",
   "kind": "class",
-  "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Six inward-facing world-space planes, extracted from a view-projection matrix."
       ],
-      "importLine": "import { Frustum } from '@codexo/exojs/spatial'",
+      "importLine": "import { Frustum } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {
@@ -333,11 +333,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-spatial/src/math/Frustum.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Frustum.ts"
+        "label": "src/math/Frustum.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Frustum.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-spatial/src/math/Frustum.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Frustum.ts"
+  "sourcePath": "src/math/Frustum.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Frustum.ts"
 }

@@ -1,16 +1,17 @@
-import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
-import { type AssetRequest, AssetType, type Texture, TextureRegion } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
+import { type AssetRequest, AssetType } from '@codexo/exojs/assets';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type {
   ChunkPayload,
   ChunkSource,
   ObjectPoint,
   ResolvedTile,
-  TextStyle,
   TileAnimationFrame,
   TileDefinition,
   TileMapObject,
   TileProperties,
   TilePropertyValue,
+  TileTextStyle as TextStyle,
   TileTransform,
 } from '@codexo/exojs/tilemap';
 import { ImageLayer, ObjectLayer, packTile, TileLayer, TileMap, TileProjection, TilePropertyKind, TileSet } from '@codexo/exojs/tilemap';

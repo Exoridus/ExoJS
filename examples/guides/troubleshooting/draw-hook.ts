@@ -1,4 +1,5 @@
-import { type RenderingContext, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {
   // #region guide:draw-root

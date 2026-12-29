@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import type { ParticleSubEmission3D } from '#spatial/particleTypes3D';
 

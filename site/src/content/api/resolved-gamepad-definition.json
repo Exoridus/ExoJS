@@ -4,7 +4,7 @@
   "symbol": "ResolvedGamepadDefinition",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The fully resolved product of running a GamepadDefinition against a connected gamepad - bundles the original descriptor, the resolved display name, and the chosen GamepadMapping together for use by Gamepad."
       ],
-      "importLine": "import { ResolvedGamepadDefinition } from '@codexo/exojs'",
+      "importLine": "import { ResolvedGamepadDefinition } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

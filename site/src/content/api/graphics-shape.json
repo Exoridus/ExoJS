@@ -4,7 +4,7 @@
   "symbol": "GraphicsShape",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "A retained drawing of a borrowed source shape. Geometry edits are live; local fill overrides are independent of other drawings of the same source.",
         "The handle is removed, and GraphicsShape.removed turns `true`, when its Graphics is cleared or destroyed, or when the source shape itself is destroyed. Removing a drawing never destroys the source."
       ],
-      "importLine": "import { GraphicsShape } from '@codexo/exojs'",
+      "importLine": "import { GraphicsShape } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -16,8 +16,8 @@ import type { AssetPack as AssetPackInstance } from '../../src/assets/pack/Asset
 // Typecheck on a clean checkout, but measure only the built runtime artifacts.
 const { AssetPack } = (await import(new URL('../../dist/esm/exopack.js', import.meta.url).href)) as typeof import('../../src/exopack.ts');
 const { ContainerReader, Loader } = (await import(
-  new URL('../../dist/esm/index.js', import.meta.url).href
-)) as typeof import('../../src/index.ts');
+  new URL('../../dist/esm/assets/index.js', import.meta.url).href
+)) as typeof import('../../src/assets/index.ts');
 const { diffAssetPacks, encodeContainer, writeAssetPack } = (await import(
   new URL('../../packages/exojs-build/dist/esm/index.js', import.meta.url).href
 )) as typeof import('../../packages/exojs-build/src/index.ts');

@@ -4,7 +4,7 @@
   "symbol": "HighpassFilterOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for HighpassFilter."
       ],
-      "importLine": "import { HighpassFilterOptions } from '@codexo/exojs'",
+      "importLine": "import { HighpassFilterOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

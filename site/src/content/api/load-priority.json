@@ -4,7 +4,7 @@
   "symbol": "LoadPriority",
   "kind": "enum",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "How urgently a Loader.load call should fetch what it adopts.",
         "An enum rather than a boolean because priority is the axis a residency model grows along: further levels (and, later, eviction or streaming policy) can be added here without changing the shape of LoadOptions."
       ],
-      "importLine": "import { LoadPriority } from '@codexo/exojs'",
+      "importLine": "import { LoadPriority } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

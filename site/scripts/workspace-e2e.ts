@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import type { Application, Button, Container, Label, RenderNode } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { Container, RenderNode } from '@codexo/exojs/rendering';
+import type { Button, Label } from '@codexo/exojs/ui';
 import { unzipSync } from 'fflate';
 import type * as Monaco from 'monaco-editor';
 import type { Browser, Frame, Page } from 'playwright';
@@ -221,7 +223,8 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     const counterFrame = await runningFrame(page);
     await counterFrame.waitForFunction(() => (globalThis as unknown as CounterPreview).__workspaceApp?.state === 'running');
     await counterFrame.evaluate(async () => {
-      const { Button, Container, Label } = await import('@codexo/exojs');
+      const { Button, Label } = await import('@codexo/exojs/ui');
+      const { Container } = await import('@codexo/exojs/rendering');
       const state = globalThis as unknown as CounterPreview;
       const nodes: RenderNode[] = [state.__workspaceApp.scenes.currentScene!.ui];
 
@@ -242,7 +245,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     });
     const counterState = () =>
       counterFrame.evaluate(async () => {
-        const { Container } = await import('@codexo/exojs');
+        const { Container } = await import('@codexo/exojs/rendering');
         const state = globalThis as unknown as CounterPreview;
         const nodes: RenderNode[] = [state.__workspaceApp.scenes.currentScene!.ui];
 

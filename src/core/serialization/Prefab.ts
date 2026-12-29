@@ -19,6 +19,7 @@ import { type DeserializeOptions, SERIALIZATION_VERSION, type SerializedNode, ty
  * const coin = Prefab.from(buildCoin(), loader);
  * for (let i = 0; i < 10; i++) {
  *   const node = coin.instantiate(loader);
+ *   if (!(node instanceof RenderNode)) throw new Error('Expected a renderable coin');
  *   node.setPosition(i * 32, 0);
  *   scene.addChild(node);
  * }

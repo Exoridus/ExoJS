@@ -4,7 +4,7 @@
   "symbol": "ActionOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options shared by every action."
       ],
-      "importLine": "import { ActionOptions } from '@codexo/exojs'",
+      "importLine": "import { ActionOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

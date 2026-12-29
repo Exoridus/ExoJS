@@ -1,17 +1,6 @@
-import {
-  type AnimatedSprite,
-  Application,
-  type AssetLoadHandle,
-  Color,
-  Graphics,
-  type RenderingContext,
-  ResponsiveCanvasSizing,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Text,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type AssetLoadHandle } from '@codexo/exojs/assets';
+import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text, View } from '@codexo/exojs/rendering';
 import { ObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
 import { AsepriteAssetType, type AsepriteSheet } from '@codexo/exojs-aseprite';
 import { AsepriteBinaryAssetType } from '@codexo/exojs-aseprite/binary';

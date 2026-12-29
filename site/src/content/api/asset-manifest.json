@@ -4,7 +4,7 @@
   "symbol": "AssetManifest",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -23,7 +23,7 @@
         "A pack file is named after the hash of its own bytes, so its URL changes exactly when its contents do and it can be cached forever. The manifest is the one URL that has to be re-read: it says which file currently holds each logical pack, and describes each one - byte length, block count, the sources it carries - well enough to decide what to load before loading anything.",
         "Reading a pack through a manifest is what makes a re-packed asset set cheap for a returning client. Blocks are stored by hash, so the blocks that did not change are re-used from a `ContainerBlockStore` and only the changed ones are fetched."
       ],
-      "importLine": "import { AssetManifest } from '@codexo/exojs'",
+      "importLine": "import { AssetManifest } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

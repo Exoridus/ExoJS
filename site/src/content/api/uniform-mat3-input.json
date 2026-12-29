@@ -4,7 +4,7 @@
   "symbol": "UniformMat3Input",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A `mat3x3<f32>` value: nine components in column-major order, or a Matrix."
       ],
-      "importLine": "import { UniformMat3Input } from '@codexo/exojs'",
+      "importLine": "import { UniformMat3Input } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

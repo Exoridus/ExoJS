@@ -1,5 +1,5 @@
-import { Container, type Texture, TextureRegion } from '@codexo/exojs';
-import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Container, type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import {
   buildTileCollisionGeometry,
   ObjectLayer,

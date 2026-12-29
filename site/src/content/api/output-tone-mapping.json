@@ -4,7 +4,7 @@
   "symbol": "OutputToneMapping",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "HDR-to-SDR mapping applied after exposure, ahead of the sRGB output encode."
       ],
-      "importLine": "import { OutputToneMapping } from '@codexo/exojs'",
+      "importLine": "import { OutputToneMapping } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

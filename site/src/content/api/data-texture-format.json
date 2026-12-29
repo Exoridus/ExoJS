@@ -4,7 +4,7 @@
   "symbol": "DataTextureFormat",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Pixel format for DataTexture - the TextureFormat subset that can be uploaded from a typed array. Excludes `Rgba16F`, which has no matching JS buffer kind.",
         "Float formats are core in WebGL2 and WebGPU; no extension probe required."
       ],
-      "importLine": "import { DataTextureFormat } from '@codexo/exojs'",
+      "importLine": "import { DataTextureFormat } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

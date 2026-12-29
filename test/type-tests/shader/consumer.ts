@@ -1,4 +1,4 @@
-import { Shader, ShaderFilter, UniformType } from '@codexo/exojs';
+import { Shader, ShaderFilter, UniformType } from '@codexo/exojs/rendering';
 
 import grain from './grain.shader';
 import structured from './structured.shader';

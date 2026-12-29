@@ -6,19 +6,9 @@
  * correct consumer code - the defect class that source-only type tests cannot
  * see, because the source and the emit differ.
  */
-import {
-  Application,
-  Assets,
-  Container,
-  fontType,
-  type Loader,
-  musicType,
-  type Scene,
-  type SceneNode,
-  type Sprite,
-  type Texture,
-  Texture as TextureClass,
-} from '@codexo/exojs';
+import { Application, type Scene, type SceneNode } from '@codexo/exojs';
+import { Assets, fontType, type Loader, musicType } from '@codexo/exojs/assets';
+import { Container, type Sprite, type Texture, Texture as TextureClass } from '@codexo/exojs/rendering';
 
 import { Armor, BareScene, DataScene, Health, LocalizedAssetType, MetaAssetType, NotesAssetType, type PlayerData, Spin } from './fixtures';
 

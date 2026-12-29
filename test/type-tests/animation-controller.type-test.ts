@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationController } from '@codexo/exojs';
+import { AnimationClip, AnimationController } from '@codexo/exojs/animation';
 
 const clip = new AnimationClip({ tracks: { x: [[0, 1]] } });
 const target = { x: 0 };

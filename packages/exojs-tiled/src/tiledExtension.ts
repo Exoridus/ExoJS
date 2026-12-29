@@ -12,7 +12,7 @@ import { tileMapType } from './tileMapType';
  * first use. List this descriptor only when the application should also
  * resolve a bare `'world.tmj'` to a {@link TileMap}; to type such literal paths,
  * add `interface ExtensionKindMap { tmj: 'tileMap' }` to a
- * `declare module '@codexo/exojs'` block in the application.
+ * `declare module '@codexo/exojs/assets'` block in the application.
  *
  * Installs two asset types:
  * - {@link TiledTileMapAssetType} - `loader.load({ type: TiledTileMapAssetType, source: 'world.tmj' })` returns

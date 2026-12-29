@@ -1,6 +1,6 @@
-﻿import type { Voice } from '@codexo/exojs';
-import { getAudioContext, isAudioContextReady } from '@codexo/exojs';
-import { AudioBus } from '@codexo/exojs';
+﻿import type { Voice } from '@codexo/exojs/audio';
+import { getAudioContext, isAudioContextReady } from '@codexo/exojs/audio';
+import { AudioBus } from '@codexo/exojs/audio';
 import type { MockInstance } from 'vitest';
 
 import { BeatDetector } from '../src/BeatDetector';
@@ -79,7 +79,11 @@ const makeVoiceLike = (): Voice => {
  * dispatches until `flipToReady()` is called.
  */
 const withSuspendedBeatDetectorContext = async <T>(
-  run: (mod: { fresh: typeof import('@codexo/exojs'); FreshBeatDetector: typeof BeatDetector; flipToReady: () => void }) => T | Promise<T>,
+  run: (mod: {
+    fresh: typeof import('@codexo/exojs/audio');
+    FreshBeatDetector: typeof BeatDetector;
+    flipToReady: () => void;
+  }) => T | Promise<T>,
 ): Promise<T> => {
   const OriginalAudioContext = globalThis.AudioContext;
   class SuspendedMockAudioContext extends (OriginalAudioContext as unknown as new () => AudioContext) {
@@ -92,7 +96,7 @@ const withSuspendedBeatDetectorContext = async <T>(
 
   try {
     vi.resetModules();
-    const fresh = await import('@codexo/exojs');
+    const fresh = await import('@codexo/exojs/audio');
     const { BeatDetector: FreshBeatDetector } = await import('../src/BeatDetector');
 
     const flipToReady = (): void => {
@@ -182,7 +186,7 @@ describe('BeatDetector', () => {
       // A fresh registry gets a fresh context, so no earlier successful
       // registration is cached for it.
       vi.resetModules();
-      const fresh = await import('@codexo/exojs');
+      const fresh = await import('@codexo/exojs/audio');
       const ctx = fresh.getAudioContext() as unknown as { audioWorklet: { addModule: (url: string) => Promise<void> } };
       ctx.audioWorklet.addModule = vi.fn().mockRejectedValue(failure);
       const { BeatDetector: FreshBeatDetector } = await import('../src/BeatDetector');

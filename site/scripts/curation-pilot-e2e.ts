@@ -3,7 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { AnimatedSprite, Application, Text } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { AnimatedSprite, Text } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import type { ExampleRendererStatus } from '../../examples/shared/runtime';

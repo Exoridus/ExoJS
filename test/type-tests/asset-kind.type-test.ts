@@ -12,9 +12,9 @@ import {
   Json,
   type LeaflessAssetKind,
   Loader,
-  type Texture,
   type ValueAssetKind,
-} from '@codexo/exojs';
+} from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import { LoadPriority } from '#assets/Loader';
 

@@ -3,7 +3,7 @@
 An instrument can be a single borrowed `Sound`. Play it through the application's existing `AudioSystem`; the returned handle owns that note and its sample layers.
 
 ```ts
-import { AudioInstrument } from '@codexo/exojs';
+import { AudioInstrument } from '@codexo/exojs/audio';
 
 const piano = new AudioInstrument(pianoSample);
 const note = app.audio.play(piano, { note: 60, noteVelocity: 0.8 });
@@ -17,7 +17,8 @@ The default root is MIDI 60, so key 72 plays twice as fast and one octave higher
 Plain region options and immutable `AudioRegion` instances work together. Use a region when its mapping is useful to name or reuse; it is optional for ordinary authoring.
 
 ```ts
-import { AudioInstrument, AudioInstrumentBank, AudioRegion, Time } from '@codexo/exojs';
+import { AudioInstrument, AudioInstrumentBank, AudioRegion } from '@codexo/exojs/audio';
+import { Time } from '@codexo/exojs';
 
 const lead = new AudioInstrument({
   regions: [
@@ -72,7 +73,7 @@ An explicit `variationIndex` makes the result independent of other players. With
 ## Expression, articulation and sustain
 
 ```ts
-import { InstrumentPerformance } from '@codexo/exojs';
+import { InstrumentPerformance } from '@codexo/exojs/audio';
 
 const performance = new InstrumentPerformance(app.audio, lead, { seed: 20814 });
 const voice = performance.noteOn(60, { noteVelocity: 0.8 });

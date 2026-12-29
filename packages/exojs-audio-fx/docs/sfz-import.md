@@ -3,7 +3,7 @@
 `parseSfz(text)` validates a bounded SFZ subset and returns normalized definitions without loading audio. `loadSfz(text, loadSample, { signal })` builds the existing native `AudioInstrument`; it does not create another playback engine, mixer or resource cache.
 
 ```ts
-import { loadSfz, type SfzSampleLoader } from '@codexo/exojs/audio-fx';
+import { loadSfz, type SfzSampleLoader } from '@codexo/exojs/audio/music';
 
 export const loadKit = (loadSample: SfzSampleLoader, signal: AbortSignal) =>
   loadSfz(

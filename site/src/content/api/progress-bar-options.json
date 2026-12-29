@@ -4,7 +4,7 @@
   "symbol": "ProgressBarOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ProgressBarOptions } from '@codexo/exojs'",
+      "importLine": "import { ProgressBarOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

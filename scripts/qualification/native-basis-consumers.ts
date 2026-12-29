@@ -68,8 +68,8 @@ try {
       'installed ESM public API',
       'runtime.mjs',
       [
-        "import { Application, Texture } from '@codexo/exojs';",
-        "import { DebugLayer, PhysicsDebugDraw } from '@codexo/exojs/debug';",
+        "import { Application } from '@codexo/exojs'; import { Texture } from '@codexo/exojs/rendering';",
+        "import { DebugLayer } from '@codexo/exojs/debug'; import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';",
         "if (typeof Application !== 'function' || typeof Texture.fromPixels !== 'function' || !(PhysicsDebugDraw.prototype instanceof DebugLayer)) throw new Error('Public API mismatch.');",
         "console.log('NATIVE_PACKAGE_ESM_OK');",
       ].join('\n'),
@@ -77,7 +77,7 @@ try {
     ),
   );
   const source = [
-    "import { Application, Scene, Sprite } from '@codexo/exojs';",
+    "import { Application, Scene } from '@codexo/exojs'; import { Sprite } from '@codexo/exojs/rendering';",
     'class TextureScene extends Scene {}',
     'const app = new Application({ scenes: { TextureScene }, canvas: { width: 256, height: 256 } });',
     'await app.start(TextureScene);',

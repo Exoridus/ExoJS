@@ -4,7 +4,7 @@
   "symbol": "RenderNode",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 94,
   "counts": {
@@ -24,7 +24,7 @@
         "`RenderNode.render(backend)` is the per-frame visual entry point. The base implementation collects a render plan, optimizes local ordering, and plays it through the active backend.",
         "Subclasses of note: Container (children), Sprite (textured quad), Mesh (custom geometry), Graphics (immediate-mode shapes), Text (glyph-atlas text), Video (video texture), ParticleSystem (particles)."
       ],
-      "importLine": "import { RenderNode } from '@codexo/exojs'",
+      "importLine": "import { RenderNode } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

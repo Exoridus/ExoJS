@@ -60,11 +60,11 @@ Individual rendering is the default. Each primitive owns a mutable palette and w
 
 ## Sharing pose storage and draws
 
-Use one `PoseAtlas3D` from `@codexo/exojs/spatial/animation` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
+Use one `PoseAtlas3D` from `@codexo/exojs/animation/3d` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
 
 ```ts
-import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/spatial/animation';
-import type { GltfInstance } from '@codexo/exojs/spatial/gltf';
+import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import type { GltfInstance } from '@codexo/exojs/gltf';
 
 function groupActors(actors: readonly GltfInstance[]) {
   const groups = new Map<number, PoseAtlas3D>();

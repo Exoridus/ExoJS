@@ -4,7 +4,7 @@
   "symbol": "CheckableWidget",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 148,
   "counts": {
@@ -22,7 +22,7 @@
         "Base class of the two-state controls (Checkbox, Toggle): an interaction state machine like Button's, an orthogonal `checked` value, keyboard activation and an optional label.",
         "The widget sizes itself to its control plus its label. Calling Widget.setSize takes that over; the control keeps its own extent and the label its measured one."
       ],
-      "importLine": "import { CheckableWidget } from '@codexo/exojs'",
+      "importLine": "import { CheckableWidget } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

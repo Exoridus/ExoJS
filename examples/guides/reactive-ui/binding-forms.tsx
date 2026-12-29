@@ -1,5 +1,6 @@
 /** @jsxImportSource @codexo/exojs */
-import { computed, createState, Observable, ProgressBar, Toggle } from '@codexo/exojs';
+import { computed, createState, Observable } from '@codexo/exojs';
+import { ProgressBar, Toggle } from '@codexo/exojs/ui';
 
 // #region guide:binding-forms
 const player = Observable.struct({ health: 75, maxHealth: 100 });

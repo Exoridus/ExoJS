@@ -1,6 +1,7 @@
+import { Matrix4 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+
 import type { Camera3D } from './Camera3D';
-import { Matrix4 } from './math/Matrix4';
-import { Sphere3 } from './math/Sphere3';
 
 const viewWorld = /* @__PURE__ */ new Matrix4();
 const sphere = /* @__PURE__ */ new Sphere3();

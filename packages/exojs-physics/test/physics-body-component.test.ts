@@ -1,4 +1,5 @@
-import { Container, Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
+import { Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { BoxShape, CircleShape, DistanceJoint, MouseJoint, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '../src/index';

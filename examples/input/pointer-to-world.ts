@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, type Seconds, View } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, type RenderingContext, View } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 // The camera continuously pans (a slow figure-eight) and breathes its zoom, so

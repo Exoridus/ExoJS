@@ -1,4 +1,4 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
 
 import { loadEffectTextures } from './effectAssetResources';
 import type { VisualEffectDocument3D } from './EffectDefinition3D';

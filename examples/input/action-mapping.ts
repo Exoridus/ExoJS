@@ -1,23 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
   ActionMap,
-  Application,
   BindingProfile,
   ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
   GamepadAxis,
   GamepadButton,
   type InputBinding,
   inputToken,
   Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Spritesheet,
-  Text,
   VectorAction,
-} from '@codexo/exojs';
+} from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Spritesheet, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 

@@ -1,4 +1,7 @@
-import { Assets, LoadPriority, type Music, Scene, type Sound, Sprite, type Texture } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Assets, LoadPriority } from '@codexo/exojs/assets';
+import { type Music, type Sound } from '@codexo/exojs/audio';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 
 import { Level1Assets, Level2Assets, MenuAssets } from './level-catalogs';
 import { TitleAssets } from './title-catalog';

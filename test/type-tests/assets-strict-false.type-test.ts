@@ -8,7 +8,8 @@
 // it) and is not synced into the example catalog. It exists purely so `tsc`
 // validates the leaf types under a non-strict project.
 
-import { AssetRef, Assets, type Texture } from '@codexo/exojs';
+import { AssetRef, Assets } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './helpers/catalog-leaf';
 

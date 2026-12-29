@@ -1,4 +1,4 @@
-import { BoxShape, CircleShape, DistanceJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, DistanceJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const FRAME = 1 / 120;

@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Prefab, Scene, Sprite, Text, Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Prefab, Scene } from '@codexo/exojs';
+import { Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { coreAssetTypes, Loader } from '@codexo/exojs';
+import { coreAssetTypes, Loader } from '@codexo/exojs/assets';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runAssetsPack } from '../src/commands/assetsPack';

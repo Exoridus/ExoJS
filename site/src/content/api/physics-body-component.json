@@ -4,7 +4,7 @@
   "symbol": "PhysicsBodyComponent",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 22,
   "counts": {
@@ -23,7 +23,7 @@
         "The body exists from construction, so body can be configured before the node enters a scene. Unless `options.position` or `options.angle` is given, the first activation places the body at the node's current world pivot or rotation, including its anchor or pixel origin. The body drives the pose through translated and rotated parents; see PhysicsWorld.bind. With `authority: 'node'`, each activation and fixed step places a kinematic sensor at the node's current world pose. Body position and angle options do not override that pose, and interpolation never moves the node.",
         "With only body options, activation requires one live PhysicsWorld registered in the scene. It keeps that world across activations. Removing that system disables automatically resolved components. To use a different world, replace this component with one authored for the destination. Pass a world explicitly for scenes with several worlds or for a manually stepped world. Joints can constrain the active body. Disabling it removes those joints. Register them again after reactivation if needed."
       ],
-      "importLine": "import { PhysicsBodyComponent } from '@codexo/exojs/physics'",
+      "importLine": "import { PhysicsBodyComponent } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Random,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Text } from '@codexo/exojs/rendering';
 import { GpuParticleProgram, GpuTrailParticles, ParticleRenderOutput, ParticleSystem, QuadParticles } from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

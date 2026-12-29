@@ -4,7 +4,7 @@
   "symbol": "BinaryAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { BinaryAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { BinaryAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

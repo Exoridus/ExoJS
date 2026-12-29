@@ -4,7 +4,7 @@
   "symbol": "MusicalSequenceAssetType",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable authored scores use the existing Loader and contain no executable callbacks."
       ],
-      "importLine": "import { MusicalSequenceAssetType } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalSequenceAssetType } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

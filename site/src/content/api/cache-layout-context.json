@@ -4,7 +4,7 @@
   "symbol": "CacheLayoutContext",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "The store operations a CacheLayout may use, scoped to one acquisition.",
         "A layout addresses its own records by name and never composes a CacheRecordKey itself: the namespace, the source identity and the layout version are the cache's to own, and a layout that could choose them could collide with another type's records."
       ],
-      "importLine": "import { CacheLayoutContext } from '@codexo/exojs'",
+      "importLine": "import { CacheLayoutContext } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

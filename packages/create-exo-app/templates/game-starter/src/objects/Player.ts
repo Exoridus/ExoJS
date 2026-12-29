@@ -1,4 +1,5 @@
-import { Color, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 export class Player extends Graphics {
   public readonly speed = 280;

@@ -4,7 +4,7 @@
   "symbol": "CacheReadResult",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "A miss and a failure are deliberately different things: a miss resolves to `{ hit: false }`, a store that could not answer rejects. Reporting both as one absent value would make \"this entry was never written\" indistinguishable from \"the database is broken\", which is exactly the distinction a cache-only policy has to act on.",
         "The `hit` discriminant is what carries the value, so a stored `null` or `undefined` is still a hit."
       ],
-      "importLine": "import { CacheReadResult } from '@codexo/exojs'",
+      "importLine": "import { CacheReadResult } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

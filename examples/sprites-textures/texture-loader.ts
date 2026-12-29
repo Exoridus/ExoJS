@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-  type Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class TextureLoaderScene extends Scene {

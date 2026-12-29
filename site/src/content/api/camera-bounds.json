@@ -4,7 +4,7 @@
   "symbol": "CameraBounds",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Keep the rotated visible area inside a fixed world rectangle. An axis centers when the view is too large to fit. The constructor snapshots the rectangle."
       ],
-      "importLine": "import { CameraBounds } from '@codexo/exojs'",
+      "importLine": "import { CameraBounds } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

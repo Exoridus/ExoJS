@@ -1,32 +1,4 @@
 /** @jsxImportSource @codexo/exojs */
-import {
-  AnimatedSprite,
-  type BitmapText,
-  Button,
-  type Checkbox,
-  Container,
-  type DockContainer,
-  type Dropdown,
-  Graphics,
-  type HTMLText,
-  Label,
-  type Mesh,
-  type NineSliceSprite,
-  Panel,
-  type ProgressBar,
-  type RenderNode,
-  type RepeatingSprite,
-  type ScrollContainer,
-  type Slider,
-  Sprite,
-  Stack,
-  Text,
-  type TextArea,
-  type TextInput,
-  type Texture,
-  type Toggle,
-  Video,
-} from '@codexo/exojs';
 import type {
   JSX,
   JsxAdapterProps,
@@ -37,7 +9,37 @@ import type {
   JsxNodeProps,
 } from '@codexo/exojs/jsx';
 import { jsxConstruct } from '@codexo/exojs/jsx';
-import { type LineLight, PointLight, type SpotLight, type SunLight } from '@codexo/exojs/lighting';
+import { type LineLight, PointLight, type SpotLight, type SunLight } from '@codexo/exojs/lighting/2d';
+import {
+  AnimatedSprite,
+  type BitmapText,
+  Container,
+  Graphics,
+  type HTMLText,
+  type Mesh,
+  type NineSliceSprite,
+  type RenderNode,
+  type RepeatingSprite,
+  Sprite,
+  Text,
+  type Texture,
+  Video,
+} from '@codexo/exojs/rendering';
+import {
+  Button,
+  type Checkbox,
+  type DockContainer,
+  type Dropdown,
+  Label,
+  Panel,
+  type ProgressBar,
+  type ScrollContainer,
+  type Slider,
+  Stack,
+  type TextArea,
+  type TextInput,
+  type Toggle,
+} from '@codexo/exojs/ui';
 
 declare const texture: Texture;
 declare const onAny: () => void;

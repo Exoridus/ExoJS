@@ -1,12 +1,13 @@
-import { CharacterController3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { Node3D, Quaternion, Vector3 } from '@codexo/exojs/spatial';
 import {
   createSpatialAnimationController,
   RootMotion3D,
   SpatialAnimationClip,
   SpatialModelAnimationTarget,
   TwoBoneIk3D,
-} from '@codexo/exojs/spatial/animation';
+} from '@codexo/exojs/animation/3d';
+import { Quaternion, Vector3 } from '@codexo/exojs/math';
+import { CharacterController3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { Node3D } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
 const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);

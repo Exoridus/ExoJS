@@ -1,4 +1,5 @@
-import { Color, Panel, Scene } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Panel } from '@codexo/exojs/ui';
 
 class LetterboxScene extends Scene {
   private topBar!: Panel;

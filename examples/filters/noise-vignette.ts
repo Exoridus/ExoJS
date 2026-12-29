@@ -1,13 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  ShaderFilter,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, ShaderFilter, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, slider } from '@examples/runtime';
 

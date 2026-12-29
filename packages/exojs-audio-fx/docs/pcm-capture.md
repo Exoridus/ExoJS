@@ -3,7 +3,7 @@
 `PcmCapture` taps a voice, bus, existing MediaStream or AudioNode in the shared AudioContext. It captures the PCM at that point in the graph, including any processing upstream. Obtaining permission, starting a source, and routing audio to speakers are separate actions.
 
 ```ts
-import { PcmCapture } from '@codexo/exojs/audio-fx';
+import { PcmCapture } from '@codexo/exojs/audio/dsp';
 
 export const captureStream = async (stream: MediaStream) => {
   const capture = new PcmCapture({ source: stream, channels: 2, blockFrames: 2048, poolSize: 4 });

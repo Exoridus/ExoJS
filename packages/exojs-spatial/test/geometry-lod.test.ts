@@ -1,6 +1,7 @@
+import { Matrix4 } from '@codexo/exojs/math';
 import { expect, test } from 'vitest';
 
-import { Camera3D, Matrix4 } from '../src';
+import { Camera3D } from '../src';
 import { GeometryLod } from '../src/GeometryLod';
 
 test.each([0, 1])('near plane jitter does not alternate between levels at near=%i', near => {

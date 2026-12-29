@@ -1,15 +1,14 @@
+import { Color, Scene } from '@codexo/exojs';
 import {
   BlurFilter,
-  Color,
   FilterPass,
   Graphics,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 // #region guide:blur-pipeline
 class PostProcessScene extends Scene {

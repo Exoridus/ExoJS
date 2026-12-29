@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  Text,
-  Texture,
-  TextureRegion,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import {
   TILE_TRANSFORM_IDENTITY,
   TileLayer,

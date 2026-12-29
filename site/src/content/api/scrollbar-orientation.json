@@ -4,7 +4,7 @@
   "symbol": "ScrollbarOrientation",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The axis a Scrollbar runs along."
       ],
-      "importLine": "import { ScrollbarOrientation } from '@codexo/exojs'",
+      "importLine": "import { ScrollbarOrientation } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

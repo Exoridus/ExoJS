@@ -1,4 +1,6 @@
-import { Color, Container, Panel, Scene, Text } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Container, Text } from '@codexo/exojs/rendering';
+import { Panel } from '@codexo/exojs/ui';
 
 class FontFamilyScene extends Scene {
   private title!: Text;

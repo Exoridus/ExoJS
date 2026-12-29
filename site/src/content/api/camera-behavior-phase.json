@@ -4,7 +4,7 @@
   "symbol": "CameraBehaviorPhase",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Evaluation stage of a CameraBehavior."
       ],
-      "importLine": "import { CameraBehaviorPhase } from '@codexo/exojs'",
+      "importLine": "import { CameraBehaviorPhase } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

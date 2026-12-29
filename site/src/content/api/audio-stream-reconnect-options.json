@@ -4,7 +4,7 @@
   "symbol": "AudioStreamReconnectOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Automatic reconnection after a broken connection."
       ],
-      "importLine": "import { AudioStreamReconnectOptions } from '@codexo/exojs'",
+      "importLine": "import { AudioStreamReconnectOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

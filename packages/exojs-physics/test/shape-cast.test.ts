@@ -1,4 +1,4 @@
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { BoxShape, CapsuleShape, ChainShape, CircleShape, PhysicsBody, PhysicsWorld, SegmentShape, type ShapeCastHit } from '../src/index';

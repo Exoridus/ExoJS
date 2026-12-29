@@ -1,23 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { clamp } from '@codexo/exojs/math';
 import {
-  ActionMap,
-  Application,
-  clamp,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
   Graphics,
-  Keyboard,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
-  VectorAction,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const WORLD_WIDTH = 3200;

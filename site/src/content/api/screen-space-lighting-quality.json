@@ -4,7 +4,7 @@
   "symbol": "ScreenSpaceLightingQuality",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/lighting",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ScreenSpaceLightingQuality } from '@codexo/exojs/spatial/lighting'",
+      "importLine": "import { ScreenSpaceLightingQuality } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

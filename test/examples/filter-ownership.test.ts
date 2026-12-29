@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
+
+import * as Exo from '../support/example-runtime';
 
 type FilterScene = Exo.Scene & Record<string, unknown>;
 

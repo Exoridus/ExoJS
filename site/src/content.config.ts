@@ -25,4 +25,21 @@ const api = defineCollection({
   schema: apiSymbolSchema,
 });
 
-export const collections = { guide, api };
+const blog = defineCollection({
+  loader: glob({ base: './src/content/blog', pattern: '**/*.mdx' }),
+  schema: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    date: z.iso.date(),
+    topic: z.string().min(1),
+    kind: z.enum(['Release', 'Engineering', 'Showcase']).default('Release'),
+    release: z
+      .string()
+      .regex(/^v\d+\.\d+\.\d+$/)
+      .optional(),
+    interaction: z.string().min(1),
+    cover: z.string().regex(/^[a-z0-9-]+\.(webp|svg)$/),
+  }),
+});
+
+export const collections = { guide, api, blog };

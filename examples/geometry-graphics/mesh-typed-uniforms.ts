@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Matrix,
-  Mesh,
-  MeshMaterial,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Shader,
-  UniformStruct,
-  UniformType,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
+import { Mesh, MeshMaterial, type RenderingContext, Shader, UniformStruct, UniformType } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const UV_GRID = assets.textures.uvGrid256;
@@ -19,9 +8,9 @@ const SIZE = 420;
 
 // Uniforms declared here are numeric: `time`, `warp` and `uvTransform` reach
 // the shader exactly as written, with no colour conversion. Colour comes from
-// the texture (decoded to linear light on sampling) and the engine-supplied
-// `u_tint` (an authored Color, already converted to linear premultiplied). A
-// Color passed through a plain number uniform would stay in authoring space.
+// the texture alone, decoded to linear light on sampling. The engine-supplied
+// `u_tint` is left out: its RGB scale differs between WebGL2 and WebGPU, so a
+// portable shader declares its own colour uniform instead.
 //
 // The declaration is the single source of truth for names, types and layout.
 // The engine lays the block out once - a nested struct aligned to 16 bytes, a
@@ -49,10 +38,9 @@ void main() {
     fragment: `#version 300 es
 precision mediump float;
 uniform sampler2D u_texture;
-uniform vec4 u_tint;
 in vec2 v_uv;
 out vec4 fragColor;
-void main() { fragColor = texture(u_texture, v_uv) * u_tint; }`,
+void main() { fragColor = texture(u_texture, v_uv); }`,
   },
   wgsl: `
 struct MeshUniforms {
@@ -88,7 +76,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
 
 @fragment
 fn fragmentMain(in: VertexOutput) -> @location(0) vec4<f32> {
-    return textureSample(u_texture, u_sampler, in.uv) * u_mesh.tint;
+    return textureSample(u_texture, u_sampler, in.uv);
 }`,
 });
 

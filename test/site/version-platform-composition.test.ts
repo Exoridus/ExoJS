@@ -185,7 +185,10 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
     try {
       const composed = join(work, 'composed');
       build(composed, 'stable', sha);
+      const canonical = '<link rel="canonical" href="https://exoridus.github.io/ExoJS/blog/">';
+      write(composed, 'next/blog/index.html', `<meta name="robots" content="noindex, nofollow">${canonical}`);
       build(join(composed, 'next'), 'next', nextSha);
+      write(composed, 'blog/index.html', canonical);
       const store = new ContentStore(join(work, 'source'));
       const resource = store.resource(
         'site/src/content/api/sprite.json',
@@ -208,6 +211,10 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
       store.publish({ schemaVersion: 1, stable: release.id, next: next.id, versions: [entry, next] });
       const output = join(work, 'output');
       const projection = composeArchivePlatform(composed, store.root, output);
+      expect(readFileSync(join(output, 'blog/index.html'), 'utf8')).toBe(canonical);
+      write(composed, 'blog/index.html', 'wrong');
+      expect(() => composeArchivePlatform(composed, store.root, join(work, 'altered'))).toThrow('failed verification');
+      write(composed, 'blog/index.html', canonical);
       expect(projection.pages).toBeGreaterThan(0);
       expect(projection.renderedGuides).toBe(2);
       const readerStore = new ContentStore(join(output, '_versions'));
@@ -220,6 +227,13 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
       const archive = readFileSync(join(output, 'v0.21.0/api/sprite/index.html'), 'utf8');
       expect(archive).toContain('data-version="v0.21.0"');
       expect(archive).toContain('Read-only source archive');
+      expect(archive).toContain('<a href="/ExoJS/blog/">Blog</a>');
+      const legacy = join(work, 'legacy');
+      build(legacy, 'stable', sha);
+      build(join(legacy, 'next'), 'next', nextSha);
+      const oldOutput = join(work, 'old-output');
+      composeArchivePlatform(legacy, store.root, oldOutput);
+      expect(readFileSync(join(oldOutput, 'v0.21.0/index.html'), 'utf8')).not.toContain('/ExoJS/blog/');
       const mismatch = join(work, 'mismatch');
       build(mismatch, 'stable', nextSha);
       build(join(mismatch, 'next'), 'next', nextSha);

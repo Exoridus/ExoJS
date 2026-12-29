@@ -1,12 +1,12 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { PcmCapture, type PcmCaptureBlock } from '../src/PcmCapture';
 
 const nodes: AudioWorkletNode[] = [];
 const postMessage = vi.fn((_message: unknown, _transfer?: Transferable[]) => {});
 const register = vi.hoisted(() => vi.fn());
-vi.mock('@codexo/exojs', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs')>()),
+vi.mock('@codexo/exojs/audio', async importOriginal => ({
+  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
   registerAudioWorkletProcessor: register,
 }));
 

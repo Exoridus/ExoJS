@@ -4,7 +4,7 @@
   "symbol": "AudioEmitterComponent",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 22,
   "counts": {
@@ -23,7 +23,7 @@
         "Disabling, removing, destroying or moving the component out of its scene stops every owned voice and cancels pending requests. Re-enabling never restarts old requests. Scene pause uses SceneAvailability.Active by default; set `when` to choose another native scene policy.",
         "No playback starts automatically. The component accepts Playable sources and never requests a microphone or opens input monitoring."
       ],
-      "importLine": "import { AudioEmitterComponent } from '@codexo/exojs'",
+      "importLine": "import { AudioEmitterComponent } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

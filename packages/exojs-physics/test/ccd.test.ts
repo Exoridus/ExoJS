@@ -1,4 +1,4 @@
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { type SweepHit, sweepProxies } from '../src/collision/sweep';

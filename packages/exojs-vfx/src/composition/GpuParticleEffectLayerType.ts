@@ -1,6 +1,8 @@
 /// <reference types="@webgpu/types" />
 
-import { BlendModes, Color, Container, type RenderNode, Time } from '@codexo/exojs';
+import { Color, Time } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { BlendModes, Container, type RenderNode } from '@codexo/exojs/rendering';
 import {
   GpuParticleAdaptation,
   type GpuParticleCheckpoint,
@@ -10,8 +12,7 @@ import {
   ParticleRenderOutput,
   ParticleSystem,
   QuadParticles,
-} from '@codexo/exojs/particles';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs-module-particles';
 
 import { GpuField } from '../GpuField';
 import { ParticleFieldContribution } from '../ParticleFieldContribution';

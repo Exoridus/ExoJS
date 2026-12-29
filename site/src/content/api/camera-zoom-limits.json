@@ -4,7 +4,7 @@
   "symbol": "CameraZoomLimits",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Clamp the camera zoom. Place before world bounds so they use the clamped zoom."
       ],
-      "importLine": "import { CameraZoomLimits } from '@codexo/exojs'",
+      "importLine": "import { CameraZoomLimits } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

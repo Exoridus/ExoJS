@@ -2,21 +2,16 @@ import {
   Application,
   Color,
   FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  ScaleModes,
   Scene,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
-  Sprite,
-  Text,
-  type Texture,
 } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, ScaleModes, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 

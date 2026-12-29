@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, ShaderFilter, Sprite, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { ShaderFilter, Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const glsl = `#version 300 es

@@ -1,4 +1,4 @@
-import type { CollisionFilter } from '@codexo/exojs/physics';
+import type { CollisionFilter } from '@codexo/exojs/physics/2d';
 import type { TileMapObject } from '@codexo/exojs/tilemap';
 
 /**

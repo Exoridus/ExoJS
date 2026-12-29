@@ -1,13 +1,12 @@
+import { Color, type Scene } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import {
   Button,
-  Color,
-  Container,
   createUITheme,
   defaultUITheme,
   Dropdown,
   Label,
   Panel,
-  type Scene,
   ScrollContainer,
   Slider,
   Toggle,
@@ -15,7 +14,7 @@ import {
   type UITheme,
   type UIThemeRole,
   type UIWidgetState,
-} from '@codexo/exojs';
+} from '@codexo/exojs/ui';
 
 /**
  * Boolean fields of the engine `Capabilities` object that an example may

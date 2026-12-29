@@ -1,17 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Texture,
-  TextureFormat,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, Text, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -24,13 +15,10 @@ import {
   type Material3D,
   Mesh3D,
   Node3D,
-  PointLight3D,
-  SpatialEnvironment,
   SpatialView,
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
-import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 

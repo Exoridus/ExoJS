@@ -1,13 +1,8 @@
 // Entry of the @codexo/exojs/skeleton/spine subpath: the Spine importer, kept apart from the runtime.
 
-import {
-  type AnimationClipDefinition,
-  type AnimationEvent,
-  type AnimationInterpolation,
-  type AnimationKey,
-  Rectangle,
-  type Texture,
-} from '@codexo/exojs';
+import { type AnimationClipDefinition, type AnimationEvent, type AnimationInterpolation, type AnimationKey } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import { polygonArea, type SkeletonRegion } from './attachments';
 import { apply, composeBone } from './math';

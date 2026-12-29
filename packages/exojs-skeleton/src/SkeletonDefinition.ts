@@ -1,4 +1,5 @@
-import type { AnimationClipDefinition, AnimationEvent, BlendModes } from '@codexo/exojs';
+import type { AnimationClipDefinition, AnimationEvent } from '@codexo/exojs/animation';
+import type { BlendModes } from '@codexo/exojs/rendering';
 
 /** Current version of the {@link SkeletonDefinition} format. */
 export const skeletonFormatVersion = 1;

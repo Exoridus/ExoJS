@@ -1,22 +1,19 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
-  Application,
   Button,
   Checkbox,
-  Color,
   defaultUITheme,
   Dropdown,
-  FixedResolutionCanvasSizing,
-  Keyboard,
   Label,
   Panel,
   ProgressBar,
-  Scene,
   ScrollContainer,
   Slider,
   Stack,
   Toggle,
   type Widget,
-} from '@codexo/exojs';
+} from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 
 const items = [

@@ -1,6 +1,9 @@
-import { Color, Container, type Texture, Time } from '@codexo/exojs';
-import { Matrix4, Node3D, PointLight3D, SpatialEnvironment, Vector3 } from '@codexo/exojs/spatial';
-import { enableClusteredLights } from '@codexo/exojs/spatial/clustered-lights';
+import { Color, Time } from '@codexo/exojs';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { Matrix4, Vector3 } from '@codexo/exojs/math';
+import { Container, type Texture } from '@codexo/exojs/rendering';
+import { Node3D } from '@codexo/exojs/spatial';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import type { CustomEffectLayer } from '../src/composition/EffectDefinition';

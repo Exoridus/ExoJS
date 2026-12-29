@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Signal,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Signal } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 interface Channel {

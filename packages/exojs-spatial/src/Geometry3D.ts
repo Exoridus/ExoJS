@@ -1,6 +1,5 @@
 import { Signal } from '@codexo/exojs';
-
-import { Box3 } from '#math/Box3';
+import { Box3 } from '@codexo/exojs/math';
 
 import { dispatchResourceSignal } from './resourceSignals';
 

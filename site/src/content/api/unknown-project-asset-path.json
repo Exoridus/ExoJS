@@ -4,7 +4,7 @@
   "symbol": "UnknownProjectAssetPath",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Diagnostic for a path outside a project's strict generated catalog."
       ],
-      "importLine": "import { UnknownProjectAssetPath } from '@codexo/exojs'",
+      "importLine": "import { UnknownProjectAssetPath } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

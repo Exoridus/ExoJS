@@ -1,28 +1,10 @@
-import {
-  Application,
-  AudioInstrument,
-  AudioOutputClock,
-  AudioRegion,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Graphics,
-  Keyboard,
-  Label,
-  Scene,
-  Slider,
-  Sound,
-  Time,
-} from '@codexo/exojs';
-import {
-  AudioCalibration,
-  type AudioCalibrationPair,
-  AudioTimeline,
-  type AudioTimelinePlayback,
-  type AudioTimelineTrack,
-  type MusicalClockSnapshot,
-} from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Time } from '@codexo/exojs';
+import { AudioInstrument, AudioOutputClock, AudioRegion, getAudioContext, Sound } from '@codexo/exojs/audio';
+import { AudioCalibration, type AudioCalibrationPair } from '@codexo/exojs/audio/dsp';
+import { AudioTimeline, type AudioTimelinePlayback, type AudioTimelineTrack, type MusicalClockSnapshot } from '@codexo/exojs/audio/music';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics } from '@codexo/exojs/rendering';
+import { Button, Label, Slider } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 
 const INK = new Color(0xe9f0e9);

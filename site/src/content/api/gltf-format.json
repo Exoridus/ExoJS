@@ -4,7 +4,7 @@
   "symbol": "gltfFormat",
   "kind": "namespace",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf/formats",
+  "importPath": "@codexo/exojs/gltf/formats",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared runtime/build identity for native glTF 2.0 JSON and binary containers."
       ],
-      "importLine": "import { gltfFormat } from '@codexo/exojs/spatial/gltf/formats'",
+      "importLine": "import { gltfFormat } from '@codexo/exojs/gltf/formats'",
       "sourceLink": null
     },
     {

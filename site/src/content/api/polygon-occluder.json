@@ -1,10 +1,10 @@
 {
   "title": "PolygonOccluder",
-  "description": "Shadows from an outline of your own, in world space or local to a node. ```ts lighting.occludeFrom(new PolygonOccluder(trunk, { node: tree })); ``` The escape hatch, and the right answer whenever the shadow silhouette is not the drawn one. The points are read once. The node places them, so moving or rotating it moves the shadow with it.",
+  "description": "Shadows from an outline of your own, in world space or local to a node. The escape hatch, and the right answer whenever the shadow silhouette is not the drawn one. The points are read once. The node places them, so moving or rotating it moves the shadow with it.",
   "symbol": "PolygonOccluder",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -20,11 +20,11 @@
       "members": [],
       "paragraphs": [
         "Shadows from an outline of your own, in world space or local to a node.",
-        "```ts lighting.occludeFrom(new PolygonOccluder(trunk, { node: tree })); ```",
+        "```ts\nlighting.occludeFrom(new PolygonOccluder(trunk, { node: tree }));\n```",
         "The escape hatch, and the right answer whenever the shadow silhouette is not the drawn one.",
         "The points are read once. The node places them, so moving or rotating it moves the shadow with it."
       ],
-      "importLine": "import { PolygonOccluder } from '@codexo/exojs/lighting'",
+      "importLine": "import { PolygonOccluder } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

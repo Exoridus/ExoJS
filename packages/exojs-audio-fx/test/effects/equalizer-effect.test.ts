@@ -1,4 +1,4 @@
-﻿import { getAudioContext } from '@codexo/exojs';
+﻿import { getAudioContext } from '@codexo/exojs/audio';
 import type { MockInstance } from 'vitest';
 
 import { EqualizerEffect } from '../../src/effects/EqualizerEffect';
@@ -27,7 +27,7 @@ describe('EqualizerEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { EqualizerEffect: FreshEqualizerEffect } = await import('../../src/effects/EqualizerEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshEqualizerEffect();
       expect(() => effect.inputNode).toThrow('EqualizerEffect not yet initialized.');
 

@@ -1,3 +1,5 @@
+import { Matrix4 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
@@ -5,8 +7,6 @@ import { DirtyRangeTracker } from '#DirtyRangeTracker';
 import { createBox3D } from '#geometryPrimitives';
 import { INSTANCE_FLOATS, InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Matrix4 } from '#math/Matrix4';
-import { Sphere3 } from '#math/Sphere3';
 import { Node3D } from '#Node3D';
 
 const origin = { x: 0, y: 0, z: 0 };

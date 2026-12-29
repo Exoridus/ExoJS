@@ -1,4 +1,4 @@
-import { Container, Graphics, RenderNode, Sprite } from '@codexo/exojs';
+import { Container, Graphics, RenderNode, Sprite } from '@codexo/exojs/rendering';
 
 class Enemy extends Sprite {}
 

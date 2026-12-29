@@ -1,6 +1,10 @@
-import { Application, type Music, type RenderingContext, Scene, type Seconds, type Texture, Time, Vector, View } from '@codexo/exojs';
-import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
+import { Application, Scene, type Seconds, Time } from '@codexo/exojs';
+import { type Music } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderingContext, type Texture, View } from '@codexo/exojs/rendering';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/vfx';
 
 // #region guide:reactive-scene
 const app = new Application();

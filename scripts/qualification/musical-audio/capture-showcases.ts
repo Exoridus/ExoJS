@@ -403,7 +403,7 @@ try {
             recordingStartAudioTime,
             recordingSilenceAnchor: true,
           };
-        }, '@codexo/exojs/audio-fx');
+        }, '@codexo/exojs/audio/dsp');
         await delay(3000);
         await shot('playing');
 

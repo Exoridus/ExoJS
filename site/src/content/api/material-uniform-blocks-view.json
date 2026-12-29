@@ -4,7 +4,7 @@
   "symbol": "MaterialUniformBlocksView",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What Material.uniformBlocks exposes for a named-block schema."
       ],
-      "importLine": "import { MaterialUniformBlocksView } from '@codexo/exojs'",
+      "importLine": "import { MaterialUniformBlocksView } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

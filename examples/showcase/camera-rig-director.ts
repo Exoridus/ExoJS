@@ -1,6 +1,19 @@
 import {
-  ActionMap,
   Application,
+  Color,
+  FixedResolutionCanvasSizing,
+  Scene,
+  type Seconds,
+  type SequenceContext,
+  type SequenceGenerator,
+  type SequenceHandle,
+  Sequencer,
+  Time,
+} from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Spline2D, Vector } from '@codexo/exojs/math';
+import {
   CameraAutoFrame,
   CameraBounds,
   CameraController,
@@ -10,25 +23,11 @@ import {
   CameraRig,
   CameraTargets,
   CameraZoomLimits,
-  Color,
-  Ease,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Keyboard,
   type RenderingContext,
-  Scene,
-  type Seconds,
-  type SequenceContext,
-  type SequenceGenerator,
-  type SequenceHandle,
-  Sequencer,
-  Spline2D,
   Text,
-  Time,
-  Vector,
-  VectorAction,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 const width = 960;

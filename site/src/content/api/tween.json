@@ -4,7 +4,7 @@
   "symbol": "Tween",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 20,
   "counts": {
@@ -24,7 +24,7 @@
         "Start values are captured lazily on the first update after Tween.start, so target properties may be mutated between configuration and start without affecting the captured baseline.",
         "Only number-typed properties on `target` are interpolated; non-number properties listed in Tween.to emit a console warning and are skipped."
       ],
-      "importLine": "import { Tween } from '@codexo/exojs'",
+      "importLine": "import { Tween } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

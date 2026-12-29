@@ -4,7 +4,7 @@
   "symbol": "GltfDiagnostic",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfDiagnostic } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfDiagnostic } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

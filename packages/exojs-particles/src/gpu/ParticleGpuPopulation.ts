@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import type { Matrix } from '@codexo/exojs';
+import type { Matrix } from '@codexo/exojs/math';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { GpuParticleFieldBindings, GpuParticleFieldSource, GpuParticleFluidExchange } from '#GpuParticleFieldBindings';

@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { Matrix4 } from '@codexo/exojs/spatial';
-import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType } from '@codexo/exojs/gltf';
+import { Matrix4 } from '@codexo/exojs/math';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 import { Loader } from '#assets/Loader';

@@ -44,7 +44,8 @@ The tilemap runtime and renderer ship inside Core. Import them from `@codexo/exo
 ## Usage — procedural map
 
 ```ts
-import { Application, Scene, type Texture, TextureRegion } from '@codexo/exojs';
+import { Application, Scene } from '@codexo/exojs';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { TileLayer, TileMap, TileMapNode, TileSet, TILE_TRANSFORM_IDENTITY } from '@codexo/exojs/tilemap';
 
 class WorldScene extends Scene {

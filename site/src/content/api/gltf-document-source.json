@@ -4,7 +4,7 @@
   "symbol": "GltfDocumentSource",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Direct Loader input. External URI dependencies still use that Loader's ordinary scope."
       ],
-      "importLine": "import { GltfDocumentSource } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfDocumentSource } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

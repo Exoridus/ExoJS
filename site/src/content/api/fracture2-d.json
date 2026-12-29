@@ -4,7 +4,7 @@
   "symbol": "Fracture2D",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Reusable polygon fracture asset. Cook before play or from local line cuts between ticks."
       ],
-      "importLine": "import { Fracture2D } from '@codexo/exojs/physics'",
+      "importLine": "import { Fracture2D } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

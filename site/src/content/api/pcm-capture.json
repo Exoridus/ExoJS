@@ -4,7 +4,7 @@
   "symbol": "PcmCapture",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Captures a parallel tap as bounded planar PCM. Await ready and call start to begin. A slow listener loses frames when the fixed buffer pool is exhausted. Capture borrows its source and adds no route to the audio destination."
       ],
-      "importLine": "import { PcmCapture } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PcmCapture } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

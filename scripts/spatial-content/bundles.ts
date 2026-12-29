@@ -10,6 +10,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync, version as esbuildVersion } from 'esbuild';
 
+import { qualificationAliases } from '../qualification/runtime-aliases.ts';
+
 type Arm = 'baseline' | 'candidate';
 interface BundleCase {
   readonly code: string;
@@ -64,14 +66,14 @@ const hash = (value: string | Uint8Array): string => createHash('sha256').update
 const git = (root: string, ...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trim();
 const core =
-  "import {Application,Scene,Sprite,Texture,Graphics,View} from '@codexo/exojs';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
+  "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
 const spatial = `${core}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};`;
 const allSpatial = `${core}import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;`;
 const contentModules = /\/(?:gltf|pbr|deformation)\//;
 const cases: Readonly<Record<string, BundleCase>> = {
   'core-2d': { code: core, common: true, reference: 'core-2d' },
   'core-plus-spatial-math': {
-    code: `${core}import {Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum} from '@codexo/exojs/spatial';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};`,
+    code: `${core}import { Vector3, Quaternion, Matrix4, Ray3, Plane3, Box3, Sphere3, Frustum } from '@codexo/exojs/math';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};`,
     common: true,
     reference: 'core-2d',
     forbidden: [/shader|WebG(?:l2|pu)SpatialRenderer|SpatialRenderer/, contentModules],
@@ -79,7 +81,7 @@ const cases: Readonly<Record<string, BundleCase>> = {
   'core-plus-spatial-rendering': { code: spatial, common: true, reference: 'core-2d', forbidden: [contentModules] },
   'core-plus-all-spatial': { code: allSpatial, common: true, reference: 'core-2d', forbidden: [contentModules] },
   'minimal-gltf': {
-    code: `${spatial}import {Loader} from '@codexo/exojs';import {GltfAssetType} from '@codexo/exojs/spatial/gltf';globalThis.content={Loader,GltfAssetType};`,
+    code: `${spatial}import { Loader } from '@codexo/exojs/assets';import { GltfAssetType } from '@codexo/exojs/gltf';globalThis.content={Loader,GltfAssetType};`,
     common: false,
     reference: 'core-plus-spatial-rendering',
     required: [/\/gltf\//],
@@ -99,14 +101,14 @@ const cases: Readonly<Record<string, BundleCase>> = {
     forbidden: [/\/(?:gltf|deformation)\//],
   },
   skinning: {
-    code: `${spatial}import {DeformedMesh3D,SkeletonDefinition3D,SkeletonPose3D,SkinWeights3D} from '@codexo/exojs/spatial/animation';globalThis.content={DeformedMesh3D,SkeletonDefinition3D,SkeletonPose3D,SkinWeights3D};`,
+    code: `${spatial}import { DeformedMesh3D, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D } from '@codexo/exojs/animation/3d';globalThis.content={DeformedMesh3D,SkeletonDefinition3D,SkeletonPose3D,SkinWeights3D};`,
     common: false,
     reference: 'core-plus-spatial-rendering',
     required: [/\/deformation\//],
     forbidden: [/\/(?:gltf|pbr)\//],
   },
   complete: {
-    code: `${allSpatial}import {Loader} from '@codexo/exojs';import * as gltf from '@codexo/exojs/spatial/gltf';import * as pbr from '@codexo/exojs/spatial/pbr';import * as animation from '@codexo/exojs/spatial/animation';globalThis.content={Loader,gltf,pbr,animation};`,
+    code: `${allSpatial}import { Loader } from '@codexo/exojs/assets';import * as gltf from '@codexo/exojs/gltf';import * as pbr from '@codexo/exojs/spatial/pbr';import * as animation from '@codexo/exojs/animation/3d';globalThis.content={Loader,gltf,pbr,animation};`,
     common: false,
     reference: 'core-plus-all-spatial',
     required: [/\/gltf\//, /\/pbr\//, /\/deformation\//],
@@ -133,21 +135,7 @@ const report: Record<string, unknown> = {
 };
 const save = (): void => writeFileSync(join(output, 'bundles.json'), JSON.stringify(report, null, 2));
 
-const aliases = (root: string): Record<string, string> => {
-  const coreRoot = values.source ? 'src' : 'dist/esm';
-  const spatialRoot = values.source ? 'packages/exojs-spatial/src' : 'dist/esm/spatial';
-  const extension = values.source ? '.ts' : '.js';
-
-  return {
-    '@codexo/exojs': join(root, coreRoot, `index${extension}`),
-    '@codexo/exojs/renderer-sdk': join(root, coreRoot, `renderer-sdk${extension}`),
-    '@codexo/exojs/formats': join(root, coreRoot, `formats${extension}`),
-    '@codexo/exojs/spatial': join(root, spatialRoot, `index${extension}`),
-    '@codexo/exojs/spatial/gltf': join(root, spatialRoot, `gltf/index${extension}`),
-    '@codexo/exojs/spatial/pbr': join(root, spatialRoot, `pbr/index${extension}`),
-    '@codexo/exojs/spatial/animation': join(root, spatialRoot, `animation/index${extension}`),
-  };
-};
+const aliases = (root: string): Record<string, string> => qualificationAliases(root, values.source);
 
 const buildCase = (arm: Arm, root: string, name: string, fixture: BundleCase): Measurement => {
   writeFileSync(join(output, `${arm}-${name}.consumer.ts`), fixture.code);

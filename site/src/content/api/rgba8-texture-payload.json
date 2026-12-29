@@ -4,7 +4,7 @@
   "symbol": "Rgba8TexturePayload",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "RGBA8 pixels supplied without a browser image source.",
         "The source interpretation is required because identical bytes can represent encoded color, linear color, or numeric values. Levels are largest first and may stop at any valid mip level."
       ],
-      "importLine": "import { Rgba8TexturePayload } from '@codexo/exojs'",
+      "importLine": "import { Rgba8TexturePayload } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

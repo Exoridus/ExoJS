@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { PhaserEffect } from '../../src/effects/PhaserEffect';
 
@@ -296,7 +296,7 @@ describe('PhaserEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { PhaserEffect: FreshPhaserEffect } = await import('../../src/effects/PhaserEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshPhaserEffect();
       expect(() => effect.inputNode).toThrow('PhaserEffect not yet initialized.');
 

@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import { ActiveTraversal, type NavigationActions, type NavigationFailure } from '../NavigationActions';
 import { type NavigationLink3D, type NavigationProfile3D, validateProfile } from './bake';

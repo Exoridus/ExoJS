@@ -4,7 +4,7 @@
   "symbol": "SamplerOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "GPU sampling state: how a texture is filtered and how UV coordinates outside `[0, 1]` are resolved.",
         "Sampling state is independent of a texture's pixel content, so backends realize it as a shared sampler object keyed on these two values alone. Materials can override it per draw without disturbing the texture."
       ],
-      "importLine": "import { SamplerOptions } from '@codexo/exojs'",
+      "importLine": "import { SamplerOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

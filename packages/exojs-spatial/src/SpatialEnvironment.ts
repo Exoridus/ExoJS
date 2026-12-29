@@ -1,5 +1,6 @@
+import type { Vector3 } from '@codexo/exojs/math';
+
 import type { Camera3D } from '#Camera3D';
-import type { Vector3 } from '#math/Vector3';
 import type { SpatialLight, SpatialLightAssignment, SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 
@@ -23,7 +24,7 @@ const validateColor = (color: readonly number[]): void => {
 
 /**
  * Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light;
- * enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.
+ * enableClusteredLights from `@codexo/exojs/lighting/3d` admits more.
  */
 export class SpatialEnvironment {
   public readonly sun = new DirectionalLight3D();

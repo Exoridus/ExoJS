@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { GallerySceneTransition } from '../../examples/shared/gallery-transitions';
+import * as Exo from '../support/example-runtime';
 
 interface DirectScene extends Exo.Scene {
   sprite: Exo.Sprite;

@@ -4,7 +4,7 @@
   "symbol": "AssetFactory",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 4,
   "counts": {
@@ -23,7 +23,7 @@
         "A factory owns construction and teardown, and nothing else: it does not fetch, does not decide what a stored representation looks like, and never sees a cache. Acquisition is the loader's, representation is the AssetSourceCodec's, and caching is a policy neither of them knows about.",
         "One instance exists per Loader, created by AssetType.createFactory, so loader-local state - a worker, a compiled module, a parsed lookup shared by every resource of this type - belongs on the instance and is torn down with the loader that owns it."
       ],
-      "importLine": "import { AssetFactory } from '@codexo/exojs'",
+      "importLine": "import { AssetFactory } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

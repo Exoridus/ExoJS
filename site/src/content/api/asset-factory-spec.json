@@ -4,7 +4,7 @@
   "symbol": "AssetFactorySpec",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a definition builds its resources: a `decode` function, with an optional `dispose` for resources that own something the garbage collector cannot reclaim, or a full AssetFactory when the type needs per-application state such as a worker."
       ],
-      "importLine": "import { AssetFactorySpec } from '@codexo/exojs'",
+      "importLine": "import { AssetFactorySpec } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

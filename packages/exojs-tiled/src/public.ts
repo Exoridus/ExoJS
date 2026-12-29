@@ -140,7 +140,7 @@ import type { TiledMap } from './TiledMap';
 // so typing a bare `.tmj` path as a TileMap would claim a decoder the
 // application may not have. Name the map with `{ type: TiledTileMapAssetType, source }`, or
 // opt the suffix in with `tiledExtension` and declare it in the application.
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     tileMap: {
       resource: TileMap;

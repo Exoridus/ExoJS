@@ -4,7 +4,7 @@
   "symbol": "AxisAction",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -22,7 +22,7 @@
         "A named signed axis in -1..1, fed by a stick, by two opposing button groups, or by several such bindings at once.",
         "Alternative bindings are never summed. Each is evaluated on its own and the one with the largest absolute deflection wins; on an exact tie the binding listed first wins, so the outcome does not depend on device iteration order."
       ],
-      "importLine": "import { AxisAction } from '@codexo/exojs'",
+      "importLine": "import { AxisAction } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

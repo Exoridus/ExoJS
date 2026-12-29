@@ -1,20 +1,7 @@
-import {
-  ActionMap,
-  AnimationClip,
-  type AnimationController,
-  type AnimationKey,
-  type AnimationParameters,
-  Application,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AnimationClip, type AnimationController, type AnimationKey, type AnimationParameters } from '@codexo/exojs/animation';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Graphics, ScaleModes, Texture } from '@codexo/exojs/rendering';
 import { type MeshAttachmentDefinition, Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 

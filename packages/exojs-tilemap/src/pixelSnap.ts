@@ -1,4 +1,4 @@
-import { PixelSnapMode } from '@codexo/exojs/renderer-sdk';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 
 /**
  * Throw a deterministic error when `mode` is not a valid {@link PixelSnapMode}.

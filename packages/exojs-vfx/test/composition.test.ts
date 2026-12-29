@@ -1,5 +1,7 @@
-import { Color, Container, type Graphics, Loader, type SystemContext, Time } from '@codexo/exojs';
-import { ParticleSystem } from '@codexo/exojs/particles';
+import { Color, type SystemContext, Time } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
+import { Container, type Graphics } from '@codexo/exojs/rendering';
+import { ParticleSystem } from '@codexo/exojs-module-particles';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import type { EffectLayerType } from '../src/composition/EffectLayerType';

@@ -1,5 +1,5 @@
 import { Scene, type Seconds } from '@codexo/exojs';
-import { PhysicsWorld, TimeStepper } from '@codexo/exojs/physics';
+import { PhysicsWorld, TimeStepper } from '@codexo/exojs/physics/2d';
 
 class VariableStepScene extends Scene {
   private readonly world = new PhysicsWorld({ interpolation: true, gravity: { x: 0, y: 1000 } });

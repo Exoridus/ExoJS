@@ -4,7 +4,7 @@
   "symbol": "JsonAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "JSON documents, parsed on read and stored as the text that arrived."
       ],
-      "importLine": "import { JsonAssetType } from '@codexo/exojs'",
+      "importLine": "import { JsonAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

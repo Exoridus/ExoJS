@@ -4,7 +4,7 @@
   "symbol": "SoundAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Short audio clips, fully decoded for low-latency playback."
       ],
-      "importLine": "import { SoundAssetType } from '@codexo/exojs'",
+      "importLine": "import { SoundAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

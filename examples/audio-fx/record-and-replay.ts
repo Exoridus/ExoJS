@@ -1,24 +1,15 @@
+import { Application, Color, DestroyScope, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import {
-  Application,
   AudioEmitterComponent,
   AudioInput,
-  Color,
-  Container,
-  DestroyScope,
-  FixedResolutionCanvasSizing,
   getAudioContext,
-  Graphics,
   type InputVoice,
   LowpassFilter,
-  type RenderingContext,
-  Scene,
-  type Seconds,
   type Sound,
-  Text,
-  Time,
   type Voice,
-} from '@codexo/exojs';
-import { AudioRecording, PcmCapture } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio';
+import { AudioRecording, PcmCapture } from '@codexo/exojs/audio/dsp';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample } from '@examples/runtime';
 
 const controls = {

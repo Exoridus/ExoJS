@@ -4,7 +4,7 @@
   "symbol": "GlyphMetrics",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 7,
   "counts": {
@@ -25,7 +25,7 @@
         "One instance per `family` x `fontStyle` x `fontVariant` x `fontWeight`, shared by every atlas of that variant regardless of mode, SDF radius or pixel ratio - see GlyphAtlasPool.getMetrics.",
         "Satisfies GlyphProvider so it can drive a measurement-only layout pass. The GlyphInfo it hands out carries a real `advance` and zero geometry: there is no tile, no page and no UV rectangle behind it, and a caller that needs those wants an atlas instead."
       ],
-      "importLine": "import { GlyphMetrics } from '@codexo/exojs'",
+      "importLine": "import { GlyphMetrics } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

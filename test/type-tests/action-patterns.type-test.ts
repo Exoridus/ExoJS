@@ -22,7 +22,7 @@ import {
   SequenceAction,
   type ValidatedChordBinding,
   type ValidatedSequenceBinding,
-} from '../../src/index';
+} from '@codexo/exojs/input';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

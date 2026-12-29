@@ -1,4 +1,4 @@
-import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs';
+import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { ComputePressure, type ComputePressureOptions, FluidField, FluidObstacle, type GpuField } from '@codexo/exojs/vfx';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 

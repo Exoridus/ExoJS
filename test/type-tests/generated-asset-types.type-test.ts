@@ -3,7 +3,9 @@
 // in packages/exojs-cli pins it), and loading its descriptors yields resources
 // whose name lookups accept exactly the authored names.
 
-import { AnimatedSprite, type Loader, type LoadingQueue, type Sound, type Spritesheet } from '@codexo/exojs';
+import { type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type Sound } from '@codexo/exojs/audio';
+import { AnimatedSprite, type Spritesheet } from '@codexo/exojs/rendering';
 import type { SkeletonData } from '@codexo/exojs/skeleton';
 import type { ObjectLayer, TileMap, TilePropertyObjectRef } from '@codexo/exojs/tilemap';
 import type { AsepriteSheet } from '@codexo/exojs-aseprite';
@@ -87,8 +89,10 @@ type _ProjectQueue = Expect<Equal<typeof projectQueue, LoadingQueue<LdtkProject<
 
 // ── Skeleton ─────────────────────────────────────────────────────────────────
 const titanQueue = loader.load(rigsTitan);
-type _TitanQueue = Expect<Equal<typeof titanQueue, LoadingQueue<SkeletonData<import('@codexo/exojs').AnimationEvent, RigsTitanSkeleton>>>>;
-declare const titan: SkeletonData<import('@codexo/exojs').AnimationEvent, RigsTitanSkeleton>;
+type _TitanQueue = Expect<
+  Equal<typeof titanQueue, LoadingQueue<SkeletonData<import('@codexo/exojs/animation').AnimationEvent, RigsTitanSkeleton>>>
+>;
+declare const titan: SkeletonData<import('@codexo/exojs/animation').AnimationEvent, RigsTitanSkeleton>;
 titan.animation('fire');
 titan.findAttachment(0, 'arm-gold', 'gold');
 // @ts-expect-error - not an animation of the rig.

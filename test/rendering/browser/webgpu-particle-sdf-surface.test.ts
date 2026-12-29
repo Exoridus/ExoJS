@@ -1,4 +1,5 @@
-import { DataTexture, Mesh, RenderTexture, ShaderFilter, TextureFormat, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { DataTexture, Mesh, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
 import { materializeRendererBindings } from '#extensions/materialize';
 

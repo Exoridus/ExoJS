@@ -4,7 +4,7 @@
   "symbol": "XmlAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for XML document loading.",
         "`loader.load({ type: 'xml', source: 'data.xml' })` returns `Promise<Document>`. Throws if the file cannot be parsed as well-formed XML."
       ],
-      "importLine": "import { XmlAsset } from '@codexo/exojs'",
+      "importLine": "import { XmlAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,5 @@
 import type { SceneNode } from '@codexo/exojs';
-import type { PhysicsBody } from '@codexo/exojs/physics';
+import type { PhysicsBody } from '@codexo/exojs/physics/2d';
 import type { TileProjection } from '@codexo/exojs/tilemap';
 
 /**

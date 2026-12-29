@@ -4,7 +4,7 @@
   "symbol": "FontTypefaceKey",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "The typeface a glyph source draws from: a family, and the slant and weight selected within it.",
         "A loaded FontFace replaces every caps variant of the typeface at once, which is why the cache-clearing side of the text stack is expressed in these terms rather than in FontVariantKey."
       ],
-      "importLine": "import { FontTypefaceKey } from '@codexo/exojs'",
+      "importLine": "import { FontTypefaceKey } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

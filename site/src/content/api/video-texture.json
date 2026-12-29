@@ -4,7 +4,7 @@
   "symbol": "VideoTexture",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 50,
   "counts": {
@@ -22,7 +22,7 @@
         "The current frame of an `HTMLVideoElement` as an ordinary dynamic texture, for a `Sprite`, a `Mesh` or a custom material.",
         "Presented frames are uploaded once each, when a renderer next binds the texture; a paused video uploads nothing. The texture owns its VideoFrameSource but not the element: playback, audio and the element's lifetime stay with whoever created it. Use Video for a scene node with playback controls."
       ],
-      "importLine": "import { VideoTexture } from '@codexo/exojs'",
+      "importLine": "import { VideoTexture } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

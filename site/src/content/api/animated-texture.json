@@ -4,7 +4,7 @@
   "symbol": "AnimatedTexture",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 52,
   "counts": {
@@ -22,7 +22,7 @@
         "A path-backed texture with explicit playback controls for GIF, APNG and animated WebP. A plain Texture(path) also plays these formats automatically; use this class only when the caller needs pause, rate or loop control.",
         "Like Texture, the constructor yields an idle handle. Attach it to a scene or pass it to scene.assets.load(...) to claim its source."
       ],
-      "importLine": "import { AnimatedTexture } from '@codexo/exojs'",
+      "importLine": "import { AnimatedTexture } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

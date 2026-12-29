@@ -4,7 +4,7 @@
   "symbol": "PointerButton",
   "kind": "enum",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Channel indices for the buttons of the primary pointer (slot 0), named by role rather than by mouse geometry so they read correctly for pen and touch input too. These address fields 9..11 of the pointer slot layout written by Pointer."
       ],
-      "importLine": "import { PointerButton } from '@codexo/exojs'",
+      "importLine": "import { PointerButton } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

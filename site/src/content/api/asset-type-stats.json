@@ -4,7 +4,7 @@
   "symbol": "AssetTypeStats",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Residency totals for one asset type, as reported by AssetStats.byType."
       ],
-      "importLine": "import { AssetTypeStats } from '@codexo/exojs'",
+      "importLine": "import { AssetTypeStats } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

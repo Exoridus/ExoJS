@@ -1,4 +1,5 @@
-import { AssetCacheMissError, Assets, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { AssetCacheMissError, Assets } from '@codexo/exojs/assets';
 
 const assets = Assets.from({ world: 'data/world.json' });
 

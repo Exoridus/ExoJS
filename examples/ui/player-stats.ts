@@ -1,15 +1,5 @@
-import {
-  Application,
-  bindProperty,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Label,
-  Observable,
-  ProgressBar,
-  Scene,
-  Stack,
-} from '@codexo/exojs';
+import { Application, bindProperty, Color, FixedResolutionCanvasSizing, Observable, Scene } from '@codexo/exojs';
+import { Button, Label, ProgressBar, Stack } from '@codexo/exojs/ui';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 // #region guide:player-stats

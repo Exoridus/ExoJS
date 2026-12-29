@@ -4,7 +4,7 @@
   "symbol": "RepeatMode",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "How a scalable sprite fills its destination span.",
         "Shared by NineSliceSprite edges/center and RepeatingSprite."
       ],
-      "importLine": "import { RepeatMode } from '@codexo/exojs'",
+      "importLine": "import { RepeatMode } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,7 +1,7 @@
-import { DataTexture, type RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
+import { DataTexture, type RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import { Material3D } from '#Material3D';
-import { Matrix4 } from '#math/Matrix4';
 import type { Mesh3D } from '#Mesh3D';
 import type { SceneColorPass } from '#rendering/sceneColor';
 import { SpatialShader } from '#SpatialShader';

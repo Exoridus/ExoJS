@@ -1,5 +1,6 @@
 /** @jsxImportSource @codexo/exojs */
-import { combineObservables, Label, Observable, Panel, ProgressBar, Stack } from '@codexo/exojs';
+import { combineObservables, Observable } from '@codexo/exojs';
+import { Label, Panel, ProgressBar, Stack } from '@codexo/exojs/ui';
 
 import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 

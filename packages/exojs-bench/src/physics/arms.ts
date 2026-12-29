@@ -5,7 +5,7 @@ export const PHYSICS_ARMS = [
   {
     engine: 'exojs-physics',
     config: 'native',
-    library: '@codexo/exojs/physics',
+    library: '@codexo/exojs/physics/2d',
   },
   {
     engine: 'matter-js',

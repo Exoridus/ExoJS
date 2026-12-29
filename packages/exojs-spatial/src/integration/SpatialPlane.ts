@@ -1,7 +1,6 @@
-import { type PointLike, Vector } from '@codexo/exojs';
-
-import { Quaternion, type QuaternionLike } from '#math/Quaternion';
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { type PointLike, Vector } from '@codexo/exojs/math';
+import { Quaternion, type QuaternionLike } from '@codexo/exojs/math';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 
 export type SpatialPlaneAxes = 'xy' | 'xz' | 'yz';
 

@@ -1,5 +1,6 @@
-import type { Destroyable, LoaderScope } from '@codexo/exojs';
+import type { Destroyable } from '@codexo/exojs';
 import { logger } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 
 import type { MapObjectSpawner } from './MapObjectSpawner';
 import type { MapSpawnSession } from './MapSpawnSession';

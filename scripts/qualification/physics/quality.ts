@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+import type { QuaternionLike, Vector3Like } from '@codexo/exojs/math';
 
 import { createRagdoll } from '../../../examples/shared/ragdoll.ts';
 import type { Physics2DModule, Physics3DModule } from './scenarios.ts';

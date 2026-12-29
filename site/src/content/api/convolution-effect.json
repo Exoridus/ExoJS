@@ -1,10 +1,10 @@
 {
   "title": "ConvolutionEffect",
-  "description": "Convolution effect that convolves the input signal with a user-supplied impulse response (IR). Unlike ReverbEffect, which generates a procedural noise-based IR, `ConvolutionEffect` accepts a *real* decoded IR - enabling convolution reverb from acoustic-space captures, cabinet/speaker simulations, telephone/pipe character filtering, and any other linear time-invariant transformation. Pass the IR as an `AudioBuffer` (typically decoded via `AudioContext.decodeAudioData`) or as a `Sound` (its `audioBuffer` is used). Omitting the IR leaves `convolver.buffer` as `null`, making the wet path silent. The dry path keeps its `1 - wet` gain, so `wet: 1` produces silence until setImpulse supplies an IR. Node graph: ``` input(GainNode) → dryGain → output(GainNode) input → convolver → wetGain → output ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet × gain`.",
+  "description": "Convolution effect that convolves the input signal with a user-supplied impulse response (IR). Unlike ReverbEffect, which generates a procedural noise-based IR, `ConvolutionEffect` accepts a *real* decoded IR - enabling convolution reverb from acoustic-space captures, cabinet/speaker simulations, telephone/pipe character filtering, and any other linear time-invariant transformation. Pass the IR as an `AudioBuffer` (typically decoded via `AudioContext.decodeAudioData`) or as a `Sound` (its `audioBuffer` is used). Omitting the IR leaves `convolver.buffer` as `null`, making the wet path silent. The dry path keeps its `1 - wet` gain, so `wet: 1` produces silence until setImpulse supplies an IR. Node graph: Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet × gain`.",
   "symbol": "ConvolutionEffect",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -21,9 +21,11 @@
       "paragraphs": [
         "Convolution effect that convolves the input signal with a user-supplied impulse response (IR). Unlike ReverbEffect, which generates a procedural noise-based IR, `ConvolutionEffect` accepts a *real* decoded IR - enabling convolution reverb from acoustic-space captures, cabinet/speaker simulations, telephone/pipe character filtering, and any other linear time-invariant transformation.",
         "Pass the IR as an `AudioBuffer` (typically decoded via `AudioContext.decodeAudioData`) or as a `Sound` (its `audioBuffer` is used). Omitting the IR leaves `convolver.buffer` as `null`, making the wet path silent. The dry path keeps its `1 - wet` gain, so `wet: 1` produces silence until setImpulse supplies an IR.",
-        "Node graph: ``` input(GainNode) → dryGain → output(GainNode) input → convolver → wetGain → output ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet × gain`."
+        "Node graph:",
+        "```\ninput(GainNode) → dryGain → output(GainNode)\ninput           → convolver → wetGain → output\n```",
+        "Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet × gain`."
       ],
-      "importLine": "import { ConvolutionEffect } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { ConvolutionEffect } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "ScrollContainer",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 151,
   "counts": {
@@ -25,7 +25,7 @@
         "The scroll range follows what the content holds: adding or removing an item updates it. A change the container cannot observe - a child of the content that resized itself - needs ScrollContainer.refresh.",
         "Mouse-wheel events from the global InputSystem are consumed only while the pointer's hit resolves into this container, so overlapping and nested containers scroll the one actually under the pointer rather than every container whose box the point happens to fall in. The container subscribes to the app's `onMouseWheel` signal when it enters the scene tree, and unsubscribes on detach."
       ],
-      "importLine": "import { ScrollContainer } from '@codexo/exojs'",
+      "importLine": "import { ScrollContainer } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

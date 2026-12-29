@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  crossFade,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-  type Voice,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { crossFade, type Music, type Voice } from '@codexo/exojs/audio';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel } from '@examples/runtime';
 

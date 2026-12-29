@@ -1,16 +1,7 @@
-import {
-  Color,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-  type Texture,
-  type Tween,
-  View,
-  type Voice,
-} from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { type Music, type Voice } from '@codexo/exojs/audio';
+import { Graphics, type RenderingContext, Sprite, Text, type Texture, View } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 // #region guide:cinematic-scene

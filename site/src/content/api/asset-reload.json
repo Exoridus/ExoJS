@@ -4,7 +4,7 @@
   "symbol": "AssetReload",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optional factory contract for transactional replacement of stable resources. A failed preparation must leave all live resources untouched; the loader disposes the rejected candidate. A returned transaction owns candidate cleanup."
       ],
-      "importLine": "import { AssetReload } from '@codexo/exojs'",
+      "importLine": "import { AssetReload } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

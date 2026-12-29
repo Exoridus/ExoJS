@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  ColorMatrixFilter,
-  FixedResolutionCanvasSizing,
-  LutFilter,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { ColorMatrixFilter, LutFilter, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const RAMP_SIZE = 256;

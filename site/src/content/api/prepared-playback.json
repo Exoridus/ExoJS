@@ -4,7 +4,7 @@
   "symbol": "PreparedPlayback",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A real, silent playback graph whose source has not started. Await ready, then start the same voice; cancellation releases its owned effect instances. Source loading and browser audio unlock must happen before preparation."
       ],
-      "importLine": "import { PreparedPlayback } from '@codexo/exojs'",
+      "importLine": "import { PreparedPlayback } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

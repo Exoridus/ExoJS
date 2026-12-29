@@ -5,7 +5,7 @@ description: Implement native ExoJS 2D collision, rigid bodies, joints, or chara
 
 # ExoJS native 2D physics
 
-Start from the [version and resource map](references/resources.md). Import `PhysicsWorld` and shape or body types from `@codexo/exojs/physics`. The world uses 2D simulation units; choose a visual-to-world scale at the integration boundary.
+Start from the [version and resource map](references/resources.md). Import `PhysicsWorld` and shape or body types from `@codexo/exojs/physics/2d`. The world uses 2D simulation units; choose a visual-to-world scale at the integration boundary.
 
 - Create the world and register its scene system once. Run gameplay commands on the fixed clock and let the existing system step the world. Check the chapter on character movement before choosing dynamic force, a kinematic target, or the character controller.
 - Keep physics bodies authoritative for simulated poses. Synchronize visual nodes from the result, using interpolation for presentation where appropriate. Separate visual size in pixels from collision shape size in world units.

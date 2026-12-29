@@ -4,7 +4,7 @@
   "symbol": "DynamicAabbTree",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -22,7 +22,7 @@
         "Boundless, incrementally-updated bounding-volume hierarchy over fat AABBs (Box2D b2DynamicTree-style). Generic sibling of Quadtree: no world bounds, no max depth; leaves persist across updates and are only reinserted when their tight AABB escapes the stored fat AABB.",
         "Internals: an index-based node pool (a growable array of plain objects, mirroring the reuse-by-index idiom used elsewhere in the engine) with a free-list of freed slot indices for reuse. Insertion picks the sibling that minimises the surface-area-heuristic (SAH) cost of the resulting subtree; the ancestor chain is rebalanced on the way back to the root with AVL-style rotations on the height-imbalance factor - both exactly as in Box2D's `b2DynamicTree`. All public methods are allocation-free after the pool has grown to its working-set size."
       ],
-      "importLine": "import { DynamicAabbTree } from '@codexo/exojs'",
+      "importLine": "import { DynamicAabbTree } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

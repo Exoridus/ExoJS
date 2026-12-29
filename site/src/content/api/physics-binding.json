@@ -4,7 +4,7 @@
   "symbol": "PhysicsBinding",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -24,7 +24,7 @@
         "By default the node snaps to the latest fixed-step state after each step. With `PhysicsWorld`'s interpolation enabled the node is instead placed between the body's previous and current fixed states, which smooths motion when the fixed rate is below the frame rate. Either way this is presentation: nothing written onto the node is read back into the simulation.",
         "With node authority, the world reads the node's pivot and world X-axis orientation before contact detection. The body must be kinematic with only sensor colliders, zero velocity and no active movement controller or CCD. This synchronizes overlap at the sampled pose. Use explicit shape queries for sweeps and the existing kinematic movement APIs for solid motion."
       ],
-      "importLine": "import { PhysicsBinding } from '@codexo/exojs/physics'",
+      "importLine": "import { PhysicsBinding } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { ActionMap, BindingProfile, ButtonAction, Keyboard, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { ActionMap, BindingProfile, ButtonAction, Keyboard } from '@codexo/exojs/input';
 
 // #region guide:binding-profile
 class RebindScene extends Scene {

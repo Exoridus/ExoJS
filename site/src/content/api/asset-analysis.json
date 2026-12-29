@@ -4,7 +4,7 @@
   "symbol": "AssetAnalysis",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What an analyzer reports about one asset file."
       ],
-      "importLine": "import { AssetAnalysis } from '@codexo/exojs/formats'",
+      "importLine": "import { AssetAnalysis } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

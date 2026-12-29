@@ -1,5 +1,7 @@
-import type { AudioGenerator, AudioSystem, Music, Playable, Scene, SoundPlayOptions } from '@codexo/exojs';
-import { SceneAvailability, Sound } from '@codexo/exojs';
+import type { Scene } from '@codexo/exojs';
+import { SceneAvailability } from '@codexo/exojs';
+import type { AudioGenerator, AudioSystem, Music, Playable, SoundPlayOptions } from '@codexo/exojs/audio';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const system: AudioSystem;
 declare const scene: Scene['audio'];

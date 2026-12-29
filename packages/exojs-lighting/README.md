@@ -1,4 +1,4 @@
-# @codexo/exojs/lighting
+# @codexo/exojs/lighting/2d
 
 Three 2D lighting models for ExoJS: per-sprite forward lighting, shadowed frame lightmaps, and radiance-cascade light propagation. Lights are scene nodes; occluders describe the geometry that blocks them.
 
@@ -15,8 +15,9 @@ This module ships inside Core and exposes directly constructed systems, not a `l
 ## Start with a scene-owned lightmap
 
 ```ts
-import { Color, Graphics, Scene } from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { Color, Scene } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
 
 export class LitScene extends Scene {
   override init(): void {
@@ -56,8 +57,8 @@ Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geo
 An experimental Lightmap filter attenuates a ray where it crosses a world-space segment. The three coefficients are linear RGB multipliers in the range [0, 1]. For example, `[1, 0.2, 0.1]` preserves red and attenuates green and blue. Crossing several sheets multiplies their coefficients. Only sheets strictly between the light and the receiver contribute, so the result is exact for any number of layers and independent of registration or depth order; a sheet behind the receiver never tints it. A closed transmissive outline is crossed twice. More than 64 active sheets fail with a `RangeError` instead of silently dropping filters. The contribution from a ray blocked by an opaque caster still goes to zero.
 
 ```ts
-import { Container } from '@codexo/exojs';
-import { OccluderComponent, PolygonOccluder } from '@codexo/exojs/lighting';
+import { Container } from '@codexo/exojs/rendering';
+import { OccluderComponent, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 
 const pane = new Container().setPosition(120, 80);
 const filter = new PolygonOccluder(

@@ -4,7 +4,7 @@
   "symbol": "MelodyMatchResult",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Accumulated evidence for a single authored interval. Durations use seconds."
       ],
-      "importLine": "import { MelodyMatchResult } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MelodyMatchResult } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

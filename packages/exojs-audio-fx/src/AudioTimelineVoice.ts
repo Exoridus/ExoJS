@@ -1,3 +1,4 @@
+import { type Seconds, Signal } from '@codexo/exojs';
 import {
   AudioBus,
   AudioInstrument,
@@ -7,10 +8,8 @@ import {
   getAudioContext,
   type InstrumentVoice,
   NoopVoice,
-  type Seconds,
-  Signal,
   type Voice,
-} from '@codexo/exojs';
+} from '@codexo/exojs/audio';
 
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { AudioTimelinePlayback, AudioTimelinePlayOptions, AudioTimelineSource, MusicalMixTransition } from './audioTimelineTypes';

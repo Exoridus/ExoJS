@@ -1,4 +1,4 @@
-import { Container, type RenderNode } from '@codexo/exojs';
+import { Container, type RenderNode } from '@codexo/exojs/rendering';
 
 import { DistortionField } from '../DistortionField';
 import { DistortionSource } from '../DistortionSource';

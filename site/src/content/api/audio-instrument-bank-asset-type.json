@@ -4,7 +4,7 @@
   "symbol": "AudioInstrumentBankAssetType",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A declarative collection of shared instruments. Program aliases never own their samples."
       ],
-      "importLine": "import { AudioInstrumentBankAssetType } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioInstrumentBankAssetType } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

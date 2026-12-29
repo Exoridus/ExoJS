@@ -1,16 +1,7 @@
-import {
-  ActionMap,
-  AnimatedSprite,
-  Application,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Rectangle,
-  Scene,
-  Spritesheet,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { type Rectangle } from '@codexo/exojs/math';
+import { AnimatedSprite, Graphics, Spritesheet } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

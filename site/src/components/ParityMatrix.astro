@@ -106,7 +106,8 @@ const claimedIn = claimed.at(-1);
 ---
 
 <figure class="parity">
-  <table>
+  {/* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex -- The table scrolls sideways on narrow screens. */}
+  <table tabindex="0">
     <caption>
       Verified rendering behaviour by browser —<strong>{coverage}</strong>features measured{lastMeasured ? `, last on ${lastMeasured}` : ''}
       .
@@ -174,6 +175,11 @@ const claimedIn = claimed.at(-1);
     overflow-x: auto;
   }
 
+  table:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -3px;
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
@@ -222,7 +228,7 @@ const claimedIn = claimed.at(-1);
 
   .untested-row tbody th,
   .untested-row {
-    opacity: 0.62;
+    opacity: 0.85;
   }
 
   .cell {

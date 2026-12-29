@@ -1,15 +1,6 @@
-import {
-  Application,
-  AssetCache,
-  AssetCacheMissError,
-  Color,
-  ConnectivityPolicyResolver,
-  FixedResolutionCanvasSizing,
-  IndexedDbStore,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AssetCache, AssetCacheMissError, ConnectivityPolicyResolver, IndexedDbStore } from '@codexo/exojs/assets';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, toggle } from '@examples/runtime';
 

@@ -23,7 +23,7 @@ JSX is optional. The compiler pulls in the runtime only for files that use it, s
 }
 ```
 
-The Next starter templates already have these two options. The Stable v0.20 package does not include the native JSX runtime; adding compiler options cannot supply missing package exports. Use imperative construction with that release, and adopt this chapter with a version that exports `@codexo/exojs/jsx-runtime`. Vite reads them from `tsconfig.json`; the automatic JSX transform needs no ExoJS expression compiler. Standard decorator syntax separately needs lowering: use `exojs()` from `@codexo/exojs-build` or a standard TypeScript compilation step when authoring decorated models. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
+The starter templates already have these two options. The native JSX runtime arrived in v0.21, so 0.20 does not include it; adding compiler options cannot supply missing package exports. Use imperative construction with that release, and adopt this chapter with a version that exports `@codexo/exojs/jsx-runtime`. Vite reads them from `tsconfig.json`; the automatic JSX transform needs no ExoJS expression compiler. Standard decorator syntax separately needs lowering: use `exojs()` from `@codexo/exojs-build` or a standard TypeScript compilation step when authoring decorated models. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
 
 ## A menu
 
@@ -152,7 +152,8 @@ JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers c
 Scene UI is drawn automatically after the scene draw hook, even when `draw` is overridden. Keep that default unless you explicitly place the UI pass yourself:
 
 ```ts
-import { type RenderingContext, Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
+import { Scene } from '@codexo/exojs';
 
 class ManualUiScene extends Scene {
   override init(): void {

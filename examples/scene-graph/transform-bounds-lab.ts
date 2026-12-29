@@ -1,21 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Matrix,
-  Mesh,
-  Rectangle,
-  RetainedContainer,
-  Scene,
-  type SceneNode,
-  type Seconds,
-  Sprite,
-  Text,
-  type Texture,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type SceneNode, type Seconds } from '@codexo/exojs';
+import { Matrix, Rectangle, Vector } from '@codexo/exojs/math';
+import { Container, Graphics, Mesh, RetainedContainer, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 

@@ -1,5 +1,5 @@
-import { Container, PixelSnapMode, TextureRegion } from '@codexo/exojs';
-import { type Texture } from '@codexo/exojs';
+import { Container, PixelSnapMode, TextureRegion } from '@codexo/exojs/rendering';
+import { type Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ImageLayer, type ImageLayerOptions } from '../src/ImageLayer';

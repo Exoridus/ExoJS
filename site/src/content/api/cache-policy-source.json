@@ -4,7 +4,7 @@
   "symbol": "CachePolicySource",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Either shape a route accepts for its policy."
       ],
-      "importLine": "import { CachePolicySource } from '@codexo/exojs'",
+      "importLine": "import { CachePolicySource } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

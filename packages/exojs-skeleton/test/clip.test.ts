@@ -1,4 +1,5 @@
-import { Container, type Geometry, Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, type Geometry, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { ClipAttachment, Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../src/index';
 import { convertSpineSkeleton } from '../src/spine';

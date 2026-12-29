@@ -18,7 +18,7 @@ This is the foundation of multi-pass rendering in ExoJS: render-to-texture for c
 A `RenderTexture` has pixel dimensions and optional sampler parameters:
 
 ```ts
-import { RenderTexture } from '@codexo/exojs';
+import { RenderTexture } from '@codexo/exojs/rendering';
 
 const rt = new RenderTexture(256, 256);
 ```
@@ -26,7 +26,7 @@ const rt = new RenderTexture(256, 256);
 The constructor accepts an optional `RenderTextureOptions` object to control the attachment and how it is sampled when used on a sprite:
 
 ```ts
-import { RenderTexture, ScaleModes, WrapModes } from '@codexo/exojs';
+import { RenderTexture, ScaleModes, WrapModes } from '@codexo/exojs/rendering';
 
 const rt = new RenderTexture(512, 512, {
     scaleMode: ScaleModes.Nearest,  // default Linear
@@ -41,7 +41,7 @@ Default sampler settings — linear filtering, clamp-to-edge wrapping, premultip
 The `format` option decides what the target stores, and it is fixed for the texture's lifetime. The default `Rgba8` keeps values exactly as written, with no sRGB transfer, which is right for masks, data and generated numeric content. A target that holds scene colour should ask for `TextureFormat.Rgba8Srgb`: writes are encoded, sampling and blending decode back to linear light, and dark values keep their precision instead of being quantized as linear eight-bit numbers. The float formats store values as written and are not inherently HDR; `Rgba16F` is what an HDR colour surface uses, and it equally serves numeric state buffers that are not colour at all.
 
 ```ts
-import { RenderTexture, TextureFormat } from '@codexo/exojs';
+import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb });
 ```
@@ -53,7 +53,7 @@ The application's own working target, and the intermediate targets the engine al
 A target's existing `sampleCount` field requests multisampling without increasing its pixel dimensions. Query the backend's format capabilities before selecting a count:
 
 ```ts
-import { RenderTexture, TextureFormat } from '@codexo/exojs';
+import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb });
 sceneColor.sampleCount = 4;
@@ -109,7 +109,7 @@ The display samples the updated GPU texture directly. Keep the display sprite ou
 `RenderTexture` extends [`RenderTarget`](/ExoJS/api/render-target/), which carries a `View` for camera control, size management, and viewport configuration. When drawing into a `RenderTexture`, the render target's view determines the coordinate system. By default it uses a pixel-aligned view matching the texture dimensions:
 
 ```ts
-import { RenderTexture, View } from '@codexo/exojs';
+import { RenderTexture, View } from '@codexo/exojs/rendering';
 
 const rt = new RenderTexture(400, 300);
 
@@ -200,7 +200,7 @@ Choose the representation for the work you need to reuse:
 Some passes have to produce more than one image from the same geometry — colour plus a selection id, a normal buffer, a velocity buffer. Rendering the scene twice pays for the same transforms and rasterisation twice. A `MultiRenderTarget` carries several colour attachments and fills them in one pass:
 
 ```ts
-import { MultiRenderTarget, TextureFormat, type RenderingContext, type RenderNode } from '@codexo/exojs';
+import { MultiRenderTarget, TextureFormat, type RenderingContext, type RenderNode } from '@codexo/exojs/rendering';
 
 declare const context: RenderingContext;
 declare const scene: RenderNode;
@@ -245,7 +245,7 @@ A custom material is held to the same rule. The engine reads the declared output
 Attachments can also be blended on different terms. One blend mode for the whole draw is rarely what a G-buffer wants: the albedo slot is composited with alpha, while a blended normal vector or a blended selection id is not a value at all. A `MeshMaterial` constructed with `blendModes` gives one mode per attachment, in the order the fragment shader declares its outputs; an attachment past the end of the list keeps the blend mode the draw would have used anyway, and entries past the target's attachment count are ignored. Only the fixed-function modes (`Normal`, `Additive`, `Subtract`, `Multiply`, `Screen`) can differ per attachment, since a backdrop-aware mode composites through a pass of its own.
 
 ```ts
-import { BlendModes, MeshMaterial, type Shader } from '@codexo/exojs';
+import { BlendModes, MeshMaterial, type Shader } from '@codexo/exojs/rendering';
 
 declare const gbufferShader: Shader;
 
@@ -266,7 +266,7 @@ If one pass only ever produces one image, a plain `RenderTexture` is the right t
 A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a colour format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. The compatibility option `writesDepth: true` keeps the comparison at "always pass". For geometric depth rejection, use `pipeline: { depthTest: true, depthWrite: true, depthCompare: 'less-equal' }` on the material. Depth testing and writes are inactive on targets without an owned depth attachment.
 
 ```ts
-import { MeshMaterial, RenderTexture, Shader, type RenderNode, type RenderingContext } from '@codexo/exojs';
+import { MeshMaterial, RenderTexture, Shader, type RenderNode, type RenderingContext } from '@codexo/exojs/rendering';
 
 declare const context: RenderingContext;
 declare const scene: RenderNode;
@@ -289,7 +289,7 @@ The stored value is each backend's own window-space mapping of the clip-space z:
 Use `depth: 'attachment'` when a pass needs depth rejection but does not sample the depth values afterwards. `target.hasDepth` is true and `target.depthTexture` is null. The backend allocates depth storage at the same sample count as the color attachment, and resizes and destroys both with the target.
 
 ```ts
-import { RenderTexture } from '@codexo/exojs';
+import { RenderTexture } from '@codexo/exojs/rendering';
 
 const viewport = new RenderTexture(512, 512, { depth: 'attachment' });
 viewport.sampleCount = 4; // choose a count supported by the target's color format
@@ -308,7 +308,7 @@ The cache texture inherits the resolution of the surface it is composited into, 
 That is nine times the memory of a logical-size bake, and nine times the fill on every re-bake. `cacheResolution` is the knob when the trade is worth making the other way:
 
 ```ts
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 const backdrop = new Container();
 
@@ -346,4 +346,4 @@ A second view of the world rendered into a small `RenderTexture` and displayed t
 
 ## Where to go next
 
-The next chapter, [Pixel snapping](/ExoJS/guide/rendering/pixel-snapping/), shows how to keep sprites, panels, and tilemaps crisp on the device-pixel grid without touching logical state. After that, the [Effects](/ExoJS/guide/effects/filters/) section builds directly on render targets — in particular, [Post-processing](/ExoJS/guide/effects/post-processing/) extends the render-to-texture pattern into multi-pass filtering and screen-space effects.
+The next chapter, [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/), explains which format a target needs and where colour is converted. [Post-processing](/ExoJS/guide/effects/post-processing/) later extends the render-to-texture pattern into multi-pass filtering and screen-space effects.

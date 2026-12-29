@@ -4,7 +4,7 @@
   "symbol": "AssetAnalysisContext",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What an analyzer may use. Paths are relative to the asset root and use `/` separators; they may climb above the root (`../shared/terrain.tsj`). Every file read through it is reported as a dependency of the analyzed file."
       ],
-      "importLine": "import { AssetAnalysisContext } from '@codexo/exojs/formats'",
+      "importLine": "import { AssetAnalysisContext } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

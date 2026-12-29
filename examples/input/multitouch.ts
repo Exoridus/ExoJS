@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type Pointer, type RenderingContext, Scene, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Pointer } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 const MAX_TOUCHES = 10;

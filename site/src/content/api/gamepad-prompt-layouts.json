@@ -4,7 +4,7 @@
   "symbol": "GamepadPromptLayouts",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -22,7 +22,7 @@
         "Static utility that drives in-game controller-prompt UI.",
         "Provides the canonical set of prompt controls, their normalised [x, y] positions on a generic controller silhouette, device-family label strings (e.g. \"A\" for Xbox, \"Cross\" for PlayStation, \"B\" for Switch), and the mapping from prompt control names to GamepadButton channel values."
       ],
-      "importLine": "import { GamepadPromptLayouts } from '@codexo/exojs'",
+      "importLine": "import { GamepadPromptLayouts } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

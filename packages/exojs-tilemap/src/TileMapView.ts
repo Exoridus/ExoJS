@@ -1,4 +1,4 @@
-import { PixelSnapMode } from '@codexo/exojs/renderer-sdk';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 
 import { ImageLayer } from './ImageLayer';
 import { ImageLayerNode } from './ImageLayerNode';

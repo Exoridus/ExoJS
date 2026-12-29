@@ -26,13 +26,13 @@
     ],
     "examples": ["application-scenes/multi-view-split-screen", "particles/emitter-basics", "lighting/shadow-casters"],
     "imports": {
-      "@codexo/exojs": ["Sprite", "Graphics", "Container", "RenderTexture"],
-      "@codexo/exojs/particles": ["ParticleSystem"],
-      "@codexo/exojs/lighting": []
+      "@codexo/exojs/rendering": ["Sprite", "Graphics", "Container", "RenderTexture"],
+      "@codexo/exojs/vfx": ["ParticleSystem"],
+      "@codexo/exojs/lighting/2d": []
     }
   },
   "exojs-spatial": {
-    "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/backend-comparison"],
+    "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/performance"],
     "examples": [
       "spatial/native-environment",
       "spatial/hd2d-adventure",
@@ -44,11 +44,10 @@
     "imports": {
       "@codexo/exojs/spatial": ["Node3D", "Camera3D", "Mesh3D", "SpatialView"],
       "@codexo/exojs/physics/3d": ["CharacterTraversal3D", "Cloth3D", "Fracture3D"],
-      "@codexo/exojs/spatial/gltf": [],
+      "@codexo/exojs/gltf": [],
       "@codexo/exojs/spatial/pbr": [],
-      "@codexo/exojs/spatial/animation": ["RootMotion3D", "TwoBoneIk3D", "PoseModifierStack3D", "LimbAnchor3D", "MotionWarp3D"],
-      "@codexo/exojs/spatial/lighting": [],
-      "@codexo/exojs/spatial/clustered-lights": [],
+      "@codexo/exojs/animation/3d": ["RootMotion3D", "TwoBoneIk3D", "PoseModifierStack3D", "LimbAnchor3D", "MotionWarp3D"],
+      "@codexo/exojs/lighting/3d": ["ScreenSpaceLighting", "enableClusteredLights"],
       "@codexo/exojs/vfx": []
     }
   },
@@ -56,32 +55,33 @@
     "guides": ["physics/physics-basics", "physics/joints-and-dynamics", "physics/character-movement", "recipes/gameplay-collision"],
     "examples": ["physics/sprite-follows-body", "physics/character-movement", "physics/silk-and-glass"],
     "imports": {
-      "@codexo/exojs/physics": ["PhysicsWorld", "BoxShape", "Cloth2D", "Fracture2D"],
-      "@codexo/exojs/tilemap-physics": []
+      "@codexo/exojs/physics/2d": ["PhysicsWorld", "BoxShape", "Cloth2D", "Fracture2D"],
+      "@codexo/exojs/tilemap/physics": []
     }
   },
   "exojs-assets": {
     "guides": [
       "assets/loading-and-resources",
       "assets/typed-asset-contents",
-      "assets/asset-catalogs",
+      "assets/worlds-and-spawning",
       "shipping/deployment",
       "shipping/typed-shaders",
       "shipping/typed-worklets-and-workers"
     ],
     "examples": ["getting-started/lazy-sprite"],
     "imports": {
-      "@codexo/exojs": ["Sprite", "Texture"],
-      "@codexo/exojs/formats": [],
+      "@codexo/exojs/rendering": ["Sprite", "Texture"],
+      "@codexo/exojs/assets/formats": [],
       "@codexo/exojs-build": ["exojs"]
     }
   },
   "exojs-audio": {
-    "guides": ["audio/audio-basics", "audio/audio-effects", "audio/spatial-audio", "audio/audio-reactive-visualization"],
+    "guides": ["audio/audio-basics", "audio/audio-effects", "audio/spatial-audio", "audio/beat-detection"],
     "examples": ["audio-basics/crossfade-tracks"],
     "imports": {
-      "@codexo/exojs": ["Sound", "Music", "AudioStream", "Voice"],
-      "@codexo/exojs/audio-fx": []
+      "@codexo/exojs/audio": ["Sound", "Music", "AudioStream", "Voice"],
+      "@codexo/exojs/audio/dsp": [],
+      "@codexo/exojs/audio/music": ["AudioTimeline"]
     }
   }
 }

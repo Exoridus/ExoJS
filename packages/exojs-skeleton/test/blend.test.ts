@@ -1,4 +1,5 @@
-import { BlendModes, Rectangle, Sprite, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData, SkeletonFormatError, type SlotBlend } from '../src/index';
 import { convertSpineSkeleton } from '../src/spine';

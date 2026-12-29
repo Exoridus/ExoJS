@@ -1,4 +1,4 @@
-import { ChainShape, PhysicsWorld } from '@codexo/exojs/physics';
+import { ChainShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { TileCellSource } from '@codexo/exojs/tilemap';
 import { describe, expect, it, vi } from 'vitest';
 

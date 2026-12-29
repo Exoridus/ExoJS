@@ -1,6 +1,6 @@
 {
   "title": "Sequence",
-  "description": "A sequence: a generator function of a SequenceContext. It is a reusable definition, called anew for every Sequencer.play and every branch that runs it. ```ts const blink = function* (context: SequenceContext): SequenceGenerator { for (let i = 0; i < 3; i++) { sprite.visible = !sprite.visible; yield* context.wait(0.2); } }; ``` Nest a sequence inside another step's own flow with `yield* blink(context)`, or run it as a branch of its own with SequenceContext.start, SequenceContext.all or SequenceContext.race.",
+  "description": "A sequence: a generator function of a SequenceContext. It is a reusable definition, called anew for every Sequencer.play and every branch that runs it. Nest a sequence inside another step's own flow with `yield* blink(context)`, or run it as a branch of its own with SequenceContext.start, SequenceContext.all or SequenceContext.race.",
   "symbol": "Sequence",
   "kind": "type",
   "subsystem": "core",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "A sequence: a generator function of a SequenceContext. It is a reusable definition, called anew for every Sequencer.play and every branch that runs it.",
-        "```ts const blink = function* (context: SequenceContext): SequenceGenerator { for (let i = 0; i < 3; i++) { sprite.visible = !sprite.visible; yield* context.wait(0.2); } }; ```",
+        "```ts\nconst blink = function* (context: SequenceContext): SequenceGenerator {\n  for (let i = 0; i < 3; i++) {\n    sprite.visible = !sprite.visible;\n    yield* context.wait(0.2);\n  }\n};\n```",
         "Nest a sequence inside another step's own flow with `yield* blink(context)`, or run it as a branch of its own with SequenceContext.start, SequenceContext.all or SequenceContext.race."
       ],
       "importLine": "import { Sequence } from '@codexo/exojs'",

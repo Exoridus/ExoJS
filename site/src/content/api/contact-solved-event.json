@@ -4,7 +4,7 @@
   "symbol": "ContactSolvedEvent",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -23,7 +23,7 @@
         "Body and collider references are borrowed live objects, while all numeric values and the points array are owned immutable snapshots. A chain may produce several observations with the same authored colliders: the identity of one manifold is (colliderA, partA, colliderB, partB), and featureId identifies a point only within that manifold. No pooled records or edge proxies escape.",
         "Sensors, disabled or sleeping contacts, and CCD-only impacts do not produce observations. The latter have no discrete solver manifold for this step."
       ],
-      "importLine": "import { ContactSolvedEvent } from '@codexo/exojs/physics'",
+      "importLine": "import { ContactSolvedEvent } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

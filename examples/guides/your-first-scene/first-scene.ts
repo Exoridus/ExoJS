@@ -1,5 +1,6 @@
 // #region guide:first-scene
-import { Application, Color, Graphics, Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class MainScene extends Scene {
   private readonly box = new Graphics();

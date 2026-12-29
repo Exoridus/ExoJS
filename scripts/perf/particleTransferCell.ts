@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 /// <reference types="@webgpu/types" />
 
-import type { Application, Extension, Seconds } from '@codexo/exojs';
+import type { Application, Seconds } from '@codexo/exojs';
+import type { Extension } from '@codexo/exojs/extensions';
 import type { RenderPlanBuilder, WebGl2Backend } from '@codexo/exojs/renderer-sdk';
 
 export interface ParticleTransferCellOptions {

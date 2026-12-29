@@ -4,7 +4,7 @@
   "symbol": "AssetVariantProfile",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "What the running device can accept, as variant rules see it.",
         "Filled from the live render backend once it is up - `textureFormats` is RenderBackend.supportedTextureFormats and `resolution` is its `rootResolution`. Before that it is the conservative empty profile, so a load started before the backend exists picks the unconditional fallback rather than a format nothing has confirmed."
       ],
-      "importLine": "import { AssetVariantProfile } from '@codexo/exojs'",
+      "importLine": "import { AssetVariantProfile } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

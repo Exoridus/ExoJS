@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DataTexture, Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
+import { DataTexture } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';

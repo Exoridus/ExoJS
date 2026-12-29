@@ -4,7 +4,7 @@
   "symbol": "AssetCacheOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for an AssetCache."
       ],
-      "importLine": "import { AssetCacheOptions } from '@codexo/exojs'",
+      "importLine": "import { AssetCacheOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

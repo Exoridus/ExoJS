@@ -1,4 +1,5 @@
-import { type AssetFactory, AssetType, AudioInstrument, Sound, textSourceCodec } from '@codexo/exojs';
+import { type AssetFactory, AssetType, textSourceCodec } from '@codexo/exojs/assets';
+import { AudioInstrument, Sound } from '@codexo/exojs/audio';
 
 import { resolveMusicalPath } from './musicalAssetData';
 import { sfzInstrumentFormat } from './musicalFormats';

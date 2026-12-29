@@ -4,7 +4,7 @@
   "symbol": "PlaybackPreparationOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Additional lifetime options for explicitly prepared playback."
       ],
-      "importLine": "import { PlaybackPreparationOptions } from '@codexo/exojs'",
+      "importLine": "import { PlaybackPreparationOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

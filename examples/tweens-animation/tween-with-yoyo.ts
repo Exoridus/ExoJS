@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, Sprite } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class TweenWithYoyoScene extends Scene {

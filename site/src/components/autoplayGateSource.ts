@@ -13,7 +13,7 @@ const OVERLAY_ID = 'exo-autoplay-gate';
 // sample from running. A static import would make the sample's own module wait
 // on this one resolving, and a rejected one would surface as a preview error
 // the visitor did not cause.
-const engine = await import('@codexo/exojs').catch(() => null);
+const engine = await import('@codexo/exojs/audio').catch(() => null);
 
 engine?.onAudioPlaybackBlocked.add(system => {
   if (document.getElementById(OVERLAY_ID) !== null) {

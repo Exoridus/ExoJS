@@ -1,4 +1,6 @@
-import { BlurFilter, Color, Container, Random, RenderTexture, type RenderingContext, Sprite, Texture, Vector } from '@codexo/exojs';
+import { BlurFilter, Container, RenderTexture, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
+import { Color } from '@codexo/exojs';
+import { Random, Vector } from '@codexo/exojs/math';
 import { AlphaFadeOverLifetime, ApplyForce, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/vfx';
 
 import { ConsumerScene } from './ConsumerScene.ts';

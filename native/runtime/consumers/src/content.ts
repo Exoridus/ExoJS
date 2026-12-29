@@ -1,4 +1,4 @@
-import { type Loader } from '@codexo/exojs';
+import { type Loader } from '@codexo/exojs/assets';
 import { AssetPack } from '@codexo/exojs/exopack';
 import type { DesktopRuntime } from '@codexo/exojs-runtime-contracts';
 

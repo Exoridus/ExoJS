@@ -1,5 +1,6 @@
 import { Color } from '@codexo/exojs';
-import { Node3D, PointLight3D, type SpatialEnvironment } from '@codexo/exojs/spatial';
+import { PointLight3D, type SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Node3D } from '@codexo/exojs/spatial';
 
 import type { EffectParameterValue, EffectProperty } from './EffectDefinition';
 import type { LightEffectLayer3D } from './EffectDefinition3D';

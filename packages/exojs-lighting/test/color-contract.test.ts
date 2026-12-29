@@ -1,4 +1,5 @@
-import { Color, DataTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { DataTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { ForwardBackend } from '../src/backends/ForwardBackend';

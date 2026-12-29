@@ -4,7 +4,7 @@
   "symbol": "LoadedAssets",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Replaces each entry of an AssetLoadInput with the value loading it produces."
       ],
-      "importLine": "import { LoadedAssets } from '@codexo/exojs'",
+      "importLine": "import { LoadedAssets } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 // #region guide:sleeping
 const world = new PhysicsWorld({

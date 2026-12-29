@@ -4,7 +4,7 @@
   "symbol": "WasmAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for WebAssembly module loading.",
         "`loader.load({ type: 'wasm', source: 'module.wasm' })` returns `Promise<WebAssembly.Module>`."
       ],
-      "importLine": "import { WasmAsset } from '@codexo/exojs'",
+      "importLine": "import { WasmAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

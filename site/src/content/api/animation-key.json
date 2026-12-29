@@ -4,7 +4,7 @@
   "symbol": "AnimationKey",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One keyframe: `[time, value, interpolation?]`, time in seconds from the start of the clip. The interpolation describes the segment that starts at this key."
       ],
-      "importLine": "import { AnimationKey } from '@codexo/exojs'",
+      "importLine": "import { AnimationKey } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

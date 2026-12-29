@@ -1,4 +1,4 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 
 import { ParticleColliders3D } from '../src/spatial/collision/ParticleColliders3D';
 import { CpuParticlePopulation3D, normalizeParticleSubEmission3D, type ParticleSimulation3D } from '../src/spatial/CpuParticlePopulation3D';

@@ -1,4 +1,4 @@
-import type { Matrix } from '@codexo/exojs';
+import type { Matrix } from '@codexo/exojs/math';
 
 /**
  * Something whose world transform places an occluder outline. Any scene node

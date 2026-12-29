@@ -1,19 +1,10 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type InteractionEvent,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
-import { Camera3D, createQuad3D, Mesh3D, Node3D, SpatialEnvironment, SpatialView } from '@codexo/exojs/spatial';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { type InteractionEvent, Keyboard } from '@codexo/exojs/input';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, Graphics, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { Camera3D, createQuad3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 import { radio } from '@codexo/exojs-assets/models';
 import { startExample } from '@examples/runtime';

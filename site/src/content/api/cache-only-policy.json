@@ -4,7 +4,7 @@
   "symbol": "CacheOnlyPolicy",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "Reads the cache and never touches the network.",
         "For a shipped or pre-warmed cache, and for offline modes that must fail loudly rather than reach for the network. A missing record rejects with an AssetCacheMissError; a store that could not answer rejects with the store's own `AssetCacheError`. Those are different failures and stay different, which is the whole point of using this policy over a fetch that happens to be offline."
       ],
-      "importLine": "import { CacheOnlyPolicy } from '@codexo/exojs'",
+      "importLine": "import { CacheOnlyPolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

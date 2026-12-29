@@ -4,7 +4,7 @@
   "symbol": "CacheRecordKey",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 4,
   "counts": {
@@ -22,7 +22,7 @@
         "The identity of one persisted cache record.",
         "A SourceKey alone is deliberately not enough. It carries no asset type - two types may acquire one URL and keep entirely different representations of it - and it says nothing about the layout that wrote the record. Both belong in the persistent identity, or a store would serve one type's representation to another, and a layout change would decode data it no longer understands."
       ],
-      "importLine": "import { CacheRecordKey } from '@codexo/exojs'",
+      "importLine": "import { CacheRecordKey } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,6 @@
-import { Color, Container, Graphics, Rectangle } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:cull-area
 // Give this debris field known culling bounds from its shard centers and

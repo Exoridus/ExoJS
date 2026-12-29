@@ -4,7 +4,7 @@
   "symbol": "BeatAnalysisDiscontinuity",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Why the beat analysis lost continuity. Every reason discards the accumulated evidence and starts a new analysis epoch; `eof` and `explicitPause` also stop analysis until `resume`, `reset` or a source change, which clear that stop."
       ],
-      "importLine": "import { BeatAnalysisDiscontinuity } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatAnalysisDiscontinuity } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

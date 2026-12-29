@@ -1,4 +1,6 @@
-import { Container, Rectangle, Scene, SceneDirector, Time } from '@codexo/exojs';
+import { Scene, SceneDirector, Time } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import {

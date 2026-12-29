@@ -1,4 +1,5 @@
-import { AudioInstrument, AudioRegion, type AudioRegionOptions, type EnvelopeOptions, type Sound, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioInstrument, AudioRegion, type AudioRegionOptions, type EnvelopeOptions, type Sound } from '@codexo/exojs/audio';
 
 import { noteNameToMidi } from './musicalNotes';
 

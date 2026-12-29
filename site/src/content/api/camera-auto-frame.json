@@ -4,7 +4,7 @@
   "symbol": "CameraAutoFrame",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Fit all available targets around the framed center. Padding is in world units on each side and defaults to zero. The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`."
       ],
-      "importLine": "import { CameraAutoFrame } from '@codexo/exojs'",
+      "importLine": "import { CameraAutoFrame } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

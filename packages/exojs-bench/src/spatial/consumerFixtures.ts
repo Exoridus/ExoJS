@@ -14,7 +14,8 @@ export const consumerFixture = (engine: Engine, profile: ConsumerProfile): strin
 
   switch (engine) {
     case 'exojs':
-      return `import { Application, Scene, Color${composition ? ', Sprite' : ''} } from '@codexo/exojs';
+      return `import { Application, Scene, Color } from '@codexo/exojs';
+${composition ? "import { Sprite } from '@codexo/exojs/rendering';" : ''}
 ${mesh ? "import { Node3D, Camera3D, Material3D, createBox3D, Mesh3D, InstancedMesh3D, SpatialView } from '@codexo/exojs/spatial';" : ''}
 ${canvas}
 class Sample extends Scene {

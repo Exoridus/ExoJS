@@ -1,6 +1,7 @@
 import { SystemRegistry, Time } from '@codexo/exojs';
+import { Vector3 } from '@codexo/exojs/math';
 import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
 import { box, sphere, turnZ, v } from './fixtures';

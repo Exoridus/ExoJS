@@ -1,4 +1,4 @@
-import type { CacheContext, CachePolicy } from '@codexo/exojs';
+import type { CacheContext, CachePolicy } from '@codexo/exojs/assets';
 
 // #region guide:cache-policy
 class MyCacheFirstPolicy implements CachePolicy {

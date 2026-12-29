@@ -1,5 +1,7 @@
-import { Keyboard, type RenderingContext, Scene, type Seconds, Sprite, Text } from '@codexo/exojs';
-import { PhysicsWorld } from '@codexo/exojs/physics';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
 
 interface Player {
   jump(): void;

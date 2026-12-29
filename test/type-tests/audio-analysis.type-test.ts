@@ -1,3 +1,4 @@
+import { type Seconds, Time } from '@codexo/exojs';
 import {
   AudioInput,
   type AudioInputOptions,
@@ -6,23 +7,11 @@ import {
   type AudioSystem,
   type InputRecordingOptions,
   type InputVoice,
-  type Seconds,
   type Sound,
-  Time,
-} from '@codexo/exojs';
+} from '@codexo/exojs/audio';
 import {
   AudioCalibration,
   type AudioCalibrationPair,
-  centsBetween,
-  frequencyToMidi,
-  MelodyMatcher,
-  type MelodyMatcherOptions,
-  type MelodyMatchResult,
-  type MelodyNote,
-  MelodyReference,
-  midiToFrequency,
-  midiToNoteName,
-  noteNameToMidi,
   PcmCapture,
   type PcmCaptureBlock,
   type PcmCaptureOptions,
@@ -33,9 +22,21 @@ import {
   PitchEstimator,
   type PitchEstimatorOptions,
   type PitchObservation,
+} from '@codexo/exojs/audio/dsp';
+import {
+  centsBetween,
+  frequencyToMidi,
+  MelodyMatcher,
+  type MelodyMatcherOptions,
+  type MelodyMatchResult,
+  type MelodyNote,
+  MelodyReference,
+  midiToFrequency,
+  midiToNoteName,
+  noteNameToMidi,
   type TempoChange,
   TempoMap,
-} from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio/music';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(): T => true as T;

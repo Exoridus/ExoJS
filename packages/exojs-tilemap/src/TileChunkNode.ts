@@ -1,6 +1,8 @@
-import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
 import type { RendererBinding } from '@codexo/exojs/extensions';
-import { Drawable, observeTextureChanges } from '@codexo/exojs/renderer-sdk';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
+import type { Texture } from '@codexo/exojs/rendering';
+import { Drawable } from '@codexo/exojs/rendering';
 
 import type { ArtworkReach, ChunkPage } from './chunkGeometry';
 import { artworkReach, buildChunkPages } from './chunkGeometry';

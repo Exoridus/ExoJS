@@ -1,4 +1,4 @@
-import { particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 import { expect } from 'vitest';
 
 import { Color } from '#core/Color';

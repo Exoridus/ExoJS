@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type InputBinding, Keyboard, Scene, type Seconds, Sprite } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type InputBinding, Keyboard } from '@codexo/exojs/input';
+import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

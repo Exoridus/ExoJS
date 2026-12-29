@@ -1,14 +1,5 @@
-import {
-  Application,
-  BlurFilter,
-  Color,
-  ColorMatrixFilter,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  ShaderFilter,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { BlurFilter, ColorMatrixFilter, type RenderingContext, ShaderFilter, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, toggle } from '@examples/runtime';
 

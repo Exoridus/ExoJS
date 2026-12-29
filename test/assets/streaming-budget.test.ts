@@ -1,4 +1,4 @@
-import { StreamingBudget } from '@codexo/exojs/streaming';
+import { StreamingBudget } from '@codexo/exojs/assets/streaming';
 
 const mb = 1_000_000;
 const geometry = { kind: 'geometry', bytes: 6 * mb } as const;

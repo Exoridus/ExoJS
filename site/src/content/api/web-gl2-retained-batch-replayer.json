@@ -1,0 +1,339 @@
+{
+  "title": "WebGl2RetainedBatchReplayer",
+  "description": "Renderer-side contract for recorded-batch finalization and replay. The bundle stores raw instance bytes; only the renderer that packed them knows the layout (where the node index lives, which attributes the VAO needs), so the backend delegates the layout-aware steps here per batch.",
+  "symbol": "WebGl2RetainedBatchReplayer",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 5,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Renderer-side contract for recorded-batch finalization and replay. The bundle stores raw instance bytes; only the renderer that packed them knows the layout (where the node index lives, which attributes the VAO needs), so the backend delegates the layout-aware steps here per batch."
+      ],
+      "importLine": "import { WebGl2RetainedBatchReplayer } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "configureRetainedVao",
+          "signature": "configureRetainedVao(payload: WebGl2RetainedBatchPayload): void",
+          "signatureTokens": [
+            {
+              "text": "configureRetainedVao",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGl2RetainedBatchPayload",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Point payload.vao's attributes at the bundle instance buffer, based at payload.byteOffset."
+        },
+        {
+          "name": "rebaseRetainedNodeIndices",
+          "signature": "rebaseRetainedNodeIndices(payload: WebGl2RetainedBatchPayload, base: number): void",
+          "signatureTokens": [
+            {
+              "text": "rebaseRetainedNodeIndices",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "base",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGl2RetainedBatchPayload",
+              "optional": false
+            },
+            {
+              "name": "base",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Rewrite this batch's instance node indices to group-local (index - base)."
+        },
+        {
+          "name": "replayRetainedBatch",
+          "signature": "replayRetainedBatch(payload: WebGl2RetainedBatchPayload): boolean | void",
+          "signatureTokens": [
+            {
+              "text": "replayRetainedBatch",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGl2RetainedBatchPayload",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean | void",
+          "description": "Replay cached data with live state. Return false when no draw was issued; true or no return preserves descriptor-based batch/draw accounting. Submitted nodes are counted by the backend even when replay cannot draw."
+        },
+        {
+          "name": "scanRetainedNodeIndexRange",
+          "signature": "scanRetainedNodeIndexRange(payload: WebGl2RetainedBatchPayload, range: WebGl2RetainedNodeIndexRange): void",
+          "signatureTokens": [
+            {
+              "text": "scanRetainedNodeIndexRange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "range",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedNodeIndexRange",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGl2RetainedBatchPayload",
+              "optional": false
+            },
+            {
+              "name": "range",
+              "type": "WebGl2RetainedNodeIndexRange",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Widen range to cover every shared-transform row this batch's instances reference."
+        },
+        {
+          "name": "validateRetainedBatch",
+          "signature": "validateRetainedBatch?(payload: WebGl2RetainedBatchPayload): boolean",
+          "signatureTokens": [
+            {
+              "text": "validateRetainedBatch",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "payload",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2RetainedBatchPayload",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "payload",
+              "type": "WebGl2RetainedBatchPayload",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Preflight structural live state before any instruction in the set draws."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgl2/WebGl2RetainedGroupResources.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/WebGl2RetainedGroupResources.ts"
+}

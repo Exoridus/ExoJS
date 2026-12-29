@@ -1,12 +1,5 @@
-import {
-  type AssetDescriptorResource,
-  type BmFont,
-  type BmFontAssetOptions,
-  type BmFontDistanceField,
-  bmFontType,
-  type Loader,
-  type LoadingQueue,
-} from '@codexo/exojs';
+import { type AssetDescriptorResource, type BmFontAssetOptions, bmFontType, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type BmFont, type BmFontDistanceField } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

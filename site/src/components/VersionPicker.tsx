@@ -24,7 +24,10 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
   const [locationSuffix, setLocationSuffix] = useState('');
   const route = currentPath.startsWith(baseUrl) ? currentPath.slice(baseUrl.length) : '';
   const stableBase = previewNumber(baseUrl) ? STABLE_SITE : '/ExoJS/';
-  const href = (base: string): string => base + route + locationSuffix;
+  // Documentation opens separately so changing tracks preserves the story and its controls.
+  const editorial = route.startsWith('blog/');
+  const href = (base: string): string => (editorial ? base : base + route + locationSuffix);
+  const destination = editorial ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
   const load = (): void => {
     if (registry || loading) {
@@ -52,16 +55,21 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
       }}
       className="version-picker"
     >
-      <summary aria-label={`ExoJS version: ${label}`}>
-        {label} <Glyph name="down" size={14} />
+      <summary aria-label={editorial ? 'Docs version (opens in a new tab)' : `ExoJS version: ${label}`}>
+        {editorial ? 'Docs' : label} <Glyph name="down" size={14} />
       </summary>
       <div className="version-picker-links">
-        <a href={href(stableBase)}>Stable{registry?.stable ? ` · ${registry.stable}` : ' (latest release)'}</a>
-        <a href={href(`${stableBase}next/`)}>Next (development preview)</a>
+        {editorial && <span>Open docs in a new tab</span>}
+        <a {...destination} href={href(stableBase)}>
+          Stable{registry?.stable ? ` · ${registry.stable}` : ' (latest release)'}
+        </a>
+        <a {...destination} href={href(`${stableBase}next/`)}>
+          Next (development preview)
+        </a>
         {registry?.versions
           .filter(entry => entry.id.startsWith('v'))
           .map(entry => (
-            <a key={entry.id} href={href(`${stableBase}${entry.id}/`)}>
+            <a key={entry.id} {...destination} href={href(`${stableBase}${entry.id}/`)}>
               {entry.id}
               {entry.applicationBase ? '' : ' (source archive)'}
             </a>

@@ -3,8 +3,8 @@
   "description": "Optional source timing for an accepted keyboard or pointer event.",
   "symbol": "PlatformInputEvent",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optional source timing for an accepted keyboard or pointer event."
       ],
-      "importLine": "import { PlatformInputEvent } from '@codexo/exojs'",
+      "importLine": "import { PlatformInputEvent } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

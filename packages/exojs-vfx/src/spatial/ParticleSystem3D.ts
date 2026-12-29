@@ -1,6 +1,8 @@
-import { type RenderTexture, Signal, type Texture, type TextureRegion } from '@codexo/exojs';
+import { Signal } from '@codexo/exojs';
+import { Box3, Vector3 } from '@codexo/exojs/math';
 import { observeNativeBackendLifetime, type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { Box3, type Geometry3D, type SpatialDrawContext, SpatialRenderNode3D, Vector3 } from '@codexo/exojs/spatial';
+import { type RenderTexture, type Texture, type TextureRegion } from '@codexo/exojs/rendering';
+import { type Geometry3D, type SpatialDrawContext, SpatialRenderNode3D } from '@codexo/exojs/spatial';
 
 import type { ParticleColliders3D } from './collision/ParticleColliders3D';
 import { CpuParticlePopulation3D, normalizeParticleSubEmission3D, type ParticleSimulation3D } from './CpuParticlePopulation3D';

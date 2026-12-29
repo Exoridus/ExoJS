@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, ShaderFilter, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type RenderingContext, ShaderFilter, Text } from '@codexo/exojs/rendering';
 
 const glsl = `#version 300 es
 precision mediump float;

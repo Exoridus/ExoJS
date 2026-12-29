@@ -1,4 +1,5 @@
-import { crossFade, type Music, Scene, Time, type Voice } from '@codexo/exojs';
+import { Scene, Time } from '@codexo/exojs';
+import { crossFade, type Music, type Voice } from '@codexo/exojs/audio';
 
 class CrossFadeScene extends Scene {
   // #region guide:cross-fade

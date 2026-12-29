@@ -4,7 +4,7 @@
   "symbol": "TextureColorSpace",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Meaning assigned to RGB samples independently of their storage format."
       ],
-      "importLine": "import { TextureColorSpace } from '@codexo/exojs'",
+      "importLine": "import { TextureColorSpace } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

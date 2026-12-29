@@ -1,13 +1,15 @@
-import { Color, RenderError, RenderTexture, ScaleModes, TextureFormat, type Vector, WrapModes } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { type Vector } from '@codexo/exojs/math';
 import {
   type RenderBackend,
-  RenderBackendType,
   type RenderPassCoordinatorHost,
   type RenderPassDescriptor,
   StencilAttachmentMode,
   type WebGl2Backend,
   type WebGpuBackend,
 } from '@codexo/exojs/renderer-sdk';
+import { RenderError, RenderTexture, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import { isVfxBackendAvailable } from './backendAvailability';
 

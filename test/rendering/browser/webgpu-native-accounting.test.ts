@@ -1,5 +1,5 @@
-import { MeshParticles, particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
 import { TileMapNode } from '@codexo/exojs/tilemap';
+import { MeshParticles, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { Color } from '#core/Color';
 import { materializeRendererBindings } from '#extensions/materialize';

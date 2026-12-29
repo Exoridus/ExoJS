@@ -4,7 +4,7 @@
   "symbol": "AssetReloadOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for an explicit reload; ordinary resource claims remain unchanged."
       ],
-      "importLine": "import { AssetReloadOptions } from '@codexo/exojs'",
+      "importLine": "import { AssetReloadOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

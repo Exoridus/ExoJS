@@ -4,7 +4,7 @@
   "symbol": "Checkbox",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 151,
   "counts": {
@@ -22,7 +22,7 @@
         "A box that is either ticked or not, with an optional label beside it.",
         "Clicking it, tapping it, or pressing Enter or Space while it holds focus flips CheckableWidget.checked and fires CheckableWidget.onChange. The box paints the `checkbox` role of the inherited theme and the tick the `checkboxMark` role; the box carries the hover, pressed, focused and disabled states."
       ],
-      "importLine": "import { Checkbox } from '@codexo/exojs'",
+      "importLine": "import { Checkbox } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

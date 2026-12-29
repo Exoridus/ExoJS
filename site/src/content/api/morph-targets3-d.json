@@ -4,7 +4,7 @@
   "symbol": "MorphTargets3D",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Shared immutable morph deltas. Inputs are copied; exposed arrays must not be mutated."
       ],
-      "importLine": "import { MorphTargets3D } from '@codexo/exojs/spatial/animation'",
+      "importLine": "import { MorphTargets3D } from '@codexo/exojs/animation/3d'",
       "sourceLink": null
     },
     {

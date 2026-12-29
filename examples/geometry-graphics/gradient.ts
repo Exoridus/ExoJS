@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  LinearGradient,
-  RadialGradient,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { LinearGradient, RadialGradient, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 
 class GradientScene extends Scene {
   private backgroundGradient!: LinearGradient;

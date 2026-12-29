@@ -4,7 +4,7 @@
   "symbol": "Bounds",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -22,7 +22,7 @@
         "Mutable axis-aligned bounding box accumulator. Starts as the empty bounds (`-Infinity..Infinity` reversed) and grows monotonically as points or rectangles are merged in via Bounds.addCoords and Bounds.addRect. Used during scene-graph traversal to accumulate a subtree's combined extent for culling and hit-testing.",
         "The Bounds.getRect accessor lazily folds the current min/max into a shared Rectangle - copy the result if you need to retain it across further accumulation."
       ],
-      "importLine": "import { Bounds } from '@codexo/exojs'",
+      "importLine": "import { Bounds } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

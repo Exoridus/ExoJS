@@ -1,6 +1,6 @@
-﻿import type { Voice } from '@codexo/exojs';
-import { getAudioContext, isAudioContextReady } from '@codexo/exojs';
-import { AudioBus } from '@codexo/exojs';
+﻿import type { Voice } from '@codexo/exojs/audio';
+import { getAudioContext, isAudioContextReady } from '@codexo/exojs/audio';
+import { AudioBus } from '@codexo/exojs/audio';
 
 import { AudioAnalyser } from '../src/AudioAnalyser';
 import { buildMelFilterbank } from '../src/dsp/mel';
@@ -39,7 +39,7 @@ const makeMediaStream = (): MediaStream =>
  */
 const withSuspendedContext = async <T>(
   run: (mod: {
-    fresh: typeof import('@codexo/exojs');
+    fresh: typeof import('@codexo/exojs/audio');
     FreshAudioAnalyser: typeof AudioAnalyser;
     flipToReady: () => void;
   }) => T | Promise<T>,
@@ -55,7 +55,7 @@ const withSuspendedContext = async <T>(
 
   try {
     vi.resetModules();
-    const fresh = await import('@codexo/exojs');
+    const fresh = await import('@codexo/exojs/audio');
     const { AudioAnalyser: FreshAudioAnalyser } = await import('../src/AudioAnalyser');
 
     const flipToReady = (): void => {

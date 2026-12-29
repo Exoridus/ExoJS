@@ -1,5 +1,5 @@
 import type { Seconds, SystemContext } from '@codexo/exojs';
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import { watchClockReset } from '../TimeStepper';
 import { AdaptiveSolver } from './AdaptiveSolver';

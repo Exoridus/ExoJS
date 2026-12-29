@@ -1,5 +1,7 @@
 /** @jsxImportSource @codexo/exojs */
-import { Container, Observable, PixelSnapMode, Rectangle, Sprite } from '@codexo/exojs';
+import { Observable } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, PixelSnapMode, Sprite } from '@codexo/exojs/rendering';
 
 describe('JSX render-node properties', () => {
   test('static clipping, culling and caching props reach the node like their setters', () => {

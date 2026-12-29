@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Text, Time, Timer } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Time, Timer } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 // The scene lifecycle hooks, in the order the engine calls them:
 //   - `async load()`   - one-shot async setup, called once before `init()`.

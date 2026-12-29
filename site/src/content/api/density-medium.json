@@ -4,7 +4,7 @@
   "symbol": "DensityMedium",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -24,7 +24,7 @@
         "RadianceLighting accepts it too (`RadianceLightingOptions.densityMedium`): every cascade walk is attenuated by the Beer-Lambert transmittance through the field, occluders still end walks, and lit receivers glow by the same single-scattering term.",
         "A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility."
       ],
-      "importLine": "import { DensityMedium } from '@codexo/exojs/lighting'",
+      "importLine": "import { DensityMedium } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

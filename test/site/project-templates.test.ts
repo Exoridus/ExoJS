@@ -3,6 +3,8 @@ import { runInNewContext } from 'node:vm';
 
 import * as engine from '@codexo/exojs';
 import * as jsxRuntime from '@codexo/exojs/jsx-runtime';
+import * as exoRendering from '@codexo/exojs/rendering';
+import * as exoUi from '@codexo/exojs/ui';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
@@ -12,7 +14,7 @@ import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 useMockGlyphAtlas();
 
 /** Execute the generated starter with the real native JSX runtime and widgets. */
-const createCounter = (versionId: string): engine.Container => {
+const createCounter = (versionId: string): exoRendering.Container => {
   const project = createTemplateProject('tsx', versionId);
   const file = project.files['src/widgets/Counter.tsx'];
   expect(file.kind).toBe('text');
@@ -30,12 +32,16 @@ const createCounter = (versionId: string): engine.Container => {
       jsxImportSource: '@codexo/exojs',
     },
   });
-  const exports = {} as { Counter(): engine.Container };
+  const exports = {} as { Counter(): exoRendering.Container };
   runInNewContext(compiled.outputText, {
     exports,
     require: (specifier: string) => {
+      if (specifier === '@codexo/exojs/ui') {
+        return exoUi;
+      }
+
       if (specifier === '@codexo/exojs') {
-        return engine;
+        return versionId === 'current' ? engine : { ...engine, ...exoUi };
       }
 
       if (specifier === '@codexo/exojs/jsx-runtime') {
@@ -49,12 +55,12 @@ const createCounter = (versionId: string): engine.Container => {
   return exports.Counter();
 };
 
-const descendants = (node: engine.RenderNode): engine.RenderNode[] => [
+const descendants = (node: exoRendering.RenderNode): exoRendering.RenderNode[] => [
   node,
-  ...(node instanceof engine.Container ? node.children.flatMap(descendants) : []),
+  ...(node instanceof exoRendering.Container ? node.children.flatMap(descendants) : []),
 ];
 
-const hasSameNodes = (counter: engine.Container, nodes: engine.RenderNode[]): boolean => {
+const hasSameNodes = (counter: exoRendering.Container, nodes: exoRendering.RenderNode[]): boolean => {
   const current = descendants(counter);
 
   return current.length === nodes.length && current.every((node, index) => node === nodes[index]);
@@ -65,8 +71,8 @@ it('the Current starter updates existing text and visibility through native cont
 
   try {
     const nodes = descendants(counter);
-    const label = nodes.find((node): node is engine.Label => node instanceof engine.Label && node.text === 'Count: 0')!;
-    const buttons = nodes.filter((node): node is engine.Button => node instanceof engine.Button);
+    const label = nodes.find((node): node is exoUi.Label => node instanceof exoUi.Label && node.text === 'Count: 0')!;
+    const buttons = nodes.filter((node): node is exoUi.Button => node instanceof exoUi.Button);
     const increment = buttons.find(button => button.label === 'Add one')!;
     const reset = buttons.find(button => button.label === 'Reset');
     expect(reset).toBeDefined();
@@ -91,8 +97,8 @@ it('historical native JSX keeps the manual counter without observable-only contr
 
   try {
     const nodes = descendants(counter);
-    const label = nodes.find((node): node is engine.Label => node instanceof engine.Label && node.text === 'Count: 0')!;
-    const buttons = nodes.filter((node): node is engine.Button => node instanceof engine.Button);
+    const label = nodes.find((node): node is exoUi.Label => node instanceof exoUi.Label && node.text === 'Count: 0')!;
+    const buttons = nodes.filter((node): node is exoUi.Button => node instanceof exoUi.Button);
     expect(buttons).toHaveLength(1);
     expect(buttons[0].label).toBe('Add one');
 

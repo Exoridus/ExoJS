@@ -1,7 +1,6 @@
+import { Color, DestroyScope } from '@codexo/exojs';
 import {
-  Color,
   type ColorTextureFormat,
-  DestroyScope,
   type RenderingContext,
   type RenderNode,
   RenderPass,
@@ -11,7 +10,7 @@ import {
   Sprite,
   TextureFormat,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import { isVfxBackendAvailable } from './backendAvailability';
 import { DistortionField } from './DistortionField';

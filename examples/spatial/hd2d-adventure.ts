@@ -1,16 +1,9 @@
-import {
-  ActionMap,
-  AnimationClip,
-  AnimationController,
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Rectangle,
-  ScaleModes,
-  Texture,
-  VectorAction,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { AnimationClip, AnimationController } from '@codexo/exojs/animation';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { Rectangle } from '@codexo/exojs/math';
+import { ScaleModes, Texture } from '@codexo/exojs/rendering';
 import {
   createArchBridge3D,
   createBox3D,
@@ -18,7 +11,6 @@ import {
   createTerrainGrid3D,
   InstancedMesh3D,
   LitMaterial3D,
-  PointLight3D,
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';

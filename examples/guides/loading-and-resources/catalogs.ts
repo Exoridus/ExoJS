@@ -1,5 +1,5 @@
 // #region guide:catalog-definition
-import { Assets } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 interface Settings {
   startLevel: string;
@@ -12,7 +12,7 @@ export const SharedAssets = Assets.from({
 // #endregion guide:catalog-definition
 
 // #region guide:catalog-result
-import type { LoaderScope } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 
 export const readStartLevel = async (scope: LoaderScope): Promise<string> => {
   const loaded = await scope.load(SharedAssets);

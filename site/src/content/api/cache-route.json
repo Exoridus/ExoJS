@@ -4,7 +4,7 @@
   "symbol": "CacheRoute",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -23,7 +23,7 @@
         "Read order is the order the stores were given and is never raced. A race would make which store answered - and therefore which failures surfaced, what was promoted, and what a test observes - depend on timing.",
         "Read and write stores are separate lists so a route can read from a tier it never writes (a cache shipped with the application) or write to one it does not read back (an archival mirror)."
       ],
-      "importLine": "import { CacheRoute } from '@codexo/exojs'",
+      "importLine": "import { CacheRoute } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

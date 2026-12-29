@@ -7,6 +7,8 @@ export const API_SUBSYSTEM_ORDER = [
   'rendering',
   'ui',
   'input',
+  'network',
+  'platform',
   'audio',
   'animation',
   'assets',
@@ -43,6 +45,11 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
     label: 'UI',
     description: 'Widgets, layout, and interface primitives.',
   },
+  platform: { label: 'Platform', description: 'Browser and offscreen adapters, surfaces and host services.' },
+  network: {
+    label: 'Networking',
+    description: 'Connections, authoritative simulation, snapshots and local prediction.',
+  },
   input: {
     label: 'Input',
     description: 'Keyboard, pointer, touch, and gamepad abstractions.',
@@ -53,7 +60,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   particles: {
     label: 'Particles (Core subpath)',
-    description: 'The @codexo/exojs/particles subpath: particle systems, modules, distributions, and GPU-backed simulation.',
+    description: 'The @codexo/exojs/vfx subpath: particle systems, modules, distributions, and GPU-backed simulation.',
   },
   animation: {
     label: 'Animation',
@@ -86,7 +93,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   physics: {
     label: 'Physics (Core subpaths)',
     description:
-      'Use @codexo/exojs/physics for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
+      'Use @codexo/exojs/physics/2d for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
   },
   aseprite: {
     label: 'Aseprite (official extension)',
@@ -98,15 +105,17 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   'tilemap-physics': {
     label: 'Tilemap physics (Core subpath)',
-    description: 'The @codexo/exojs/tilemap-physics subpath: static physics colliders built and streamed from tilemap collision geometry.',
+    description: 'The @codexo/exojs/tilemap/physics subpath: static physics colliders built and streamed from tilemap collision geometry.',
   },
   lighting: {
     label: 'Lighting (Core subpath)',
-    description: 'The @codexo/exojs/lighting subpath: forward normal-mapped point lighting for sprites, in one batch and one pass.',
+    description:
+      'Use @codexo/exojs/lighting/2d for 2D lighting and @codexo/exojs/lighting/3d for spatial lights, clustering and screen-space lighting.',
   },
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
-    description: 'The @codexo/exojs/pathfinding subpath: weighted grids, waypoint graphs, 3D navigation meshes and agents.',
+    description:
+      'Use @codexo/exojs/navigation/2d for weighted grids and waypoint graphs and @codexo/exojs/navigation/3d for navigation meshes and agents.',
   },
   vfx: {
     label: 'Visual effects (Core subpath)',
@@ -115,7 +124,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   spatial: {
     label: 'Native spatial rendering (Core subpath)',
     description:
-      'The optional @codexo/exojs/spatial subpath: explicit 3D mathematics, scene nodes, cameras, geometry, lighting, instancing and native 2D composition.',
+      'Use @codexo/exojs/spatial for scene nodes, cameras, geometry and instancing, /math for vectors and transforms, and /lighting/3d for lights.',
   },
   skeleton: {
     label: 'Skeleton (Core subpath)',
@@ -141,3 +150,5 @@ export const compactDescription = (value: string, maxLength = 140): string => {
 };
 
 export const toApiHref = (baseUrl: string, symbol: string): string => `${baseUrl}api/${symbol}/`;
+
+export { apiImportExample } from './api-import';

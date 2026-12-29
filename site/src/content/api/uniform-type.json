@@ -4,7 +4,7 @@
   "symbol": "UniformType",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 8,
   "counts": {
@@ -24,7 +24,7 @@
         "Every field starts at zero, matrices included: one rule for the whole schema rather than a special case, and it matches a freshly allocated GPU buffer. A caller who wants the identity assigns it, or declares it as the field's `default`.",
         "Textures, samplers and vertex attributes are bindings rather than uniform-buffer fields and are declared separately."
       ],
-      "importLine": "import { UniformType } from '@codexo/exojs'",
+      "importLine": "import { UniformType } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

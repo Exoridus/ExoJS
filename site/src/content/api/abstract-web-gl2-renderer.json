@@ -1,0 +1,427 @@
+{
+  "title": "AbstractWebGl2Renderer",
+  "description": "Base class for WebGL2 renderers. Manages the connect/disconnect lifecycle and provides a safe `getBackend()` accessor that throws if the renderer is not connected. Subclasses must implement: - onConnect(backend): set up GL resources - onDisconnect(): tear down GL resources - render(drawable): batch or immediately draw the given drawable - flush(): submit any batched draw calls to the GPU Backend state ownership: GL state is global and every renderer shares it, so a renderer must establish the state it draws with immediately before its own draw call - another renderer, a compositor, or a retained replay may have changed it since the batch started accumulating. `setBlendMode`, `bindTexture`, `bindShader` and `bindVertexArrayObject` compare against the live state themselves and collapse a redundant call, so calling them unconditionally costs a comparison. Do not mirror backend state in the renderer to suppress those calls: a private copy is a batch-break signal at most and must not outlive the flush that ends its batch. Skipping a bind also skips the upload the backend performs there, which is the only thing that carries a texture whose payload changed under a stable identity to the GPU.",
+  "symbol": "AbstractWebGl2Renderer",
+  "kind": "class",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 10,
+  "counts": {
+    "constructors": 1,
+    "methods": 8,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Base class for WebGL2 renderers.",
+        "Manages the connect/disconnect lifecycle and provides a safe `getBackend()` accessor that throws if the renderer is not connected.",
+        "Subclasses must implement: - onConnect(backend): set up GL resources - onDisconnect(): tear down GL resources - render(drawable): batch or immediately draw the given drawable - flush(): submit any batched draw calls to the GPU",
+        "Backend state ownership: GL state is global and every renderer shares it, so a renderer must establish the state it draws with immediately before its own draw call - another renderer, a compositor, or a retained replay may have changed it since the batch started accumulating. `setBlendMode`, `bindTexture`, `bindShader` and `bindVertexArrayObject` compare against the live state themselves and collapse a redundant call, so calling them unconditionally costs a comparison. Do not mirror backend state in the renderer to suppress those calls: a private copy is a batch-break signal at most and must not outlive the flush that ends its batch. Skipping a bind also skips the upload the backend performs there, which is the only thing that carries a texture whose payload changed under a stable identity to the GPU."
+      ],
+      "importLine": "import { AbstractWebGl2Renderer } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(): AbstractWebGl2Renderer<Target>",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbstractWebGl2Renderer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Target",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": "AbstractWebGl2Renderer<Target>",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "connect",
+          "signature": "connect(backend: WebGl2Backend): void",
+          "signatureTokens": [
+            {
+              "text": "connect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGl2Backend",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Acquire GPU resources from backend and prepare for rendering."
+        },
+        {
+          "name": "disconnect",
+          "signature": "disconnect(): void",
+          "signatureTokens": [
+            {
+              "text": "disconnect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Release the GPU resources acquired in connect. The registry may call it again after a later connect, so it must not release anything that outlives a single connection."
+        },
+        {
+          "name": "flush",
+          "signature": "flush(): void",
+          "signatureTokens": [
+            {
+              "text": "flush",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Submit all batched draw calls to the GPU."
+        },
+        {
+          "name": "getBackend",
+          "signature": "getBackend(): WebGl2Backend",
+          "signatureTokens": [
+            {
+              "text": "getBackend",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "WebGl2Backend",
+          "description": "Safe accessor for the connected backend."
+        },
+        {
+          "name": "getBackendOrNull",
+          "signature": "getBackendOrNull(): WebGl2Backend | null",
+          "signatureTokens": [
+            {
+              "text": "getBackendOrNull",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "WebGl2Backend | null",
+          "description": "Returns the connected backend, or null if not connected. Use this for conditional checks where disconnected state is expected."
+        },
+        {
+          "name": "onConnect",
+          "signature": "onConnect(backend: WebGl2Backend): void",
+          "signatureTokens": [
+            {
+              "text": "onConnect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGl2Backend",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Called once when the renderer is first connected to a backend. Subclasses create GL resources here."
+        },
+        {
+          "name": "onDisconnect",
+          "signature": "onDisconnect(): void",
+          "signatureTokens": [
+            {
+              "text": "onDisconnect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Called when the renderer is disconnected from its backend. Subclasses tear down GL resources here."
+        },
+        {
+          "name": "render",
+          "signature": "render(drawable: Target): void",
+          "signatureTokens": [
+            {
+              "text": "render",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drawable",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Target",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drawable",
+              "type": "Target",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Record a single drawable into the current batch."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "backendType",
+          "signature": "backendType: WebGl2",
+          "signatureTokens": [
+            {
+              "text": "backendType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgl2/AbstractWebGl2Renderer.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/AbstractWebGl2Renderer.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgl2/AbstractWebGl2Renderer.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgl2/AbstractWebGl2Renderer.ts"
+}

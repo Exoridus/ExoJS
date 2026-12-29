@@ -1,4 +1,5 @@
-import { Mesh, MeshMaterial, Scene, type Seconds, Shader } from '@codexo/exojs';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { Mesh, MeshMaterial, Shader } from '@codexo/exojs/rendering';
 
 // #region guide:wave-shader
 const waveShader = new Shader({

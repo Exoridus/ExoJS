@@ -1,0 +1,239 @@
+{
+  "title": "WebGpuActiveRenderPass",
+  "description": "The active GPU render pass owned by the coordinator: the command encoder, the open pass encoder, and the target/view/stencil state it was opened for.",
+  "symbol": "WebGpuActiveRenderPass",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 9,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 9,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "The active GPU render pass owned by the coordinator: the command encoder, the open pass encoder, and the target/view/stencil state it was opened for."
+      ],
+      "importLine": "import { WebGpuActiveRenderPass } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "depthWrites",
+          "signature": "depthWrites: boolean",
+          "signatureTokens": [
+            {
+              "text": "depthWrites",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this pass carries a writable depth aspect."
+        },
+        {
+          "name": "encoder",
+          "signature": "encoder: GPUCommandEncoder",
+          "signatureTokens": [
+            {
+              "text": "encoder",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUCommandEncoder",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "pass",
+          "signature": "pass: GPURenderPassEncoder",
+          "signatureTokens": [
+            {
+              "text": "pass",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPURenderPassEncoder",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sampleCount",
+          "signature": "sampleCount: number",
+          "signatureTokens": [
+            {
+              "text": "sampleCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Color and depth/stencil sample count, also required by native render bundles."
+        },
+        {
+          "name": "stencilEnabled",
+          "signature": "stencilEnabled: boolean",
+          "signatureTokens": [
+            {
+              "text": "stencilEnabled",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "stencilRef",
+          "signature": "stencilRef: number",
+          "signatureTokens": [
+            {
+              "text": "stencilRef",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "targetFormat",
+          "signature": "targetFormat: GPUTextureFormat",
+          "signatureTokens": [
+            {
+              "text": "targetFormat",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUTextureFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "view",
+          "signature": "view: View",
+          "signatureTokens": [
+            {
+              "text": "view",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "viewUpdateId",
+          "signature": "viewUpdateId: number",
+          "signatureTokens": [
+            {
+              "text": "viewUpdateId",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The view's View.updateId captured when this pass was opened. Renderers compare it against the live view.updateId before rewriting the shared projection uniform into a still-open pass: a bump means the same View object was mutated (e.g. a camera pan with no identity change) between two merged flushes, which would retroactively re-project batches already recorded here - so the renderer ends the pass first."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/webgpu/WebGpuPassCoordinator.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgpu/WebGpuPassCoordinator.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/webgpu/WebGpuPassCoordinator.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/webgpu/WebGpuPassCoordinator.ts"
+}

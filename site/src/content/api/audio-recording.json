@@ -4,7 +4,7 @@
   "symbol": "AudioRecording",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -23,7 +23,7 @@
         "`ready` waits for the installed effects and capture node, then queues capture on a running context. The first delivered block defines sample onset; this is not a sample-scheduled start. No microphone is acquired or source started.",
         "The duration cuts the output window, including any tail already inside it. Keep the graph alive for the whole window. Early source loss, graph gaps, buffer-pool overflow and interruption reject instead of returning partial audio. Use cancel or destroy to abort; neither produces a partial Sound."
       ],
-      "importLine": "import { AudioRecording } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioRecording } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Fixed-capacity typed-array indices and copied path indices are bounded by validated counts. */
 import { Color } from '@codexo/exojs';
-import { Matrix4, Node3D, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
+import { Matrix4, Vector3, type Vector3Like } from '@codexo/exojs/math';
+import { Node3D } from '@codexo/exojs/spatial';
 
 import { Ribbon3D, type RibbonOptions3D } from './Ribbon3D';
 

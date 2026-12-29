@@ -1,4 +1,4 @@
-import { getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs';
+import { getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { PcmCapture } from '../../src/PcmCapture';

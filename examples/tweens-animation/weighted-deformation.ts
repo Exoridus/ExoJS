@@ -1,20 +1,8 @@
-import {
-  ActionMap,
-  AnimationClip,
-  AnimationController,
-  type AnimationKey,
-  Application,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AnimationClip, AnimationController, type AnimationKey } from '@codexo/exojs/animation';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Graphics, ScaleModes, Text, Texture } from '@codexo/exojs/rendering';
 import {
   type MeshAttachmentDefinition,
   type RegionAttachmentDefinition,

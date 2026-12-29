@@ -4,7 +4,7 @@
   "symbol": "ScreenSpaceLighting",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/lighting",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 18,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optional, stateless screen-space diffuse illumination and ambient occlusion. Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry. Uses a cleared single-sample view. Views that load existing depth use direct lighting. Use an HDR target to retain emission above one."
       ],
-      "importLine": "import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting'",
+      "importLine": "import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {
@@ -619,7 +619,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Lighting-owned surfaces: normal/linear depth, diffuse response, direct diffuse/emission, native shaded color."
+          "description": "Lighting-owned single-sample color attachments and depth, matching the destination's pixel extent."
         },
         {
           "name": "technique",

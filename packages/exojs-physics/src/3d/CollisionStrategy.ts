@@ -1,4 +1,4 @@
-import type { Vector3Like as V } from '@codexo/exojs/spatial';
+import type { Vector3Like as V } from '@codexo/exojs/math';
 
 import { computeRotationalArmRadius } from './ConservativeAdvancement';
 import { type SupportShapeDesc, SupportShapeKind } from './ConvexSupport';

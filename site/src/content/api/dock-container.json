@@ -4,7 +4,7 @@
   "symbol": "DockContainer",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 141,
   "counts": {
@@ -23,7 +23,7 @@
         "Each edge child is sized across the band it docks to - a `'top'` child spans the width that is still free, a `'left'` child the height - and keeps its own extent along the other axis. Bands are taken in the order the children were docked, so docking `'top'` before `'left'` gives the top band the full width and the left band what is left below it.",
         "The container re-flows itself whenever a child is added, removed, reordered or resized, and whenever the container is resized."
       ],
-      "importLine": "import { DockContainer } from '@codexo/exojs'",
+      "importLine": "import { DockContainer } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

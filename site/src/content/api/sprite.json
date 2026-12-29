@@ -4,7 +4,7 @@
   "symbol": "Sprite",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 133,
   "counts": {
@@ -23,7 +23,7 @@
         "A Sprite wraps a Texture (or RenderTexture) and exposes full transform control (position, rotation, scale, origin) inherited from Drawable. The rendered quad is derived from `textureFrame`, which defaults to the full texture dimensions but can be narrowed to a sub-region (e.g. a frame from a Spritesheet).",
         "Vertex and normal data are computed lazily and cached until the transform or frame changes, making repeated read access free after the first evaluation. Collision helpers - `contains`, `getNormals`, `project` - are overridden to operate on the exact rotated quad rather than the AABB."
       ],
-      "importLine": "import { Sprite } from '@codexo/exojs'",
+      "importLine": "import { Sprite } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

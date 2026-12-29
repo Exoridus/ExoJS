@@ -1,7 +1,7 @@
+import { type Color } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import {
   CallbackRenderPass,
-  type Color,
-  Matrix,
   type PassContext,
   RenderTexture,
   ScaleModes,
@@ -11,7 +11,7 @@ import {
   type UniformFieldAccessors,
   UniformType,
   type View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { FieldEmission } from '../FieldEmission';

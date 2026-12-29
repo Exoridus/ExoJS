@@ -4,7 +4,7 @@
   "symbol": "GamepadAxisChannel",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "The 24 named axes (sticks split + signed aggregates + dual touchpad XY + 4 auxiliary bipolar) cover offsets 32..55; offsets 56..63 are reserved for forward-compat / custom-mapping use and remain part of this type so custom `GamepadMapping` subclasses can address them without casting.",
         "The brand keeps the type system from confusing axis channels with GamepadButtonChannel or raw `number`s during mapping authoring. User code does not construct values of this type directly - read them from the GamepadAxis namespace (`GamepadAxis.LeftStickLeft`, ...)."
       ],
-      "importLine": "import { GamepadAxisChannel } from '@codexo/exojs'",
+      "importLine": "import { GamepadAxisChannel } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

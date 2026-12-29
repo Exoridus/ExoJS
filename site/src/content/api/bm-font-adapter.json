@@ -4,7 +4,7 @@
   "symbol": "BmFontAdapter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "Adapts BmFontData to the GlyphProvider interface consumed by layoutText.",
         "- `getGlyph()` maps BMFont metrics to GlyphInfo using bearings that place each glyph correctly relative to its line's Y origin. - `getKerning()` looks up the BMFont kerning table."
       ],
-      "importLine": "import { BmFontAdapter } from '@codexo/exojs'",
+      "importLine": "import { BmFontAdapter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

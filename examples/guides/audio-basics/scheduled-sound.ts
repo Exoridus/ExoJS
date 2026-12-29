@@ -1,4 +1,7 @@
-import { AudioOutputClock, Button, Keyboard, Scene, SceneAvailability, Sound, type Voice } from '@codexo/exojs';
+import { Scene, SceneAvailability } from '@codexo/exojs';
+import { AudioOutputClock, Sound, type Voice } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Button } from '@codexo/exojs/ui';
 
 // #region guide:scheduled-sound
 class ScheduledCueScene extends Scene {

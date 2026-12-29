@@ -1,17 +1,8 @@
-import {
-  Application,
-  AudioBus,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Graphics,
-  Scene,
-  Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { BeatDetector, type BeatInfo, type BeatMap, type BeatPrediction, OfflineBeatAnalyser } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioBus, getAudioContext, Sound, type Voice } from '@codexo/exojs/audio';
+import { BeatDetector, type BeatInfo, type BeatMap, type BeatPrediction, OfflineBeatAnalyser } from '@codexo/exojs/audio/music';
+import { Graphics, Text } from '@codexo/exojs/rendering';
+import { Button } from '@codexo/exojs/ui';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
 const profiles = ['Steady 4/4', 'Waltz 3/4', 'Compound 6/8', 'Seven pulses', 'Syncopated', 'Tempo ramp', 'Quiet introduction'] as const;

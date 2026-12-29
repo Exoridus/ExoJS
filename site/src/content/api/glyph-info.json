@@ -4,7 +4,7 @@
   "symbol": "GlyphInfo",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Cached glyph data stored in an atlas page after rasterization."
       ],
-      "importLine": "import { GlyphInfo } from '@codexo/exojs'",
+      "importLine": "import { GlyphInfo } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

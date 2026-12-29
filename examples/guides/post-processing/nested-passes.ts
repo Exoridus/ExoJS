@@ -1,6 +1,6 @@
+import { Color, Scene } from '@codexo/exojs';
 import {
   BlurFilter,
-  Color,
   ColorMatrixFilter,
   FilterPass,
   Graphics,
@@ -8,9 +8,8 @@ import {
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 // #region guide:nested-passes
 class FilterChainScene extends Scene {

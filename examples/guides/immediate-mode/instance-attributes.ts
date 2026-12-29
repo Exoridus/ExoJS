@@ -1,16 +1,14 @@
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import {
-  Color,
   Geometry,
   INSTANCE_TRANSFORM_GLSL,
   INSTANCE_TRANSFORM_WGSL,
-  Matrix,
   MeshMaterial,
   RenderBatch,
   type RenderingContext,
-  Scene,
-  type Seconds,
   Shader,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 // #region guide:batch-glsl
 const glsl = {

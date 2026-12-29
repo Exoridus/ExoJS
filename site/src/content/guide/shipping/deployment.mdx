@@ -11,10 +11,10 @@ A `create-exo-app` project produces static HTML, JavaScript, and assets. Deploy 
 
 ## Verify the production output
 
-For an asset-backed standalone example, build the stable v0.20 platformer template with Node 24 or newer. It includes the scene, physics code, and the art it loads.
+For an asset-backed standalone example, build the published platformer template with Node 24 or newer. It includes the scene, physics code, and the art it loads.
 
 ```sh
-npm create exo-app@0.20 my-game -- --template platformer
+npm create exo-app@latest my-game -- --template platformer
 cd my-game
 npm install
 npm run build
@@ -24,6 +24,10 @@ npm run preview
 The template's build type-checks the project and writes `dist/`. Open the URL printed by preview, focus the canvas, and move the player. In the Network panel, check that `platformer-characters.json` and `platformer-characters.png` load from `assets/`. These exercise loader requests in addition to Vite's JavaScript chunk requests. Preview serves the production files locally. Check the deployed URL again for host-specific headers, cache rules, MIME mappings, and cross-origin policies.
 
 Use the lockfile and pinned compatible package versions in CI. Run the project's typecheck and tests before publishing. Serve the result over HTTP or HTTPS rather than opening `index.html` with `file://`.
+
+### Can I ship this as a desktop app?
+
+The starter builds web content. The Windows hosts are still under qualification. A successful browser preview verifies the content only. To evaluate a local desktop build, follow the [native runtime instructions](https://github.com/Exoridus/ExoJS/tree/next/native/runtime#contributor-builds) and [portable staging steps](https://github.com/Exoridus/ExoJS/tree/next/native/runtime/tools#portable-windows-staging) from the same checkout. Test the staged executable on Windows before distributing it.
 
 ## Configure a subdirectory deployment
 
@@ -64,19 +68,22 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
   {
     "imports": {
       "@codexo/exojs": "./vendor/exojs/esm/index.js",
-      "@codexo/exojs/physics": "./vendor/exojs/esm/physics/index.js"
+      "@codexo/exojs/rendering": "./vendor/exojs/esm/rendering/public.js",
+      "@codexo/exojs/math": "./vendor/exojs/esm/math/index.js",
+      "@codexo/exojs/input": "./vendor/exojs/esm/input/index.js",
+      "@codexo/exojs/debug/physics/2d": "./vendor/exojs/esm/physics/debug/index.js"
     }
   }
 </script>
 <script type="module">
   import { Application, Scene } from '@codexo/exojs';
-  import { PhysicsDebugDraw } from '@codexo/exojs/physics';
+  import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
 </script>
 ```
 
-Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see the [v0.20 migration guide](/ExoJS/guide/getting-started/migration-v020/) for the replacement patterns.
+Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see [Upgrade a pre-0.20 project](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) for the replacement patterns.
 
-The debug bundle (`exo.debug.esm.js`) is external-Core and needs `@codexo/exojs` resolved to the same Core module, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
+The debug bundle (`exo.debug.esm.js`) is external-Core and needs the root, `/rendering`, `/math` and `/input` resolved to the same ESM tree, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
 
 ## Policies and optional features
 
@@ -92,4 +99,57 @@ Visit the deployed URL with the intended subdirectory and reload it directly. Co
 
 When embedding in a framework, let the host own its DOM and destroy the application when the host is permanently removed. Await asynchronous application teardown where the hosting API permits it, and handle its rejection at that boundary. See [React integration](/ExoJS/guide/integrations/react/) for the maintained React host.
 
-Use [Troubleshooting](/ExoJS/guide/shipping/troubleshooting/) for failures and [Performance](/ExoJS/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.
+Use [Diagnose a broken scene](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene) for failures and [Performance](/ExoJS/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.
+
+## Upgrade a pre-0.20 project
+
+### Runtime imports move to Core subpaths
+
+The seven runtime implementations now ship inside `@codexo/exojs`. Their private workspace packages are not installed by applications. Import the same symbols from a Core subpath:
+
+| Package before 0.20 | Import from |
+| --- | --- |
+| `@codexo/exojs-tilemap` | `@codexo/exojs/tilemap` |
+| `@codexo/exojs-particles` | `@codexo/exojs/vfx` |
+| `@codexo/exojs-audio-fx` | `@codexo/exojs/audio/dsp` for effects, `@codexo/exojs/audio/music` for analysis and timelines |
+| `@codexo/exojs-physics` | `@codexo/exojs/physics/2d` |
+| `@codexo/exojs-tilemap-physics` | `@codexo/exojs/tilemap/physics` |
+| `@codexo/exojs-lighting` | `@codexo/exojs/lighting/2d` |
+| `@codexo/exojs-pathfinding` | `@codexo/exojs/navigation/2d` |
+| `@codexo/exojs-physics/debug` | `@codexo/exojs/debug/physics/2d` |
+
+Shared drawing, input, math, audio, animation and UI classes also have their own entries. Use your editor's import suggestion, or look up the symbol in the [API reference](/ExoJS/api/). The adapters `@codexo/exojs-tiled`, `@codexo/exojs-ldtk`, `@codexo/exojs-aseprite` and `@codexo/exojs-react` stay separate packages and declare a compatible Core peer.
+
+Move the import specifiers, then remove the seven shim package names from your `package.json` dependencies and install the matching `@codexo/exojs` version. Keep separately published adapters and their compatible Core peers. The codemod lives in an ExoJS repository checkout, outside the installed package. Run these commands there after replacing `../my-game/src` with the path to your application. Commit your work first.
+
+```sh
+node --import tsx scripts/codemods/migrate-v020-imports.ts ../my-game/src
+node --import tsx scripts/codemods/migrate-v020-imports.ts --check ../my-game/src
+```
+
+It rewrites import/export declarations, `import()`, `require()`, `declare module` names and test-runner mocks in TypeScript, JavaScript, Markdown and MDX files. Deep imports of a retired package with no v0.20 equivalent are reported for a manual decision rather than rewritten. Package manifests are left alone. The codemod writes the subpaths of 0.20. Run your typecheck afterwards and move the remaining imports with the table above.
+
+### Script tags: IIFE bundles are gone
+
+v0.20 ships no `exo.iife.js` / `exo.full.iife.js` and no `Exo` global. A page that used a classic script tag moves to a module script with an import map over the ESM tree:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@codexo/exojs": "./vendor/exojs/esm/index.js",
+      "@codexo/exojs/rendering": "./vendor/exojs/esm/rendering/public.js",
+      "@codexo/exojs/physics/2d": "./vendor/exojs/esm/physics/index.js"
+    }
+  }
+</script>
+<script type="module">
+  import { Application, Scene } from '@codexo/exojs';
+</script>
+```
+
+Import maps require module scripts and a JavaScript MIME type for every file they resolve. The Full Release ZIP's `vendor/exojs/esm/` tree (or the npm package's `dist/esm/`) is what to serve. Keep the map, engine, debug module and optional packages version-aligned, and do not mix a bundled Core with a second Core instance loaded from the module tree.
+
+### TypeScript resolution
+
+Core's declarations resolve under `"moduleResolution": "bundler"` and under `node16`/`nodenext`; every shipped declaration names its imports with explicit `.js` specifiers. No consumer `paths` mapping or `skipLibCheck` is needed.

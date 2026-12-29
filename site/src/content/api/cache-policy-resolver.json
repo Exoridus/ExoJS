@@ -4,7 +4,7 @@
   "symbol": "CachePolicyResolver",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 1,
   "counts": {
@@ -23,7 +23,7 @@
         "A route is configured with a policy or with a resolver. A resolver is for a decision that depends on something outside the route - connectivity, an application mode, a per-type rule - and is asked once per acquisition, never per record.",
         "Resolution happens at the START of an acquisition and never again: a request that was allowed to reach the network keeps that contract to completion. Only the NEXT acquisition sees a changed answer, which is what keeps a load from being re-routed mid-transfer by an event it never observed."
       ],
-      "importLine": "import { CachePolicyResolver } from '@codexo/exojs'",
+      "importLine": "import { CachePolicyResolver } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

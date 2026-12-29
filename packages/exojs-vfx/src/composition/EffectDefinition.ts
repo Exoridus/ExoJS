@@ -1,5 +1,5 @@
 import type { Color } from '@codexo/exojs';
-import type { GpuParticleAdaptationOptions, GpuParticleProgramOptions, GpuTrailParticlesOptions } from '@codexo/exojs/particles';
+import type { GpuParticleAdaptationOptions, GpuParticleProgramOptions, GpuTrailParticlesOptions } from '@codexo/exojs-module-particles';
 
 import type { DistortionSourceOptions } from '../DistortionSource';
 import type { FluidSourceOptions } from '../FluidSource';

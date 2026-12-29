@@ -1,17 +1,13 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   CallbackRenderPass,
-  Color,
-  FixedResolutionCanvasSizing,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class TrailFeedbackScene extends Scene {

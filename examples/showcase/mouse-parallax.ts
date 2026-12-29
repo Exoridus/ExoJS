@@ -1,4 +1,5 @@
-import { Application, Color, Container, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 const scales = [0.03, 0.06, 0.1];

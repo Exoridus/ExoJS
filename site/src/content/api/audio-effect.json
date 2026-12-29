@@ -4,7 +4,7 @@
   "symbol": "AudioEffect",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -22,7 +22,7 @@
         "Abstract base for all insertable audio effects in ExoJS. Each effect exposes stable inputNode and outputNode AudioNodes that an AudioBus or Voice connects into the Web Audio graph.",
         "An effect builds its nodes through AudioEffect._deferSetup, which runs as soon as the shared AudioContext is ready. Until then the effect is not wired into any graph, and ready stays pending."
       ],
-      "importLine": "import { AudioEffect } from '@codexo/exojs'",
+      "importLine": "import { AudioEffect } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "DocumentCodec",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 4,
   "counts": {
@@ -23,7 +23,7 @@
         "The representation kept in a cache is the text exactly as it arrived, frame and original version included. Migrations and validation run on every decode, after the cache and before the factory, so shipping a newer document version with new migrations reads records cached by an older release without a cache miss and without a layout version bump.",
         "Any failure to read the document - malformed JSON, a foreign `$type`, a newer or discontinued `$version`, a failing migration, a body the parser rejects - is an AssetDecodeError naming the type, with the specific error as its `cause`. A factory only ever sees a validated current-version body."
       ],
-      "importLine": "import { DocumentCodec } from '@codexo/exojs'",
+      "importLine": "import { DocumentCodec } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

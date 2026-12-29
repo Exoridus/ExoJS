@@ -3,7 +3,7 @@
 `MidiInstrumentInput` attaches one native instrument to an already-authorized, caller-selected Web MIDI input. Permission, input choice and port ownership remain with the application. The adapter requests no access itself, creates no AudioContext and never enables SysEx.
 
 ```ts
-import { MidiInstrumentInput } from '@codexo/exojs/audio-fx';
+import { MidiInstrumentInput } from '@codexo/exojs/audio/music';
 
 // Invoke from an explicit application action, such as a Connect MIDI button.
 const access = await navigator.requestMIDIAccess({ sysex: false });

@@ -1,5 +1,6 @@
-import { Color, Scene, Sprite } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { Color, Scene } from '@codexo/exojs';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import { Sprite } from '@codexo/exojs/rendering';
 
 class BeatVisualScene extends Scene {
   private detector = new BeatDetector();

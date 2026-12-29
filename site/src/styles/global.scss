@@ -145,7 +145,7 @@ kbd {
 }
 
 p :where(code),
-li :where(code),
+li :where(:not(pre) > code),
 h1 :where(code),
 h2 :where(code),
 h3 :where(code),

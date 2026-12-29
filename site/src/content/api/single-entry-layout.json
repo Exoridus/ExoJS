@@ -4,7 +4,7 @@
   "symbol": "SingleEntryLayout",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 4,
   "counts": {
@@ -23,7 +23,7 @@
         "This is what almost every asset type wants: the codec produced one value, and the cache keeps that one value. It is the default an AssetType carries, so a type that needs nothing else declares nothing at all.",
         "Raise the version when the codec's stored representation changes shape. Records written under the old version stop being found and are re-acquired."
       ],
-      "importLine": "import { SingleEntryLayout } from '@codexo/exojs'",
+      "importLine": "import { SingleEntryLayout } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

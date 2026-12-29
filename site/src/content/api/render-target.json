@@ -4,7 +4,7 @@
   "symbol": "RenderTarget",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 26,
   "counts": {
@@ -22,7 +22,7 @@
         "Renderable destination - either the on-screen canvas (the `root` target owned by the backend) or an offscreen texture (a RenderTexture). Owns a default View that controls the camera transform and viewport, and emits a destroy event so backends can release backing GPU resources.",
         "Set `view` to swap cameras for this target; call `resize(w, h)` when the underlying canvas / texture dimensions change. An assigned view is caller-owned: swapping it out or destroying the target leaves it alive, so destroy the views you create yourself."
       ],
-      "importLine": "import { RenderTarget } from '@codexo/exojs'",
+      "importLine": "import { RenderTarget } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

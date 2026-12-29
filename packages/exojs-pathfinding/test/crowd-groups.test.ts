@@ -1,4 +1,5 @@
-import { type PointLike, Time, Vector } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { FlowField, GridSpace, NavigationCrowd, NavigationPolicy } from '../src/public';

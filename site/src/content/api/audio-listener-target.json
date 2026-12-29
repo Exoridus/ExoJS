@@ -4,7 +4,7 @@
   "symbol": "AudioListenerTarget",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Anything AudioListener.target can be set to. The listener reads its world-space position from the target each frame: - SceneNode: uses `getWorldTransform()` translation (true world space, composed through RetainedContainer transform-group boundaries) - View: uses `view.center` - Plain `{ x, y }` object: read directly - `null`: no automatic tracking - set `position` manually."
       ],
-      "importLine": "import { AudioListenerTarget } from '@codexo/exojs'",
+      "importLine": "import { AudioListenerTarget } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

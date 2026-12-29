@@ -1,7 +1,7 @@
+import type { Frustum } from '@codexo/exojs/math';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { InstancedMesh3D } from '#InstancedMesh3D';
-import type { Frustum } from '#math/Frustum';
 import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 import type { PreparedLayer, SpatialFrameMetrics } from './spatialRendering';

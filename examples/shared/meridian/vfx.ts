@@ -1,6 +1,7 @@
 // Camera-facing particles, blade trails, fire bowls and the joint overlay.
-import { DataTexture, ScaleModes, TextureFormat } from '@codexo/exojs';
-import { type Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, type PointLight3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
+import { type PointLight3D } from '@codexo/exojs/lighting/3d';
+import { DataTexture, ScaleModes, TextureFormat } from '@codexo/exojs/rendering';
+import { type Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
 
 import type { Character } from './character.js';
 import { clamp, Q, V } from './pose.js';

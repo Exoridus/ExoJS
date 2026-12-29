@@ -1,0 +1,36 @@
+---
+title: 'Why is my glTF character standing still?'
+description: 'Separate loading, component updates and rendering. Test a moving pose before adding controllers or a crowd.'
+---
+
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
+
+# Why is my glTF character standing still?
+
+A visible character proves the camera can see a mesh. It tells you nothing about whether the animator ran. In the studio below, switch from idle to walk with **2**. Watch one hand relative to the chest. Moving the camera can hide a frozen pose.
+
+<ExamplePreview chapter="spatial" slug="imported-character" />
+
+## Start with one moving part
+
+Run the code in the Playground, or save [Wayfarer](/ExoJS/vendor/exojs-assets/media/models/wayfarer.glb) ([MIT license](/ExoJS/vendor/exojs-assets/media/licenses/wayfarer-character.txt)) as `public/vendor/exojs-assets/media/models/wayfarer.glb` in your project to match the Playground URL. The code starts the first clip, Idle. Change `model.animations[0]` to `model.animations[1]` to see the arms swing during Walk. For your own model, use a self-contained glTF 2.0 binary with a named clip and geometry near the origin, about two units tall. Replace `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). Keep the loader prefix empty. For a multi-file export, load the `.gltf` and serve every referenced buffer and image relative to that document.
+
+<SourceSnippet source="examples/guides/gltf/actor.ts" region="actor" title="src/main.ts" />
+
+## Freeze the actor on purpose
+
+Remove `attachComponentRoot` and reload. The same view can draw a motionless mesh. Restore that line. A 3D hierarchy is separate from the 2D root, so mounting the display sprite alone cannot schedule its components. A scene that already attaches the world needs no second animator update.
+
+| Observation | Isolate the cause |
+| --- | --- |
+| Startup rejects | Inspect the first failed URL and the clip list. A mesh-only export has no animation. |
+| No silhouette | Frame the model bounds. Check scale, camera target and lighting with the [box scene](/ExoJS/guide/rendering/native-spatial/). |
+| Mesh visible, pose frozen | Check the selected track actually changes a node. Compare two updates of that child in local space. |
+| Two poses fight | Choose one owner. The studio removes the default animator before installing its layered controller. |
+
+## Keep the resource and the performance separate
+
+The loader owns the scene claim. Each instance retains its model and owns its mutable hierarchy. A second instance can play a different clip while sharing geometry. Destroy the removed instance if you detach it early. The tracked world cleans up its remaining children when the scene ends. If a physics binding drives the root, animate a child or explicitly extract root motion. Two writers for the same transform produce jitter.
+
+Try [Moon Rush](/ExoJS/playground/?version=current&example=spatial/moon-rush) to compare pose submission for a crowd. Keep the camera and crowd size fixed before comparing frame time. In [Sunbreak](/ExoJS/playground/?version=current&example=spatial/sunbreak), watch where a hand contacts a ledge. A shared pose saves work only while individual contact corrections remain compatible.

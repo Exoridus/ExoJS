@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 
 import { GUIDE_CHAPTER_BY_PATH } from '../../lib/guide-structure';
 
@@ -9,17 +9,31 @@ interface Props {
 }
 
 const { chapterPath } = Astro.props;
-const chapter = GUIDE_CHAPTER_BY_PATH.get(chapterPath);
+const [path, anchor] = chapterPath.split('#');
+const chapter = GUIDE_CHAPTER_BY_PATH.get(path);
 
 if (!chapter) {
   throw new Error(`Unknown guide chapter: ${chapterPath}`);
 }
 
 const guideEntries = await getCollection('guide');
-const chapterTitle =
-  guideEntries.find((entry: CollectionEntry<'guide'>) => entry.id.replace(/\.(md|mdx)$/, '') === chapter.path)?.data.title ?? chapter.slug;
+const target = guideEntries.find((entry: CollectionEntry<'guide'>) => entry.id.replace(/\.(md|mdx)$/, '') === chapter.path);
+
+if (!target) {
+  throw new Error(`Missing guide content entry: ${chapter.path}`);
+}
+
+const chapterTitle = target.data.title;
+const { headings } = await render(target);
+// A bookmark keeps its own section only if the target still has it. Otherwise it opens the section
+// that took over the old chapter instead of the top of a long page.
+const sections = [
+  ...headings.map((heading: { slug: string }) => heading.slug),
+  ...[...(target.body ?? '').matchAll(/<a id="([^"]+)"/gu)].map(([, id]) => id),
+];
 
 const targetHref = `${import.meta.env.BASE_URL}guide/${chapter.path}/`;
+const fragment = anchor ? `#${anchor}` : '';
 const redirectLabel = 'Redirecting to';
 ---
 
@@ -31,16 +45,17 @@ const redirectLabel = 'Redirecting to';
     <meta name="robots" content="noindex" />
     <link rel="canonical" href={targetHref} />
     <title>{chapterTitle} | ExoJS Guide</title>
-    <script is:inline define:vars={{ targetHref }}>
-      window.location.replace(targetHref + window.location.search + window.location.hash);
+    <script is:inline define:vars={{ targetHref, fragment, sections }}>
+      const known = sections.includes(window.location.hash.slice(1));
+      window.location.replace(targetHref + window.location.search + (known ? window.location.hash : fragment));
     </script>
     <noscript>
-      <meta http-equiv="refresh" content={`0;url=${targetHref}`} />
+      <meta http-equiv="refresh" content={`0;url=${targetHref}${fragment}`} />
     </noscript>
   </head>
   <body>
     <p>
-      {redirectLabel} <a href={targetHref}>{chapterTitle}</a>...
+      {redirectLabel} <a href={targetHref + fragment}>{chapterTitle}</a>...
     </p>
   </body>
 </html>

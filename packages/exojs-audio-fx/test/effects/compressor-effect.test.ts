@@ -1,4 +1,4 @@
-﻿import { getAudioContext } from '@codexo/exojs';
+﻿import { getAudioContext } from '@codexo/exojs/audio';
 
 import { CompressorEffect } from '../../src/effects/CompressorEffect';
 
@@ -108,7 +108,7 @@ describe('CompressorEffect', () => {
       // its setup on the `onAudioContextReady` signal instead.
       vi.resetModules();
       const { CompressorEffect: FreshCompressorEffect } = await import('../../src/effects/CompressorEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshCompressorEffect();
       expect(() => effect.inputNode).toThrow('CompressorEffect not yet initialized.');
 

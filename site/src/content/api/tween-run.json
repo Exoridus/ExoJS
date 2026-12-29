@@ -4,7 +4,7 @@
   "symbol": "TweenRun",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The execution returned by one call to Tween.start."
       ],
-      "importLine": "import { TweenRun } from '@codexo/exojs'",
+      "importLine": "import { TweenRun } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

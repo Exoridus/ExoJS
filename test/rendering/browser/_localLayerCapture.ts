@@ -1,17 +1,6 @@
-import {
-  type Application,
-  BlurFilter,
-  Color,
-  Container,
-  Graphics,
-  Mesh,
-  Rectangle,
-  RenderingContext,
-  RenderTexture,
-  Signal,
-  Sprite,
-  TextureFormat,
-} from '@codexo/exojs';
+import { type Application, Color, Signal } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlurFilter, Container, Graphics, Mesh, RenderingContext, RenderTexture, Sprite, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { RenderBackend } from '#rendering/RenderBackend';
 

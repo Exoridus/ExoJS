@@ -18,16 +18,16 @@ const { kind } = Astro.props;
             aria-label="Parent at world 100, 50. Child at local 20, 0 lies to its right at world 120, 50."
           >
             <path class="axis" d="M50 35 V140 M30 55 H240 M234 51 L240 55 L234 59 M46 134 L50 140 L54 134" />
-            <path class="connection" d="M90 75 H150" />
-            <circle class="parent" cx="90" cy="75" r="7" />
-            <circle class="child" cx="150" cy="75" r="7" />
-            <text x="60" y="102">
+            <path class="connection" d="M90 115 H150" />
+            <circle class="parent" cx="90" cy="115" r="7" />
+            <circle class="child" cx="150" cy="115" r="7" />
+            <text x="68" y="142">
               Parent
             </text>
-            <text x="135" y="102">
+            <text x="135" y="142">
               Child
             </text>
-            <text x="103" y="38">
+            <text x="86" y="96">
               local +20 x
             </text>
             <text x="246" y="60">
@@ -46,16 +46,16 @@ const { kind } = Astro.props;
           <svg
             viewBox="0 0 280 170"
             role="img"
-            aria-label="The same parent rotates clockwise. Child at local 20, 0 is now below it at world 100, 70."
+            aria-label="The same parent rotates counterclockwise on screen. Child at local 20, 0 is now above it at world 100, 30."
           >
             <path class="axis" d="M50 35 V140 M30 55 H240 M234 51 L240 55 L234 59 M46 134 L50 140 L54 134" />
-            <path class="connection" d="M90 75 V135" />
-            <circle class="parent" cx="90" cy="75" r="7" />
-            <circle class="child" cx="90" cy="135" r="7" />
-            <text x="110" y="80">
+            <path class="connection" d="M90 115 V75" />
+            <circle class="parent" cx="90" cy="115" r="7" />
+            <circle class="child" cx="90" cy="75" r="7" />
+            <text x="110" y="120">
               Parent
             </text>
-            <text x="110" y="140">
+            <text x="110" y="80">
               Child
             </text>
             <text x="246" y="60">
@@ -66,7 +66,7 @@ const { kind } = Astro.props;
             </text>
           </svg>
           <p>
-            Child world position: <code>(100, 70)</code>
+            Child world position: <code>(100, 30)</code>
           </p>
         </div>
       </div>

@@ -4,7 +4,7 @@
   "symbol": "RandomState",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An owned, JSON-serializable snapshot of a Random stream."
       ],
-      "importLine": "import { RandomState } from '@codexo/exojs'",
+      "importLine": "import { RandomState } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

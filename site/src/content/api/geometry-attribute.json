@@ -4,7 +4,7 @@
   "symbol": "GeometryAttribute",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Descriptor for one attribute in an interleaved vertex layout. Offsets and stride are expressed in bytes."
       ],
-      "importLine": "import { GeometryAttribute } from '@codexo/exojs'",
+      "importLine": "import { GeometryAttribute } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

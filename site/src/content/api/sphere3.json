@@ -3,8 +3,8 @@
   "description": "Bounding sphere. A negative radius represents the empty set.",
   "symbol": "Sphere3",
   "kind": "class",
-  "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Bounding sphere. A negative radius represents the empty set."
       ],
-      "importLine": "import { Sphere3 } from '@codexo/exojs/spatial'",
+      "importLine": "import { Sphere3 } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {
@@ -482,11 +482,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-spatial/src/math/Sphere3.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Sphere3.ts"
+        "label": "src/math/Sphere3.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Sphere3.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-spatial/src/math/Sphere3.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Sphere3.ts"
+  "sourcePath": "src/math/Sphere3.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Sphere3.ts"
 }

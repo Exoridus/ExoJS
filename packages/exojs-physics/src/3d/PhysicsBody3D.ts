@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+import type { QuaternionLike, Vector3Like } from '@codexo/exojs/math';
 
 import type { BodyType } from '../types';
 import { Body } from './Body';

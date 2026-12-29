@@ -4,7 +4,7 @@
   "symbol": "BufferUsage",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Hints describing expected buffer access pattern, allowing the driver to optimise allocation. Values are WebGL2 GLenum constants used when calling `gl.bufferData`."
       ],
-      "importLine": "import { BufferUsage } from '@codexo/exojs'",
+      "importLine": "import { BufferUsage } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

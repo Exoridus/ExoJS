@@ -1,4 +1,7 @@
-import { type Application, Color, Music, type RenderingContext, Sprite, Text, Texture, Time, TweenSystem } from '@codexo/exojs';
+import { type Application, Color, Time } from '@codexo/exojs';
+import { TweenSystem } from '@codexo/exojs/animation';
+import { Music } from '@codexo/exojs/audio';
+import { type RenderingContext, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';

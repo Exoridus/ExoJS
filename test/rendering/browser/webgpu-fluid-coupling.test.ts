@@ -1,4 +1,5 @@
-import { DataTexture, RenderTexture, ShaderFilter, TextureFormat, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { FluidField, FluidParticleCoupling, type GpuField, GpuParticleProgram, ParticleSystem } from '@codexo/exojs/vfx';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 

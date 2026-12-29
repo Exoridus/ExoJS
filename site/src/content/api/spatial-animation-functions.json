@@ -1,10 +1,10 @@
 {
   "title": "Spatial Animation Functions",
-  "description": "Free functions and constants exported from @codexo/exojs/spatial/animation.",
+  "description": "Free functions and constants exported from @codexo/exojs/animation/3d.",
   "symbol": "Spatial Animation Functions",
   "kind": "namespace",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/spatial/animation. Import any of them directly, for example `import { createSpatialAnimationController } from '@codexo/exojs/spatial/animation'`."
+        "Free functions and constants exported from @codexo/exojs/animation/3d. Import any of them directly, for example `import { createSpatialAnimationController } from '@codexo/exojs/animation/3d'`."
       ],
       "importLine": null,
       "sourceLink": null

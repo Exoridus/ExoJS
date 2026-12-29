@@ -4,7 +4,7 @@
   "symbol": "LoaderOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -24,7 +24,7 @@
         "`cache` configures caching, and is optional: with nothing passed, every acquisition goes straight to the network and no cache machinery runs at all. One or more CacheStore instances configure a single cache-first route over them; an AssetCache configures routes and policies explicitly.",
         "`connectivity` is what makes an acquisition's network permission known to the cache and to a streaming asset type. Application supplies its own, so this is only for a loader built by hand."
       ],
-      "importLine": "import { LoaderOptions } from '@codexo/exojs'",
+      "importLine": "import { LoaderOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,6 @@
 /** @jsxImportSource @codexo/exojs */
-import { bindProperty, Dropdown, type DropdownItem, Observable } from '@codexo/exojs';
+import { bindProperty, Observable } from '@codexo/exojs';
+import { Dropdown, type DropdownItem } from '@codexo/exojs/ui';
 
 const items: ReadonlyArray<DropdownItem<number>> = [{ label: 'Sword', value: 1 }];
 const dropdown = new Dropdown({ items });

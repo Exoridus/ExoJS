@@ -4,7 +4,7 @@
   "symbol": "ProjectAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Project typing policy. Generated definitions may add `strictPaths: true` to require known paths. Descriptors remain available for dynamic and external sources."
       ],
-      "importLine": "import { ProjectAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { ProjectAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

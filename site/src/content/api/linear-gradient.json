@@ -4,7 +4,7 @@
   "symbol": "LinearGradient",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Linear gradient in UV space projected from `start` to `end`."
       ],
-      "importLine": "import { LinearGradient } from '@codexo/exojs'",
+      "importLine": "import { LinearGradient } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

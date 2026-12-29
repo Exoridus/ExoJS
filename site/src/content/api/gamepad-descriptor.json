@@ -4,7 +4,7 @@
   "symbol": "GamepadDescriptor",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -22,7 +22,7 @@
         "Parsed metadata extracted from a browser `Gamepad.id` string.",
         "`vendorId` and `productId` are four-hex-digit strings (e.g. `\"045e\"`, `\"028e\"`). `productKey` is the colon-joined pair (`\"045e:028e\"`), used as a compact lookup key. `name` is the human-readable portion of the id with the vendor/product tokens removed, or `null` when the id contained only identifiers. `mapping` is the browser's own verdict, verbatim - `\"standard\"` when it has normalised the device into the W3C layout, `\"\"` when it hands the raw HID report through."
       ],
-      "importLine": "import { GamepadDescriptor } from '@codexo/exojs'",
+      "importLine": "import { GamepadDescriptor } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

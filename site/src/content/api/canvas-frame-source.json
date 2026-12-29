@@ -4,7 +4,7 @@
   "symbol": "CanvasFrameSource",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -22,7 +22,7 @@
         "A canvas you draw into, as a FrameSource.",
         "Drawing into a canvas cannot be observed, so call invalidate after drawing a new frame. A size change is picked up on its own."
       ],
-      "importLine": "import { CanvasFrameSource } from '@codexo/exojs'",
+      "importLine": "import { CanvasFrameSource } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

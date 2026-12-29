@@ -1,5 +1,5 @@
-import { DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
 import { StencilAttachmentMode, type WebGl2Backend } from '@codexo/exojs/renderer-sdk';
+import { DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';

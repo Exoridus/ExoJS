@@ -1,18 +1,6 @@
-import {
-  Application,
-  BloomFilter,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  ShaderFilter,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { BloomFilter, Container, Graphics, type RenderingContext, ShaderFilter, Sprite, Text } from '@codexo/exojs/rendering';
 import {
   DistortionField,
   DistortionPass,

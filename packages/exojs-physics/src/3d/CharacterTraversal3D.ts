@@ -1,5 +1,5 @@
-import type { Vector3Like as V } from '@codexo/exojs/spatial';
-import type { MotionWarp3D, WarpedMotion3D } from '@codexo/exojs/spatial/animation';
+import type { MotionWarp3D, WarpedMotion3D } from '@codexo/exojs/animation/3d';
+import type { Vector3Like as V } from '@codexo/exojs/math';
 
 import type { Body } from './Body';
 import type { CharacterController3D } from './CharacterController3D';

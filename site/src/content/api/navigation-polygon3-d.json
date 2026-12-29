@@ -4,7 +4,7 @@
   "symbol": "NavigationPolygon3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A convex polygon in the baked mesh. dx and dz are slopes of its height plane."
       ],
-      "importLine": "import { NavigationPolygon3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationPolygon3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

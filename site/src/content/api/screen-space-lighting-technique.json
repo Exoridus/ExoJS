@@ -4,7 +4,7 @@
   "symbol": "ScreenSpaceLightingTechnique",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/lighting",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Visibility bitmask is experimental: cheaper per pixel than ray-march but not quality-equivalent to it."
       ],
-      "importLine": "import { ScreenSpaceLightingTechnique } from '@codexo/exojs/spatial/lighting'",
+      "importLine": "import { ScreenSpaceLightingTechnique } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AssetInspection",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AssetInspection } from '@codexo/exojs'",
+      "importLine": "import { AssetInspection } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

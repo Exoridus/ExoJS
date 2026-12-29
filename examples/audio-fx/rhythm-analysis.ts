@@ -1,5 +1,8 @@
-import { Application, Color, FixedResolutionCanvasSizing, getAudioContext, Graphics, Scene, Text, Time } from '@codexo/exojs';
-import { BeatDetector, PcmStreamSource, TempoMap } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Time } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
+import { BeatDetector, TempoMap } from '@codexo/exojs/audio/music';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 const PATTERNS = {

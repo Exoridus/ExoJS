@@ -1,5 +1,5 @@
-import type { Matrix4 } from '#math/Matrix4';
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import type { Matrix4 } from '@codexo/exojs/math';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 
 import type { SpatialAnimationClip } from './SpatialAnimationClip';
 

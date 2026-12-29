@@ -4,7 +4,7 @@
   "symbol": "AssetIdentity",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The two identities a request resolves to, as reported by Loader.identify."
       ],
-      "importLine": "import { AssetIdentity } from '@codexo/exojs'",
+      "importLine": "import { AssetIdentity } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

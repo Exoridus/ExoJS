@@ -1,21 +1,7 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  getAudioContext,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sound,
-  type Spatializable,
-  Text,
-  VectorAction,
-  type Voice,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { getAudioContext, Sound, type Spatializable, type Voice } from '@codexo/exojs/audio';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 const REF_DISTANCE = 50,

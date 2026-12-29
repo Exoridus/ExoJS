@@ -1,7 +1,7 @@
 // #region guide:backend-pass
-import type { BackendRenderPass } from '@codexo/exojs';
-import { CallbackRenderPass, RenderPipeline } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { BackendRenderPass } from '@codexo/exojs/rendering';
+import { CallbackRenderPass, RenderPipeline } from '@codexo/exojs/rendering';
 
 class ClearActiveTarget implements BackendRenderPass {
   public execute(backend: RenderBackend): void {

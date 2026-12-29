@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import { deriveNormalsFromAlpha, type DeriveNormalsOptions } from './deriveNormals';
 import type { NormalConvention, NormalSource } from './NormalSource';

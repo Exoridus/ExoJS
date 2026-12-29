@@ -1,21 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  Application,
   BlendModes,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Rectangle,
   type RenderingContext,
-  Scene,
-  type Seconds,
   Sprite,
   type SpritesheetData,
   Text,
   Texture,
-  Time,
-} from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+} from '@codexo/exojs/rendering';
 import {
   DistortionField,
   DistortionPass,

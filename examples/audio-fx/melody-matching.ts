@@ -1,26 +1,8 @@
-import {
-  Application,
-  AudioInput,
-  Color,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Graphics,
-  type InputVoice,
-  Scene,
-  type SignalSubscription,
-  Text,
-  Time,
-} from '@codexo/exojs';
-import {
-  MelodyMatcher,
-  MelodyReference,
-  midiToFrequency,
-  midiToNoteName,
-  PcmStreamSource,
-  PitchDetector,
-  type PitchObservation,
-  TempoMap,
-} from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type SignalSubscription, Time } from '@codexo/exojs';
+import { AudioInput, getAudioContext, type InputVoice } from '@codexo/exojs/audio';
+import { PcmStreamSource, PitchDetector, type PitchObservation } from '@codexo/exojs/audio/dsp';
+import { MelodyMatcher, MelodyReference, midiToFrequency, midiToNoteName, TempoMap } from '@codexo/exojs/audio/music';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const INK = new Color(232, 241, 242);

@@ -1,4 +1,5 @@
-import { logger, type Matrix, radiansToDegrees, type SceneNode } from '@codexo/exojs';
+import { logger, type SceneNode } from '@codexo/exojs';
+import { type Matrix, radiansToDegrees } from '@codexo/exojs/math';
 
 import type { PhysicsBody } from '../PhysicsBody';
 

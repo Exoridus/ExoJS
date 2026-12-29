@@ -4,7 +4,7 @@
   "symbol": "BiquadEffectOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for BiquadEffect."
       ],
-      "importLine": "import { BiquadEffectOptions } from '@codexo/exojs'",
+      "importLine": "import { BiquadEffectOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

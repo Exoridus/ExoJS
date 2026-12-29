@@ -4,7 +4,7 @@
   "symbol": "HitArea",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Acceptable shapes for RenderNode.hitArea, expressed in the node's own local space: a Rectangle, Circle, Ellipse or Polygon, or `null` for no override.",
         "A `Polygon` may be concave - containment is an even-odd ray cast, not a convex test - so an L-shaped or ring-like pick region behaves as drawn."
       ],
-      "importLine": "import { HitArea } from '@codexo/exojs'",
+      "importLine": "import { HitArea } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

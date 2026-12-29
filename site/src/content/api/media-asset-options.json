@@ -4,7 +4,7 @@
   "symbol": "MediaAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options shared by the streaming media factories."
       ],
-      "importLine": "import { MediaAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { MediaAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

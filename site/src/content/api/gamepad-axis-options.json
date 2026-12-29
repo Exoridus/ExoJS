@@ -4,7 +4,7 @@
   "symbol": "GamepadAxisOptions",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for a GamepadAxis."
       ],
-      "importLine": "import { GamepadAxisOptions } from '@codexo/exojs'",
+      "importLine": "import { GamepadAxisOptions } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

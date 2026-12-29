@@ -1,4 +1,6 @@
-import { Keyboard, Label, Panel, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Label, Panel } from '@codexo/exojs/ui';
 
 // #region guide:pause-overlay
 class GameScene extends Scene {

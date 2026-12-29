@@ -1,4 +1,4 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { Light } from '../lights/Light';
 import { LineLight } from '../lights/LineLight';

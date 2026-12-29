@@ -1,4 +1,5 @@
-import { ActionMap, ChordAction, Scene, SequenceAction } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { ActionMap, ChordAction, SequenceAction } from '@codexo/exojs/input';
 
 // #region guide:chords-and-sequences
 class GameScene extends Scene {

@@ -4,7 +4,7 @@
   "symbol": "FlowGrid",
   "kind": "type",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The square-grid operations shared by GridSpace and TileNavigationSpace."
       ],
-      "importLine": "import { FlowGrid } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { FlowGrid } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "GltfBufferView",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Validated source buffer view used during decoding; it is not retained by GltfModel."
       ],
-      "importLine": "import { GltfBufferView } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfBufferView } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

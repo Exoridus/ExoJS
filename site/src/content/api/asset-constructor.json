@@ -4,7 +4,7 @@
   "symbol": "AssetConstructor",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Any abstract or concrete constructor whose instances are the resource an asset type produces (e.g. `typeof Texture`, `typeof Sound`).",
         "Constructors act as the dispatch token of a constructor-bound asset binding: they identify the type a request is routed to and take part in its resource identity. A first-class AssetType carries its own stable string identity instead and needs no constructor of its own."
       ],
-      "importLine": "import { AssetConstructor } from '@codexo/exojs'",
+      "importLine": "import { AssetConstructor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

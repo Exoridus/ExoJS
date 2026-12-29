@@ -4,7 +4,7 @@
   "symbol": "AssetDescriptorLeaf",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The branded catalog leaf a descriptor materializes as, or `never` for a type without one."
       ],
-      "importLine": "import { AssetDescriptorLeaf } from '@codexo/exojs'",
+      "importLine": "import { AssetDescriptorLeaf } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

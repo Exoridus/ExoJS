@@ -1,4 +1,5 @@
-import { type RenderBackend, RenderBackendType, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 /** Ordinary rendering pauses during recovery; strict field preparation remains an advanced error boundary. */
 export const isVfxBackendAvailable = (backend: RenderBackend): boolean =>

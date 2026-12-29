@@ -40,7 +40,7 @@ export const toMilliseconds = (value: Seconds): Milliseconds => (value * 1000) a
  *
  * ```ts
  * const cooldown = new Timer(Time.seconds(1.5), true);
- * scene.onFixedFrame.add(step => body.x += speed * step);
+ * scene.systems.add({ fixedUpdate(step) { body.x += speed * step; } });
  * ```
  */
 export const Time = {

@@ -4,7 +4,7 @@
   "symbol": "TweenSequencer",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -24,7 +24,7 @@
         "Delay stages inserted via TweenSequencer.wait create a timed pause between stages without needing a dummy tween.",
         "The sequencer integrates with TweenSystem via TweenSystem.addTicker so it is driven automatically each frame. It can also be used stand-alone by calling TweenSequencer.update manually - in that mode the sequencer also advances its child tweens."
       ],
-      "importLine": "import { TweenSequencer } from '@codexo/exojs'",
+      "importLine": "import { TweenSequencer } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

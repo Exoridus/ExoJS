@@ -4,7 +4,7 @@
   "symbol": "WasmAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -22,7 +22,7 @@
         "Compiled `WebAssembly.Module`s.",
         "The module is compiled, not instantiated: one module can back many instances, each with its own imports."
       ],
-      "importLine": "import { WasmAssetType } from '@codexo/exojs'",
+      "importLine": "import { WasmAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

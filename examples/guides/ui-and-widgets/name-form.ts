@@ -1,5 +1,7 @@
 // #region guide:name-form
-import { Application, Button, Color, GamepadButton, Keyboard, Label, Scene, Stack, TextInput } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { GamepadButton, Keyboard } from '@codexo/exojs/input';
+import { Button, Label, Stack, TextInput } from '@codexo/exojs/ui';
 
 class NameFormScene extends Scene {
   override init(): void {

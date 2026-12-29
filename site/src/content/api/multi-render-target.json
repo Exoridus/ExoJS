@@ -4,7 +4,7 @@
   "symbol": "MultiRenderTarget",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "advanced",
   "memberCount": 29,
   "counts": {
@@ -27,7 +27,7 @@
         "Every other renderer - text, nine-slice, repeating sprites, video - and both default materials declare a single output, so drawing one into this target throws a `RenderError` naming the reason rather than minting pipeline variants nothing writes to. Mask and backdrop-blend compositing stay single-target for the same reason.",
         "A single-attachment target is still just a RenderTexture - reach for this only when one pass genuinely has to produce two images."
       ],
-      "importLine": "import { MultiRenderTarget } from '@codexo/exojs'",
+      "importLine": "import { MultiRenderTarget } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

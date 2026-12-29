@@ -1,5 +1,6 @@
+import { DestroyScope } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
-  DestroyScope,
   type Filter,
   type RenderingContext,
   RenderPass,
@@ -8,8 +9,7 @@ import {
   ShaderFilter,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-fluid-display.frag';
 import wgsl from '#shaders/vfx-fluid-display.wgsl';

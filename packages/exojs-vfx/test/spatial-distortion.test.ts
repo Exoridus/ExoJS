@@ -1,4 +1,5 @@
-import { Box3, Matrix4, Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { Box3, Matrix4, Vector3 } from '@codexo/exojs/math';
+import { Node3D } from '@codexo/exojs/spatial';
 
 import { distortionBoundsRadius3D, distortionProjectedRadius3D } from '../src/spatial/optical/distortionMath3D';
 import { DistortionSource3D } from '../src/spatial/optical/DistortionSource3D';

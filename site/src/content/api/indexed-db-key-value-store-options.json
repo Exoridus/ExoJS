@@ -4,7 +4,7 @@
   "symbol": "IndexedDbKeyValueStoreOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for IndexedDbKeyValueStore."
       ],
-      "importLine": "import { IndexedDbKeyValueStoreOptions } from '@codexo/exojs'",
+      "importLine": "import { IndexedDbKeyValueStoreOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

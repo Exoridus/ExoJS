@@ -4,7 +4,7 @@
   "symbol": "GltfSkinMetadata",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Native SkeletonDefinition3D owns inverse bind matrices; this view contains source relationships only."
       ],
-      "importLine": "import { GltfSkinMetadata } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfSkinMetadata } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

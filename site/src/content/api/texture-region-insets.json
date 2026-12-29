@@ -4,7 +4,7 @@
   "symbol": "TextureRegionInsets",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -22,7 +22,7 @@
         "Per-edge extrusion/padding metadata for a TextureRegion.",
         "Describes the number of duplicated/extruded source texels available outside each logical edge so that linear filtering can sample safely without bleeding from neighbouring atlas regions."
       ],
-      "importLine": "import { TextureRegionInsets } from '@codexo/exojs'",
+      "importLine": "import { TextureRegionInsets } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

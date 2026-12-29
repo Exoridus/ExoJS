@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  FadeSceneTransition,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FadeSceneTransition, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const history: string[] = [];

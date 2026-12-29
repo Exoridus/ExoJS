@@ -1,15 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Scene,
-  SceneState,
-  type Seconds,
-  Shader,
-  ShaderFilter,
-  Sprite,
-  UniformType,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, type Seconds } from '@codexo/exojs';
+import { Shader, ShaderFilter, Sprite, UniformType } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 

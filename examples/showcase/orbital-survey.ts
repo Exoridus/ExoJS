@@ -1,23 +1,17 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
 import {
-  Application,
-  Button,
   Camera2D,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Label,
-  Panel,
-  type PointLike,
   type RenderingContext,
   RenderTexture,
   RetainedContainer,
-  Scene,
-  type Seconds,
   Sprite,
   type Texture,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
+import { Button, Label, Panel } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

@@ -1,20 +1,18 @@
 import {
   Application,
   Color,
-  Container,
   CrossFadeSceneTransition,
-  Ease,
   FadeSceneTransition,
-  Graphics,
-  Keyboard,
   ResponsiveCanvasSizing,
   Scene,
   type SceneTransition,
   type Seconds,
   SlideSceneTransition,
-  Text,
   Time,
 } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, Text } from '@codexo/exojs/rendering';
 import { GallerySceneTransition } from '@examples/gallery-transitions';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 

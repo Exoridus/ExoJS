@@ -1,10 +1,10 @@
 {
   "title": "AutoWahEffect",
-  "description": "Auto-wah effect that uses an amplitude envelope follower to modulate a bandpass filter, creating the characteristic \"wah\" sweep driven by the loudness of the input signal. The envelope follower is built entirely from native Web Audio nodes - no `ScriptProcessor` or `AudioWorklet` required: 1. A `WaveShaperNode` rectifier approximates `|x|` (full-wave rectification), converting the AC audio signal to a unipolar amplitude proxy. 2. A `BiquadFilterNode` (lowpass) smooths the rectified signal. The cutoff is derived from `responseMs` to control attack/release speed. 3. A `GainNode` scales the smoothed envelope by `sensitivity` (Hz/unit) and connects its output directly to the wah filter's `frequency` `AudioParam`, sweeping the filter centre upward with input loudness. Node graph: ``` inputGain ─┬─ dryGain ─────────────────────────────┐ │ ├── outputGain └─ wahFilter(bandpass) ─── wetGain ──────┘ Envelope (control) path - parallel off inputGain, sums into wahFilter.frequency: inputGain → rectifier(WaveShaper,|x|) → smoothingLowpass(BiquadFilter,lowpass) → sensitivityGain → wahFilter.frequency (AudioParam) ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`.",
+  "description": "Auto-wah effect that uses an amplitude envelope follower to modulate a bandpass filter, creating the characteristic \"wah\" sweep driven by the loudness of the input signal. The envelope follower is built entirely from native Web Audio nodes - no `ScriptProcessor` or `AudioWorklet` required: 1. A `WaveShaperNode` rectifier approximates `|x|` (full-wave rectification), converting the AC audio signal to a unipolar amplitude proxy. 2. A `BiquadFilterNode` (lowpass) smooths the rectified signal. The cutoff is derived from `responseMs` to control attack/release speed. 3. A `GainNode` scales the smoothed envelope by `sensitivity` (Hz/unit) and connects its output directly to the wah filter's `frequency` `AudioParam`, sweeping the filter centre upward with input loudness. Node graph: Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`.",
   "symbol": "AutoWahEffect",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -22,11 +22,11 @@
         "Auto-wah effect that uses an amplitude envelope follower to modulate a bandpass filter, creating the characteristic \"wah\" sweep driven by the loudness of the input signal.",
         "The envelope follower is built entirely from native Web Audio nodes - no `ScriptProcessor` or `AudioWorklet` required:",
         "1. A `WaveShaperNode` rectifier approximates `|x|` (full-wave rectification), converting the AC audio signal to a unipolar amplitude proxy. 2. A `BiquadFilterNode` (lowpass) smooths the rectified signal. The cutoff is derived from `responseMs` to control attack/release speed. 3. A `GainNode` scales the smoothed envelope by `sensitivity` (Hz/unit) and connects its output directly to the wah filter's `frequency` `AudioParam`, sweeping the filter centre upward with input loudness.",
-        "Node graph: ``` inputGain ─┬─ dryGain ─────────────────────────────┐ │ ├── outputGain └─ wahFilter(bandpass) ─── wetGain ──────┘",
-        "Envelope (control) path - parallel off inputGain, sums into wahFilter.frequency: inputGain → rectifier(WaveShaper,|x|) → smoothingLowpass(BiquadFilter,lowpass) → sensitivityGain → wahFilter.frequency (AudioParam) ```",
+        "Node graph:",
+        "```\ninputGain ─┬─ dryGain ─────────────────────────────┐\n           │                                        ├── outputGain\n           └─ wahFilter(bandpass) ─── wetGain ──────┘\n\nEnvelope (control) path - parallel off inputGain, sums into wahFilter.frequency:\ninputGain → rectifier(WaveShaper,|x|) → smoothingLowpass(BiquadFilter,lowpass)\n          → sensitivityGain → wahFilter.frequency (AudioParam)\n```",
         "Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`."
       ],
-      "importLine": "import { AutoWahEffect } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AutoWahEffect } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

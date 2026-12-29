@@ -1,17 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  GamepadButton,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { type MapObjectDescriptor, MapObjectSpawner, type MapSpawnSession } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { TiledMap, TileMapNode } from '@codexo/exojs-tiled';

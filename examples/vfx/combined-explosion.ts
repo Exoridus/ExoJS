@@ -1,16 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Time,
-} from '@codexo/exojs';
-import { DensityMedium, FieldEmission, LightmapLighting, LineLight, OccluderComponent, PointLight, SunLight } from '@codexo/exojs/lighting';
+  DensityMedium,
+  FieldEmission,
+  LightmapLighting,
+  LineLight,
+  OccluderComponent,
+  PointLight,
+  SunLight,
+} from '@codexo/exojs/lighting/2d';
+import { BlendModes, Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import {
   FluidField,
   FluidRenderer,

@@ -4,7 +4,7 @@
   "symbol": "CameraTarget",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Source for a CameraRig's target position."
       ],
-      "importLine": "import { CameraTarget } from '@codexo/exojs'",
+      "importLine": "import { CameraTarget } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

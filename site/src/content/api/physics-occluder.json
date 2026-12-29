@@ -1,10 +1,10 @@
 {
   "title": "PhysicsOccluder",
-  "description": "Shadows from physics colliders. ```ts lighting.occludeFrom(new PhysicsOccluder(world)); ``` Static colliders only by default, and never sensors. The world is queried per frame for the region the lights reach, so a body that moves casts a shadow that moves with it, at the cost of rebuilding the field. Circles and capsules are approximated by their outline; polygons, segments and chains are exact.",
+  "description": "Shadows from physics colliders. Static colliders only by default, and never sensors. The world is queried per frame for the region the lights reach, so a body that moves casts a shadow that moves with it, at the cost of rebuilding the field. Circles and capsules are approximated by their outline; polygons, segments and chains are exact.",
   "symbol": "PhysicsOccluder",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -20,11 +20,11 @@
       "members": [],
       "paragraphs": [
         "Shadows from physics colliders.",
-        "```ts lighting.occludeFrom(new PhysicsOccluder(world)); ```",
+        "```ts\nlighting.occludeFrom(new PhysicsOccluder(world));\n```",
         "Static colliders only by default, and never sensors. The world is queried per frame for the region the lights reach, so a body that moves casts a shadow that moves with it, at the cost of rebuilding the field.",
         "Circles and capsules are approximated by their outline; polygons, segments and chains are exact."
       ],
-      "importLine": "import { PhysicsOccluder } from '@codexo/exojs/lighting'",
+      "importLine": "import { PhysicsOccluder } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "BinaryAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Arbitrary binary files, handed over as the bytes that arrived."
       ],
-      "importLine": "import { BinaryAssetType } from '@codexo/exojs'",
+      "importLine": "import { BinaryAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

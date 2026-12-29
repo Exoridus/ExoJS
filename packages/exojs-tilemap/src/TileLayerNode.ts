@@ -1,6 +1,7 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
-import { Container } from '@codexo/exojs';
-import { PixelSnapMode, type RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import { type RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
+import { Container } from '@codexo/exojs/rendering';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 
 import { type ArtworkReach, artworkReach, needsRowOrder } from './chunkGeometry';
 import { aggregateChildLocalBounds } from './nodeBounds';

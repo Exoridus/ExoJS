@@ -1,5 +1,6 @@
-import type { Loadable, Loader } from '@codexo/exojs';
-import { PixelSnapMode, Prefab, registerSerializer, SERIALIZATION_VERSION, type SerializedNode } from '@codexo/exojs';
+import { Prefab, registerSerializer, SERIALIZATION_VERSION, type SerializedNode } from '@codexo/exojs';
+import type { Loadable, Loader } from '@codexo/exojs/assets';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { TileMap } from '../src/TileMap';
