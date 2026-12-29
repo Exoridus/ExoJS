@@ -204,23 +204,7 @@ export class SceneInteraction implements Destroyable {
    * @internal
    */
   public suspend(): void {
-    for (const observation of this._observations) {
-      if (observation.attached) {
-        observation.attached = false;
-        this._app.interaction.detachRoot(observation.root, observation);
-      }
-    }
-
-    for (const scope of this._scopes) {
-      if (scope.token !== null) {
-        // A targeted release - InteractionSystem.popScope finds this exact
-        // entry by its token wherever it sits, so entries can be released in
-        // ANY order here without disturbing the others; no rebuild needed.
-        const token = scope.token;
-        scope.token = null;
-        this._app.interaction.popScope(token);
-      }
-    }
+    this._sync(true);
   }
 
   /**
@@ -234,27 +218,56 @@ export class SceneInteraction implements Destroyable {
    * @internal
    */
   public resume(): void {
-    for (const observation of this._observations) {
-      const wanted = this._allows(observation.when);
+    this._sync(false);
+  }
 
-      if (wanted && !observation.attached && !observation.installing) {
-        this._attach(observation);
-      } else if (!wanted && observation.attached) {
-        observation.attached = false;
-        this._app.interaction.detachRoot(observation.root, observation);
+  private _sync(suspended: boolean): void {
+    let failure: { error: unknown } | undefined;
+
+    // Pop from the top while the roots are still staged. Focus restoration
+    // depends on the outgoing scope still being live when its token is popped.
+    for (const scope of [...this._scopes].reverse()) {
+      if (scope.token !== null && (suspended || !this._allows(scope.when))) {
+        const token = scope.token;
+        scope.token = null;
+
+        try {
+          this._app.interaction.popScope(token);
+        } catch (error) {
+          failure ??= { error };
+        }
       }
     }
 
-    for (const scope of this._scopes) {
-      const wanted = this._allows(scope.when);
+    for (const observation of this._observations) {
+      const wanted = !suspended && this._allows(observation.when);
 
-      if (wanted && scope.token === null && !scope.installing) {
-        this._push(scope);
-      } else if (!wanted && scope.token !== null) {
-        const token = scope.token;
-        scope.token = null;
-        this._app.interaction.popScope(token);
+      try {
+        if (wanted && !observation.attached && !observation.installing) {
+          this._attach(observation);
+        } else if (!wanted && observation.attached) {
+          observation.attached = false;
+          this._app.interaction.detachRoot(observation.root, observation);
+        }
+      } catch (error) {
+        failure ??= { error };
       }
+    }
+
+    if (!suspended) {
+      for (const scope of this._scopes) {
+        if (scope.token === null && !scope.installing && this._allows(scope.when)) {
+          try {
+            this._push(scope);
+          } catch (error) {
+            failure ??= { error };
+          }
+        }
+      }
+    }
+
+    if (failure) {
+      throw failure.error;
     }
   }
 
@@ -266,7 +279,7 @@ export class SceneInteraction implements Destroyable {
     this._destroyed = true;
     const errors: unknown[] = [];
 
-    for (const handle of [...this._observations, ...this._scopes]) {
+    for (const handle of [...this._observations, ...this._scopes].reverse()) {
       try {
         handle.release();
       } catch (error) {

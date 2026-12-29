@@ -503,3 +503,24 @@ test('destroying during attachment releases the newly attached observation', () 
   interaction.destroy();
   expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(root, observation);
 });
+
+test('a failed pop still retires the remaining scopes and observations before suspension', () => {
+  const app = createAppStub();
+  const interaction = new SceneInteraction(app, () => SceneState.Active);
+  const first = {} as ReturnType<typeof app.interaction.pushScope>;
+  const second = {} as ReturnType<typeof app.interaction.pushScope>;
+  vi.mocked(app.interaction.pushScope).mockReturnValueOnce(first).mockReturnValueOnce(second);
+  const root = fakeRoot();
+  const observation = interaction.observe(root);
+  interaction.scope(root);
+  interaction.scope(root);
+  vi.mocked(app.interaction.popScope).mockImplementationOnce(() => {
+    throw new Error('restore failed');
+  });
+  expect(() => interaction.suspend()).toThrow('restore failed');
+  expect(app.interaction.popScope).toHaveBeenNthCalledWith(1, second);
+  expect(app.interaction.popScope).toHaveBeenNthCalledWith(2, first);
+  expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(root, observation);
+  interaction.destroy();
+  expect(app.interaction.popScope).toHaveBeenCalledTimes(2);
+});

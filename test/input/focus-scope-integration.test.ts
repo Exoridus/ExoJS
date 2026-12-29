@@ -714,3 +714,34 @@ it.each(['scene', 'observation', 'descendant', 'reparented'])('releasing a secon
   expect(root._getStage() === null).toBe(owner === 'observation');
   h.im.destroy();
 });
+
+it.each(['pause', 'suspend', 'destroy'])('restores focus before an observed modal loses its stage on %s', operation => {
+  const h = createHarness();
+  const outside = focusableNode();
+  const modal = focusableNode();
+  let paused = false;
+  const interaction = new SceneInteraction(
+    { interaction: h.im } as Application,
+    () => SceneState.Active,
+    () => paused,
+  );
+  h.scene.root.addChild(outside);
+  h.im.focus(outside);
+  interaction.observe(modal, { when: SceneAvailability.Active });
+  interaction.scope(modal, { when: SceneAvailability.Active });
+  h.im.focus(modal);
+
+  if (operation === 'pause') {
+    paused = true;
+    interaction.resume();
+  } else if (operation === 'suspend') {
+    interaction.suspend();
+  } else {
+    interaction.destroy();
+  }
+
+  expect(h.im.focused === outside).toBe(true);
+  expect(modal._getStage()).toBeNull();
+  interaction.destroy();
+  h.im.destroy();
+});
