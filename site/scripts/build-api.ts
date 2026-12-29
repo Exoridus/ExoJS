@@ -1,24 +1,23 @@
-import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import type { Comment, CommentDisplayPart, ParameterReflection, ProjectReflection, SignatureReflection, SomeType } from 'typedoc';
 import { Application, DeclarationReflection, ReflectionKind, TypeContext } from 'typedoc';
+import ts from 'typescript';
 
 import type { ApiSubsystem } from '../src/lib/api-reference';
 import type { ApiCounts, ApiMember, ApiSection, ApiSymbolData, ApiToken } from '../src/lib/api-schema';
 import { apiSymbolSchema } from '../src/lib/api-schema';
+import { apiInputs, cache, publish } from './api-cache';
 import { sortUnionMembers } from './sort-union-members';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const siteRoot = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(siteRoot, '..');
-const finalOutputDir = path.resolve(siteRoot, 'src', 'content', 'api');
-// Pages are generated here and moved into place only once every package has
-// produced its own. Writing straight into the content directory meant a failed
-// extension conversion left the site with the core pages and nothing else.
-const outputDir = path.resolve(siteRoot, '.api-staging');
+type Pages = ApiSymbolData[];
 const toPosix = (value: string): string => value.replaceAll('\\', '/');
 
 // The subsystem set is owned by the site, not by the generator: the pages order
@@ -990,21 +989,6 @@ const entryPointTitle = (reflection: DeclarationReflection): string => {
   return '@codexo/exojs';
 };
 
-// maxRetries covers the transient Windows EPERM/EBUSY that hits recursive
-// rmSync when a file indexer or a parallel build step (examples:sync) has
-// the directory momentarily open. Node retries these error codes.
-const RM_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 } as const;
-
-const ensureCleanOutput = (): void => {
-  fs.rmSync(outputDir, RM_OPTIONS);
-  fs.mkdirSync(outputDir, { recursive: true });
-};
-
-const publishOutput = (): void => {
-  fs.rmSync(finalOutputDir, RM_OPTIONS);
-  fs.renameSync(outputDir, finalOutputDir);
-};
-
 const MODIFIER_TAGS: Array<`@${string}`> = [
   '@stable',
   '@advanced',
@@ -1027,27 +1011,13 @@ interface EmitOptions {
   importPathOverride?: string;
   /** Force a fixed subsystem (extension packages). When unset, guess from source. */
   subsystemOverride?: Subsystem;
-  /** When set, only emit symbols whose source path contains this marker. */
-  sourceMarker?: string;
   /** A same-named namespace reflection whose constants merge onto this page. */
   mergeNamespace?: DeclarationReflection;
 }
 
-const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string>, options: EmitOptions): boolean => {
-  // Documentable kinds plus object-literal variables (namespaces like
-  // MathUtils), which build() routes here explicitly.
-  if (!isDocumentableKind(reflection.kind) && !isVariable(reflection.kind)) {
-    return false;
-  }
-
+const emitReflection = (reflection: DeclarationReflection, pages: Pages, options: EmitOptions): void => {
   const source = reflection.sources?.[0];
   const sourcePath = source?.fileName ? normalizePath(source.fileName) : undefined;
-
-  // Extension packages re-export core types; only document the package's own
-  // symbols so core pages are never duplicated under a package surface.
-  if (options.sourceMarker && !(sourcePath ?? '').includes(options.sourceMarker)) {
-    return false;
-  }
 
   const subsystem = options.subsystemOverride ?? guessSubsystem(sourcePath ?? '');
   const importPath = options.importPathOverride ?? entryPointTitle(reflection);
@@ -1061,9 +1031,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
   const sourceRelative = sourcePath
     ? (sourcePath.match(/(?:^|\/)(packages\/[^/]+\/src\/.*)$/)?.[1] ?? sourcePath.match(/(?:^|\/)(src\/.*)$/)?.[1])
     : undefined;
-  // No `#L<line>` anchor: a line number shifts whenever unrelated code is
-  // inserted above the symbol, which flips `docs:api:check` on a pure line
-  // shift with zero content change. Link to the file itself instead.
+  // File links stay stable when unrelated edits shift the declaration.
   const sourceUrl = sourceRelative ? `https://github.com/Exoridus/ExoJS/blob/main/${sourceRelative}` : undefined;
 
   // The Import section carries the import statement plus the class-level
@@ -1113,35 +1081,26 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
     ...(sourceUrl ? { sourceUrl } : {}),
   };
 
-  return finalizeAndWrite(data, usedSlugs);
+  addPage(data, pages);
 };
 
-/**
- * Assign a unique slug (from the symbol name), validate against the shared
- * schema (fail fast on drift), and write the JSON. Shared by emitReflection and
- * the synthetic emitters (object-collection variables, the functions page).
- */
-const finalizeAndWrite = (data: ApiSymbolData, usedSlugs: Set<string>): boolean => {
-  const baseSlug = slugify(data.symbol);
-  let slug = baseSlug;
-  let suffix = 2;
-
-  while (usedSlugs.has(slug)) {
-    slug = `${baseSlug}-${suffix}`;
-    suffix += 1;
-  }
-
-  usedSlugs.add(slug);
-
+const addPage = (data: ApiSymbolData, pages: Pages): void => {
   const result = apiSymbolSchema.safeParse(data);
 
   if (!result.success) {
     throw new Error(`Generated API data for "${data.symbol}" is invalid:\n${result.error.toString()}`);
   }
 
-  fs.writeFileSync(path.resolve(outputDir, `${slug}.json`), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  const members = data.sections.filter(section => section.id !== 'definition').flatMap(section => section.members);
 
-  return true;
+  if (
+    members.length !== data.memberCount ||
+    data.sections.some(section => section.members.some(member => tokensToText(member.signatureTokens) !== member.signature))
+  ) {
+    throw new Error(`Invalid API member count or signature for ${data.symbol}`);
+  }
+
+  pages.push(data);
 };
 
 /**
@@ -1241,20 +1200,20 @@ const emitFunctionsPage = (
   importPath: string,
   subsystem: Subsystem,
   pageSymbol: string,
-  usedSlugs: Set<string>,
-): boolean => {
+  pages: Pages,
+): void => {
   if (functions.length === 0 && simpleVars.length === 0) {
-    return false;
+    return;
   }
 
   const functionMembers = functions
     .flatMap((fn: DeclarationReflection) =>
       (fn.signatures ?? []).map((signature: SignatureReflection) => buildCallableMember(fn.name, signature, fn.comment)),
     )
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const constMembers = simpleVars
     .map((v: DeclarationReflection) => buildValueMember(v.name, v.type ?? v.getSignature?.type, v.comment))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   const sections: ApiSection[] = [
     {
@@ -1290,10 +1249,10 @@ const emitFunctionsPage = (
     sections,
   };
 
-  return finalizeAndWrite(data, usedSlugs);
+  addPage(data, pages);
 };
 
-export const convertEntryPoints = async (entryPoints: readonly string[], tsconfig: string): Promise<ProjectReflection> => {
+const prepare = async (entryPoints: readonly string[], tsconfig: string) => {
   const app = await Application.bootstrapWithPlugins({
     entryPoints: entryPoints.map(entry => toPosix(path.resolve(repoRoot, entry))),
     tsconfig: toPosix(path.resolve(repoRoot, tsconfig)),
@@ -1307,120 +1266,190 @@ export const convertEntryPoints = async (entryPoints: readonly string[], tsconfi
     modifierTags: MODIFIER_TAGS,
   });
 
-  const project = await app.convert();
+  const entries = app.getEntryPoints();
 
-  if (!project) {
-    throw new Error(`TypeDoc conversion failed for ${entryPoints.join(', ')}.`);
+  if (!entries || entries.length !== entryPoints.length) {
+    throw new Error(`Missing TypeDoc entry points for ${tsconfig}: ${entryPoints.join(', ')}`);
   }
 
-  return project;
+  await app.initializeRepositories(entries);
+
+  for (const program of new Set(entries.map(entry => entry.program))) {
+    const errors = ts.getPreEmitDiagnostics(program);
+
+    if (errors.length) {
+      throw new Error(ts.formatDiagnostics(errors, { ...ts.sys, getCanonicalFileName: name => name, getNewLine: () => '\n' }));
+    }
+  }
+
+  return { app, entries };
 };
 
-const build = async (): Promise<void> => {
-  ensureCleanOutput();
-  const usedSlugs = new Set<string>();
+export const convertEntryPoints = async (entryPoints: readonly string[], tsconfig: string): Promise<ProjectReflection> => {
+  const { app, entries } = await prepare(entryPoints, tsconfig);
 
-  // 1. Core (+ debug and extensions subpaths).
-  const coreProject = await convertEntryPoints(['src/index.ts', 'src/debug/index.ts', 'src/extensions/index.ts'], 'tsconfig.json');
-  const coreNamespaces = new Map<string, DeclarationReflection>(
-    collectNamespaces(coreProject).map((ns: DeclarationReflection) => [ns.name, ns]),
-  );
-  let coreCount = 0;
-  const coreDocumentable = collectSymbols(coreProject);
-  const coreNames = new Set<string>(coreDocumentable.map((r: DeclarationReflection) => r.name));
+  return app.converter.convert(entries);
+};
 
-  for (const reflection of coreDocumentable) {
-    if (emitReflection(reflection, usedSlugs, { mergeNamespace: coreNamespaces.get(reflection.name) })) {
-      coreCount += 1;
-    }
+const surfacePages = (project: ProjectReflection, pkg?: ExtensionPackage): Pages => {
+  const pages: Pages = [];
+  const namespaces = new Map(collectNamespaces(project).map(ns => [ns.name, ns]));
+  const documentable = collectSymbols(project);
+  const names = new Set(documentable.map(reflection => reflection.name));
+  const owned = (reflection: DeclarationReflection) =>
+    !pkg || normalizePath(reflection.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker);
+  const options = { importPathOverride: pkg?.importPath, subsystemOverride: pkg?.subsystem };
+
+  // Merge partners share the declaration page. A package's re-exports of
+  // foreign declarations must not create additional pages.
+  const declarations = documentable.filter(owned);
+  const extras = collectExtras(project).filter(entry => !names.has(entry.name) && owned(entry));
+  const objects = extras.filter(entry => isVariable(entry.kind) && objectLiteralMembers(entry.type).length > 0);
+  const variables = extras.filter(entry => isVariable(entry.kind) && objectLiteralMembers(entry.type).length === 0);
+  const functions = extras.filter(entry => isFunction(entry.kind));
+
+  for (const reflection of declarations) {
+    emitReflection(reflection, pages, { ...options, mergeNamespace: namespaces.get(reflection.name) });
   }
 
-  // Free functions, object-literal namespaces (MathUtils, ...) and simple
-  // constants. Names that clash with a documented class/interface/type are a
-  // merge partner already handled above, so they are skipped here.
-  const coreExtras = collectExtras(coreProject).filter((e: DeclarationReflection) => !coreNames.has(e.name));
-  const coreObjectVars = coreExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length > 0);
-  const coreSimpleVars = coreExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length === 0);
-  const coreFunctions = coreExtras.filter((e: DeclarationReflection) => isFunction(e.kind));
-
-  for (const objectVar of coreObjectVars) {
-    if (emitReflection(objectVar, usedSlugs, {})) {
-      coreCount += 1;
-    }
+  for (const object of objects) {
+    emitReflection(object, pages, options);
   }
 
-  if (emitFunctionsPage(coreFunctions, coreSimpleVars, '@codexo/exojs', 'core', 'Functions', usedSlugs)) {
-    coreCount += 1;
+  const suffix = pkg?.importPath.endsWith('/binary')
+    ? ' Binary'
+    : pkg?.importPath.endsWith('/xml')
+      ? ' XML'
+      : pkg?.importPath.endsWith('/gpu')
+        ? ' GPU'
+        : '';
+  const title = pkg ? (pkg.functionsTitle ?? `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${suffix} Functions`) : 'Functions';
+  const importPath = pkg?.importPath ?? '@codexo/exojs';
+  emitFunctionsPage(functions, variables, importPath, pkg?.subsystem ?? 'core', title, pages);
+
+  const expected = [...declarations, ...objects].map(entry => entry.name);
+  const aggregated = [...functions.flatMap(fn => (fn.signatures ?? []).map(() => fn.name)), ...variables.map(entry => entry.name)];
+  const actual = pages.filter(page => page.sections[0]?.id === 'import').map(page => page.symbol);
+  const members = pages
+    .filter(page => page.sections[0]?.id === 'overview')
+    .flatMap(page => page.sections.flatMap(section => section.members.map(member => member.name)));
+
+  if (
+    !pages.length ||
+    JSON.stringify(expected.sort()) !== JSON.stringify(actual.sort()) ||
+    JSON.stringify(aggregated.sort()) !== JSON.stringify(members.sort())
+  ) {
+    throw new Error(`Incomplete API conversion for ${importPath}`);
   }
 
-  if (coreCount === 0) {
-    throw new Error('TypeDoc conversion produced no exportable core symbols.');
-  }
+  return pages;
+};
 
-  // 2. Official extension packages - each as its own discoverable surface.
-  const packageCounts: Array<{ importPath: string; count: number }> = [];
+const core = ['src/index.ts', 'src/debug/index.ts', 'src/extensions/index.ts'];
+type Surfaces = Record<string, Pages>;
 
-  for (const pkg of EXTENSION_PACKAGES) {
-    const project = await convertEntryPoints([pkg.entryPoint], pkg.tsconfig);
-    const namespaces = new Map<string, DeclarationReflection>(collectNamespaces(project).map((ns: DeclarationReflection) => [ns.name, ns]));
-    let count = 0;
-    const documentable = collectSymbols(project);
-    const names = new Set<string>(documentable.map((r: DeclarationReflection) => r.name));
+interface CachedProject {
+  files: string[];
+  surfaces: Surfaces;
+  hash: string;
+}
 
-    for (const reflection of documentable) {
-      if (
-        emitReflection(reflection, usedSlugs, {
-          importPathOverride: pkg.importPath,
-          subsystemOverride: pkg.subsystem,
-          sourceMarker: pkg.sourceMarker,
-          mergeNamespace: namespaces.get(reflection.name),
-        })
-      ) {
-        count += 1;
+const generatePages = async (clean: boolean) => {
+  const inputs = apiInputs(repoRoot);
+  const surfaces: Surfaces = {};
+  const updates = new Map<string, string>();
+
+  // A single compiler program per config, with separate TypeDoc projects so
+  // each subpath retains its own re-exports, merged symbols and source paths.
+  for (const config of new Set(EXTENSION_PACKAGES.map(pkg => pkg.tsconfig))) {
+    const packages = EXTENSION_PACKAGES.filter(pkg => pkg.tsconfig === config);
+    const isCore = config === 'tsconfig.json';
+    const paths = [...(isCore ? core : []), ...packages.map(pkg => pkg.entryPoint)];
+    const file = path.join(cache, config.replaceAll('/', '-'));
+    const checksum = (files: string[], data: Surfaces) =>
+      createHash('sha256').update(inputs.fingerprint(files)).update(JSON.stringify(data)).digest('hex');
+
+    if (!clean) {
+      let previous: CachedProject | undefined;
+
+      try {
+        previous = JSON.parse(readFileSync(file, 'utf8'));
+      } catch {
+        // Missing and truncated cache entries are both misses.
+      }
+
+      if (previous && Array.isArray(previous.files) && previous.surfaces && previous.hash === checksum(previous.files, previous.surfaces)) {
+        Object.assign(surfaces, previous.surfaces);
+        continue;
       }
     }
 
-    // The package's own free functions/variables (packages re-export core,
-    // so filter to this package's source and drop merge-partner names).
-    const ownExtras = collectExtras(project).filter(
-      (e: DeclarationReflection) => !names.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
-    );
-    const objectVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length > 0);
-    const simpleVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length === 0);
-    const functions = ownExtras.filter((e: DeclarationReflection) => isFunction(e.kind));
+    const { app, entries } = await prepare(paths, config);
+    const byPath = new Map(entries.map(entry => [toPosix(path.relative(repoRoot, entry.sourceFile.fileName)), entry]));
+    const group: Surfaces = {};
 
-    for (const objectVar of objectVars) {
-      if (emitReflection(objectVar, usedSlugs, { importPathOverride: pkg.importPath, subsystemOverride: pkg.subsystem })) {
-        count += 1;
-      }
+    if (isCore) {
+      group.core = surfacePages(app.converter.convert(core.map(name => byPath.get(name)!)));
     }
 
-    const section = pkg.importPath.endsWith('/binary')
-      ? ' Binary'
-      : pkg.importPath.endsWith('/xml')
-        ? ' XML'
-        : pkg.importPath.endsWith('/gpu')
-          ? ' GPU'
-          : '';
-    const pageSymbol = pkg.functionsTitle ?? `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${section} Functions`;
-
-    if (emitFunctionsPage(functions, simpleVars, pkg.importPath, pkg.subsystem, pageSymbol, usedSlugs)) {
-      count += 1;
+    for (const pkg of packages) {
+      group[pkg.entryPoint] = surfacePages(app.converter.convert([byPath.get(pkg.entryPoint)!]), pkg);
     }
 
-    if (count === 0) {
-      throw new Error(`TypeDoc conversion produced no own symbols for ${pkg.importPath}.`);
-    }
+    Object.assign(surfaces, group);
 
-    packageCounts.push({ importPath: pkg.importPath, count });
+    if (!clean) {
+      const programs = new Set(entries.map(entry => entry.program));
+      const files = [
+        ...new Set(
+          [...programs].flatMap(program => program.getSourceFiles().map(source => toPosix(path.relative(repoRoot, source.fileName)))),
+        ),
+      ]
+        .filter(name => inputs.sources.has(name))
+        .sort();
+      updates.set(file, JSON.stringify({ files, surfaces: group, hash: checksum(files, group) }));
+    }
   }
 
-  publishOutput();
+  if (!clean) {
+    if (apiInputs(repoRoot).key !== inputs.key) {
+      throw new Error('API inputs changed during generation. Retry with a consistent source tree.');
+    }
 
-  const summary = [`${coreCount} core`, ...packageCounts.map(p => `${p.count} ${p.importPath}`)].join(', ');
-  console.log(`[build:api] Generated ${usedSlugs.size} API page(s) (${summary}) in ${finalOutputDir}`);
+    for (const [file, contents] of updates) {
+      publish(file, contents);
+    }
+
+    console.log(`[api] Converted ${updates.size} TypeScript projects`);
+  }
+
+  // Allocate collisions in the original entry-point order, independently of
+  // compiler grouping, cache hits and filesystem traversal.
+  const pages = new Map<string, ApiSymbolData>();
+
+  for (const name of ['core', ...EXTENSION_PACKAGES.map(pkg => pkg.entryPoint)]) {
+    for (const data of surfaces[name]) {
+      const baseSlug = slugify(data.symbol);
+      let slug = baseSlug;
+      let suffix = 2;
+
+      while (pages.has(slug)) {
+        slug = `${baseSlug}-${suffix}`;
+        suffix += 1;
+      }
+
+      if (!/^[a-z0-9-]+$/.test(slug) || slug === 'all') {
+        throw new Error(`Invalid API slug: ${slug}`);
+      }
+
+      pages.set(slug, data);
+    }
+  }
+
+  return Object.fromEntries([...pages.keys()].sort().map(slug => [slug, pages.get(slug)]));
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  void build();
+  const pages = await generatePages(process.argv.includes('--clean'));
+  writeFileSync(path.join(cache, 'candidate.json'), JSON.stringify(pages));
 }

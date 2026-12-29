@@ -13,6 +13,7 @@ import {
   SITE_BUILD_FILE,
   type SiteBuildIdentity,
 } from '../../scripts/pages/site-manifest.ts';
+import { API_SNAPSHOT, encodeApiSnapshot } from '../../scripts/pages/versioned/api-snapshot.ts';
 
 /**
  * The identity of a site build and the step that turns it into the finished
@@ -67,6 +68,8 @@ const PROVISIONAL_MARKER = 'provisional';
 
 /** Leaves the identity in the built tree for `finalizeSiteBuild`. */
 export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdentity): void => {
+  const pages = JSON.parse(readFileSync(join(repoRoot, 'site/.api-cache/api.json'), 'utf8'));
+  writeFileSync(join(dir, API_SNAPSHOT), encodeApiSnapshot(identity, pages));
   writeFileSync(join(dir, SITE_BUILD_FILE), `${JSON.stringify({ [PROVISIONAL_MARKER]: true, ...identity }, null, 2)}\n`);
 };
 

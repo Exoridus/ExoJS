@@ -271,7 +271,15 @@ export const composeArchivePlatform = (
   store.publish({ ...registry, versions: publishedEntries });
 
   // Transpile only trusted reader modules, not versioned content or application code.
-  for (const name of ['version-content', 'version-content-client', 'api-navigation', 'gallery-media', 'not-found', 'version-reader']) {
+  for (const name of [
+    'version-content',
+    'version-content-client',
+    'api-navigation',
+    'api-import',
+    'gallery-media',
+    'not-found',
+    'version-reader',
+  ]) {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../site/src/lib', `${name}.ts`), 'utf8');
     const transpiled = ts.transpileModule(source, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
@@ -279,7 +287,7 @@ export const composeArchivePlatform = (
     write(
       output,
       `_versions/${name}.js`,
-      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|gallery-media|not-found))'/g, "from '$1.js'"),
+      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|api-import|gallery-media|not-found))'/g, "from '$1.js'"),
     );
   }
 

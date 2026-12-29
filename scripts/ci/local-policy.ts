@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { runtimeSources } from '../lib/runtime-entries.ts';
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
-import { CHECKED_README_PATHS, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
+import { CHECKED_README_PATHS, isApiGenerator, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
 
 const ALL_GATES = orderGates(Object.values(GATE_GROUPS).flat());
 const ALL_BROWSER = ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'] as const;
@@ -439,7 +439,11 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         siteUnits = true;
       }
 
-      if (file.startsWith('site/src/lib/')) {
+      if (isApiGenerator(file)) {
+        add('docs:api:check');
+      }
+
+      if (file.startsWith('site/src/lib/') || isApiGenerator(file)) {
         projects.add('exojs');
         siteUnits = true;
       }

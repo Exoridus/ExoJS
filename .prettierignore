@@ -26,8 +26,8 @@ site/public/**
 # packages/exojs-cli pins it to the generator's output.
 test/type-tests/generated/asset-types.generated.ts
 
-# Generated API reference; the generator owns its shape and a sync gate pins it.
-site/src/content/api/**
+# Generated API collection and fingerprints.
+site/.api-cache/**
 
 # Generated legacy shim packages; `legacy-shims:check` pins them to the generator.
 packages/legacy/**
@@ -58,7 +58,5 @@ packages/exojs-bench/results/*.json
 *.min.*
 pnpm-lock.yaml
 
-# API docs are generated here before being moved into src/content/api.
-site/.api-staging
 src/assets/factories/basis/basis_transcoder.mjs
 src/assets/factories/basis/LICENSE

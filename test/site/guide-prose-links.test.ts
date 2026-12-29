@@ -11,7 +11,7 @@
  * slashes, hash fragments, and query strings before resolution.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -19,13 +19,13 @@ import { describe, expect, it } from 'vitest';
 import { resolveExampleAlias } from '../../site/src/lib/example-aliases';
 import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_PARTS } from '../../site/src/lib/guide-structure';
+import { apiPages } from './generated-api';
 
 const ROOT = process.cwd();
 const GUIDE_DIR = join(ROOT, 'site', 'src', 'content', 'guide');
-const API_DIR = join(ROOT, 'site', 'src', 'content', 'api');
 
 // Non-symbol API routes that exist as pages (api/index.astro, api/all.astro)
-// rather than as a generated api/<slug>.json entry.
+// rather than as a generated API entry.
 const API_INDEX_SLUGS = new Set(['', 'all']);
 
 // Part slugs back the /guide/<part>/ index route (guide/[part]/index.astro).
@@ -116,7 +116,7 @@ const resolveInternal = (path: string): Resolution => {
 
   if (seg[0] === 'api') {
     const slug = seg.slice(1).join('/');
-    const ok = API_INDEX_SLUGS.has(slug) || existsSync(join(API_DIR, `${slug}.json`));
+    const ok = API_INDEX_SLUGS.has(slug) || Object.hasOwn(apiPages, slug);
 
     return { kind: 'api', ok, target: slug };
   }
@@ -328,7 +328,7 @@ describe('guide prose links', () => {
       const { api, examples } = collectTryItRefs(body);
 
       for (const slug of api) {
-        if (!existsSync(join(API_DIR, `${slug}.json`))) {
+        if (!Object.hasOwn(apiPages, slug)) {
           brokenApi.push(`${rel(file)} → ${slug}`);
         }
       }

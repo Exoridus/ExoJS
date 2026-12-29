@@ -45,20 +45,19 @@ try {
   cpSync('.workspace/generated/guide-typecheck', join(dir, 'snippets'), { recursive: true });
   cpSync('packages/exojs-react/examples/guides', join(dir, 'react'), { recursive: true });
 
-  const api = 'site/src/content/api';
-  const imports = readdirSync(api)
-    .filter(name => name.endsWith('.json'))
-    .map((name, i) => {
-      const page = read(join(api, name));
-      const section = page.sections[0];
-      const line = section.importLine ?? section.paragraphs.join(' ').match(/import \{ .*? \} from '[^']+'/u)?.[0];
+  run(process.execPath, ['--import', 'tsx', 'site/scripts/api-cache.ts'], process.cwd());
+  const pages = read('site/.api-cache/api.json');
+  const imports = Object.keys(pages).map((name, i) => {
+    const page = pages[name];
+    const section = page.sections[0];
+    const line = section.importLine ?? section.paragraphs.join(' ').match(/import \{ .*? \} from '[^']+'/u)?.[0];
 
-      if (!line) {
-        throw new Error(`Missing import in ${name}`);
-      }
+    if (!line) {
+      throw new Error(`Missing import in ${name}`);
+    }
 
-      return apiImportExample(line, page.kind).replace(' }', ` as Ref${i} }`);
-    });
+    return apiImportExample(line, page.kind).replace(' }', ` as Ref${i} }`);
+  });
   writeFileSync(join(dir, 'imports.ts'), imports.join(';\n'));
   const { compilerOptions } = read('packages/exojs-config/typescript/consumer.json');
   const options = { ...compilerOptions, skipLibCheck: false, types: ['@codexo/exojs-build/client', 'node'] };

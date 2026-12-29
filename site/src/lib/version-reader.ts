@@ -1,5 +1,5 @@
+import { apiImportExample } from './api-import';
 import { apiMemberAnchor } from './api-navigation';
-import { apiImportExample } from './api-reference';
 import { parseGalleryMediaManifest } from './gallery-media';
 import { missingPageQuery } from './not-found';
 import {
@@ -308,7 +308,11 @@ const render = async (container: HTMLElement): Promise<void> => {
       sourceLink(record.sourcePath);
     }
 
-    sourceLink(`site/src/content/api/${symbol}.json`);
+    const resource = manifest.resources.find(ref => ref.path === `site/src/content/api/${symbol}.json`);
+
+    if (resource) {
+      appendLink(body, 'Exact source revision', `/ExoJS/_versions/${resourceBlobPath(resource.sha256)}`);
+    }
   } else if (route.startsWith('guide/') && route !== 'guide/') {
     const guide = route.slice('guide/'.length).replace(/\/$/, '');
     const path = manifest.resources.find(

@@ -14,13 +14,15 @@ This keeps source ownership outside the site framework while preserving the exis
 
 Stable uses `/ExoJS/`, Next uses `/ExoJS/next/`, and numbered releases use `/ExoJS/vX.Y.Z/`. New builds serve English pages directly, including guides, API records, benchmarks and Playground example routes. The channel determines the runtime and the default search scope.
 
-`scripts/pages/versioned/source-snapshot.ts` creates complete content inventories from Git objects. An explicit `TAG=ARTIFACT_SHA` identifies an official site built at a different source commit from the tag and records both identities. `static-platform.ts` consumes verified Stable and Next trees and optional verified historical trees. It adds static release routes, a content registry, isolated guide snippet records, and exact runner dependencies. It enforces the existing Pages size budget. Original published ZIPs remain available at their release locations.
+`scripts/pages/versioned/source-snapshot.ts` creates complete content inventories from Git objects and the corresponding verified site builds. Older revisions supply API records directly from Git. New builds include a single compressed `api-records.json.gz` in the channel manifest and Full ZIP. The publisher checks its digest, source commit, version, channel and rendered routes before indexing it. It never runs code from a historical checkout. An explicit `TAG=ARTIFACT_SHA` identifies an official site built at a different source commit from the tag and records both identities. `static-platform.ts` consumes verified Stable and Next trees and optional verified historical trees. It adds static release routes, a content registry, isolated guide snippet records, and exact runner dependencies. It enforces the existing Pages size budget. Original published ZIPs remain available at their release locations.
 
 ```sh
-node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG NEXT_SHA HISTORICAL_TAG
+node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG NEXT_SHA HISTORICAL_TAG --site=next=VERIFIED_NEXT_SITE
 node scripts/pages/versioned/static-platform.ts VERIFIED_CHANNELS STORE OUTPUT HISTORICAL_TAG=VERIFIED_HISTORICAL_SITE
 node --import tsx site/scripts/version-platform-e2e.ts OUTPUT EVIDENCE chromium
 ```
+
+For each release without API data in Git, also pass `--site=vX.Y.Z=VERIFIED_RELEASE_SITE`. The deployment composer supplies the selected sites automatically. A missing build is an error. Retain the original Full ZIP and record its digest and source revision when adding a release to the archive inventory.
 
 The release publisher can supply the verified `site-stable-<source-sha>` and Next candidates alongside the independently retained release inventory. Canonical `packages/exojs-bench/results/release.json` belongs to the source revision of its corresponding release. The reader preserves the release's benchmark pages and result files, and media displays require matching capture provenance. The historical Playground runs the verified original JavaScript for a selected example and lets users edit and download its compiled source. Releases without a verified runner expose authoring sources. The SDK package pipeline owns its separate runtime and example artifacts.
 
@@ -51,6 +53,14 @@ pnpm --filter @codexo/exojs-examples dev
 ```
 
 Do not run a separate install inside `site/`; it is already a workspace package and uses the root lockfile.
+
+## Generated API reference
+
+Edit the TypeScript declarations and JSDoc. Astro generates the API collection before development, sync, typechecking and builds. The dev server watches the source inputs. Run `pnpm docs:api:generate` from the repository root for a standalone refresh. Guide tests and the consumer check prepare their own input.
+
+The ignored `site/.api-cache/` directory holds one slug-keyed collection and intermediate TypeDoc results per TypeScript project. Content hashes cover source files, configuration, the generator, the schema, Node and the locked dependencies. Existing source edits invalidate the programs that read those files. File additions, deletions and configuration changes invalidate every program. A failed conversion leaves the last complete collection in place.
+
+The sync gate runs `pnpm docs:api:check`. Two independent clean conversions must agree byte for byte. It checks the entry points, declaration and aggregate member inventories, schema, signatures and slugs, and rejects tracked output. Astro, Pagefind and the AI resources use the same build's records.
 
 ## Build
 

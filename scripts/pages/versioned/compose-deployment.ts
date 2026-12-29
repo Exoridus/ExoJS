@@ -95,8 +95,8 @@ export const composeVersionedDeployment = (
     historical.set(stableTag, root);
   }
 
-  const versions = [...revisions].map(([tag, sha]) => snapshotSource(source, resolve('.'), tag, 'release', sha));
-  const development = snapshotSource(source, resolve('.'), next.sourceSha, 'next');
+  const versions = [...revisions].map(([tag, sha]) => snapshotSource(source, resolve('.'), tag, 'release', sha, historical.get(tag)));
+  const development = snapshotSource(source, resolve('.'), next.sourceSha, 'next', undefined, join(composed, 'next'));
   source.publish({ schemaVersion: 1, stable: stableTag, next: development.id, versions: [...versions, development] });
 
   return composeArchivePlatform(composed, source.root, output, historical);

@@ -1,6 +1,7 @@
 // Default import on purpose: the package's ESM build exports the plugin as
 // `default` only (the .d.ts advertises a named export it doesn't ship).
-import { existsSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, globSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,6 +10,7 @@ import react from '@astrojs/react';
 import codecovAstroPlugin from '@codecov/astro-plugin';
 import { defineConfig } from 'astro/config';
 
+import { apiPatterns } from './scripts/api-cache';
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
 import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
@@ -17,6 +19,7 @@ import { SHIKI_THEMES } from './src/lib/shiki-theme';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const apiCommand = ['--import', 'tsx', 'scripts/api-cache.ts'];
 
 // The channel contract decides the base of every URL the build emits, so it is
 // resolved and validated here, once, before anything renders.
@@ -43,7 +46,43 @@ export default defineConfig({
     {
       name: 'exojs-site-build',
       hooks: {
-        'astro:config:setup': ({ config }) => installSiteBaseLinks(config.markdown.processor, siteBuild.basePath),
+        'astro:config:setup': ({ config, command }) => {
+          installSiteBaseLinks(config.markdown.processor, siteBuild.basePath);
+
+          if (command !== 'preview') {
+            execFileSync(process.execPath, apiCommand, { cwd: __dirname, stdio: 'inherit' });
+          }
+        },
+        'astro:server:setup': ({ server, logger }) => {
+          const root = path.resolve(__dirname, '..');
+          const directories = globSync(['src', 'packages/*/src', 'packages/exojs-config/typescript'], { cwd: root });
+          server.watcher.add(
+            [
+              ...directories,
+              ...globSync(
+                apiPatterns.filter(pattern => !pattern.endsWith('/**/*')),
+                { cwd: root },
+              ),
+            ].map(file => path.join(root, file)),
+          );
+          let debounce: NodeJS.Timeout | undefined;
+          server.watcher.on('all', (_, file) => {
+            if (!apiPatterns.some(pattern => path.matchesGlob(path.relative(root, file), pattern))) {
+              return;
+            }
+
+            clearTimeout(debounce);
+            debounce = setTimeout(() => {
+              execFile(process.execPath, apiCommand, { cwd: __dirname }, (error, stdout, stderr) => {
+                if (error) {
+                  logger.error(stderr || error.message);
+                } else {
+                  logger.info(stdout.trim());
+                }
+              });
+            }, 300);
+          });
+        },
         'astro:build:done': ({ dir }) => {
           const output = fileURLToPath(dir);
           writeProvisionalSiteBuild(output, siteBuild);

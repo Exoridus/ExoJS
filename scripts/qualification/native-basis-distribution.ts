@@ -129,12 +129,12 @@ const buildSite = (): void => {
   const siteScripts = (JSON.parse(readFileSync(join(siteRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
   const expected = {
     build:
-      'pnpm vendor:sync && pnpm examples:sync && pnpm build:api && astro build && pagefind --site dist && tsx scripts/write-site-build.ts',
+      'pnpm test:ai && pnpm vendor:sync && pnpm examples:sync && astro build && pagefind --site dist && tsx scripts/build-ai.ts && tsx scripts/write-site-build.ts',
     'vendor:sync': 'pnpm vendor:sync:exo && pnpm vendor:sync:monaco',
     'vendor:sync:exo': 'tsx scripts/sync-exo-vendor.ts',
     'vendor:sync:monaco': 'tsx scripts/sync-monaco-vendor.ts',
     'examples:sync': 'tsx scripts/sync-examples-static.ts',
-    'build:api': 'node --import tsx scripts/build-api.ts',
+    'test:ai': 'node --import tsx --test scripts/ai/guide-text.test.ts',
   };
 
   if (
@@ -150,12 +150,15 @@ const buildSite = (): void => {
   report.siteBuildRecipe = expected;
   checked({ command: process.execPath, args: ['--import', 'tsx', 'scripts/check-dist-fresh.ts'], cwd: repository });
 
-  for (const script of ['sync-exo-vendor', 'sync-monaco-vendor', 'sync-examples-static', 'build-api']) {
+  checked({ command: process.execPath, args: ['--import', 'tsx', '--test', 'scripts/ai/guide-text.test.ts'], cwd: siteRoot });
+
+  for (const script of ['sync-exo-vendor', 'sync-monaco-vendor', 'sync-examples-static']) {
     checked({ command: process.execPath, args: ['--import', 'tsx', `scripts/${script}.ts`], cwd: siteRoot });
   }
 
   checked({ command: 'pnpm', args: ['exec', 'astro', 'build'], cwd: siteRoot });
   checked({ command: 'pnpm', args: ['exec', 'pagefind', '--site', 'dist'], cwd: siteRoot });
+  checked({ command: process.execPath, args: ['--import', 'tsx', 'scripts/build-ai.ts'], cwd: siteRoot });
   checked({ command: process.execPath, args: ['--import', 'tsx', 'scripts/write-site-build.ts'], cwd: siteRoot });
 };
 
