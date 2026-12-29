@@ -124,7 +124,7 @@ export const assertPromotableTree = (root: string, from: string, to: string, all
 };
 
 /** Reject stale, partial or substituted outputs before a consumer runs. */
-export const verifyBuildArtifact = (root: string, from?: string): BuildArtifact => {
+export const verifyBuildArtifact = (root: string, from?: string, producer: 'local' | 'ci' = 'local'): BuildArtifact => {
   const value = JSON.parse(readFileSync(join(root, BUILD_ARTIFACT_PATH), 'utf8')) as BuildArtifact;
 
   if (value.schemaVersion !== 1 || !Array.isArray(value.roots) || !Array.isArray(value.files)) {
@@ -132,6 +132,12 @@ export const verifyBuildArtifact = (root: string, from?: string): BuildArtifact 
   }
 
   const expectedIdentity = identity(root);
+
+  if (producer === 'ci') {
+    // The production job runs on Ubuntu x64 even when the measurement host is Windows.
+    expectedIdentity.platform = 'linux';
+    expectedIdentity.arch = 'x64';
+  }
 
   if (from !== undefined) {
     assertPromotableTree(root, from, expectedIdentity.revision, true);
@@ -165,11 +171,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const command = process.argv[2];
 
-    if (!['create', 'verify'].includes(command) || (process.argv.length !== 3 && !(command === 'verify' && process.argv.length === 4))) {
-      throw new Error('Usage: node scripts/ci/build-artifact.ts <create|verify [qualified-sha]>');
+    if (
+      !['create', 'verify', 'verify-ci'].includes(command) ||
+      (process.argv.length !== 3 && !(command === 'verify' && process.argv.length === 4))
+    ) {
+      throw new Error('Usage: node scripts/ci/build-artifact.ts <create|verify [qualified-sha]|verify-ci>');
     }
 
-    const result = command === 'create' ? createBuildArtifact(resolve('.')) : verifyBuildArtifact(resolve('.'), process.argv[3]);
+    const result =
+      command === 'create'
+        ? createBuildArtifact(resolve('.'))
+        : verifyBuildArtifact(resolve('.'), process.argv[3], command === 'verify-ci' ? 'ci' : 'local');
     console.log(
       `Build artifact ${command}: ${result.revision}, ${result.files.length} files, ${result.files.reduce((sum, file) => sum + file.bytes, 0)} bytes.`,
     );
