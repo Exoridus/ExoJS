@@ -109,6 +109,31 @@ describe('same-workflow build artifact', () => {
     expect(() => verifyBuildArtifact(root)).toThrow('output roots');
   });
 
+  it('pins the CI producer independently of the verification host and still checks output bytes', () => {
+    const root = fixture();
+    const recorded = createBuildArtifact(root);
+    const ci = { ...recorded, platform: 'linux', arch: 'x64' };
+    const manifest = join(root, BUILD_ARTIFACT_PATH);
+    writeFileSync(manifest, JSON.stringify(ci));
+    expect(verifyBuildArtifact(root, undefined, 'ci')).toEqual(ci);
+
+    if (process.platform !== 'linux' || process.arch !== 'x64') {
+      expect(() => verifyBuildArtifact(root)).toThrow(/artifact (platform|arch) differs/);
+    }
+
+    for (const [field, value] of [
+      ['platform', 'win32'],
+      ['arch', 'arm64'],
+    ] as const) {
+      writeFileSync(manifest, JSON.stringify({ ...ci, [field]: value }));
+      expect(() => verifyBuildArtifact(root, undefined, 'ci')).toThrow(`artifact ${field} differs`);
+    }
+
+    writeFileSync(manifest, JSON.stringify(ci));
+    writeFileSync(join(root, 'dist/esm/index.js'), 'tampered');
+    expect(() => verifyBuildArtifact(root, undefined, 'ci')).toThrow('inventory or SHA-256 differs');
+  });
+
   it.skipIf(process.platform === 'win32')('rejects symlinks before following them', () => {
     const root = fixture();
     symlinkSync(join(root, 'package.json'), join(root, 'dist/link'));

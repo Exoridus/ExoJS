@@ -8,6 +8,8 @@ on:
       - '.github/actions/setup/action.yml'
       - '.nvmrc'
       - 'scripts/lanes.ts'
+      - 'scripts/source-hash.ts'
+      - 'scripts/ci/build-artifact.ts'
       - 'scripts/lib/**'
       - 'scripts/ci/lanes.ts'
       - 'scripts/ci/local-lanes.ts'
@@ -26,6 +28,8 @@ on:
       - 'test/ci/related-tests.test.ts'
       - 'test/ci/affected-*.test.ts'
       - 'test/ci/run-tests.test.ts'
+      - 'test/ci/source-hash.test.ts'
+      - 'test/ci/build-artifact.test.ts'
       - 'test/core/browser/fixtures/inline-worker-*.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -41,6 +45,8 @@ on:
       - '.github/actions/setup/action.yml'
       - '.nvmrc'
       - 'scripts/lanes.ts'
+      - 'scripts/source-hash.ts'
+      - 'scripts/ci/build-artifact.ts'
       - 'scripts/lib/**'
       - 'scripts/ci/lanes.ts'
       - 'scripts/ci/local-lanes.ts'
@@ -59,6 +65,8 @@ on:
       - 'test/ci/related-tests.test.ts'
       - 'test/ci/affected-*.test.ts'
       - 'test/ci/run-tests.test.ts'
+      - 'test/ci/source-hash.test.ts'
+      - 'test/ci/build-artifact.test.ts'
       - 'test/core/browser/fixtures/inline-worker-*.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -90,4 +98,4 @@ jobs:
         run: node --test test/ci/validation.node.ts test/ci/qualify.node.ts
       - uses: ./.github/actions/setup
       - name: Check format scope, dependency selection and native execution
-        run: pnpm exec vitest run --project exojs test/ci/format-scope.test.ts test/ci/related-tests.test.ts test/ci/affected- test/ci/run-tests.test.ts
+        run: pnpm exec vitest run --project exojs test/ci/format-scope.test.ts test/ci/related-tests.test.ts test/ci/affected- test/ci/run-tests.test.ts test/ci/source-hash.test.ts test/ci/build-artifact.test.ts
