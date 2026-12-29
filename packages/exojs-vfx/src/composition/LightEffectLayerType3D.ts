@@ -99,7 +99,7 @@ class LightEffectRuntime3D implements EffectLayerRuntime3D {
     if (on) {
       this.node.getWorldMatrix().transformPoint(origin, this._light.position);
 
-      if (index === -1) {
+      if (index === -1 && lights.length + this._environment.punctualLights.length < this._environment._pointLightLimit) {
         lights.push(this._light);
       }
     } else if (index !== -1) {
@@ -112,8 +112,9 @@ class LightEffectRuntime3D implements EffectLayerRuntime3D {
  * Runtime for the optional `light3d` layer: register it in VisualEffectOptions3D.layerTypes or a
  * VisualEffectAssetType3D. Each playing layer owns one PointLight3D and adds it to the borrowed
  * SpatialEnvironment only while its window is open and it is enabled, at the layer's world position
- * from the last update. It never lights anything through particles; it is an explicit light that an
- * effect carries. Light layers are analytic and seek directly.
+ * from the last update. A full environment defers admission until an update finds a free slot.
+ * It never lights anything through particles. It is an explicit light that an effect carries.
+ * Light layers are analytic and seek directly.
  */
 export class LightEffectLayerType3D implements EffectLayerType3D<LightEffectLayer3D> {
   public readonly type = 'light3d' as const;
