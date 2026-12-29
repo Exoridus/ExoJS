@@ -2,7 +2,7 @@ import { Color } from '@codexo/exojs';
 import { Matrix4 } from '@codexo/exojs/math';
 import { Vector3 } from '@codexo/exojs/math';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { RenderingContext, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
+import { RenderingContext, RenderTexture, ScaleModes, Sprite, Texture, TextureRegion, WrapModes } from '@codexo/exojs/rendering';
 import { TextureFormat } from '@codexo/exojs/rendering';
 import { DataTexture } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
@@ -507,6 +507,99 @@ export const rendererContracts = (name: string, create: (size: number) => Promis
           expect(blue[1]).toBe(0);
         } finally {
           close(renderer, layer, geometry, surface, pixels, array, target, eye);
+        }
+      }));
+
+    test('cutout shadows track per-slot sampling changes even when the texture and UVs are unchanged', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(1.8, 1.8, { centeredY: true });
+        const receiver = new Material3D({ cullMode: 'none', specular: 0, castShadow: false });
+        const cutout = new Material3D({ transparency: 'cutout', cullMode: 'none' });
+        const ground = population(geometry, receiver);
+        const caster = population(geometry, cutout, 1, 3);
+        caster.setUvRect(0, 1.25, 0.5, 0, 0);
+        const texture = new DataTexture({
+          width: 2,
+          height: 1,
+          format: TextureFormat.Rgba8,
+          data: new Uint8Array([255, 255, 255, 255, 0, 0, 0, 0]),
+        });
+        const sampler = {
+          minFilter: ScaleModes.Nearest,
+          magFilter: ScaleModes.Nearest,
+          wrapS: WrapModes.Repeat,
+          wrapT: WrapModes.ClampToEdge,
+        } as const;
+        caster.textureBindings = { textures: [texture], samplers: [sampler] };
+        const eye = camera();
+        const target = new RenderTexture(size, size, { depth: true });
+        const renderer = new SpatialRenderer(backend, { shadowMapSize: 128 });
+        const env = environment();
+        env.shadowEnabled = true;
+        env.sunDirection.set(3, 0, 1);
+        env.ambientIntensity = 0;
+        env.sun.shadowExtent = 6;
+
+        try {
+          renderer.renderView(view(eye), target, [ground], env);
+          const lit = await pixel(backend, target);
+          renderer.renderView(view(eye), target, [ground, caster], env);
+          const shadowed = await pixel(backend, target);
+          expect(shadowed[0]).toBeLessThan(lit[0]! * 0.75);
+
+          caster.textureBindings = { textures: [texture], samplers: [{ ...sampler, wrapS: WrapModes.ClampToEdge }] };
+          renderer.resetFrameMetrics();
+          renderer.renderView(view(eye), target, [ground, caster], env);
+          expect(await pixel(backend, target)).toEqual(lit);
+          expect(renderer.metrics.shadowDrawCalls).toBe(1);
+
+          caster.textureBindings = { textures: [texture], samplers: [{ ...sampler, wrapS: WrapModes.ClampToEdge }] };
+          renderer.resetFrameMetrics();
+          renderer.renderView(view(eye), target, [ground, caster], env);
+          expect(renderer.metrics.shadowCacheHits).toBe(1);
+        } finally {
+          close(renderer, ground, caster, geometry, receiver, cutout, texture, target, eye);
+        }
+      }));
+
+    test('growing main visibility with shadows disabled preserves the next caster order upload', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(1.8, 1.8, { centeredY: true });
+        const receiver = new Material3D({ cullMode: 'none', specular: 0, castShadow: false });
+        const surface = material();
+        const ground = population(geometry, receiver);
+        const small = createQuad3D(0.7, 0.7, { centeredY: true });
+        const casters = population(small, surface, 1, 100);
+        casters.add({ position: { x: 3, y: 0, z: 1 } });
+
+        for (let i = 0; i < 64; i++) {
+          casters.add({ position: { x: 100, y: 0, z: 1 } });
+        }
+
+        const eye = camera();
+        const other = camera(100);
+        const target = new RenderTexture(size, size, { depth: true });
+        const renderer = new SpatialRenderer(backend, { shadowMapSize: 128 });
+        const env = environment();
+        env.shadowEnabled = true;
+        env.sunDirection.set(3, 0, 1);
+        env.ambientIntensity = 0;
+        env.sun.shadowExtent = 6;
+
+        try {
+          renderer.renderView(view(eye), target, [ground, casters], env);
+          const shadowed = await pixel(backend, target);
+          expect(renderer.metrics.orderUploadedBytes).toBe(8);
+          renderer.renderView(view(other), target, [casters], env, undefined, { shadowPass: false });
+          // Force a new depth pass while retaining the same single caster in slot 1.
+          env.sun.shadowTarget.y = 0.01;
+          renderer.resetFrameMetrics();
+          renderer.renderView(view(eye), target, [ground, casters], env);
+          expect(await pixel(backend, target)).toEqual(shadowed);
+          expect(renderer.metrics.shadowDrawCalls).toBe(1);
+          expect(renderer.metrics.orderUploadedBytes).toBe(4);
+        } finally {
+          close(renderer, ground, casters, geometry, small, receiver, surface, target, eye, other);
         }
       }));
 

@@ -555,7 +555,9 @@ export class WebGl2SpatialRenderer {
       resource.mainVersion = prepared.mainVersion;
     }
 
-    if (resource.shadowVersion !== prepared.shadowVersion) {
+    // With shadows disabled the CPU selection keeps its version but supplies no
+    // indices. A grown buffer must stay invalid until those indices are uploaded.
+    if (prepared.shadowCount > 0 && resource.shadowVersion !== prepared.shadowVersion) {
       this._uploadOrder(resource.shadowOrder, prepared.shadowOrder, prepared.shadowCount);
       resource.shadowVersion = prepared.shadowVersion;
     }
