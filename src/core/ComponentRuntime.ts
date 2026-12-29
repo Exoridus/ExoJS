@@ -192,11 +192,13 @@ export class ComponentRuntime {
     this._pendingJoins.delete(component);
     this._pendingActivations.delete(component);
 
+    const attachment = component._attachment;
+
     if (component.active) {
       this._deactivate(component);
     }
 
-    if (component._runtime !== this) {
+    if (component._runtime !== this || component._attachment !== attachment) {
       return;
     }
 
