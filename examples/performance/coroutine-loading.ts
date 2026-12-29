@@ -1,17 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  type Coroutine,
-  FixedResolutionCanvasSizing,
-  type FrameBudget,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, type Coroutine, FixedResolutionCanvasSizing, type FrameBudget, Scene, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 const TILE_COUNT = 9000;
 const TILE_SIZE = 12;

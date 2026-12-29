@@ -1,16 +1,5 @@
-import {
-  Application,
-  CallbackRenderPass,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  RenderNodePass,
-  RenderPipeline,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { CallbackRenderPass, Graphics, type RenderingContext, RenderNodePass, RenderPipeline, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class CustomRenderPassScene extends Scene {

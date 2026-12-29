@@ -4,7 +4,7 @@
   "symbol": "AnyAssetType",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Any AssetType, whatever its source, resource, option and stored types - the element type of an Extension's `assets` list.",
         "The source and stored types appear on both sides of the codec contract, so no narrower parameterisation accepts every concrete type."
       ],
-      "importLine": "import { AnyAssetType } from '@codexo/exojs'",
+      "importLine": "import { AnyAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

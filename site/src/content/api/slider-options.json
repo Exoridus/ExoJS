@@ -4,7 +4,7 @@
   "symbol": "SliderOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for Slider."
       ],
-      "importLine": "import { SliderOptions } from '@codexo/exojs'",
+      "importLine": "import { SliderOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

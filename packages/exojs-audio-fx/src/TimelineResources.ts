@@ -1,4 +1,4 @@
-import { type AudioInstrument, Sound } from '@codexo/exojs';
+import { type AudioInstrument, Sound } from '@codexo/exojs/audio';
 
 import type { MusicalTrackBinding } from './MusicalSequencePlayer';
 import { TimelineCleanup } from './TimelineCleanup';

@@ -4,7 +4,7 @@
   "symbol": "KeyEventType",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Keyboard phase delivered to a focused node."
       ],
-      "importLine": "import { KeyEventType } from '@codexo/exojs'",
+      "importLine": "import { KeyEventType } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

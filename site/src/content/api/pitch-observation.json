@@ -4,7 +4,7 @@
   "symbol": "PitchObservation",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One window of mono PCM. Frame coordinates belong to the supplied sample clock."
       ],
-      "importLine": "import { PitchObservation } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { PitchObservation } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

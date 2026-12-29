@@ -4,7 +4,7 @@
   "symbol": "Gamepad",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 26,
   "counts": {
@@ -23,7 +23,7 @@
         "Subscribe to onConnect / onDisconnect for hardware lifecycle, onButtonDown / onButtonUp / onAxisChange for granular per-event notifications, or call onTrigger / onActive / onStart / onStop to register stateful InputBindings pinned to this slot.",
         "Listeners survive disconnect/reconnect cycles - a binding registered when the slot was empty will automatically activate when a pad connects."
       ],
-      "importLine": "import { Gamepad } from '@codexo/exojs'",
+      "importLine": "import { Gamepad } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,6 +1,7 @@
 /** @jsxImportSource @codexo/exojs */
-import { AnimatedSprite, type AnimatedSpriteClipDefinition, type Rectangle, type Texture } from '@codexo/exojs';
 import { jsxConstruct } from '@codexo/exojs/jsx';
+import { type Rectangle } from '@codexo/exojs/math';
+import { AnimatedSprite, type AnimatedSpriteClipDefinition, type Texture } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

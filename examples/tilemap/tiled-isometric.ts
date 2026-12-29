@@ -1,4 +1,5 @@
-import { Application, Color, Container, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { type TileMap, TileMapNode, TileProjection } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';

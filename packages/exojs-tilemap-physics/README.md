@@ -1,12 +1,10 @@
-# @codexo/exojs/tilemap-physics
+# @codexo/exojs/tilemap/physics
 
 Static physics colliders from ExoJS tilemap collision geometry.
 
-> An optional Core subpath connecting `@codexo/exojs/tilemap` and `@codexo/exojs/physics`. Construct its API directly; importing it registers nothing.
+> An optional Core subpath connecting `@codexo/exojs/tilemap` and `@codexo/exojs/physics/2d`. Construct its API directly; importing it registers nothing.
 
-`@codexo/exojs/tilemap` never imports physics and `@codexo/exojs/physics` never imports tilemap; this package is the seam between them, so both stay usable on their own.
-
-The former `@codexo/exojs-tilemap-physics` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
+`@codexo/exojs/tilemap` never imports physics and `@codexo/exojs/physics/2d` never imports tilemap; this package is the seam between them, so both stay usable on their own.
 
 ## Installation
 
@@ -21,8 +19,8 @@ npm install --save-exact @codexo/exojs
 Only orthogonal and isometric layers have the rectangular logical cells required by tile collision. Constructing a `TileColliderStreamer` for a staggered or hexagonal layer throws immediately, before creating physics bodies; these grids require colliders built separately.
 
 ```ts
-import { PhysicsWorld } from '@codexo/exojs/physics';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1600 } });
 const colliders = new TileColliderStreamer(world, groundLayer);
@@ -61,7 +59,7 @@ The source is sampled while a partition is built and is expected to answer ident
 An object layer is static data with no residency, so it gets a one-shot build:
 
 ```ts
-import { buildObjectLayerColliders } from '@codexo/exojs/tilemap-physics';
+import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';
 
 const built = buildObjectLayerColliders(world, triggersLayer, {
   isSensor: true,

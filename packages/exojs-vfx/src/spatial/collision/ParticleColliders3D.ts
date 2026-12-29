@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Fixed-capacity typed-array indices and copied path indices are bounded by validated counts. */
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 /** A bounded visual response, independent of gameplay physics. */
 export interface ParticleCollisionOptions3D {

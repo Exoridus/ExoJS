@@ -1,10 +1,10 @@
 {
   "title": "BlurFilter",
-  "description": "Gaussian blur Filter, run as two separable passes. The input is swept along X into a scratch target, then that scratch is swept along Y into the output, each sweep sampling a Gaussian kernel of strength standard deviations in ONE draw. Because the two sweeps are chained rather than summed, the effective 2D kernel is their product - a real isotropic blur that reaches diagonally as well as along the axes. (Summing the two sweeps into one target instead, which is what this filter used to do, produces a cross: a pixel diagonally off a corner is touched by neither sweep and stays black at any strength.) ```ts // The same blur as CSS `filter: blur(4px)`. subtree.filters = [new BlurFilter({ strength: 4 })]; ``` The kernel is truncated at three standard deviations, so the filter reaches `strength * 3` logical units outside its input on every edge and the tap count follows the strength without the caller choosing one. Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one.",
+  "description": "Gaussian blur Filter, run as two separable passes. The input is swept along X into a scratch target, then that scratch is swept along Y into the output, each sweep sampling a Gaussian kernel of strength standard deviations in ONE draw. Because the two sweeps are chained rather than summed, the effective 2D kernel is their product - a real isotropic blur that reaches diagonally as well as along the axes. (Summing the two sweeps into one target instead, which is what this filter used to do, produces a cross: a pixel diagonally off a corner is touched by neither sweep and stays black at any strength.) The kernel is truncated at three standard deviations, so the filter reaches `strength * 3` logical units outside its input on every edge and the tap count follows the strength without the caller choosing one. Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one.",
   "symbol": "BlurFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -22,11 +22,11 @@
         "Gaussian blur Filter, run as two separable passes.",
         "The input is swept along X into a scratch target, then that scratch is swept along Y into the output, each sweep sampling a Gaussian kernel of strength standard deviations in ONE draw. Because the two sweeps are chained rather than summed, the effective 2D kernel is their product - a real isotropic blur that reaches diagonally as well as along the axes.",
         "(Summing the two sweeps into one target instead, which is what this filter used to do, produces a cross: a pixel diagonally off a corner is touched by neither sweep and stays black at any strength.)",
-        "```ts // The same blur as CSS `filter: blur(4px)`. subtree.filters = [new BlurFilter({ strength: 4 })]; ```",
+        "```ts\n// The same blur as CSS `filter: blur(4px)`.\nsubtree.filters = [new BlurFilter({ strength: 4 })];\n```",
         "The kernel is truncated at three standard deviations, so the filter reaches `strength * 3` logical units outside its input on every edge and the tap count follows the strength without the caller choosing one.",
         "Runs on a ShaderFilter carrying both a GLSL and a WGSL source, so it works on either backend without the caller choosing one."
       ],
-      "importLine": "import { BlurFilter } from '@codexo/exojs'",
+      "importLine": "import { BlurFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

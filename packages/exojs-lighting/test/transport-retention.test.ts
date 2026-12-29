@@ -1,4 +1,6 @@
-import { Color, Container, DataTexture, Rectangle, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { TransportCapacityError, TransportGeometry, transportTableWidth } from '../src/backends/transportGeometry';

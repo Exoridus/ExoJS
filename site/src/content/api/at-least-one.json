@@ -4,7 +4,7 @@
   "symbol": "AtLeastOne",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Requires at least one property of `T` to be present. Used to reject empty composite bindings such as `new AxisAction({})` at compile time."
       ],
-      "importLine": "import { AtLeastOne } from '@codexo/exojs'",
+      "importLine": "import { AtLeastOne } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

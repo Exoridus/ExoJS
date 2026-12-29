@@ -1,14 +1,15 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createQuad3D } from '#geometryPrimitives';
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Matrix4 } from '#math/Matrix4';
-import { Vector3 } from '#math/Vector3';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
 import { InstanceFlag } from '#spatialTypes';

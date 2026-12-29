@@ -4,7 +4,7 @@
   "symbol": "MeshGeometryData",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Raw mesh data produced by geometry builders. `vertices` is a flat `Float32Array` of `(x, y)` pairs, `indices` is a triangle list for indexed rendering, and `points` is the original outline/perimeter path as a flat number array."
       ],
-      "importLine": "import { MeshGeometryData } from '@codexo/exojs'",
+      "importLine": "import { MeshGeometryData } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

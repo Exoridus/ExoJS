@@ -1,4 +1,7 @@
-import { type AnimatedSprite, Ease, type ObservableVector, Scene, SceneAvailability, Sprite, type Tween } from '@codexo/exojs';
+import { Scene, SceneAvailability } from '@codexo/exojs';
+import { Ease, type Tween } from '@codexo/exojs/animation';
+import { type ObservableVector } from '@codexo/exojs/math';
+import { type AnimatedSprite, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class Level extends Scene {

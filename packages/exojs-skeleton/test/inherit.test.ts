@@ -1,4 +1,6 @@
-import { AnimationClip, Container, Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, Texture } from '@codexo/exojs/rendering';
 
 import { type BoneDefinition, type BoneInherit, Skeleton, SkeletonData, SkeletonFormatError } from '../src/index';
 import { convertSpineSkeleton } from '../src/spine';

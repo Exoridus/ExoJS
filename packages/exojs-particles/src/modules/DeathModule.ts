@@ -28,8 +28,16 @@ import type { ParticleSystem } from '#ParticleSystem';
  * Implementation pattern:
  *
  * ```ts
- * onDeath(system, death) {
- *     this._childSystem.burstAt(death.x, death.y, 8);
+ * onDeath(system: ParticleSystem, death: ParticleDeathContext) {
+ *   // The child CPU system uses the same coordinate space.
+ *   for (let i = 0; i < 8; i++) {
+ *     const spark = this._childSystem.emit();
+ *     if (!spark) break;
+ *     spark.position.set(death.x, death.y);
+ *     const angle = i * Math.PI / 4;
+ *     spark.velocity.set(60 * Math.cos(angle), 60 * Math.sin(angle));
+ *     spark.lifetime = 0.3;
+ *   }
  * }
  * ```
  */

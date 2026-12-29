@@ -1,13 +1,12 @@
+import { logger, Signal } from '@codexo/exojs';
 import {
   type AudioBus,
   getAudioContext,
   isAudioContextReady,
-  logger,
   onAudioContextReady,
   registerAudioWorkletProcessor,
-  Signal,
   type Voice,
-} from '@codexo/exojs';
+} from '@codexo/exojs/audio';
 
 import { AudioTap } from './AudioTap';
 import type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';

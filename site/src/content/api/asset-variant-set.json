@@ -4,7 +4,7 @@
   "symbol": "AssetVariantSet",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 7,
   "counts": {
@@ -24,7 +24,7 @@
         "Selection happens before the source is canonicalized, so asset identity is keyed on the file that was actually chosen. Two devices picking different candidates therefore get different cache entries instead of one entry whose contents depend on who wrote it last.",
         "Inline sources such as `hero@{1,2,3}x.{png,webp}` choose a literal texture file without probing the network. Either group may be omitted. An explicit rule for the same source takes precedence. Other sources resolve to themselves when no rule is defined."
       ],
-      "importLine": "import { AssetVariantSet } from '@codexo/exojs'",
+      "importLine": "import { AssetVariantSet } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

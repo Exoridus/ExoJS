@@ -4,7 +4,7 @@
   "symbol": "GltfCameraDefinition",
   "kind": "type",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Camera projections are retained as metadata. Instances use the application's existing cameras."
       ],
-      "importLine": "import { GltfCameraDefinition } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfCameraDefinition } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

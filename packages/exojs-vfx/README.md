@@ -1,8 +1,8 @@
 # @codexo/exojs/vfx
 
-The unified optional native visual-effects entry point for ExoJS v0.22: particles, reusable effect assets, GPU numeric fields, gas simulation, distortion, procedural geometry and native scene transitions. It uses the existing scene hierarchy, asset loader, renderer, animation and system contracts on WebGL2 and WebGPU. Importing Core alone does not import VFX. Individual named imports retain optional-module isolation.
+The unified optional native visual-effects entry point for ExoJS includes particles, reusable effect assets, GPU numeric fields, gas simulation, distortion, procedural geometry and native scene transitions. It uses the existing scene hierarchy, asset loader, renderer, animation and system contracts on WebGL2 and WebGPU. Importing Core alone does not import VFX. Individual named imports retain optional-module isolation.
 
-`@codexo/exojs/particles` remains a deprecated compatibility re-export during v0.22. Both paths expose the same classes, renderer bindings and runtime objects. Removal is planned for v0.23; see [migration guidance](docs/migration-v022.md).
+Import particle emitters, simulation modules and effect layers from `@codexo/exojs/vfx`. The old `/particles` entry was removed in v0.23.
 
 ## Reusable definitions and independent playback
 
@@ -40,7 +40,7 @@ The current asset schema implements native particle layers, analytic rings and e
 Create one field for compatible optical contributions and one capture for each meaningful painter-order boundary:
 
 ```ts
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { DistortionField, DistortionPass, DistortionSource } from '@codexo/exojs/vfx';
 
 const background = new Container();
@@ -89,7 +89,8 @@ See [distortion and composition](docs/distortion.md) for viewport, clipping, tra
 ## Smoke, fire and interactive fog
 
 ```ts
-import { Scene, type RenderingContext, type Seconds } from '@codexo/exojs';
+import { Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 
 export class SmokeScene extends Scene {

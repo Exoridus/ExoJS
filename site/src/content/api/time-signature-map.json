@@ -4,7 +4,7 @@
   "symbol": "TimeSignatureMap",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Converts notated bars to quarter-note beats. Every change explicitly begins a new bar."
       ],
-      "importLine": "import { TimeSignatureMap } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { TimeSignatureMap } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

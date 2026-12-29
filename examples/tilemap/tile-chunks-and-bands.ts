@@ -1,23 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  ActionMap,
-  Application,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Keyboard,
   PixelSnapMode,
-  Rectangle,
   type RenderingContext,
-  Scene,
-  type Seconds,
   type Sprite,
   Spritesheet,
   type SpritesheetData,
   TextureRegion,
-  VectorAction,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';

@@ -1,4 +1,5 @@
-import type { Scene, View } from '@codexo/exojs';
+import type { Scene } from '@codexo/exojs';
+import type { View } from '@codexo/exojs/rendering';
 import { type ChunkSource, ChunkStreamer, type TileLayer } from '@codexo/exojs/tilemap';
 
 // #region guide:chunk-streaming

@@ -4,7 +4,7 @@
   "symbol": "BeatAnalysisInput",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { BeatAnalysisInput } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatAnalysisInput } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

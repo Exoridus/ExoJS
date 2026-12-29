@@ -1,4 +1,6 @@
-import { ActionMap, Application, Color, FixedResolutionCanvasSizing, Keyboard, Label, type Seconds, VectorAction } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Vector3 } from '@codexo/exojs/math';
 import {
   CharacterController3D,
   cookGeometry3D,
@@ -18,8 +20,8 @@ import {
   LitMaterial3D,
   type Material3D,
   Node3D,
-  Vector3,
 } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

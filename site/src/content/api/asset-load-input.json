@@ -4,7 +4,7 @@
   "symbol": "AssetLoadInput",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single entry, or an array, tuple or named object of entries whose shape a load preserves. Named groups reserve `type` for descriptors."
       ],
-      "importLine": "import { AssetLoadInput } from '@codexo/exojs'",
+      "importLine": "import { AssetLoadInput } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

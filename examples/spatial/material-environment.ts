@@ -1,18 +1,9 @@
-import {
-  Application,
-  Color,
-  DataTexture,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  type RenderingContext,
-  ScaleModes,
-  Slider,
-  TextureFormat,
-  WrapModes,
-} from '@codexo/exojs';
-import { createBox3D, createCylinder3D, createQuad3D, createSphere3D, createTorus3D, Vector3 } from '@codexo/exojs/spatial';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { Vector3 } from '@codexo/exojs/math';
+import { DataTexture, Graphics, type RenderingContext, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
+import { createBox3D, createCylinder3D, createQuad3D, createSphere3D, createTorus3D } from '@codexo/exojs/spatial';
 import { PbrEnvironment, type PbrEnvironmentSource, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import { Label, Slider } from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

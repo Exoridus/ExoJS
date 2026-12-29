@@ -1,5 +1,5 @@
-import { BlendModes, MeshMaterial, type RenderBatch, type RenderTexture, Shader, type Texture, UniformType } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { BlendModes, MeshMaterial, type RenderBatch, type RenderTexture, Shader, type Texture, UniformType } from '@codexo/exojs/rendering';
 
 import type { sunQuadUniforms } from './backends/FrameLightingBackend';
 import { type LightQuadMaterial, lightQuadUniforms } from './backends/lightQuads';

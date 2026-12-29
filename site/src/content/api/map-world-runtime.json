@@ -1,6 +1,6 @@
 {
   "title": "MapWorldRuntime",
-  "description": "The live side of a MapWorld: loads and unloads levels on demand, each with its own asset scope and its own lifetime. ExoJS provides the mechanism, not the streaming policy. Nothing here watches a camera or guesses a radius: game code reads MapWorld.getNeighbours / MapWorld.getLevelsInBounds and calls loadLevel and unloadLevel when it decides to. Scope layout - the runtime owns everything below its own scope and nothing above it: ```text scene.loader (given to the runtime, never destroyed by it) └─ world (the runtime's own scope) ├─ level:forest └─ level:cave ```",
+  "description": "The live side of a MapWorld: loads and unloads levels on demand, each with its own asset scope and its own lifetime. ExoJS provides the mechanism, not the streaming policy. Nothing here watches a camera or guesses a radius: game code reads MapWorld.getNeighbours / MapWorld.getLevelsInBounds and calls loadLevel and unloadLevel when it decides to. Scope layout - the runtime owns everything below its own scope and nothing above it:",
   "symbol": "MapWorldRuntime",
   "kind": "class",
   "subsystem": "tilemap",
@@ -22,7 +22,7 @@
         "The live side of a MapWorld: loads and unloads levels on demand, each with its own asset scope and its own lifetime.",
         "ExoJS provides the mechanism, not the streaming policy. Nothing here watches a camera or guesses a radius: game code reads MapWorld.getNeighbours / MapWorld.getLevelsInBounds and calls loadLevel and unloadLevel when it decides to.",
         "Scope layout - the runtime owns everything below its own scope and nothing above it:",
-        "```text scene.loader (given to the runtime, never destroyed by it) └─ world (the runtime's own scope) ├─ level:forest └─ level:cave ```"
+        "```text\nscene.loader          (given to the runtime, never destroyed by it)\n └─ world             (the runtime's own scope)\n     ├─ level:forest\n     └─ level:cave\n```"
       ],
       "importLine": "import { MapWorldRuntime } from '@codexo/exojs/tilemap'",
       "sourceLink": null

@@ -12,7 +12,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 > **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
-> npm install @codexo/exojs @codexo/exojs-tiled
+> npm install --save-exact @codexo/exojs @codexo/exojs-tiled
 > ```
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
@@ -76,6 +76,8 @@ Importing the package no longer types bare `.tmj` paths at the TypeScript level;
 
 ## Reading the map
 
+The short listings from here on are fragments. In them `map` is a `TiledMap`, the source document, and not the `TileMap` that the first scene draws. To try one, import `TiledMap` from `@codexo/exojs-tiled` and add this to that scene's `load()`: `const map = await this.loader.load({ type: TiledMap, source: 'levels/forest.tmj' })`. Rename the variable if you keep both.
+
 `TiledMap` exposes the parsed metadata, layers, and the resolved tileset textures:
 
 ```ts
@@ -98,7 +100,9 @@ Tiled's custom properties (on maps, layers, tiles, and objects) survive the trip
 ```ts
 const tileMap = map.toTileMap();
 const [spawnLayer] = tileMap.objectLayers;
+if (!spawnLayer) throw new Error('Expected an object layer.');
 const spawn = spawnLayer.objects.find(object => object.name === 'PlayerSpawn');
+if (!spawn) throw new Error('Add PlayerSpawn to the first object layer.');
 
 spawn.properties.maxHealth; // number, e.g. 100
 spawn.properties.label;     // string
@@ -230,13 +234,13 @@ for (const shape of definition?.collision ?? []) {
 
 `buildTileCollisionGeometry(layer)` does that placement for a whole layer, applying each tile's flip/rotation transform plus the tileset and layer offsets and merging adjacent whole-cell boxes into as few rectangles as it can. It returns plain geometry — this package has no physics dependency.
 
-To go straight to colliders, `@codexo/exojs/tilemap-physics` builds and streams static bodies from that geometry:
+To go straight to colliders, `@codexo/exojs/tilemap/physics` builds and streams static bodies from that geometry:
 
 ```ts
 import { Scene, SystemOrder } from '@codexo/exojs';
-import { PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { TileLayer } from '@codexo/exojs/tilemap';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
 declare const ground: TileLayer;
 

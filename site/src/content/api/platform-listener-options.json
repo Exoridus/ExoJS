@@ -3,8 +3,8 @@
   "description": "Listener flags the input pipeline needs when it subscribes to a platform event.",
   "symbol": "PlatformListenerOptions",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Listener flags the input pipeline needs when it subscribes to a platform event."
       ],
-      "importLine": "import { PlatformListenerOptions } from '@codexo/exojs'",
+      "importLine": "import { PlatformListenerOptions } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

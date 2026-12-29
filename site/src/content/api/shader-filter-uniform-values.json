@@ -4,7 +4,7 @@
   "symbol": "ShaderFilterUniformValues",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Starting values accepted for the filter's declared uniforms."
       ],
-      "importLine": "import { ShaderFilterUniformValues } from '@codexo/exojs'",
+      "importLine": "import { ShaderFilterUniformValues } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "UISpriteBackground",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Flat textured background: one image stretched over the widget box or tiled across it. Use a nine-slice instead for art with a frame that must keep its corner proportions."
       ],
-      "importLine": "import { UISpriteBackground } from '@codexo/exojs'",
+      "importLine": "import { UISpriteBackground } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

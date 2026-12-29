@@ -4,7 +4,7 @@
   "symbol": "AnimationParameterShape",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The constraint on a parameter type: every property is a number or a boolean. Interfaces satisfy it as well as type literals."
       ],
-      "importLine": "import { AnimationParameterShape } from '@codexo/exojs'",
+      "importLine": "import { AnimationParameterShape } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

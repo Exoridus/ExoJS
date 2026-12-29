@@ -50,7 +50,7 @@ const reports: Array<{
 const compare = (baseline: string, candidate: string, evidence: { tarballIntegrity?: string; tarballSha256?: string } = {}): void => {
   const previous = readPackageSurface(baseline, candidate);
   const current = readPackageSurface(candidate);
-  const findings = comparePackageSurfaces(previous, current);
+  const findings = comparePackageSurfaces(previous, current, evidence.tarballSha256);
   recordClockMigration(evidence.tarballSha256, findings);
   recordShaderMigration(evidence.tarballSha256, current, findings);
   reports.push({
@@ -115,7 +115,9 @@ try {
         throw new Error(`Cannot read registry baseline ${manifest.name}@${manifest.version}: ${packed.stderr || packed.stdout}`);
       }
 
-      const record = (JSON.parse(packed.stdout) as Array<{ name: string; version: string; filename: string; integrity: string }>)[0];
+      // npm emits either a list or a package-name keyed receipt.
+      const receipts = JSON.parse(packed.stdout) as Record<string, { name: string; version: string; filename: string; integrity: string }>;
+      const record = Object.values(receipts)[0];
 
       if (!record || record.filename.includes('/') || record.filename.includes('\\')) {
         throw new Error('Invalid npm pack receipt.');

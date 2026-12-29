@@ -1,4 +1,5 @@
-import { Button, Checkbox, Color, Dropdown, Label, Panel, Scene, Slider, Stack, TextInput } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Button, Checkbox, Dropdown, Label, Panel, Slider, Stack, TextInput } from '@codexo/exojs/ui';
 
 type Difficulty = 'casual' | 'normal' | 'brutal';
 

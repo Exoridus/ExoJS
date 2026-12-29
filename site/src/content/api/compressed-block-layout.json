@@ -4,7 +4,7 @@
   "symbol": "CompressedBlockLayout",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "Block geometry of a compressed format: the texel footprint of one block and how many bytes that block occupies.",
         "Both backends need it for every upload - WebGL2 to size the level slice it hands `compressedTexImage2D`, WebGPU to compute a `bytesPerRow` that counts block rows rather than texel rows - and the container parser needs it to validate a level's declared byte length before trusting it."
       ],
-      "importLine": "import { CompressedBlockLayout } from '@codexo/exojs'",
+      "importLine": "import { CompressedBlockLayout } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

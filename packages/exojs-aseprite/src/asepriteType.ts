@@ -1,5 +1,5 @@
-import type { AssetSourceCodec } from '@codexo/exojs';
-import { jsonSourceCodec } from '@codexo/exojs';
+import type { AssetSourceCodec } from '@codexo/exojs/assets';
+import { jsonSourceCodec } from '@codexo/exojs/assets';
 
 import type { AsepriteData } from './AsepriteData';
 import { AsepriteFormatError } from './AsepriteFormatError';

@@ -4,7 +4,7 @@
   "symbol": "TypedAssetDescriptor",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "A descriptor that names a schema-typed form of the resource its type produces: loading it yields `Resource`, which must be a subtype of what the descriptor would load without it. Generated asset types use it to carry an authored file's names, such as `TileMap<WorldSchema>` for a descriptor of the runtime tile-map type.",
         "The narrowing exists only at compile time. The plain object is the descriptor, so the same value loads through any application, and a descriptor without the narrowing loads the same resource."
       ],
-      "importLine": "import { TypedAssetDescriptor } from '@codexo/exojs'",
+      "importLine": "import { TypedAssetDescriptor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

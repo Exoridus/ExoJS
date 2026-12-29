@@ -1,16 +1,15 @@
+import { Color, Scene } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  Color,
   Graphics,
-  Rectangle,
   type RenderingContext,
   RenderTexture,
   ScaleModes,
-  Scene,
   Sprite,
   Text,
   type Texture,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 /** Matched native draws, including actual GPU mip sampling before inspection. */
 export class NativeBasisLabScene extends Scene {

@@ -1,4 +1,5 @@
-import { AnimationClip, Mesh, Sprite, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Mesh, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '../src/index';
 import { parseSpineAtlas, spineAtlasRegions } from '../src/spine';

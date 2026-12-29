@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 import type { Node3D } from '@codexo/exojs/spatial';
 
 import type { EffectLayerDefinition3D } from './EffectDefinition3D';

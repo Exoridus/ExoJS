@@ -4,7 +4,7 @@
   "symbol": "Assets",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "A reusable, typed asset container.",
         "Each field is materialized as a handle-hybrid leaf: a resource type's leaf IS a usable placeholder resource (`Texture`/`Sound`) that heals in place once adopted by a loader; a value type's leaf is an `AssetRef`. The container exposes those leaves as direct typed properties and via an `entries` record."
       ],
-      "importLine": "import { Assets } from '@codexo/exojs'",
+      "importLine": "import { Assets } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

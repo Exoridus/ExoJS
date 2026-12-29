@@ -1,4 +1,4 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
 
 import { meshBoundaryLoops } from './meshBoundary';
 import type { OccluderPlacement } from './OccluderPlacement';

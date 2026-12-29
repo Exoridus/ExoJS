@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './EffectDefinition';
 import { freezeEffectDocument } from './effectDefinitionData';

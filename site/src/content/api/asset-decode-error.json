@@ -4,7 +4,7 @@
   "symbol": "AssetDecodeError",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "Raised when bytes that were successfully obtained cannot be turned into a resource: a malformed container index, an XML document the parser rejected, audio the browser could not decode, an empty buffer.",
         "Distinct from AssetNetworkError and AssetCacheError because the reaction differs: a transport failure is worth retrying and a cache failure is worth ignoring, while broken content stays broken - the asset has to be dropped or the file fixed. Narrow with `error instanceof AssetDecodeError`; the decoder's own error stays reachable through Error.cause."
       ],
-      "importLine": "import { AssetDecodeError } from '@codexo/exojs'",
+      "importLine": "import { AssetDecodeError } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

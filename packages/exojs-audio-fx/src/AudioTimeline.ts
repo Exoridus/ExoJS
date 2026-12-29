@@ -1,4 +1,4 @@
-import { AudioInstrument, AudioRegion, type AudioSystem, type Playable, type PlaybackPreparationOptions, Sound } from '@codexo/exojs';
+import { AudioInstrument, AudioRegion, type AudioSystem, type Playable, type PlaybackPreparationOptions, Sound } from '@codexo/exojs/audio';
 
 import { AudioTimelineTrack } from './AudioTimelineTrack';
 import type {

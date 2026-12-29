@@ -131,7 +131,7 @@ export type LeaflessAssetKind = 'bmFont' | 'font' | 'image' | 'svg' | 'music' | 
  * bare resource while returning an `AssetRef` wrapper at runtime.
  *
  * ```ts
- * declare module '@codexo/exojs' {
+ * declare module '@codexo/exojs/assets' {
  *   interface AssetDefinitions {
  *     tileMap: { resource: TileMap; config: { source: string }; isValue: true };
  *   }
@@ -165,7 +165,9 @@ export type ValueAssetKind = CoreValueAssetKind | DeclaredValueAssetKind;
  * from the built-in types' own `extensions`. This is the single
  * declaration-merging surface for bare-path suffix inference:
  * ```ts
- * declare module '@codexo/exojs' {
+ * import '@codexo/exojs/assets';
+ *
+ * declare module '@codexo/exojs/assets' {
  *   interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }
  * }
  * ```

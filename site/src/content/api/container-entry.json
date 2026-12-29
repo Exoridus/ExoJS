@@ -4,7 +4,7 @@
   "symbol": "ContainerEntry",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One asset in a container's head. `offset` and `length` address the asset's own bytes within the uncompressed data section. `type` is the asset type name resolved against the loader's type map; `options` are forwarded to the handler's `createFromBytes`."
       ],
-      "importLine": "import { ContainerEntry } from '@codexo/exojs'",
+      "importLine": "import { ContainerEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import type { TextureRegion } from '@codexo/exojs';
+import type { TextureRegion } from '@codexo/exojs/rendering';
 
 import type { TileDefinition, TileProperties } from './types';
 import { validateNonNegativeInteger, validatePositiveInteger } from './types';

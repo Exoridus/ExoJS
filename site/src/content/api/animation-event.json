@@ -4,7 +4,7 @@
   "symbol": "AnimationEvent",
   "kind": "interface",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A named marker on a clip's timeline, dispatched when playback crosses it. Unchecked payloads remain `unknown`."
       ],
-      "importLine": "import { AnimationEvent } from '@codexo/exojs'",
+      "importLine": "import { AnimationEvent } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

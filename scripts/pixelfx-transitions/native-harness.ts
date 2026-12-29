@@ -1,12 +1,7 @@
 import {
   Application,
   Color,
-  ColorMatrixFilter,
-  FilterPass,
   FixedResolutionCanvasSizing,
-  Graphics,
-  Rectangle,
-  type RenderingContext,
   Scene,
   SceneTransition,
   type SceneTransitionEnvironment,
@@ -14,10 +9,10 @@ import {
   type SceneTransitionSelection,
   type SceneTransitionSession,
   type Seconds,
-  Sprite,
-  Texture,
   Time,
 } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { ColorMatrixFilter, FilterPass, Graphics, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 import {
   BurnAwaySceneTransition,
   ParticleDissolveSceneTransition,

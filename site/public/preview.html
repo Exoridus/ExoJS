@@ -38,70 +38,56 @@
                     return;
                 }
 
-                var exoEntry = './vendor/exojs/esm/index.js?no-cache=' + noCache;
-                var exoDebugEntry = './vendor/exojs/esm/debug/index.js?no-cache=' + noCache;
-                var exoExtensionsEntry = './vendor/exojs/esm/extensions/index.js?no-cache=' + noCache;
-                var exoRenderingEntry = './vendor/exojs/esm/rendering.js?no-cache=' + noCache;
-                var exoRendererSdkEntry = './vendor/exojs/esm/renderer-sdk.js?no-cache=' + noCache;
-                var exoJsxEntry = './vendor/exojs/esm/jsx/index.js?no-cache=' + noCache;
-                var exoJsxRuntimeEntry = './vendor/exojs/esm/jsx/runtime.js?no-cache=' + noCache;
-                var exoJsxDevRuntimeEntry = './vendor/exojs/esm/jsx/devRuntime.js?no-cache=' + noCache;
-                var particlesEntry = './vendor/exojs/esm/particles/index.js?no-cache=' + noCache;
-                var audioFxEntry = './vendor/exojs/esm/audio-fx/index.js?no-cache=' + noCache;
-                var tiledEntry = './vendor/exojs-tiled/esm/index.js?no-cache=' + noCache;
-                var tilemapEntry = './vendor/exojs/esm/tilemap/index.js?no-cache=' + noCache;
-                var ldtkEntry = './vendor/exojs-ldtk/esm/index.js?no-cache=' + noCache;
-                var physicsEntry = './vendor/exojs/esm/physics/index.js?no-cache=' + noCache;
-                var physicsDebugEntry = exoDebugEntry;
-                var tilemapPhysicsEntry = './vendor/exojs/esm/tilemap-physics/index.js?no-cache=' + noCache;
-                var lightingEntry = './vendor/exojs/esm/lighting/index.js?no-cache=' + noCache;
-                var pathfindingEntry = './vendor/exojs/esm/pathfinding/index.js?no-cache=' + noCache;
                 var importMap = {
                     imports: {
-                        '@codexo/exojs': exoEntry,
-                        '@codexo/exojs/debug': exoDebugEntry,
-                        '@codexo/exojs/extensions': exoExtensionsEntry,
-                        '@codexo/exojs/rendering': exoRenderingEntry,
-                        '@codexo/exojs/renderer-sdk': exoRendererSdkEntry,
-                        '@codexo/exojs/jsx': exoJsxEntry,
-                        '@codexo/exojs/jsx-runtime': exoJsxRuntimeEntry,
-                        '@codexo/exojs/jsx-dev-runtime': exoJsxDevRuntimeEntry,
-                        '@codexo/exojs/particles': particlesEntry,
-                        '@codexo/exojs/audio-fx': audioFxEntry,
-                        '@codexo/exojs/tilemap': tilemapEntry,
-                        '@codexo/exojs/physics': physicsEntry,
-                        '@codexo/exojs/tilemap-physics': tilemapPhysicsEntry,
-                        '@codexo/exojs/lighting': lightingEntry,
-                        '@codexo/exojs/pathfinding': pathfindingEntry,
+                        '@codexo/exojs': './vendor/exojs/esm/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/input': './vendor/exojs/esm/input/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/platform': './vendor/exojs/esm/platform/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/math': './vendor/exojs/esm/math/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/ui': './vendor/exojs/esm/ui/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/rendering': './vendor/exojs/esm/rendering/public.js?no-cache=' + noCache,
+                        '@codexo/exojs/renderer-sdk': './vendor/exojs/esm/renderer-sdk.js?no-cache=' + noCache,
+                        '@codexo/exojs/lighting/2d': './vendor/exojs/esm/lighting/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/lighting/3d': './vendor/exojs/esm/spatial/lighting/index.js?no-cache=' + noCache,
                         '@codexo/exojs/spatial': './vendor/exojs/esm/spatial/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/exopack': './vendor/exojs/esm/exopack.js?no-cache=' + noCache,
-                        '@codexo/exojs/streaming': './vendor/exojs/esm/streaming.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/lod': './vendor/exojs/esm/spatial/GeometryLod.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/gpu': './vendor/exojs/esm/spatial/gpu.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/gltf': './vendor/exojs/esm/spatial/gltf/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/gltf/formats': './vendor/exojs/esm/spatial/gltf/formats.js?no-cache=' + noCache,
                         '@codexo/exojs/spatial/pbr': './vendor/exojs/esm/spatial/pbr/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/animation': './vendor/exojs/esm/spatial/animation/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/physics/3d/debug': './vendor/exojs/esm/physics/3d/debug.js?no-cache=' + noCache,
-                        '@codexo/exojs/physics/3d': './vendor/exojs/esm/physics/3d/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/lighting': './vendor/exojs/esm/spatial/lighting/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/spatial/clustered-lights': './vendor/exojs/esm/spatial/clustered-lights/index.js?no-cache=' + noCache,
-                        '@codexo/exojs/vfx': './vendor/exojs/esm/vfx/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/animation': './vendor/exojs/esm/animation/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/animation/3d': './vendor/exojs/esm/spatial/animation/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton': './vendor/exojs/esm/skeleton/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton/spine': './vendor/exojs/esm/skeleton/spine.js?no-cache=' + noCache,
-                        '@codexo/exojs-particles': particlesEntry,
-                        '@codexo/exojs-audio-fx': audioFxEntry,
-                        '@codexo/exojs-tiled': tiledEntry,
+                        '@codexo/exojs/skeleton/formats': './vendor/exojs/esm/skeleton/formats.js?no-cache=' + noCache,
+                        '@codexo/exojs/physics': './vendor/exojs/esm/physics/shared.js?no-cache=' + noCache,
+                        '@codexo/exojs/physics/2d': './vendor/exojs/esm/physics/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/physics/3d': './vendor/exojs/esm/physics/3d/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/navigation/2d': './vendor/exojs/esm/pathfinding/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/navigation/3d': './vendor/exojs/esm/pathfinding/navmesh/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/network': './vendor/exojs/esm/network/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/tilemap': './vendor/exojs/esm/tilemap/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/tilemap/physics': './vendor/exojs/esm/tilemap-physics/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/assets': './vendor/exojs/esm/assets/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/assets/formats': './vendor/exojs/esm/formats.js?no-cache=' + noCache,
+                        '@codexo/exojs/exopack': './vendor/exojs/esm/exopack.js?no-cache=' + noCache,
+                        '@codexo/exojs/assets/streaming': './vendor/exojs/esm/streaming.js?no-cache=' + noCache,
+                        '@codexo/exojs/gltf': './vendor/exojs/esm/spatial/gltf/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/gltf/formats': './vendor/exojs/esm/spatial/gltf/formats.js?no-cache=' + noCache,
+                        '@codexo/exojs/audio': './vendor/exojs/esm/audio/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/audio/dsp': './vendor/exojs/esm/audio-fx/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/audio/music': './vendor/exojs/esm/audio-fx/music.js?no-cache=' + noCache,
+                        '@codexo/exojs/audio/formats': './vendor/exojs/esm/audio-fx/formats.js?no-cache=' + noCache,
+                        '@codexo/exojs/vfx': './vendor/exojs/esm/vfx/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/vfx/formats': './vendor/exojs/esm/vfx/formats/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/vfx/lighting': './vendor/exojs/esm/vfx/lighting/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/debug': './vendor/exojs/esm/debug/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/debug/physics/2d': './vendor/exojs/esm/physics/debug/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/debug/physics/3d': './vendor/exojs/esm/physics/3d/debug.js?no-cache=' + noCache,
+                        '@codexo/exojs/jsx': './vendor/exojs/esm/jsx/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/jsx-runtime': './vendor/exojs/esm/jsx/runtime.js?no-cache=' + noCache,
+                        '@codexo/exojs/jsx-dev-runtime': './vendor/exojs/esm/jsx/devRuntime.js?no-cache=' + noCache,
+                        '@codexo/exojs-tiled': './vendor/exojs-tiled/esm/index.js?no-cache=' + noCache,
                         '@codexo/exojs-tiled/xml': './vendor/exojs-tiled/esm/xml.js?no-cache=' + noCache,
                         '@codexo/exojs-aseprite': './vendor/exojs-aseprite/esm/index.js?no-cache=' + noCache,
                         '@codexo/exojs-aseprite/binary': './vendor/exojs-aseprite/esm/binary.js?no-cache=' + noCache,
-                        '@codexo/exojs-tilemap': tilemapEntry,
-                        '@codexo/exojs-ldtk': ldtkEntry,
-                        '@codexo/exojs-physics': physicsEntry,
-                        '@codexo/exojs-physics/debug': physicsDebugEntry,
-                        '@codexo/exojs-tilemap-physics': tilemapPhysicsEntry,
-                        '@codexo/exojs-lighting': lightingEntry,
-                        '@codexo/exojs-pathfinding': pathfindingEntry,
+                        '@codexo/exojs-ldtk': './vendor/exojs-ldtk/esm/index.js?no-cache=' + noCache,
                         // The asset catalog and shared example modules ship with this deployment.
                         '@codexo/exojs-assets': './vendor/exojs-assets/esm/index.js?no-cache=' + noCache,
                         '@codexo/exojs-assets/animations': './vendor/exojs-assets/esm/generated/animations.js?no-cache=' + noCache,

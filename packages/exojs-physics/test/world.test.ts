@@ -1,4 +1,5 @@
-import { Container, Drawable, type SceneNode, SystemRegistry, Time } from '@codexo/exojs';
+import { type SceneNode, SystemRegistry, Time } from '@codexo/exojs';
+import { Container, Drawable } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { createAabb, expandAabb } from '../src/Aabb';

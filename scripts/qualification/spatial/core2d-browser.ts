@@ -1,4 +1,5 @@
-import { Application, Color, Graphics, type RenderingContext, type RenderNode, Scene, Sprite, Texture, View } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Graphics, type RenderingContext, type RenderNode, Sprite, Texture, View } from '@codexo/exojs/rendering';
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
 

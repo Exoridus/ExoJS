@@ -1,20 +1,15 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import {
   AnimatedSprite,
-  Application,
-  Button,
-  Color,
   ColorMatrixFilter,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Label,
   Mesh,
-  Rectangle,
-  RetainedGroup,
-  Scene,
-  type Seconds,
+  RetainedContainer as RetainedGroup,
   Sprite,
   Spritesheet,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
+import { Button, Label } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 

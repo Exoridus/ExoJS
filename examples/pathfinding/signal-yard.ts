@@ -1,15 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type PointLike,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 import {
   type CrowdAgent,
   type CrowdGroup,
@@ -18,7 +8,8 @@ import {
   NavigationCrowd,
   Pathfinder,
   type PathResult,
-} from '@codexo/exojs/pathfinding';
+} from '@codexo/exojs/navigation/2d';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 // Chase three roaming beacons through the terminal. Rally them together to

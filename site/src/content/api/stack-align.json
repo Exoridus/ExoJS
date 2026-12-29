@@ -4,7 +4,7 @@
   "symbol": "StackAlign",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Where a stack places its children on the axis it does not flow along."
       ],
-      "importLine": "import { StackAlign } from '@codexo/exojs'",
+      "importLine": "import { StackAlign } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { Geometry, RenderBatch, type RenderingContext, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Geometry, RenderBatch, type RenderingContext } from '@codexo/exojs/rendering';
 
 // The application's own vertex writer: what it draws is its business, that the
 // buffer is republished with invalidate() is the guide's.

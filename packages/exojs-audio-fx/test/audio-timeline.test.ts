@@ -1,4 +1,4 @@
-import { AudioInstrument, AudioRegion, AudioSystem, getAudioContext, Sound } from '@codexo/exojs';
+import { AudioInstrument, AudioRegion, AudioSystem, getAudioContext, Sound } from '@codexo/exojs/audio';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AudioTimeline } from '../src/AudioTimeline';

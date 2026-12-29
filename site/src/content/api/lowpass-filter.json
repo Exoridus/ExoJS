@@ -4,7 +4,7 @@
   "symbol": "LowpassFilter",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Low-pass filter backed by a `BiquadFilterNode` in `lowpass` mode. Attenuates frequencies above the cutoff and passes everything below it. Useful for muffling audio (e.g., sound heard through a wall), taming harsh high-frequency content, or creating underwater/telephone effects. The `resonance` (Q) parameter controls the sharpness of the roll-off peak."
       ],
-      "importLine": "import { LowpassFilter } from '@codexo/exojs'",
+      "importLine": "import { LowpassFilter } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { TimeStepper } from '@codexo/exojs/physics';
+import { TimeStepper } from '@codexo/exojs/physics/2d';
 import { PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 

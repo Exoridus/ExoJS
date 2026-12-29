@@ -4,7 +4,7 @@
   "symbol": "SoundAssetOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options accepted by an asset of the built-in `sound` type."
       ],
-      "importLine": "import { SoundAssetOptions } from '@codexo/exojs'",
+      "importLine": "import { SoundAssetOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

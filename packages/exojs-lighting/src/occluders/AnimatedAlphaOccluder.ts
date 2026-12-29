@@ -1,4 +1,6 @@
-import { logger, type ReadonlyRectangle, RenderNode, Texture } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type ReadonlyRectangle } from '@codexo/exojs/math';
+import { RenderNode, Texture } from '@codexo/exojs/rendering';
 
 import { type AlphaOccluderDrawable, type AlphaOccluderOptions, traceAlphaFrame } from './alphaTrace';
 import type { OccluderPlacement } from './OccluderPlacement';

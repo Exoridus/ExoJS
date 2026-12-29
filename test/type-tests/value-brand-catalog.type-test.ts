@@ -3,7 +3,8 @@
 // resolved map from `load(catalog)` unwraps it back to `Config`. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
-import { type AssetRef, Assets, type Loader, type LoadingQueue, type Texture } from '@codexo/exojs';
+import { type AssetRef, Assets, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './helpers/catalog-leaf';
 

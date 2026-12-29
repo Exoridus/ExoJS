@@ -1,4 +1,4 @@
-import { BrowserPlatform } from '@codexo/exojs';
+import { BrowserPlatform } from '@codexo/exojs/platform';
 
 interface Frame {
   readonly callback: (time: number) => void;

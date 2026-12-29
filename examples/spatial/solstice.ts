@@ -1,14 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, Texture } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -20,11 +14,9 @@ import {
   Material3D,
   Mesh3D,
   Node3D,
-  PointLight3D,
-  SpatialEnvironment,
   SpatialView,
 } from '@codexo/exojs/spatial';
-import { enableClusteredLights } from '@codexo/exojs/spatial/clustered-lights';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';
 

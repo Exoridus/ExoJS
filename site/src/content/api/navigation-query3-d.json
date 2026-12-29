@@ -4,7 +4,7 @@
   "symbol": "NavigationQuery3D",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One reusable search workspace. Returned routes own their point and ID arrays."
       ],
-      "importLine": "import { NavigationQuery3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationQuery3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

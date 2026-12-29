@@ -1,4 +1,4 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs/assets';
 
 import { Geometry3D } from '#Geometry3D';
 

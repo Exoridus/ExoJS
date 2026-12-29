@@ -22,9 +22,9 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
-  "main": "./dist/exo.esm.js",
+  "main": "./dist/esm/index.js",
   "module": "./dist/esm/index.js",
-  "browser": "./dist/exo.esm.js",
+  "browser": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
   "sideEffects": [
     "./dist/esm/rendering/sprite/Sprite.js",
@@ -49,93 +49,65 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
-    "./extensions": {
-      "types": "./dist/esm/extensions/index.d.ts"
+    "./input": {
+      "types": "./dist/esm/input/index.d.ts",
+      "import": "./dist/esm/input/index.js",
+      "default": "./dist/esm/input/index.js"
+    },
+    "./platform": {
+      "types": "./dist/esm/platform/index.d.ts",
+      "import": "./dist/esm/platform/index.js",
+      "default": "./dist/esm/platform/index.js"
+    },
+    "./math": {
+      "types": "./dist/esm/math/index.d.ts",
+      "import": "./dist/esm/math/index.js",
+      "default": "./dist/esm/math/index.js"
+    },
+    "./ui": {
+      "types": "./dist/esm/ui/index.d.ts",
+      "import": "./dist/esm/ui/index.js",
+      "default": "./dist/esm/ui/index.js"
+    },
+    "./rendering": {
+      "types": "./dist/esm/rendering/public.d.ts",
+      "import": "./dist/esm/rendering/public.js",
+      "default": "./dist/esm/rendering/public.js"
     },
     "./renderer-sdk": {
       "types": "./dist/esm/renderer-sdk.d.ts",
       "import": "./dist/esm/renderer-sdk.js",
       "default": "./dist/esm/renderer-sdk.js"
     },
-    "./network": {
-      "types": "./dist/esm/network/index.d.ts",
-      "import": "./dist/esm/network/index.js",
-      "default": "./dist/esm/network/index.js"
-    },
-    "./formats": {
-      "types": "./dist/esm/formats.d.ts",
-      "import": "./dist/esm/formats.js",
-      "default": "./dist/esm/formats.js"
-    },
-    "./jsx": {
-      "types": "./dist/esm/jsx/index.d.ts",
-      "import": "./dist/esm/jsx/index.js",
-      "default": "./dist/esm/jsx/index.js"
-    },
-    "./jsx-runtime": {
-      "types": "./dist/esm/jsx/runtime.d.ts",
-      "import": "./dist/esm/jsx/runtime.js",
-      "default": "./dist/esm/jsx/runtime.js"
-    },
-    "./jsx-dev-runtime": {
-      "types": "./dist/esm/jsx/devRuntime.d.ts",
-      "import": "./dist/esm/jsx/devRuntime.js",
-      "default": "./dist/esm/jsx/devRuntime.js"
-    },
-    "./debug": {
-      "types": "./dist/esm/debug/index.d.ts",
-      "import": "./dist/esm/debug/index.js",
-      "default": "./dist/esm/debug/index.js"
-    },
-    "./tilemap": {
-      "types": "./dist/esm/tilemap/index.d.ts",
-      "import": "./dist/esm/tilemap/index.js",
-      "default": "./dist/esm/tilemap/index.js"
-    },
-    "./particles": {
-      "types": "./dist/esm/particles/index.d.ts",
-      "import": "./dist/esm/particles/index.js",
-      "default": "./dist/esm/particles/index.js"
-    },
-    "./audio-fx/formats": {
-      "types": "./dist/esm/audio-fx/formats.d.ts",
-      "import": "./dist/esm/audio-fx/formats.js",
-      "default": "./dist/esm/audio-fx/formats.js"
-    },
-    "./audio-fx": {
-      "types": "./dist/esm/audio-fx/index.d.ts",
-      "import": "./dist/esm/audio-fx/index.js",
-      "default": "./dist/esm/audio-fx/index.js"
-    },
-    "./physics": {
-      "types": "./dist/esm/physics/index.d.ts",
-      "import": "./dist/esm/physics/index.js",
-      "default": "./dist/esm/physics/index.js"
-    },
-    "./physics/3d": {
-      "types": "./dist/esm/physics/3d/index.d.ts",
-      "import": "./dist/esm/physics/3d/index.js",
-      "default": "./dist/esm/physics/3d/index.js"
-    },
-    "./physics/3d/debug": {
-      "types": "./dist/esm/physics/3d/debug.d.ts",
-      "import": "./dist/esm/physics/3d/debug.js",
-      "default": "./dist/esm/physics/3d/debug.js"
-    },
-    "./tilemap-physics": {
-      "types": "./dist/esm/tilemap-physics/index.d.ts",
-      "import": "./dist/esm/tilemap-physics/index.js",
-      "default": "./dist/esm/tilemap-physics/index.js"
-    },
-    "./lighting": {
+    "./lighting/2d": {
       "types": "./dist/esm/lighting/index.d.ts",
       "import": "./dist/esm/lighting/index.js",
       "default": "./dist/esm/lighting/index.js"
     },
-    "./pathfinding": {
-      "types": "./dist/esm/pathfinding/index.d.ts",
-      "import": "./dist/esm/pathfinding/index.js",
-      "default": "./dist/esm/pathfinding/index.js"
+    "./lighting/3d": {
+      "types": "./dist/esm/spatial/lighting/index.d.ts",
+      "import": "./dist/esm/spatial/lighting/index.js",
+      "default": "./dist/esm/spatial/lighting/index.js"
+    },
+    "./spatial": {
+      "types": "./dist/esm/spatial/index.d.ts",
+      "import": "./dist/esm/spatial/index.js",
+      "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/pbr": {
+      "types": "./dist/esm/spatial/pbr/index.d.ts",
+      "import": "./dist/esm/spatial/pbr/index.js",
+      "default": "./dist/esm/spatial/pbr/index.js"
+    },
+    "./animation": {
+      "types": "./dist/esm/animation/index.d.ts",
+      "import": "./dist/esm/animation/index.js",
+      "default": "./dist/esm/animation/index.js"
+    },
+    "./animation/3d": {
+      "types": "./dist/esm/spatial/animation/index.d.ts",
+      "import": "./dist/esm/spatial/animation/index.js",
+      "default": "./dist/esm/spatial/animation/index.js"
     },
     "./skeleton": {
       "types": "./dist/esm/skeleton/index.d.ts",
@@ -152,12 +124,101 @@
       "import": "./dist/esm/skeleton/formats.js",
       "default": "./dist/esm/skeleton/formats.js"
     },
+    "./physics": {
+      "types": "./dist/esm/physics/shared.d.ts",
+      "import": "./dist/esm/physics/shared.js",
+      "default": "./dist/esm/physics/shared.js"
+    },
+    "./physics/2d": {
+      "types": "./dist/esm/physics/index.d.ts",
+      "import": "./dist/esm/physics/index.js",
+      "default": "./dist/esm/physics/index.js"
+    },
+    "./physics/3d": {
+      "types": "./dist/esm/physics/3d/index.d.ts",
+      "import": "./dist/esm/physics/3d/index.js",
+      "default": "./dist/esm/physics/3d/index.js"
+    },
+    "./navigation/2d": {
+      "types": "./dist/esm/pathfinding/index.d.ts",
+      "import": "./dist/esm/pathfinding/index.js",
+      "default": "./dist/esm/pathfinding/index.js"
+    },
+    "./navigation/3d": {
+      "types": "./dist/esm/pathfinding/navmesh/index.d.ts",
+      "import": "./dist/esm/pathfinding/navmesh/index.js",
+      "default": "./dist/esm/pathfinding/navmesh/index.js"
+    },
+    "./network": {
+      "types": "./dist/esm/network/index.d.ts",
+      "import": "./dist/esm/network/index.js",
+      "default": "./dist/esm/network/index.js"
+    },
+    "./tilemap": {
+      "types": "./dist/esm/tilemap/index.d.ts",
+      "import": "./dist/esm/tilemap/index.js",
+      "default": "./dist/esm/tilemap/index.js"
+    },
+    "./tilemap/physics": {
+      "types": "./dist/esm/tilemap-physics/index.d.ts",
+      "import": "./dist/esm/tilemap-physics/index.js",
+      "default": "./dist/esm/tilemap-physics/index.js"
+    },
+    "./assets": {
+      "types": "./dist/esm/assets/index.d.ts",
+      "import": "./dist/esm/assets/index.js",
+      "default": "./dist/esm/assets/index.js"
+    },
+    "./assets/formats": {
+      "types": "./dist/esm/formats.d.ts",
+      "import": "./dist/esm/formats.js",
+      "default": "./dist/esm/formats.js"
+    },
+    "./exopack": {
+      "types": "./dist/esm/exopack.d.ts",
+      "import": "./dist/esm/exopack.js",
+      "default": "./dist/esm/exopack.js"
+    },
+    "./assets/streaming": {
+      "types": "./dist/esm/streaming.d.ts",
+      "import": "./dist/esm/streaming.js",
+      "default": "./dist/esm/streaming.js"
+    },
+    "./gltf": {
+      "types": "./dist/esm/spatial/gltf/index.d.ts",
+      "import": "./dist/esm/spatial/gltf/index.js",
+      "default": "./dist/esm/spatial/gltf/index.js"
+    },
+    "./gltf/formats": {
+      "types": "./dist/esm/spatial/gltf/formats.d.ts",
+      "import": "./dist/esm/spatial/gltf/formats.js",
+      "default": "./dist/esm/spatial/gltf/formats.js"
+    },
+    "./audio": {
+      "types": "./dist/esm/audio/index.d.ts",
+      "import": "./dist/esm/audio/index.js",
+      "default": "./dist/esm/audio/index.js"
+    },
+    "./audio/dsp": {
+      "types": "./dist/esm/audio-fx/index.d.ts",
+      "import": "./dist/esm/audio-fx/index.js",
+      "default": "./dist/esm/audio-fx/index.js"
+    },
+    "./audio/music": {
+      "types": "./dist/esm/audio-fx/music.d.ts",
+      "import": "./dist/esm/audio-fx/music.js",
+      "default": "./dist/esm/audio-fx/music.js"
+    },
+    "./audio/formats": {
+      "types": "./dist/esm/audio-fx/formats.d.ts",
+      "import": "./dist/esm/audio-fx/formats.js",
+      "default": "./dist/esm/audio-fx/formats.js"
+    },
     "./vfx": {
       "types": "./dist/esm/vfx/index.d.ts",
       "import": "./dist/esm/vfx/index.js",
       "default": "./dist/esm/vfx/index.js"
     },
-    "./package.json": "./package.json",
     "./vfx/formats": {
       "types": "./dist/esm/vfx/formats/index.d.ts",
       "import": "./dist/esm/vfx/formats/index.js",
@@ -168,68 +229,42 @@
       "import": "./dist/esm/vfx/lighting/index.js",
       "default": "./dist/esm/vfx/lighting/index.js"
     },
-    "./spatial": {
-      "types": "./dist/esm/spatial/index.d.ts",
-      "import": "./dist/esm/spatial/index.js",
-      "default": "./dist/esm/spatial/index.js"
+    "./debug": {
+      "types": "./dist/esm/debug/index.d.ts",
+      "import": "./dist/esm/debug/index.js",
+      "default": "./dist/esm/debug/index.js"
     },
-    "./exopack": {
-      "types": "./dist/esm/exopack.d.ts",
-      "import": "./dist/esm/exopack.js",
-      "default": "./dist/esm/exopack.js"
-    },
-    "./streaming": {
-      "types": "./dist/esm/streaming.d.ts",
-      "import": "./dist/esm/streaming.js",
-      "default": "./dist/esm/streaming.js"
-    },
-    "./spatial/lod": {
-      "types": "./dist/esm/spatial/GeometryLod.d.ts",
-      "import": "./dist/esm/spatial/GeometryLod.js",
-      "default": "./dist/esm/spatial/GeometryLod.js"
-    },
-    "./spatial/gpu": {
-      "types": "./dist/esm/spatial/gpu.d.ts",
-      "import": "./dist/esm/spatial/gpu.js",
-      "default": "./dist/esm/spatial/gpu.js"
-    },
-    "./spatial/gltf": {
-      "types": "./dist/esm/spatial/gltf/index.d.ts",
-      "import": "./dist/esm/spatial/gltf/index.js",
-      "default": "./dist/esm/spatial/gltf/index.js"
-    },
-    "./spatial/gltf/formats": {
-      "types": "./dist/esm/spatial/gltf/formats.d.ts",
-      "import": "./dist/esm/spatial/gltf/formats.js",
-      "default": "./dist/esm/spatial/gltf/formats.js"
-    },
-    "./spatial/pbr": {
-      "types": "./dist/esm/spatial/pbr/index.d.ts",
-      "import": "./dist/esm/spatial/pbr/index.js",
-      "default": "./dist/esm/spatial/pbr/index.js"
-    },
-    "./spatial/animation": {
-      "types": "./dist/esm/spatial/animation/index.d.ts",
-      "import": "./dist/esm/spatial/animation/index.js",
-      "default": "./dist/esm/spatial/animation/index.js"
-    },
-    "./spatial/lighting": {
-      "types": "./dist/esm/spatial/lighting/index.d.ts",
-      "import": "./dist/esm/spatial/lighting/index.js",
-      "default": "./dist/esm/spatial/lighting/index.js"
-    },
-    "./spatial/clustered-lights": {
-      "types": "./dist/esm/spatial/clustered-lights/index.d.ts",
-      "import": "./dist/esm/spatial/clustered-lights/index.js",
-      "default": "./dist/esm/spatial/clustered-lights/index.js"
-    }
-  },
-  "imports": {
-    "#physics-debug": {
-      "@codexo/exojs-source": "./packages/exojs-physics/src/debug/index.ts",
+    "./debug/physics/2d": {
       "types": "./dist/esm/physics/debug/index.d.ts",
+      "import": "./dist/esm/physics/debug/index.js",
       "default": "./dist/esm/physics/debug/index.js"
     },
+    "./debug/physics/3d": {
+      "types": "./dist/esm/physics/3d/debug.d.ts",
+      "import": "./dist/esm/physics/3d/debug.js",
+      "default": "./dist/esm/physics/3d/debug.js"
+    },
+    "./extensions": {
+      "types": "./dist/esm/extensions/index.d.ts"
+    },
+    "./jsx": {
+      "types": "./dist/esm/jsx/index.d.ts",
+      "import": "./dist/esm/jsx/index.js",
+      "default": "./dist/esm/jsx/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/esm/jsx/runtime.d.ts",
+      "import": "./dist/esm/jsx/runtime.js",
+      "default": "./dist/esm/jsx/runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/esm/jsx/devRuntime.d.ts",
+      "import": "./dist/esm/jsx/devRuntime.js",
+      "default": "./dist/esm/jsx/devRuntime.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
     "#*.vert": "./src/*.vert",
     "#*.frag": "./src/*.frag",
     "#*.wgsl": "./src/*.wgsl",
@@ -394,11 +429,15 @@
     {
       "name": "@codexo/exojs/skeleton",
       "path": "dist/esm/skeleton/index.js",
-      "limit": "12.6 KB",
+      "limit": "12.65 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
-        "../../index.js"
+        "../../index.js",
+        "../animation/index.js",
+        "../assets/index.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -408,65 +447,81 @@
       "gzip": true,
       "ignore": [
         "../index.js",
-        "../../index.js"
+        "../../index.js",
+        "../animation/index.js",
+        "../assets/index.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
-      "name": "@codexo/exojs/lighting",
+      "name": "@codexo/exojs/lighting/2d",
       "path": "dist/esm/lighting/index.js",
       "limit": "52 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
-        "../../index.js"
+        "../../index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
-      "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+      "name": "@codexo/exojs/lighting/2d (lightmap, no cascades)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ LightmapLighting, PointLight, SpotLight, PolygonOccluder }",
       "limit": "22.6 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
-        "../../index.js"
+        "../../index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
-      "name": "@codexo/exojs/lighting (forward, no occluder tracing)",
+      "name": "@codexo/exojs/lighting/2d (forward, no occluder tracing)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ ForwardLighting, PointLight, SpotLight, LitMaterial, NormalMap }",
-      "limit": "5.6 KB",
+      "limit": "5.62 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
-        "../../index.js"
+        "../../index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
       "name": "@codexo/exojs/spatial (all)",
-      "path": "dist/esm/spatial/index.js",
+      "path": "scripts/ci/spatial-size.ts",
       "limit": "71.32 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../rendering/public.js",
+        "./Rectangle.js",
+        "./Vector.js"
       ]
     },
     {
-      "name": "@codexo/exojs/spatial (math)",
-      "path": "dist/esm/spatial/index.js",
+      "name": "@codexo/exojs/math (3D)",
+      "path": "dist/esm/math/index.js",
       "import": "{ Vector3, Quaternion, Matrix4, Ray3, Plane3, Box3, Sphere3, Frustum }",
       "limit": "6.3 KB",
-      "gzip": true,
-      "ignore": [
-        "../index.js",
-        "../../index.js",
-        "../renderer-sdk.js",
-        "../../renderer-sdk.js"
-      ]
+      "gzip": true
     },
     {
       "name": "@codexo/exojs/spatial (rendering)",
@@ -478,7 +533,11 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -492,32 +551,49 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
-      "name": "@codexo/exojs/spatial/lighting",
+      "name": "@codexo/exojs/lighting/3d (screen space)",
       "path": "dist/esm/spatial/lighting/index.js",
-      "limit": "19.85 KB",
+      "limit": "19.87 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",
         "../../../index.js",
         "../../renderer-sdk.js",
-        "../../../renderer-sdk.js"
-      ]
+        "../../../renderer-sdk.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../index.js"
+      ],
+      "import": "{ ScreenSpaceLighting }"
     },
     {
-      "name": "@codexo/exojs/spatial/clustered-lights",
-      "path": "dist/esm/spatial/clustered-lights/index.js",
+      "name": "@codexo/exojs/lighting/3d (clustered)",
+      "path": "dist/esm/spatial/lighting/index.js",
       "limit": "3.42 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",
         "../../../index.js",
         "../../renderer-sdk.js",
-        "../../../renderer-sdk.js"
-      ]
+        "../../../renderer-sdk.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js"
+      ],
+      "import": "{ enableClusteredLights }"
     },
     {
       "name": "@codexo/exojs/vfx/lighting",
@@ -526,7 +602,11 @@
       "gzip": true,
       "ignore": [
         "../../index.js",
-        "../../lighting/index.js"
+        "../../lighting/index.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js"
       ]
     },
     {
@@ -541,7 +621,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -556,7 +644,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -571,11 +667,19 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
-      "name": "@codexo/exojs/particles (minimal particles)",
+      "name": "VFX particle implementation (minimal particles)",
       "path": "dist/esm/particles/index.js",
       "import": "{ ParticleSystem, BurstSpawn, ApplyForce }",
       "limit": "26 KB",
@@ -584,7 +688,11 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -599,7 +707,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -614,7 +730,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -629,7 +753,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -644,7 +776,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -659,7 +799,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -674,7 +822,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -689,7 +845,15 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../math/index.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../math/index.js",
+        "../../rendering/public.js",
+        "../math/index.js",
+        "../rendering/public.js"
       ]
     },
     {
@@ -703,7 +867,12 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../rendering/public.js"
       ],
       "limit": "30.6 KB"
     },
@@ -718,7 +887,12 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../rendering/public.js"
       ],
       "limit": "19 KB"
     },
@@ -733,7 +907,13 @@
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
         "../../../index.js",
-        "../../../renderer-sdk.js"
+        "../../../renderer-sdk.js",
+        "../../../rendering/public.js",
+        "../../animation/index.js",
+        "../../assets/index.js",
+        "../../rendering/public.js",
+        "../rendering/public.js",
+        "./Random.js"
       ],
       "limit": "63.6 KB"
     },

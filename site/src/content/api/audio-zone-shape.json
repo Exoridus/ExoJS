@@ -4,7 +4,7 @@
   "symbol": "AudioZoneShape",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Where an AudioZone applies - an axis-aligned Rectangle or a circle."
       ],
-      "importLine": "import { AudioZoneShape } from '@codexo/exojs'",
+      "importLine": "import { AudioZoneShape } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

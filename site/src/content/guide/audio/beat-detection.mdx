@@ -1,25 +1,26 @@
 ---
-title: 'Beat detection'
-description: 'Drive visuals from beat and frequency information.'
+title: 'Make a scene react to music'
+description: 'Choose between continuous spectrum data, discrete onsets and a stable tempo estimate. Drive a pulse and a spectrum history from live audio.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
-# Beat detection
+# Make a scene react to music
 
-The [`BeatDetector`](/ExoJS/api/beat-detector/) analyses an audio signal in real time using a self-contained `AudioWorkletProcessor`. It detects tempo, beat positions, and bar/downbeat structure, then reports results back to the main thread as both discrete events (`onBeat`, `onDownbeat`, `onBarStart`, `onTempoChange`) and per-frame polling getters. You use the events for one-shot triggers and the getters for continuous animation — both are covered in detail in [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/).
+The [`BeatDetector`](/ExoJS/api/beat-detector/) analyses an audio signal in real time using a self-contained `AudioWorkletProcessor`. It detects tempo, beat positions, and bar/downbeat structure, then reports results back to the main thread as both discrete events (`onBeat`, `onDownbeat`, `onBarStart`, `onTempoChange`) and per-frame polling getters. You use the events for one-shot triggers and the getters for continuous animation — [Draw the spectrum and the beat](/ExoJS/guide/audio/beat-detection/#draw-the-spectrum-and-the-beat) puts both to work.
 
-This chapter covers what the detector does and the events it fires. The next chapter covers what you do with that information.
+The first half of this page covers the detector and its events. The second half drives a scene with them.
 
 ## Connecting a source
 
 The detector taps a live audio source — an `AudioBus`, a `Voice`, an `AudioNode`, or a `MediaStream` — as a parallel branch that does not affect the source's main signal chain. It does not accept a `Sound`, `Music` or `AudioStream` descriptor; tap the bus the audio plays through (e.g. `app.audio.music`) or the individual `Voice` you got back from `play()`:
 
 ```ts
-import { type Application, Music } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { type Application } from '@codexo/exojs';
+import { Music } from '@codexo/exojs/audio';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const application: Application;
 declare const track: Music;
@@ -33,8 +34,9 @@ detector.source = application.audio.music; // the bus the track plays through
 You can also pass the source as a constructor option, or point it at a single voice:
 
 ```ts
-import { type Application, Music } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { type Application } from '@codexo/exojs';
+import { Music } from '@codexo/exojs/audio';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const application: Application;
 declare const track: Music;
@@ -61,7 +63,7 @@ Two read-only getters give you the detector's current tempo estimate:
 `tempo` returns 0 until the detector has enough data to lock onto a stable beat. `confidence` rises as the beat grid stabilises. The `onTempoChange` signal fires when the detector settles on a new tempo:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 
@@ -86,7 +88,7 @@ Four signals fire at discrete moments in the music:
 Use `onBeat` for things that should happen on every beat — a sprite pulses, a particle burst fires, a UI element flashes:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 declare const particleBurst: { reset(): void };
@@ -105,7 +107,7 @@ detector.onBeat.add(info => {
 Use `onDownbeat` for events that should only fire on the "one" — a brighter flash, a bar-level visual change, a camera shake:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 const visualState = { barFlash: 0 };
@@ -118,7 +120,7 @@ detector.onDownbeat.add(info => {
 `BeatInfo` carries `isDownbeat` and `beatInBar` so you can use the general `onBeat` signal and filter inside the callback:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 
@@ -136,7 +138,7 @@ detector.onBeat.add(info => {
 The detector exposes read-only state you can poll every frame:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 
@@ -176,7 +178,7 @@ The times use the audio-context clock. A current interpretation can expire befor
 Set detection `false` for an explicit four-beat counting convention, anchored to the first tracked beat rather than an inferred musical bar. Its estimate has `origin: 'convention'` and score 1, which describes the chosen rule rather than certainty about the music:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 const detector = new BeatDetector({
     enableTimeSignatureDetection: false,
@@ -190,7 +192,7 @@ When migrating existing callers, allow missing automatic bar events during acqui
 Provide explicit context when the intended cycle is already known:
 
 ```ts
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const detector: BeatDetector;
 
@@ -208,7 +210,7 @@ The origin is `manual`, so this does not claim an acoustic downbeat. Integers fr
 
 `BeatDetector` uses an `AudioWorkletProcessor` that runs entirely in the Web Audio rendering thread. It applies a Hann window, runs a radix-2 FFT, computes mel-band energies, detects onsets via spectral flux, builds a tempogram with autocorrelation, and tracks beat phase with a bounded phase-locked loop (PLL). All of this is internal — the public API is the events and getters listed above.
 
-Beat/state messages are posted from the worklet and handled asynchronously on the main thread. They are not locked to your scene's `update` timing, and worklet timing can be finer than `requestAnimationFrame`. For frame-stable visual animation, prefer polling getters in `update` (see [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/)).
+Beat/state messages are posted from the worklet and handled asynchronously on the main thread. They are not locked to your scene's `update` timing, and worklet timing can be finer than `requestAnimationFrame`. For frame-stable visual animation, prefer polling getters in `update` (see [Draw the spectrum and the beat](/ExoJS/guide/audio/beat-detection/#draw-the-spectrum-and-the-beat)).
 
 ## Configuring the detector
 
@@ -216,7 +218,7 @@ Construction options with their defaults:
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { BeatDetector } from '@codexo/exojs/audio/music';
 
 declare const application: Application;
 
@@ -261,6 +263,78 @@ Click or press a key to start the music. The beat callback can flash the sprite 
 <a id="tempo-tracking"></a>
 The beat and tempo example also demonstrates the `tempo`, `confidence`, and `onsetStrength` getters.
 
-## Where to go next
+## Draw the spectrum and the beat
 
-Continue with [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/), which covers how to bridge the detector's output into the render pipeline — polling getters for continuous animation, spectrum data from `AudioAnalyser`, spectrograms with `DataTexture`, and building full audio-reactive scenes.
+An audio-reactive scene maps a live signal to a visual property. Use an `AudioAnalyser` for amplitude and spectrum, and a `BeatDetector` when the visual needs an estimated rhythmic grid. Start with a sound that already plays reliably through the intended bus or voice; analysis does not replace loading, playback, or audio unlock.
+
+The analyser and detector tap a live bus, voice, node, or supported stream. They do not analyse a `Sound`, `Music` or `AudioStream` asset descriptor merely because that asset has loaded. A bus tap sees the signals routed through that bus; a voice tap isolates one playback.
+
+### Read once and update existing visuals
+
+The following scene expects audio already playing on the application's music bus. Without that source it correctly draws a silent spectrum; it does not start a track itself:
+
+<SourceSnippet source="examples/guides/audio-reactive-visualization/spectrum-scene.ts" region="spectrum-scene" language="ts" title="One analyser drives 32 persistent bars" />
+
+`this.track` releases the analyser with the scene. The scene root owns 32 unit rectangles. Each update fills the same byte array and scales the existing rectangles up from their lower edges. Playback may have a different lifetime: application-owned music can continue after this visualizer ends, while a scene-owned voice should stop with its own scene.
+
+Read the required analysis data once per update and use it for several visual properties. Recreating an analyser, texture, filter, or particle system every frame obscures the mapping and creates unrelated work.
+
+### Choose a useful analysis scale
+
+Raw FFT bins are linearly spaced in frequency. Logarithmic or mel-spaced bands are often more useful for a display because low-frequency structure remains visible without dedicating most bars to high frequencies.
+
+Byte-valued spectrum data is convenient for a normalized visual intensity. Floating-point spectrum values describe the analyser's decibel-domain output; they are not calibrated acoustic loudness or an exact physical amplitude measurement. Choose a transfer function, floor, and smoothing that suit the image rather than treating every sample as an absolute meter.
+
+Map a normalized intensity into a bounded range: a small scale change, a limited blur radius, or a capped spawn rate. Keep a base value separate from the animated offset so camera shake or pulse animation does not accumulate drift. Rate, particle lifetime, bursts, and system capacity must agree; a maximum rate alone does not establish a safe occupancy.
+
+### Rhythmic envelopes and one-shot events
+
+Use `pulse`, `barPulse`, or a subdivision phase for continuous motion. Use beat signals for one-shot visual requests such as a burst or a color change. If several messages arrive between visual frames, decide whether to aggregate, coalesce, or bound them rather than spawning an unbounded backlog.
+
+`justBeat` is a time-window predicate. Depending on frame timing, that window can be observed by zero, one, or several frames. It is not an edge-triggered event and must not directly repeat a one-shot action on every frame that sees `true`.
+
+Beat messages are asynchronous worklet-to-main-thread notifications. They preserve a different boundary from polling, but do not promise zero latency, hard real-time delivery, or a perfect beat grid. A detector's estimate is suitable for reactive presentation; rhythm-game scoring needs an explicit authoritative timing and calibration design, not an arbitrary confidence threshold.
+
+Tempo confidence and phase confidence answer different questions. A stable estimated BPM can coexist with uncertain beat placement. Use that distinction to soften or disable a visual response while tracking is uncertain. See [Beat detection](/ExoJS/guide/audio/beat-detection/#lifecycle) for the detector's acquisition and event lifecycle.
+
+### Upload a bounded spectrum history
+
+A `DataTexture` can store a fixed-size history without reconstructing an image every frame:
+
+<SourceSnippet source="examples/guides/audio-reactive-visualization/spectrum-history.ts" region="spectrum-history" language="ts" title="Write one column into an owned ring-buffer texture" />
+
+Pass 64 byte-valued bands, for example from `getSpectrumMel(undefined, { bands: 64 })`. The texture stores the value in its red channel. A material or filter can map that value to a color. Track the `SpectrumHistory` instance or call its `destroy` method when its owner ends.
+
+This is a ring buffer: column positions wrap. It does not automatically present time from oldest to newest. Use `nextColumn` when sampling or rearranging the display if chronological scrolling is required.
+
+`commitRect` transfers the changed region rather than the entire texture. That reduces uploaded data; the actual performance benefit depends on update size and upload overhead. Keep the texture dimensions and history length bounded, and measure before treating many tiny uploads as universally cheaper.
+
+### Audio time is not frame time
+
+Beat timestamps are expressed on the `AudioContext.currentTime` timeline. Frame callbacks use a different clock. Do not subtract an audio timestamp directly from `performance.now()`.
+
+```ts
+import { AudioOutputClock } from '@codexo/exojs/audio';
+
+const clock = new AudioOutputClock();
+const millisecondsUntilOutput = (contextTime: number): number =>
+  clock.contextToPerformanceTime(contextTime) - performance.now();
+```
+
+Where an output timestamp is available, the clock correlates the audio sample being presented with performance time. Its fallback is marked as estimated. Inspect that source instead of adding guessed latency compensation to both paths. Display latency and the application's choice of presentation frame remain outside the correlation.
+
+The analyser reflects an audio analysis window, not a buffer synchronized exactly to the current visual frame. Detector `analysisTime` and latency information describe the received analysis state; they do not eliminate main-thread scheduling delays.
+
+### Put the scene together
+
+Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
+
+<ExamplePreview chapter="showcase" slug="audio-visualisation" />
+
+Tap the upper plot for a sine sweep and follow the narrow peak. Tap the lower plot for noise and watch many bands respond together. Tap the same plot again to pause.
+
+
+
+<ExamplePreview chapter="showcase" slug="audio-reactive-particles" />
+
+The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. Continue with [Particles](/ExoJS/guide/effects/particles/) or [Filters](/ExoJS/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.

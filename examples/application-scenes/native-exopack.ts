@@ -1,5 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type LoaderScope, Scene, type Seconds, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import { AssetPack } from '@codexo/exojs/exopack';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 

@@ -1,4 +1,5 @@
-import { BloomFilter, Color, FilterPass, Graphics, Scene } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { BloomFilter, FilterPass, Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:frame-passes
 class GlowingScene extends Scene {

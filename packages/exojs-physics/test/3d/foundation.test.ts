@@ -1,5 +1,6 @@
-import { PhysicsBody } from '@codexo/exojs/physics';
-import { BodyType, BoxShape3D, Collider3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
+import { BodyType } from '@codexo/exojs/physics';
+import { PhysicsBody } from '@codexo/exojs/physics/2d';
+import { BoxShape3D, Collider3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
 import { v } from './fixtures';

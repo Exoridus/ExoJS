@@ -1,4 +1,7 @@
-import type { Application, LoadingQueue, LoaderScope, Sound, Texture } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { LoadingQueue, LoaderScope } from '@codexo/exojs/assets';
+import type { Sound } from '@codexo/exojs/audio';
+import type { Texture } from '@codexo/exojs/rendering';
 import player from './assets/textures/player.png';
 
 declare const app: Application;

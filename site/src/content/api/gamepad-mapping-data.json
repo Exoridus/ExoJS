@@ -4,7 +4,7 @@
   "symbol": "GamepadMappingData",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -22,7 +22,7 @@
         "One device layout, as data.",
         "This is the whole definition of a controller as far as the engine is concerned - no subclassing is involved, and a custom device is described by writing one of these rather than by extending anything."
       ],
-      "importLine": "import { GamepadMappingData } from '@codexo/exojs'",
+      "importLine": "import { GamepadMappingData } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

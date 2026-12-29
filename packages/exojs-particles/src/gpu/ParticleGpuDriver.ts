@@ -1,7 +1,8 @@
 /// <reference types="@webgpu/types" />
 
-import type { Matrix, ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { Matrix, ReadonlyRectangle } from '@codexo/exojs/math';
 import type { RenderBackend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { GpuParticleAdaptation } from '#GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';

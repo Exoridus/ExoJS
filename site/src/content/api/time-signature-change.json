@@ -4,7 +4,7 @@
   "symbol": "TimeSignatureChange",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An authoritative notated time signature starting a new bar at a quarter-note position."
       ],
-      "importLine": "import { TimeSignatureChange } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { TimeSignatureChange } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

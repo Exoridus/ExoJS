@@ -1,5 +1,6 @@
 // #region guide:health-hud
-import { Application, bindProperty, Button, Color, Label, live, Observable, ProgressBar, Scene } from '@codexo/exojs';
+import { Application, bindProperty, Color, live, Observable, Scene } from '@codexo/exojs';
+import { Button, Label, ProgressBar } from '@codexo/exojs/ui';
 
 class HealthHudScene extends Scene {
   private readonly health = new Observable(100);

@@ -4,7 +4,7 @@
   "symbol": "UniformBlockLayout",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One uniform block: its shader-visible names, its size, and its fields."
       ],
-      "importLine": "import { UniformBlockLayout } from '@codexo/exojs'",
+      "importLine": "import { UniformBlockLayout } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

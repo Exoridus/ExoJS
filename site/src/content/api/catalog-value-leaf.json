@@ -4,7 +4,7 @@
   "symbol": "CatalogValueLeaf",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A value type's catalog leaf: a deferred AssetRef, branded with the DECODED payload type - which is what loading it resolves to."
       ],
-      "importLine": "import { CatalogValueLeaf } from '@codexo/exojs'",
+      "importLine": "import { CatalogValueLeaf } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

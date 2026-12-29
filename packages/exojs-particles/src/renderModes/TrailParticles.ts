@@ -1,4 +1,4 @@
-import type { Material } from '@codexo/exojs';
+import type { Material } from '@codexo/exojs/rendering';
 
 import type { ColorGradient } from '#distributions/ColorGradient';
 import type { LifetimeFunction } from '#distributions/Distribution';

@@ -4,7 +4,7 @@
   "symbol": "Music",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -23,7 +23,7 @@
         "The browser streams and decodes it progressively, so playback can start at `canplay` long before the whole file has arrived. Its duration is known once metadata has loaded, and voices can seek and loop.",
         "Load it with `assets.load({ type: Music, source: 'theme.ogg' })` and play it with `audio.play(music, { loop: true })`. Use AudioStream for a live or unbounded source such as internet radio, and Sound for short clips."
       ],
-      "importLine": "import { Music } from '@codexo/exojs'",
+      "importLine": "import { Music } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

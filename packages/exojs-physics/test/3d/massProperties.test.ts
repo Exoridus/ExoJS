@@ -1,5 +1,5 @@
+import type { Vector3Like } from '@codexo/exojs/math';
 import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import type { Vector3Like } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
 import { box, sphere, step, turnZ, v } from './fixtures';

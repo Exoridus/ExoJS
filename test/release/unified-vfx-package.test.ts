@@ -45,14 +45,15 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/vfx/formats/
       }
     };
 
-    test('preserves every compatibility export and lazy binding in an installed consumer', () => {
+    test('preserves every particle export and lazy binding in an installed consumer', () => {
       const result = runNodeCheck(
         consumer.dir,
         'unified-vfx',
         'unified-vfx.mjs',
         `
-import { Texture } from '@codexo/exojs';
-import * as old from '@codexo/exojs/particles';
+import { Texture } from '@codexo/exojs/rendering';
+const old = await import(new URL('./node_modules/@codexo/exojs/dist/esm/particles/index.js', import.meta.url));
+try { await import('@codexo/exojs/particles'); throw new Error('Public compatibility path leaked'); } catch (error) { if (error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error; }
 import * as current from '@codexo/exojs/vfx';
 import { visualEffectImport } from '@codexo/exojs/vfx/formats';
 for (const [name, value] of Object.entries(old)) {
@@ -85,11 +86,14 @@ console.log('UNIFIED_VFX_OK');
       expect(selected.length).toBe(new Set(selected).size);
     });
 
-    test('emits byte-identical particle consumers through the compatibility and unified entries', async () => {
+    test('emits byte-identical particle consumers through the public and implementation entries', async () => {
       // The /vfx facade evaluates the canonical particle entry first, so bundlers order and mangle both
       // paths identically. A regression in facade emission changes these bytes.
       const names = 'ParticleSystem, BurstSpawn, ApplyForce';
-      const legacy = await code('particles-legacy', `import { ${names} } from '@codexo/exojs/particles';\nglobalThis.m = { ${names} };\n`);
+      const legacy = await code(
+        'particles-implementation',
+        `import { ${names} } from './node_modules/@codexo/exojs/dist/esm/particles/index.js';\nglobalThis.m = { ${names} };\n`,
+      );
       const unified = await code('particles-unified', `import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
 
       expect(unified.length).toBeGreaterThan(10_000);
@@ -97,7 +101,10 @@ console.log('UNIFIED_VFX_OK');
     });
 
     test('keeps all VFX out of Core and runtime simulation out of the Node-safe asset analyzer', async () => {
-      const core = await modules('core-only', "export { Application, Scene, Sprite } from '@codexo/exojs';\n");
+      const core = await modules(
+        'core-only',
+        "export { Application, Scene } from '@codexo/exojs'; export { Sprite } from '@codexo/exojs/rendering';\n",
+      );
       expect(core.filter(path => path.includes('/vfx/') || path.includes('/particles/'))).toEqual([]);
       const formats = await modules('vfx-formats', "export { visualEffectImport } from '@codexo/exojs/vfx/formats';\n");
       expect(formats.filter(path => /\/(particles|lighting)\//.test(path))).toEqual([]);

@@ -4,7 +4,7 @@
   "symbol": "CompressedTexturePayload",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -26,7 +26,7 @@
         "# Availability is per device",
         "No GPU implements every format. Binding a texture whose format the live backend does not support throws a `RenderError` with code `'unsupported-format'` rather than uploading something the driver would misread. Check RenderBackend.supportedTextureFormats, or - better - declare the alternatives as asset variants and let the loader choose."
       ],
-      "importLine": "import { CompressedTexturePayload } from '@codexo/exojs'",
+      "importLine": "import { CompressedTexturePayload } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

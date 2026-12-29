@@ -4,7 +4,7 @@
   "symbol": "AssetLoadEntry",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One entry of a load: a path, a handle, a catalog leaf or an asset descriptor. The built-in descriptor shapes are listed so a literal's options are contextually typed."
       ],
-      "importLine": "import { AssetLoadEntry } from '@codexo/exojs'",
+      "importLine": "import { AssetLoadEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

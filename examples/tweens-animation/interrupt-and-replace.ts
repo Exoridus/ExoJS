@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, Sprite, type Tween } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class InterruptAndReplaceScene extends Scene {

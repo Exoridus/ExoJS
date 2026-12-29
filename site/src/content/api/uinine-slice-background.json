@@ -4,7 +4,7 @@
   "symbol": "UINineSliceBackground",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Textured background drawn as a nine-slice, so corners stay pixel-perfect while edges and center fill the widget's layout size."
       ],
-      "importLine": "import { UINineSliceBackground } from '@codexo/exojs'",
+      "importLine": "import { UINineSliceBackground } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

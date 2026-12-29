@@ -68,10 +68,10 @@ const OPTIONS: OptionSpec = new Map([
 
 /** The format entries of the installed ExoJS packages and the import formats each exports. */
 const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonly string[]]> = [
-  ['@codexo/exojs/formats', ['soundSpritesImport', 'spritesheetImport']],
+  ['@codexo/exojs/assets/formats', ['soundSpritesImport', 'spritesheetImport']],
   ['@codexo/exojs/skeleton/formats', ['skeletonImport']],
   [
-    '@codexo/exojs/audio-fx/formats',
+    '@codexo/exojs/audio/formats',
     [
       'midiFileImport',
       'audioInstrumentImport',

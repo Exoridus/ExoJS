@@ -1,6 +1,6 @@
 {
   "title": "FrameBudget",
-  "description": "How much of the running frame is still unspent, handed to the SystemMethods.postFrame phase. Modelled on the platform's `IdleDeadline`, so the canonical loop is the one the browser already teaches: ```ts while (budget.timeRemaining() > 0 && queue.length > 0) { doWork(); } ``` The figure is advisory. JavaScript is run-to-completion, so nothing can interrupt a unit of work that overruns - the budget tells work that polls it when to stop, and work that ignores it is unaffected.",
+  "description": "How much of the running frame is still unspent, handed to the SystemMethods.postFrame phase. Modelled on the platform's `IdleDeadline`, so the canonical loop is the one the browser already teaches: The figure is advisory. JavaScript is run-to-completion, so nothing can interrupt a unit of work that overruns - the budget tells work that polls it when to stop, and work that ignores it is unaffected.",
   "symbol": "FrameBudget",
   "kind": "interface",
   "subsystem": "core",
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How much of the running frame is still unspent, handed to the SystemMethods.postFrame phase.",
         "Modelled on the platform's `IdleDeadline`, so the canonical loop is the one the browser already teaches:",
-        "```ts while (budget.timeRemaining() > 0 && queue.length > 0) { doWork(); } ```",
+        "```ts\nwhile (budget.timeRemaining() > 0 && queue.length > 0) {\n  doWork();\n}\n```",
         "The figure is advisory. JavaScript is run-to-completion, so nothing can interrupt a unit of work that overruns - the budget tells work that polls it when to stop, and work that ignores it is unaffected."
       ],
       "importLine": "import { FrameBudget } from '@codexo/exojs'",

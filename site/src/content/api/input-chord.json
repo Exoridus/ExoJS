@@ -4,7 +4,7 @@
   "symbol": "InputChord",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One SequenceAction step requiring every listed channel simultaneously - the array-form equivalent of a `'+'`-joined chord token group, and the whole binding a ChordAction accepts."
       ],
-      "importLine": "import { InputChord } from '@codexo/exojs'",
+      "importLine": "import { InputChord } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

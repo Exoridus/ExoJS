@@ -4,7 +4,7 @@
   "symbol": "UIFillBackground",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Vector background: a rounded rectangle with an optional stroked border."
       ],
-      "importLine": "import { UIFillBackground } from '@codexo/exojs'",
+      "importLine": "import { UIFillBackground } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

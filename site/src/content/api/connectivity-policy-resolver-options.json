@@ -4,7 +4,7 @@
   "symbol": "ConnectivityPolicyResolverOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for a ConnectivityPolicyResolver."
       ],
-      "importLine": "import { ConnectivityPolicyResolverOptions } from '@codexo/exojs'",
+      "importLine": "import { ConnectivityPolicyResolverOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

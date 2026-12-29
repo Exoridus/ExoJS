@@ -5,16 +5,8 @@
  * no longer recovers a scene's activation data, as opposed to an overload
  * integration problem further out in `Application` or `SceneDirector`.
  */
-import {
-  type ComponentQueryRow,
-  type DecodedImage,
-  type InferSceneData,
-  type KindByPath,
-  type Loader,
-  type Scene,
-  type SceneConstructor,
-  type SceneNode,
-} from '@codexo/exojs';
+import { type ComponentQueryRow, type InferSceneData, type Scene, type SceneConstructor, type SceneNode } from '@codexo/exojs';
+import { type DecodedImage, type KindByPath, type Loader } from '@codexo/exojs/assets';
 import { NetworkAuthority, type NetworkObject, NetworkReplica, type NetworkSchema } from '@codexo/exojs/network';
 
 import { Armor, BareScene, DataScene, Health, type PlayerData } from './fixtures';

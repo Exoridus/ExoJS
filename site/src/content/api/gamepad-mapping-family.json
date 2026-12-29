@@ -4,7 +4,7 @@
   "symbol": "GamepadMappingFamily",
   "kind": "enum",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -22,7 +22,7 @@
         "Device family a GamepadMapping belongs to.",
         "The value a game keys its own button-glyph or controller-artwork set on: `icons[gamepad.family]`. Two devices share a family when a player would recognise them as the same kind of controller, not merely when their button layout matches."
       ],
-      "importLine": "import { GamepadMappingFamily } from '@codexo/exojs'",
+      "importLine": "import { GamepadMappingFamily } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

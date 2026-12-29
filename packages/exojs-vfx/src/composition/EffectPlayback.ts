@@ -1,8 +1,8 @@
 /// <reference types="@webgpu/types" />
 
 import { type CompletionOutcome, Signal } from '@codexo/exojs';
-import { Curve } from '@codexo/exojs/particles';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { Curve } from '@codexo/exojs-module-particles';
 
 import type { EffectBinding, EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTrack } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';

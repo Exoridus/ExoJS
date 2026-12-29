@@ -261,7 +261,7 @@ const measure = async (consumer: string, count: number): Promise<Measurement> =>
     writeFileSync(
       consumerSource,
       [
-        "import type { Application, LoadingQueue, LoaderScope, Texture } from '@codexo/exojs';",
+        "import type { Application } from '@codexo/exojs'; import type { LoadingQueue, LoaderScope } from '@codexo/exojs/assets'; import type { Texture } from '@codexo/exojs/rendering';",
         'declare const app: Application;',
         'declare const scope: LoaderScope;',
         'declare const dynamic: string;',

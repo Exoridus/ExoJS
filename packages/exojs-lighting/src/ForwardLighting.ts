@@ -1,4 +1,4 @@
-import type { Filter } from '@codexo/exojs';
+import type { Filter } from '@codexo/exojs/rendering';
 
 import { ForwardBackend } from './backends/ForwardBackend';
 import type { DensityMedium } from './DensityMedium';

@@ -1,4 +1,6 @@
-import { logger, type Texture, TextureRegion, Vector } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { packTile, type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileProjection, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 

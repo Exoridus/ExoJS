@@ -4,7 +4,7 @@
   "symbol": "AnimationSystem",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case.",
         "Participants run in two phases: every AnimationPhase.Evaluate participant before any AnimationPhase.Finalize one, then controller notifications. Shared controller targets are finalized once. Both phases are snapshotted at the start of a pass: new registrations wait for the next pass, and removed participants do no further scheduled work in this pass. Manual controller updates and evaluations remain immediate."
       ],
-      "importLine": "import { AnimationSystem } from '@codexo/exojs'",
+      "importLine": "import { AnimationSystem } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,6 @@
-import { ColorMatrixFilter, Matrix, Rectangle, RenderPipeline, RenderTexture, SceneState, Signal, type TextureFormat } from '@codexo/exojs';
+import { SceneState, Signal } from '@codexo/exojs';
+import { Matrix, Rectangle } from '@codexo/exojs/math';
+import { ColorMatrixFilter, RenderPipeline, RenderTexture, type TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { ForwardLighting } from '../src/ForwardLighting';

@@ -4,7 +4,7 @@
   "symbol": "LeaflessAssetKind",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The built-in types that hand out no catalog leaf at all - the type-level mirror of the built-in types whose `leaf` is `'none'`. Their assets load directly (`loader.load({ type: 'music', source })`) but cannot be held by a catalog, inferred from a bare path, or handed out by `get()`."
       ],
-      "importLine": "import { LeaflessAssetKind } from '@codexo/exojs'",
+      "importLine": "import { LeaflessAssetKind } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

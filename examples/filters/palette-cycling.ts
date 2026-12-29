@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  LutFilter,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  type Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { LutFilter, type RenderingContext, Sprite, type Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

@@ -1,5 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, Keyboard, Scene, Sprite } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
+import { Keyboard } from '@codexo/exojs/input';
+import { Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

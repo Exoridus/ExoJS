@@ -1,8 +1,4 @@
 import {
-  AnimationClip,
-  AnimationController,
-  CameraController,
-  CameraRig,
   type Completion,
   type CompletionOutcome,
   SequenceCancelledError,
@@ -11,9 +7,9 @@ import {
   Sequencer,
   SystemRegistry,
   Time,
-  Tween,
-  View,
 } from '@codexo/exojs';
+import { AnimationClip, AnimationController, Tween } from '@codexo/exojs/animation';
+import { CameraController, CameraRig, View } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => vi.restoreAllMocks());

@@ -4,7 +4,7 @@
   "symbol": "LoadOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for the catalog/asset/leaf Loader.load forms."
       ],
-      "importLine": "import { LoadOptions } from '@codexo/exojs'",
+      "importLine": "import { LoadOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

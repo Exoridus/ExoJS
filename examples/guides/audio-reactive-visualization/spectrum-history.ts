@@ -1,5 +1,5 @@
 // #region guide:spectrum-history
-import { DataTexture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 export class SpectrumHistory {
   readonly texture = new DataTexture({ width: 256, height: 64, format: TextureFormat.R8 });

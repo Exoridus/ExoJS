@@ -1,7 +1,8 @@
-import { type AnimationChannel, Rectangle, RenderTexture, type Spritesheet, Texture, TextureRegion } from '@codexo/exojs';
-
-import type { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
+import { type AnimationChannel } from '@codexo/exojs/animation';
+import type { Box3 } from '@codexo/exojs/math';
+import { Rectangle } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { RenderTexture, type Spritesheet, Texture, TextureRegion } from '@codexo/exojs/rendering';
 
 import { Geometry3D } from './Geometry3D';
 import { createQuad3D } from './geometryPrimitives';

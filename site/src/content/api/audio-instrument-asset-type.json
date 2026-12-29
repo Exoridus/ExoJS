@@ -4,7 +4,7 @@
   "symbol": "AudioInstrumentAssetType",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Instruments use Loader dependency claims, sharing decoded Sound resources across instruments."
       ],
-      "importLine": "import { AudioInstrumentAssetType } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioInstrumentAssetType } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

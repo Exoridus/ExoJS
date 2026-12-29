@@ -4,7 +4,7 @@
   "symbol": "CameraState",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "World-space pose of a camera."
       ],
-      "importLine": "import { CameraState } from '@codexo/exojs'",
+      "importLine": "import { CameraState } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

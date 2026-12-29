@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  type ComponentQuery,
-  Container,
-  Scene,
-  type SceneNode,
-  type Seconds,
-  type SystemContext,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, type ComponentQuery, Scene, type SceneNode, type Seconds, type SystemContext, Time } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 import { Projectile, ProjectilePool } from './projectile-pool';
 

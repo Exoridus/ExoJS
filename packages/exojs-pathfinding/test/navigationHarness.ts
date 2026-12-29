@@ -1,4 +1,6 @@
-import { type Application, Container, type PointLike, Scene, SceneDirector, type Seconds, Signal, Time } from '@codexo/exojs';
+import { type Application, Scene, SceneDirector, type Seconds, Signal, Time } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
 import { vi } from 'vitest';
 
 import { NavigationAgentComponent, type NavigationAgentOptions } from '../src/navigation/NavigationAgentComponent';

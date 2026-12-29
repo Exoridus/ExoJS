@@ -1,10 +1,10 @@
 {
   "title": "LitMaterial",
-  "description": "Makes a sprite respond to the lights of a Lighting system. ```ts crate.material = new LitMaterial({ lighting }); hero.material = new LitMaterial({ lighting, normals: new NormalMap(heroNormalMap) }); ``` The shaded result is `albedo * (ambient + sum over lights)`, each light falling off quadratically to nothing at its radius and, for a cone light, fading across its edge. # One normal source per material Normals are a material binding, not a per-sprite one, so every sprite drawn with a given material shares them - in practice one material per atlas. Sprites from a second atlas need a second material, which breaks the batch at the material boundary. Both shade against the same system. # Ownership The material owns neither the lighting system nor the textures. `destroy()` releases only the GPU resources cached against this material.",
+  "description": "Makes a sprite respond to the lights of a Lighting system. The shaded result is `albedo * (ambient + sum over lights)`, each light falling off quadratically to nothing at its radius and, for a cone light, fading across its edge. # One normal source per material Normals are a material binding, not a per-sprite one, so every sprite drawn with a given material shares them - in practice one material per atlas. Sprites from a second atlas need a second material, which breaks the batch at the material boundary. Both shade against the same system. # Ownership The material owns neither the lighting system nor the textures. `destroy()` releases only the GPU resources cached against this material.",
   "symbol": "LitMaterial",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 21,
   "counts": {
@@ -20,14 +20,14 @@
       "members": [],
       "paragraphs": [
         "Makes a sprite respond to the lights of a Lighting system.",
-        "```ts crate.material = new LitMaterial({ lighting }); hero.material = new LitMaterial({ lighting, normals: new NormalMap(heroNormalMap) }); ```",
+        "```ts\ncrate.material = new LitMaterial({ lighting });\nhero.material = new LitMaterial({ lighting, normals: new NormalMap(heroNormalMap) });\n```",
         "The shaded result is `albedo * (ambient + sum over lights)`, each light falling off quadratically to nothing at its radius and, for a cone light, fading across its edge.",
         "# One normal source per material",
         "Normals are a material binding, not a per-sprite one, so every sprite drawn with a given material shares them - in practice one material per atlas. Sprites from a second atlas need a second material, which breaks the batch at the material boundary. Both shade against the same system.",
         "# Ownership",
         "The material owns neither the lighting system nor the textures. `destroy()` releases only the GPU resources cached against this material."
       ],
-      "importLine": "import { LitMaterial } from '@codexo/exojs/lighting'",
+      "importLine": "import { LitMaterial } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

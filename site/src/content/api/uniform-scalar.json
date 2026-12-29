@@ -4,7 +4,7 @@
   "symbol": "UniformScalar",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single `f32`, `i32` or `u32` field."
       ],
-      "importLine": "import { UniformScalar } from '@codexo/exojs'",
+      "importLine": "import { UniformScalar } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

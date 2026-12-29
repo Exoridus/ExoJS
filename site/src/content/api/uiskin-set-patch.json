@@ -4,7 +4,7 @@
   "symbol": "UISkinSetPatch",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Per-state skin overrides."
       ],
-      "importLine": "import { UISkinSetPatch } from '@codexo/exojs'",
+      "importLine": "import { UISkinSetPatch } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

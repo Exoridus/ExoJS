@@ -1,4 +1,4 @@
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 import { decomposeToConvexParts } from './decompose';
 import { PolygonShape } from './PolygonShape';

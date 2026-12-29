@@ -4,7 +4,7 @@
   "symbol": "BufferTypes",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "GPU buffer binding targets. Values are WebGL2 GLenum constants used when calling `gl.bindBuffer`."
       ],
-      "importLine": "import { BufferTypes } from '@codexo/exojs'",
+      "importLine": "import { BufferTypes } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

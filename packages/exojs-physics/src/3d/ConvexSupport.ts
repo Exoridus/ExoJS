@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/math';
 
 import { DEFAULT_HILL_CLIMB_THRESHOLD, writeRotationMatrix } from './ConvexCache';
 import type { CookedConvexMeta } from './ConvexMetadata';

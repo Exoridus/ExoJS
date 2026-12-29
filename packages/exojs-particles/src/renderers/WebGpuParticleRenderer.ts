@@ -1,13 +1,13 @@
 /// <reference types="@webgpu/types" />
 
-import type { GeometryAttribute, Material } from '@codexo/exojs';
-import type { BlendModes } from '@codexo/exojs/renderer-sdk';
 import type { WebGpuActiveRenderPass, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { isSampleableTexture } from '@codexo/exojs/renderer-sdk';
-import { Texture } from '@codexo/exojs/renderer-sdk';
 import { AbstractWebGpuRenderer } from '@codexo/exojs/renderer-sdk';
 import { getWebGpuBlendState } from '@codexo/exojs/renderer-sdk';
 import { stencilContentDepthStencilState, WebGpuStencilMode } from '@codexo/exojs/renderer-sdk';
+import type { GeometryAttribute, Material } from '@codexo/exojs/rendering';
+import type { BlendModes } from '@codexo/exojs/rendering';
+import { Texture } from '@codexo/exojs/rendering';
 
 import type { ParticleRenderOutput } from '#ParticleRenderOutput';
 import type { ParticleSystem } from '#ParticleSystem';

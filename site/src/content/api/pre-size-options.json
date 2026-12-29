@@ -4,7 +4,7 @@
   "symbol": "PreSizeOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Pre-sizing options for deferred texture handles - reserves placeholder dimensions to avoid a layout jump when the payload arrives."
       ],
-      "importLine": "import { PreSizeOptions } from '@codexo/exojs'",
+      "importLine": "import { PreSizeOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

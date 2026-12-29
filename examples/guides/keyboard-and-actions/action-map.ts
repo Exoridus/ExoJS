@@ -1,3 +1,4 @@
+import { Scene } from '@codexo/exojs';
 import {
   ActionMap,
   AxisAction,
@@ -6,10 +7,9 @@ import {
   GamepadButton,
   Keyboard,
   PointerButton,
-  Scene,
-  type Vector,
   VectorAction,
-} from '@codexo/exojs';
+} from '@codexo/exojs/input';
+import { type Vector } from '@codexo/exojs/math';
 
 // #region guide:action-map
 class GameScene extends Scene {

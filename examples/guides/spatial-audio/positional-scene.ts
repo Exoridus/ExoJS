@@ -1,4 +1,5 @@
-import { Scene, SceneNode, type Sound, type Voice } from '@codexo/exojs';
+import { Scene, SceneNode } from '@codexo/exojs';
+import { type Sound, type Voice } from '@codexo/exojs/audio';
 
 class TurretScene extends Scene {
   private voice!: Voice;

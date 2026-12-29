@@ -4,7 +4,7 @@
   "symbol": "RatePitched",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A voice with rate / pitch controls."
       ],
-      "importLine": "import { RatePitched } from '@codexo/exojs'",
+      "importLine": "import { RatePitched } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

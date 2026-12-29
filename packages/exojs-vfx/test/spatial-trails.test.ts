@@ -1,6 +1,7 @@
 import { Color, Time } from '@codexo/exojs';
-import { ColorGradient, Curve } from '@codexo/exojs/particles';
-import { Box3, Material3D, Node3D, VERTEX3D_FLOATS } from '@codexo/exojs/spatial';
+import { Box3 } from '@codexo/exojs/math';
+import { Material3D, Node3D, VERTEX3D_FLOATS } from '@codexo/exojs/spatial';
+import { ColorGradient, Curve } from '@codexo/exojs-module-particles';
 import { describe, expect, test } from 'vitest';
 
 import { EnergyBeam3D } from '../src/spatial/trails/EnergyBeam3D';

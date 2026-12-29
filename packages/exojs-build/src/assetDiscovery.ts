@@ -19,9 +19,9 @@ export const nativeAssetImports: readonly AssetImportFormat[] = [
   {
     id: 'texture',
     extensions: ['png', 'apng', 'jpg', 'jpeg', 'jpe', 'jfif', 'webp', 'avif', 'avifs', 'jxl', 'gif', 'bmp', 'ico', 'ktx2'],
-    runtime: { module: '@codexo/exojs', name: 'TextureAssetType' },
+    runtime: { module: '@codexo/exojs/assets', name: 'TextureAssetType' },
   },
-  { id: 'sound', extensions: ['ogg', 'mp3', 'wav', 'm4a', 'aac'], runtime: { module: '@codexo/exojs', name: 'SoundAssetType' } },
+  { id: 'sound', extensions: ['ogg', 'mp3', 'wav', 'm4a', 'aac'], runtime: { module: '@codexo/exojs/assets', name: 'SoundAssetType' } },
 ];
 
 /** Optional spatial descriptors use the existing native formats; no conversion or runtime import occurs here. */
@@ -367,7 +367,7 @@ const describeExplicitType = (
     supplied ??
     (nativeName === undefined
       ? undefined
-      : { id: type, extensions: entry.format.extensions, runtime: { module: '@codexo/exojs', name: nativeName } });
+      : { id: type, extensions: entry.format.extensions, runtime: { module: '@codexo/exojs/assets', name: nativeName } });
 
   if (format === undefined) {
     throw new Error(
@@ -599,30 +599,32 @@ const describeCandidate = (
     },
   });
 
-  if (description !== undefined && isAssetProblem(description)) {
+  if (description === undefined) {
+    return representation(candidate, settings, undefined, dependencies, config);
+  }
+
+  if (isAssetProblem(description)) {
     throw new Error(`${key}: ${description.reason}`);
   }
 
-  if (description !== undefined) {
-    const analyzedPaths = [
-      ...description.dependencies,
-      ...description.entries.flatMap(entry => [entry.source, ...Object.values(entry.options)]),
-    ];
+  const analyzedPaths = [
+    ...description.dependencies,
+    ...description.entries.flatMap(entry => [entry.source, ...Object.values(entry.options)]),
+  ];
 
-    for (const path of analyzedPaths) {
-      if (remote(path)) {
-        continue;
-      }
+  for (const path of analyzedPaths) {
+    if (remote(path)) {
+      continue;
+    }
 
-      const dependency = physical.get(resolve(realpathSync(root.root), path));
+    const dependency = physical.get(resolve(realpathSync(root.root), path));
 
-      if (dependency?.included !== true) {
-        throw new Error(`Asset "${key}" references "${path}", which is outside the configured roots or excluded.`);
-      }
+    if (dependency?.included !== true) {
+      throw new Error(`Asset "${key}" references "${path}", which is outside the configured roots or excluded.`);
+    }
 
-      if (dependency.key !== key) {
-        dependencies.add(dependency.key);
-      }
+    if (dependency.key !== key) {
+      dependencies.add(dependency.key);
     }
   }
 

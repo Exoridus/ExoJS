@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+
+import type { Browser } from 'playwright';
+
+/** Behaviour that a reader depends on and that no source or link check can observe. */
+export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise<string[]> => {
+  const checks: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+
+  try {
+    // The first lesson: a missing image is a failure with a way back, never an empty orbit.
+    await page.route('**/kenney-satellite-c.png', route => route.abort());
+    await page.goto(`${baseUrl}guide/`);
+    const orbit = page.locator('[data-orbit]');
+    const play = orbit.locator('[data-play]');
+    const caption = orbit.locator('figcaption');
+    await play.focus();
+    await page.keyboard.press('Enter');
+    await play.getByText('Retry', { exact: true }).waitFor();
+    assert(await play.evaluate(button => button === document.activeElement), 'Starting the orbit loses keyboard focus');
+    assert.equal(await orbit.locator('canvas').isVisible(), false);
+    await page.unroute('**/kenney-satellite-c.png');
+    await play.click();
+    await play.getByText('Stop & reset', { exact: true }).waitFor();
+    assert(await play.evaluate(button => button === document.activeElement), 'Retrying the orbit loses keyboard focus');
+    checks.push('the opening lesson reports a missing image and recovers');
+
+    await orbit.locator('input').focus();
+    await page.keyboard.press('Home');
+    const attached = await caption.innerText();
+    await orbit.locator('[data-mode]').click();
+    assert.match(attached, /radius 166/u);
+    assert.match(await caption.innerText(), /radius 0/u);
+    checks.push('the resting orbit shows both radii');
+
+    // A deep link has to leave its heading below the pinned header.
+    await page.goto(`${baseUrl}guide/debugging/performance/#compare-webgpu-and-webgl2`);
+    await page.waitForFunction(() => scrollY > 0);
+    const covered = await page.evaluate(() => {
+      const heading = document.getElementById(location.hash.slice(1))!;
+      const { left, top, height } = heading.getBoundingClientRect();
+
+      return !heading.contains(document.elementFromPoint(left + 40, top + height / 2));
+    });
+    assert.equal(covered, false, 'The header covers the linked heading');
+    checks.push('a deep link keeps its heading visible');
+
+    await page.goto(`${baseUrl}guide/recipes/pause-menu/`);
+    // Previews hydrate when they come into view.
+    await page.locator('.example-preview').first().scrollIntoViewIfNeeded();
+    const start = page.getByRole('button', { name: /^Play Preview/u }).first();
+    await start.focus();
+    await page.keyboard.press('Enter');
+    const stop = page.getByRole('button', { name: 'Stop preview' });
+    await stop.focus();
+    await page.keyboard.press('Enter');
+    await start.waitFor();
+    assert.equal(await start.evaluate(button => button === document.activeElement), true, 'Stopping a preview loses keyboard focus');
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.classList.contains('embed-source')),
+      true,
+      'The source cannot be scrolled',
+    );
+    checks.push('stopping a preview returns focus, and its source is the next stop');
+
+    // Inline code styling must not reach a code block inside a list item.
+    await page.goto(`${baseUrl}guide/assets/tiled-maps/`);
+    const background = await page
+      .locator('li pre code')
+      .first()
+      .evaluate(code => getComputedStyle(code).backgroundColor);
+    assert.equal(background, 'rgba(0, 0, 0, 0)', 'A code block inside a list has the light inline background');
+    checks.push('code inside a list stays readable in the light theme');
+  } finally {
+    await context.close();
+  }
+
+  return checks;
+};

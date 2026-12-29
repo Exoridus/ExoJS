@@ -4,7 +4,7 @@
   "symbol": "SubtitleAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for subtitle loading (WebVTT and SRT).",
         "`loader.load({ type: 'subtitle', source: 'subs.vtt' })` returns `Promise<VTTCue[]>`, and so does the same call for a `.srt` file. The format is taken from the file extension; anything else reads as WebVTT."
       ],
-      "importLine": "import { SubtitleAsset } from '@codexo/exojs'",
+      "importLine": "import { SubtitleAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,4 @@
-import { DataTexture, ScaleModes, TextureFormat } from '@codexo/exojs';
+import { DataTexture, ScaleModes, TextureFormat } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
 import { expect } from 'vitest';

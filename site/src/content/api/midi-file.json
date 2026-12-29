@@ -4,7 +4,7 @@
   "symbol": "MidiFile",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A bounded Standard MIDI File import. Playback uses the ordinary native score and timeline; this resource creates no audio context, timer or sample cache."
       ],
-      "importLine": "import { MidiFile } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MidiFile } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

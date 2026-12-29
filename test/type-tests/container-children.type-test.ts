@@ -9,7 +9,7 @@
 // catch that without freezing the array on every structural change. The type is
 // the guarantee instead, so this file exists to keep it honest.
 
-import { Container, type RenderNode, Sprite } from '@codexo/exojs';
+import { Container, type RenderNode, Sprite } from '@codexo/exojs/rendering';
 
 class ProbeContainer extends Container {
   public readAccessStillWorks(): number {

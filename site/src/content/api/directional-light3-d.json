@@ -4,7 +4,7 @@
   "symbol": "DirectionalLight3D",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Direction points from a shaded surface toward the light. Colors are linear RGB."
       ],
-      "importLine": "import { DirectionalLight3D } from '@codexo/exojs/spatial'",
+      "importLine": "import { DirectionalLight3D } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

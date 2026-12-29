@@ -4,7 +4,7 @@
   "symbol": "BinaryAsset",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -22,7 +22,7 @@
         "Dispatch token for binary data loading.",
         "`loader.load({ type: 'binary', source: 'data.bin' })` returns `Promise<ArrayBuffer>`."
       ],
-      "importLine": "import { BinaryAsset } from '@codexo/exojs'",
+      "importLine": "import { BinaryAsset } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

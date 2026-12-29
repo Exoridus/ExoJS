@@ -4,7 +4,7 @@
   "symbol": "CompressedTextureFormat",
   "kind": "enum",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 52,
   "counts": {
@@ -23,7 +23,7 @@
         "These are hardware formats: the GPU samples the compressed blocks directly, so a compressed texture costs a fraction of the VRAM and upload bandwidth of the same image as RGBA8 and stays compressed for its whole lifetime. No device supports all of them - desktop GPUs implement the BC family, mobile GPUs implement ETC2 and ASTC - so a project ships one file per target family and lets AssetVariantProfile pick per device rather than picking at build time.",
         "The values are the engine's own vocabulary, mapped per backend (`Bc7RgbaUnorm` becomes `bc7-rgba-unorm` on WebGPU and `COMPRESSED_RGBA_BPTC_UNORM_EXT` on WebGL2). Availability is read from RenderBackend.supportedTextureFormats."
       ],
-      "importLine": "import { CompressedTextureFormat } from '@codexo/exojs'",
+      "importLine": "import { CompressedTextureFormat } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

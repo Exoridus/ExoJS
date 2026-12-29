@@ -1,7 +1,7 @@
-import { MultiRenderTarget, RenderTexture, ScaleModes, ShaderFilter, TextureFormat } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { MultiRenderTarget, RenderTexture, ScaleModes, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
-import { Matrix4 } from '#math/Matrix4';
 import { writeSpatialPixelViewport } from '#rendering/spatialViewport';
 import type { SpatialEnvironment } from '#SpatialEnvironment';
 import type { SpatialIllumination, SpatialIlluminationCapture } from '#SpatialIllumination';

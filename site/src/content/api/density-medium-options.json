@@ -4,7 +4,7 @@
   "symbol": "DensityMediumOptions",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Optical properties of a world-space density field."
       ],
-      "importLine": "import { DensityMediumOptions } from '@codexo/exojs/lighting'",
+      "importLine": "import { DensityMediumOptions } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

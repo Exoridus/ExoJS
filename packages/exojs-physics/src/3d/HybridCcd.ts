@@ -1,4 +1,4 @@
-import type { QuaternionLike } from '@codexo/exojs/spatial';
+import type { QuaternionLike } from '@codexo/exojs/math';
 
 import type { Body } from './Body';
 import type { Child } from './Collider3D';

@@ -4,7 +4,7 @@
   "symbol": "MusicalSequenceNote",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A note interval in quarter-note beats from sequence zero. Voices may overlap."
       ],
-      "importLine": "import { MusicalSequenceNote } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MusicalSequenceNote } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

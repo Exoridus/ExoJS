@@ -4,7 +4,7 @@
   "symbol": "ShapeLike",
   "kind": "interface",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -22,7 +22,7 @@
         "Conformance contract shared by the concrete math shape values (Circle, Rectangle, Polygon, Ellipse, Line, Vector): a Collidable that can also be cloned, destroyed and queried for its axis-aligned bounding box.",
         "Two implementers (Vector, Line) satisfy Collidable structurally but produce no SAT collision response, so an API that needs a resolvable overlap should take Collidable and check the response it gets back rather than accepting any `ShapeLike`."
       ],
-      "importLine": "import { ShapeLike } from '@codexo/exojs'",
+      "importLine": "import { ShapeLike } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,5 @@
-import { Shader } from '@codexo/exojs';
 import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
+import { Shader } from '@codexo/exojs/rendering';
 
 import hashGlsl from '#shaders/chunks/grain-hash.frag';
 import hashWgsl from '#shaders/chunks/grain-hash.wgsl';

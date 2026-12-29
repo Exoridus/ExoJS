@@ -17,7 +17,7 @@ export interface PointLightOptions extends LightOptions {
  * at {@link radius}.
  *
  * ```ts
- * player.addChild(new PointLight({ radius: 260, color: Color.amber, intensity: 1.4 }));
+ * player.addChild(new PointLight({ radius: 260, color: new Color(255, 191, 0), intensity: 1.4 }));
  * ```
  */
 export class PointLight extends Light {

@@ -4,7 +4,7 @@
   "symbol": "ClusteredLightsOptions",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/clustered-lights",
+  "importPath": "@codexo/exojs/lighting/3d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ClusteredLightsOptions } from '@codexo/exojs/spatial/clustered-lights'",
+      "importLine": "import { ClusteredLightsOptions } from '@codexo/exojs/lighting/3d'",
       "sourceLink": null
     },
     {

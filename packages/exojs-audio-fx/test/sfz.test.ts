@@ -1,4 +1,4 @@
-import { AudioInstrument, Sound } from '@codexo/exojs';
+import { AudioInstrument, Sound } from '@codexo/exojs/audio';
 import { describe, expect, it, vi } from 'vitest';
 
 import { loadSfz, parseSfz, SfzFormatError, type SfzSampleLoader } from '../src/sfz';

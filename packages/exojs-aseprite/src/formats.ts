@@ -4,8 +4,8 @@
  *
  * @module
  */
-import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat } from '@codexo/exojs/formats';
-import { isJsonRecord, jsonNames } from '@codexo/exojs/formats';
+import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat } from '@codexo/exojs/assets/formats';
+import { isJsonRecord, jsonNames } from '@codexo/exojs/assets/formats';
 
 import { asepriteBinaryFormat, asepriteSheetFormat } from './asepriteFormat';
 import { readAsepriteDocument } from './readAsepriteDocument';

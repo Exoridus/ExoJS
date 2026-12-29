@@ -1,20 +1,8 @@
-import {
-  Application,
-  AudioBus,
-  Color,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
-  Keyboard,
-  type Pausable,
-  type RenderingContext,
-  Scene,
-  type Seekable,
-  Sound,
-  Sprite,
-  Texture,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioBus, getAudioContext, type Pausable, type Seekable, Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { Keyboard } from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const createTestSignal = (noise: boolean): AudioBuffer => {

@@ -1,5 +1,5 @@
-import type { AabbLike } from '@codexo/exojs';
-import { DynamicAabbTree } from '@codexo/exojs';
+import type { AabbLike } from '@codexo/exojs/math';
+import { DynamicAabbTree } from '@codexo/exojs/math';
 
 import { aabbOverlap } from '../Aabb';
 import type { Collider } from '../Collider';

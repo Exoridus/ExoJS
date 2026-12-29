@@ -1,4 +1,5 @@
-import { logger, type View } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type View } from '@codexo/exojs/rendering';
 
 import type { ChunkPayload, ChunkSource } from './ChunkSource';
 import type { ChunkRange, TileLayer } from './TileLayer';

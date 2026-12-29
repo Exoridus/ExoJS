@@ -4,7 +4,7 @@
   "symbol": "UIRenderPolicy",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Whether Scene draws its UI automatically after the scene draw hook."
       ],
-      "importLine": "import { UIRenderPolicy } from '@codexo/exojs'",
+      "importLine": "import { UIRenderPolicy } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

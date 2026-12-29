@@ -1,10 +1,10 @@
 {
   "title": "Matrix",
-  "description": "Mutable 3×3 row-major affine transformation matrix used throughout the rendering and physics pipeline. Layout (row, column): ``` | a b x | | c d y | | e f z | ``` `a`/`d` are the X/Y scale + rotation cosines, `b`/`c` are the shear/rotation sines, `x`/`y` are the translation components, and `e`/`f`/`z` are the homogeneous row (typically `0, 0, 1`). All mutating methods return `this` for chaining. `Matrix.temp` is a shared scratch instance. `Matrix.identity` is a read-only identity constant.",
+  "description": "Mutable 3×3 row-major affine transformation matrix used throughout the rendering and physics pipeline. Layout (row, column): `a`/`d` are the X/Y scale + rotation cosines, `b`/`c` are the shear/rotation sines, `x`/`y` are the translation components, and `e`/`f`/`z` are the homogeneous row (typically `0, 0, 1`). All mutating methods return `this` for chaining. `Matrix.temp` is a shared scratch instance. `Matrix.identity` is a read-only identity constant.",
   "symbol": "Matrix",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 23,
   "counts": {
@@ -20,10 +20,12 @@
       "members": [],
       "paragraphs": [
         "Mutable 3×3 row-major affine transformation matrix used throughout the rendering and physics pipeline.",
-        "Layout (row, column): ``` | a b x | | c d y | | e f z | ``` `a`/`d` are the X/Y scale + rotation cosines, `b`/`c` are the shear/rotation sines, `x`/`y` are the translation components, and `e`/`f`/`z` are the homogeneous row (typically `0, 0, 1`).",
+        "Layout (row, column):",
+        "```\n| a  b  x |\n| c  d  y |\n| e  f  z |\n```",
+        "`a`/`d` are the X/Y scale + rotation cosines, `b`/`c` are the shear/rotation sines, `x`/`y` are the translation components, and `e`/`f`/`z` are the homogeneous row (typically `0, 0, 1`).",
         "All mutating methods return `this` for chaining. `Matrix.temp` is a shared scratch instance. `Matrix.identity` is a read-only identity constant."
       ],
-      "importLine": "import { Matrix } from '@codexo/exojs'",
+      "importLine": "import { Matrix } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

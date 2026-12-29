@@ -1,4 +1,4 @@
-import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs/audio';
 
 import granularWorkletSource from '../worklets/granular.worklet.ts?worklet';
 

@@ -1,0 +1,42 @@
+---
+title: 'Afterglow: Inside the Clearing'
+date: '2026-12-28'
+release: v0.22.0
+kind: Engineering
+topic: Making of · Art direction · Trails
+interaction: Take the scene apart
+cover: skyline.webp
+description: One camera turn gives away the trick behind our mountain skyline. Take the forest apart and follow the path of a single spark.
+---
+
+import Stage from '../../components/blog/Stage.astro';
+
+<Stage scene="fox" breakdown version="0.22.0" alt="The clearing viewed from the side in cool moonlight, with a warm fox against the trees." actions={['Pines', 'Side view', 'Bloom', 'Move spark']} pressed={[true, true, true, null]}>
+  Hide the pines, then turn the camera. The distant mountains are made from the same shape as the branches. Bring the trees back and switch off bloom to see where the spark casts light.
+</Stage>
+
+The sun sits well to the right of the fox in the [sunset shot](../exojs-0-22/). Slide it behind those ears and the silhouette starts to disappear. In moonlight we can turn the camera much further. The warm fur stands out against almost any part of the blue forest.
+
+## One shape at two distances
+
+Look past the trunks. Each distant peak is a low-sided cone. The same geometry turns up three times in each pine, with a different scale and material. A solid colour keeps the distant ridges quiet. The nearer trees catch light on their faces. Turn the camera and the gap between those layers opens up.
+
+It’s tempting to scatter everything randomly across the floor. The six mushrooms have fixed positions instead. Their red caps frame the paws, and they stay clear of the face in both shots. A seeded sequence fills the gaps with grass.
+
+## Drawing an orbit without drawing a circle
+
+A moving point gives you a line. To make a ribbon, give it two edges. In this shot the edges sit 0.034 world units above and below the spark. The trail remembers 0.78 seconds of motion, up to 80 cross-sections.
+
+```ts
+trail.update(Time.seconds(dt));
+trail.sample(
+  { x, y: y - 0.034, z },
+  { x, y: y + 0.034, z },
+);
+```
+
+Try moving the spark across the clearing. A trail normally connects each new pair to the last. For a jump that would draw a bright chord straight through the fox. Calling `trail.clear()` first breaks the strip. The [trail implementation](https://github.com/Exoridus/ExoJS/blob/v0.22.0/packages/exojs-vfx/src/spatial/trails/SweptTrail3D.ts) also explains why the sampling distance matters on tight curves.
+
+[Read the complete scene](../source/fox.txt). Try changing the orbit’s vertical amplitude from 0.66 to 0.1. The light will skim a narrow band of fur instead of sweeping down toward the ground.
+
+[Fox](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/Fox/README.md) by PixelMannen (CC0). Rig and animation © 2014 tomkranis. glTF conversion © 2017 Asobo Studio and scurest. Both contributions use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The GLB is unchanged.

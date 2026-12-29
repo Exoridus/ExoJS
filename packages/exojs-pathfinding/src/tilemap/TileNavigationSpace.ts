@@ -1,4 +1,5 @@
-import { logger, type PointLike, type Vector } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type PointLike, type Vector } from '@codexo/exojs/math';
 
 import { type DiagonalPolicy, GridSpace } from '../spaces/GridSpace';
 import type { NavigationSpace, PrunedExpansion } from '../types';

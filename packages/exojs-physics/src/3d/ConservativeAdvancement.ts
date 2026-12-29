@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/math';
 
 import { computeConvexDistance } from './ConvexDistance';
 import { ConvexDistanceScratch, DistanceAlgorithm, DistanceStatus, type SupportShapeDesc, SupportShapeKind } from './ConvexSupport';

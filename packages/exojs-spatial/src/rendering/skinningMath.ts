@@ -1,4 +1,4 @@
-import type { Box3 } from '#math/Box3';
+import type { Box3 } from '@codexo/exojs/math';
 
 export const floatMinimumNormal = 2 ** -126;
 export const floatMaximum = 3.4028234663852886e38;

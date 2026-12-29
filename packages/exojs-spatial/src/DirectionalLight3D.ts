@@ -1,4 +1,4 @@
-import { Vector3 } from '#math/Vector3';
+import { Vector3 } from '@codexo/exojs/math';
 
 /** Direction points from a shaded surface toward the light. Colors are linear RGB. */
 export class DirectionalLight3D {

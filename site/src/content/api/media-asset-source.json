@@ -4,7 +4,7 @@
   "symbol": "MediaAssetSource",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "What a media resource is built from.",
         "A URL is streamed by the browser, which owns the transfer for the whole life of the element and never holds more than it is playing. A blob is data the application already owns - an acquired source, a container entry, a cached representation - and the element reads it through an object URL the resource keeps alive for as long as it exists."
       ],
-      "importLine": "import { MediaAssetSource } from '@codexo/exojs'",
+      "importLine": "import { MediaAssetSource } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { Button, FadeSceneTransition, type Panel, Scene } from '@codexo/exojs';
+import { FadeSceneTransition, Scene } from '@codexo/exojs';
+import { Button, type Panel } from '@codexo/exojs/ui';
 
 class MainMenuScene extends Scene {}
 

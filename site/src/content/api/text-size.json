@@ -4,7 +4,7 @@
   "symbol": "TextSize",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Advance extent of a laid-out text string in pixels - where the cursor ends up, not how far the glyphs reach. See TextLayoutResult for the difference between the two measures."
       ],
-      "importLine": "import { TextSize } from '@codexo/exojs'",
+      "importLine": "import { TextSize } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

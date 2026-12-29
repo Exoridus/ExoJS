@@ -4,7 +4,8 @@
 // `never` - and, unlike a message string, matching no loader input.
 // Compiled by `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
-import { type AnyAssets, Assets, type Loader, type Texture } from '@codexo/exojs';
+import { type AnyAssets, Assets, type Loader } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './helpers/catalog-leaf';
 

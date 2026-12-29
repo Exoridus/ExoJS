@@ -2,8 +2,6 @@
 // race, the waitFor overloads, and what a sequence may yield.
 
 import {
-  type AnimationPlayback,
-  type CameraTransition,
   type Completion,
   type CompletionOutcome,
   type Seconds,
@@ -15,9 +13,9 @@ import {
   SequenceHandle,
   Sequencer,
   Signal,
-  type Tween,
-  type TweenRun,
 } from '@codexo/exojs';
+import { type AnimationPlayback, type Tween, type TweenRun } from '@codexo/exojs/animation';
+import { type CameraTransition } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 declare function assertType<T extends true>(): T;

@@ -6,6 +6,7 @@ export type * from './CircleLike';
 // here. The collision TYPES (CollisionType, Collidable, CollisionResponse) come
 // from `./collisionTypes` below. Keep these distinct.
 export type { AbstractVector } from './AbstractVector';
+export { Bounds } from './Bounds';
 export { Collision } from './Collision';
 export * from './collisionTypes';
 export * from './DynamicAabbTree';
@@ -50,3 +51,15 @@ export {
   trimRotation,
 } from './utils';
 export * from './Vector';
+export { Transform2D } from '#core/Transform2D';
+
+// Spatial geometry and transforms share the same public math entry.
+export * from './Box3';
+export * from './Frustum';
+export * from './Matrix4';
+export * from './Plane3';
+export * from './Quaternion';
+export * from './Ray3';
+export * from './Sphere3';
+export * from './Transform3D';
+export * from './Vector3';

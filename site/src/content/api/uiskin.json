@@ -4,7 +4,7 @@
   "symbol": "UISkin",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The look of one widget surface in one state: what it paints, how its text is styled, and the content box its layout works against."
       ],
-      "importLine": "import { UISkin } from '@codexo/exojs'",
+      "importLine": "import { UISkin } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

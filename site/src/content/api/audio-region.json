@@ -4,7 +4,7 @@
   "symbol": "AudioRegion",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 23,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An immutable sample mapping. Overlapping matches play together."
       ],
-      "importLine": "import { AudioRegion } from '@codexo/exojs'",
+      "importLine": "import { AudioRegion } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

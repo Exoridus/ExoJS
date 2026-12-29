@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 
-import { ImageAssetType, Loader, TextureAssetType } from '@codexo/exojs';
+import { ImageAssetType, Loader, TextureAssetType } from '@codexo/exojs/assets';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { probeAssetImageFormats } from '#assets/assetVariantCapabilities';

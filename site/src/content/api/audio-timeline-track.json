@@ -4,7 +4,7 @@
   "symbol": "AudioTimelineTrack",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A directly bound authored track. Edits are applied to a running voice with voice.update(timeline)."
       ],
-      "importLine": "import { AudioTimelineTrack } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioTimelineTrack } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

@@ -1,20 +1,19 @@
+import { SceneAvailability, Time } from '@codexo/exojs';
 import {
   AudioEmitterComponent,
   type AudioEmitterOptions,
   AudioGenerator,
   type AudioInput,
   BiquadEffect,
-  Container,
   type MediaAudio,
   type Pausable,
   type Playable,
   type RatePitched,
-  SceneAvailability,
   type Seekable,
   type Sound,
-  Time,
   type Voice,
-} from '@codexo/exojs';
+} from '@codexo/exojs/audio';
+import { Container } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(): T => true as T;

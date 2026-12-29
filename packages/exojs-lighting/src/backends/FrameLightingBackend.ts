@@ -1,17 +1,16 @@
+import { Color } from '@codexo/exojs';
+import { Matrix, type Rectangle } from '@codexo/exojs/math';
 import {
   BlendModes,
   CallbackRenderPass,
-  Color,
   DataTexture,
   type Filter,
   FilterPass,
   Geometry,
   INSTANCE_TRANSFORM_GLSL,
   INSTANCE_TRANSFORM_WGSL,
-  Matrix,
   MeshMaterial,
   type PassContext,
-  type Rectangle,
   RenderBatch,
   RenderTexture,
   ScaleModes,
@@ -20,7 +19,7 @@ import {
   TextureFormat,
   UniformType,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { FieldEmission, FieldEmissionDraw } from '../FieldEmission';

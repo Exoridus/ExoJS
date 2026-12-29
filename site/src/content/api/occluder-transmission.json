@@ -4,7 +4,7 @@
   "symbol": "OccluderTransmission",
   "kind": "type",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Linear-light multipliers between zero and one for a thin filter crossing."
       ],
-      "importLine": "import { OccluderTransmission } from '@codexo/exojs/lighting'",
+      "importLine": "import { OccluderTransmission } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

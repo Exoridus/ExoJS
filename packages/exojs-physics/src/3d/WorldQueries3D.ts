@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 import type { Body } from './Body';
 import { bits, type Collider3D, signedGroup } from './Collider3D';

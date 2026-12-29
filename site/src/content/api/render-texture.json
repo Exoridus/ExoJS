@@ -4,7 +4,7 @@
   "symbol": "RenderTexture",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 43,
   "counts": {
@@ -23,7 +23,7 @@
         "Combines RenderTarget (framebuffer attachment) with the sampler parameters of a Texture (scale mode, wrap mode, mip generation). A `textureVersion` counter is incremented on every mutation so backends can detect when to re-create the underlying GPU texture object.",
         "Mipmap generation is disabled by default because render targets are typically updated every frame and mip generation is expensive."
       ],
-      "importLine": "import { RenderTexture } from '@codexo/exojs'",
+      "importLine": "import { RenderTexture } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

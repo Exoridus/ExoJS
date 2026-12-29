@@ -1,18 +1,18 @@
+import { Button } from '@codexo/exojs/ui';
+import { Color } from '@codexo/exojs';
 import {
-  Button,
-  Color,
   Container,
   DataTexture,
   Graphics,
   RenderTexture,
   type RenderingContext,
   RetainedContainer,
-  Sound,
   Sprite,
   Text,
   TextureFormat,
   type Texture,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
+import { Sound } from '@codexo/exojs/audio';
 
 import { ConsumerScene } from './ConsumerScene.ts';
 import { recordFeature, runOptions } from './telemetry.ts';

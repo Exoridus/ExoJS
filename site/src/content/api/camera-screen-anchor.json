@@ -4,7 +4,7 @@
   "symbol": "CameraScreenAnchor",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Place the framed point at normalized viewport coordinates, measured from the top left."
       ],
-      "importLine": "import { CameraScreenAnchor } from '@codexo/exojs'",
+      "importLine": "import { CameraScreenAnchor } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

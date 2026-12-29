@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Keyboard, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Matrix4, Vector3 } from '@codexo/exojs/math';
 import {
   BoxShape3D,
   Cloth3D,
@@ -9,7 +11,7 @@ import {
   PhysicsBody3D,
   PhysicsWorld3D,
 } from '@codexo/exojs/physics/3d';
-import { createBox3D, Geometry3D, LitMaterial3D, Matrix4, Mesh3D, type SpatialPickResult, Vector3 } from '@codexo/exojs/spatial';
+import { createBox3D, Geometry3D, LitMaterial3D, Mesh3D, type SpatialPickResult } from '@codexo/exojs/spatial';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

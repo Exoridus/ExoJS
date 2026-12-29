@@ -4,7 +4,7 @@
   "symbol": "PoseModifierStack3D",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Exclusive writer of a model's corrected local positions and rotations. Never include the movement owner or extracted motion joint."
       ],
-      "importLine": "import { PoseModifierStack3D } from '@codexo/exojs/spatial/animation'",
+      "importLine": "import { PoseModifierStack3D } from '@codexo/exojs/animation/3d'",
       "sourceLink": null
     },
     {

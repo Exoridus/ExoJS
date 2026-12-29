@@ -1,28 +1,9 @@
-import {
-  Application,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  type RenderingContext,
-  Scene,
-  Slider,
-  Texture,
-  TextureFormat,
-} from '@codexo/exojs';
-import {
-  Camera3D,
-  createBox3D,
-  createCylinder3D,
-  createQuad3D,
-  createSphere3D,
-  Mesh3D,
-  Node3D,
-  SpatialEnvironment,
-  SpatialView,
-} from '@codexo/exojs/spatial';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Graphics, type RenderingContext, Texture, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, createBox3D, createCylinder3D, createQuad3D, createSphere3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { PbrEnvironment, PbrMaterial3D, type PbrMaterialOptions } from '@codexo/exojs/spatial/pbr';
+import { Button, Label, Slider } from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';
 

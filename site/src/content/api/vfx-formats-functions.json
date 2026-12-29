@@ -1,0 +1,79 @@
+{
+  "title": "VFX Formats Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/vfx/formats.",
+  "symbol": "VFX Formats Functions",
+  "kind": "namespace",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx/formats",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/vfx/formats. Import any of them directly, for example `import { spatialVisualEffectImport } from '@codexo/exojs/vfx/formats'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "spatialVisualEffectImport",
+          "signature": "spatialVisualEffectImport: AssetImportFormat",
+          "signatureTokens": [
+            {
+              "text": "spatialVisualEffectImport",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetImportFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Spatial asset generation using the same suffix and data format. Select this instead of visualEffectImport for the spatial input set; native descriptors carry the explicit 3D token."
+        },
+        {
+          "name": "visualEffectImport",
+          "signature": "visualEffectImport: AssetImportFormat",
+          "signatureTokens": [
+            {
+              "text": "visualEffectImport",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetImportFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Parameter declarations become typed values on loaded VisualEffect instances."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

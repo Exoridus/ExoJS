@@ -1,5 +1,6 @@
 // #region guide:font-types
-import { Application, BitmapText, type BmFont, Color, Scene, Text } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { BitmapText, type BmFont, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class FontTypesScene extends Scene {

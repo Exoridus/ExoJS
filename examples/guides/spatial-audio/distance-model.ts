@@ -1,4 +1,5 @@
-import { Scene, Sound } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 // The decoded buffer is the caller's: how it was obtained does not change how
 // the voice is positioned.

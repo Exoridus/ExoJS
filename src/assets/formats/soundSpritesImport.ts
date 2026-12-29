@@ -16,8 +16,8 @@ import { soundFormat } from './soundFormat';
 export const soundSpritesImport: AssetImportFormat = {
   id: 'soundSprites',
   extensions: ['sprites.json'],
-  runtime: { module: '@codexo/exojs', name: 'Sound' },
-  resource: { imports: [{ module: '@codexo/exojs', name: 'Sound' }], type: schema => `Sound<${schema}>` },
+  runtime: { module: '@codexo/exojs/audio', name: 'Sound' },
+  resource: { imports: [{ module: '@codexo/exojs/audio', name: 'Sound' }], type: schema => `Sound<${schema}>` },
   analyze(context) {
     const stem = context.path.slice(0, -'.sprites.json'.length);
     const audio = soundFormat.extensions.map(extension => `${stem}.${extension}`).find(candidate => context.exists(candidate));

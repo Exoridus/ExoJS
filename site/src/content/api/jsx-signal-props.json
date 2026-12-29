@@ -1,0 +1,63 @@
+{
+  "title": "JsxSignalProps",
+  "description": "One optional handler prop per `on*` signal of the instance type: the handler is added to that signal with Signal.add and receives its arguments.",
+  "symbol": "JsxSignalProps",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs/jsx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "One optional handler prop per `on*` signal of the instance type: the handler is added to that signal with Signal.add and receives its arguments."
+      ],
+      "importLine": "import { JsxSignalProps } from '@codexo/exojs/jsx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "JsxSignalProps",
+          "signature": "mapped",
+          "signatureTokens": [
+            {
+              "text": "mapped",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/jsx/types.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/jsx/types.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/jsx/types.ts"
+}

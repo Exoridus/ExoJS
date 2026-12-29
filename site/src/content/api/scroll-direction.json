@@ -4,7 +4,7 @@
   "symbol": "ScrollDirection",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Direction(s) in which a ScrollContainer can scroll."
       ],
-      "importLine": "import { ScrollDirection } from '@codexo/exojs'",
+      "importLine": "import { ScrollDirection } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

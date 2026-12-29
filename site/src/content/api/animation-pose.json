@@ -4,7 +4,7 @@
   "symbol": "AnimationPose",
   "kind": "class",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -22,7 +22,7 @@
         "The blending workspace an AnimationController evaluates into: one slot per resolved channel of its target, with the channel's rest value, the value under construction, and per-layer accumulators.",
         "Procedural AnimationSources resolve their channels with channel once, in `bind`, and contribute values with add and set while sampling. Everything else here belongs to the controller."
       ],
-      "importLine": "import { AnimationPose } from '@codexo/exojs'",
+      "importLine": "import { AnimationPose } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

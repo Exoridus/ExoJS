@@ -1,4 +1,4 @@
-import type { Vector3Like as V } from '@codexo/exojs/spatial';
+import type { Vector3Like as V } from '@codexo/exojs/math';
 
 import { collideConvexHulls } from './ConvexManifold';
 import { type ConvexPairCache, ConvexSatScratch, fillBoxMeta, type SatOptions } from './ConvexSat';

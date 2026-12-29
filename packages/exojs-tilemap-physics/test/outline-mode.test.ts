@@ -1,4 +1,4 @@
-import { BoxShape, ChainShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, ChainShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { TileLayer, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 

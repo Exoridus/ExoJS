@@ -1,4 +1,5 @@
-import { Button, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Button } from '@codexo/exojs/ui';
 
 // #region guide:clicks
 class GameScene extends Scene {

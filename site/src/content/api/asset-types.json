@@ -4,7 +4,7 @@
   "symbol": "AssetTypes",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Asset type definitions on a single application."
       ],
-      "importLine": "import { AssetTypes } from '@codexo/exojs'",
+      "importLine": "import { AssetTypes } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -11,13 +11,23 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS provides a geometry-based collision system built on shape primitives and the Separating Axis Theorem (SAT). Every shape implements the `Collidable` interface, giving you three levels of collision query: boolean overlap (`intersectsWith`), penetration response (`collidesWith`), and point containment (`contains`). A [`Quadtree`](/ExoJS/api/quadtree/) provides spatial partitioning for broad-phase culling when you have many objects.
 
-These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics` subpath.
+These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics/2d` subpath.
+
+## See an overlap
+
+<a id="examples"></a>
+<a id="rectangles-collision"></a>
+<ExamplePreview chapter="showcase" slug="rectangles-collision" />
+
+Drag one box onto the other. The shared area turns white and the status shows its size in pixels. Pull them apart and the status returns to **No overlap**. `intersectsWith` answers that yes-or-no question once per frame.
 
 ## Enemies and physics sensors
 
-Use a scene-owned PhysicsWorld when enemies participate in simulation or sensor events. This complete program loads round artwork for a controllable wooden player and stationary metal enemies, then uses component-owned bodies and a single sensor dispatcher. Run the example with the workspace asset library, click or tab to the mounted canvas, and move with WASD.
+Run this program in the Playground, or use the minimal starter. For a local copy, save the [wooden ball](/ExoJS/vendor/exojs-assets/media/images/physics-wood-ball.png) and [metal ball](/ExoJS/vendor/exojs-assets/media/images/physics-metal-ball.png) in `public/vendor/exojs-assets/media/images/` under their original names. This mirrors the Playground URLs. Replace `src/main.ts` with the complete program. Leave the loader prefix empty.
 
-<SourceSnippet source="examples/guides/gameplay-collision/enemy-sensors.ts" region="enemy-sensors" language="ts" title="Mutual collision masks, collider identity, damage, and despawn" />
+Click the canvas or focus it with Tab. Hold **D** to roll through the middle enemy. Health drops from 3 to 2 and that ball disappears. Move back with **A**. Crossing the same spot again costs nothing. If the scene fails to start, check both PNG requests in the Network panel.
+
+<SourceSnippet source="examples/guides/gameplay-collision/enemy-sensors.ts" region="enemy-sensors" language="ts" title="src/main.ts" />
 
 Both masks admit the other category. Sensors report an enter without blocking motion. The map uses collider identity and removes its entry before node destruction; the component removes/destroys its body with that node. The world and its signal live in the same scene, so teardown ends the subscription. A handler attached to a longer-lived application world must instead be explicitly removed by its scene. For many enemies, keep one dispatcher rather than one world listener per enemy.
 
@@ -139,7 +149,7 @@ A sprite with world-aligned bounds uses a fast AABB test. For a rotated or shear
 Every `SceneNode` (Sprites, Containers, etc.) implements `Collidable` with `CollisionType.SceneNode`. This means you can collision-test drawables directly without wrapping them in shape primitives:
 
 ```ts
-import { Sprite, Texture } from '@codexo/exojs';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
 
 declare const spriteTexture: Texture;
 
@@ -192,7 +202,7 @@ ExoJS provides swept collision functions in `swept-collision.ts` for the most co
 
 ### Available sweep functions
 
-Import the `Sweep` namespace from `@codexo/exojs` as shown in the movement examples below.
+The [tunneling-safe movement](#tunneling-safe-movement) example below shows the import for the `Sweep` namespace.
 
 | Function | Moving shape | Target | Notes |
 |----------|-------------|--------|-------|
@@ -206,7 +216,9 @@ Import the `Sweep` namespace from `@codexo/exojs` as shown in the movement examp
 ### Tunneling-safe movement
 
 ```ts
-import { Sprite, Sweep, type Seconds } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
+import { Sweep } from '@codexo/exojs/math';
+import { type Seconds } from '@codexo/exojs';
 
 declare const player: Sprite;
 declare const wall: Sprite;
@@ -243,7 +255,7 @@ The batch helpers (`Sweep.rectangleAgainst`, `Sweep.circleAgainst`) include a sw
 `Sweep.substep` is a fallback generator for shape pairs that lack a closed-form swept test. It yields evenly-spaced snapshots along the move path so you can run your own `intersectsWith` check at each step:
 
 ```ts
-import { Polygon, Sweep } from '@codexo/exojs';
+import { Polygon, Sweep } from '@codexo/exojs/math';
 
 declare const polygon: Polygon;
 declare const target: Polygon;
@@ -272,13 +284,6 @@ ExoJS collision is the right choice for:
 - Fast-moving objects where tunneling is a concern (use the sweep functions)
 
 For joints, gravity, friction, and restitution, the [scene-owned physics world](/ExoJS/guide/physics/physics-basics/) can advance bodies and present their transforms on scene nodes.
-
-## Examples
-
-<a id="rectangles-collision"></a>
-<ExamplePreview chapter="showcase" slug="rectangles-collision" />
-
-Two animated sprites with collision detection — rotation, scale, and containment feedback with cyan (contained) and red (overlapping) tinting.
 
 ## Where to go next
 

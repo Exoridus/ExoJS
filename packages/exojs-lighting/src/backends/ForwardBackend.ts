@@ -1,4 +1,5 @@
-import { type Color, DataTexture, type Filter, FilterPass, TextureFormat } from '@codexo/exojs';
+import { type Color } from '@codexo/exojs';
+import { DataTexture, type Filter, FilterPass, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { LightingDebugView, LightingQuality } from '../Lighting';

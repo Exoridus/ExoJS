@@ -1,5 +1,6 @@
-import { RenderTexture, Signal } from '@codexo/exojs';
+import { Signal } from '@codexo/exojs';
 import { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 const gpuFlagGlobals = {
@@ -43,12 +44,13 @@ afterAll(() => {
   savedGlobals.clear();
 });
 
+import { Frustum } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+
 import { Camera3D } from '#Camera3D';
 import { createQuad3D } from '#geometryPrimitives';
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
-import { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
 import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { PreparedLayer, sceneUniformFloats, type SpatialFrame, type SpatialFrameMetrics } from '#rendering/spatialRendering';
 import { SpatialShadowCache } from '#rendering/SpatialShadowCache';

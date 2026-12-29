@@ -4,7 +4,7 @@
   "symbol": "NavigationAgent3D",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Explicitly scheduled corridor follower. Call plan when budget permits and step after physics."
       ],
-      "importLine": "import { NavigationAgent3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationAgent3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

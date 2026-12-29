@@ -4,7 +4,7 @@
   "symbol": "Playable",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "advanced",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "Assets are **data descriptors** - they hold the audio data and default playback parameters. The playback machinery lives in the Voice returned by `createVoice`; the system is injected at play time, so assets never reach for a global.",
         "`createVoice` is a low-level hook meant for asset implementations; consumers should call `audioSystem.play(asset)` instead of invoking it directly."
       ],
-      "importLine": "import { Playable } from '@codexo/exojs'",
+      "importLine": "import { Playable } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

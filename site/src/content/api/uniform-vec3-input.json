@@ -4,7 +4,7 @@
   "symbol": "UniformVec3Input",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A `vec3<f32>` value."
       ],
-      "importLine": "import { UniformVec3Input } from '@codexo/exojs'",
+      "importLine": "import { UniformVec3Input } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

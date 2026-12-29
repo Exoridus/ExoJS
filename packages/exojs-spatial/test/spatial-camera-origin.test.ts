@@ -1,8 +1,8 @@
+import { Ray3 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
-import { Ray3 } from '#math/Ray3';
-import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
 
 describe('camera targeting with an explicit transform origin', () => {

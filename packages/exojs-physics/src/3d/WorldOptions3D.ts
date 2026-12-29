@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+import type { QuaternionLike, Vector3Like } from '@codexo/exojs/math';
 
 import type { Collider3D } from './Collider3D';
 import type { SolidShape3D } from './geometry';

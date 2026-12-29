@@ -4,7 +4,7 @@
   "symbol": "AssetFormat",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/formats",
+  "importPath": "@codexo/exojs/assets/formats",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -23,7 +23,7 @@
         "The runtime AssetType and build tooling read the same value, so a format's id and suffixes are declared once. A format module imports nothing at runtime, which keeps it loadable in Node and other tooling without a browser, an Application or a renderer.",
         "Suffixes have no leading dot and may be compound (`aseprite.json`). A path matches its longest claimed suffix, so `hero.aseprite.json` resolves to an `aseprite.json` claim before a `json` one."
       ],
-      "importLine": "import { AssetFormat } from '@codexo/exojs/formats'",
+      "importLine": "import { AssetFormat } from '@codexo/exojs/assets/formats'",
       "sourceLink": null
     },
     {

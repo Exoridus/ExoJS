@@ -1,4 +1,4 @@
-import type { AudioInstrument, AudioSystem } from '@codexo/exojs';
+import type { AudioInstrument, AudioSystem } from '@codexo/exojs/audio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MusicalSequence } from '../src/MusicalSequence';
@@ -6,7 +6,7 @@ import { MusicalSequencePlayer } from '../src/MusicalSequencePlayer';
 import { TempoMap } from '../src/TempoMap';
 
 const clock = vi.hoisted(() => ({ currentTime: 0, state: 'running' }));
-vi.mock('@codexo/exojs', () => ({ getAudioContext: () => clock }));
+vi.mock('@codexo/exojs/audio', () => ({ getAudioContext: () => clock }));
 
 afterEach(() => vi.unstubAllGlobals());
 

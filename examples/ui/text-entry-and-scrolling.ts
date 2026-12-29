@@ -1,17 +1,7 @@
-import {
-  Application,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  Panel,
-  Scene,
-  ScrollContainer,
-  Text,
-  TextArea,
-  TextInput,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Text } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, ScrollContainer, TextArea, TextInput } from '@codexo/exojs/ui';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 
 class TextEntryScene extends Scene {

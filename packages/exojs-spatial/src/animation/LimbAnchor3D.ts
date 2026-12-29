@@ -1,4 +1,5 @@
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
+
 import type { Node3D } from '#Node3D';
 
 import type { PoseModifier3D } from './PoseModifierStack3D';

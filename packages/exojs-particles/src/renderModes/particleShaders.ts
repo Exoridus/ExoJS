@@ -1,6 +1,6 @@
-import { Shader } from '@codexo/exojs';
 import { shaderAssociateSample, shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
+import { Shader } from '@codexo/exojs/rendering';
 
 import fragment from '../renderers/shaders/particle.frag';
 import quad from '../renderers/shaders/particle.vert';

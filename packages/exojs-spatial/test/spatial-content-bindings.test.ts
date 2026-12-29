@@ -1,10 +1,10 @@
-import { ScaleModes, Texture, WrapModes } from '@codexo/exojs';
+import { type Box3 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+import { ScaleModes, Texture, WrapModes } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { createBox3D } from '#geometryPrimitives';
 import { Material3D } from '#Material3D';
-import { type Box3 } from '#math/Box3';
-import { Sphere3 } from '#math/Sphere3';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { spatialGpuSamplerDescriptor, spatialSamplerKey } from '#rendering/spatialSamplers';

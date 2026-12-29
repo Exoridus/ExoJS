@@ -1,4 +1,4 @@
-import { Geometry } from '@codexo/exojs';
+import { Geometry } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { assertVertexGeometryCompatible, ParticleBufferLayout } from '../src/renderModes/ParticleBufferLayout';

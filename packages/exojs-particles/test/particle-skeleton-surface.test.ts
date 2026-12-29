@@ -1,4 +1,5 @@
-import { Mesh, Texture, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Mesh, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
 import { describe, expect, it } from 'vitest';

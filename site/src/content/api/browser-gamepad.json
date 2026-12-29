@@ -4,7 +4,7 @@
   "symbol": "BrowserGamepad",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Convenience alias for the non-null element type returned by `navigator.getGamepads()`."
       ],
-      "importLine": "import { BrowserGamepad } from '@codexo/exojs'",
+      "importLine": "import { BrowserGamepad } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "GltfSceneDefinition",
   "kind": "interface",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { GltfSceneDefinition } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfSceneDefinition } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

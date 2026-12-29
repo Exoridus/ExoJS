@@ -1,4 +1,4 @@
-import type { AssetFactoryContext } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
 
 import type { TiledLayerData, TiledMapData, TiledObjectData, TiledPropertyData, TiledTemplateData } from './data';
 import { maskTiledGid } from './gid';

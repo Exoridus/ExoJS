@@ -1,4 +1,5 @@
-import { Color, Component, type ComponentTypeDefinition, Container, type SceneNode, type SerializedAssetRef } from '@codexo/exojs';
+import { Color, Component, type ComponentTypeDefinition, type SceneNode, type SerializedAssetRef } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';

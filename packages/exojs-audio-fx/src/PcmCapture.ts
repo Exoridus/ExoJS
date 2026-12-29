@@ -1,4 +1,5 @@
-import { getAudioContext, registerAudioWorkletProcessor, type Seconds, Signal } from '@codexo/exojs';
+import { type Seconds, Signal } from '@codexo/exojs';
+import { getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 
 import { AudioTap, type AudioTapSource } from './AudioTap';
 import { ReadyGate } from './ReadyGate';

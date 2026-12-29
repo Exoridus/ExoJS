@@ -4,7 +4,9 @@ import {
   type AnimationPlayback,
   type AnimationPlayOptions,
   type AnimationStateOptions,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { Quaternion } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 
 import { createSpatialAnimationController } from '#animation/createSpatialAnimationController';
 import { SpatialModelAnimationTarget } from '#animation/SpatialModelAnimationTarget';
@@ -12,8 +14,6 @@ import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
 import { MorphWeights3D } from '#deformation/MorphWeights3D';
 import { SkeletonPose3D } from '#deformation/SkeletonPose3D';
 import { InstancedMesh3D } from '#InstancedMesh3D';
-import { Quaternion } from '#math/Quaternion';
-import { Vector3 } from '#math/Vector3';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import type { PbrMaterial3D } from '#pbr/PbrMaterial3D';

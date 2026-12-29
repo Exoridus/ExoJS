@@ -1,8 +1,10 @@
 /// <reference types="@webgpu/types" />
 
-import { Color, logger, Rectangle, type Seconds, Texture, Time } from '@codexo/exojs';
+import { Color, logger, type Seconds, Time } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
 import { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Texture } from '@codexo/exojs/rendering';
 import type { MockInstance } from 'vitest';
 
 import { ColorGradient } from '../src/distributions/ColorGradient';

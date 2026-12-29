@@ -1,4 +1,4 @@
-import type { Vector } from '@codexo/exojs';
+import type { Vector } from '@codexo/exojs/math';
 
 import { BinaryHeap } from '../core/BinaryHeap';
 import type { NavigationPolicy } from '../NavigationPolicy';

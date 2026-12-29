@@ -4,7 +4,7 @@
   "symbol": "AudioBus",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 20,
   "counts": {
@@ -24,7 +24,7 @@
         "Volume is in 0..2 (1 = unity), pan is -1..1, mute is a boolean override. AudioBus.fadeIn / AudioBus.fadeOut produce smooth ramps over the output gain. Effect changes via AudioBus.addEffect / AudioBus.removeEffect rebuild the chain in place.",
         "Setup is deferred until the global `AudioContext` is unlocked (browser autoplay policy); operations that need live nodes are no-ops until that happens."
       ],
-      "importLine": "import { AudioBus } from '@codexo/exojs'",
+      "importLine": "import { AudioBus } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

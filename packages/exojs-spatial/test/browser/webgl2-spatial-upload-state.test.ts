@@ -1,4 +1,5 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';

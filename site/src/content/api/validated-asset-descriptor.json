@@ -4,7 +4,7 @@
   "symbol": "ValidatedAssetDescriptor",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A descriptor checked against the shape its type accepts: a missing or mistyped option, or an option the type does not take, is a compile error. Descriptors whose type is not visible to the type system pass unchecked."
       ],
-      "importLine": "import { ValidatedAssetDescriptor } from '@codexo/exojs'",
+      "importLine": "import { ValidatedAssetDescriptor } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

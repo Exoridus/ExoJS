@@ -4,7 +4,7 @@
   "symbol": "CrowdAgentOptions",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "World units and seconds. NavigationMovement.maxSpeed supplies the speed limit."
       ],
-      "importLine": "import { CrowdAgentOptions } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { CrowdAgentOptions } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

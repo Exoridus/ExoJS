@@ -4,7 +4,7 @@
   "symbol": "WebStorageStoreOptions",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for WebStorageStore."
       ],
-      "importLine": "import { WebStorageStoreOptions } from '@codexo/exojs'",
+      "importLine": "import { WebStorageStoreOptions } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "CacheLayout",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "advanced",
   "memberCount": 3,
   "counts": {
@@ -25,7 +25,7 @@
         "version is part of every record's persistent identity, so raising it makes previously written records unreachable rather than decoding them under rules they were not written for. There is no migration path by design: a cache is reconstructible, and a version bump simply misses and re-acquires.",
         "Most types need exactly one record and should use SingleEntryLayout."
       ],
-      "importLine": "import { CacheLayout } from '@codexo/exojs'",
+      "importLine": "import { CacheLayout } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

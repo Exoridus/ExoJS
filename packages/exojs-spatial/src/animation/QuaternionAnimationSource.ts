@@ -1,6 +1,5 @@
-import type { AnimationEvent, AnimationPose, AnimationSampler, AnimationSource } from '@codexo/exojs';
-
-import { Quaternion, type QuaternionLike } from '#math/Quaternion';
+import type { AnimationEvent, AnimationPose, AnimationSampler, AnimationSource } from '@codexo/exojs/animation';
+import { Quaternion, type QuaternionLike } from '@codexo/exojs/math';
 
 import { quaternionBlendSign } from './quaternionBlending';
 

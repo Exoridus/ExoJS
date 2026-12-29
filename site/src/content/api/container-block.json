@@ -4,7 +4,7 @@
   "symbol": "ContainerBlock",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -22,7 +22,7 @@
         "One independently compressed run of the data section.",
         "Blocks tile the uncompressed section in order and without gaps, and a block boundary always falls on an entry boundary: a changed asset dirties its own blocks and no others, which is what makes an update proportional to what changed rather than to the size of the pack."
       ],
-      "importLine": "import { ContainerBlock } from '@codexo/exojs'",
+      "importLine": "import { ContainerBlock } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

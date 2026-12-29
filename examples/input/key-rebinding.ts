@@ -1,18 +1,6 @@
-import {
-  ActionMap,
-  Application,
-  BindingProfile,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type InputToken,
-  inputToken,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, BindingProfile, ButtonAction, type InputToken, inputToken, Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 // Persist the stable token (for example, "keyboard.space") across sessions.

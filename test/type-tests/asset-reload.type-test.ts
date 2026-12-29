@@ -5,9 +5,9 @@ import {
   binaryType,
   type Loader,
   type LoaderScope,
-  Texture,
   type ValidatedAssetDescriptor,
-} from '@codexo/exojs';
+} from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

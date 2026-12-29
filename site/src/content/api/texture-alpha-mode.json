@@ -4,7 +4,7 @@
   "symbol": "TextureAlphaMode",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Association of RGB with the alpha channel in the source samples."
       ],
-      "importLine": "import { TextureAlphaMode } from '@codexo/exojs'",
+      "importLine": "import { TextureAlphaMode } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

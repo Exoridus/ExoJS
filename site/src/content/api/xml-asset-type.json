@@ -4,7 +4,7 @@
   "symbol": "XmlAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "XML documents, parsed by the browser's own `DOMParser`."
       ],
-      "importLine": "import { XmlAssetType } from '@codexo/exojs'",
+      "importLine": "import { XmlAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

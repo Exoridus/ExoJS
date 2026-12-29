@@ -13,7 +13,7 @@ export interface WorkerSampledChunkSourceOptions {
   /**
    * Complete worker script source as a single self-contained string, Blob-URL'd
    * into a real `Worker` at construction time - the same technique
-   * {@link import('@codexo/exojs').WorkletEffect} uses for AudioWorklet
+   * {@link import('@codexo/exojs/audio').WorkletEffect} uses for AudioWorklet
    * processors. No separate worker asset is fetched and no bundler-specific
    * worker-import syntax is involved.
    *

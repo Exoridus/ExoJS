@@ -1,18 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   Camera2D,
-  Color,
   Container,
   DropShadowFilter,
-  FixedResolutionCanvasSizing,
   type RenderingContext,
-  RetainedGroup,
-  Scene,
-  type Seconds,
+  RetainedContainer as RetainedGroup,
   Sprite,
   Spritesheet,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, startExample, toggle, type ToggleSpec } from '@examples/runtime';
 

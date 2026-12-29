@@ -4,7 +4,7 @@
   "symbol": "SfzDefinition",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "All matching regions may play concurrently, in declaration order."
       ],
-      "importLine": "import { SfzDefinition } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { SfzDefinition } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

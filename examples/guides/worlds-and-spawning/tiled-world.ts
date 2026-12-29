@@ -1,4 +1,4 @@
-import { type LoaderScope } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import { MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 

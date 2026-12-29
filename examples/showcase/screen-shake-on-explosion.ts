@@ -1,22 +1,9 @@
-import {
-  ActionMap,
-  Application,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  PixelSnapMode,
-  type RenderingContext,
-  Scene,
-  SceneAvailability,
-  Sprite,
-  Spritesheet,
-  Time,
-  type Tween,
-  Vector,
-  View,
-} from '@codexo/exojs';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneAvailability, Time } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Vector } from '@codexo/exojs/math';
+import { PixelSnapMode, type RenderingContext, Sprite, Spritesheet, View } from '@codexo/exojs/rendering';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls, startExample } from '@examples/runtime';
 

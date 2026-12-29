@@ -10,9 +10,9 @@ import { spritesheetFormat } from './spritesheetFormat';
  */
 export const spritesheetImport: AssetImportFormat = {
   ...spritesheetFormat,
-  runtime: { module: '@codexo/exojs', name: 'Spritesheet' },
+  runtime: { module: '@codexo/exojs/rendering', name: 'Spritesheet' },
   resource: {
-    imports: [{ module: '@codexo/exojs', name: 'Spritesheet' }],
+    imports: [{ module: '@codexo/exojs/rendering', name: 'Spritesheet' }],
     type: schema => `Spritesheet<${schema}['frames'], ${schema}['animations']>`,
   },
   analyze(context) {

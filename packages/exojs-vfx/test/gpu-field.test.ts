@@ -1,5 +1,8 @@
-import { Color, RenderError, RenderTexture, ScaleModes, Signal, TextureFormat, Vector } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType, type RenderPassDescriptor } from '@codexo/exojs/renderer-sdk';
+import { Color, Signal } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderBackend, type RenderPassDescriptor } from '@codexo/exojs/renderer-sdk';
+import { RenderError, RenderTexture, ScaleModes, TextureFormat } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { GpuField, type GpuFieldOptions } from '../src/GpuField';

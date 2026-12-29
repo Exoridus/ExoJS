@@ -4,7 +4,7 @@
   "symbol": "AnimationChannelKind",
   "kind": "type",
   "subsystem": "animation",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/animation",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "How a channel combines contributions. `'number'` blends linearly, `'angle'` (degrees) blends along the shortest arc, and `'discrete'` never blends: the most recently started contribution wins."
       ],
-      "importLine": "import { AnimationChannelKind } from '@codexo/exojs'",
+      "importLine": "import { AnimationChannelKind } from '@codexo/exojs/animation'",
       "sourceLink": null
     },
     {

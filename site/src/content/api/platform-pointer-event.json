@@ -3,8 +3,8 @@
   "description": "A pointer contact. Field-for-field a subset of the DOM's `PointerEvent`, carrying the identity, position, geometry, tilt, pressure and button state the engine's pointer model reads, and nothing else.",
   "symbol": "PlatformPointerEvent",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 19,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A pointer contact. Field-for-field a subset of the DOM's `PointerEvent`, carrying the identity, position, geometry, tilt, pressure and button state the engine's pointer model reads, and nothing else."
       ],
-      "importLine": "import { PlatformPointerEvent } from '@codexo/exojs'",
+      "importLine": "import { PlatformPointerEvent } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

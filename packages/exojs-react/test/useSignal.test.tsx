@@ -1,4 +1,5 @@
-import { bindProperty, Container, Observable, Signal } from '@codexo/exojs';
+import { bindProperty, Observable, Signal } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { act, render } from '@testing-library/react';
 import { type ReactElement, StrictMode, useEffect } from 'react';
 import { describe, expect, it } from 'vitest';

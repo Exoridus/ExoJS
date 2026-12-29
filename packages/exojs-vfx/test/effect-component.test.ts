@@ -1,15 +1,6 @@
-import {
-  type Application,
-  Color,
-  Container,
-  Loader,
-  Prefab,
-  Scene,
-  SceneDirector,
-  SerializationRegistry,
-  Signal,
-  Time,
-} from '@codexo/exojs';
+import { type Application, Color, Prefab, Scene, SceneDirector, SerializationRegistry, Signal, Time } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
+import { Container } from '@codexo/exojs/rendering';
 import { MapObjectSpawner, ObjectLayer, TileMap } from '@codexo/exojs/tilemap';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 

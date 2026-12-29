@@ -12,13 +12,14 @@
  * `--dev` selects the dev build (`build:dev`), without relying on a
  * cross-platform env-var-setting mechanism.
  */
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
 import { type OutputOptions, rolldown, type RolldownOptions } from 'rolldown';
 
+import { relativeDeclarationSpecifier, rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
 import { writeSourceStamp } from './source-hash.ts';
 
 const cwd = process.cwd();
@@ -53,6 +54,17 @@ if (existsSync(buildTsconfig)) {
 
   if (status !== 0) {
     throw new Error(`declaration emit failed (tsc exit ${status})`);
+  }
+
+  const declarations = new Set(globSync('dist/esm/**/*.d.ts', { cwd }).map(path => resolvePath(cwd, path)));
+
+  for (const file of declarations) {
+    const source = readFileSync(file, 'utf8');
+    const rewritten = rewriteModuleSpecifiers(file, source, specifier => relativeDeclarationSpecifier(file, specifier, declarations));
+
+    if (source !== rewritten) {
+      writeFileSync(file, rewritten);
+    }
   }
 }
 

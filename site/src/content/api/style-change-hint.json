@@ -4,7 +4,7 @@
   "symbol": "StyleChangeHint",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Describes how costly a style change is to incorporate.",
         "Hints accumulate to the heaviest pending change: `tint` < `layout` < `font`"
       ],
-      "importLine": "import { StyleChangeHint } from '@codexo/exojs'",
+      "importLine": "import { StyleChangeHint } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

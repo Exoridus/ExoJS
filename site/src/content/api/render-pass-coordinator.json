@@ -1,0 +1,516 @@
+{
+  "title": "RenderPassCoordinator",
+  "description": "Internal, backend-owned owner of render-pass lifecycle: target / view / clear orchestration, the scissor and stencil-clip stacks, and - on WebGPU - the active `GPURenderPassEncoder`. There is no public RenderPass API. This abstraction exists so the WebGL2 and WebGPU backends can share the orchestration shape that geometric stencil clipping needs, while each maps it onto its own state model: WebGL2 onto ambient GL state (bound framebuffer, viewport, scissor, stencil), WebGPU onto explicit render passes built up front with their attachments.",
+  "symbol": "RenderPassCoordinator",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 11,
+  "counts": {
+    "constructors": 0,
+    "methods": 8,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Internal, backend-owned owner of render-pass lifecycle: target / view / clear orchestration, the scissor and stencil-clip stacks, and - on WebGPU - the active `GPURenderPassEncoder`.",
+        "There is no public RenderPass API. This abstraction exists so the WebGL2 and WebGPU backends can share the orchestration shape that geometric stencil clipping needs, while each maps it onto its own state model: WebGL2 onto ambient GL state (bound framebuffer, viewport, scissor, stencil), WebGPU onto explicit render passes built up front with their attachments."
+      ],
+      "importLine": "import { RenderPassCoordinator } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "beginPass",
+          "signature": "beginPass(descriptor: RenderPassDescriptor): void",
+          "signatureTokens": [
+            {
+              "text": "beginPass",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "descriptor",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderPassDescriptor",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "RenderPassDescriptor",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Open a pass for descriptor, applying its target / view / clear / stencil state."
+        },
+        {
+          "name": "endPass",
+          "signature": "endPass(): void",
+          "signatureTokens": [
+            {
+              "text": "endPass",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Close the active pass, flushing any pending draws into it."
+        },
+        {
+          "name": "popScissorRect",
+          "signature": "popScissorRect(): void",
+          "signatureTokens": [
+            {
+              "text": "popScissorRect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Pop the most recently pushed scissor rectangle."
+        },
+        {
+          "name": "popStencilClip",
+          "signature": "popStencilClip(): void",
+          "signatureTokens": [
+            {
+              "text": "popStencilClip",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Pop the most recently pushed stencil clip."
+        },
+        {
+          "name": "pushScissorRect",
+          "signature": "pushScissorRect(bounds: Rectangle): void",
+          "signatureTokens": [
+            {
+              "text": "pushScissorRect",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bounds",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Rectangle",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bounds",
+              "type": "Rectangle",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Push an axis-aligned scissor rectangle; nested rectangles intersect."
+        },
+        {
+          "name": "pushStencilClip",
+          "signature": "pushStencilClip(shape: Geometry, transform: Matrix): void",
+          "signatureTokens": [
+            {
+              "text": "pushStencilClip",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shape",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Geometry",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transform",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "shape",
+              "type": "Geometry",
+              "optional": false
+            },
+            {
+              "name": "transform",
+              "type": "Matrix",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Push a geometric stencil clip - the shape silhouette under transform."
+        },
+        {
+          "name": "resolveLoad",
+          "signature": "resolveLoad(target: RenderTarget, clearRequested: boolean): RenderPassLoad",
+          "signatureTokens": [
+            {
+              "text": "resolveLoad",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTarget",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "clearRequested",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderPassLoad",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "target",
+              "type": "RenderTarget",
+              "optional": false
+            },
+            {
+              "name": "clearRequested",
+              "type": "boolean",
+              "optional": false
+            }
+          ],
+          "returnType": "RenderPassLoad",
+          "description": "Decide whether target should be cleared or loaded given an explicit clear request. Centralizes the clear-vs-load / content-preservation decision so a render texture's contents survive across multiple passes in one frame."
+        },
+        {
+          "name": "withChildPass",
+          "signature": "withChildPass(descriptor: RenderPassDescriptor, body: () => void): void",
+          "signatureTokens": [
+            {
+              "text": "withChildPass",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "descriptor",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderPassDescriptor",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "body",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "RenderPassDescriptor",
+              "optional": false
+            },
+            {
+              "name": "body",
+              "type": "() => void",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Run body inside a child pass described by descriptor, restoring the previous target and view afterwards - even if body throws. Preserves the save / restore semantics of BackendTargetPass."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "activeTarget",
+          "signature": "activeTarget: RenderTarget",
+          "signatureTokens": [
+            {
+              "text": "activeTarget",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTarget",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The target the active pass draws into (the backend root when idle)."
+        },
+        {
+          "name": "activeView",
+          "signature": "activeView: View",
+          "signatureTokens": [
+            {
+              "text": "activeView",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The view the active pass renders with."
+        },
+        {
+          "name": "hasActivePass",
+          "signature": "hasActivePass: boolean",
+          "signatureTokens": [
+            {
+              "text": "hasActivePass",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether a pass is currently open."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/pass/RenderPassCoordinator.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/pass/RenderPassCoordinator.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/pass/RenderPassCoordinator.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/pass/RenderPassCoordinator.ts"
+}

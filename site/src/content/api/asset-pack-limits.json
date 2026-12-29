@@ -1,0 +1,175 @@
+{
+  "title": "AssetPackLimits",
+  "description": "Limits are checked before allocations or decoder invocation.",
+  "symbol": "AssetPackLimits",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/exopack",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Limits are checked before allocations or decoder invocation."
+      ],
+      "importLine": "import { AssetPackLimits } from '@codexo/exojs/exopack'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "maxAssets",
+          "signature": "maxAssets?: number",
+          "signatureTokens": [
+            {
+              "text": "maxAssets",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxBlockBytes",
+          "signature": "maxBlockBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBlockBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxBlocks",
+          "signature": "maxBlocks?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBlocks",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxIndexBytes",
+          "signature": "maxIndexBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxIndexBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxReadBytes",
+          "signature": "maxReadBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxReadBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/pack/packFormat.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/packFormat.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/pack/packFormat.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/pack/packFormat.ts"
+}

@@ -1,4 +1,4 @@
-import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 // #region guide:box-body
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });

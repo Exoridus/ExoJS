@@ -1,10 +1,10 @@
+import { Matrix4 } from '@codexo/exojs/math';
+import { Quaternion } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
-import { Matrix4 } from '#math/Matrix4';
-import { Quaternion } from '#math/Quaternion';
-import { Sphere3 } from '#math/Sphere3';
 import { Node3D } from '#Node3D';
 
 const pose = (seed: number): Matrix4 =>

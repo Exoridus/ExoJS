@@ -1,0 +1,43 @@
+---
+slug: exojs-0-23
+title: 'ExoJS 0.23: One climb, two ledges'
+description: The second ledge is 30 centimetres higher. Watch the courier’s gloves as you switch between the original climb and the pose that reaches the rail.
+date: 'RELEASE_DATE'
+release: v0.23.0
+topic: Character animation · Physics
+interaction: Compare the poses
+cover: sunbreak.webp
+---
+
+import Climb from '../../components/blog/Climb.astro';
+
+<Climb />
+
+The animator gave the courier one 1.2-second climb. It ends 97 centimetres above the starting point. The level designer put the first platform at 82 centimetres and the second at 112. Play the clip exactly as drawn and the courier ends up 15 centimetres away from the floor on either platform, in opposite directions.
+
+[Play Sunbreak Pass with its source open](/ExoJS/playground/?version=current&example=spatial/sunbreak). Press **1** for the lower ledge or **2** for the higher one. Pause with **Space** while the courier is pulling up, then press **I** to compare poses. On a touch screen, tap the top edge to show targets, tap a side to choose a ledge and tap the middle to compare.
+
+## Which part of the climb gets longer?
+
+Stretch the whole animation and the arms grow with the wall. Move the whole character up and the boots float before takeoff. Sunbreak changes the path of the body during part of the climb. The hands get their own job, keeping a grip on the rail while the body moves past it.
+
+Press **T** to see how those jobs overlap. The **Grip** track holds the hands from 0.16 to 0.37 seconds. By the time the **Boot** track starts at 0.82 seconds, the correction to the root has finished. The feet can settle on the new surface without the hands dragging along behind them.
+
+These are the two contact windows from [the example at v0.23.0](https://github.com/Exoridus/ExoJS/blob/v0.23.0/examples/spatial/sunbreak.ts). The outer pair of times blends each contact in and out. Try moving the release of the grip earlier and watch where the gloves leave the rail.
+
+```ts
+const gripWindow = { begin: 0.03, hold: 0.16, release: 0.37, end: 0.53 };
+const stepWindow = { begin: 0.82, hold: 0.99, release: 1.13, end: 1.2 };
+```
+
+## The third ledge is the test
+
+Press **3**. The courier stays on the near side. The example asks for a landing three metres farther away, well outside the allowed correction. The character controller can reject that request before a hand reaches for a surface it cannot use.
+
+That distinction matters when you compare poses. Switching to the raw clip changes the figure you see. The collision route stays the same. If the gloves slide, inspect the contact timing. If a move should never have started, inspect the target and clearance first.
+
+## Try the rest of the release
+
+For a character with a different rig, open [Meridian](/ExoJS/playground/?version=current&example=spatial/meridian). For a different question about sharing animation work, try [Moon Rush](/ExoJS/playground/?version=current&example=spatial/moon-rush) and watch a crowd keep individual poses. The release also adds typed multiplayer state and a Windows desktop host.
+
+**Updating a project?** Start with [the package entry points](https://github.com/Exoridus/ExoJS/blob/v0.23.0/README.md#packages). A class you used to import from the root may now live in a domain such as `@codexo/exojs/rendering`. The Playground editor can suggest the import as you type.

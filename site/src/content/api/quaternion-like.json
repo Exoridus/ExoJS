@@ -3,8 +3,8 @@
   "description": "Structural quaternion in x, y, z, w order.",
   "symbol": "QuaternionLike",
   "kind": "interface",
-  "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Structural quaternion in x, y, z, w order."
       ],
-      "importLine": "import { QuaternionLike } from '@codexo/exojs/spatial'",
+      "importLine": "import { QuaternionLike } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {
@@ -124,11 +124,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-spatial/src/math/Quaternion.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Quaternion.ts"
+        "label": "src/math/Quaternion.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Quaternion.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-spatial/src/math/Quaternion.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Quaternion.ts"
+  "sourcePath": "src/math/Quaternion.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Quaternion.ts"
 }

@@ -1,4 +1,5 @@
-import { type AssetType, AudioInstrument, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs';
+import { type AssetType } from '@codexo/exojs/assets';
+import { AudioInstrument, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs/audio';
 import {
   AudioTimeline,
   type AudioTimelinePlayback,
@@ -9,7 +10,7 @@ import {
   type MusicalSequence,
   musicalSequenceType,
   OfflineBeatAnalyser,
-} from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio/music';
 
 declare const audio: AudioSystem;
 declare const sample: Sound;

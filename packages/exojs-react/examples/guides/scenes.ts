@@ -1,5 +1,6 @@
 // #region guide:scene-registry
-import { Color, Graphics, Scene, Signal } from '@codexo/exojs';
+import { Color, Scene, Signal } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 export class TitleScene extends Scene {
   override init(): void {

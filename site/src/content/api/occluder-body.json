@@ -4,7 +4,7 @@
   "symbol": "OccluderBody",
   "kind": "interface",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What OccluderComponent reads off a physics body: its colliders. `PhysicsBody` satisfies it."
       ],
-      "importLine": "import { OccluderBody } from '@codexo/exojs/lighting'",
+      "importLine": "import { OccluderBody } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "ProgressBar",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 153,
   "counts": {
@@ -22,7 +22,7 @@
         "Horizontal progress / health bar. ProgressBar.value is the fill fraction in `[0, 1]`; setting it redraws only the bar.",
         "The two surfaces are themed independently: the groove paints the `progressBarTrack` role, the bar `progressBarFill`."
       ],
-      "importLine": "import { ProgressBar } from '@codexo/exojs'",
+      "importLine": "import { ProgressBar } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

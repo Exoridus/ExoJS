@@ -30,7 +30,7 @@ Stay with the scene graph when you need its services: parenting and transform in
 A `Geometry` is interleaved vertex data plus a layout. The immediate path expects the standard mesh layout: a `a_position` attribute (two floats), and optionally `a_texcoord` (two floats) and `a_color` (four bytes, normalized). An untextured, vertex-colored shape needs only position and color — and no material at all, because the default mesh material samples a 1×1 white texture and multiplies it by the vertex color and tint.
 
 ```ts
-import { Geometry } from '@codexo/exojs';
+import { Geometry } from '@codexo/exojs/rendering';
 
 // A solid-color triangle: position (f32 x2) + color (u8 x4) per vertex.
 const stride = 12; // 8 bytes position + 4 bytes color
@@ -71,7 +71,7 @@ Build the geometry once in `Scene.init` and keep it — it carries no transform,
 `indices` are optional — without them the vertex stream is drawn as a flat triangle list. When you do supply them, the array kind you pass **is** the width the GPU draws with:
 
 ```ts
-import { Geometry } from '@codexo/exojs';
+import { Geometry } from '@codexo/exojs/rendering';
 
 const attributes = [{ name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 } as const];
 
@@ -106,7 +106,7 @@ The optional third argument carries a `tint` ([`Color`](/ExoJS/api/color/)) mult
 A [`RenderBatch`](/ExoJS/api/render-batch/) is one geometry plus one material drawn once with N per-instance `(transform, tint)` pairs — the instanced form of the immediate path. It collapses thousands of like items into a single draw call.
 
 ```ts
-import { Geometry, RenderBatch } from '@codexo/exojs';
+import { Geometry, RenderBatch } from '@codexo/exojs/rendering';
 
 // In Scene.init — 'static' is the default and the right choice for a shape
 // that never changes: the batch uploads it once and caches it by identity.

@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Sprite } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 const app = new Application({

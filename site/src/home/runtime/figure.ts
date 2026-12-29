@@ -1,7 +1,7 @@
-import type { AnimationController } from '@codexo/exojs';
+import type { AnimationController } from '@codexo/exojs/animation';
+import { createSpatialAnimationController } from '@codexo/exojs/animation/3d';
+import type { GltfInstance, GltfModel } from '@codexo/exojs/gltf';
 import type { Node3D } from '@codexo/exojs/spatial';
-import { createSpatialAnimationController } from '@codexo/exojs/spatial/animation';
-import type { GltfInstance, GltfModel } from '@codexo/exojs/spatial/gltf';
 
 import { clamp, ease, Q, type Quat, V, type Vec3, wrap } from './math';
 

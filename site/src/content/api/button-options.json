@@ -4,7 +4,7 @@
   "symbol": "ButtonOptions",
   "kind": "interface",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { ButtonOptions } from '@codexo/exojs'",
+      "importLine": "import { ButtonOptions } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

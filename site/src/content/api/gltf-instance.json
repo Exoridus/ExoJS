@@ -4,7 +4,7 @@
   "symbol": "GltfInstance",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/gltf",
+  "importPath": "@codexo/exojs/gltf",
   "tier": "stable",
   "memberCount": 56,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One model instance, itself an ordinary native Node3D. Its controller is an attached native component, advanced by the existing scene animation lifecycle. Destroying the instance releases its controller, poses and primitive nodes, including nodes detached by the caller, and releases its model ownership."
       ],
-      "importLine": "import { GltfInstance } from '@codexo/exojs/spatial/gltf'",
+      "importLine": "import { GltfInstance } from '@codexo/exojs/gltf'",
       "sourceLink": null
     },
     {

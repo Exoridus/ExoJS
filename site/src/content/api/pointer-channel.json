@@ -4,7 +4,7 @@
   "symbol": "PointerChannel",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Branded numeric type identifying a canonical pointer-state input channel. Values are absolute offsets into the engine's shared Float32Array input channel buffer; the brand keeps the type system from confusing pointer channels with other channel kinds.",
         "User code reads channel constants from the Pointer namespace (`Pointer.X`, `Pointer.Active`, `Pointer.Slot1X`, ...)."
       ],
-      "importLine": "import { PointerChannel } from '@codexo/exojs'",
+      "importLine": "import { PointerChannel } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

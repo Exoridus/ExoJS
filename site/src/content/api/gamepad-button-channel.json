@@ -4,7 +4,7 @@
   "symbol": "GamepadButtonChannel",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -23,7 +23,7 @@
         "Offsets 24..31 of the button section are reserved in the channel buffer layout but deliberately excluded from this type: they carry no InputToken, so a binding built from one would type-check and read back with `InputSystem`/`Gamepad`, then throw a plain `Error` the moment it was serialized (`ActionMap.serializeBindings`) or checked for a conflict (`ActionMap.conflicts`). A custom `GamepadMapping` that genuinely needs one of those offsets has to say so with an explicit cast, which is the point - it opts into a channel this type otherwise refuses to hand out.",
         "The brand keeps the type system from confusing button channels with GamepadAxisChannel or raw `number`s during mapping authoring. User code does not construct values of this type directly - read them from the GamepadButton namespace (`GamepadButton.South`, ...)."
       ],
-      "importLine": "import { GamepadButtonChannel } from '@codexo/exojs'",
+      "importLine": "import { GamepadButtonChannel } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,7 +1,9 @@
 // #region guide:enemy-sensors
-import { ActionMap, Application, Color, Keyboard, Label, Scene, Sprite, SystemOrder, type Texture, VectorAction } from '@codexo/exojs';
-import { CircleShape, type Collider, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
-import { assets } from '@codexo/exojs-assets';
+import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { CircleShape, type Collider, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 
 const Layer = { player: 1 << 0, enemy: 1 << 1 } as const;
 
@@ -16,10 +18,13 @@ class EnemySensorScene extends Scene {
   private health = 3;
 
   override async load(): Promise<void> {
-    [this.playerTexture, this.enemyTexture] = await Promise.all([
-      this.loader.load(assets.textures.physicsWoodBall),
-      this.loader.load(assets.textures.physicsMetalBall),
-    ]);
+    const textures = await this.assets.load({
+      player: 'vendor/exojs-assets/media/images/physics-wood-ball.png',
+      enemy: 'vendor/exojs-assets/media/images/physics-metal-ball.png',
+    });
+
+    this.playerTexture = textures.player;
+    this.enemyTexture = textures.enemy;
   }
 
   override init(): void {

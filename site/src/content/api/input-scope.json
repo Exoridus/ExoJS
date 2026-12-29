@@ -4,7 +4,7 @@
   "symbol": "InputScope",
   "kind": "class",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -24,7 +24,7 @@
         "Maps within one scope are peers: they never mask each other, and two of them binding the same control both see it.",
         "A scope groups MAPS, not actions. There is deliberately no `addAction` - an action belongs to exactly one map for its lifetime, and a lone hotkey is a one-action map rather than a second ownership path."
       ],
-      "importLine": "import { InputScope } from '@codexo/exojs'",
+      "importLine": "import { InputScope } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

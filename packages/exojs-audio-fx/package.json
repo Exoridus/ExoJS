@@ -2,7 +2,7 @@
   "name": "@codexo/exojs-module-audio-fx",
   "version": "0.0.0",
   "private": true,
-  "description": "Audio effects, DSP, beat detection and analysis for ExoJS. Source of the @codexo/exojs/audio-fx subpath; built into and shipped with the Core package, never published on its own.",
+  "description": "Audio effects, DSP, beat detection and analysis for ExoJS. Source of the @codexo/exojs/audio/dsp and @codexo/exojs/audio/music subpaths; built into and shipped with the Core package, never published on its own.",
   "type": "module",
   "sideEffects": false,
   "scripts": {

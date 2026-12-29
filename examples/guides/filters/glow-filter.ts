@@ -1,4 +1,5 @@
-import { Filter, type ReadonlyRectangle, type Rectangle } from '@codexo/exojs';
+import { type ReadonlyRectangle, type Rectangle } from '@codexo/exojs/math';
+import { Filter } from '@codexo/exojs/rendering';
 
 // #region guide:custom-filter
 class GlowFilter extends Filter {

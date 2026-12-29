@@ -1,21 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Music,
-  type Pausable,
-  type RenderingContext,
-  Scene,
-  SceneState,
-  type Seekable,
-  Sprite,
-  Text,
-  Time,
-  View,
-  type Voice,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, Time } from '@codexo/exojs';
+import { type Music, type Pausable, type Seekable, type Voice } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text, View } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 

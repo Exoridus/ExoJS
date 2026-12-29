@@ -1,4 +1,5 @@
-import { GamepadAxis, GamepadButton, type InputBinding, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { GamepadAxis, GamepadButton, type InputBinding } from '@codexo/exojs/input';
 
 interface Player {
   jump(): void;

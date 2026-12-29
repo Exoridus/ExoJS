@@ -1,10 +1,15 @@
 # Reactive UI qualification
 
-`reactive-ui-bench.ts` compares two **built release bundles**. It does not build
-either checkout or replace the repository's rendering, visual, size, or CI gates.
-Build the base and candidate with the same package toolchain first. The runner
-captures both `dist/exo.esm.js` files beside the report, records their SHA-256,
-byte sizes, and embedded `buildInfo`, and executes those captured bytes.
+`reactive-ui-bench.ts` compares independently built production distributions.
+Build the base and candidate with the same package toolchain first. Older
+checkouts supply `dist/exo.esm.js` directly. For a checkout with the UI entry,
+esbuild bundles the public root, rendering, UI, platform and JSX modules from
+that checkout's distribution. Workspace TypeScript paths are disabled.
+
+The runner captures the exact executed bytes beside the report. Each input
+records its checkout, method, module paths, captured file, SHA-256 and size.
+Rebundled inputs also record the esbuild version, entry source and settings.
+These measurements complement the rendering, visual, size and CI gates.
 
 Run the script with the repository's supported Node version, using Node's native
 TypeScript support. Do not wrap it in a transpiler: the browser fixture is

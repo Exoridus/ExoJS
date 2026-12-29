@@ -1,12 +1,12 @@
+import { Box3 } from '@codexo/exojs/math';
+import { Ray3 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Box3 } from '#math/Box3';
-import { Ray3 } from '#math/Ray3';
-import { Sphere3 } from '#math/Sphere3';
-import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
 import { nextRayCandidate } from '#rendering/populationTransform';
 import { SpatialRaycaster } from '#SpatialRaycaster';

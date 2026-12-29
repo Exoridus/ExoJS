@@ -6,7 +6,7 @@ import type { Vector } from './Vector';
  * and collision routines can dispatch to the correct algorithm without
  * `instanceof` checks.
  */
-export const enum CollisionType {
+export enum CollisionType {
   Point,
   Line,
   Rectangle,

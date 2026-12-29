@@ -4,7 +4,7 @@
   "symbol": "Keyboard",
   "kind": "enum",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 113,
   "counts": {
@@ -25,7 +25,7 @@
         "The values are opaque channel indices inside the keyboard category - do not assume they equal any `keyCode`.",
         "Each modifier has both a side-specific channel (`ShiftLeft`, `ShiftRight`, `ControlLeft`, `ControlRight`, `AltLeft`, `AltRight`, `MetaLeft`, `MetaRight`) and an aggregate one (`Shift`, `Control`, `Alt`, `Meta`) that is active whenever either side is held - the aggregate is what a game binding wants (\"was Control held\", regardless of which hand), while the side-specific channels exist for a key-press visualizer or a rebinding UI that needs to tell the two physical keys apart. Releasing one side while the other stays held keeps the aggregate active."
       ],
-      "importLine": "import { Keyboard } from '@codexo/exojs'",
+      "importLine": "import { Keyboard } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -1,9 +1,9 @@
 /** Shared source used only in an independently installed package consumer. */
 export const SPATIAL_INSTALLED_TYPES = `import { Component, type ComponentClass, Scene, SceneNode } from '@codexo/exojs';
-import { Camera3D, Geometry3D, InstancedMesh3D, Matrix4, Mesh3D, Node3D, Quaternion, SpatialView, Sprite3D, Vector3, createBox3D } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial/gpu';
-import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/spatial/clustered-lights';
-import { SpatialEnvironment } from '@codexo/exojs/spatial';
+import { Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, SpatialView, Sprite3D, createBox3D } from '@codexo/exojs/spatial'; import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
+import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial';
+import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/lighting/3d';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 const clusteredOptions: ClusteredLightsOptions = { maxPointLights: 64 }; enableClusteredLights(new SpatialEnvironment(), clusteredOptions);
 // @ts-expect-error the capacity is a number.
 enableClusteredLights(new SpatialEnvironment(), { maxPointLights: '64' });
@@ -34,10 +34,10 @@ export {root,legacyNode,Game,view,sprite,q,visited};
 `;
 export const SPATIAL_INSTALLED_RUNTIME = `import assert from 'node:assert/strict';
 import {Component,Scene,SceneNode} from '@codexo/exojs';
-import {Matrix4,Node3D,Vector3,Quaternion,createBox3D,Mesh3D} from '@codexo/exojs/spatial';
-import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';
-import {enableClusteredLights} from '@codexo/exojs/spatial/clustered-lights';
-import {SpatialEnvironment,PointLight3D} from '@codexo/exojs/spatial';
+import { Matrix4, Vector3, Quaternion } from '@codexo/exojs/math'; import { Node3D, createBox3D, Mesh3D } from '@codexo/exojs/spatial';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { SpatialEnvironment, PointLight3D } from '@codexo/exojs/lighting/3d';
 const lit=new SpatialEnvironment(); for(let i=0;i<9;i++) lit.pointLights.push(new PointLight3D());
 assert.throws(()=>lit.validate(),/enableClusteredLights/); enableClusteredLights(lit,{maxPointLights:32}); lit.validate();
 assert.throws(()=>enableClusteredLights(lit,{maxPointLights:4}),RangeError);

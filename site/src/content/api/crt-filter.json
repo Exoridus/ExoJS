@@ -4,7 +4,7 @@
   "symbol": "CrtFilter",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "Set strength to `0` for RGB separation alone; setting both strength and rgbSeparation to `0` leaves the input unchanged. Grain advances only when the caller changes time, so a fixed time gives a still image.",
         "The three channel samples share their largest alpha, preserving separation fringes around transparent content without adding grain to empty pixels. The output stays inside the capture bounds; samples outside them are transparent."
       ],
-      "importLine": "import { CrtFilter } from '@codexo/exojs'",
+      "importLine": "import { CrtFilter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

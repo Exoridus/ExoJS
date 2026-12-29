@@ -64,13 +64,154 @@ interface ExtensionPackage {
   tsconfig: string;
   /** Substring every emitted symbol's source path must contain. */
   sourceMarker: string;
-  /** Re-exports whose canonical reference page already belongs to an earlier surface. */
-  excludeSymbols?: readonly string[];
   /** Distinct title for an optional surface's aggregate functions/constants page. */
   functionsTitle?: string;
 }
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
+  {
+    importPath: '@codexo/exojs/network',
+    subsystem: 'network',
+    entryPoint: 'src/network/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/network/',
+  },
+  {
+    importPath: '@codexo/exojs/animation',
+    subsystem: 'animation',
+    entryPoint: 'src/animation/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Animation Functions',
+  },
+  {
+    importPath: '@codexo/exojs/input',
+    subsystem: 'input',
+    entryPoint: 'src/input/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Input Functions',
+  },
+  {
+    importPath: '@codexo/exojs/platform',
+    subsystem: 'platform',
+    entryPoint: 'src/platform/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Platform Functions',
+  },
+  {
+    importPath: '@codexo/exojs/math',
+    subsystem: 'math',
+    entryPoint: 'src/math/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Math Functions',
+  },
+  {
+    importPath: '@codexo/exojs/ui',
+    subsystem: 'ui',
+    entryPoint: 'src/ui/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'UI Functions',
+  },
+  {
+    importPath: '@codexo/exojs/rendering',
+    subsystem: 'rendering',
+    entryPoint: 'src/rendering/public.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Rendering Functions',
+  },
+  {
+    importPath: '@codexo/exojs/audio',
+    subsystem: 'audio',
+    entryPoint: 'src/audio/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Audio Functions',
+  },
+  {
+    importPath: '@codexo/exojs/assets',
+    subsystem: 'assets',
+    entryPoint: 'src/assets/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Assets Functions',
+  },
+  {
+    importPath: '@codexo/exojs/renderer-sdk',
+    subsystem: 'rendering',
+    entryPoint: 'src/renderer-sdk.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'Renderer SDK Functions',
+  },
+  {
+    importPath: '@codexo/exojs/jsx',
+    subsystem: 'core',
+    entryPoint: 'src/jsx/index.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'JSX Functions',
+  },
+  {
+    importPath: '@codexo/exojs/exopack',
+    subsystem: 'assets',
+    entryPoint: 'src/exopack.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/',
+    functionsTitle: 'ExoPack Functions',
+  },
+  {
+    importPath: '@codexo/exojs/audio/music',
+    subsystem: 'audio',
+    entryPoint: 'packages/exojs-audio-fx/src/music.ts',
+    tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
+    sourceMarker: 'packages/exojs-audio-fx/src/',
+    functionsTitle: 'Audio Music Functions',
+  },
+  {
+    importPath: '@codexo/exojs/navigation/3d',
+    subsystem: 'pathfinding',
+    entryPoint: 'packages/exojs-pathfinding/src/navmesh/index.ts',
+    tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
+    sourceMarker: 'packages/exojs-pathfinding/src/',
+    functionsTitle: 'Navigation 3D Functions',
+  },
+  {
+    importPath: '@codexo/exojs/debug/physics/2d',
+    subsystem: 'physics',
+    entryPoint: 'packages/exojs-physics/src/debug/index.ts',
+    tsconfig: 'packages/exojs-physics/tsconfig.json',
+    sourceMarker: 'packages/exojs-physics/src/',
+    functionsTitle: 'Debug Physics-2D Functions',
+  },
+  {
+    importPath: '@codexo/exojs/skeleton/formats',
+    subsystem: 'skeleton',
+    entryPoint: 'packages/exojs-skeleton/src/formats.ts',
+    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
+    sourceMarker: 'packages/exojs-skeleton/src/',
+    functionsTitle: 'Skeleton Formats Functions',
+  },
+  {
+    importPath: '@codexo/exojs/audio/formats',
+    subsystem: 'audio',
+    entryPoint: 'packages/exojs-audio-fx/src/formats.ts',
+    tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
+    sourceMarker: 'packages/exojs-audio-fx/src/',
+    functionsTitle: 'Audio Formats Functions',
+  },
+  {
+    importPath: '@codexo/exojs/vfx/formats',
+    subsystem: 'vfx',
+    entryPoint: 'packages/exojs-vfx/src/formats/index.ts',
+    tsconfig: 'packages/exojs-vfx/tsconfig.json',
+    sourceMarker: 'packages/exojs-vfx/src/',
+    functionsTitle: 'VFX Formats Functions',
+  },
   {
     importPath: '@codexo/exojs/vfx',
     subsystem: 'particles',
@@ -79,11 +220,12 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-particles/src/',
   },
   {
-    importPath: '@codexo/exojs/audio-fx',
+    importPath: '@codexo/exojs/audio/dsp',
     subsystem: 'audio',
     entryPoint: 'packages/exojs-audio-fx/src/index.ts',
     tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
     sourceMarker: 'packages/exojs-audio-fx/src/',
+    functionsTitle: 'Audio DSP Functions',
   },
   {
     importPath: '@codexo/exojs/tilemap',
@@ -109,6 +251,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
     importPath: '@codexo/exojs/physics',
     subsystem: 'physics',
+    entryPoint: 'packages/exojs-physics/src/shared.ts',
+    tsconfig: 'packages/exojs-physics/tsconfig.json',
+    sourceMarker: 'packages/exojs-physics/src/',
+  },
+  {
+    importPath: '@codexo/exojs/physics/2d',
+    subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/index.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',
     sourceMarker: 'packages/exojs-physics/src/',
@@ -122,7 +271,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-physics/src/3d/',
   },
   {
-    importPath: '@codexo/exojs/physics/3d/debug',
+    importPath: '@codexo/exojs/debug/physics/3d',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/3d/debug.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',
@@ -143,21 +292,21 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-aseprite/src/',
   },
   {
-    importPath: '@codexo/exojs/tilemap-physics',
+    importPath: '@codexo/exojs/tilemap/physics',
     subsystem: 'tilemap-physics',
     entryPoint: 'packages/exojs-tilemap-physics/src/index.ts',
     tsconfig: 'packages/exojs-tilemap-physics/tsconfig.json',
     sourceMarker: 'packages/exojs-tilemap-physics/src/',
   },
   {
-    importPath: '@codexo/exojs/lighting',
+    importPath: '@codexo/exojs/lighting/2d',
     subsystem: 'lighting',
     entryPoint: 'packages/exojs-lighting/src/index.ts',
     tsconfig: 'packages/exojs-lighting/tsconfig.json',
     sourceMarker: 'packages/exojs-lighting/src/',
   },
   {
-    importPath: '@codexo/exojs/pathfinding',
+    importPath: '@codexo/exojs/navigation/2d',
     subsystem: 'pathfinding',
     entryPoint: 'packages/exojs-pathfinding/src/index.ts',
     tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
@@ -171,21 +320,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-spatial/src/',
   },
   {
-    importPath: '@codexo/exojs/spatial/lod',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/GeometryLod.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/GeometryLod.ts',
-  },
-  {
-    importPath: '@codexo/exojs/spatial/gpu',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/gpu.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/gpuSpatialVisibility.ts',
-  },
-  {
-    importPath: '@codexo/exojs/spatial/gltf',
+    importPath: '@codexo/exojs/gltf',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/gltf/index.ts',
     tsconfig: 'packages/exojs-spatial/tsconfig.json',
@@ -201,17 +336,16 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     functionsTitle: 'Spatial PBR Functions',
   },
   {
-    importPath: '@codexo/exojs/spatial/animation',
+    importPath: '@codexo/exojs/animation/3d',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/animation/index.ts',
     tsconfig: 'packages/exojs-spatial/tsconfig.json',
     // This public surface includes both animation and deformation resources.
     sourceMarker: 'packages/exojs-spatial/src/',
-    excludeSymbols: ['QuaternionAnimationOptions', 'QuaternionAnimationSource', 'QuaternionKey', 'SpatialAnimationTarget'],
     functionsTitle: 'Spatial Animation Functions',
   },
   {
-    importPath: '@codexo/exojs/spatial/gltf/formats',
+    importPath: '@codexo/exojs/gltf/formats',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/gltf/formats.ts',
     tsconfig: 'packages/exojs-spatial/tsconfig.json',
@@ -219,19 +353,12 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     functionsTitle: 'Spatial glTF Formats Functions',
   },
   {
-    importPath: '@codexo/exojs/spatial/lighting',
+    importPath: '@codexo/exojs/lighting/3d',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/lighting/index.ts',
     tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/lighting/',
-  },
-  {
-    importPath: '@codexo/exojs/spatial/clustered-lights',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/clustered-lights/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/clustered-lights/',
-    functionsTitle: 'Spatial Clustered Lights Functions',
+    sourceMarker: 'packages/exojs-spatial/src/',
+    functionsTitle: 'Spatial Lighting Functions',
   },
   {
     importPath: '@codexo/exojs/vfx',
@@ -262,18 +389,19 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-skeleton/src/spine',
   },
   {
-    importPath: '@codexo/exojs/streaming',
+    importPath: '@codexo/exojs/assets/streaming',
     subsystem: 'assets',
     entryPoint: 'src/streaming.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/assets/StreamingBudget.ts',
   },
   {
-    importPath: '@codexo/exojs/formats',
+    importPath: '@codexo/exojs/assets/formats',
     subsystem: 'assets',
     entryPoint: 'src/formats.ts',
     tsconfig: 'tsconfig.json',
     sourceMarker: 'src/assets/formats/',
+    functionsTitle: 'Asset Format Functions',
   },
   {
     importPath: '@codexo/exojs-ldtk',
@@ -367,12 +495,16 @@ const toAnchor = (value: string): string =>
 /** Collapse a raw JSDoc summary to a single line (multi-line comments -> one). */
 const toSingleLine = (value: string): string => value.replaceAll(/\s+/g, ' ').trim();
 
-/** Split a raw JSDoc summary into paragraphs on blank lines, each collapsed. */
+/** Preserve line comments, shader directives and blank lines inside JSDoc examples. */
 const toParagraphs = (value: string): string[] =>
-  value
-    .split(/\n\s*\n/)
-    .map(part => toSingleLine(part))
-    .filter(part => part.length > 0);
+  value.split(/(```[\s\S]*?```)/u).flatMap((part, index) =>
+    index % 2
+      ? [part]
+      : part
+          .split(/\n\s*\n/u)
+          .map(toSingleLine)
+          .filter(Boolean),
+  );
 
 const punct = (text: string): ApiToken => ({ text, kind: 'punctuation' });
 const keyword = (text: string): ApiToken => ({ text, kind: 'keyword' });
@@ -948,7 +1080,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
       title: 'Import',
       members: [],
       paragraphs: description ? toParagraphs(description) : [],
-      importLine: `import { ${reflection.name} } from '${importPath}'`,
+      importLine: `import${kind === 'enum' && reflection.flags.isConst ? ' type' : ''} { ${reflection.name} } from '${importPath}'`,
       sourceLink: null,
     },
     ...memberSections,
@@ -968,7 +1100,7 @@ const emitReflection = (reflection: DeclarationReflection, usedSlugs: Set<string
 
   const data: ApiSymbolData = {
     title: reflection.name,
-    description: toSingleLine(description),
+    description: toSingleLine(description.replaceAll(/```[\s\S]*?```/gu, ' ')),
     symbol: reflection.name,
     kind,
     subsystem,
@@ -1024,7 +1156,7 @@ const collectSymbols = (project: ProjectReflection): DeclarationReflection[] => 
   for (const child of project.children ?? []) {
     if (isDocumentableKind(child.kind)) {
       out.push(child);
-    } else if (Array.isArray(child.children)) {
+    } else if (child.kind === ReflectionKind.Module && Array.isArray(child.children)) {
       for (const sub of child.children) {
         if (isDocumentableKind(sub.kind)) {
           out.push(sub);
@@ -1232,8 +1364,7 @@ const build = async (): Promise<void> => {
     const project = await convertEntryPoints([pkg.entryPoint], pkg.tsconfig);
     const namespaces = new Map<string, DeclarationReflection>(collectNamespaces(project).map((ns: DeclarationReflection) => [ns.name, ns]));
     let count = 0;
-    const excluded = new Set(pkg.excludeSymbols);
-    const documentable = collectSymbols(project).filter(reflection => !excluded.has(reflection.name));
+    const documentable = collectSymbols(project);
     const names = new Set<string>(documentable.map((r: DeclarationReflection) => r.name));
 
     for (const reflection of documentable) {
@@ -1252,8 +1383,7 @@ const build = async (): Promise<void> => {
     // The package's own free functions/variables (packages re-export core,
     // so filter to this package's source and drop merge-partner names).
     const ownExtras = collectExtras(project).filter(
-      (e: DeclarationReflection) =>
-        !names.has(e.name) && !excluded.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
+      (e: DeclarationReflection) => !names.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
     );
     const objectVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length > 0);
     const simpleVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length === 0);

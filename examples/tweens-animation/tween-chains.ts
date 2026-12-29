@@ -1,4 +1,6 @@
-import { Application, Color, Ease, FixedResolutionCanvasSizing, Graphics, Scene, Sprite, type Tween } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Ease, type Tween } from '@codexo/exojs/animation';
+import { Graphics, Sprite } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

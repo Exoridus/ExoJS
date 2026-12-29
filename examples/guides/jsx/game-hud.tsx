@@ -1,4 +1,5 @@
-import { Label, live, Observable, Panel, Scene, Stack } from '@codexo/exojs';
+import { live, Observable, Scene } from '@codexo/exojs';
+import { Label, Panel, Stack } from '@codexo/exojs/ui';
 
 // #region guide:game-hud
 class HudScene extends Scene {

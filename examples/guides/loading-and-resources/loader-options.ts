@@ -1,4 +1,5 @@
-import { Application, IndexedDbStore, type LoaderOptions } from '@codexo/exojs';
+import { Application } from '@codexo/exojs';
+import { IndexedDbStore, type LoaderOptions } from '@codexo/exojs/assets';
 
 // #region guide:loader-options
 const loader: LoaderOptions = {

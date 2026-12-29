@@ -1,18 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  PixelSnapMode,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, PixelSnapMode, type RenderingContext, ScaleModes, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const MODES = [

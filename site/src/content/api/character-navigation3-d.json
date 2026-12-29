@@ -4,7 +4,7 @@
   "symbol": "CharacterNavigation3D",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One horizontal intent per physics step. The controller resolves slopes, steps and ground snap."
       ],
-      "importLine": "import { CharacterNavigation3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { CharacterNavigation3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

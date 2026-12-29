@@ -3,7 +3,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, Color, Graphics, Rectangle, RenderTexture, Sprite, Video } from '@codexo/exojs';
+import type { Application, Color } from '@codexo/exojs';
+import type { Rectangle } from '@codexo/exojs/math';
+import type { Graphics, RenderTexture, Sprite, Video } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { w3cBlend } from '../../test/rendering/browser/_blendReference';
@@ -74,7 +76,7 @@ declare global {
       target: RenderTexture;
       clear: Color;
       Sprite: typeof Sprite;
-      Texture: typeof import('@codexo/exojs').Texture;
+      Texture: typeof import('@codexo/exojs/rendering').Texture;
       Rectangle: typeof Rectangle;
       Graphics: typeof Graphics;
       Color: typeof Color;
@@ -219,7 +221,7 @@ const open = async (page: Page, slug: string, width: number, height: number): Pr
   await page.route(`**/examples/${slug}.js*`, async route => {
     const response = await route.fetch();
     const source = await response.text();
-    const body = `import { RenderTexture as ProbeRenderTexture, Color as ProbeColor, Graphics as ProbeGraphics, Sprite as ProbeSprite, Texture as ProbeTexture, Rectangle as ProbeRectangle } from '@codexo/exojs';\n${source
+    const body = `import { RenderTexture as ProbeRenderTexture, Graphics as ProbeGraphics, Sprite as ProbeSprite, Texture as ProbeTexture } from '@codexo/exojs/rendering'; import { Color as ProbeColor } from '@codexo/exojs'; import { Rectangle as ProbeRectangle } from '@codexo/exojs/math';\n${source
       .replace('const app = new Application({', `const app = new Application({ backend: { type: '${values.backend}' },`)
       .replace(
         /await (?:app\.start|startExample)\(/,

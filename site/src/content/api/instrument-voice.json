@@ -4,7 +4,7 @@
   "symbol": "InstrumentVoice",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 41,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A single played note, potentially comprising several sample layers."
       ],
-      "importLine": "import { InstrumentVoice } from '@codexo/exojs'",
+      "importLine": "import { InstrumentVoice } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

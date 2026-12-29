@@ -4,7 +4,7 @@
   "symbol": "GamepadDefinitionResult",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "Value a GamepadDefinition.resolve callback may return.",
         "Return a bare GamepadMapping to accept the device with the definition's default name, an object with an optional `name` override, or `null`/`undefined` to decline the device and let the next definition in the list try."
       ],
-      "importLine": "import { GamepadDefinitionResult } from '@codexo/exojs'",
+      "importLine": "import { GamepadDefinitionResult } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

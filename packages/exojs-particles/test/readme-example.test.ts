@@ -69,7 +69,9 @@ describe('README "Minimal working example"', () => {
         baseUrl: repoRoot,
         paths: {
           '@codexo/exojs': ['./src/index.ts'],
-          '@codexo/exojs/particles': ['./packages/exojs-particles/src/index.ts'],
+          '@codexo/exojs-module-particles': ['./packages/exojs-particles/src/index.ts'],
+          '@codexo/exojs/rendering': ['./src/rendering/public.ts'],
+          '@codexo/exojs/math': ['./src/math/index.ts'],
           '@codexo/exojs/vfx': ['./packages/exojs-vfx/src/index.ts'],
         },
       };

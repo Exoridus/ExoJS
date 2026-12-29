@@ -4,7 +4,7 @@
   "symbol": "DockRegion",
   "kind": "type",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Where a DockContainer places a child."
       ],
-      "importLine": "import { DockRegion } from '@codexo/exojs'",
+      "importLine": "import { DockRegion } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

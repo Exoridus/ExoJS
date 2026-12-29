@@ -4,7 +4,7 @@
   "symbol": "ReadAssetTypeDefinition",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A definition whose response is read as one of the AssetReadKinds before `decode` runs."
       ],
-      "importLine": "import { ReadAssetTypeDefinition } from '@codexo/exojs'",
+      "importLine": "import { ReadAssetTypeDefinition } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

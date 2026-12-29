@@ -4,7 +4,7 @@
   "symbol": "InputRecordingOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Encoded recording options; the browser selects the actual container/codec."
       ],
-      "importLine": "import { InputRecordingOptions } from '@codexo/exojs'",
+      "importLine": "import { InputRecordingOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

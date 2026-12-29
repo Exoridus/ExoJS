@@ -4,7 +4,7 @@
   "symbol": "NineSliceSprite",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 133,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A scalable nine-slice (9-patch) sprite. Corners stay pixel-perfect; edges/center fill by stretch, repeat, or mirror-repeat."
       ],
-      "importLine": "import { NineSliceSprite } from '@codexo/exojs'",
+      "importLine": "import { NineSliceSprite } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

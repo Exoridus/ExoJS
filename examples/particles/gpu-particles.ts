@@ -1,5 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, RenderBackendType, type RenderingContext, Scene, Vector } from '@codexo/exojs';
-import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, Range, RateSpawn } from '@codexo/exojs/particles';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { RenderBackendType, type RenderingContext } from '@codexo/exojs/rendering';
+import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, Range, RateSpawn } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 

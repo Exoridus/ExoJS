@@ -4,7 +4,7 @@
   "symbol": "NavigationController3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Structural subset of CharacterController3D. Pathfinding does not load a physics world."
       ],
-      "importLine": "import { NavigationController3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationController3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

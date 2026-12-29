@@ -3,7 +3,9 @@
 // Aseprite, LDtk and skeleton lookups, keeps undefined-returning lookups, and
 // leaves the unparameterised classes accepting any string.
 
-import { type AnimatedSprite, type AnimationEvent, AssetRef, type Loader, type LoadingQueue } from '@codexo/exojs';
+import { type AnimationEvent } from '@codexo/exojs/animation';
+import { AssetRef, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
+import { type AnimatedSprite } from '@codexo/exojs/rendering';
 import type { Skeleton, SkeletonData, SkeletonSchema } from '@codexo/exojs/skeleton';
 import type { ImageLayer, ObjectLayer, TileLayer, TileMap, TileMapSchema, TileSet } from '@codexo/exojs/tilemap';
 import type { AsepriteSchema, AsepriteSheet } from '@codexo/exojs-aseprite';

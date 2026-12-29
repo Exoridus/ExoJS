@@ -4,7 +4,7 @@
   "symbol": "Spline2D",
   "kind": "class",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable 2D path for sampling by normalized parameter or distance in coordinate units. Constructors snapshot the input coordinates and cache cumulative lengths once. Normalized parameters give each segment equal span. Distance sampling follows the path at approximately constant speed. Supply an output vector to any sampling method to reuse it across calls."
       ],
-      "importLine": "import { Spline2D } from '@codexo/exojs'",
+      "importLine": "import { Spline2D } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

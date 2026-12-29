@@ -3,8 +3,8 @@
   "description": "Anything that can report network reachability and say when it changed. A PlatformAdapter satisfies it, and so does the standalone browser source - which is what lets a Connectivity exist before an application does.",
   "symbol": "NetworkHintSource",
   "kind": "interface",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -22,7 +22,7 @@
         "Anything that can report network reachability and say when it changed.",
         "A PlatformAdapter satisfies it, and so does the standalone browser source - which is what lets a Connectivity exist before an application does."
       ],
-      "importLine": "import { NetworkHintSource } from '@codexo/exojs'",
+      "importLine": "import { NetworkHintSource } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

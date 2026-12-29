@@ -75,7 +75,8 @@ try {
       async ({ arm, systems, capacity, frames, repetitions, allVisible }) => {
         const dist = '/esm';
         const core = (await import(`${dist}/index.js`)) as typeof import('@codexo/exojs');
-        const particles = (await import(`${dist}/particles/index.js`)) as typeof import('@codexo/exojs/particles');
+        const rendering = (await import(`${dist}/rendering/public.js`)) as typeof import('@codexo/exojs/rendering');
+        const particles = (await import(`${dist}/vfx/index.js`)) as typeof import('@codexo/exojs/vfx');
         const canvas = document.createElement('canvas');
 
         document.body.append(canvas);
@@ -97,7 +98,7 @@ try {
         const program = new particles.GpuParticleProgram({
           stages: [{ lifetime: 1000, velocityX: [-20, 20], velocityY: [-20, 20], scaleX: 4, scaleY: 4 }],
         });
-        const root = new core.Container();
+        const root = new rendering.Container();
         const list: Array<InstanceType<typeof particles.ParticleSystem>> = [];
 
         for (let index = 0; index < systems; index++) {

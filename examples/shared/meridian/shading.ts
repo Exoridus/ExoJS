@@ -1,5 +1,5 @@
 // Project-local surface shading. It keeps the native PBR vertex stage, texture slots and parameters and swaps single functions of the fragment stage.
-import { DataTexture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { SpatialShader, type SpatialShaderAttribute } from '@codexo/exojs/spatial';
 import { PbrMaterial3D, type PbrMaterialOptions } from '@codexo/exojs/spatial/pbr';
 

@@ -4,7 +4,7 @@
   "symbol": "AudioZoneCircle",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A circular zone footprint: a centre on the world plane plus a radius."
       ],
-      "importLine": "import { AudioZoneCircle } from '@codexo/exojs'",
+      "importLine": "import { AudioZoneCircle } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

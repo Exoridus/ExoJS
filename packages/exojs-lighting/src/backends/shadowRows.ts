@@ -1,4 +1,4 @@
-import type { PointLike, ReadonlyRectangle } from '@codexo/exojs';
+import type { PointLike, ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { Light } from '../lights/Light';
 import { SunLight } from '../lights/SunLight';

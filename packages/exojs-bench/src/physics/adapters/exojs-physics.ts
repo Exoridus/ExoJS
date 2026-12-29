@@ -1,4 +1,4 @@
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld, RevoluteJoint } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld, RevoluteJoint } from '@codexo/exojs/physics/2d';
 
 import type {
   PhysicsAdapter,

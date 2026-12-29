@@ -1,4 +1,5 @@
-import { Color, type RenderingContext } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -7,10 +8,10 @@ import {
   LitMaterial3D,
   Mesh3D,
   Node3D,
-  SpatialEnvironment,
   SpatialView,
   TextureArray3D,
 } from '@codexo/exojs/spatial';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 
 import { ConsumerScene } from './ConsumerScene.ts';
 import { recordFeature, runOptions } from './telemetry.ts';

@@ -6,14 +6,13 @@ import {
   Component,
   type ComponentQuery,
   type ComponentQueryRow,
-  Container,
   Scene,
   type SceneNode,
   type Seconds,
-  type Sprite,
   type SystemContext,
   type SystemRegistry,
 } from '@codexo/exojs';
+import { Container, type Sprite } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

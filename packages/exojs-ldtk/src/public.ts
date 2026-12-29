@@ -122,7 +122,7 @@ import type { LdtkProject } from './LdtkProject';
 // nothing, so typing a bare `.ldtk` path would claim a decoder the application
 // may not have. Name the class instead - `{ type: LdtkMap, source }` - or opt
 // the suffix in with `ldtkExtension` and declare it in the application.
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     ldtkProject: {
       resource: LdtkProject;

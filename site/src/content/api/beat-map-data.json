@@ -4,7 +4,7 @@
   "symbol": "BeatMapData",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Versioned, data-only musical metadata. Authored scores and tempo maps remain separate resources."
       ],
-      "importLine": "import { BeatMapData } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatMapData } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

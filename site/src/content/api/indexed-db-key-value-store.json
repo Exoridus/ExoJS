@@ -4,7 +4,7 @@
   "symbol": "IndexedDbKeyValueStore",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -22,7 +22,7 @@
         "KeyValueStore over IndexedDB, using the **structured-clone** algorithm.",
         "Unlike WebStorageStore, values are stored *directly* - no `JSON.stringify`. So `Blob`s, `ArrayBuffer`s, typed arrays and nested objects round-trip natively, and there is no string-size ceiling beyond the (large) IndexedDB quota. Use this for binary or large saves; use `WebStorageStore` for small synchronous JSON."
       ],
-      "importLine": "import { IndexedDbKeyValueStore } from '@codexo/exojs'",
+      "importLine": "import { IndexedDbKeyValueStore } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

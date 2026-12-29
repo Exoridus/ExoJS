@@ -4,7 +4,7 @@
   "symbol": "InputVoice",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 46,
   "counts": {
@@ -22,7 +22,7 @@
         "Live control handle for an AudioInput (microphone / WebRTC stream), created via AudioSystem.open. Unlike a Playable voice it is **analysis-only by default** - its output is not routed to a bus, so it never causes feedback. Tap it for visualisation/beat-detection (`new AudioAnalyser({ source: inputVoice })`), opt into monitoring with InputVoice.routeTo, or capture it with InputVoice.record.",
         "A live stream cannot be seeked, paused, looped, or rate-shifted, so it only mixes in Spatializable (via BaseVoice) on top of the base Voice surface (volume / fade / stop / effects / output tap / bus)."
       ],
-      "importLine": "import { InputVoice } from '@codexo/exojs'",
+      "importLine": "import { InputVoice } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

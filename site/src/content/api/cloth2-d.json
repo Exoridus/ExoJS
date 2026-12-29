@@ -4,7 +4,7 @@
   "symbol": "Cloth2D",
   "kind": "class",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Planar soft sheet in screen space, rows descending along +Y. Register after the rigid world or call step manually."
       ],
-      "importLine": "import { Cloth2D } from '@codexo/exojs/physics'",
+      "importLine": "import { Cloth2D } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

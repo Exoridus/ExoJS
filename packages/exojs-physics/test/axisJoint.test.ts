@@ -1,4 +1,4 @@
-import { BoxShape, GearJoint, GenericJoint, PhysicsBody, PhysicsWorld, PulleyJoint } from '@codexo/exojs/physics';
+import { BoxShape, GearJoint, GenericJoint, PhysicsBody, PhysicsWorld, PulleyJoint } from '@codexo/exojs/physics/2d';
 import { expect, it } from 'vitest';
 
 const v = (x = 0, y = 0) => ({ x, y });

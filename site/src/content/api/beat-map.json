@@ -4,7 +4,7 @@
   "symbol": "BeatMap",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 17,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Immutable analyzed or authored recording metadata; no PCM, graph, timer or resource cache is owned."
       ],
-      "importLine": "import { BeatMap } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { BeatMap } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

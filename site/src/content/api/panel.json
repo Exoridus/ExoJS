@@ -4,7 +4,7 @@
   "symbol": "Panel",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 147,
   "counts": {
@@ -22,7 +22,7 @@
         "Rectangular background container with rounded corners and an optional border. The base building block for HUD boxes, dialogs, and menus - add content with `panel.addChild(...)`.",
         "The panel paints the `panel` role of its inherited theme. Constructor options and the setters below are per-panel overrides on top of it; each one repaints immediately."
       ],
-      "importLine": "import { Panel } from '@codexo/exojs'",
+      "importLine": "import { Panel } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

@@ -1,5 +1,8 @@
-import { Color, Loader, logger, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { Color, logger } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
+import { Ray3 } from '@codexo/exojs/math';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
@@ -9,7 +12,6 @@ import { GltfAssetType } from '#gltf/GltfAssetType';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { ScreenSpaceLighting } from '#lighting/ScreenSpaceLighting';
 import { Material3D } from '#Material3D';
-import { Ray3 } from '#math/Ray3';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { PointLight3D } from '#PointLight3D';
 import { createSpatialShaderSources } from '#rendering/spatialShaderSources';

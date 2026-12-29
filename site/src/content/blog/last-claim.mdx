@@ -1,0 +1,49 @@
+---
+slug: exojs-0-20
+title: What survives a level change?
+description: Leave the mine with a ruby in your inventory. In ExoJS 0.20 the level can release its claim on the artwork while the inventory keeps drawing from the very same texture.
+topic: Assets · Loading · Video
+release: v0.20.0
+date: '2026-11-27'
+interaction: Try the inventory
+cover: orbit.webp
+---
+
+import Stage from '../../components/blog/Stage.astro';
+
+<Stage scene="orbit" version="0.20.0" alt="A cut ruby floats above a plinth inside a violet cavern. A second ruby sits in the inventory slot." actions={['Mine', 'Inventory']} pressed={[true, true]}>
+  Leave the mine, then close the inventory. Open both in reverse order. When both rubies are visible, the preview checks whether the two sprites actually share a texture.
+</Stage>
+
+Watch the claim count as you leave the mine. A level designer can put a ruby on a plinth. Someone working on inventory can pick the same image from the asset folder. Neither has to know which screen will close first.
+
+ExoJS 0.20 gives the application, a scene and a temporary group of resources the same `load()` call. The object you call it on answers the important question. **Who still needs this asset?**
+
+```ts
+const mine = app.assets.createScope({ name: 'mine' });
+const bag = app.assets.createScope({ name: 'inventory' });
+const ruby = await mine.load('gem.png');
+const icon = await bag.load('gem.png');
+
+// After removing the plinth and its sprite
+mine.destroy();
+console.log(ruby === icon, icon.ready); // true, true
+```
+
+The demo keeps a single scene alive and swaps the backdrop. Both scopes are children of that scene. For a bag that travels between entire scenes, put its scope on the application as above. Make it a child of the departing level and the level will take it down too. That recursive cleanup is particularly handy for a shop, its item previews and any tooltips still open when you leave.
+
+Closing the last owner releases the last claim. The browser may still have the file cached. You can see the ownership rules in the [tagged loading example](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/guides/loading-and-resources/basic-loading.ts).
+
+## Turn back while the next room loads
+
+Keep the queue returned by `load()` before you await it. A loading screen can report progress and call `cancel()` if the player backs out. That pending request rejects with `AbortError`. Another owner waiting for the same file can still finish. Once the load succeeds, release the claim through its owner instead. The [queue tests](https://github.com/Exoridus/ExoJS/blob/v0.20.0/test/assets/load-cancellation.test.ts#L164) exercise the distinction.
+
+For a room with a map and several textures, give each entry a name in a [catalog](https://github.com/Exoridus/ExoJS/blob/v0.20.0/examples/guides/loading-and-resources/level-catalogs.ts). The result keeps those names. This release replaces asset builders and tuples with plain descriptors such as `{ type: 'json', source: 'room.json' }`.
+
+## When the artwork keeps changing
+
+A video on a wall monitor adds a twist. Remove the monitor and you might still want the soundtrack playing. In 0.20 you can hand an existing video element to [`new VideoTexture(element)`](https://github.com/Exoridus/ExoJS/blob/v0.20.0/src/rendering/video/VideoTexture.ts) and use it on a sprite or a mesh. ExoJS uploads a new frame when the renderer needs it. Pause playback and there are no new frames to upload.
+
+The texture owns its frame source. Whoever supplied the element still controls playback and audio. If leaving the room should silence the video, pause the element as part of that transition.
+
+One more change for existing projects. Modules including tilemap and physics now live under `@codexo/exojs` subpaths, and script bundles use ESM. See the [0.20 loading guide](https://github.com/Exoridus/ExoJS/blob/v0.20.0/site/src/content/guide/assets/loading-and-resources.mdx) for the API behind the preview.

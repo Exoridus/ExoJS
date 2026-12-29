@@ -38,6 +38,28 @@ const compare = (before: string, after: string) => comparePackageSurfaces(surfac
 afterEach(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
 
 describe('compiler-resolved public package surface', () => {
+  it('detects an erased class re-export even if its underlying class is unchanged', () => {
+    const before = 'declare class Vector { x: number }; export { Vector }';
+    const after = 'declare class Vector { x: number }; export type { Vector }';
+    expect(compare(before, after)).toContainEqual(
+      expect.objectContaining({ path: '.#Vector', classification: 'breaking', detail: 'Runtime value export became type-only.' }),
+    );
+  });
+
+  it('only credits verified import moves and still checks the moved class members', () => {
+    const archive = '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54';
+    const before = surface('export declare class Vector { x: number; y: number }', { name: '@codexo/exojs' });
+    const after = surface('export declare class Vector { x: number }', {
+      name: '@codexo/exojs',
+      exports: { './math': { types: './dist/index.d.ts', import: './dist/index.js' } },
+    });
+    const removals = (hash: string) => comparePackageSurfaces(before, after, hash).filter(change => change.classification === 'breaking');
+    expect(removals('other').find(change => change.path === '.#Vector')?.approvedMigration).toBeUndefined();
+    const moved = removals(archive);
+    expect(moved.find(change => change.path === '.#Vector')?.approvedMigration).toContain('@codexo/exojs/math');
+    expect(moved.filter(change => !change.approvedMigration).map(change => change.path)).toContain('.#Vector.y');
+  });
+
   it.each([
     ['package/../escape.d.ts', '0'],
     ['package/index.d.ts', '2'],

@@ -4,7 +4,7 @@
   "symbol": "TextEditWidget",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 154,
   "counts": {
@@ -22,7 +22,7 @@
         "Base class of the text-editing widgets (TextInput, TextArea): the editing model, the platform text-input transport, caret blink, selection and caret painting, placeholder rendering, scroll-to-caret, and the keyboard/pointer editing gestures.",
         "The platform transport is created lazily on first focus and may be `null` - the field then renders and takes focus but rejects edits. Key handling consumes every editing key with `preventDefault`, so focus navigation never also reacts while editing; `Escape` and `Tab` are deliberately not consumed. The caret blink rides the app's frame signal like a Tooltip's show delay - it pauses with the scene and runs no timer while the field is unfocused."
       ],
-      "importLine": "import { TextEditWidget } from '@codexo/exojs'",
+      "importLine": "import { TextEditWidget } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

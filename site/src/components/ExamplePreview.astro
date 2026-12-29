@@ -25,8 +25,18 @@ const CAPABILITY_LABELS: Record<Capability, string> = {
 
 const { chapter, slug } = Astro.props;
 const example = getExamplesForChapter(chapter).find(entry => entry.slug === slug);
+
+if (!example) {
+  throw new Error(`Unknown inline example: ${chapter}/${slug}`);
+}
+
 const displaySource = getExampleSource(chapter, slug);
 const executionSource = getExampleExecutionSource(chapter, slug);
+
+if (displaySource.startsWith('// Missing source:') || executionSource.startsWith('// Missing source:')) {
+  throw new Error(`Missing inline source: ${chapter}/${slug}`);
+}
+
 const exampleTitle = example?.title ?? slug;
 const capabilities = example?.capabilities ?? [];
 const sourceExt = example?.language === 'typescript' ? 'ts' : 'js';
@@ -66,7 +76,8 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
         capabilities={capabilities}
       />
     </div>
-    <div class="embed-source">
+    {/* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus here to scroll the source. */}
+    <div class="embed-source" role="region" aria-label={`${exampleTitle} source`} tabindex="0">
       <pre><code>{displaySource}</code></pre>
     </div>
   </div>
@@ -81,6 +92,7 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
   }
 
   .embed-head {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: var(--s-2);
@@ -140,7 +152,7 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
 
   .embed-body {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 200px;
   }
 
@@ -150,10 +162,15 @@ const sourceHref = `${import.meta.env.BASE_URL}examples/${chapter}/${slug}.${sou
   }
 
   .embed-source {
-    border-left: 1px solid var(--line-soft);
+    border-top: 1px solid var(--line-soft);
     background: var(--bg-code);
     max-height: 260px;
     overflow: auto;
+  }
+
+  .embed-source:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -3px;
   }
 
   .embed-source pre {

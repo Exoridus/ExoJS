@@ -1,12 +1,14 @@
-import { AnimationClip, AnimationController, Rectangle, Texture, TextureRegion } from '@codexo/exojs';
+import { AnimationClip, AnimationController } from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { Ray3 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
+import { Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createBox3D, createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import { Ray3 } from '#math/Ray3';
-import { Vector3 } from '#math/Vector3';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';

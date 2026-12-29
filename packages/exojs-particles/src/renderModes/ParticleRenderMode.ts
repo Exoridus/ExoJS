@@ -1,4 +1,4 @@
-import type { Geometry, Material } from '@codexo/exojs';
+import type { Geometry, Material } from '@codexo/exojs/rendering';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';

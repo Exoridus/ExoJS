@@ -8,7 +8,7 @@
  * contracts cover exactly what consumers see.
  */
 
-import { type Drawable, type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs';
+import { type Drawable, type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs/rendering';
 import type { TileLayerNode, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
 import { describe, expectTypeOf, it } from 'vitest';
 

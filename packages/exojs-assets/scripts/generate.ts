@@ -79,7 +79,7 @@ const renderSources = (catalog: ResolvedCatalog): Record<string, string> => {
     const imports = [...new Set(entries.flatMap(entry => (entry.valueType === undefined ? [] : [entry.valueType])))].sort();
     generated[`src/generated/${category}.ts`] = [
       HEADER,
-      ...(imports.length ? [`import type { ${imports.join(', ')} } from '@codexo/exojs';`, ''] : []),
+      ...(imports.length ? [`import type { ${imports.join(', ')} } from '@codexo/exojs/rendering';`, ''] : []),
       "import { assetUrl } from '../assetUrl.js';",
       '',
       ...entries.flatMap(entry => [...describe(catalog, entry), `export const ${entry.key} = ${urlExpression(entry)};`, '']),

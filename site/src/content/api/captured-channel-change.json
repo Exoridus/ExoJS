@@ -4,7 +4,7 @@
   "symbol": "CapturedChannelChange",
   "kind": "interface",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One accepted channel change in an InputCapture."
       ],
-      "importLine": "import { CapturedChannelChange } from '@codexo/exojs'",
+      "importLine": "import { CapturedChannelChange } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

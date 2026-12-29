@@ -3,8 +3,8 @@
   "description": "The PlatformAdapter for a render surface with no document around it: an `OffscreenCanvas`, whether it stayed on the main thread or was transferred into a worker. What it provides on its own is everything that needs no DOM - the host's monotonic clock, frame scheduling, and the surface's backing-store size. Everything else is fed in by whoever owns the document: pointer and key events through OffscreenPlatform.emitSurfaceEvent and OffscreenPlatform.emitWindowEvent, the surface's on-screen rect through OffscreenPlatform.setSurfaceRect, and visibility, focus and gamepads through their setters. Nothing is invented: with no host feeding it, the adapter reports a visible, unfocused surface receiving no input. The affordances that act on a document - focus, cursor, touch-action, pointer capture - do nothing here, and deliberately do not throw. They are mechanisms whose absence degrades the experience rather than breaking the application, exactly as they already do on a browser host that refuses pointer capture, and an application should not have to know which kind of surface it draws into before it can ask for a cursor. Frame scheduling uses the realm's own `requestAnimationFrame` where there is one. A dedicated worker generally has none, so the adapter falls back to a timer at approximately 60 Hz. That fallback is not display-synchronised; a worker-hosted renderer that must not tear should be driven by frames the document's host forwards instead.",
   "symbol": "OffscreenPlatform",
   "kind": "class",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 37,
   "counts": {
@@ -24,7 +24,7 @@
         "The affordances that act on a document - focus, cursor, touch-action, pointer capture - do nothing here, and deliberately do not throw. They are mechanisms whose absence degrades the experience rather than breaking the application, exactly as they already do on a browser host that refuses pointer capture, and an application should not have to know which kind of surface it draws into before it can ask for a cursor.",
         "Frame scheduling uses the realm's own `requestAnimationFrame` where there is one. A dedicated worker generally has none, so the adapter falls back to a timer at approximately 60 Hz. That fallback is not display-synchronised; a worker-hosted renderer that must not tear should be driven by frames the document's host forwards instead."
       ],
-      "importLine": "import { OffscreenPlatform } from '@codexo/exojs'",
+      "importLine": "import { OffscreenPlatform } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

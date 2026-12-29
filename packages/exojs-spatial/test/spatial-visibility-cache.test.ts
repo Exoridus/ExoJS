@@ -1,10 +1,10 @@
+import { Frustum } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
-import { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
 import { PreparedLayer } from '#rendering/spatialRendering';
 
 describe('retained spatial visibility selections', () => {

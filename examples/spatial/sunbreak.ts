@@ -1,6 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Keyboard, Label, type Seconds } from '@codexo/exojs';
-import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
-import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D, Vector3 } from '@codexo/exojs/spatial';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
 import {
   createSpatialAnimationController,
   LimbAnchor3D,
@@ -11,7 +9,13 @@ import {
   SpatialAnimationClip,
   SpatialModelAnimationTarget,
   TwoBoneIk3D,
-} from '@codexo/exojs/spatial/animation';
+} from '@codexo/exojs/animation/3d';
+import { Keyboard } from '@codexo/exojs/input';
+import { Vector3 } from '@codexo/exojs/math';
+import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
+import { Graphics } from '@codexo/exojs/rendering';
+import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

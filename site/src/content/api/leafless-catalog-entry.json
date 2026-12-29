@@ -4,7 +4,7 @@
   "symbol": "LeaflessCatalogEntry",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The diagnostic an entry of a type without a catalog leaf turns into at the catalog literal. Such an asset loads directly, but a catalog has nothing to hand out for it until it arrives."
       ],
-      "importLine": "import { LeaflessCatalogEntry } from '@codexo/exojs'",
+      "importLine": "import { LeaflessCatalogEntry } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AssetLocator",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A canonicalized asset source: `url:` followed by the fully resolved URL, with the loader base path applied, `.` and `..` collapsed, and the fragment removed. `blob:` and `data:` sources carry their own absolute identity and pass through unchanged."
       ],
-      "importLine": "import { AssetLocator } from '@codexo/exojs'",
+      "importLine": "import { AssetLocator } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

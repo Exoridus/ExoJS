@@ -1,4 +1,4 @@
-import { type AudioBus, getAudioContext, isAudioContextReady, onAudioContextReady, type Voice } from '@codexo/exojs';
+import { type AudioBus, getAudioContext, isAudioContextReady, onAudioContextReady, type Voice } from '@codexo/exojs/audio';
 
 import { AudioTap } from './AudioTap';
 import { buildMelFilterbank, type MelBand } from './dsp/mel';

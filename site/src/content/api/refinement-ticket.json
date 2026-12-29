@@ -4,7 +4,7 @@
   "symbol": "RefinementTicket",
   "kind": "interface",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs/streaming",
+  "importPath": "@codexo/exojs/assets/streaming",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { RefinementTicket } from '@codexo/exojs/streaming'",
+      "importLine": "import { RefinementTicket } from '@codexo/exojs/assets/streaming'",
       "sourceLink": null
     },
     {

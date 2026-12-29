@@ -1,4 +1,5 @@
-import { BoxShape, Fracture2D, type FragmentGroup, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { type FragmentGroup } from '@codexo/exojs/physics';
+import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { BoxShape3D, Fracture3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 

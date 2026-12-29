@@ -1,13 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 
 class GraphicsPrimitivesScene extends Scene {
   private sceneRoot!: Container;

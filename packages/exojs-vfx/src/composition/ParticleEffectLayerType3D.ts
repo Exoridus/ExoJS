@@ -1,5 +1,6 @@
 import { Color } from '@codexo/exojs';
-import { Geometry3D, Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
+import { Geometry3D } from '@codexo/exojs/spatial';
 
 import { ParticleColliders3D } from '#spatial/collision/ParticleColliders3D';
 import { MorphToShape3D } from '#spatial/MorphToShape3D';

@@ -4,7 +4,7 @@
   "symbol": "Video",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 158,
   "counts": {
@@ -23,7 +23,7 @@
         "`Video` wraps a video element, manages playback (play/pause/stop/seek, volume, loop, playback rate), and draws its VideoTexture. Each presented frame is uploaded once, the next time the video renders; a paused video uploads nothing. Share texture with a `Mesh` or another sprite to draw the same frames elsewhere without a second upload; the video owns that texture and destroys it with itself. Audio is routed through the Web Audio API gain node and can be directed to any AudioBus.",
         "Frames are uploaded as sRGB colour, like any other browser image source, so the video is SDR content. The engine has no HDR video path: an HDR clip reaches it as whatever SDR frames the browser hands over."
       ],
-      "importLine": "import { Video } from '@codexo/exojs'",
+      "importLine": "import { Video } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "UnclaimedAssetPath",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "The diagnostic a literal path with an unclaimed suffix turns into. The offending string is not assignable to it, so the error names the path and the way out."
       ],
-      "importLine": "import { UnclaimedAssetPath } from '@codexo/exojs'",
+      "importLine": "import { UnclaimedAssetPath } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

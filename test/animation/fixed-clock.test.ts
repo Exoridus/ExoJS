@@ -1,4 +1,4 @@
-import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 import { AnimationClip, AnimationController, AnimationSystem } from '#animation/index';

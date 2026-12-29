@@ -159,15 +159,15 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   const saved = page.locator('[data-project-id] > header [data-status="saved"]');
   const [first, second, third] = ['spatial/tide-runner.js', 'vfx/arcane-portal.js', 'spatial/ragdoll-lab.js'] as const;
 
-  /** The section can only appear once the stored projects are read and earlier copies are compared with the shipped files. */
+  /** A missing saved-work section is meaningful only after the current listing completes. */
   const settle = async (): Promise<void> => {
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
+    await page.locator('[data-playground-gallery][data-saved-work-ready="true"]').waitFor();
   };
 
   const openGallery = async (): Promise<void> => {
     await page.goto(new URL('playground/', baseUrl).href, { waitUntil: 'domcontentloaded' });
     await card(first).waitFor();
+    await settle();
   };
 
   const openExample = async (path: string): Promise<void> => {
@@ -177,7 +177,7 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
   };
 
   const back = async (): Promise<void> => {
-    await page.goBack();
+    await page.goBack({ waitUntil: 'domcontentloaded' });
     await card(first).waitFor();
     await settle();
   };
@@ -254,7 +254,6 @@ export const runSavedWorkChecks = async (browser: Browser, baseUrl: string): Pro
     // The stored copy equals the example now: exactly what earlier builds saved for everyone who only looked.
     await ageStore(page);
     await openGallery();
-    await settle();
     assert.equal(await section.count(), 0, 'Copies that an earlier build stored on opening are not work either.');
     await openExample(second);
     await typeAtStart(page, '// another change\n');

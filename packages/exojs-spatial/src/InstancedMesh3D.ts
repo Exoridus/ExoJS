@@ -1,11 +1,11 @@
-import type { RenderTexture, Texture } from '@codexo/exojs';
+import type { Frustum } from '@codexo/exojs/math';
+import type { QuaternionLike } from '@codexo/exojs/math';
+import type { Vector3Like } from '@codexo/exojs/math';
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Sphere3 } from '@codexo/exojs/math';
+import type { RenderTexture, Texture } from '@codexo/exojs/rendering';
 
-import { Box3 } from '#math/Box3';
-import type { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
-import type { QuaternionLike } from '#math/Quaternion';
-import { Sphere3 } from '#math/Sphere3';
-import type { Vector3Like } from '#math/Vector3';
 import { insidePlanes, InstanceBoundsTree, packPlanes } from '#rendering/InstanceBoundsTree';
 import {
   boundingRadius,

@@ -1,4 +1,4 @@
-import type { Vector3Like } from '@codexo/exojs/spatial';
+import type { Vector3Like } from '@codexo/exojs/math';
 
 export const epsilon = 1e-7;
 export const distance = (a: Vector3Like, b: Vector3Like): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);

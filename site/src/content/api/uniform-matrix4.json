@@ -4,7 +4,7 @@
   "symbol": "UniformMatrix4",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A `mat4x4<f32>` field."
       ],
-      "importLine": "import { UniformMatrix4 } from '@codexo/exojs'",
+      "importLine": "import { UniformMatrix4 } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

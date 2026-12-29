@@ -1,4 +1,5 @@
-import { Color, Ease, FadeSceneTransition, type FadeSceneTransitionOptions, Time } from '../../src/index';
+import { Color, FadeSceneTransition, type FadeSceneTransitionOptions, Time } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
 
 const options: FadeSceneTransitionOptions = {
   color: Color.black,

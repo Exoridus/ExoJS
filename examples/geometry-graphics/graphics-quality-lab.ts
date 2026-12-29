@@ -1,16 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  RenderTexture,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, RenderTexture, Sprite, Text } from '@codexo/exojs/rendering';
 import { startExample } from '@examples/runtime';
 
 // Both halves use the same small drawing. Only the right copy is rasterized before magnification.

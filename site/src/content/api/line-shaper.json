@@ -4,7 +4,7 @@
   "symbol": "LineShaper",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "How a laid-out line is turned into something placeable when the engine has to hand the whole line to the browser's text engine as one shaping unit.",
         "Two implementations exist and the layout pass cannot tell them apart: `ShapedTextMetrics` answers measurements only and allocates no GPU resource, `ShapedTextSource` also rasterizes. That is what keeps `Text.measure()` free of render allocations while giving it the same numbers the node will use."
       ],
-      "importLine": "import { LineShaper } from '@codexo/exojs'",
+      "importLine": "import { LineShaper } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

@@ -1,4 +1,5 @@
-import { AudioBus, type AudioInput, getAudioContext, InputVoice, type Seconds, Sound, type Voice } from '@codexo/exojs';
+import { type Seconds } from '@codexo/exojs';
+import { AudioBus, type AudioInput, getAudioContext, InputVoice, Sound, type Voice } from '@codexo/exojs/audio';
 
 import { AudioRecordingError } from './AudioRecordingError';
 import { PcmCapture, type PcmCaptureBlock } from './PcmCapture';

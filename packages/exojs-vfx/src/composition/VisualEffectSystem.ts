@@ -1,5 +1,6 @@
-import { type Container, type SceneNode, type Seconds, type SystemContext } from '@codexo/exojs';
+import { type SceneNode, type Seconds, type SystemContext } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type Container } from '@codexo/exojs/rendering';
 
 import type { EffectParameterDeclarations } from './EffectDefinition';
 import { EffectScheduler } from './EffectScheduler';

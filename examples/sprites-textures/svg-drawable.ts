@@ -1,4 +1,5 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Sprite, Texture } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class SvgDrawableScene extends Scene {

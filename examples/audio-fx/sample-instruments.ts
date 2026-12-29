@@ -1,26 +1,18 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Time } from '@codexo/exojs';
 import {
-  Application,
   AudioInstrument,
   AudioInstrumentBank,
   type AudioRegionOptions,
-  Button,
-  Color,
   type EnvelopeOptions,
-  FixedResolutionCanvasSizing,
   getAudioContext,
-  Graphics,
   InstrumentPerformance,
   type InstrumentVoice,
-  Keyboard,
-  type Pointer,
-  Scene,
-  Slider,
   Sound,
-  Text,
-  Time,
-  Toggle,
-} from '@codexo/exojs';
-import { loadSfz, MidiInstrumentInput, midiToNoteName } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/audio';
+import { loadSfz, MidiInstrumentInput, midiToNoteName } from '@codexo/exojs/audio/music';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Graphics, Text } from '@codexo/exojs/rendering';
+import { Button, Slider, Toggle } from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 
 const ink = new Color(236, 242, 235);

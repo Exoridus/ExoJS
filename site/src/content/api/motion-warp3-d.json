@@ -4,7 +4,7 @@
   "symbol": "MotionWarp3D",
   "kind": "class",
   "subsystem": "spatial",
-  "importPath": "@codexo/exojs/spatial/animation",
+  "importPath": "@codexo/exojs/animation/3d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Reusable single-track trajectory. No mutation of playback, scene nodes or physics."
       ],
-      "importLine": "import { MotionWarp3D } from '@codexo/exojs/spatial/animation'",
+      "importLine": "import { MotionWarp3D } from '@codexo/exojs/animation/3d'",
       "sourceLink": null
     },
     {

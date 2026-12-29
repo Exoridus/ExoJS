@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import { assertNumericNormalTexture, type NormalConvention, type NormalSource } from './NormalSource';
 

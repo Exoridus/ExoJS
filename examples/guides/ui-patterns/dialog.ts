@@ -1,4 +1,6 @@
-import { Color, Scene, type Seconds, type Sound, Sprite, Text } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { Sprite, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 
 class DialogScene extends Scene {

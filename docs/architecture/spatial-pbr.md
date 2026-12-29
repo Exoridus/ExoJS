@@ -82,7 +82,7 @@ The dielectric term uses `weight * min(1, tint * ((ior - 1) / (ior + 1))²)` per
 Each `PbrTextureBinding` contains a borrowed `Texture`, a `texCoord` selection (`0` or `1`), optional `offset`, `rotation`, `scale`, and an optional independent sampler. Metadata is copied when assigned. The five core bindings also support direct reassignment.
 
 ```ts
-import { ScaleModes, WrapModes } from '@codexo/exojs';
+import { ScaleModes, WrapModes } from '@codexo/exojs/rendering';
 
 material.baseColorTexture = {
   texture: baseColor,

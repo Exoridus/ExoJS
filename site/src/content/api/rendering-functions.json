@@ -1,0 +1,910 @@
+{
+  "title": "Rendering Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/rendering.",
+  "symbol": "Rendering Functions",
+  "kind": "namespace",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/rendering",
+  "tier": "stable",
+  "memberCount": 18,
+  "counts": {
+    "constructors": 0,
+    "methods": 12,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/rendering. Import any of them directly, for example `import { compressedBlockLayout } from '@codexo/exojs/rendering'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "compressedBlockLayout",
+          "signature": "compressedBlockLayout(format: CompressedTextureFormat): CompressedBlockLayout",
+          "signatureTokens": [
+            {
+              "text": "compressedBlockLayout",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedBlockLayout",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "CompressedTextureFormat",
+              "optional": false
+            }
+          ],
+          "returnType": "CompressedBlockLayout",
+          "description": "Block geometry of format."
+        },
+        {
+          "name": "compressedBlocksAcross",
+          "signature": "compressedBlocksAcross(format: CompressedTextureFormat, width: number): number",
+          "signatureTokens": [
+            {
+              "text": "compressedBlocksAcross",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "CompressedTextureFormat",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Number of block columns a mip level of width texels occupies."
+        },
+        {
+          "name": "compressedBlocksDown",
+          "signature": "compressedBlocksDown(format: CompressedTextureFormat, height: number): number",
+          "signatureTokens": [
+            {
+              "text": "compressedBlocksDown",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "CompressedTextureFormat",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Number of block rows a mip level of height texels occupies."
+        },
+        {
+          "name": "compressedLevelByteLength",
+          "signature": "compressedLevelByteLength(format: CompressedTextureFormat, width: number, height: number): number",
+          "signatureTokens": [
+            {
+              "text": "compressedLevelByteLength",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "width",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "height",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "CompressedTextureFormat",
+              "optional": false
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Exact byte length one mip level of width x height texels occupies in format. A level is padded out to whole blocks, so a 5x5 BC7 level costs four blocks, not one and a half. Container parsers compare this against the byte length the file declares: a mismatch means the file is truncated or its format was mis-identified, and uploading it would hand the driver a short buffer."
+        },
+        {
+          "name": "createRenderStats",
+          "signature": "createRenderStats(encoderCounters?: boolean): RenderStats",
+          "signatureTokens": [
+            {
+              "text": "createRenderStats",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "encoderCounters",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderStats",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "encoderCounters",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returnType": "RenderStats",
+          "description": "Allocate a zeroed RenderStats object for the first frame."
+        },
+        {
+          "name": "formatShaderError",
+          "signature": "formatShaderError(source: string, infoLog: string): string",
+          "signatureTokens": [
+            {
+              "text": "formatShaderError",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "infoLog",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "infoLog",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "string",
+          "description": "Format a driver info log against its shader source: parses ERROR: 0:<line>: (ANGLE/Mesa GLSL) and WGSL :<line>:<col> positions, and returns the raw log plus a numbered source excerpt (±2 lines, > marker on each failing line). Falls back to the raw log verbatim when no line references parse (or none of them land inside source)."
+        },
+        {
+          "name": "isAdvancedBlendMode",
+          "signature": "isAdvancedBlendMode(mode: BlendModes): boolean",
+          "signatureTokens": [
+            {
+              "text": "isAdvancedBlendMode",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mode",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "mode",
+              "type": "BlendModes",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Returns true for blend modes that require the backdrop-aware compositor (shader-side blend + GPU texture copy). Modes 0-4 use fixed-function blending and return false. Modes 5-17 return true."
+        },
+        {
+          "name": "isCompressedTextureFormat",
+          "signature": "isCompressedTextureFormat(value: string): value",
+          "signatureTokens": [
+            {
+              "text": "isCompressedTextureFormat",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "value",
+          "description": "Whether value names a format this engine knows how to upload."
+        },
+        {
+          "name": "meshIndexBytes",
+          "signature": "meshIndexBytes(format: MeshIndexFormat): number",
+          "signatureTokens": [
+            {
+              "text": "meshIndexBytes",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "format",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MeshIndexFormat",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "format",
+              "type": "MeshIndexFormat",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Bytes one index occupies in format."
+        },
+        {
+          "name": "meshIndexFormatFor",
+          "signature": "meshIndexFormatFor(indices: MeshIndexArray | null, vertexCount: number): MeshIndexFormat",
+          "signatureTokens": [
+            {
+              "text": "meshIndexFormatFor",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "indices",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MeshIndexArray",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "vertexCount",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MeshIndexFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "indices",
+              "type": "MeshIndexArray | null",
+              "optional": false
+            },
+            {
+              "name": "vertexCount",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "MeshIndexFormat",
+          "description": "The index width a mesh drawn from indices over vertexCount vertices needs. An authored stream keeps the width it was authored with - narrowing a Uint32Array that happens to fit would make the format depend on the values rather than on the declaration, so the same geometry could change width when its content changes. A non-indexed mesh has its indices synthesized, so its width follows purely from how many vertices there are to address."
+        },
+        {
+          "name": "orderCompressedFormats",
+          "signature": "orderCompressedFormats(supported: Iterable<CompressedTextureFormat>): readonly CompressedTextureFormat[]",
+          "signatureTokens": [
+            {
+              "text": "orderCompressedFormats",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "supported",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Iterable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "supported",
+              "type": "Iterable<CompressedTextureFormat>",
+              "optional": false
+            }
+          ],
+          "returnType": "readonly CompressedTextureFormat[]",
+          "description": "supported in the engine's preference order. Backends collect what their device reports in whatever order they probe it; this puts both of them on one ranking so variant selection cannot depend on which backend is live."
+        },
+        {
+          "name": "resetRenderStats",
+          "signature": "resetRenderStats(stats: RenderStats): RenderStats",
+          "signatureTokens": [
+            {
+              "text": "resetRenderStats",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "stats",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderStats",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderStats",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "stats",
+              "type": "RenderStats",
+              "optional": false
+            }
+          ],
+          "returnType": "RenderStats",
+          "description": "Advance the frame counter and zero all per-frame accumulators in place. Call once at the start of each render tick before recording new data. Note: RenderStats.gpuMemoryBytes is intentionally **not** reset here. It is a running total of live GPU resources owned by the backend's resource accountant, which persists across frames; zeroing it each tick would make it read 0 after the first frame. RenderStats.gpuFrameTimeMs is likewise left alone: it describes an already-finished frame whose results resolved late, so zeroing it per tick would blank it on every frame it is read on."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "compressedFormatPreference",
+          "signature": "compressedFormatPreference: readonly CompressedTextureFormat[]",
+          "signatureTokens": [
+            {
+              "text": "compressedFormatPreference",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompressedTextureFormat",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Order in which the engine prefers compressed formats when several are available, best first. Both backends filter this to the formats their device actually implements, so RenderBackend.supportedTextureFormats - and therefore variant selection - ranks identically on WebGL2 and WebGPU. The order runs from the highest-quality RGBA formats down to the cheapest, with the single- and two-channel formats last: they are not interchangeable with an RGBA format, so they only ever rank against each other."
+        },
+        {
+          "name": "INSTANCE_TRANSFORM_GLSL",
+          "signature": "INSTANCE_TRANSFORM_GLSL: \"\\nin vec2 a_position;\\nin vec2 a_texcoord;\\nin vec4 a_color;\\nin uint a_nodeIndex;\\n\\nuniform mat3 u_projection;\\nuniform mat3 u_group;\\nuniform vec4 u_viewport;\\nuniform sampler2D u_transforms;\\nuniform sampler2D u_tintTexture;\\n\\n// #exo-include transform-texture\\n\\nvec2 exoInstanceClipPosition(vec2 localPosition, uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    vec4 m0 = texelFetch(u_transforms, exoTransformTexel(row, 0), 0); // a, b, c, d\\n    vec4 m1 = texelFetch(u_transforms, exoTransformTexel(row, 1), 0); // tx, ty, snapMode, 0\\n    // mat3() takes columns, the engine's Matrix is row-major — hence the\\n    // interleave. Yields | a b tx ; c d ty ; 0 0 1 |.\\n    mat3 transform = mat3(\\n        m0.x, m0.z, 0.0,\\n        m0.y, m0.w, 0.0,\\n        m1.x, m1.y, 1.0\\n    );\\n\\n    vec2 clip = (u_projection * u_group * transform * vec3(localPosition, 1.0)).xy;\\n\\n    // Render-only pixel snapping (m1.z: 0 = none, non-zero = snap origin). Snap\\n    // the instance ORIGIN's device-pixel position and rigid-shift the primitive\\n    // by the same delta. floor(x + 0.5) matches the CPU Math.round policy;\\n    // GLSL round() is undefined at .5.\\n    if (m1.z != 0.0) {\\n        vec2 originClip = (u_projection * u_group * vec3(m1.x, m1.y, 1.0)).xy;\\n        vec2 originDevice = u_viewport.xy + (originClip * 0.5 + 0.5) * u_viewport.zw;\\n        clip += (floor(originDevice + 0.5) - originDevice) * 2.0 / max(u_viewport.zw, vec2(1.0));\\n    }\\n\\n    return clip;\\n}\\n\\nvec2 exoInstanceOrigin(uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    return texelFetch(u_transforms, exoTransformTexel(row, 1), 0).xy;\\n}\\n\\nvec4 exoInstanceTint(uint nodeIndex) {\\n    return texelFetch(u_tintTexture, exoTintTexel(int(nodeIndex)), 0);\\n}\\n\\nmat3 exoInstanceTransform(uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    vec4 m0 = texelFetch(u_transforms, exoTransformTexel(row, 0), 0);\\n    vec4 m1 = texelFetch(u_transforms, exoTransformTexel(row, 1), 0);\\n    return mat3(\\n        m0.x, m0.z, 0.0,\\n        m0.y, m0.w, 0.0,\\n        m1.x, m1.y, 1.0\\n    );\\n}\\n\"",
+          "signatureTokens": [
+            {
+              "text": "INSTANCE_TRANSFORM_GLSL",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"\\nin vec2 a_position;\\nin vec2 a_texcoord;\\nin vec4 a_color;\\nin uint a_nodeIndex;\\n\\nuniform mat3 u_projection;\\nuniform mat3 u_group;\\nuniform vec4 u_viewport;\\nuniform sampler2D u_transforms;\\nuniform sampler2D u_tintTexture;\\n\\n// #exo-include transform-texture\\n\\nvec2 exoInstanceClipPosition(vec2 localPosition, uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    vec4 m0 = texelFetch(u_transforms, exoTransformTexel(row, 0), 0); // a, b, c, d\\n    vec4 m1 = texelFetch(u_transforms, exoTransformTexel(row, 1), 0); // tx, ty, snapMode, 0\\n    // mat3() takes columns, the engine's Matrix is row-major — hence the\\n    // interleave. Yields | a b tx ; c d ty ; 0 0 1 |.\\n    mat3 transform = mat3(\\n        m0.x, m0.z, 0.0,\\n        m0.y, m0.w, 0.0,\\n        m1.x, m1.y, 1.0\\n    );\\n\\n    vec2 clip = (u_projection * u_group * transform * vec3(localPosition, 1.0)).xy;\\n\\n    // Render-only pixel snapping (m1.z: 0 = none, non-zero = snap origin). Snap\\n    // the instance ORIGIN's device-pixel position and rigid-shift the primitive\\n    // by the same delta. floor(x + 0.5) matches the CPU Math.round policy;\\n    // GLSL round() is undefined at .5.\\n    if (m1.z != 0.0) {\\n        vec2 originClip = (u_projection * u_group * vec3(m1.x, m1.y, 1.0)).xy;\\n        vec2 originDevice = u_viewport.xy + (originClip * 0.5 + 0.5) * u_viewport.zw;\\n        clip += (floor(originDevice + 0.5) - originDevice) * 2.0 / max(u_viewport.zw, vec2(1.0));\\n    }\\n\\n    return clip;\\n}\\n\\nvec2 exoInstanceOrigin(uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    return texelFetch(u_transforms, exoTransformTexel(row, 1), 0).xy;\\n}\\n\\nvec4 exoInstanceTint(uint nodeIndex) {\\n    return texelFetch(u_tintTexture, exoTintTexel(int(nodeIndex)), 0);\\n}\\n\\nmat3 exoInstanceTransform(uint nodeIndex) {\\n    int row = int(nodeIndex);\\n    vec4 m0 = texelFetch(u_transforms, exoTransformTexel(row, 0), 0);\\n    vec4 m1 = texelFetch(u_transforms, exoTransformTexel(row, 1), 0);\\n    return mat3(\\n        m0.x, m0.z, 0.0,\\n        m0.y, m0.w, 0.0,\\n        m1.x, m1.y, 1.0\\n    );\\n}\\n\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "GLSL ES 3.00 form of the instanced-batch contract. Insert it directly after the #version 300 es directive of a custom material's **vertex** shader; it declares no precision qualifier, relying on the vertex stage's default highp for floats. Declares the engine-supplied inputs (a_position, a_texcoord, a_color, a_nodeIndex) and uniforms, and exposes these helpers: - vec2 exoInstanceClipPosition(vec2 localPosition, uint nodeIndex) - maps a local-space vertex of the current instance to clip space, including pixel snapping. Returns clip space rather than world space because snapping is defined in device pixels and needs the projection, group matrix and viewport together. - vec2 exoInstanceOrigin(uint nodeIndex) - the unsnapped origin before the group transform. - mat3 exoInstanceTransform(uint nodeIndex) - the unsnapped affine instance matrix before the group transform and projection. - vec4 exoInstanceTint(uint nodeIndex) - the instance's tint, to be passed through to the fragment stage. Unused declarations are stripped at link time; a batch shader that ignores texcoords or vertex colors needs no further ceremony. The #exo-include comment the constant carries is expanded by the engine when it compiles the shader - it is what keeps the buffers' texel addressing internal, so leave it in place."
+        },
+        {
+          "name": "INSTANCE_TRANSFORM_WGSL",
+          "signature": "INSTANCE_TRANSFORM_WGSL: \"\\nstruct ExoTransformSlot {\\n    m0: vec4<f32>,\\n    m1: vec4<f32>,\\n};\\n\\nstruct ExoTransformUniforms {\\n    projection: mat3x3<f32>,\\n    group: mat3x3<f32>,\\n    flags: vec4<f32>,\\n    viewport: vec4<f32>,        // device-pixel snap rect (x, y, width, height)\\n};\\n\\n@group(0) @binding(0) var<uniform> exoUniforms: ExoTransformUniforms;\\n@group(0) @binding(1) var<storage, read> exoTransforms: array<ExoTransformSlot>;\\n@group(0) @binding(2) var<storage, read> exoTints: array<u32>;\\n\\nfn exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32> {\\n    // Shared slot convention: m0 = (a, b, c, d), m1 = (tx, ty, snapMode, 0).\\n    let slot = exoTransforms[nodeIndex];\\n    let world = vec3<f32>(\\n        slot.m0.x * localPosition.x + slot.m0.y * localPosition.y + slot.m1.x,\\n        slot.m0.z * localPosition.x + slot.m0.w * localPosition.y + slot.m1.y,\\n        1.0\\n    );\\n\\n    var clip = (exoUniforms.projection * exoUniforms.group * world).xy;\\n\\n    // Render-only pixel snapping (slot.m1.z: 0 = none, non-zero = snap origin).\\n    // floor(x + 0.5) matches the CPU Math.round policy; WGSL round() is\\n    // half-to-even.\\n    if (slot.m1.z != 0.0) {\\n        let originClip = (exoUniforms.projection * exoUniforms.group * vec3<f32>(slot.m1.x, slot.m1.y, 1.0)).xy;\\n        let originDevice = exoUniforms.viewport.xy + (originClip * 0.5 + vec2<f32>(0.5)) * exoUniforms.viewport.zw;\\n        clip = clip + (floor(originDevice + vec2<f32>(0.5)) - originDevice) * 2.0 / max(exoUniforms.viewport.zw, vec2<f32>(1.0));\\n    }\\n\\n    return clip;\\n}\\n\\nfn exoInstanceOrigin(nodeIndex: u32) -> vec2<f32> {\\n    return exoTransforms[nodeIndex].m1.xy;\\n}\\n\\nfn exoInstanceTint(nodeIndex: u32) -> vec4<f32> {\\n    return unpack4x8unorm(exoTints[nodeIndex]);\\n}\\n\\nfn exoInstanceTransform(nodeIndex: u32) -> mat3x3<f32> {\\n    let slot = exoTransforms[nodeIndex];\\n    return mat3x3<f32>(\\n        vec3<f32>(slot.m0.x, slot.m0.z, 0.0),\\n        vec3<f32>(slot.m0.y, slot.m0.w, 0.0),\\n        vec3<f32>(slot.m1.xy, 1.0)\\n    );\\n}\\n\"",
+          "signatureTokens": [
+            {
+              "text": "INSTANCE_TRANSFORM_WGSL",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"\\nstruct ExoTransformSlot {\\n    m0: vec4<f32>,\\n    m1: vec4<f32>,\\n};\\n\\nstruct ExoTransformUniforms {\\n    projection: mat3x3<f32>,\\n    group: mat3x3<f32>,\\n    flags: vec4<f32>,\\n    viewport: vec4<f32>,        // device-pixel snap rect (x, y, width, height)\\n};\\n\\n@group(0) @binding(0) var<uniform> exoUniforms: ExoTransformUniforms;\\n@group(0) @binding(1) var<storage, read> exoTransforms: array<ExoTransformSlot>;\\n@group(0) @binding(2) var<storage, read> exoTints: array<u32>;\\n\\nfn exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32> {\\n    // Shared slot convention: m0 = (a, b, c, d), m1 = (tx, ty, snapMode, 0).\\n    let slot = exoTransforms[nodeIndex];\\n    let world = vec3<f32>(\\n        slot.m0.x * localPosition.x + slot.m0.y * localPosition.y + slot.m1.x,\\n        slot.m0.z * localPosition.x + slot.m0.w * localPosition.y + slot.m1.y,\\n        1.0\\n    );\\n\\n    var clip = (exoUniforms.projection * exoUniforms.group * world).xy;\\n\\n    // Render-only pixel snapping (slot.m1.z: 0 = none, non-zero = snap origin).\\n    // floor(x + 0.5) matches the CPU Math.round policy; WGSL round() is\\n    // half-to-even.\\n    if (slot.m1.z != 0.0) {\\n        let originClip = (exoUniforms.projection * exoUniforms.group * vec3<f32>(slot.m1.x, slot.m1.y, 1.0)).xy;\\n        let originDevice = exoUniforms.viewport.xy + (originClip * 0.5 + vec2<f32>(0.5)) * exoUniforms.viewport.zw;\\n        clip = clip + (floor(originDevice + vec2<f32>(0.5)) - originDevice) * 2.0 / max(exoUniforms.viewport.zw, vec2<f32>(1.0));\\n    }\\n\\n    return clip;\\n}\\n\\nfn exoInstanceOrigin(nodeIndex: u32) -> vec2<f32> {\\n    return exoTransforms[nodeIndex].m1.xy;\\n}\\n\\nfn exoInstanceTint(nodeIndex: u32) -> vec4<f32> {\\n    return unpack4x8unorm(exoTints[nodeIndex]);\\n}\\n\\nfn exoInstanceTransform(nodeIndex: u32) -> mat3x3<f32> {\\n    let slot = exoTransforms[nodeIndex];\\n    return mat3x3<f32>(\\n        vec3<f32>(slot.m0.x, slot.m0.z, 0.0),\\n        vec3<f32>(slot.m0.y, slot.m0.w, 0.0),\\n        vec3<f32>(slot.m1.xy, 1.0)\\n    );\\n}\\n\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "WGSL form of the instanced-batch contract, for the WebGPU backend. Insert it at the top of a custom material's shader source. Declares the engine-owned @group(0) bindings and exposes the same helpers as INSTANCE_TRANSFORM_GLSL. Because WGSL has no global vertex inputs, the helpers take the node index explicitly - which is also why the GLSL helpers take it as a parameter, so a material's two shader bodies read alike: - exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32> - exoInstanceOrigin(nodeIndex: u32) -> vec2<f32> - exoInstanceTransform(nodeIndex: u32) -> mat3x3<f32> - exoInstanceTint(nodeIndex: u32) -> vec4<f32> The vertex entry point must take @location(6) nodeIndex: u32 in its input struct; @location(0..2) carry position, texcoord and color as in the GLSL form."
+        },
+        {
+          "name": "maxUint16VertexCount",
+          "signature": "maxUint16VertexCount: 65536",
+          "signatureTokens": [
+            {
+              "text": "maxUint16VertexCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "65536",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Largest vertex count a 16-bit index stream can address. A Uint16Array index holds 0..65535, so a mesh of exactly this many vertices is still fully addressable; one vertex more is not."
+        },
+        {
+          "name": "spritesheetType",
+          "signature": "spritesheetType: SpritesheetAssetType",
+          "signatureTokens": [
+            {
+              "text": "spritesheetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpritesheetAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The sprite sheet asset type, installed on first use through Spritesheet.assetType."
+        },
+        {
+          "name": "textGradientMaxStops",
+          "signature": "textGradientMaxStops: 8",
+          "signatureTokens": [
+            {
+              "text": "textGradientMaxStops",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "8",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "How many stops one text gradient may carry. The ramp is evaluated per fragment from the node's own packed style row, so the stop list has to be a fixed-size part of it rather than a texture of its own. Eight covers the gradients display type actually uses; more of them would cost every text node the space whether it gradients or not."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

@@ -4,7 +4,7 @@
   "symbol": "PlayOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 23,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Per-play overrides passed to AudioSystem.play."
       ],
-      "importLine": "import { PlayOptions } from '@codexo/exojs'",
+      "importLine": "import { PlayOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

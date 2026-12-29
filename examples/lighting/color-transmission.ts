@@ -1,5 +1,6 @@
-import { Application, Color, Container, Graphics, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { LightmapLighting, OccluderComponent, type OccluderTransmission, PointLight, PolygonOccluder } from '@codexo/exojs/lighting';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { LightmapLighting, OccluderComponent, type OccluderTransmission, PointLight, PolygonOccluder } from '@codexo/exojs/lighting/2d';
+import { Container, Graphics } from '@codexo/exojs/rendering';
 import { type DemoPanel, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const width = 720;

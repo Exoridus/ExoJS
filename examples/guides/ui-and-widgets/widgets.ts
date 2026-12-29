@@ -1,15 +1,13 @@
+import { Color, Scene } from '@codexo/exojs';
+import { GamepadButton, Keyboard } from '@codexo/exojs/input';
 import {
   Button,
   Checkbox,
-  Color,
   DockContainer,
   Dropdown,
-  GamepadButton,
-  Keyboard,
   Label,
   Panel,
   ProgressBar,
-  Scene,
   ScrollContainer,
   Slider,
   Stack,
@@ -18,7 +16,7 @@ import {
   Toggle,
   Tooltip,
   UIRoot,
-} from '@codexo/exojs';
+} from '@codexo/exojs/ui';
 
 // #region guide:anchoring
 class HudScene extends Scene {

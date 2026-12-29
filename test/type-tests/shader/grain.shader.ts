@@ -1,4 +1,4 @@
-import { Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs/rendering';
 
 import fragment from './grain.frag';
 import wgsl from './grain.wgsl';

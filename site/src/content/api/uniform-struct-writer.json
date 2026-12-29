@@ -4,7 +4,7 @@
   "symbol": "UniformStructWriter",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Bulk writer shared by a nested struct and a whole block."
       ],
-      "importLine": "import { UniformStructWriter } from '@codexo/exojs'",
+      "importLine": "import { UniformStructWriter } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

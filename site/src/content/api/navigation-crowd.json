@@ -4,7 +4,7 @@
   "symbol": "NavigationCrowd",
   "kind": "class",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/2d",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Fixed-step disc steering. Snapshot first, then request motion through the supplied adapters. Automatic groups plan first. No position writes or physics registration. Register after planning and before physics, or call fixedUpdate directly."
       ],
-      "importLine": "import { NavigationCrowd } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationCrowd } from '@codexo/exojs/navigation/2d'",
       "sourceLink": null
     },
     {

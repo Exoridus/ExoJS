@@ -1,4 +1,4 @@
-import { MidiFile, parseSfz } from '@codexo/exojs/audio-fx';
+import { MidiFile, parseSfz } from '@codexo/exojs/audio/music';
 import { strToU8, zipSync } from 'fflate';
 
 import catalog from './catalog.json';
@@ -334,8 +334,9 @@ export const bundle = async (p: Project) => {
   ]
     .filter(Boolean)
     .join('\n');
-  files['main.ts'] = strToU8(`import {Application,getAudioContext,LowpassFilter} from '@codexo/exojs'
-import {audioInstrumentType,audioTimelineType,musicalSequenceType${fxImports ? `,${fxImports}` : ''}} from '@codexo/exojs/audio-fx'
+  files['main.ts'] =
+    strToU8(`import { Application } from '@codexo/exojs'; import { getAudioContext, LowpassFilter } from '@codexo/exojs/audio'
+import {audioInstrumentType,audioTimelineType,musicalSequenceType${fxImports ? `,${fxImports}` : ''}} from '@codexo/exojs/audio/dsp'
 const app=new Application({extensions:[{id:'studio.music',assets:[audioInstrumentType,musicalSequenceType,audioTimelineType]}]})
 app.audio.master.volume=${p.master}
 app.audio.master.pan=${p.pan}

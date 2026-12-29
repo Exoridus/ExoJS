@@ -1,4 +1,4 @@
-import { Random } from '@codexo/exojs';
+import { Random } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { aabbOverlap } from '../src/Aabb';

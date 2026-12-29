@@ -1,4 +1,4 @@
-import { Circle, Rectangle } from '@codexo/exojs';
+import { Circle, Rectangle } from '@codexo/exojs/math';
 
 // #region guide:shape-queries
 const player = new Circle(200, 180, 20);

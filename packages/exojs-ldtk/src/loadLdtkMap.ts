@@ -1,5 +1,6 @@
-import type { AssetFactoryContext } from '@codexo/exojs';
-import { logger, TextureRegion } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import { TextureRegion } from '@codexo/exojs/rendering';
 import { type TileDefinition, TileSet } from '@codexo/exojs/tilemap';
 
 import type { LdtkData, LdtkLevel, LdtkTilesetDef } from './LdtkData';

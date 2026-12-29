@@ -1,4 +1,5 @@
-import type { PointLike, SceneNode } from '@codexo/exojs';
+import type { SceneNode } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 /**
  * A node's current WORLD position pivot: where a body placed for it starts.

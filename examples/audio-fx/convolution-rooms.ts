@@ -1,17 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sound,
-  Text,
-} from '@codexo/exojs';
-import { ConvolutionEffect } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { ConvolutionEffect } from '@codexo/exojs/audio/dsp';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, type PressButtonTracker, trackPressButtons } from '@examples/runtime';
 

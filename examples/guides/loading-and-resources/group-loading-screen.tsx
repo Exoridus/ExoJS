@@ -1,17 +1,7 @@
-import {
-  Application,
-  bindProperty,
-  Button,
-  Label,
-  type LoadingProgress,
-  type LoadingQueue,
-  Observable,
-  ProgressBar,
-  Scene,
-  Sprite,
-  Stack,
-  Texture,
-} from '@codexo/exojs';
+import { Application, bindProperty, Observable, Scene } from '@codexo/exojs';
+import { type LoadingProgress, type LoadingQueue } from '@codexo/exojs/assets';
+import { Sprite, Texture } from '@codexo/exojs/rendering';
+import { Button, Label, ProgressBar, Stack } from '@codexo/exojs/ui';
 
 const shared = { logo: { type: Texture, source: 'ui/logo.png' } };
 const level = {

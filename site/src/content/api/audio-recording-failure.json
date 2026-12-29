@@ -4,7 +4,7 @@
   "symbol": "AudioRecordingFailure",
   "kind": "type",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/dsp",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { AudioRecordingFailure } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { AudioRecordingFailure } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null
     },
     {

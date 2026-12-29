@@ -1,15 +1,6 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Rectangle,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, type RenderingContext, Sprite, Texture } from '@codexo/exojs/rendering';
 
 const GRID_COLUMNS = 56;
 const GRID_ROWS = 30;

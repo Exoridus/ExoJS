@@ -1,4 +1,5 @@
-import { BehaviorComponent, type PointLike, type Scene, type Seconds, Signal, Time, Vector } from '@codexo/exojs';
+import { BehaviorComponent, type Scene, type Seconds, Signal, Time } from '@codexo/exojs';
+import { type PointLike, Vector } from '@codexo/exojs/math';
 
 import { ActiveTraversal, type NavigationFailure } from '../NavigationActions';
 import { Pathfinder } from '../Pathfinder';

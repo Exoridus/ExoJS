@@ -4,7 +4,7 @@
   "symbol": "MusicAssetType",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 12,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A finite music track streamed through an `<audio>` element."
       ],
-      "importLine": "import { MusicAssetType } from '@codexo/exojs'",
+      "importLine": "import { MusicAssetType } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

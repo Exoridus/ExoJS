@@ -1,5 +1,5 @@
 // Shared test helpers (not a *.test.ts file, so it is not collected as a suite).
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 import { Collider, type ColliderOptions } from '../src/Collider';
 import { PhysicsBody } from '../src/PhysicsBody';

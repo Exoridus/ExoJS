@@ -1,13 +1,14 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import type { Frustum } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createQuad3D } from '#geometryPrimitives';
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import type { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
 import { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 import { PreparedLayer } from '#rendering/spatialRendering';
 import { type GpuSpatialVisibilityState, WebGpuSpatialVisibility } from '#rendering/WebGpuSpatialVisibility';

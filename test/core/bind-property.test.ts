@@ -1,4 +1,7 @@
-import { bindProperty, Container, Label, live, Observable, ObservableVector, Sprite } from '@codexo/exojs';
+import { bindProperty, live, Observable } from '@codexo/exojs';
+import { ObservableVector } from '@codexo/exojs/math';
+import { Container, Sprite } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 
 const textWrites = (label: Label): { readonly count: () => number; readonly restore: () => void } => {
   const descriptor = Object.getOwnPropertyDescriptor(Label.prototype, 'text')!;

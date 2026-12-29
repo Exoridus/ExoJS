@@ -4,7 +4,7 @@
   "symbol": "ThemedContainer",
   "kind": "class",
   "subsystem": "ui",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/ui",
   "tier": "stable",
   "memberCount": 117,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A container that carries a UITheme for the subtree below it. Widgets resolve their skins from the nearest themed ancestor, which is how a theme assigned on a UIRoot reaches every widget in that layer without a global registry."
       ],
-      "importLine": "import { ThemedContainer } from '@codexo/exojs'",
+      "importLine": "import { ThemedContainer } from '@codexo/exojs/ui'",
       "sourceLink": null
     },
     {

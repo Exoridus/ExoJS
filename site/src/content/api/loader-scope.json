@@ -4,7 +4,7 @@
   "symbol": "LoaderScope",
   "kind": "class",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 22,
   "counts": {
@@ -24,7 +24,7 @@
         "Use the scene's scope for scene assets, and a child scope from createScope for anything shorter-lived - a level, a streamed chunk, a preview, a prefetch. Assets acquired directly on the Loader are held for the application's lifetime instead and are freed only when the loader is destroyed.",
         "A scope describes a lifetime, never a set of assets: what to acquire comes from an Assets catalog or an AssetDescriptor passed to get / load, and typed access stays on that catalog."
       ],
-      "importLine": "import { LoaderScope } from '@codexo/exojs'",
+      "importLine": "import { LoaderScope } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

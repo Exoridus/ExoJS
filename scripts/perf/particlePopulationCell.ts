@@ -17,7 +17,7 @@ export interface ParticlePopulationCellOptions {
 export const runParticlePopulationCell = async (options: ParticlePopulationCellOptions) => {
   const { version, count, scenario, repetitions } = options;
   const core = (await import(`/${version}/esm/index.js`)) as typeof import('@codexo/exojs');
-  const particles = (await import(`/${version}/esm/particles/index.js`)) as typeof import('@codexo/exojs/particles');
+  const particles = (await import(`/${version}/esm/particles/index.js`)) as typeof import('@codexo/exojs/vfx');
   const adapter = await navigator.gpu.requestAdapter();
 
   if (adapter === null) {

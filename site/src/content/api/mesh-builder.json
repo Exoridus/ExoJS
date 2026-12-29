@@ -4,7 +4,7 @@
   "symbol": "MeshBuilder",
   "kind": "namespace",
   "subsystem": "math",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/math",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "CPU mesh-geometry builders, grouped as a namespace so the public API carries no loose `build*` functions. Named `MeshBuilder` (not `Geometry`) to avoid clashing with the rendering `Geometry` class. The underlying functions stay module exports for internal use; only this facade is in the public barrel."
       ],
-      "importLine": "import { MeshBuilder } from '@codexo/exojs'",
+      "importLine": "import { MeshBuilder } from '@codexo/exojs/math'",
       "sourceLink": null
     },
     {

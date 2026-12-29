@@ -1,5 +1,6 @@
-import type { Graphics } from '@codexo/exojs';
-import { Matrix4, type SpatialView, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
+import { Matrix4, Vector3, type Vector3Like } from '@codexo/exojs/math';
+import type { Graphics } from '@codexo/exojs/rendering';
+import { type SpatialView } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
 import type { Collider3D } from './Collider3D';

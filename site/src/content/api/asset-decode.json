@@ -4,7 +4,7 @@
   "symbol": "AssetDecode",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Builds a resource from decoded source data. It may be synchronous or return a promise; a throw or rejection fails the load with an `AssetDecodeError`. Honour `context.signal` in long-running work: it aborts once no owner needs the result any more."
       ],
-      "importLine": "import { AssetDecode } from '@codexo/exojs'",
+      "importLine": "import { AssetDecode } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

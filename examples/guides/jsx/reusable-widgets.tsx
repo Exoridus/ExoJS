@@ -1,19 +1,8 @@
-import {
-  BehaviorComponent,
-  Button,
-  Color,
-  Component,
-  Container,
-  Graphics,
-  Label,
-  Panel,
-  ProgressBar,
-  Scene,
-  type Seconds,
-  Stack,
-} from '@codexo/exojs';
+import { BehaviorComponent, Color, Component, Scene, type Seconds } from '@codexo/exojs';
 import type { JSX, JsxAdapterProps, JsxChildren } from '@codexo/exojs/jsx';
 import { jsxConstruct } from '@codexo/exojs/jsx';
+import { Container, Graphics } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, ProgressBar, Stack } from '@codexo/exojs/ui';
 
 // #region guide:element-function
 interface StatRowProps {

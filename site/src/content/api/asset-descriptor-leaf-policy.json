@@ -4,7 +4,7 @@
   "symbol": "AssetDescriptorLeafPolicy",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What a catalog or `get()` hands out for a descriptor: `'ref'` for a deferred `AssetRef`, `'resource'` for a heal-in-place resource, `'none'` for a type without a placeholder, and `'unknown'` when the type is not visible to the type system (an id or class that no AssetDefinitions entry declares)."
       ],
-      "importLine": "import { AssetDescriptorLeafPolicy } from '@codexo/exojs'",
+      "importLine": "import { AssetDescriptorLeafPolicy } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

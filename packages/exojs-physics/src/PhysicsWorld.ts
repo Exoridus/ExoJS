@@ -1,5 +1,7 @@
-import type { AabbLike, PointLike, SceneNode, Seconds, SystemContext } from '@codexo/exojs';
-import { logger, Signal, Time, Vector } from '@codexo/exojs';
+import type { SceneNode, Seconds, SystemContext } from '@codexo/exojs';
+import { logger, Signal, Time } from '@codexo/exojs';
+import type { AabbLike, PointLike } from '@codexo/exojs/math';
+import { Vector } from '@codexo/exojs/math';
 
 import { aabbOverlap, createAabb } from './Aabb';
 import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';

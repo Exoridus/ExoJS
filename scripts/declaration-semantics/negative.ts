@@ -6,17 +6,10 @@
  * A shipped declaration surface that accepts a data-less activation of a
  * data-carrying scene has lost the conditional arity the source declares.
  */
-import {
-  Application,
-  Assets,
-  Container,
-  type DecodedImage,
-  fontType,
-  type Loader,
-  musicType,
-  type Scene,
-  Transform2D,
-} from '@codexo/exojs';
+import { Application, type Scene } from '@codexo/exojs';
+import { Assets, type DecodedImage, fontType, type Loader, musicType } from '@codexo/exojs/assets';
+import { Transform2D } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
 
 import { type Armor, DataScene, Health, LocalizedAssetType, MetaAssetType, NotesAssetType, Spin } from './fixtures';
 

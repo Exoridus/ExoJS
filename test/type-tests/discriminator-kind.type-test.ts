@@ -4,7 +4,7 @@
 // NO `kind` compatibility - an explicit config uses `type`, and the old
 // `{ kind, source }` shape is a type error, not a silently-accepted alias.
 
-import { Assets } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 // The `type` discriminator is the only accepted explicit-config form.
 const ok = Assets.from({ config: { type: 'json', source: 'c.json' } });

@@ -4,7 +4,7 @@
   "symbol": "InputChannel",
   "kind": "type",
   "subsystem": "input",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/input",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Channel a single InputBinding can subscribe to."
       ],
-      "importLine": "import { InputChannel } from '@codexo/exojs'",
+      "importLine": "import { InputChannel } from '@codexo/exojs/input'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "AssetTypeDefinition",
   "kind": "type",
   "subsystem": "assets",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/assets",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An application-owned asset definition and the source representation it consumes."
       ],
-      "importLine": "import { AssetTypeDefinition } from '@codexo/exojs'",
+      "importLine": "import { AssetTypeDefinition } from '@codexo/exojs/assets'",
       "sourceLink": null
     },
     {

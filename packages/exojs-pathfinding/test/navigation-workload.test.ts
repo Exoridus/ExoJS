@@ -1,4 +1,5 @@
-import { Time, Vector } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { Pathfinder } from '../src/Pathfinder';

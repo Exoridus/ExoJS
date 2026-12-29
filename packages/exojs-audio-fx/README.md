@@ -1,8 +1,6 @@
-# @codexo/exojs/audio-fx
+# @codexo/exojs/audio/dsp
 
-Audio effects, spectrum analysis, worklet-backed processing, and beat detection for ExoJS. Core already provides audio assets, voices, buses, and basic routing. Add this package when a project needs analysis or the additional effect processors.
-
-The former `@codexo/exojs-audio-fx` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
+Use `@codexo/exojs/audio` for voices and routing, `/audio/dsp` for effects, analysis and worklets, `/audio/music` for timelines, instruments and beat detection, and `/audio/formats` for format descriptors.
 
 ## Install
 
@@ -18,7 +16,7 @@ This helper expects an initialized application with audio already playing on its
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
 
 export const inspectMusic = (app: Application): { read: () => Uint8Array; destroy: () => void } => {
   const analyser = new AudioAnalyser({ source: app.audio.music, fftSize: 1024 });

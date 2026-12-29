@@ -1,4 +1,4 @@
-import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs/audio';
 
 /** Carrier shapes a ring modulator can use; `'custom'` needs a `PeriodicWave` it never sets. */
 export type RingModulatorWaveform = Exclude<OscillatorType, 'custom'>;

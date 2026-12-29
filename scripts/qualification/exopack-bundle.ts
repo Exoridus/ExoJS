@@ -22,6 +22,7 @@ interface Contribution {
 
 interface PackageInfo {
   version: string;
+  exports: Record<string, { import?: string }>;
   'size-limit': Array<{ path: string; limit: string }>;
 }
 
@@ -50,6 +51,7 @@ const snapshot = (root: string) => {
   return {
     commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
     version: metadata.version,
+    loaderEntry: (metadata.exports['./assets'] ?? metadata.exports['.']).import!.replace(/^\.\//, ''),
     buildSourceHash: sourceHash,
     lockHash: digest(readFileSync(join(root, 'pnpm-lock.yaml'))),
     buildScriptHash: digest(readFileSync(join(root, 'scripts/build.ts'))),
@@ -122,9 +124,9 @@ const current = snapshot(currentRoot);
 
 assert.equal(baseline.lockHash, current.lockHash, 'Same-toolchain comparison requires identical dependency locks.');
 assert.equal(baseline.fullCoreBudget, current.fullCoreBudget, 'This qualification must not change the full-core budget.');
-const loader = [['{ Loader }', 'dist/esm/index.js']] as const;
+const loader = [['{ Loader }', current.loaderEntry]] as const;
 const pack = [['{ AssetPack }', 'dist/esm/exopack.js']] as const;
-const baselineLoader = await measure(baselineRoot, 'baseline-loader', loader);
+const baselineLoader = await measure(baselineRoot, 'baseline-loader', [['{ Loader }', baseline.loaderEntry]]);
 const currentLoader = await measure(currentRoot, 'current-loader', loader);
 const assetPack = await measure(currentRoot, 'current-asset-pack', pack);
 const loaderAndPack = await measure(currentRoot, 'current-loader-and-asset-pack', [...loader, ...pack]);

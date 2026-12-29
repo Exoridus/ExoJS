@@ -1,5 +1,8 @@
-import type { RenderingContext, Spatializable, Voice } from '@codexo/exojs';
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Scene, type Seconds, Sound, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import type { Spatializable, Voice } from '@codexo/exojs/audio';
+import { Sound } from '@codexo/exojs/audio';
+import type { RenderingContext } from '@codexo/exojs/rendering';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 

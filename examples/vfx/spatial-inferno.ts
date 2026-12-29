@@ -1,24 +1,17 @@
-import {
-  Application,
-  BloomFilter,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  type RenderingContext,
-  TextureFormat,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { BloomFilter, type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCylinder3D,
   createTorus3D,
   LitMaterial3D,
-  PointLight3D,
   type SpatialPickResult,
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { Label } from '@codexo/exojs/ui';
 import { DistortionSource3D, FluidField, FluidRenderer, FluidSource, ParticleColliders3D, ParticleSystem3D } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene, surfaceTexture } from '@examples/spatial-showcase';

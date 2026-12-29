@@ -4,7 +4,7 @@
   "symbol": "ShaderFilterUniformsView",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "What ShaderFilter.uniforms exposes: typed accessors when the shader source declares `uniformSchema`, the read-only value record when it declares no schema, and nothing when it declares named blocks instead."
       ],
-      "importLine": "import { ShaderFilterUniformsView } from '@codexo/exojs'",
+      "importLine": "import { ShaderFilterUniformsView } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

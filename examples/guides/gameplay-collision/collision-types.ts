@@ -1,4 +1,4 @@
-import { Circle } from '@codexo/exojs';
+import { Circle } from '@codexo/exojs/math';
 
 // #region guide:collision-types
 const a = new Circle(100, 100, 20);

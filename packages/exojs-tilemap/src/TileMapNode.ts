@@ -1,7 +1,8 @@
-import type { NodeSerializer, ReadonlyRectangle } from '@codexo/exojs';
-import { Container } from '@codexo/exojs';
+import type { NodeSerializer } from '@codexo/exojs';
 import type { SerializerBinding } from '@codexo/exojs/extensions';
-import { PixelSnapMode } from '@codexo/exojs/renderer-sdk';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
+import { Container } from '@codexo/exojs/rendering';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 
 import { ImageLayer } from './ImageLayer';
 import { ImageLayerNode } from './ImageLayerNode';

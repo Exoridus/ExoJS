@@ -1,0 +1,95 @@
+---
+import { blogRoot } from '../../lib/blog';
+
+const frames = [
+  { image: 'sunbreak', label: 'High ledge', alt: 'The courier’s gloves rest on the orange lip of the high platform.' },
+  {
+    image: 'sunbreak-raw',
+    label: 'Raw pose',
+    alt: 'With the original pose, the near glove falls below the lip of the same high platform.',
+  },
+  { image: 'sunbreak-low', label: 'Low ledge', alt: 'The same climb on the lower platform, with the gloves resting on its striped edge.' },
+  {
+    image: 'sunbreak-boot',
+    label: 'Landing',
+    alt: 'Later in the climb, a boot reaches the platform. The timing display shows the foot contact window.',
+  },
+];
+---
+
+<figure>
+  <fieldset>
+    <legend>Sunbreak Pass · Compare captured frames</legend>
+    {frames.map(({ image, label, alt }, index) => (
+      <div>
+        <label>
+          <input type="radio" name="climb" checked={index === 0} />
+          {label}
+        </label>
+        <img src={`${blogRoot}${image}.webp`} width="960" height="540" alt={alt} />
+      </div>
+    ))}
+  </fieldset>
+  <figcaption>
+    Switch between High ledge and Raw pose. Watch the near glove slip below the edge. Low ledge shows the same beat at a different height.
+    Landing shows a later frame with the contact targets enabled. These are WebGL2 captures from the example. The tap hints belong to the
+    playable version.
+  </figcaption>
+</figure>
+<style>
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    font: var(--text-sm) var(--f-mono);
+    margin-bottom: 12px;
+  }
+
+  div {
+    display: contents;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    flex: 1 1 8rem;
+    background: var(--color-surface-2);
+    font-size: var(--text-md);
+    font-weight: 650;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  label:has(:checked) {
+    background: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  input {
+    accent-color: var(--color-ink);
+  }
+
+  label:focus-within {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  fieldset img {
+    width: 100%;
+    height: auto;
+    order: -1;
+  }
+
+  fieldset label:not(:has(:checked)) + img {
+    display: none;
+  }
+</style>

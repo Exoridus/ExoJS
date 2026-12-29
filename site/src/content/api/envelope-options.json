@@ -4,7 +4,7 @@
   "symbol": "EnvelopeOptions",
   "kind": "interface",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { EnvelopeOptions } from '@codexo/exojs'",
+      "importLine": "import { EnvelopeOptions } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

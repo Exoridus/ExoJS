@@ -4,7 +4,7 @@
   "symbol": "MaterialUniformsView",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -22,7 +22,7 @@
         "What Material.uniforms exposes: typed accessors when the shader source declares `uniformSchema`, the mutable value record when it declares no schema, and nothing when it declares named blocks instead.",
         "The absence of a declaration is what is tested rather than its presence: under `strictNullChecks: false`, which snippet and guide programs use, `undefined` is assignable to every object type, so asking whether it extends `UniformFields` answers yes and hands an undeclared source the typed view."
       ],
-      "importLine": "import { MaterialUniformsView } from '@codexo/exojs'",
+      "importLine": "import { MaterialUniformsView } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

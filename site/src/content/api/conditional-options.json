@@ -4,7 +4,7 @@
   "symbol": "ConditionalOptions",
   "kind": "interface",
   "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/jsx",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for a native conditional range."
       ],
-      "importLine": "import { ConditionalOptions } from '@codexo/exojs'",
+      "importLine": "import { ConditionalOptions } from '@codexo/exojs/jsx'",
       "sourceLink": null
     },
     {

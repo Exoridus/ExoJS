@@ -4,7 +4,7 @@
   "symbol": "FontFamily",
   "kind": "type",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A CSS font-family string. When FontRegistry has entries the type narrows to registered names ∪ arbitrary strings (for unregistered fonts); without registry entries it falls back to plain `string`."
       ],
-      "importLine": "import { FontFamily } from '@codexo/exojs'",
+      "importLine": "import { FontFamily } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

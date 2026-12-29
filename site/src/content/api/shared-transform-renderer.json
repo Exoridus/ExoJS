@@ -1,0 +1,78 @@
+{
+  "title": "SharedTransformRenderer",
+  "description": "Whether a draw command's renderer reads the shared TransformBuffer / transform storage. The render-group upload boundary packs each command's world transform (+ tint) keyed by its `nodeIndex`; only renderers that fetch those rows back from the buffer need a record written. Sprite and Mesh (and their subclasses - AnimatedSprite, Video, Graphics' meshes) fetch the transform via `nodeIndex` and therefore consume it. Text/BitmapText and particle renderers pack their own per-node data into a private data texture / uniforms and never touch the shared buffer, so they opt out via `consumesSharedTransform === false` and their writes are skipped. Anything else - a custom renderer, or a drawable with no registered renderer (resolve throws) - defaults to writing, so behaviour is unchanged for any path that might still rely on the shared transform. Declare `false` only when the renderer's vertex stage never reads the shared rows. A renderer that carries `TRANSFORM_TEXTURE_GLSL_INCLUDE` reads them and must leave this unset.",
+  "symbol": "SharedTransformRenderer",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs/renderer-sdk",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Whether a draw command's renderer reads the shared TransformBuffer / transform storage. The render-group upload boundary packs each command's world transform (+ tint) keyed by its `nodeIndex`; only renderers that fetch those rows back from the buffer need a record written.",
+        "Sprite and Mesh (and their subclasses - AnimatedSprite, Video, Graphics' meshes) fetch the transform via `nodeIndex` and therefore consume it. Text/BitmapText and particle renderers pack their own per-node data into a private data texture / uniforms and never touch the shared buffer, so they opt out via `consumesSharedTransform === false` and their writes are skipped.",
+        "Anything else - a custom renderer, or a drawable with no registered renderer (resolve throws) - defaults to writing, so behaviour is unchanged for any path that might still rely on the shared transform.",
+        "Declare `false` only when the renderer's vertex stage never reads the shared rows. A renderer that carries `TRANSFORM_TEXTURE_GLSL_INCLUDE` reads them and must leave this unset."
+      ],
+      "importLine": "import { SharedTransformRenderer } from '@codexo/exojs/renderer-sdk'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "consumesSharedTransform",
+          "signature": "consumesSharedTransform?: boolean",
+          "signatureTokens": [
+            {
+              "text": "consumesSharedTransform",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/plan/renderCommand.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/renderCommand.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/plan/renderCommand.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/plan/renderCommand.ts"
+}

@@ -13,6 +13,12 @@ describe('AI Guide text', () => {
     );
   });
 
+  it('preserves the outcomes of interactive lessons in plain text', () => {
+    const text = guideText('<OrbitLesson /> <ShadowDiagram /> <PredictionLesson />', local);
+    assert.match(text, /eight seconds.*500-unit shadow.*one pending step/);
+    assert.ok(!text.includes('<'));
+  });
+
   it('uses the public source region and defaults to a TypeScript fence', () => {
     const source = '<SourceSnippet source="packages/create-exo-app/templates/minimal/src/main.ts" region="minimal-main" />';
     const text = guideText(source, local);

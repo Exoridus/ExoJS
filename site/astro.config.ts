@@ -1,5 +1,6 @@
 // Default import on purpose: the package's ESM build exports the plugin as
 // `default` only (the .d.ts advertises a named export it doesn't ship).
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,6 +69,18 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   vite: {
+    // Serve the pre-composition Stable snapshot at the public address in
+    // astro preview. Returning a path bypasses proxying entirely.
+    preview: {
+      proxy:
+        siteBuild.basePath === '/ExoJS/' && existsSync(path.join(__dirname, 'dist/_publication/index.html'))
+          ? {
+              '/ExoJS/blog/': {
+                bypass: request => (request.url ?? '/ExoJS/blog/').replace('/ExoJS/blog/', '/ExoJS/_publication/'),
+              },
+            }
+          : undefined,
+    },
     define: {
       __EXOJS_SITE_BUILD__: JSON.stringify(siteBuild),
       __EXOJS_GALLERY_FINGERPRINT__: JSON.stringify(getGalleryRuntimeFingerprint()),

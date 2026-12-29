@@ -4,7 +4,7 @@
   "symbol": "NavigationProfile3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One Y-up agent profile per bake. Distances are in world meters."
       ],
-      "importLine": "import { NavigationProfile3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationProfile3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

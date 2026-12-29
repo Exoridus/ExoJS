@@ -4,7 +4,7 @@
   "symbol": "SoundPoolStrategy",
   "kind": "enum",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/audio",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -22,7 +22,7 @@
         "Eviction strategy used when the pool is full and a new play is requested.",
         "At the per-Sound level all pooled instances share the same priority, so `LowestPriority` degenerates to `FirstInFirstOut`. The enum is forward-compatible with a future global voice system that culls across multiple Sound instances."
       ],
-      "importLine": "import { SoundPoolStrategy } from '@codexo/exojs'",
+      "importLine": "import { SoundPoolStrategy } from '@codexo/exojs/audio'",
       "sourceLink": null
     },
     {

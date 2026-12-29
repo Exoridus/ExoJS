@@ -1,4 +1,4 @@
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 import { Collider } from '../Collider';
 import { PhysicsBody } from '../PhysicsBody';

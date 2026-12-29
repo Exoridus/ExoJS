@@ -1,6 +1,7 @@
 import { Color } from '@codexo/exojs';
-import { DensityMedium, LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { RenderBackendType, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { DensityMedium, LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 import { server } from 'vitest/browser';

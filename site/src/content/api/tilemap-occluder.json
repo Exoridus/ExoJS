@@ -1,10 +1,10 @@
 {
   "title": "TilemapOccluder",
-  "description": "Shadows from the occupied cells of a tile layer. ```ts lighting.occludeFrom(new TilemapOccluder(tilemap.layer('walls'))); ``` Only the boundary between occupied and empty cells is emitted, and runs of it are merged, so a corridor costs a handful of segments rather than one per tile. Outlines are cached per block of cells and rebuilt when the layer's revision changes, which is what lets a streamed map bring its shadows in with its chunks. Every tile in the layer blocks light unless `solid` says otherwise, which suits a layer dedicated to walls.",
+  "description": "Shadows from the occupied cells of a tile layer. Only the boundary between occupied and empty cells is emitted, and runs of it are merged, so a corridor costs a handful of segments rather than one per tile. Outlines are cached per block of cells and rebuilt when the layer's revision changes, which is what lets a streamed map bring its shadows in with its chunks. Every tile in the layer blocks light unless `solid` says otherwise, which suits a layer dedicated to walls.",
   "symbol": "TilemapOccluder",
   "kind": "class",
   "subsystem": "lighting",
-  "importPath": "@codexo/exojs/lighting",
+  "importPath": "@codexo/exojs/lighting/2d",
   "tier": "stable",
   "memberCount": 2,
   "counts": {
@@ -20,11 +20,11 @@
       "members": [],
       "paragraphs": [
         "Shadows from the occupied cells of a tile layer.",
-        "```ts lighting.occludeFrom(new TilemapOccluder(tilemap.layer('walls'))); ```",
+        "```ts\nconst walls = tilemap.getTileLayer('walls');\nif (walls) lighting.occludeFrom(new TilemapOccluder(walls));\n```",
         "Only the boundary between occupied and empty cells is emitted, and runs of it are merged, so a corridor costs a handful of segments rather than one per tile. Outlines are cached per block of cells and rebuilt when the layer's revision changes, which is what lets a streamed map bring its shadows in with its chunks.",
         "Every tile in the layer blocks light unless `solid` says otherwise, which suits a layer dedicated to walls."
       ],
-      "importLine": "import { TilemapOccluder } from '@codexo/exojs/lighting'",
+      "importLine": "import { TilemapOccluder } from '@codexo/exojs/lighting/2d'",
       "sourceLink": null
     },
     {

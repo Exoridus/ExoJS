@@ -1,5 +1,7 @@
-import { Rectangle, Texture, Time } from '@codexo/exojs';
-import { DeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+import { Time } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
+import { DeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { materializeRendererBindings } from '#extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';

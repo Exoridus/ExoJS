@@ -4,7 +4,7 @@
   "symbol": "MidiInstrumentInput",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Attaches an instrument to a caller-selected Web MIDI input. The caller obtains MIDI access and owns the port, instrument and audio system."
       ],
-      "importLine": "import { MidiInstrumentInput } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MidiInstrumentInput } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

@@ -49,7 +49,8 @@ Valid target types are:
 `Sound` itself carries no spatial state — position and distance model live on the `Voice` that `app.audio.play()` returns. Seed the initial position via `PlayOptions`:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const pickup: Sound;
@@ -62,7 +63,8 @@ The audio pans left when the source is left of the listener, right when to the r
 To move a source *while it plays*, drive the live `Voice` — spatial voices are `Spatializable`, exposing `position` and `follow()`:
 
 ```ts
-import { SceneNode, type Spatializable, type Voice } from '@codexo/exojs';
+import { SceneNode } from '@codexo/exojs';
+import { type Spatializable, type Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 declare const item: { x: number; y: number };
@@ -102,7 +104,7 @@ Configure per-voice via `PlayOptions` at play time, or live on the returned `Voi
 All four attenuation properties are also live setters on the `Voice` — reassign them to change the model or falloff of a sound that's already playing:
 
 ```ts
-import type { Spatializable, Voice } from '@codexo/exojs';
+import type { Spatializable, Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 
@@ -128,7 +130,8 @@ application.audio.spatial.panningModel = 'HRTF';
 Or override it per source, leaving the app-wide default untouched for everything else:
 
 ```ts
-import { type Application, SceneNode, Sound } from '@codexo/exojs';
+import { type Application, SceneNode } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const footsteps: Sound;
@@ -143,7 +146,7 @@ const voice = application.audio.play(footsteps, {
 A voice's `panningModel` is also a live setter — set it back to `null` to drop the override and re-inherit `app.audio.spatial.panningModel`:
 
 ```ts
-import type { Spatializable, Voice } from '@codexo/exojs';
+import type { Spatializable, Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 
@@ -157,7 +160,8 @@ A spatial voice can face a direction and attenuate sound outside a cone in front
 `orientation` alone has no audible effect — a source is omnidirectional until you narrow `coneInnerAngle`/`coneOuterAngle` below the default `360°`. Inside `coneInnerAngle` the source plays at full volume; between `coneInnerAngle` and `coneOuterAngle` it fades toward `coneOuterGain`; beyond `coneOuterAngle` it plays at `coneOuterGain`.
 
 ```ts
-import { type Application, SceneNode, Sound } from '@codexo/exojs';
+import { type Application, SceneNode } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const alarmLoop: Sound;
@@ -201,7 +205,7 @@ application.audio.spatial.dopplerFactor = 1;
 The effect needs a velocity to work with. Set it explicitly on a voice:
 
 ```ts
-import type { Spatializable, Voice } from '@codexo/exojs';
+import type { Spatializable, Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 
@@ -211,7 +215,8 @@ voice.velocity = { x: 120, y: 0 };
 Or omit it entirely and let the engine derive it automatically each frame from the position deltas of a followed node:
 
 ```ts
-import { SceneNode, type Spatializable, type Voice } from '@codexo/exojs';
+import { SceneNode } from '@codexo/exojs';
+import { type Spatializable, type Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 declare const car: SceneNode;
@@ -239,7 +244,8 @@ A voice played without a `position` starts without listener-relative panning or 
 For ambient sounds that should follow the listener's general area but not overlap, set a large `refDistance`:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const waterfall: Sound;
@@ -261,7 +267,8 @@ Spatial updates happen automatically — each frame the `AudioSystem` updates th
 The scene graph has no third axis, so height is something you state rather than something the engine can read off a node. Every source and the listener carry an `elevation` in the same world units as x and y, `0` by default:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const bell: Sound;
@@ -287,7 +294,7 @@ Elevation contributes to distance attenuation, to Doppler, and to HRTF's height 
 `voice.occlusion` is how obstructed the path to the listener is, from `0` (clear, the default) to `1` (fully obstructed). It muffles the source with a lowpass and attenuates it:
 
 ```ts
-import type { Spatializable, Voice } from '@codexo/exojs';
+import type { Spatializable, Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice & Spatializable;
 declare const wallsBetweenSourceAndListener: number;
@@ -306,10 +313,10 @@ A voice whose occlusion never leaves `0` builds no filter at all, so this costs 
 An insert effect **replaces** a signal, so it cannot express "keep playing dry, and also feed a shared reverb". A send can:
 
 ```ts
-import { AudioBus, type Voice } from '@codexo/exojs';
+import { AudioBus, type Voice } from '@codexo/exojs/audio';
 
 declare const voice: Voice;
-declare const myConvolver: import('@codexo/exojs').AudioEffect;
+declare const myConvolver: import('@codexo/exojs/audio').AudioEffect;
 
 const reverb = new AudioBus('reverb');
 
@@ -327,10 +334,12 @@ The voice keeps playing into its own bus unchanged; a copy of the same signal ad
 An `AudioZone` is a region of the world that contributes a send while the listener is inside it. The zone owns geometry and a level and nothing else — it never routes audio, holds effects or touches a voice:
 
 ```ts
-import { AudioBus, AudioZone, type Application, Rectangle } from '@codexo/exojs';
+import { AudioBus, AudioZone } from '@codexo/exojs/audio';
+import { type Application } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 
 declare const application: Application;
-declare const myConvolver: import('@codexo/exojs').AudioEffect;
+declare const myConvolver: import('@codexo/exojs/audio').AudioEffect;
 
 const caveBus = new AudioBus('cave-reverb');
 

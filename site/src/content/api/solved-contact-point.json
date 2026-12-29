@@ -4,7 +4,7 @@
   "symbol": "SolvedContactPoint",
   "kind": "interface",
   "subsystem": "physics",
-  "importPath": "@codexo/exojs/physics",
+  "importPath": "@codexo/exojs/physics/2d",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "An owned observation of one discrete solver contact point."
       ],
-      "importLine": "import { SolvedContactPoint } from '@codexo/exojs/physics'",
+      "importLine": "import { SolvedContactPoint } from '@codexo/exojs/physics/2d'",
       "sourceLink": null
     },
     {

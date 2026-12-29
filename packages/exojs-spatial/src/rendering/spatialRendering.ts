@@ -1,9 +1,9 @@
-import { type RenderTarget, type RenderTexture, Texture } from '@codexo/exojs';
+import type { Frustum } from '@codexo/exojs/math';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderTarget, type RenderTexture, Texture } from '@codexo/exojs/rendering';
 
 import type { Camera3D } from '#Camera3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
-import type { Frustum } from '#math/Frustum';
 import { packPlanes } from '#rendering/InstanceBoundsTree';
 import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 import type { SpatialEnvironment } from '#SpatialEnvironment';

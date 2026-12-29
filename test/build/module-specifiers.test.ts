@@ -8,7 +8,7 @@ const specifiers = (fileName: string, text: string): string[] =>
 describe('findModuleSpecifiers', () => {
   it('finds every module reference a declaration file can carry', () => {
     const declaration = [
-      "import { Container } from '@codexo/exojs';",
+      "import { Container } from '@codexo/exojs/rendering';",
       "import type { DebugLayer } from '@codexo/exojs/debug';",
       "export { Curve } from '#distributions/Curve';",
       "export * from './TileMap';",
@@ -19,7 +19,7 @@ describe('findModuleSpecifiers', () => {
     ].join('\n');
 
     expect(specifiers('x.d.ts', declaration)).toEqual([
-      '@codexo/exojs',
+      '@codexo/exojs/rendering',
       '@codexo/exojs/debug',
       '#distributions/Curve',
       './TileMap',

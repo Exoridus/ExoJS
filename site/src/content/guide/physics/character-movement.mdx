@@ -9,11 +9,11 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Character movement
 
-A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics` provides that physical behaviour. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
+A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics/2d` provides that physical behaviour. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
 
 ## Idle, walk, and jump in one scene
 
-This complete application loads the shipped character atlas, mounts the canvas, and composes the existing body, motor, and character components. Use the workspace `@codexo/exojs-assets` library alongside Core; click or tab to the canvas, walk with A/D, and jump with Space or gamepad South.
+This complete application loads the shipped character atlas, mounts the canvas, and composes the existing body, motor, and character components. Click or tab to the canvas, walk with A/D, and jump with Space or gamepad South.
 
 <SourceSnippet source="examples/guides/character-movement/animated-character.ts" region="animated-character" language="ts" title="Fixed-step controls, grounded state, and named animation clips" />
 

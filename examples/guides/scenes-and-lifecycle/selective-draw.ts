@@ -1,4 +1,5 @@
-import { Container, type RenderingContext, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Container, type RenderingContext } from '@codexo/exojs/rendering';
 
 class GameScene extends Scene {
   private world = new Container();

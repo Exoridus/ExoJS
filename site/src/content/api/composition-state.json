@@ -3,8 +3,8 @@
   "description": "Progress of a host-side composition (an IME candidate). While one is in flight its text lives only here; it merges into the value when the composition ends.",
   "symbol": "CompositionState",
   "kind": "type",
-  "subsystem": "core",
-  "importPath": "@codexo/exojs",
+  "subsystem": "platform",
+  "importPath": "@codexo/exojs/platform",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Progress of a host-side composition (an IME candidate). While one is in flight its text lives only here; it merges into the value when the composition ends."
       ],
-      "importLine": "import { CompositionState } from '@codexo/exojs'",
+      "importLine": "import { CompositionState } from '@codexo/exojs/platform'",
       "sourceLink": null
     },
     {

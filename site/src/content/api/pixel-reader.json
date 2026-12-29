@@ -1,10 +1,10 @@
 {
   "title": "PixelReader",
-  "description": "A standing, non-blocking readback of one rectangle of one render texture, for callers who read repeatedly: a picker, an analysis pass, a shader that produces data rather than pixels. ```ts const probe = app.rendering.createPixelReader(app.frameTexture, { region: cursorRect }); let pending: PixelRead | null = null; update() { if (clicked) pending = probe.request(); if (pending?.ready) { pick(pending.data!); pending.release(); pending = null; } } ``` Nothing blocks and nothing is allocated per read: each of the reader's slots owns a staging buffer and a destination array for the reader's lifetime, and a read copies into the slot it was given. The price is latency, the pixels arrive a frame or more after the request, on both backends alike. A caller that needs the pixels within the frame that drew them should keep that data CPU-side instead; for a screenshot or any other single read, RenderingContext.readPixels is the simpler call. `request()` refuses with `null` when every slot is held, rather than queueing or stalling, so a consumer that reads faster than the GPU delivers sees that as it happens instead of as growing latency. # Ownership The reader owns its slots and their arrays and nothing else; the source is the caller's. Destroy the reader when the reads stop. A read whose consumer went away still completes into its slot, so the worst case is the reader's own fixed footprint, never a leak. Context loss fails the reads in flight and the reader recovers on its own; resizing the source fails them too, and a whole-texture reader follows the new size.",
+  "description": "A standing, non-blocking readback of one rectangle of one render texture, for callers who read repeatedly: a picker, an analysis pass, a shader that produces data rather than pixels. Nothing blocks and nothing is allocated per read: each of the reader's slots owns a staging buffer and a destination array for the reader's lifetime, and a read copies into the slot it was given. The price is latency, the pixels arrive a frame or more after the request, on both backends alike. A caller that needs the pixels within the frame that drew them should keep that data CPU-side instead; for a screenshot or any other single read, RenderingContext.readPixels is the simpler call. `request()` refuses with `null` when every slot is held, rather than queueing or stalling, so a consumer that reads faster than the GPU delivers sees that as it happens instead of as growing latency. # Ownership The reader owns its slots and their arrays and nothing else; the source is the caller's. Destroy the reader when the reads stop. A read whose consumer went away still completes into its slot, so the worst case is the reader's own fixed footprint, never a leak. Context loss fails the reads in flight and the reader recovers on its own; resizing the source fails them too, and a whole-texture reader follows the new size.",
   "symbol": "PixelReader",
   "kind": "class",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -20,15 +20,13 @@
       "members": [],
       "paragraphs": [
         "A standing, non-blocking readback of one rectangle of one render texture, for callers who read repeatedly: a picker, an analysis pass, a shader that produces data rather than pixels.",
-        "```ts const probe = app.rendering.createPixelReader(app.frameTexture, { region: cursorRect }); let pending: PixelRead | null = null;",
-        "update() { if (clicked) pending = probe.request();",
-        "if (pending?.ready) { pick(pending.data!); pending.release(); pending = null; } } ```",
+        "```ts\nconst probe = app.rendering.createPixelReader(app.frameTexture, { region: cursorRect });\nlet pending: PixelRead | null = null;\n\nupdate() {\n  if (clicked) pending = probe.request();\n\n  if (pending?.ready) {\n    pick(pending.data!);\n    pending.release();\n    pending = null;\n  }\n}\n```",
         "Nothing blocks and nothing is allocated per read: each of the reader's slots owns a staging buffer and a destination array for the reader's lifetime, and a read copies into the slot it was given. The price is latency, the pixels arrive a frame or more after the request, on both backends alike. A caller that needs the pixels within the frame that drew them should keep that data CPU-side instead; for a screenshot or any other single read, RenderingContext.readPixels is the simpler call.",
         "`request()` refuses with `null` when every slot is held, rather than queueing or stalling, so a consumer that reads faster than the GPU delivers sees that as it happens instead of as growing latency.",
         "# Ownership",
         "The reader owns its slots and their arrays and nothing else; the source is the caller's. Destroy the reader when the reads stop. A read whose consumer went away still completes into its slot, so the worst case is the reader's own fixed footprint, never a leak. Context loss fails the reads in flight and the reader recovers on its own; resizing the source fails them too, and a whole-texture reader follows the new size."
       ],
-      "importLine": "import { PixelReader } from '@codexo/exojs'",
+      "importLine": "import { PixelReader } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

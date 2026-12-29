@@ -1,4 +1,4 @@
-import { Shader } from '@codexo/exojs';
+import { Shader } from '@codexo/exojs/rendering';
 import {
   CallbackRenderPass,
   DataTexture,
@@ -9,7 +9,7 @@ import {
   TextureFormat,
   UniformType,
   type View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import glslFragment from './shaders/shadow-march.frag';
 import wgslFragment from './shaders/shadow-march.wgsl';

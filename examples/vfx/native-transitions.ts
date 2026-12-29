@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Scene,
-  type SceneTransitionSelection,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type SceneTransitionSelection, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import {
   BurnAwaySceneTransition,
   ParticleDissolveSceneTransition,

@@ -1,0 +1,225 @@
+---
+import Byline from '../../components/blog/Byline.astro';
+import { Glyph } from '../../components/Glyph';
+import AppShell from '../../layouts/AppShell.astro';
+import { blogRoot, posts } from '../../lib/blog';
+
+const stories = await posts();
+---
+
+<AppShell title="Blog · ExoJS" description="Release stories, experiments and practical lessons from building with ExoJS." editorial>
+  <section aria-label="Blog">
+    <h1>ExoJS Blog</h1>
+    <div data-filters hidden role="group" aria-label="Filter stories">
+      {['', ...new Set(stories.map(post => post.data.kind))].map(kind => (
+        <button type="button" value={kind} aria-pressed={kind === ''}>
+          {kind === 'Release' ? 'Releases' : kind || 'All'}
+        </button>
+      ))}
+      <output></output>
+    </div>
+    {stories.map((post, i) => (
+      <a data-kind={post.data.kind} href={`${blogRoot}${post.id}/`} class:list={['story', { lead: i === 0 }]}>
+        <div class="thumb">
+          <img loading={i === 0 ? 'eager' : 'lazy'} width="960" height="540" src={`${blogRoot}${post.data.cover}`} alt="" />
+          <strong>
+            <Glyph name="play" size={14} />
+            {post.data.interaction}
+          </strong>
+        </div>
+        <div>
+          <Byline post={post} />
+          <h2>{post.data.title}</h2>
+          <p>{post.data.description}</p>
+          {<span>Read the story</span>}
+        </div>
+      </a>
+    ))}
+    {!stories.length && <p>Our first stories are in the works.</p>}
+  </section>
+</AppShell>
+<script>
+  const filters = document.querySelector<HTMLElement>('[data-filters]')!;
+  const buttons = filters.querySelectorAll('button');
+  const stories = document.querySelectorAll<HTMLElement>('[data-kind]');
+  const choose = (kind: string) => {
+    let visible = 0;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.value === kind));
+    }
+    for (const story of stories) {
+      story.hidden = kind !== '' && story.dataset.kind !== kind;
+      if (!story.hidden) {
+        story.classList.toggle('lead', visible++ === 0);
+      }
+    }
+    filters.querySelector('output')!.value = visible + (visible === 1 ? ' story' : ' stories');
+  };
+  filters.hidden = false;
+  const sync = () => choose([...buttons].find(b => b.value.toLowerCase() === location.hash.slice(1))?.value ?? '');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      history.pushState(null, '', location.pathname + location.search + (button.value ? '#' + button.value.toLowerCase() : ''));
+      sync();
+    });
+  }
+  window.addEventListener('popstate', sync);
+  sync();
+</script>
+<style>
+  [data-filters]:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 6px clamp(8px, 2.4vw, 36px);
+    flex-wrap: wrap;
+    margin-bottom: clamp(20px, 4vw, 44px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  button {
+    font: inherit;
+    font-weight: 650;
+    font-size: clamp(0.85rem, 2vw, 1.1rem);
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    min-height: 44px;
+    padding: 0;
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+
+  button[aria-pressed='true'],
+  button:hover {
+    color: var(--color-here);
+    border-color: currentcolor;
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  output {
+    font: var(--text-sm) var(--f-mono);
+    color: var(--fg-muted);
+    margin-left: auto;
+  }
+
+  .story[hidden] {
+    display: none;
+  }
+
+  @media (width<=550px) {
+    output {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  section {
+    max-width: 76rem;
+    margin: auto;
+    padding: clamp(28px, 5vw, 68px) 5vw 6rem;
+  }
+
+  h1,
+  h2 {
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    margin: 0 0 0.58em;
+    font-size: clamp(2.6rem, 6vw, 5.25rem);
+    font-stretch: 110%;
+  }
+
+  .story {
+    display: grid;
+    gap: clamp(22px, 4vw, 56px);
+    grid-template-columns: 31% 1fr;
+    align-items: center;
+    padding: var(--s-7) 0;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  .lead {
+    grid-template-columns: 54% 1fr;
+    border: none;
+    padding: 0 0 clamp(36px, 5vw, 64px);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+  }
+
+  h2 {
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    margin: 0.4em 0;
+  }
+
+  .lead h2 {
+    font-size: clamp(1.9rem, 3.45vw, 3.08rem);
+  }
+
+  .story:hover h2 {
+    text-decoration: underline;
+    text-decoration-color: var(--color-here);
+    text-underline-offset: 0.1em;
+  }
+
+  p {
+    color: var(--fg-muted);
+    margin: 0;
+    max-width: 54ch;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+
+  .thumb {
+    position: relative;
+  }
+
+  .thumb strong {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: var(--color-night);
+    color: var(--color-night-text);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font: 600 var(--text-xs) / 1.4 var(--f-mono);
+    padding: 6px 10px;
+  }
+
+  .story div > span {
+    display: none;
+  }
+
+  .lead div > span {
+    display: inline-block;
+    background: var(--color-sun);
+    color: var(--color-ink);
+    padding: 10px 18px;
+    font-weight: 700;
+    margin-top: 22px;
+  }
+
+  @media (width <= 760px) {
+    .story {
+      grid-template-columns: 1fr;
+    }
+
+    .lead h2 {
+      font-size: 2.4rem;
+    }
+  }
+</style>

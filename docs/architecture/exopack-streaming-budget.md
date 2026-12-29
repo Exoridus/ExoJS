@@ -1,6 +1,6 @@
 # Optional visual streaming
 
-Import `StreamingBudget` from `@codexo/exojs/streaming`. Create one per scene or shared visual pool. Leave fixed loads on the normal Loader path. The budget has no frame hook, asset cache or automatic eviction. The scene decides which texture sets and visual mesh levels may change. Reserve separate space for collision, gameplay, audio, UI and other fixed costs.
+Import `StreamingBudget` from `@codexo/exojs/assets/streaming`. Create one per scene or shared visual pool. Leave fixed loads on the normal Loader path. The budget has no frame hook, asset cache or automatic eviction. The scene decides which texture sets and visual mesh levels may change. Reserve separate space for collision, gameplay, audio, UI and other fixed costs.
 
 ## Admission
 

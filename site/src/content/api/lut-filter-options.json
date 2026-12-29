@@ -4,7 +4,7 @@
   "symbol": "LutFilterOptions",
   "kind": "interface",
   "subsystem": "rendering",
-  "importPath": "@codexo/exojs",
+  "importPath": "@codexo/exojs/rendering",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for LutFilter."
       ],
-      "importLine": "import { LutFilterOptions } from '@codexo/exojs'",
+      "importLine": "import { LutFilterOptions } from '@codexo/exojs/rendering'",
       "sourceLink": null
     },
     {

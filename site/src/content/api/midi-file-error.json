@@ -4,7 +4,7 @@
   "symbol": "MidiFileError",
   "kind": "class",
   "subsystem": "audio",
-  "importPath": "@codexo/exojs/audio-fx",
+  "importPath": "@codexo/exojs/audio/music",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A malformed or unsupported Standard MIDI File, with a byte offset for diagnostics."
       ],
-      "importLine": "import { MidiFileError } from '@codexo/exojs/audio-fx'",
+      "importLine": "import { MidiFileError } from '@codexo/exojs/audio/music'",
       "sourceLink": null
     },
     {

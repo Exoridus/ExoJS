@@ -1,5 +1,6 @@
-import { DestroyScope, ShaderFilter } from '@codexo/exojs';
+import { DestroyScope } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { ShaderFilter } from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-feedback.frag';
 import wgsl from '#shaders/vfx-feedback.wgsl';

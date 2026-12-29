@@ -4,7 +4,7 @@
   "symbol": "NavigationLocation3D",
   "kind": "interface",
   "subsystem": "pathfinding",
-  "importPath": "@codexo/exojs/pathfinding",
+  "importPath": "@codexo/exojs/navigation/3d",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { NavigationLocation3D } from '@codexo/exojs/pathfinding'",
+      "importLine": "import { NavigationLocation3D } from '@codexo/exojs/navigation/3d'",
       "sourceLink": null
     },
     {

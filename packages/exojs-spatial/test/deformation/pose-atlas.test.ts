@@ -1,4 +1,4 @@
-import { DataTexture } from '@codexo/exojs';
+import { DataTexture } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
