@@ -333,8 +333,18 @@ export class BrowserPlatform implements PlatformAdapter {
   }
 
   public destroy(): void {
+    const errors: unknown[] = [];
+
+    const release = (cleanup: () => void): void => {
+      try {
+        cleanup();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+
     for (const unsubscribe of [...this._subscriptions]) {
-      unsubscribe();
+      release(unsubscribe);
     }
 
     this._subscriptions.clear();
@@ -342,11 +352,15 @@ export class BrowserPlatform implements PlatformAdapter {
     this._visibilityListeners.clear();
     this._pixelRatioListeners.clear();
     this._pointerLockListeners.clear();
-    this._unbindVisibility();
-    this._unbindPointerLock();
-    this._disarmPixelRatioQuery();
-    this._networkHints?.destroy();
+    release(() => this._unbindVisibility());
+    release(() => this._unbindPointerLock());
+    release(() => this._disarmPixelRatioQuery());
+    release(() => this._networkHints?.destroy());
     this._networkHints = null;
+
+    if (errors.length > 0) {
+      throw errors[0];
+    }
   }
 
   /**
@@ -411,8 +425,9 @@ export class BrowserPlatform implements PlatformAdapter {
   }
 
   private _disarmPixelRatioQuery(): void {
-    this._pixelRatioQuery?.removeEventListener('change', this._pixelRatioHandler);
+    const query = this._pixelRatioQuery;
     this._pixelRatioQuery = null;
+    query?.removeEventListener('change', this._pixelRatioHandler);
   }
 
   private _bindVisibility(): void {

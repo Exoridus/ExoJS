@@ -527,3 +527,20 @@ describe('BrowserPlatform', () => {
     });
   });
 });
+
+it('a failing browser detacher does not strand later subscriptions', () => {
+  const canvas = document.createElement('canvas');
+  const platform = new BrowserPlatform(canvas);
+  const seen = vi.fn();
+  platform.onSurfaceEvent('pointerdown', () => {});
+  platform.onSurfaceEvent('pointerup', seen);
+  const remove = vi.spyOn(canvas, 'removeEventListener').mockImplementationOnce(() => {
+    throw new Error('host failure');
+  });
+  expect(() => platform.destroy()).toThrow('host failure');
+  canvas.dispatchEvent(new PointerEvent('pointerup'));
+  expect(seen).not.toHaveBeenCalled();
+  platform.destroy();
+  expect(remove).toHaveBeenCalledTimes(2);
+  remove.mockRestore();
+});
