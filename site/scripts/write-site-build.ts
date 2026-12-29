@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -66,9 +66,17 @@ export const resolveSiteBuild = (env: Env): SiteBuildIdentity => {
 
 const PROVISIONAL_MARKER = 'provisional';
 
+/** Give the collection loader and archive writer one immutable input while the dev cache can refresh. */
+export const pinBuildApi = (directory: string): string => {
+  const file = join(directory, `build-${process.pid}.json`);
+  copyFileSync(join(directory, 'api.json'), file);
+
+  return file;
+};
+
 /** Leaves the identity in the built tree for `finalizeSiteBuild`. */
-export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdentity): void => {
-  const pages = JSON.parse(readFileSync(join(repoRoot, 'site/.api-cache/api.json'), 'utf8'));
+export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdentity, api: string): void => {
+  const pages = JSON.parse(readFileSync(api, 'utf8'));
   writeFileSync(join(dir, API_SNAPSHOT), encodeApiSnapshot(identity, pages));
   writeFileSync(join(dir, SITE_BUILD_FILE), `${JSON.stringify({ [PROVISIONAL_MARKER]: true, ...identity }, null, 2)}\n`);
 };

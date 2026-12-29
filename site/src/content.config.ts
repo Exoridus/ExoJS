@@ -18,7 +18,7 @@ const guide = defineCollection({
 
 // The generator and the collection validate each slug against the same schema.
 const api = defineCollection({
-  loader: file('./.api-cache/api.json'),
+  loader: file(process.env.EXOJS_BUILD_API ?? './.api-cache/api.json'),
   schema: apiSymbolSchema,
 });
 
