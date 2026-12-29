@@ -602,3 +602,32 @@ describe('SceneCoroutines', () => {
     });
   });
 });
+
+test('a destroyed facade cannot enqueue or suspend application work', () => {
+  const { coroutines, system, frame } = createHarness(SceneState.Destroyed);
+  coroutines.destroy();
+  expect(() => coroutines.queue(countTo(1, []))).toThrow(/destroyed/);
+  expect(system.pending).toBe(0);
+  const external = system.queue(countTo(1, []));
+  coroutines.add(external);
+  frame();
+  frame();
+  expect(external.settled).toBe(true);
+  expect(coroutines.pending).toBe(0);
+});
+
+test('scene disposal during scope registration cancels the just-created job', () => {
+  const { coroutines, system, frame } = createHarness();
+  class Reentrant extends DestroyScope {
+    public override track<T extends Destroyable>(item: T): T {
+      coroutines.destroy();
+
+      return super.track(item);
+    }
+  }
+  const scope = new Reentrant();
+  const job = coroutines.queue(countTo(1, []), { scope });
+  expect(job.status).toBe('cancelled');
+  frame();
+  expect([system.pending, coroutines.pending, scope.size]).toEqual([0, 0, 0]);
+});

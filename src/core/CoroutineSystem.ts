@@ -523,7 +523,28 @@ export class CoroutineSystem implements Destroyable {
       return coroutine;
     }
 
-    options.scope?.track(coroutine);
+    const scope = coroutine._scope;
+
+    if (scope !== undefined) {
+      try {
+        scope.track(coroutine);
+      } catch (error) {
+        try {
+          coroutine.cancel();
+        } catch (cleanupError) {
+          throw new AggregateError([error, cleanupError], 'Coroutine registration and rollback failed.', { cause: cleanupError });
+        }
+
+        throw error;
+      }
+
+      if (scope.destroyed || this._destroyed || coroutine.settled) {
+        coroutine.cancel();
+
+        return coroutine;
+      }
+    }
+
     this._coroutines.push(coroutine as Coroutine<unknown, unknown>);
     this._dirty = true;
 

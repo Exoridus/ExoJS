@@ -744,3 +744,37 @@ describe('CoroutineSystem', () => {
     expect(seen[0]).toBeCloseTo(1 / 120 / 64, 12);
   });
 });
+
+test('a destroyed scope or system cannot admit work during registration', () => {
+  const system = new CoroutineSystem();
+  const dead = new DestroyScope();
+  dead.destroy();
+  expect(system.queue(countTo(1), { scope: dead }).status).toBe('cancelled');
+  class Reentrant extends DestroyScope {
+    public override track<T extends Destroyable>(item: T): T {
+      system.destroy();
+
+      return super.track(item);
+    }
+  }
+  const scope = new Reentrant();
+  expect(system.queue(countTo(1), { scope }).status).toBe('cancelled');
+  expect([scope.size, system.pending]).toEqual([0, 0]);
+});
+
+test('a throwing scope rolls back registration and removes the abort listener', () => {
+  class Rejecting extends DestroyScope {
+    public override track<T extends Destroyable>(item: T): T {
+      super.track(item);
+
+      throw new Error('registration failed');
+    }
+  }
+  const system = new CoroutineSystem();
+  const scope = new Rejecting();
+  const { signal } = new AbortController();
+  const remove = vi.spyOn(signal, 'removeEventListener');
+  expect(() => system.queue(countTo(1), { scope, signal })).toThrow('registration failed');
+  expect([scope.size, system.pending]).toEqual([0, 0]);
+  expect(remove).toHaveBeenCalledOnce();
+});
