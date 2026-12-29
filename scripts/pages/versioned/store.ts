@@ -75,7 +75,8 @@ export class ContentStore {
 
   /** Keep directly linked media raw. Reader text can use a smaller verified transport. */
   readerResource(path: string, kind: ResourceKind, bytes: Buffer): ResourceRef {
-    if (kind !== 'media' && bytes.length >= 1024) {
+    // Retained channel bundles read archive search indexes as plain JSON.
+    if (kind !== 'media' && kind !== 'search' && bytes.length >= 1024) {
       const encoded = gzipSync(bytes);
 
       if (encoded.length < bytes.length) {

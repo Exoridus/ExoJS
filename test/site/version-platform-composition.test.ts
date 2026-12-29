@@ -340,6 +340,10 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
       const data = store.readerResource('api.json', 'api', bytes);
       expect(data.gzip).toEqual({ sha256: digest(bytes), size: bytes.length });
       expect(store.readerResource('poster.webp', 'media', bytes).gzip).toBeUndefined();
+      const search = store.readerResource('indexes/search.json', 'search', jsonBytes([text]));
+      expect(search.gzip).toBeUndefined();
+      expect(() => store.manifest(release, [{ ...data, kind: 'search' }], 'reader')).toThrow('Invalid');
+      expect(JSON.parse(store.read(search.sha256, search.size).toString())).toEqual([text]);
       expect(store.readResource(data)).toEqual(bytes);
       const entry = store.manifest(release, [data], 'reader');
       const client = new VersionContentClient(

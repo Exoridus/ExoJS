@@ -116,6 +116,7 @@ export const parseVersionManifest = (value: unknown): VersionContentManifest => 
       (ref.gzip !== undefined &&
         (value.profile !== 'reader' ||
           ref.kind === 'media' ||
+          ref.kind === 'search' ||
           !record(ref.gzip) ||
           typeof ref.gzip.sha256 !== 'string' ||
           !SHA256.test(ref.gzip.sha256) ||
