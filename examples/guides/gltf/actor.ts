@@ -1,8 +1,8 @@
 // #region guide:actor
 import { Application, Scene } from '@codexo/exojs';
+import { GltfAssetType } from '@codexo/exojs/gltf';
 import { type RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { GltfAssetType } from '@codexo/exojs/gltf';
 
 class ActorScene extends Scene {
   private readonly world = this.track(new Node3D('stage'));
