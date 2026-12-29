@@ -48,6 +48,7 @@ interface TrackedObservation extends InteractionObservation {
   readonly root: RenderNode;
   /** Whether this observation currently reached `app.interaction` - false while created/left dormant. */
   attached: boolean;
+  installing: boolean;
   released: boolean;
 }
 
@@ -56,6 +57,7 @@ interface TrackedScope extends InteractionScope {
   readonly root: RenderNode;
   /** The live scope's token while pushed onto `app.interaction`'s stack, `null` while created/left dormant. */
   token: ScopeToken | null;
+  installing: boolean;
   released: boolean;
 }
 
@@ -130,6 +132,7 @@ export class SceneInteraction implements Destroyable {
       root,
       when,
       attached: false,
+      installing: false,
       released: false,
       release: () => this._release(observation),
       destroy: () => this._release(observation),
@@ -166,6 +169,7 @@ export class SceneInteraction implements Destroyable {
       root,
       when,
       token: null,
+      installing: false,
       released: false,
       release: () => this._releaseScope(scope),
       destroy: () => this._releaseScope(scope),
@@ -233,7 +237,7 @@ export class SceneInteraction implements Destroyable {
     for (const observation of this._observations) {
       const wanted = this._allows(observation.when);
 
-      if (wanted && !observation.attached) {
+      if (wanted && !observation.attached && !observation.installing) {
         this._attach(observation);
       } else if (!wanted && observation.attached) {
         observation.attached = false;
@@ -244,7 +248,7 @@ export class SceneInteraction implements Destroyable {
     for (const scope of this._scopes) {
       const wanted = this._allows(scope.when);
 
-      if (wanted && scope.token === null) {
+      if (wanted && scope.token === null && !scope.installing) {
         this._push(scope);
       } else if (!wanted && scope.token !== null) {
         const token = scope.token;
@@ -276,9 +280,15 @@ export class SceneInteraction implements Destroyable {
   }
 
   private _attach(observation: TrackedObservation): void {
-    this._app.interaction.attachRoot(observation.root);
+    observation.installing = true;
 
-    if (observation.released) {
+    try {
+      this._app.interaction.attachRoot(observation.root);
+    } finally {
+      observation.installing = false;
+    }
+
+    if (observation.released || !this._allows(observation.when)) {
       this._app.interaction.detachRoot(observation.root);
     } else {
       observation.attached = true;
@@ -287,9 +297,16 @@ export class SceneInteraction implements Destroyable {
 
   private _push(scope: TrackedScope): void {
     // Installing the focus trap can synchronously blur a node and release this handle.
-    const token = this._app.interaction.pushScope(scope.root);
+    scope.installing = true;
+    let token: ScopeToken;
 
-    if (scope.released || scope.token !== null) {
+    try {
+      token = this._app.interaction.pushScope(scope.root);
+    } finally {
+      scope.installing = false;
+    }
+
+    if (scope.released || !this._allows(scope.when)) {
       this._app.interaction.popScope(token);
     } else {
       scope.token = token;

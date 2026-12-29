@@ -21,10 +21,17 @@ import type { InteractionDragState } from './InteractionDragState';
 import type { InteractionEventType } from './InteractionEvent';
 import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
-import { bubbleInteractionEvent, isDescendantOrSelf, iterateInteractionSubtree, removeScopesInSubtree } from './interactionTree';
+import {
+  bubbleInteractionEvent,
+  isDescendantOrSelf,
+  iterateInteractionSubtree,
+  popInteractionScope,
+  pushInteractionScope,
+  removeScopesInSubtree,
+} from './interactionTree';
 import type { Pointer } from './Pointer';
 import { endAllPointerDrags, endPointerDrags } from './pointerDragTermination';
-import { createScopeToken, type ScopeToken } from './ScopeToken';
+import type { ScopeToken } from './ScopeToken';
 import { projectInputPoint, synchronizeInputRoots } from './synchronizeInputRoots';
 
 // ---------------------------------------------------------------------------
@@ -454,12 +461,7 @@ export class InteractionSystem {
    * `scene.interaction.scope()` when the scope should end with its scene.
    */
   public pushScope(root: RenderNode): ScopeToken {
-    const token = createScopeToken();
-
-    this._scopeStack.push({ token, root });
-    this._focus.pushScope(token, root);
-
-    return token;
+    return pushInteractionScope(this._scopeStack, this._focus, root);
   }
 
   /**
@@ -470,14 +472,7 @@ export class InteractionSystem {
    * go of a scope.
    */
   public popScope(token: ScopeToken): void {
-    const index = this._scopeStack.findIndex(entry => entry.token === token);
-
-    if (index === -1) {
-      return;
-    }
-
-    this._scopeStack.splice(index, 1);
-    this._focus.popScope(token);
+    popInteractionScope(this._scopeStack, this._focus, token);
   }
 
   /**
@@ -656,11 +651,12 @@ export class InteractionSystem {
    * @internal
    */
   public attachRoot(root: RenderNode): void {
-    if (!this._rootBindings.attach(root, this._stage)) {
-      return;
-    }
-
-    this._notifyNodeAdded(root);
+    this._rootBindings.attach(
+      root,
+      this._stage,
+      () => this._notifyNodeAdded(root),
+      () => this.detachRoot(root),
+    );
   }
 
   /**
@@ -699,11 +695,12 @@ export class InteractionSystem {
    * @internal
    */
   public attachUIRoot(root: Container): void {
-    if (!this._rootBindings.attach(root, this._uiStage)) {
-      return;
-    }
-
-    this._focus._enforceActiveScopeTrap();
+    this._rootBindings.attach(
+      root,
+      this._uiStage,
+      () => this._focus._enforceActiveScopeTrap(),
+      () => this.detachUIRoot(root),
+    );
   }
 
   /**

@@ -10,15 +10,24 @@ export class InteractionRootBindings {
     return this._destroyed;
   }
 
-  public attach(root: RenderNode, stage: Stage): boolean {
+  public attach(root: RenderNode, stage: Stage, activate: () => void, rollback: () => void): void {
     if (this._destroyed) {
-      return false;
+      return;
     }
 
+    const alreadyAttached = root._getStage() === stage;
     this._roots.set(root, stage);
-    root._setStage(stage);
 
-    return true;
+    try {
+      root._setStage(stage);
+      activate();
+    } catch (error) {
+      if (!alreadyAttached) {
+        rollback();
+      }
+
+      throw error;
+    }
   }
 
   public detach(root: RenderNode, stage: Stage): boolean {

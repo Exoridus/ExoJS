@@ -9,6 +9,8 @@
 
 import type { Application } from '#core/Application';
 import { Scene } from '#core/scene/Scene';
+import { SceneAvailability } from '#core/scene/SceneAvailability';
+import { SceneInteraction } from '#core/scene/SceneInteraction';
 import { SceneState } from '#core/scene/SceneState';
 import { InputSystem } from '#input/InputSystem';
 import { InteractionSystem } from '#input/InteractionSystem';
@@ -545,6 +547,57 @@ describe('KeyEvent bubbling', () => {
 
     expect(parentHandler).toHaveBeenCalledTimes(1);
 
+    h.im.destroy();
+  });
+});
+
+describe('scene focus registration rollback', () => {
+  it.each([SceneAvailability.Active, SceneAvailability.Always])('rechecks %s policy when blur pauses the scene', when => {
+    const h = createHarness();
+    const modal = new Container();
+    const outside = focusableNode();
+    h.scene.root.addChild(outside, modal);
+    h.im.focus(outside);
+    let paused = false;
+    const interaction = new SceneInteraction(
+      { interaction: h.im } as Application,
+      () => SceneState.Active,
+      () => paused,
+    );
+    outside.onBlur.once(() => {
+      paused = true;
+      interaction.resume();
+    });
+    const handle = interaction.scope(modal, { when });
+    expect(h.im.focused).toBe(when === SceneAvailability.Active ? outside : null);
+    handle.release();
+    expect(h.im.focused).toBe(outside);
+    h.im.destroy();
+  });
+
+  it.each(['scope', 'observation', 'ui'])('rolls back a partially installed %s when blur throws', kind => {
+    const h = createHarness();
+    const modal = new Container();
+    const outside = focusableNode();
+    h.scene.root.addChild(outside);
+    h.im.focus(outside);
+    const interaction = new SceneInteraction({ interaction: h.im } as Application, () => SceneState.Active);
+    outside.onBlur.once(() => {
+      throw new Error('blur failed');
+    });
+
+    if (kind === 'scope') {
+      h.scene.root.addChild(modal);
+      expect(() => interaction.scope(modal)).toThrow('blur failed');
+    } else {
+      h.im.pushScope(modal);
+      expect(() => (kind === 'ui' ? h.im.attachUIRoot(modal) : interaction.observe(modal))).toThrow('blur failed');
+      expect(modal._getStage()).toBeNull();
+    }
+
+    interaction.destroy();
+    h.im.focus(outside);
+    expect(h.im.focused === outside).toBe(true);
     h.im.destroy();
   });
 });
