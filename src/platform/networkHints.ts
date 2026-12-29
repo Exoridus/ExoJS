@@ -54,6 +54,8 @@ export const browserNetworkHints = (): OwnedNetworkHintSource => {
   // `window` as always present, so any value check is statically true even though
   // a worker realm genuinely has none.
   const listening = 'window' in globalThis;
+  let onlineBound = listening;
+  let offlineBound = listening;
 
   if (listening) {
     globalThis.addEventListener('online', update);
@@ -81,12 +83,19 @@ export const browserNetworkHints = (): OwnedNetworkHintSource => {
     },
 
     destroy(): void {
-      if (listening) {
-        globalThis.removeEventListener('online', update);
-        globalThis.removeEventListener('offline', update);
-      }
-
       listeners.clear();
+
+      try {
+        if (onlineBound) {
+          globalThis.removeEventListener('online', update);
+          onlineBound = false;
+        }
+      } finally {
+        if (offlineBound) {
+          globalThis.removeEventListener('offline', update);
+          offlineBound = false;
+        }
+      }
     },
   };
 };

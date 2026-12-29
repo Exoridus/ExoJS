@@ -78,6 +78,8 @@ export class TweenSequencer {
   private _onStartCb: (() => void) | null = null;
   private _onCompleteCb: (() => void) | null = null;
   private _startFired = false;
+  private _revision = 0;
+  private readonly _executions: number[] = [];
 
   public constructor(system?: TweenSystem) {
     this._system = system ?? null;
@@ -189,12 +191,20 @@ export class TweenSequencer {
    * and re-registers with the system if one is attached.
    */
   public start(): this {
+    this.stop();
+
+    if (this._system !== null && !this._system._registerTicker(this)) {
+      this._state = TweenSequencerState.Stopped;
+
+      return this;
+    }
+
     this._state = TweenSequencerState.Active;
     this._currentStageIndex = 0;
     this._direction = 1;
     this._repeatCount = this._repeatTotal;
+    this._revision++;
     this._startFired = false;
-    this._system?.addTicker(this);
     this._startCurrentStage();
 
     return this;
@@ -207,7 +217,7 @@ export class TweenSequencer {
   public pause(): this {
     if (this._state === TweenSequencerState.Active) {
       this._state = TweenSequencerState.Paused;
-      this._pauseCurrentStageTweens();
+      this._controlStage('pause');
     }
 
     return this;
@@ -217,7 +227,7 @@ export class TweenSequencer {
   public resume(): this {
     if (this._state === TweenSequencerState.Paused) {
       this._state = TweenSequencerState.Active;
-      this._resumeCurrentStageTweens();
+      this._controlStage('resume');
     }
 
     return this;
@@ -231,7 +241,7 @@ export class TweenSequencer {
   public stop(): this {
     if (this._state === TweenSequencerState.Active || this._state === TweenSequencerState.Paused) {
       this._state = TweenSequencerState.Stopped;
-      this._stopCurrentStageTweens();
+      this._controlStage('stop');
       this._system?.removeTicker(this);
     }
 
@@ -250,9 +260,15 @@ export class TweenSequencer {
       return;
     }
 
+    const revision = this._revision;
+
     if (!this._startFired) {
       this._startFired = true;
       this._onStartCb?.();
+
+      if (!this._isActive(revision)) {
+        return;
+      }
     }
 
     if (this._stages.length === 0) {
@@ -281,15 +297,23 @@ export class TweenSequencer {
     } else {
       // In stand-alone mode (no system), the sequencer ticks tweens itself.
       if (this._system === null) {
+        let index = 0;
+
         for (const tween of stage.tweens) {
-          if (tween.state === TweenState.Active) {
+          if (tween._execution === this._executions[index++] && tween.state === TweenState.Active) {
             tween.update(deltaSeconds);
+
+            if (!this._isActive(revision)) {
+              return;
+            }
           }
         }
       }
 
       // Advance as soon as every tween in this stage has settled.
-      const allDone = stage.tweens.every(t => t.state === TweenState.Complete || t.state === TweenState.Stopped);
+      const allDone = stage.tweens.every(
+        (t, i) => t._execution !== this._executions[i] || t.state === TweenState.Complete || t.state === TweenState.Stopped,
+      );
 
       if (allDone) {
         this._advanceStage();
@@ -298,6 +322,10 @@ export class TweenSequencer {
   }
 
   // ── Private helpers ──────────────────────────────────────────────────────
+
+  private _isActive(revision: number): boolean {
+    return this._revision === revision && this._state === TweenSequencerState.Active;
+  }
 
   /**
    * Map the logical `_currentStageIndex` to the real index in `_stages`,
@@ -328,6 +356,8 @@ export class TweenSequencer {
     this._delayElapsed = stage.type === 'delay' ? Math.min(carrySeconds, stage.seconds) : 0;
 
     if (stage.type === 'tweens') {
+      let index = 0;
+
       for (const tween of stage.tweens) {
         if (this._system !== null) {
           // Bind only - a stage tween may have been built stand-alone and know
@@ -337,6 +367,7 @@ export class TweenSequencer {
         }
 
         tween.play();
+        this._executions[index++] = tween._execution;
       }
     }
     // Delay stages need only the elapsed counter reset (done above).
@@ -374,36 +405,20 @@ export class TweenSequencer {
     this._onCompleteCb?.();
   }
 
-  private _getCurrentStageTweens(): readonly Tween[] {
-    if (this._stages.length === 0) {
-      return [];
+  private _controlStage(action: 'pause' | 'resume' | 'stop'): void {
+    const stage = this._stages[this._getActualStageIndex()];
+
+    if (stage?.type !== 'tweens') {
+      return;
     }
 
-    const stageIndex = this._getActualStageIndex();
-    const stage = this._stages[stageIndex];
+    // A child's completion callback can start a different run on another system.
+    let index = 0;
 
-    if (stage?.type === 'tweens') {
-      return stage.tweens;
-    }
-
-    return [];
-  }
-
-  private _pauseCurrentStageTweens(): void {
-    for (const tween of this._getCurrentStageTweens()) {
-      tween.pause();
-    }
-  }
-
-  private _resumeCurrentStageTweens(): void {
-    for (const tween of this._getCurrentStageTweens()) {
-      tween.resume();
-    }
-  }
-
-  private _stopCurrentStageTweens(): void {
-    for (const tween of this._getCurrentStageTweens()) {
-      tween.stop();
+    for (const tween of stage.tweens) {
+      if (tween._execution === this._executions[index++]) {
+        tween[action]();
+      }
     }
   }
 }

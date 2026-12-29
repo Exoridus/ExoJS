@@ -766,3 +766,45 @@ describe('SceneScope', () => {
     });
   });
 });
+
+test.each(['suspend', 'destroy'])('UI teardown failure still detaches the world root on %s', async operation => {
+  const app = createAppStub();
+  const scene = new Scene();
+  const scope = new SceneScope(app, scene);
+  const errors = vi.fn();
+  app.onError.add(errors);
+  await scope.prepare(undefined);
+  void scene.ui;
+  scope.activate();
+  vi.mocked(app.interaction.detachUIRoot).mockImplementationOnce(() => {
+    throw new Error('UI blur failed');
+  });
+
+  if (operation === 'suspend') {
+    scope.suspend();
+  } else {
+    await scope.destroy();
+  }
+
+  expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: 'UI blur failed' }));
+  expect(app.interaction.detachRoot).toHaveBeenCalledExactlyOnceWith(scene.root);
+  await scope.destroy();
+  expect(app.interaction.detachRoot).toHaveBeenCalledOnce();
+});
+
+test('world attachment failure still installs the UI stage', async () => {
+  const app = createAppStub();
+  const scene = new Scene();
+  const scope = new SceneScope(app, scene);
+  const errors = vi.fn();
+  app.onError.add(errors);
+  await scope.prepare(undefined);
+  const ui = scene.ui;
+  vi.mocked(app.interaction.attachRoot).mockImplementationOnce(() => {
+    throw new Error('world blur failed');
+  });
+  scope.activate();
+  expect(errors).toHaveBeenCalledWith(expect.objectContaining({ message: 'world blur failed' }));
+  expect(app.interaction.attachUIRoot).toHaveBeenCalledExactlyOnceWith(ui);
+  await scope.destroy();
+});

@@ -28,7 +28,6 @@ import type { Destroyable } from './types';
  */
 export class DestroyScope implements Destroyable {
   private readonly _items = new Set<Destroyable>();
-  private readonly _order: Destroyable[] = [];
   private _destroyed = false;
 
   /** Whether {@link destroy} has already run. A destroyed scope tracks nothing further. */
@@ -47,9 +46,8 @@ export class DestroyScope implements Destroyable {
    * be captured inline: `const x = scope.track(new Thing())`.
    */
   public track<T extends Destroyable>(item: T): T {
-    if (!this._destroyed && !this._items.has(item)) {
+    if (!this._destroyed) {
       this._items.add(item);
-      this._order.push(item);
     }
 
     return item;
@@ -65,17 +63,7 @@ export class DestroyScope implements Destroyable {
    * caller). Returns `true` if it was tracked. No-op after the scope is destroyed.
    */
   public untrack(item: Destroyable): boolean {
-    if (this._destroyed || !this._items.delete(item)) {
-      return false;
-    }
-
-    const index = this._order.indexOf(item);
-
-    if (index !== -1) {
-      this._order.splice(index, 1);
-    }
-
-    return true;
+    return !this._destroyed && this._items.delete(item);
   }
 
   /**
@@ -105,16 +93,18 @@ export class DestroyScope implements Destroyable {
 
     const errors: unknown[] = [];
 
-    for (let index = this._order.length - 1; index >= 0; index--) {
+    // Set preserves registration order. Only final teardown needs reverse traversal.
+    const order = [...this._items];
+
+    for (let index = order.length - 1; index >= 0; index--) {
       try {
-        this._order[index]!.destroy();
+        order[index]!.destroy();
       } catch (error) {
         errors.push(error);
       }
     }
 
     this._items.clear();
-    this._order.length = 0;
 
     return errors.length > 0
       ? new AggregateError(errors, `[ExoJS] DestroyScope.destroy(): ${errors.length} tracked item(s) threw during destroy.`)

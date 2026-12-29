@@ -155,6 +155,11 @@ export class Tween<T extends object = object> {
     return this._target;
   }
 
+  /** Identity of the latest play or start, including runs without a handle. @internal */
+  public get _execution(): number {
+    return this._revision;
+  }
+
   public get state(): TweenState {
     return this._state;
   }

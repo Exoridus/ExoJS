@@ -163,3 +163,44 @@ describe('Connectivity teardown', () => {
     removeSpy.mockRestore();
   });
 });
+
+test('a failed source unsubscribe leaves no observers and late hints cannot revive state', () => {
+  let publish: (state: NetworkHint) => void = () => {};
+  const unsubscribe = vi.fn(() => {
+    throw new Error('host offline');
+  });
+  const connectivity = new Connectivity({
+    networkHint: 'online',
+    onNetworkHintChange(handler) {
+      publish = handler;
+
+      return unsubscribe;
+    },
+  });
+  const listener = vi.fn();
+  connectivity.onStateChange.add(listener);
+  connectivity.onModeChange.add(listener);
+  expect(() => connectivity.destroy()).toThrow('host offline');
+  publish('offline');
+  expect(connectivity.state).toBe('online');
+  expect(listener).not.toHaveBeenCalled();
+  expect([connectivity.onStateChange.count, connectivity.onModeChange.count]).toEqual([0, 0]);
+  connectivity.destroy();
+  expect(unsubscribe).toHaveBeenCalledOnce();
+});
+
+test('standalone connectivity retires both window listeners despite a failed first removal', () => {
+  const connectivity = new Connectivity();
+  const remove = vi.spyOn(window, 'removeEventListener').mockImplementationOnce(() => {
+    throw new Error('host failure');
+  });
+
+  try {
+    expect(() => connectivity.destroy()).toThrow('host failure');
+    expect(remove.mock.calls.map(call => call[0])).toContain('offline');
+    connectivity.destroy();
+    expect(remove.mock.calls.filter(call => call[0] === 'online')).toHaveLength(2);
+  } finally {
+    remove.mockRestore();
+  }
+});

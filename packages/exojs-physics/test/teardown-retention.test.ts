@@ -168,3 +168,33 @@ describe('physics world teardown retention', () => {
     expect(() => world.destroy()).not.toThrow();
   });
 });
+
+it('reuses inactive contact constraints without retaining old bodies or contact records', () => {
+  const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
+  const slots = (
+    world as unknown as { _backend: { _solver: { _constraints: Array<{ record: unknown; bodyA: unknown; bodyB: unknown }> } } }
+  )._backend._solver._constraints;
+  let previous;
+
+  for (let i = 0; i < 20; i++) {
+    const first = addBox(world, 0);
+    const second = addBox(world, 8);
+    world.step(1 / 60);
+    expect(slots).toHaveLength(1);
+    const slot = slots[0]!;
+
+    if (previous !== undefined) {
+      expect(slot).toBe(previous);
+    }
+
+    expect(slot.record).toBeTruthy();
+    previous = slot;
+    world.destroyBody(first);
+    world.destroyBody(second);
+    world.step(1 / 60);
+    expect(slot.bodyA === null && slot.bodyB === null && slot.record === null).toBe(true);
+  }
+
+  world.destroy();
+  expect(slots).toHaveLength(0);
+});

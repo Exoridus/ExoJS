@@ -1,5 +1,6 @@
 ﻿import type { Application } from '#core/Application';
 import { Scene } from '#core/scene/Scene';
+import { SceneInteraction } from '#core/scene/SceneInteraction';
 import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
 import type { ContextMenuRequest } from '#input/ContextMenuRequest';
@@ -3120,4 +3121,26 @@ describe('InteractionSystem — dispatch gating', () => {
 
     im.destroy();
   });
+});
+
+test('a root observed again during pointerout remains hittable', () => {
+  const { app, signals } = createApp();
+  const im = new InteractionSystem(app);
+  const interaction = new SceneInteraction({ interaction: im } as Application, () => SceneState.Active);
+  const sprite = new TestSprite().setBounds(0, 0, 50, 50);
+  sprite.interactive = true;
+  const first = interaction.observe(sprite);
+  sprite.onPointerOut.once(() => {
+    interaction.observe(sprite);
+  });
+  dispatchPointer(signals.onPointerMove, { x: 25, y: 25 });
+  flushInteractions(im);
+  expect(im.getHoveredNode() === sprite).toBe(true);
+  first.release();
+  dispatchPointer(signals.onPointerMove, { x: 24, y: 24 });
+  flushInteractions(im);
+  expect(im.getHoveredNode() === sprite).toBe(true);
+  interaction.destroy();
+  im.destroy();
+  sprite.destroy();
 });

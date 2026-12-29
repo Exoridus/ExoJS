@@ -48,7 +48,12 @@ export const setFrameCount = (app: Application, frameCount: number): void => {
  * rescheduling has to go through it.
  */
 export const tickFrame = (app: Application, timestamp = 0): void => {
-  (schedulerOf(app)['_handler'] as (timestamp: number) => void)(timestamp);
+  const scheduler = schedulerOf(app) as {
+    _handler: ((timestamp: number) => void) | null;
+    _createHandler(): (timestamp: number) => void;
+  };
+  scheduler._handler ??= scheduler._createHandler();
+  scheduler._handler(timestamp);
 };
 
 /** The scheduler surface the per-frame body actually calls. */

@@ -420,3 +420,146 @@ describe('explicit shared scene runtime', () => {
     root.destroy();
   });
 });
+
+describe.each(['2D', '3D'] as const)('%s reentrant component ownership', dimension => {
+  const createNode = () => (dimension === '2D' ? new Container() : new Node3D());
+
+  test('a failed outer attach cannot undo a replacement or a successful transfer', () => {
+    const source = createNode();
+    const destination = createNode();
+    class Transfer extends Component<ComponentNode> {
+      protected override onAttach(): void {
+        if (this === original && this.node === source) {
+          source.removeComponent(this);
+          source.addComponent(replacement);
+          destination.addComponent(original);
+
+          throw new Error('outer attach');
+        }
+      }
+    }
+    const original = new Transfer();
+    const replacement = new Transfer();
+
+    expect(() => source.addComponent(original)).toThrow('outer attach');
+    expect(source.getComponent(Transfer)).toBe(replacement);
+    expect(destination.getComponent(Transfer)).toBe(original);
+    expect(original.node).toBe(destination);
+    expect(replacement.node).toBe(source);
+    source.destroy();
+    destination.destroy();
+  });
+
+  test('an earlier destroy hook can rescue a sibling from the node snapshot', () => {
+    const source = createNode();
+    const destination = createNode();
+    const sibling = new SharedTag();
+    class Rescue extends Component<ComponentNode> {
+      protected override onDestroy(): void {
+        source.removeComponent(sibling);
+        destination.addComponent(sibling);
+      }
+    }
+    source.addComponent(new Rescue());
+    source.addComponent(sibling);
+    source.destroy();
+    expect(sibling.destroyed).toBe(false);
+    expect(sibling.node).toBe(destination);
+    destination.destroy();
+    expect(sibling.destroyed).toBe(true);
+  });
+
+  test('a nested detach and reattach to the same live node supersedes the outer removal', async () => {
+    const scene = new Scene();
+    const scope = await activate(scene);
+    const node = createNode();
+
+    if (node instanceof Container) {
+      scene.root.addChild(node);
+    } else {
+      scene.attachComponentRoot(node);
+    }
+
+    let detaches = 0;
+    class Rejoin extends Component<ComponentNode> {
+      protected override onDisable(): void {
+        if (!this.destroyed) {
+          node.removeComponent(this);
+          node.addComponent(component);
+        }
+      }
+
+      protected override onDetach(): void {
+        detaches++;
+      }
+    }
+    const component = new Rejoin();
+    node.addComponent(component);
+
+    for (let i = 1; i <= 20; i++) {
+      node.removeComponent(component);
+      expect(detaches).toBe(i);
+      expect(node.getComponent(Rejoin)).toBe(component);
+      expect(component.scene).toBe(scene);
+      expect(component.active).toBe(true);
+      expect(node._componentNodes).toBe(1);
+    }
+
+    component.destroy();
+    expect(node._componentNodes).toBe(0);
+    await scope.destroy();
+    node.destroy();
+  });
+});
+
+test('a sibling transfer from a disable hook disables the old binding before activating the next', async () => {
+  const scene = new Scene();
+  const scope = await activate(scene);
+  const a = new Container();
+  const b = new Container();
+  scene.root.addChild(a);
+  scene.root.addChild(b);
+  const log: string[] = [];
+  class Sibling extends Component<ComponentNode> {
+    protected override onDisable(): void {
+      log.push(this.node === a ? 'leave a' : 'leave b');
+    }
+
+    protected override onEnable(): void {
+      log.push(this.node === a ? 'enter a' : 'enter b');
+    }
+  }
+  const sibling = a.addComponent(new Sibling());
+  class Mover extends Component<ComponentNode> {
+    protected override onDisable(): void {
+      a.removeComponent(sibling);
+      b.addComponent(sibling);
+    }
+  }
+  const mover = a.addComponent(new Mover());
+  mover.enabled = false;
+  expect(sibling.active).toBe(true);
+  expect(log).toEqual(['enter a', 'leave a', 'enter b']);
+  await scope.destroy();
+});
+
+test('a failed enable does not roll back a successful activation in a new scene', async () => {
+  const first = await activate();
+  const second = await activate();
+  const node = new Container();
+  first.scene.root.addChild(node);
+  class Migrating extends Component<ComponentNode> {
+    protected override onEnable(): void {
+      if (this.scene === first.scene) {
+        second.scene.root.addChild(node);
+
+        throw new Error('first activation failed');
+      }
+    }
+  }
+  const component = node.addComponent(new Migrating());
+  expect(component.scene).toBe(second.scene);
+  expect(component.active).toBe(true);
+  await first.destroy();
+  await second.destroy();
+});

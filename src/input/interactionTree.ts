@@ -3,7 +3,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import type { FocusController } from './FocusController';
 import type { InteractionEvent } from './InteractionEvent';
-import type { ScopeToken } from './ScopeToken';
+import { createScopeToken, type ScopeToken } from './ScopeToken';
 
 /** Dispatches through ancestors until propagation stops, without creating unused node signals. @internal */
 export const bubbleInteractionEvent = (event: InteractionEvent): void => {
@@ -40,12 +40,36 @@ export const isDescendantOrSelf = (node: RenderNode, root: RenderNode): boolean 
   return false;
 };
 
+type ScopeStack = Array<{ token: ScopeToken; root: RenderNode }>;
+
+/** Release a single pointer and focus registration together. @internal */
+export const popInteractionScope = (stack: ScopeStack, focus: FocusController, token: ScopeToken): void => {
+  const index = stack.findIndex(entry => entry.token === token);
+
+  if (index !== -1) {
+    stack.splice(index, 1);
+    focus.popScope(token);
+  }
+};
+
+/** Blur handlers can throw after both stacks have installed the token. @internal */
+export const pushInteractionScope = (stack: ScopeStack, focus: FocusController, root: RenderNode): ScopeToken => {
+  const token = createScopeToken();
+  stack.push({ token, root });
+
+  try {
+    focus.pushScope(token, root);
+  } catch (error) {
+    popInteractionScope(stack, focus, token);
+
+    throw error;
+  }
+
+  return token;
+};
+
 /** Removes subtree-local scopes without changing scopes in another tree. @internal */
-export const removeScopesInSubtree = (
-  stack: Array<{ token: ScopeToken; root: RenderNode }>,
-  root: RenderNode,
-  focus: FocusController,
-): void => {
+export const removeScopesInSubtree = (stack: ScopeStack, root: RenderNode, focus: FocusController): void => {
   for (let index = stack.length - 1; index >= 0; index--) {
     const entry = stack[index];
 

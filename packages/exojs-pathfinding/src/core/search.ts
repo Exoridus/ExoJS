@@ -11,6 +11,22 @@ export interface SearchOutcome {
   expandedNodes: number;
 }
 
+// A reopened ancestor can have a cheaper parent before that improvement has
+// propagated to the best partial endpoint's g-score.
+const partialCost = (state: SearchState, end: number, start: number, reopened: boolean, edges: Float64Array | null): number => {
+  if (!reopened || edges === null) {
+    return state.gScore[end]!;
+  }
+
+  let cost = 0;
+
+  for (let id = end; id !== start; id = state.parent[id]!) {
+    cost += edges[id]!;
+  }
+
+  return cost;
+};
+
 /**
  * A* over a {@link NavigationSpace}, with an optional pruned expansion.
  *
@@ -27,7 +43,7 @@ export interface SearchOutcome {
  */
 export const runSearch = (
   state: SearchState,
-  space: Pick<NavigationSpace, 'neighbors' | 'heuristic'>,
+  space: Pick<NavigationSpace, 'neighbors' | 'heuristic'> & { readonly _consistentHeuristic?: boolean },
   start: number,
   goal: number,
   agentSize: number,
@@ -43,6 +59,11 @@ export const runSearch = (
   state.touch(start);
   gScore[start] = 0;
 
+  // Grid metrics are consistent by construction. Keep their settled-node
+  // ordering stable even when different sums of diagonal steps round differently.
+  const reopen = !uniformPriority && space._consistentHeuristic !== true;
+  const edgeCosts = reopen && maxExpandedNodes > 0 ? state.parentCosts() : null;
+  let reopened = false;
   let bestNode = start;
   let bestHeuristic = space.heuristic(start, goal);
   let expandedNodes = 0;
@@ -71,7 +92,9 @@ export const runSearch = (
     }
 
     if (maxExpandedNodes > 0 && expandedNodes >= maxExpandedNodes) {
-      return { status: 'budget-exceeded', endNode: bestNode, cost: gScore[bestNode]!, expandedNodes };
+      const cost = partialCost(state, bestNode, start, reopened, edgeCosts);
+
+      return { status: 'budget-exceeded', endNode: bestNode, cost, expandedNodes };
     }
 
     const count =
@@ -85,14 +108,23 @@ export const runSearch = (
 
       state.touch(next);
 
-      if (closed[next] === 1) {
-        continue;
-      }
-
       const tentative = nodeCost + neighborCosts[i]!;
 
       if (tentative >= gScore[next]!) {
         continue;
+      }
+
+      if (closed[next] === 1) {
+        if (!reopen) {
+          continue;
+        }
+
+        closed[next] = 0;
+        reopened = true;
+      }
+
+      if (edgeCosts !== null) {
+        edgeCosts[next] = neighborCosts[i]!;
       }
 
       gScore[next] = tentative;

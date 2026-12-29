@@ -4,21 +4,6 @@ import { Tween } from './Tween';
 import { TweenSequencer } from './TweenSequencer';
 import { TweenState } from './types';
 
-/**
- * Refill `cursor` with the contents of `source` and return it, without
- * allocating. The copy is what makes the walk tolerate a callback that mutates
- * `source` while it runs.
- */
-const fill = <T>(cursor: T[], source: readonly T[]): T[] => {
-  cursor.length = 0;
-
-  for (const item of source) {
-    cursor.push(item);
-  }
-
-  return cursor;
-};
-
 /** Any object that can be driven each frame by a delta in seconds. */
 export interface Ticker {
   update(deltaSeconds: number): void;
@@ -37,29 +22,16 @@ export interface Ticker {
  * Custom updatables (such as {@link TweenSequencer}) can be registered via
  * {@link TweenSystem.addTicker} so they share the same frame tick.
  *
- * Update iteration uses a snapshot so callbacks may freely add or remove
+ * Update iteration follows registration order so callbacks may freely add or remove
  * tweens during the same frame without corrupting the loop. Completed and
  * stopped tweens are evicted automatically.
  * @stable
  */
 export class TweenSystem {
-  private _tweens: Tween[] = [];
-  private _tickers: Ticker[] = [];
+  private _tweens = new Map<Tween, number>();
+  private _tickers = new Map<Ticker, number>();
+  private _registration = 0;
   private _destroyed = false;
-
-  /**
-   * Reused iteration buffers for {@link preFrame}. A tween callback may add or
-   * remove entries while the frame is walking the list, so the walk has to read
-   * a snapshot - but taking that snapshot with a fresh array would allocate two
-   * arrays on every frame of every application that animates anything. These
-   * are refilled in place instead, and their capacity survives across frames.
-   *
-   * Safe to hold as state because `preFrame` is never re-entrant: it is driven
-   * by one system phase, and a callback that reached it again would already be
-   * corrupting the tween list it is iterating.
-   */
-  private readonly _tweenCursor: Array<Tween | null> = [];
-  private readonly _tickerCursor: Ticker[] = [];
 
   /**
    * Create a new Tween bound to this system and return it. Call
@@ -164,8 +136,8 @@ export class TweenSystem {
 
     const isLive = tween.state === TweenState.Active || tween.state === TweenState.Paused;
 
-    if (isLive && !this._tweens.includes(tween)) {
-      this._tweens.push(tween);
+    if (isLive && !this._tweens.has(tween)) {
+      this._tweens.set(tween, ++this._registration);
     }
 
     return this;
@@ -173,17 +145,7 @@ export class TweenSystem {
 
   /** Remove a tween from the system. Called automatically on stop/complete. */
   public remove(tween: Tween): this {
-    const index = this._tweens.indexOf(tween);
-
-    if (index !== -1) {
-      this._tweens.splice(index, 1);
-    }
-
-    const pending = this._tweenCursor.indexOf(tween);
-
-    if (pending !== -1) {
-      this._tweenCursor[pending] = null;
-    }
+    this._tweens.delete(tween);
 
     return this;
   }
@@ -195,11 +157,22 @@ export class TweenSystem {
    * Used internally by {@link TweenSequencer}.
    */
   public addTicker(ticker: Ticker): this {
-    if (!this._tickers.includes(ticker)) {
-      this._tickers.push(ticker);
-    }
+    this._registerTicker(ticker);
 
     return this;
+  }
+
+  /** @internal A sequence must not start its children after its owner has ended. */
+  public _registerTicker(ticker: Ticker): boolean {
+    if (this._destroyed) {
+      return false;
+    }
+
+    if (!this._tickers.has(ticker)) {
+      this._tickers.set(ticker, ++this._registration);
+    }
+
+    return true;
   }
 
   /**
@@ -207,11 +180,7 @@ export class TweenSystem {
    * {@link TweenSequencer} when it completes or is stopped.
    */
   public removeTicker(ticker: Ticker): this {
-    const index = this._tickers.indexOf(ticker);
-
-    if (index !== -1) {
-      this._tickers.splice(index, 1);
-    }
+    this._tickers.delete(ticker);
 
     return this;
   }
@@ -219,31 +188,33 @@ export class TweenSystem {
   /**
    * Advance all active tweens by the frame `delta` (read as seconds), then
    * advance all registered tickers. The {@link SystemMethods.preFrame} phase,
-   * at {@link SystemOrder.CoreTweens}. Uses snapshots so callbacks that add or
-   * remove tweens/tickers do not corrupt mid-iteration.
+   * at {@link SystemOrder.CoreTweens}. Each phase skips removed entries and defers
+   * new registrations until its next pass.
    */
   public preFrame(delta: Seconds): void {
     if (this._destroyed) {
       return;
     }
 
-    const deltaSeconds = delta;
-    const tweens = fill(this._tweenCursor, this._tweens);
+    this._advance(this._tweens, delta);
+    this._advance(this._tickers, delta);
+  }
 
-    for (const tween of tweens) {
-      tween?.update(deltaSeconds);
+  private _advance(entries: Map<Ticker, number>, delta: number): void {
+    // Deletions are visible to live Map iterators. Appends (including a
+    // remove/re-add) follow the cutoff, even across a nested frame.
+    if (entries.size === 0) {
+      return;
     }
 
-    const tickers = fill(this._tickerCursor, this._tickers);
+    const cutoff = this._registration;
 
-    for (const ticker of tickers) {
-      ticker.update(deltaSeconds);
-    }
-
-    // Dropped once the walk is done: holding the entries would keep a stopped
-    // tween alive until the next frame overwrote its slot.
-    tweens.length = 0;
-    tickers.length = 0;
+    // Avoid allocating an iterator pair per live tween.
+    entries.forEach((registration, entry) => {
+      if (registration <= cutoff) {
+        entry.update(delta);
+      }
+    });
   }
 
   /**
@@ -255,23 +226,28 @@ export class TweenSystem {
    * {@link Tween.start} re-enters it as usual.
    */
   public clear(): this {
-    // Detach the list before stopping anything. `stop()` calls back into
-    // `remove()`, which splices the live array - so iterating it directly would
-    // skip entries, and iterating a copy would allocate one. Handing the field a
-    // fresh array first makes every re-entrant `remove()` a miss on an empty
-    // list instead, which is both allocation-free and cheaper than the scan.
+    // Detach before stop callbacks can register new work. Clear the old
+    // maps too so an enclosing frame cannot resume its walk after teardown.
     const tweens = this._tweens;
     const tickers = this._tickers;
+    this._tweens = new Map();
+    this._tickers = new Map();
+    let failure: { error: unknown } | undefined;
 
-    this._tweens = [];
-    this._tickers = [];
+    for (const entries of [tweens, tickers]) {
+      for (const entry of entries.keys()) {
+        try {
+          entry.stop?.();
+        } catch (error) {
+          failure ??= { error };
+        }
+      }
 
-    for (const tween of tweens) {
-      tween.stop();
+      entries.clear();
     }
 
-    for (const ticker of tickers) {
-      ticker.stop?.();
+    if (failure !== undefined) {
+      throw failure.error;
     }
 
     return this;

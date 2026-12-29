@@ -348,3 +348,29 @@ it('bounds interpolation and catch-up even for a very long suspension', () => {
   expect(clock.alpha).toBeGreaterThanOrEqual(0);
   expect(clock.alpha).toBeLessThan(1);
 });
+
+it('keeps renewed subscriptions out of the current event batch and ignores stale cleanup', () => {
+  const world = new PhysicsWorld3D({ gravity: v() });
+  const body = world.add(new PhysicsBody3D({ shape: sphere() }));
+  world.add(new PhysicsBody3D({ type: 'static', shape: sphere(), sensor: true }));
+  const events: string[] = [];
+
+  const listener = (e: { type: string }): void => {
+    events.push(e.type);
+  };
+
+  world.onEvent(e => {
+    if (e.type === 'triggerenter') {
+      off();
+      world.onEvent(listener);
+    }
+  });
+  const off = world.onEvent(listener);
+  world.step(1 / 60);
+  expect(events).toEqual([]);
+  off();
+  body.destroy();
+  world.step(1 / 60);
+  expect(events).toEqual(['triggerexit']);
+  world.destroy();
+});

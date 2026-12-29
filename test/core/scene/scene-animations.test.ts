@@ -296,14 +296,33 @@ describe('SceneAnimations', () => {
     sprite.destroy();
   });
 
-  test('a sprite destroyed while tracked is skipped by teardown and dropped on the next add', () => {
+  test('destroying a sprite immediately releases its entry', () => {
     const { animations } = fixture();
     const sprite = animations.add(createSprite().play('walk'), { when: SceneAvailability.Active });
 
     sprite.destroy();
-    animations.add(createSprite());
-
-    expect((animations as unknown as { _tracked: Set<AnimatedSprite> })._tracked.has(sprite)).toBe(false);
+    expect(animations['_tracked'].has(sprite)).toBe(false);
     expect(() => animations.destroy()).not.toThrow();
   });
+});
+
+test('transfer releases the old scene immediately and stale facades cannot reclaim sprites', () => {
+  const first = fixture().animations;
+  const second = fixture().animations;
+  const sprite = createSprite().play('walk');
+
+  for (let i = 0; i < 20; i++) {
+    first.add(sprite);
+    second.add(sprite);
+    expect(first['_tracked'].size).toBe(0);
+    expect(second['_tracked'].size).toBe(1);
+  }
+
+  first.destroy();
+  first.add(sprite);
+  second.destroy();
+  expect(sprite.playing).toBe(false);
+  sprite.destroy();
+  first.add(sprite);
+  expect(first['_tracked'].size).toBe(0);
 });

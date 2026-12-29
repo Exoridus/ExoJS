@@ -13,6 +13,7 @@ import type { MockInstance } from 'vitest';
  */
 import { Color } from '#core/Color';
 import { Scene } from '#core/scene/Scene';
+import { HostTracker } from '#core/sizing/HostTracker';
 
 import { setFrameLoopActive } from '../support/application-frame-loop';
 
@@ -304,6 +305,40 @@ describe('Application lifecycle / getters / sizing', () => {
   // -------------------------------------------------------------------------
   // Simple getters
   // -------------------------------------------------------------------------
+
+  test('a tracker stopped during its initial measurement leaves no observer or probe', () => {
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+    const probe = vi.spyOn(globalThis, 'setInterval');
+    const tracker = new HostTracker();
+    tracker.start(
+      document.body,
+      () => tracker.stop(),
+      () => null,
+    );
+    expect(MockResizeObserver.instances).toHaveLength(0);
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  test('reattaching a tracker invalidates queued callbacks from every previous host', () => {
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+    const tracker = new HostTracker();
+    const measure = vi.fn();
+
+    for (let i = 0; i < 20; i++) {
+      tracker.start(document.createElement('div'), measure);
+    }
+
+    for (const observer of MockResizeObserver.instances) {
+      observer.trigger();
+    }
+
+    tracker.stop();
+    expect(measure).toHaveBeenCalledTimes(21);
+
+    for (const observer of MockResizeObserver.instances) {
+      expect(observer.disconnect).toHaveBeenCalledOnce();
+    }
+  });
 
   describe('simple getters', () => {
     test('exposes sane values for every read-only stat/config getter before start()', async () => {
@@ -1716,4 +1751,31 @@ describe('Application lifecycle / getters / sizing', () => {
       }
     });
   });
+});
+
+test('a failed successor frame request leaves the application restartable', async () => {
+  const { Application, ApplicationState } = await loadHarness();
+  const app = new Application({ backend: { type: 'webgl2' } });
+  const requests: Array<(timestamp: number) => void> = [];
+  const failure = new Error('scheduler unavailable');
+  const error = vi.fn();
+  app.onError.add(error);
+  vi.spyOn(app.platform, 'requestFrame').mockImplementation(callback => {
+    requests.push(callback);
+
+    if (requests.length === 2) {
+      throw failure;
+    }
+
+    return requests.length;
+  });
+  vi.spyOn(app, 'update').mockReturnValue(app);
+  await app.start();
+  expect(() => requests[0]!(16)).toThrow(failure);
+  expect(app.state).toBe(ApplicationState.Stopped);
+  expect(error).toHaveBeenCalledWith(failure);
+  await app.start();
+  expect(app.state).toBe(ApplicationState.Running);
+  expect(requests).toHaveLength(3);
+  await app.destroy();
 });
