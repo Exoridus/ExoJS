@@ -129,7 +129,7 @@ export const openEffect = async ({ item, scope, source, scene, area, program }: 
         [
           "import { Application, Color, Scene, type Seconds } from '@codexo/exojs';",
           "import type { Texture } from '@codexo/exojs/rendering';",
-          "import { ParticleShape3D, ParticleSystem3D, VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';",
+          "import { VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';",
         ],
         `  private fx!: VisualEffectInstance;
   override async load(): Promise<void> {
@@ -311,7 +311,7 @@ export const openGate = async (context: PreviewContext): Promise<Preview> => {
           "import { Rectangle } from '@codexo/exojs/math';",
           "import { ShaderFilter, Sprite } from '@codexo/exojs/rendering';",
           "import { Color } from '@codexo/exojs';",
-          "import { ParticleShape3D, ParticleSystem3D, VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';",
+          "import { VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';",
         ],
         `  ${packedSnippet(context, ['gate/court.webp', 'gate/horizon.webp'])}
   private filter!: ShaderFilter;

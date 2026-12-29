@@ -1099,38 +1099,54 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     await selectAsset(frame, 'textures.ship');
     await frame.getByRole('button', { name: 'Fit', exact: true }).waitFor();
 
-    for (const [width, height] of [
-      [390, 844],
-      [800, 500],
-      [1440, 900],
-      [1920, 1080],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await waitFor(
-        () => frame.evaluate(() => window.innerWidth),
-        value => value === width,
-        'responsive iframe',
-      );
-      const box = await frame.locator('canvas').boundingBox();
-      assert(
-        box && box.width >= width * 0.52 && box.height >= height * 0.72 && box.x >= 0 && box.x + box.width <= width,
-        `tiny or clipped canvas at ${width} × ${height}`,
-      );
-      assert(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal page overflow');
+    try {
+      for (const [width, height] of [
+        [390, 844],
+        [800, 500],
+        [1440, 900],
+        [1920, 1080],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await waitFor(
+          () => frame.evaluate(() => window.innerWidth),
+          value => value === width,
+          'responsive iframe',
+        );
+        // The iframe can already report its new innerWidth before the engine's
+        // resize handler submits the corresponding backing store and CSS size.
+        await waitFor(
+          () => frame.locator('canvas').boundingBox(),
+          box =>
+            !!box &&
+            box.width >= width * 0.52 &&
+            box.height >= height * 0.72 &&
+            box.x >= 0 &&
+            box.x + box.width <= width &&
+            box.y >= 0 &&
+            box.y + box.height <= height,
+          `unclipped canvas at ${width} × ${height}`,
+        );
+        await frame.waitForFunction(() => {
+          const canvas = document.querySelector('canvas')!;
 
-      if (width < 1040) {
-        await frame.getByRole('button', { name: 'Library', exact: true }).click();
-        await frame.getByRole('searchbox').fill('absent-asset-for-test');
-        await frame.getByText('No matches.', { exact: false }).waitFor();
-        await frame.getByRole('searchbox').fill('');
-        await page.keyboard.press('Escape');
-        await frame.getByRole('button', { name: 'Inspect', exact: true }).click();
-        await frame.getByRole('button', { name: 'Code', exact: true }).waitFor();
-        await page.keyboard.press('Escape');
+          return Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.01;
+        });
+        assert(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal page overflow');
+
+        if (width < 1040) {
+          await frame.getByRole('button', { name: 'Library', exact: true }).click();
+          await frame.getByRole('searchbox').fill('absent-asset-for-test');
+          await frame.getByText('No matches.', { exact: false }).waitFor();
+          await frame.getByRole('searchbox').fill('');
+          await page.keyboard.press('Escape');
+          await frame.getByRole('button', { name: 'Inspect', exact: true }).click();
+          await frame.getByRole('button', { name: 'Code', exact: true }).waitFor();
+          await page.keyboard.press('Escape');
+        }
       }
+    } finally {
+      await page.setViewportSize({ width: 1600, height: 1000 });
     }
-
-    await page.setViewportSize({ width: 1600, height: 1000 });
   });
 
   await check('asset browser: spritesheet frame selection and animation settings reach the snippet', async () => {
