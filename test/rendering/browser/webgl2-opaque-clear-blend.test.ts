@@ -16,7 +16,13 @@ import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
 import { createWebGl2TestBackend, readWebGl2Frame, readWebGl2Pixel, renderWebGl2Encoded } from './_backendSetup';
 import { createSolidTexture } from './_crossRendererBlendScene';
-import { buildOpaqueClearBlendScene, expectFramesNear, opaqueClearColor, opaqueClearSize } from './_opaqueClearBlendScene';
+import {
+  buildOpaqueClearBlendScene,
+  checkQueuedClear,
+  expectFramesNear,
+  opaqueClearColor,
+  opaqueClearSize,
+} from './_opaqueClearBlendScene';
 import { expectPixelNear, PIXEL_TOLERANCE } from './_pixels';
 
 const renderScene = (backend: WebGl2Backend, fill: boolean, clear: Color): { frame: Uint8Array; composited: number } => {
@@ -106,3 +112,6 @@ describe('WebGL2 Multiply over an opaque-cleared render texture', () => {
     }
   });
 });
+
+test('clear drains a queued sprite before its first batch break', async () =>
+  checkQueuedClear(await createWebGl2TestBackend(opaqueClearSize)));
