@@ -1,15 +1,16 @@
 // @vitest-environment node
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { AffectedPlanDocument } from '../../scripts/ci/affected-reporter.ts';
 import type { SelectedExecutionDocument } from '../../scripts/ci/affected-run.ts';
+import { cancelWhenStarted, runningTest, startupConfig } from './fixtures/affected-cancellation';
 
+const commandTimeout = 30_000;
 const repository = process.cwd();
 const adapter = resolve('scripts/ci/affected-run.ts');
 const runner = resolve('scripts/run-tests.ts');
@@ -95,7 +96,7 @@ describe('affected-test execution adapter with real Vitest', () => {
       cwd: root,
       env: environment(env),
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: commandTimeout,
     });
   };
 
@@ -109,8 +110,10 @@ describe('affected-test execution adapter with real Vitest', () => {
       : [];
   };
 
-  beforeEach(() => {
+  beforeEach(({ onTestFinished }) => {
     root = realpathSync(mkdtempSync(join(tmpdir(), 'exojs-affected-run-')));
+    // Finished hooks unwind in reverse order. Stop any child before deleting its working directory.
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     symlinkSync(join(repository, 'node_modules'), join(root, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     write('.gitignore', 'node_modules\n.workspace\n.cache\n');
     write('package.json', '{"type":"module"}\n');
@@ -123,10 +126,6 @@ describe('affected-test execution adapter with real Vitest', () => {
     write(unrelatedFile.file, fail);
     git('init', '-q');
     commit();
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
   });
 
   it('executes the selected file, retains JUnit, and labels its evidence as selected execution', () => {
@@ -446,30 +445,38 @@ describe('affected-test execution adapter with real Vitest', () => {
 
   it.each(['selected', 'full', 'coverage', 'retry'] as const)(
     'does not activate the outer plan in nested child runners during %s execution',
+    // The retry scenario launches two Vitest processes in sequence. Share
+    // the existing command deadline across them instead of applying Vitest's
+    // ordinary five-second unit-test limit to a complete nested CLI run.
+    { timeout: commandTimeout },
     mode => {
+      const nested = '.workspace/nested';
+      write(`${nested}/.gitignore`, '.cache\n.workspace\n');
+      write(`${nested}/package.json`, '{"type":"module"}');
+      write(
+        `${nested}/vitest.config.mjs`,
+        "export default { cacheDir: '.cache/vite', test: { name: 'nested', include: ['*.test.ts'], maxWorkers: 1 } };",
+      );
+      write(`${nested}/one.test.ts`, "import { it, expect } from 'vitest'; it('one', () => expect(1).toBe(1));");
+      write(`${nested}/two.test.ts`, "import { it, expect } from 'vitest'; it('two', () => expect(2).toBe(2));");
+      git('-C', nested, 'init', '-q');
+      // Exercise the common Windows setting. Fixture Git calls must preserve LF inputs.
+      git('-C', nested, 'config', 'core.autocrlf', 'true');
+      git('-C', nested, 'add', '-A');
+      git('-C', nested, 'commit', '-qm', 'nested fixture');
+
       write(
         selectedFile.file,
         `
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 ${mode === 'retry' ? "it('transient timeout', async () => { if (!existsSync('.workspace/retried')) { writeFileSync('.workspace/retried', 'yes'); writeFileSync('.workspace/plan.json', 'invalid after original selection'); await new Promise(() => {}); } }, 50);" : ''}
-it('nested runner uses its complete independent fixture', () => {
+it('nested runner uses its complete independent fixture', { timeout: ${commandTimeout / 2} }, () => {
   const nested = resolve('.workspace/nested');
-  mkdirSync(nested, { recursive: true });
-  writeFileSync(resolve(nested, '.gitignore'), '.cache\\n.workspace\\n');
-  writeFileSync(resolve(nested, 'package.json'), '{"type":"module"}');
-  writeFileSync(resolve(nested, 'vitest.config.mjs'), "export default { cacheDir: '.cache/vite', test: { name: 'nested', include: ['*.test.ts'], maxWorkers: 1 } };");
-  writeFileSync(resolve(nested, 'one.test.ts'), "import { it, expect } from 'vitest'; it('one', () => expect(1).toBe(1));");
-  writeFileSync(resolve(nested, 'two.test.ts'), "import { it, expect } from 'vitest'; it('two', () => expect(2).toBe(2));");
-  const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=nested', '-c', 'user.email=nested@example.test', ...args], { cwd: nested });
-  git('init', '-q');
-  // Exercise the common Windows setting; fixture Git calls must preserve LF inputs.
-  git('config', 'core.autocrlf', 'true');
-  git('add', '-A');
-  git('commit', '--allow-empty', '-qm', 'nested fixture');
-  const result = spawnSync(process.execPath, [${JSON.stringify(runner)}, '--config=vitest.config.mjs', '--project=nested', '--reporter=default', ${JSON.stringify(`--reporter=${shadowReporter}`)}], { cwd: nested, env: process.env, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [${JSON.stringify(runner)}, '--config=vitest.config.mjs', '--project=nested', '--reporter=default', ${JSON.stringify(`--reporter=${shadowReporter}`)}], { cwd: nested, env: process.env, encoding: 'utf8', timeout: ${commandTimeout / 2} });
+  if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stdout + result.stderr);
   expect(result.stdout).toMatch(/2 passed/);
 });
@@ -485,6 +492,8 @@ it('nested runner uses its complete independent fixture', () => {
       }
 
       const result = run(document, mode === 'coverage' ? ['--coverage'] : [], {}, mode === 'retry' ? runner : adapter);
+
+      expect(result.error).toBeUndefined();
 
       if (mode === 'retry') {
         expect(result.stderr.match(/\[affected-run\] ERROR:[^\n]*/g)).toBeNull();
@@ -568,10 +577,7 @@ it('nested runner uses its complete independent fixture', () => {
     transport: 'signal' | 'controller';
     signal: 'SIGINT' | 'SIGTERM';
   }): Promise<void> => {
-    write(
-      selectedFile.file,
-      "import { writeFileSync } from 'node:fs'; import { it } from 'vitest'; it('running', async () => { writeFileSync('.workspace/started', 'yes'); writeFileSync('.workspace/executed', 'yes'); await new Promise(resolve => setTimeout(resolve, 500)); });\n",
-    );
+    write(selectedFile.file, runningTest);
     write('setup.mjs', "import { writeFileSync } from 'node:fs'; export default () => () => writeFileSync('.workspace/closed', 'yes');\n");
     write(
       'vitest.config.mjs',
@@ -579,64 +585,17 @@ it('nested runner uses its complete independent fixture', () => {
     );
 
     if (phase === 'startup') {
-      write(
-        'vitest.config.mjs',
-        "import { writeFileSync } from 'node:fs'; export default async () => { writeFileSync('.workspace/started', 'yes'); await new Promise(resolve => setTimeout(resolve, 200)); return { cacheDir: '.cache/vite', plugins: [{ name: 'cleanup-probe', closeBundle() { writeFileSync('.workspace/closed', 'yes'); } }], test: { name: 'fixture', include: ['test/*.test.ts'], maxWorkers: 1 } }; };\n",
-      );
+      write('vitest.config.mjs', startupConfig);
     }
 
     commit();
     write('.workspace/plan.json', JSON.stringify(plan()));
 
-    const args = argumentsFor(command);
-    const child = spawn(
-      process.execPath,
-      transport === 'controller' ? [resolve('test/ci/fixtures/affected-controller.ts'), ...args] : args,
-      {
-        cwd: root,
-        env: environment(),
-        stdio: transport === 'controller' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
-      },
-    );
-    let output = '';
+    await cancelWhenStarted(root, argumentsFor(command), transport, signal, environment());
+    expect(executions().map(execution => execution.reason)).toEqual(phase === 'startup' ? [] : ['interrupted']);
 
-    child.stdout!.on('data', chunk => {
-      output += String(chunk);
-    });
-    child.stderr!.on('data', chunk => {
-      output += String(chunk);
-    });
-
-    const completed = new Promise<number | null>((resolvePromise, reject) => {
-      child.once('error', reject);
-      child.once('close', resolvePromise);
-    });
-
-    try {
-      for (let attempts = 0; attempts < 300 && !existsSync(join(root, '.workspace/started')) && child.exitCode === null; attempts++) {
-        await setTimeout(10);
-      }
-
-      expect({ started: existsSync(join(root, '.workspace/started')), output }).toMatchObject({ started: true });
-
-      if (transport === 'controller') {
-        child.send(signal);
-      } else {
-        child.kill(signal);
-      }
-
-      expect({ code: await completed, output }).toMatchObject({ code: signal === 'SIGINT' ? 130 : 143 });
-      expect(readFileSync(join(root, '.workspace/closed'), 'utf8')).toBe('yes');
-      expect(executions().map(execution => execution.reason)).toEqual(phase === 'startup' ? [] : ['interrupted']);
-
-      if (phase === 'startup') {
-        expect(existsSync(join(root, '.workspace/executed'))).toBe(false);
-      }
-    } finally {
-      if (child.exitCode === null && child.signalCode === null) {
-        child.kill('SIGKILL');
-        await completed;
-      }
+    if (phase === 'startup') {
+      expect(existsSync(join(root, '.workspace/executed'))).toBe(false);
     }
   };
 
