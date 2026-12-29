@@ -17,15 +17,30 @@ describe('closure: every published file exists under examples/assets and hashes 
   });
 });
 
-// Dedicated 3D showcases opt into their models separately. Keep the two existing
-// ceilings and charge every file, including the radio, to exactly one pool.
-const showcase = (path: string): boolean => path.startsWith('models/meridian/') || path === 'models/radio.glb';
+// Only the two content-addressed, on-demand Browser exhibits join the
+// existing showcase pool. Ordinary packs still count against standard media.
+const browserPacks = new Set(
+  catalog.entries.filter(entry => entry.category === 'packs' && ['nightGate', 'alloy'].includes(entry.key)).map(entry => entry.path),
+);
+
+test('the two Browser exhibits stay content-addressed and below their measured allocation', () => {
+  expect(browserPacks.size).toBe(2);
+  const files = catalog.files.filter(file => browserPacks.has(file.path));
+  expect(files).toHaveLength(2);
+
+  for (const file of files) {
+    expect(file.path).toMatch(new RegExp(`^packs/(night-gate|alloy)[.]${file.sha256}[.]exopack$`));
+  }
+
+  expect(bytesOf(files)).toBeLessThan(2_200_000);
+});
+const showcase = (path: string): boolean => path.startsWith('models/meridian/') || path === 'models/radio.glb' || browserPacks.has(path);
 
 test('the catalog stays below the original standard media budget', () => {
   expect(bytesOf(catalog.files.filter(file => !showcase(file.path)))).toBeLessThan(36_000_000);
 });
 
-test('Meridian and Duet share the existing showcase budget', () => {
+test('Meridian, Duet and the Browser share the existing showcase budget', () => {
   expect(bytesOf(catalog.files.filter(file => showcase(file.path)))).toBeLessThan(125_000_000);
   expect(bytesOf(catalog.files.filter(file => file.path === 'models/radio.glb'))).toBeLessThan(150_000);
 });

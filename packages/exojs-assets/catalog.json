@@ -411,6 +411,22 @@
       "licenseUrl": "https://opensource.org/license/mit",
       "source": "https://github.com/Exoridus/ExoJS",
       "note": "Original courtyard built with surfaces, models and skies from Poly Haven (CC0 1.0)."
+    },
+    "gate-environments": {
+      "title": "Zwinger Night and Fish Eagle Hill",
+      "author": "Greg Zaal, Poly Haven",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "source": "https://polyhaven.com/a/zwinger_night",
+      "note": "Adapted. Perspective views from Zwinger Night (4K, graded) and Fish Eagle Hill (2K, https://polyhaven.com/a/fish_eagle_hill). The 1K Zwinger Night RGBE environment is unchanged. No source shader is embedded in the pack."
+    },
+    "ambientcg-metal-plates-016a": {
+      "title": "Metal Plates 016 A",
+      "author": "Lennart Demes, ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://ambientcg.com/view?id=MetalPlates016A",
+      "note": "Adapted from MetalPlates016A_1K-JPG. 512 px sRGB color, linear OpenGL tangent-space normal and linear occlusion (R), roughness (G), metalness (B). No scene files or displacement."
     }
   },
   "media": {
@@ -1203,6 +1219,12 @@
         "channels": 2,
         "sampleRate": 44100
       }
+    },
+    "packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack": {
+      "sourceBytes": 35260286
+    },
+    "packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack": {
+      "sourceBytes": 4583223
     }
   },
   "entries": [
@@ -2587,6 +2609,7 @@
     },
     {
       "key": "campfire",
+      "preview": "previews/campfire.webp",
       "type": "json",
       "path": "vfx/campfire.vfx.json",
       "category": "effects",
@@ -2594,6 +2617,7 @@
     },
     {
       "key": "explosion",
+      "preview": "previews/explosion.webp",
       "type": "json",
       "path": "vfx/explosion.vfx.json",
       "category": "effects",
@@ -2601,6 +2625,7 @@
     },
     {
       "key": "shockwave",
+      "preview": "previews/shockwave.webp",
       "type": "json",
       "path": "vfx/shockwave.vfx.json",
       "category": "effects",
@@ -2833,6 +2858,35 @@
       "path": "models/meridian/studio.env",
       "category": "models",
       "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "nightGate",
+      "preview": "previews/night-gate.webp",
+      "type": "binary",
+      "path": "packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack",
+      "category": "packs",
+      "title": "Night gate",
+      "description": "Holographic aperture between a wet courtyard and a lakeside sunset.",
+      "provenance": "gate-environments"
+    },
+    {
+      "key": "alloy",
+      "preview": "previews/alloy.webp",
+      "type": "binary",
+      "path": "packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack",
+      "category": "packs",
+      "title": "Alloy plates",
+      "description": "Weathered sci-fi panels with packed surface maps.",
+      "provenance": "ambientcg-metal-plates-016a"
+    },
+    {
+      "key": "ionDrift",
+      "preview": "previews/ion-drift.webp",
+      "type": "json",
+      "path": "vfx/ion-drift.vfx.json",
+      "category": "effects",
+      "provenance": "exojs",
+      "description": "Original looping ion spray with two shared Kenney particle maps."
     }
   ],
   "blocked": [
@@ -2852,6 +2906,8 @@
     "images/isometric-landscape-tile-020.png": "kenney-isometric-tiles-landscape",
     "images/isometric-landscape-tile-030.png": "kenney-isometric-tiles-landscape",
     "images/isometric-landscape-tile-040.png": "kenney-isometric-tiles-landscape",
-    "previews/tiny-dungeon.webp": "kenney-tiny-dungeon"
+    "previews/tiny-dungeon.webp": "kenney-tiny-dungeon",
+    "images/particle-spark.png": "kenney-particle-pack",
+    "images/particle-light.png": "kenney-particle-pack"
   }
 }

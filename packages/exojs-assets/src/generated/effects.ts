@@ -29,3 +29,10 @@ export const explosion = { type: "json", source: /* @__PURE__ */ assetUrl("vfx/e
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const shockwave = { type: "json", source: /* @__PURE__ */ assetUrl("vfx/shockwave.vfx.json") } as const;
+
+/**
+ * Ion Drift. Original looping ion spray with two shared Kenney particle maps.
+ * `vfx/ion-drift.vfx.json`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const ionDrift = { type: "json", source: /* @__PURE__ */ assetUrl("vfx/ion-drift.vfx.json") } as const;

@@ -219,10 +219,15 @@ Files:
 - `models/radio.glb`
 - `packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack`
 - `packs/ring.b1502c2b8be6169673a1458cb66bee3c92ebb3d9b1930fb7eb5c6a109726fca8.exopack`
+- `previews/campfire.webp`
 - `previews/cinder.webp`
+- `previews/explosion.webp`
+- `previews/ion-drift.webp`
 - `previews/ship.webp`
+- `previews/shockwave.webp`
 - `vfx/campfire.vfx.json`
 - `vfx/explosion.vfx.json`
+- `vfx/ion-drift.vfx.json`
 - `vfx/shockwave.vfx.json`
 
 ## Kenney Interface Sounds
@@ -716,6 +721,30 @@ Files:
 - `models/meridian/sky-day.glb`
 - `models/meridian/sky-dusk.glb`
 - `models/meridian/studio.env`
+
+## Metal Plates 016 A
+
+- Author: Lennart Demes, ambientCG
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://ambientcg.com/view?id=MetalPlates016A
+- Note: Adapted from MetalPlates016A_1K-JPG. 512 px sRGB color, linear OpenGL tangent-space normal and linear occlusion (R), roughness (G), metalness (B). No scene files or displacement.
+
+Files:
+
+- `packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack`
+- `previews/alloy.webp`
+
+## Zwinger Night and Fish Eagle Hill
+
+- Author: Greg Zaal, Poly Haven
+- License: CC0-1.0 (https://polyhaven.com/license)
+- Source: https://polyhaven.com/a/zwinger_night
+- Note: Adapted. Perspective views from Zwinger Night (4K, graded) and Fish Eagle Hill (2K, https://polyhaven.com/a/fish_eagle_hill). The 1K Zwinger Night RGBE environment is unchanged. No source shader is embedded in the pack.
+
+Files:
+
+- `packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack`
+- `previews/night-gate.webp`
 
 ## Big Buck Bunny, Sunflower version (60 fps)
 

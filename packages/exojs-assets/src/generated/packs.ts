@@ -15,3 +15,17 @@ export const foundryRing = { type: "binary", source: /* @__PURE__ */ assetUrl("p
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const exopackContent = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack") } as const;
+
+/**
+ * Night gate. Holographic aperture between a wet courtyard and a lakeside sunset.
+ * `packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack`. Greg Zaal, Poly Haven, CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const nightGate = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack") } as const;
+
+/**
+ * Alloy plates. Weathered sci-fi panels with packed surface maps.
+ * `packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack`. Lennart Demes, ambientCG, CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const alloy = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack") } as const;
