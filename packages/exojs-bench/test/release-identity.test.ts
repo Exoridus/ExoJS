@@ -13,6 +13,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'exojs-release-test-'));
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
 });
@@ -22,11 +23,18 @@ test.each([
   ['malformed', '{'],
   ['foreign', JSON.stringify({ pid: process.ppid, host: 'foreign.invalid', token: 'lease' })],
   ['wrong token', JSON.stringify({ pid: process.ppid, token: 'other' })],
-  ['exited process', JSON.stringify({ pid: Number(execFileSync(process.execPath, ['-p', 'process.pid'])), token: 'lease' })],
+  ['dead', JSON.stringify({ pid: process.ppid, token: 'lease' })],
   ['same process', JSON.stringify({ pid: process.pid, token: 'lease' })],
-])('rejects inherited benchmark leases with a %s owner record', async (_, record) => {
+])('rejects inherited benchmark leases with a %s owner record', async (state, record) => {
   const path = join(root, 'bench.lock');
   vi.stubEnv('EXOJS_BENCHMARK_LEASE', 'lease');
+
+  if (state === 'dead') {
+    // An exited child's PID can be reused before either acquisition probes it.
+    vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw Object.assign(new Error('No such process'), { code: 'ESRCH' });
+    });
+  }
 
   if (record !== undefined) {
     writeFileSync(path, record);
@@ -65,10 +73,13 @@ test('allows an inheriting child, excludes competitors and rejects the released 
 
   expect(process.env['EXOJS_BENCHMARK_LEASE']).toBeUndefined();
   const next = acquireBenchmarkLease(path)!;
+  const nextToken = process.env['EXOJS_BENCHMARK_LEASE'];
 
   try {
+    expect(nextToken).toBeDefined();
+    expect(nextToken).not.toBe(token);
     lease.release();
-    expect(process.env['EXOJS_BENCHMARK_LEASE']).toBeDefined();
+    expect(process.env['EXOJS_BENCHMARK_LEASE']).toBe(nextToken);
     vi.stubEnv('EXOJS_BENCHMARK_LEASE', token);
     expect(() => acquireBenchmarkLease(path)).toThrow(/Invalid inherited/);
   } finally {
