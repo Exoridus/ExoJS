@@ -51,8 +51,8 @@ const canReuse = (track: ViewHistory | undefined, warm: boolean, changed: boolea
     return false;
   }
 
-  // Another camera can have packed the same image while this camera's inputs changed.
-  return changed ? image.recordsOnly : !track || (track.still > 0 && !(track.revisit && track.still === settleFrames));
+  // A matching grid is ready to draw. A list can still need camera-local overflow recovery.
+  return changed ? image.recordsOnly : !track || !track.list || (track.still > 0 && !(track.revisit && track.still === settleFrames));
 };
 
 /** One versioned image for both paths. Allocate grid storage only on the first actual bin. */
@@ -437,7 +437,12 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     boxes[box] = 1;
     boxes[box + 1] = 0;
 
-    if (depth + radius < near || depth - radius > far) {
+    const { x, y, z } = light.position;
+    const extent = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + light.radius;
+    // Largest absolute float32 error of a view-space depth or clip term for points of this sphere.
+    const error = shaderErrorScale * (this.#rowMagnitude * extent + this.#translationMagnitude);
+
+    if (depth + radius < near - error || depth - radius > far + error) {
       return false;
     }
 
@@ -462,10 +467,6 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       y1 = (projection[5]! * (cy * depth + spreadY)) / denominator - projection[9]!;
     }
 
-    const { x, y, z } = light.position;
-    const extent = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + light.radius;
-    // Largest absolute float32 error of a view-space depth or clip term for points of this sphere.
-    const error = shaderErrorScale * (this.#rowMagnitude * extent + this.#translationMagnitude);
     const nearest = Math.max(depth - radius, near);
     const lateral = Math.max(
       Math.abs(projection[0]!) + Math.abs(projection[8]!) + Math.abs(projection[12]!),
@@ -487,7 +488,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     boxes[box + 2] = tile(minY, spatialLightGridHeight);
     boxes[box + 3] = tile(maxY, spatialLightGridHeight);
     boxes[box + 4] = this.#slice(nearest, -1, error);
-    boxes[box + 5] = this.#slice(Math.min(depth + radius, far), 1, error);
+    boxes[box + 5] = this.#slice(Math.max(near, Math.min(depth + radius, far)), 1, error);
 
     return true;
   }
@@ -538,14 +539,17 @@ const tile = (ndc: number, tiles: number): number => clampIndex(Math.floor((ndc 
 
 const clampIndex = (value: number, size: number): number => Math.min(size - 1, Math.max(0, value));
 
+const columnDot = (m: Float32Array | Float64Array | readonly number[], a: number, b: number): number =>
+  m[a]! * m[b]! + m[a + 1]! * m[b + 1]! + m[a + 2]! * m[b + 2]!;
+
 /** Upper bound of the view matrix's linear scale (Gershgorin bound of its Gram matrix); exact for similarity transforms. */
 const viewScale = (m: Float32Array | Float64Array | readonly number[]): number => {
-  const c00 = m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]!;
-  const c11 = m[4]! * m[4]! + m[5]! * m[5]! + m[6]! * m[6]!;
-  const c22 = m[8]! * m[8]! + m[9]! * m[9]! + m[10]! * m[10]!;
-  const c01 = Math.abs(m[0]! * m[4]! + m[1]! * m[5]! + m[2]! * m[6]!);
-  const c02 = Math.abs(m[0]! * m[8]! + m[1]! * m[9]! + m[2]! * m[10]!);
-  const c12 = Math.abs(m[4]! * m[8]! + m[5]! * m[9]! + m[6]! * m[10]!);
+  const c00 = columnDot(m, 0, 0);
+  const c11 = columnDot(m, 4, 4);
+  const c22 = columnDot(m, 8, 8);
+  const c01 = Math.abs(columnDot(m, 0, 4));
+  const c02 = Math.abs(columnDot(m, 0, 8));
+  const c12 = Math.abs(columnDot(m, 4, 8));
 
   return Math.sqrt(Math.max(c00 + c01 + c02, c11 + c01 + c12, c22 + c02 + c12));
 };

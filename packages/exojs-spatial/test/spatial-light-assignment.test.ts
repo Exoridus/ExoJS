@@ -478,6 +478,42 @@ describe('spatial light assignment', () => {
     }
   });
 
+  it('keeps the packed grid for synchronized cameras when a point moves', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 256 }, () => new PointLight3D({ radius: 0.1 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    a.assign(second, lights);
+    lights[0]!.position.x = 1;
+    a.assign(first, lights);
+    const version = a.version;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(false);
+    expect(a.version).toBe(version);
+    first.destroy();
+    second.destroy();
+  });
+
+  it('settles point lights independently of a rotating spot in another view', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 20 }, (_, i) => new PointLight3D({ radius: i < 6 ? 100 : 0.05 }));
+    const spot = new PunctualLight3D('spot', new Node3D());
+    const assignment = new ClusteredSpatialLightAssignment();
+
+    for (let frame = 0; frame < 7; frame++) {
+      assignment.assign(first, lights);
+      expect(assignment.listMode).toBe(frame < 4);
+      spot.node.setRotationEuler(frame * 0.1);
+      assignment.assign(second, [spot]);
+    }
+
+    spot.node.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
   it('uses the moving threshold while inputs change every call and re-decides once they settle', () => {
     const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
     const covering = Array.from({ length: 6 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
@@ -560,6 +596,27 @@ describe('spatial light assignment', () => {
     expect([a.listMode, a.overflow, a.pairs]).toEqual([true, 0, 0]);
     a.assign(eye, crowded, 'clusters');
     expect(a.overflow).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { near: 0.1245, far: 80, z: 99999.886 },
+    { near: 0.01, far: 0.1255, z: 99999.864 },
+  ])('includes packed lights reaching the view across a depth boundary at $z', ({ near, far, z }) => {
+    const eye = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { x: 0, y: 0, z: 100000 },
+      target: { x: 0, y: 0, z: 0 },
+      near,
+      far,
+    }).sync('webgpu', 1);
+    const light = new PointLight3D({ position: { x: 0, y: 0, z }, radius: 0.01 });
+    const surface = 99999.875;
+    expect(Math.abs(Math.fround(z) - surface)).toBeLessThan(light.radius);
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, [light], 'clusters');
+    expect(decode(a)[clusterOf(a, eye, 0, 0, surface)]).toContain(0);
+    eye.destroy();
   });
 
   it('covers the shader minimum point radius across a tile boundary', () => {

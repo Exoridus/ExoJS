@@ -194,8 +194,10 @@ export class SpatialLightAssignment {
       if ('_capture' in light) {
         this._punctualTexels += 2;
         changed = light._capture(inputs, offset + 8) || changed;
-      } else {
-        changed = swap(inputs, offset + 8, 0) || changed;
+      } else if (inputs[offset + 8] !== 0) {
+        // Camera histories compare the full stride, including inactive spot fields.
+        inputs.fill(0, offset + 8, offset + spatialLightInputStride);
+        changed = true;
       }
     }
 
