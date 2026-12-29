@@ -292,6 +292,11 @@ export class GridSpace implements NavigationSpace {
     return count;
   }
 
+  /** The native grid metric is a consistent lower bound. @internal */
+  public get _consistentHeuristic(): boolean {
+    return this.heuristic === GridSpace.prototype.heuristic && this.neighbors === GridSpace.prototype.neighbors;
+  }
+
   public heuristic(node: number, goal: number): number {
     const { width } = this;
     const deltaX = Math.abs((node % width) - (goal % width));

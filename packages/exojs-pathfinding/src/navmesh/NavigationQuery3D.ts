@@ -51,6 +51,7 @@ export class NavigationQuery3D {
   private readonly denials = new Set<NavigationDenial>();
   private actions: NavigationQueryOptions3D['actions'];
   private readonly graph = {
+    _consistentHeuristic: true,
     heuristic: (a: number, b: number) => distance(this.mesh.polygons[a]!.center, this.mesh.polygons[b]!.center),
     neighbors: (id: number, _size: number, nodes: Int32Array, costs: Float64Array) => {
       let n = 0;

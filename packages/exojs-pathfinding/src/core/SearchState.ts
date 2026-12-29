@@ -23,6 +23,7 @@ export class SearchState {
   public neighborCosts = new Float64Array(0);
   public readonly heap = new BinaryHeap();
 
+  private edgeCosts = new Float64Array(0);
   private stamp = new Uint32Array(0);
   private generation = 0;
 
@@ -43,6 +44,15 @@ export class SearchState {
       this.neighborNodes = new Int32Array(degree);
       this.neighborCosts = new Float64Array(degree);
     }
+  }
+
+  /** Only budgeted searches with reopenable nodes need costs for unfinished paths. */
+  public parentCosts(): Float64Array {
+    if (this.edgeCosts.length < this.parent.length) {
+      this.edgeCosts = new Float64Array(this.parent.length);
+    }
+
+    return this.edgeCosts;
   }
 
   public begin(): void {

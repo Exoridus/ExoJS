@@ -282,3 +282,33 @@ it.each(['path', 'flood'])('isolates nested queries from the outer %s workspace'
   const result = kind === 'path' ? finder.findPath(outer, 0, 3, { pruning: false }) : finder.floodFrom(outer, 0);
   expect(result.nodes).toEqual([0, 1, 2, 3]);
 });
+
+it('reports the cost of the actual partial route when its ancestor was reopened', () => {
+  const space: NavigationSpace = {
+    nodeCapacity: 5,
+    maxDegree: 2,
+    revision: 0,
+    pointToNode: x => x,
+    nodeToPoint: (node, out) => out.set(node, 0),
+    heuristic: node => [3, 1, 5, 0, 0][node]!,
+    neighbors(node, _size, ids, costs) {
+      if (node === 0) {
+        ids.set([1, 2]);
+        costs.set([3, 1]);
+
+        return 2;
+      }
+
+      ids[0] = node === 2 ? 1 : node === 1 ? 3 : 4;
+      costs[0] = node === 3 ? 10 : 1;
+
+      return node === 4 ? 0 : 1;
+    },
+  };
+  expect(new Pathfinder().findPath(space, 0, 4, { maxExpandedNodes: 5 })).toMatchObject({
+    status: 'budget-exceeded',
+    nodes: [0, 2, 1, 3],
+    cost: 3,
+    expandedNodes: 5,
+  });
+});
