@@ -11,23 +11,27 @@ import { snapshotSource } from './source-snapshot.ts';
 import { composeArchivePlatform } from './static-platform.ts';
 import { ContentStore } from './store.ts';
 
-const RELEASES = [
-  {
-    tag: 'v0.20.0',
-    source: '61d2a038eca80f4166d24a9b5693d43cc99f50de',
-    digest: 'sha256:2daa1aff79254d4deb4aa8f2cb3afcbc0ff388d778133a604ec04d52fad17159',
-  },
-  {
-    tag: 'v0.21.0',
-    source: 'adf3b4fbd7e5735094a61661b8d4720cae8772c7',
-    digest: 'sha256:287706333b7516d3babe8ed8f7f6d4736d27a4123436c6409f4812ddd3a8fa30',
-  },
-  {
-    tag: 'v0.22.0',
-    source: '3cd98dd2ba3dc7c765b1dd05cc2ec2c8030b6283',
-    digest: 'sha256:988b93485c6de9cfb6288aa3e60f61bc309d8ab36a6402e59172e7d507d2892f',
-  },
-] as const;
+// Pin each retained Full ZIP here before its release leaves Stable.
+// Releases before v0.23.0 remain available on GitHub only.
+const RELEASES: ReadonlyArray<{ tag: string; source: string; digest: string }> = [];
+
+export const websiteReleases = (stableTag: string, stableSource: string): Map<string, string> => {
+  const revisions = new Map<string, string>(RELEASES.map(release => [release.tag, release.source]));
+
+  if (!revisions.has(stableTag)) {
+    revisions.set(stableTag, stableSource);
+  }
+
+  for (const tag of revisions.keys()) {
+    const version = /^v([0-9]+)\.([0-9]+)\.[0-9]+$/.exec(tag);
+
+    if (!version || (Number(version[1]) === 0 && Number(version[2]) < 23)) {
+      throw new Error('Website history starts at v0.23.0');
+    }
+  }
+
+  return revisions;
+};
 
 const downloadHistoricalSites = async (directory: string): Promise<Map<string, string>> => {
   const trees = new Map<string, string>();
@@ -86,10 +90,9 @@ export const composeVersionedDeployment = (
   const next = readSiteBuildManifest(join(composed, 'next'));
   const stableTag = `v${stable.packageVersion}`;
   const source = new ContentStore(join(work, 'content'));
-  const revisions = new Map<string, string>(RELEASES.map(release => [release.tag, release.source]));
+  const revisions = websiteReleases(stableTag, stable.sourceSha);
 
-  if (!revisions.has(stableTag)) {
-    revisions.set(stableTag, stable.sourceSha);
+  if (!RELEASES.some(release => release.tag === stableTag)) {
     const root = join(work, stableTag);
     extractComposedChannel(composed, '', root);
     historical.set(stableTag, root);

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createSiteBuildManifest, SITE_BUILD_FILE, verifySiteTree } from '../../scripts/pages/site-manifest';
 import { archiveApplication, materializeApplication } from '../../scripts/pages/versioned/application';
+import { websiteReleases } from '../../scripts/pages/versioned/compose-deployment';
 import { projectRenderedGuide } from '../../scripts/pages/versioned/rendered-guide';
 import { publishArchiveRuntime } from '../../scripts/pages/versioned/runtime';
 import { composeArchivePlatform } from '../../scripts/pages/versioned/static-platform';
@@ -15,6 +16,18 @@ import { VersionContentClient } from '../../site/src/lib/version-content-client'
 const sha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
 const release = { id: 'v0.21.0', sourceSha: sha, packageVersion: '0.21.0', applicationBase: null };
+
+describe('published website history', () => {
+  it('starts with the verified v0.23.0 channel and keeps the selected source SHA', () => {
+    expect([...websiteReleases('v0.23.0', sha)]).toEqual([['v0.23.0', sha]]);
+  });
+
+  it('does not republish older GitHub releases as website archives', () => {
+    for (const tag of ['v0.20.0', 'v0.21.0', 'v0.22.0', 'v0.22.99']) {
+      expect(() => websiteReleases(tag, sha)).toThrow('v0.23.0');
+    }
+  });
+});
 
 const write = (dir: string, path: string, value: string): void => {
   const full = join(dir, path);
