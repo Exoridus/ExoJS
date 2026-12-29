@@ -92,9 +92,18 @@ const readBaseline = (): Baseline => {
   try {
     const parsed = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Partial<Baseline>;
 
-    return { note: parsed.note ?? BASELINE_NOTE, files: parsed.files ?? {} };
+    if (
+      !parsed.files ||
+      typeof parsed.files !== 'object' ||
+      Array.isArray(parsed.files) ||
+      Object.values(parsed.files).some(value => !Number.isSafeInteger(value) || value < 0)
+    ) {
+      fail(`test:skips: invalid budgets in ${BASELINE_REL}`);
+    }
+
+    return { note: parsed.note ?? BASELINE_NOTE, files: parsed.files };
   } catch {
-    return { note: BASELINE_NOTE, files: {} };
+    return fail(`test:skips: cannot read ${BASELINE_REL}`);
   }
 };
 
@@ -104,55 +113,124 @@ const writeBaseline = (files: Record<string, number>): void => {
   writeFileSync(BASELINE_PATH, `${JSON.stringify({ note: BASELINE_NOTE, files: sorted }, null, 2)}\n`, 'utf8');
 };
 
-/**
- * Sums the `skipped` attribute per suite file. Vitest emits one `<testsuite>`
- * per file per project, so a file collected by two projects - or, now, by two
- * separate CI lanes reading their own JUnit report - contributes twice, which
- * is what we want to budget for: one global count per file across everything.
+/** Vitest writes one complete suite per file and one skipped element per skipped case.
+ * Check both counts so truncation or a changed reporter cannot silently lower the budget.
+ * This job deliberately runs without a dependency install.
  */
-const readSkips = (xml: string): Record<string, number> => {
-  const skips: Record<string, number> = {};
+const readReport = (path: string, allowEmpty: boolean) => {
+  const xml = readFileSync(path, 'utf8').trim();
+  const invalid = (reason: string): never => fail(`test:skips: ${path}: ${reason}`);
 
-  for (const [, attributes] of xml.matchAll(/<testsuite\s([^>]*)>/g)) {
-    const name = /\bname="([^"]*)"/.exec(attributes)?.[1];
-    const skipped = Number(/\bskipped="(\d+)"/.exec(attributes)?.[1] ?? '0');
+  const count = (attributes: string, key: 'tests' | 'skipped'): number => {
+    const value = Number(new RegExp(`(?:^|\\s)${key}="(\\d+)"`).exec(attributes)?.[1]);
 
-    if (name === undefined || skipped === 0) {
-      continue;
-    }
+    return Number.isSafeInteger(value) ? value : invalid(`missing or invalid ${key} count`);
+  };
 
-    skips[name] = (skips[name] ?? 0) + skipped;
+  const root = /^(?:<\?xml[^>]*>\s*)?<testsuites\s([^>]*)>([\s\S]*)<\/testsuites>$/.exec(xml);
+
+  if (!root) {
+    return invalid('incomplete Vitest JUnit report');
   }
 
-  return skips;
+  const total = count(root[1], 'tests');
+
+  if (total === 0 && !allowEmpty) {
+    return invalid('empty full test run');
+  }
+
+  const skips: Record<string, number> = Object.create(null);
+  const names: Record<string, string[]> = Object.create(null);
+  let observed = 0;
+  let end = 0;
+  const body = root[2];
+
+  for (const match of body.matchAll(/<testsuite\s([^>]*)>([\s\S]*?)<\/testsuite>/g)) {
+    const [, attributes, cases] = match;
+    const file = /\bname="([^"]+)"/.exec(attributes)?.[1];
+
+    if (!file || body.slice(end, match.index).trim() || /<testsuites?\b/.test(cases)) {
+      return invalid('malformed suite');
+    }
+
+    end = match.index + match[0].length;
+    const tests = count(attributes, 'tests');
+    const skipped = count(attributes, 'skipped');
+    const labels: string[] = [];
+    let seen = 0;
+    let offset = 0;
+
+    for (const entry of cases.matchAll(/<testcase\s([^>]*)>([\s\S]*?)<\/testcase>/g)) {
+      if (cases.slice(offset, entry.index).trim() || /<testcase\b/.test(entry[2])) {
+        return invalid(`malformed case in ${file}`);
+      }
+
+      offset = entry.index + entry[0].length;
+      seen++;
+
+      if (/<skipped\b/.test(entry[2])) {
+        labels.push(/\bname="([^"]*)"/.exec(entry[1])?.[1] ?? '(unnamed)');
+      }
+    }
+
+    if (cases.slice(offset).trim() || seen !== tests || labels.length !== skipped) {
+      return invalid(`inconsistent counts in ${file}`);
+    }
+
+    observed += seen;
+
+    if (skipped > 0) {
+      skips[file] = (skips[file] ?? 0) + skipped;
+      (names[file] ??= []).push(...labels);
+    }
+  }
+
+  if (body.slice(end).trim() || observed !== total) {
+    return invalid('inconsistent suite inventory');
+  }
+
+  return { skips, names };
 };
 
-/**
- * The names of the skipped tests per suite file. A JUnit report carries no skip
- * reason, so a file over its budget is reported with the tests that skipped:
- * the reason (`ctx.skip(<reason>)`, a `runIf` condition) is then one search
- * away in that test's source instead of a hunt through the lane's log.
- */
-const readSkippedNames = (xml: string): Record<string, string[]> => {
-  const names: Record<string, string[]> = {};
+/** Only an affected selection can legitimately emit an empty report on CI. */
+const plannedReports = (paths: readonly string[]): Map<string, boolean> | undefined => {
+  if (!process.argv.includes('--planned')) {
+    return undefined;
+  }
 
-  for (const suite of xml.split('<testsuite ').slice(1)) {
-    const file = /\bname="([^"]*)"/.exec(suite)?.[1];
+  const expected = JSON.parse(process.env.EXOJS_JUNIT_REPORTS || 'null') as Record<string, boolean> | null;
 
-    if (file === undefined) {
-      continue;
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected)) {
+    return fail('test:skips: missing JUnit plan');
+  }
+
+  const planned = new Map<string, boolean>();
+
+  for (const [id, allowEmpty] of Object.entries(expected)) {
+    if (!/^[\w-]+$/.test(id) || typeof allowEmpty !== 'boolean') {
+      fail('test:skips: invalid JUnit plan');
     }
 
-    for (const [, testName] of suite.matchAll(/<testcase\s[^>]*?\bname="([^"]*)"[^>]*>\s*<skipped/g)) {
-      (names[file] ??= []).push(testName!);
+    planned.set(resolve(REPO_ROOT, DEFAULT_REPORT_DIR, `${id}.junit.xml`), allowEmpty);
+  }
+
+  for (const path of planned.keys()) {
+    if (!paths.includes(path)) {
+      fail(`test:skips: missing planned report ${path}`);
     }
   }
 
-  return names;
+  for (const path of paths) {
+    if (!planned.has(path)) {
+      fail(`test:skips: unexpected report ${path}`);
+    }
+  }
+
+  return planned;
 };
 
 const mergeSkips = (perFile: ReadonlyArray<Record<string, number>>): Record<string, number> => {
-  const merged: Record<string, number> = {};
+  const merged: Record<string, number> = Object.create(null);
 
   for (const skips of perFile) {
     for (const [name, count] of Object.entries(skips)) {
@@ -172,23 +250,8 @@ if (paths.length === 0) {
   );
 }
 
-const perFileSkips = paths.map(path => {
-  let xml: string;
-
-  try {
-    xml = readFileSync(path, 'utf8');
-  } catch {
-    return fail(`test:skips: no JUnit report at ${path}.`);
-  }
-
-  // An empty or truncated report would read as "nothing skipped" and pass,
-  // which is the exact failure this gate exists to prevent.
-  if (!xml.includes('<testsuites')) {
-    fail(`test:skips: ${path} is not a JUnit report — refusing to read it as zero skips.`);
-  }
-
-  return { skips: readSkips(xml), names: readSkippedNames(xml) };
-});
+const planned = plannedReports(paths);
+const perFileSkips = paths.map(path => readReport(path, planned?.get(path) ?? true));
 
 const actual = mergeSkips(perFileSkips.map(report => report.skips));
 const skippedNames = perFileSkips.reduce<Record<string, string[]>>((merged, report) => {
@@ -197,7 +260,7 @@ const skippedNames = perFileSkips.reduce<Record<string, string[]>>((merged, repo
   }
 
   return merged;
-}, {});
+}, Object.create(null));
 
 if (UPDATE_BASELINE) {
   writeBaseline(actual);
@@ -216,7 +279,7 @@ const regressions: Array<{ file: string; budget: number; actual: number }> = [];
 const improvements: Array<{ file: string; budget: number; actual: number }> = [];
 
 for (const [file, count] of Object.entries(actual)) {
-  const budget = baseline.files[file] ?? 0;
+  const budget = Object.hasOwn(baseline.files, file) ? baseline.files[file] : 0;
 
   if (count > budget) {
     regressions.push({ file, budget, actual: count });

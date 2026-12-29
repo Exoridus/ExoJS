@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { recheckArguments, timeoutOnlyFailures, type VitestJsonReport } from '../../scripts/run-tests';
+import { recheckArguments, recheckPassed, timeoutOnlyFailures, type VitestJsonReport } from '../../scripts/run-tests';
 
 const timedOut = 'Error: Test timed out in 15000ms.\nIf this is a long-running test, pass a timeout value as the last argument.';
 const hookTimedOut = 'Error: Hook timed out in 10000ms.';
@@ -67,5 +67,22 @@ describe('recheckArguments', () => {
       '--no-file-parallelism',
       'test/a.test.ts',
     ]);
+  });
+});
+
+describe('recheckPassed', () => {
+  const result = (name: string, ...statuses: string[]) => ({
+    name,
+    status: statuses.includes('failed') ? 'failed' : 'passed',
+    assertionResults: statuses.map(status => ({ fullName: 'suite > case', status, failureMessages: [] })),
+  });
+  const first = { testResults: [result('a', 'failed', 'passed'), result('b', 'failed')] };
+
+  it('requires every timed-out identity to pass with the original multiplicity', () => {
+    expect(recheckPassed(first, { testResults: [result('a', 'passed', 'passed'), result('b', 'passed')] })).toBe(true);
+
+    for (const other of [result('a', 'passed'), result('a', 'skipped', 'passed'), result('c', 'passed', 'passed')]) {
+      expect(recheckPassed(first, { testResults: [result('b', 'passed'), other] })).toBe(false);
+    }
   });
 });

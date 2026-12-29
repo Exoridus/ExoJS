@@ -675,11 +675,35 @@ export const planCi = ({
     changedExamples,
     produceGallery: candidate && refName === 'next',
     smokeMatrix: smoke ? smokeEntries(smokeSample) : [],
-    skipBudget: effective.unit,
+    skipBudget: lanes.some(lane => lane.junit),
     coverage,
     unitCoverage: coverage && effective.unit,
     fullQualification,
   };
+};
+
+// Record every Vitest invocation, including secondary rows in the same job.
+// Only selected PR runs have a validated path to a zero-test JUnit document.
+export const junitReports = (plan: CiPlan): Record<string, boolean> => {
+  const reports: Record<string, boolean> = plan.build ? { build: false, 'production-stripping': false } : {};
+
+  for (const lane of plan.test.filter(entry => entry.junit)) {
+    const outputs = [...lane.run.matchAll(/--outputFile\.junit=\.\/test-results\/([\w-]+)\.junit\.xml/g)];
+
+    if (!outputs.some(match => match[1] === lane.id) || outputs.length !== lane.run.split('--reporter=junit').length - 1) {
+      throw new Error(`Incomplete JUnit outputs for ${lane.id}`);
+    }
+
+    for (const [, id] of outputs) {
+      if (Object.hasOwn(reports, id)) {
+        throw new Error(`Duplicate JUnit output for ${id}`);
+      }
+
+      reports[id] = lane.affectedMode === 'enforce';
+    }
+  }
+
+  return reports;
 };
 
 const parseChangedFiles = (raw: string | undefined): string[] => {
@@ -762,6 +786,7 @@ const main = (): void => {
   const lines = [
     `gates=${JSON.stringify(gates)}`,
     `test=${JSON.stringify(test)}`,
+    `junitReports=${JSON.stringify(junitReports(plan))}`,
     `verify=${JSON.stringify(verify)}`,
     `smokeMatrix=${JSON.stringify(smokeMatrix)}`,
     `changedExamples=${JSON.stringify(changedExamples)}`,

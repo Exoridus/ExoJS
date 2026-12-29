@@ -408,6 +408,26 @@ describe('affected-test execution adapter with real Vitest', () => {
     expect(executions()[0].unhandledErrors).toBeGreaterThan(0);
   });
 
+  it('refuses a timeout recheck that skips the original failure while a sibling passes', () => {
+    write(
+      selectedFile.file,
+      `import { existsSync, writeFileSync } from 'node:fs';
+       import { it } from 'vitest';
+       it('sibling', () => {});
+       it.skipIf(existsSync('.workspace/retried'))('timeout', async () => {
+         writeFileSync('.workspace/retried', 'yes');
+         await new Promise(() => {});
+       }, 50);`,
+    );
+    commit();
+
+    const result = run(plan(), [], {}, runner);
+
+    expect(result.stdout).toContain('Rechecking 1 file(s)');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('did not pass every timed-out test');
+  });
+
   it('keeps timeout-only retries native even if the manifest changes during the first run', () => {
     write(
       selectedFile.file,
