@@ -63,6 +63,20 @@ describe('Observable', () => {
     expect(value.subscriberCount).toBe(0);
   });
 
+  test('an old cleanup cannot detach a new subscription for the same listener', () => {
+    const source = new Observable(0);
+    const derived = source.map(value => value * 2);
+    const listener = vi.fn();
+    const old = derived.subscribe(listener);
+    old();
+    const current = derived.subscribe(listener);
+    old();
+    source.value = 2;
+    expect(listener).toHaveBeenCalledWith(4);
+    current();
+    expect(source.subscriberCount).toBe(0);
+  });
+
   test('delivers changes made by a listener as a new round, never out of order', () => {
     const value = new Observable(0);
     const seen: Array<[string, number]> = [];

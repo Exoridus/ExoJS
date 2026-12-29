@@ -89,7 +89,14 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
       throw error;
     }
 
+    let active = true;
+
     return (): void => {
+      if (!active) {
+        return;
+      }
+
+      active = false;
       listeners.remove(listener);
 
       if (!this._notifying) {

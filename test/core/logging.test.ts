@@ -5,6 +5,34 @@ import { _resetHello, createConsoleSink, hello, type LogEntry, Logger, logger, L
 // ---------------------------------------------------------------------------
 
 describe('Logger', () => {
+  test('a sink can replace itself without skipping or adding deliveries to the current entry', () => {
+    const log = new Logger();
+    const calls: string[] = [];
+
+    const replace = (): void => {
+      calls.push('replace');
+      unsubscribe();
+      log.addSink(() => calls.push('next'));
+    };
+
+    const unsubscribe = log.addSink(replace);
+    log.addSink(() => calls.push('other'));
+    log.error('first');
+    log.error('second');
+    expect(calls).toEqual(['replace', 'other', 'other', 'next']);
+  });
+
+  test('releasing a sink twice cannot affect a later registration', () => {
+    const log = new Logger();
+    const sink = vi.fn();
+    const unsubscribe = log.addSink(sink);
+    unsubscribe();
+    log.addSink(sink);
+    unsubscribe();
+    log.error('still attached');
+    expect(sink).toHaveBeenCalledOnce();
+  });
+
   test('a throwing sink does not interrupt later sinks or engine control flow', () => {
     const instance = new Logger();
     const received: LogEntry[] = [];

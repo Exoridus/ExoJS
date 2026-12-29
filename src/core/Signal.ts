@@ -164,10 +164,8 @@ export class Signal<Args extends unknown[] = []> {
       // Reconcile the latest intent in `_flushPending` against `_handlers`,
       // whose membership stays unchanged until the outermost dispatch ends.
       (this._pendingOps ??= new Map()).set(handler, 'add');
-    } else if (this._indexedHandlers !== null) {
-      this._updateIndexedHandler(this._indexedHandlers, handler, 'add');
-    } else if (!this._handlers.includes(handler)) {
-      this._handlers.push(handler);
+    } else {
+      this._addHandler(handler);
     }
 
     return this;
@@ -394,6 +392,20 @@ export class Signal<Args extends unknown[] = []> {
     return this;
   }
 
+  private _addHandler(handler: StoredHandler): void {
+    // Keep small signals array-only. Bound linear scans and shifts on fan-out
+    // channels by promoting them to the indexed representation once.
+    if (this._indexedHandlers === null && this._handlers.length >= 64) {
+      this._indexedHandlers = new Set(this._handlers);
+    }
+
+    if (this._indexedHandlers !== null) {
+      this._updateIndexedHandler(this._indexedHandlers, handler, 'add');
+    } else if (!this._handlers.includes(handler)) {
+      this._handlers.push(handler);
+    }
+  }
+
   private _rebuildHandlerSnapshot(index: Set<StoredHandler>): number {
     for (const handler of index) {
       this._handlers.push(handler);
@@ -429,20 +441,16 @@ export class Signal<Args extends unknown[] = []> {
     }
 
     for (const [handler, op] of this._pendingOps) {
-      if (this._indexedHandlers !== null) {
-        this._updateIndexedHandler(this._indexedHandlers, handler, op);
-
-        continue;
-      }
-
-      const index = this._handlers.indexOf(handler);
-
       if (op === 'add') {
-        if (index === -1) {
-          this._handlers.push(handler);
+        this._addHandler(handler);
+      } else if (this._indexedHandlers !== null) {
+        this._updateIndexedHandler(this._indexedHandlers, handler, op);
+      } else {
+        const index = this._handlers.indexOf(handler);
+
+        if (index !== -1) {
+          removeArrayItems(this._handlers, index, 1);
         }
-      } else if (index !== -1) {
-        removeArrayItems(this._handlers, index, 1);
       }
     }
 
