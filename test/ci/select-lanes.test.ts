@@ -147,6 +147,12 @@ describe('CI lane selection — engine/site areas', () => {
     expect(lanes.siteBuild).toBe(false);
   });
 
+  it.each(['build-api', 'api-cache', 'sort-union-members'])('runs guide consumers when %s changes', script => {
+    const { lanes } = decide(`site/scripts/${script}.ts`);
+    expect(lanes.unit).toBe(true);
+    expect(lanes.siteBuild).toBe(true);
+  });
+
   it('site-only change runs site build but NOT engine/browser/package lanes', () => {
     const { areas, lanes } = decide('site/src/pages/index.astro');
     expect(areas).toMatchObject({ engine: false, site: true, audioFx: false, tilemapWorker: false });

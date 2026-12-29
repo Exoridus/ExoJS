@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
+import { readTarEntries } from '../../scripts/pages/archive-safety.ts';
 import { createExecRunner } from '../../scripts/release/command-runner.ts';
 import { resolveSiteBuild } from './write-site-build.ts';
 
@@ -15,6 +17,43 @@ const packageDirectories = [
   'packages/exojs-assets',
   'packages/exojs-build',
 ];
+
+// pnpm resolves workspace ranges concurrently. Only dependency maps are unordered;
+// changing the order of conditional exports would change module resolution.
+export const deterministicProjectPackage = (archive: Buffer): Buffer => {
+  const tar = gunzipSync(archive);
+  const entries = readTarEntries(tar).filter(entry => entry.name === 'package/package.json');
+
+  if (entries.length !== 1 || entries[0]?.type !== 'file') {
+    throw new Error('Expected one package manifest in the project archive');
+  }
+
+  const { dataOffset, size } = entries[0];
+  const manifest = JSON.parse(tar.toString('utf8', dataOffset, dataOffset + size));
+
+  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    const map = manifest[field];
+
+    if (map) {
+      manifest[field] = Object.fromEntries(
+        Object.keys(map)
+          .sort()
+          .map(key => [key, map[key]]),
+      );
+    }
+  }
+
+  // Reordering preserves the tar member length, padding and header checksum.
+  const bytes = Buffer.from(JSON.stringify(manifest, null, 2));
+
+  if (bytes.length !== size) {
+    throw new Error('Unexpected pnpm manifest serialization');
+  }
+
+  bytes.copy(tar, dataOffset);
+
+  return gzipSync(tar);
+};
 
 /** Runnable Next exports must use the built packages served by this site, including unpublished APIs. */
 export const syncProjectPackages = (corePackageRoot = repoRoot): void => {
@@ -46,7 +85,8 @@ export const syncProjectPackages = (corePackageRoot = repoRoot): void => {
         throw new Error(`Could not prepare the standalone export for ${metadata.name}: ${result.stderr || result.stdout}`);
       }
 
-      const bytes = readFileSync(archive);
+      const bytes = deterministicProjectPackage(readFileSync(archive));
+      writeFileSync(archive, bytes);
       packages[metadata.name] = {
         path: `vendor/project-packages/${filename}`,
         version: metadata.version,

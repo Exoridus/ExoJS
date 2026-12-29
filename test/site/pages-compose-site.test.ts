@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import {
   parseChannelsDocument,
 } from '../../scripts/pages/compose-site';
 import { writeLegacyChannelRoutes, writeLocaleRedirects } from '../../scripts/pages/legacy-routes';
+import { MODEL_RESOLVER, NEXT_RESOLVER } from '../../scripts/pages/shared-models';
 import {
   createSiteBuildManifest,
   hashTreeFiles,
@@ -52,7 +53,7 @@ const source = (channel: string, seed: string): ChannelSource => ({
   digest: `sha256:${'d'.repeat(64)}`,
 });
 
-const buildChannel = (channel: 'stable' | 'next', seed: string, files: Record<string, string>): string => {
+const buildChannel = (channel: 'stable' | 'next', seed: string, files: Record<string, string | Buffer>): string => {
   const dir = join(work, `${channel}-${seed}`);
 
   for (const [rel, content] of Object.entries(files)) {
@@ -402,5 +403,64 @@ describe('Shared publication', () => {
       const next = buildChannel('next', files['blog/other.js'] ? '1' : '2', { ...nextFiles, ...files });
       expect(() => compose(join(work, 'out'), stable, next)).toThrow(/Unsupported blog path|Missing publication metadata/);
     }
+  });
+});
+
+describe('shared model delivery', () => {
+  const root = 'vendor/exojs-assets/media/models/meridian/';
+
+  const model = (uri?: string) => {
+    const json = Buffer.from(JSON.stringify({ asset: { version: '2.0' }, buffers: [{ uri }] }));
+    const header = Buffer.alloc(20);
+    header.write('glTF');
+    header.writeUInt32LE(2, 4);
+    header.writeUInt32LE(json.length + 20, 8);
+    header.writeUInt32LE(json.length, 12);
+    header.write('JSON', 16);
+
+    return Buffer.concat([header, json]);
+  };
+
+  it('only shares identical standalone catalog models and recovers the exact Next candidate', () => {
+    const same = `${root}same.glb`;
+    const local = `${root}relative.glb`;
+    const different = `${root}different.glb`;
+    const files = { [same]: model(), [local]: model('page.bin'), [different]: model() };
+    const stable = buildChannel('stable', 'a', { ...stableFiles, ...files });
+    const next = buildChannel('next', 'b', { ...nextFiles, ...files, [different]: 'changed', [MODEL_RESOLVER]: NEXT_RESOLVER });
+    const out = join(work, 'pair');
+    const report = compose(out, stable, next);
+    expect(report.problems).toEqual([]);
+    expect(report.bytes).toBe(report.forecast?.bytes);
+    expect(existsSync(join(out, 'next', same))).toBe(false);
+    expect(readFileSync(join(out, 'next', local))).toEqual(files[local]);
+    expect(readFileSync(join(out, 'next', different), 'utf8')).toBe('changed');
+    expect(readFileSync(join(out, 'next', MODEL_RESOLVER), 'utf8')).toContain('models/meridian/same.glb');
+    const dest = join(work, 'restored');
+    extractComposedChannel(out, 'next/', dest);
+    expect(hashTreeFiles(dest)).toEqual(hashTreeFiles(next));
+    writeFileSync(join(out, same), 'altered');
+    expect(() => extractComposedChannel(out, 'next/', join(work, 'corrupt'))).toThrow('Invalid shared model');
+  });
+
+  it('recovers a sharing-capable Next candidate carried intact by an older publisher', () => {
+    const files = { [`${root}same.glb`]: model() };
+    const stable = buildChannel('stable', 'a', { ...stableFiles, ...files });
+    const next = buildChannel('next', 'b', { ...nextFiles, ...files, [MODEL_RESOLVER]: NEXT_RESOLVER });
+    cpSync(next, join(stable, 'next'), { recursive: true });
+
+    const dest = join(work, 'recovered');
+    extractComposedChannel(stable, 'next/', dest);
+    expect(hashTreeFiles(dest)).toEqual(hashTreeFiles(next));
+
+    rmSync(join(stable, 'next', root, 'same.glb'));
+    expect(() => extractComposedChannel(stable, 'next/', join(work, 'incomplete'))).toThrow('not intact');
+  });
+
+  it('keeps older resolvers and their media local', () => {
+    const files = { [`${root}old.glb`]: model(), [MODEL_RESOLVER]: 'legacy' };
+    const out = join(work, 'pair');
+    expect(compose(out, buildChannel('stable', 'a', files), buildChannel('next', 'b', files)).problems).toEqual([]);
+    expect(readFileSync(join(out, 'next', root, 'old.glb'))).toEqual(model());
   });
 });

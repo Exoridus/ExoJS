@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,7 @@ import { openGate, replayMove } from '../../examples/guides/network/prediction';
 import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_REDIRECTS } from '../../site/src/lib/guide-structure';
 import { extractSnippetRegion } from '../../site/src/lib/source-snippets';
+import { apiPages } from './generated-api';
 
 describe('guide workshop', () => {
   const paths = new Set(getRunnableExamples().map(example => example.path));
@@ -61,14 +62,9 @@ describe('guide workshop', () => {
   });
 
   it('keeps fenced API examples separate from prose and preserves line comments', () => {
-    const directory = 'site/src/content/api';
     const examples = new Map<string, string[]>();
 
-    for (const file of readdirSync(directory).filter(name => name.endsWith('.json'))) {
-      const page = JSON.parse(readFileSync(`${directory}/${file}`, 'utf8')) as {
-        description: string;
-        sections: Array<{ paragraphs: string[] }>;
-      };
+    for (const [file, page] of Object.entries(apiPages)) {
       expect(page.description).not.toContain('```');
       const blocks = page.sections.flatMap(section => section.paragraphs.filter(text => text.includes('```')));
 
@@ -85,8 +81,8 @@ describe('guide workshop', () => {
       }
     }
 
-    expect(examples.get('audio-generator.json')?.join('\n')).toMatch(/\/\/ \.\.\.later\nif \('detune' in voice\)/u);
-    expect(examples.get('shader-filter.json')?.join('\n')).toContain('#version 300 es\n');
+    expect(examples.get('audio-generator')?.join('\n')).toMatch(/\/\/ \.\.\.later\nif \('detune' in voice\)/u);
+    expect(examples.get('shader-filter')?.join('\n')).toContain('#version 300 es\n');
   });
 
   it('resolves former chapter paths directly and keeps them out of navigation', () => {

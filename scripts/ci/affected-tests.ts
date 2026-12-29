@@ -594,12 +594,19 @@ export const selectAffectedTests = async (context: Vitest, changedFiles: readonl
     inventory,
     durationMs: performance.now() - started,
   });
-  const full = (reasons: string[]): AffectedTestSelection =>
-    finish(
+
+  const full = (reasons: string[]): AffectedTestSelection => {
+    // The full list belongs to the selection. Repeating every deleted path
+    // for every test can exceed the JSON string limit on large migrations.
+    const detail = reasons.length === 1 ? reasons[0]! : `${reasons.length} reasons for full validation. See fallbackReasons.`;
+
+    return finish(
       'full',
       reasons,
-      inventory.map(entry => ({ ...entry, reasons: reasons.map(detail => ({ kind: 'full', detail })) })),
+      inventory.map(entry => ({ ...entry, reasons: [{ kind: 'full', detail }] })),
     );
+  };
+
   const changed = new Map<string, string>();
   const fallbackReasons: string[] = [];
 

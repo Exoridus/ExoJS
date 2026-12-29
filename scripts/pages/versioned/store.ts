@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 import {
   isResourcePath,
@@ -72,6 +73,36 @@ export class ContentStore {
     return { path, kind, ...this.put(bytes) };
   }
 
+  /** Keep directly linked media raw. Reader text can use a smaller verified transport. */
+  readerResource(path: string, kind: ResourceKind, bytes: Buffer): ResourceRef {
+    // Retained channel bundles read archive search indexes as plain JSON.
+    if (kind !== 'media' && kind !== 'search' && bytes.length >= 1024) {
+      const encoded = gzipSync(bytes);
+
+      if (encoded.length < bytes.length) {
+        return { ...this.resource(path, kind, encoded), gzip: { sha256: digest(bytes), size: bytes.length } };
+      }
+    }
+
+    return this.resource(path, kind, bytes);
+  }
+
+  readResource(ref: ResourceRef): Buffer {
+    const bytes = this.read(ref.sha256, ref.size);
+
+    if (!ref.gzip) {
+      return bytes;
+    }
+
+    const decoded = gunzipSync(bytes, { maxOutputLength: ref.gzip.size });
+
+    if (decoded.length !== ref.gzip.size || digest(decoded) !== ref.gzip.sha256) {
+      throw new Error(`Decoded content integrity failure: ${ref.path}`);
+    }
+
+    return decoded;
+  }
+
   manifest(
     identity: Omit<VersionContentManifest, 'schemaVersion' | 'resources' | 'profile'>,
     resources: ResourceRef[],
@@ -85,7 +116,7 @@ export class ContentStore {
     });
 
     for (const ref of manifest.resources) {
-      this.read(ref.sha256, ref.size);
+      this.readResource(ref);
     }
 
     const { sha256 } = this.put(jsonBytes(manifest));
@@ -134,7 +165,7 @@ export class ContentStore {
 
     for (const entry of next.versions) {
       for (const ref of this.loadManifest(entry).resources) {
-        this.read(ref.sha256, ref.size);
+        this.readResource(ref);
       }
     }
 
@@ -151,7 +182,7 @@ export class ContentStore {
       live.add(entry.manifest);
 
       for (const ref of this.loadManifest(entry).resources) {
-        this.read(ref.sha256, ref.size);
+        this.readResource(ref);
         live.add(ref.sha256);
       }
     }

@@ -330,6 +330,44 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
     }
   });
 
+  it('round-trips compressed archive text and rejects a false decoded digest or size', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'version-compressed-'));
+
+    try {
+      const store = new ContentStore(work);
+      const text = 'sample content'.repeat(1000);
+      const bytes = Buffer.from(text);
+      const data = store.readerResource('api.json', 'api', bytes);
+      expect(data.gzip).toEqual({ sha256: digest(bytes), size: bytes.length });
+      expect(store.readerResource('poster.webp', 'media', bytes).gzip).toBeUndefined();
+      const search = store.readerResource('indexes/search.json', 'search', jsonBytes([text]));
+      expect(search.gzip).toBeUndefined();
+      expect(() => store.manifest(release, [{ ...data, kind: 'search' }], 'reader')).toThrow('Invalid');
+      expect(JSON.parse(store.read(search.sha256, search.size).toString())).toEqual([text]);
+      expect(store.readResource(data)).toEqual(bytes);
+      const entry = store.manifest(release, [data], 'reader');
+      const client = new VersionContentClient(
+        '/test/',
+        async input =>
+          new Response(
+            new Uint8Array(
+              readFileSync(join(work, (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).slice(6))),
+            ),
+          ),
+      );
+      expect(await client.text(entry, data.path)).toBe(text);
+      const invalid = { ...data, gzip: { sha256: sha.padEnd(64, '0'), size: bytes.length } };
+      expect(() => store.manifest(release, [invalid], 'reader')).toThrow('integrity');
+      const bad = { ...store.loadManifest(entry), resources: [invalid] };
+      const altered = { ...entry, manifest: store.put(jsonBytes(bad)).sha256 };
+      await expect(client.text(altered, data.path)).rejects.toThrow('integrity');
+      invalid.gzip.size--;
+      await expect(client.text({ ...entry, manifest: store.put(jsonBytes(bad)).sha256 }, data.path)).rejects.toThrow('declared size');
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('fetches exact historical records and rejects a corrupted blob rather than using another version', async () => {
     const work = mkdtempSync(join(tmpdir(), 'version-client-'));
 

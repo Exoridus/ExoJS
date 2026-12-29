@@ -21,7 +21,17 @@ export interface AssetSuggestion {
   local: boolean;
 }
 
-const mediaBase = 'vendor/exojs-assets/media/';
+// The preview, asset suggestions and standalone exports must agree on each model URL.
+export const catalogResolver = async (): Promise<(path: string) => string> => {
+  const url = buildPublicUrl('vendor/exojs-assets/esm/assetUrl.js');
+
+  if (new URL(url).origin !== location.origin) {
+    throw new Error('Expected a local catalog resolver');
+  }
+
+  return (await import(/* @vite-ignore */ url)).assetUrl;
+};
+
 const safePath = (path: string): boolean =>
   /^(?:[\w.-]+\/)*[\w.-]+$/.test(path) && !path.split('/').some(part => part === '.' || part === '..');
 
@@ -59,7 +69,7 @@ export const loadContentManifest = (): Promise<ContentManifest> => {
 
 /** Media is fetched only when the editor displays an available preview. */
 export const loadAssetSuggestions = async (): Promise<AssetSuggestion[]> => {
-  const { entries, provenance } = await loadContentManifest();
+  const [{ entries, provenance }, assetUrl] = await Promise.all([loadContentManifest(), catalogResolver()]);
 
   return entries
     .filter(entry => safePath(entry.path))
@@ -79,8 +89,8 @@ export const loadAssetSuggestions = async (): Promise<AssetSuggestion[]> => {
 
       return {
         ...entry,
-        source: buildPublicUrl(mediaBase + entry.path),
-        preview: preview && safePath(preview) ? buildPublicUrl(mediaBase + preview) : undefined,
+        source: assetUrl(entry.path),
+        preview: preview && safePath(preview) ? assetUrl(preview) : undefined,
         properties: properties === '' ? undefined : properties,
         credit: credit && `${credit.author} · ${credit.license}`,
         local: false,

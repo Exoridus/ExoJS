@@ -7,6 +7,8 @@ import { extname, join, relative, resolve } from 'node:path';
 
 import { chromium, firefox, type Page } from 'playwright';
 
+import { ContentStore } from '../../scripts/pages/versioned/store.ts';
+
 const [tree, evidence, browserName = 'chromium', executablePath] = process.argv.slice(2);
 
 if (!tree || !evidence || !['chromium', 'firefox'].includes(browserName)) {
@@ -303,14 +305,23 @@ try {
   });
 
   const sharedTextures = new Set<string>();
+  const store = new ContentStore(join(root, '_versions'));
+  const registry = store.readRegistry();
 
   for (const version of ['v0.20.0', 'v0.21.0', 'v0.22.0']) {
     await scenario(`${version}-runtime`, async page => {
       await page.goto(`${origin}/ExoJS/${version}/playground/examples/getting-started/hello-world/`);
       const runtime = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/vendor/exojs/esm/index.js'));
-      const texture = page.waitForResponse(response =>
-        /\/ExoJS\/_versions\/media\/[a-f0-9]{64}\.png$/.test(new URL(response.url()).pathname),
-      );
+      const entry = registry.versions.find(item => item.id === version);
+      assert(entry);
+      const ref = store.loadManifest(entry).resources.find(item => item.path === 'runtime.json');
+      assert(ref);
+      const record = JSON.parse(store.readResource(ref).toString()) as {
+        files: Array<{ path: string; sharedPath?: string; sha256: string; size: number }>;
+      };
+      const expected = record.files.find(file => file.path.endsWith('/media/images/platformer-tiles-image.png'));
+      assert(expected?.sharedPath);
+      const texture = page.waitForResponse(response => new URL(response.url()).pathname === `/ExoJS/${expected.sharedPath}`);
       await page.getByRole('button', { name: 'Run example' }).click();
       await page.frameLocator('iframe').locator('canvas').first().waitFor({ state: 'visible', timeout: 20000 });
       const response = await runtime;
@@ -318,13 +329,14 @@ try {
       assert(response.url().includes('/ExoJS/_versions/runtimes/'));
       const image = await texture;
       assert(image.ok());
-      assert(
-        new URL(image.url()).pathname.endsWith(
-          `/${createHash('sha256')
-            .update(await image.body())
-            .digest('hex')}.png`,
-        ),
-      );
+      const pixels = await image.body();
+      assert.equal(pixels.length, expected.size);
+      assert.equal(createHash('sha256').update(pixels).digest('hex'), expected.sha256);
+
+      if (expected.sharedPath.startsWith('_versions/media/')) {
+        assert.equal(expected.sharedPath, `_versions/media/${expected.sha256}.png`);
+      }
+
       sharedTextures.add(image.url());
 
       if (version === 'v0.22.0') {
@@ -339,7 +351,7 @@ try {
     });
   }
 
-  assert.equal(sharedTextures.size, 1, 'Equivalent release textures must use one content-addressed URL');
+  assert.equal(sharedTextures.size, 1, 'Equivalent release textures must use one verified URL');
 
   await scenario('v0.22.0-path-dependent-bitmap-font', async page => {
     await page.setViewportSize({ width: 1440, height: 1250 });

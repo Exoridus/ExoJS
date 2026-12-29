@@ -14,7 +14,7 @@
  *   />
  *
  * `examples` are "<category>/<slug>" playground refs; `api` are content slugs
- * under site/src/content/api. Both are resolved at build time — an unknown ref
+ * in the generated API collection. Both are resolved at build time — an unknown ref
  * fails the build with a clear message rather than shipping a dead link.
  */
 
@@ -63,7 +63,7 @@ if (api.length > 0) {
     const entry = byId.get(slug);
 
     if (!entry) {
-      throw new Error(`[TryIt] Unknown API page "${slug}" — no matching page under src/content/api`);
+      throw new Error(`[TryIt] Unknown API page "${slug}" — no matching page in the API collection`);
     }
 
     return { label: entry.data.symbol || entry.data.title, href: toApiHref(base, slug) };

@@ -2,10 +2,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { isResourcePath, SHA256 } from '../../../site/src/lib/version-content.ts';
+import { standaloneModel } from '../shared-models.ts';
 import { computeContentHash, type SiteBuildFileEntry, type SiteBuildManifest } from '../site-manifest.ts';
 import { digest } from './store.ts';
 
-const standaloneMedia = /\.(?:png|jpe?g|webp|avif|jxl|ktx2|ogg|mp3|wav|webm|mp4)$/;
+const standaloneMedia = /\.(?:glb|png|jpe?g|webp|avif|jxl|ktx2|ogg|mp3|wav|webm|mp4)$/;
 const libraryResolver =
   /^export const assetUrl = \(path\) => new URL\(path, (new URL\((?:\/\* @vite-ignore \*\/ )?'\.\.\/media\/', import\.meta\.url\))\)\.href;\r?$/m;
 
@@ -71,6 +72,7 @@ const parseAssetManifest = (contents: Buffer): AssetManifest | undefined => {
 const shareArchiveMedia = (
   root: string,
   files: readonly SiteBuildFileEntry[],
+  liveMedia: ReadonlyMap<string, string>,
 ): { modulePath: string; moduleBytes: Buffer; shared: ReadonlyMap<string, string> } | undefined => {
   const inventory = new Map(files.map(file => [file.path, file]));
   const library = inventory.has('vendor/exojs-assets/esm/assetUrl.js');
@@ -116,7 +118,11 @@ const shareArchiveMedia = (
       throw new Error(`Archived asset catalog does not match the verified site: ${logical}`);
     }
 
-    const sharedPath = `_versions/media/${file.sha256}${extension}`;
+    if (extension === '.glb' && (!/^models\/meridian\/[\w.-]+\.glb$/.test(path) || !standaloneModel(readVerified(root, file)))) {
+      return undefined;
+    }
+
+    const sharedPath = liveMedia.get(`${file.sha256}${extension}`) ?? `_versions/media/${file.sha256}${extension}`;
     shared.set(logical, sharedPath);
 
     // Keep distinct loader keys and names while serving one physical file.
@@ -146,15 +152,41 @@ const shareArchiveMedia = (
   return shared.size ? { modulePath, moduleBytes: Buffer.from(rewritten), shared } : undefined;
 };
 
+/** Only simple, same-format standalone files can be reused by an archive runner. */
+export const liveMediaIndex = (manifests: SiteBuildManifest[]): Map<string, string> => {
+  const index = new Map<string, string>();
+
+  for (const manifest of manifests) {
+    for (const file of manifest.files) {
+      const extension = standaloneMedia.exec(file.path)?.[0];
+
+      if (extension && /^vendor\/exojs-(?:demo-)?assets\/media\/[\w./-]+$/.test(file.path) && isResourcePath(file.path)) {
+        const key = file.sha256 + extension;
+
+        if (!index.has(key)) {
+          index.set(key, (manifest.channel === 'next' ? 'next/' : '') + file.path);
+        }
+      }
+    }
+  }
+
+  return index;
+};
+
 /** Project a verified runner with shared standalone media and intact path-dependent assets. */
-export const publishArchiveRuntime = (output: string, root: string, manifest: SiteBuildManifest) => {
+export const publishArchiveRuntime = (
+  output: string,
+  root: string,
+  manifest: SiteBuildManifest,
+  liveMedia: ReadonlyMap<string, string> = new Map(),
+) => {
   const files = manifest.files.filter(file => isRuntimeFile(file.path));
 
   if (!['preview.html', 'vendor/exojs/esm/index.js'].every(path => files.some(file => file.path === path))) {
     return null;
   }
 
-  const media = shareArchiveMedia(root, files);
+  const media = shareArchiveMedia(root, files, liveMedia);
   const delivered = files.map(file => {
     if (media && file.path === media.modulePath) {
       return { path: file.path, size: media.moduleBytes.length, sha256: digest(media.moduleBytes) };
@@ -176,6 +208,10 @@ export const publishArchiveRuntime = (output: string, root: string, manifest: Si
         throw new Error(`Runtime identity collision: ${file.path}`);
       }
     } else {
+      if (sharedPath && !sharedPath.startsWith('_versions/media/')) {
+        throw new Error(`Missing live asset: ${sharedPath}`);
+      }
+
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, bytes, { flag: 'wx' });
     }

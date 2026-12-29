@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 
 import { assertSiteBuildIdentity, SITE_BUILD_FILE, type SiteBuildIdentity } from '../../scripts/pages/site-manifest';
+import { API_SNAPSHOT, decodeApiSnapshot } from '../../scripts/pages/versioned/api-snapshot.ts';
 import routing from '../ai/skills.json';
 import { type ApiSymbolData } from '../src/lib/api-schema';
 import { getRunnableExamples } from '../src/lib/examples-catalog';
@@ -89,13 +90,10 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
   };
 
   const apiRoutes = new Map<string, string>();
-  const apiDirectory = join(site, 'src/content/api');
+  const pages = decodeApiSnapshot(readFileSync(join(dist, API_SNAPSHOT)), identity) as Record<string, ApiSymbolData>;
 
-  for (const file of readdirSync(apiDirectory)
-    .filter(path => path.endsWith('.json'))
-    .sort(order)) {
-    const metadata = JSON.parse(read(join(apiDirectory, file))) as ApiSymbolData;
-    const url = page(`api/${file.slice(0, -5)}/`);
+  for (const [slug, metadata] of Object.entries(pages)) {
+    const url = page(`api/${slug}/`);
     const exported = metadata.sections.some(section => section.id === 'import' && section.importLine);
     const names = exported
       ? [metadata.symbol]

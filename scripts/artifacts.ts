@@ -17,7 +17,6 @@ export const RUN_ARTIFACTS: readonly string[] = [
   'test/perf/results',
   'test/rendering/browser/__screenshots__',
   'test/rendering/parity/__screenshots__',
-  'site/.api-staging',
   'site/dist',
 ];
 
@@ -25,6 +24,7 @@ export const RUN_ARTIFACTS: readonly string[] = [
 export const BUILD_CACHES: readonly string[] = [
   '.cache',
   'site/.astro',
+  'site/.api-cache',
   'site/public/vendor',
   'site/public/assets',
   'site/public/examples',

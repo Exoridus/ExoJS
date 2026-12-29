@@ -73,7 +73,7 @@ const declaredCustomProperties = (): Record<string, string> => {
 const config: Config = {
   extends: ['stylelint-config-standard-scss'],
   plugins: ['stylelint-value-no-unknown-custom-properties'],
-  ignoreFiles: ['dist/**', '.astro/**', 'node_modules/**', 'public/**', 'src/generated/**', 'src/content/api/**'],
+  ignoreFiles: ['dist/**', '.astro/**', 'node_modules/**', 'public/**', 'src/generated/**'],
   reportNeedlessDisables: true,
   reportInvalidScopeDisables: true,
   reportDescriptionlessDisables: true,

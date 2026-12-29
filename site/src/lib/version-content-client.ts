@@ -52,6 +52,11 @@ export class VersionContentClient {
     }
 
     const bytes = await response.arrayBuffer();
+
+    return this.verify(bytes, hash, size);
+  }
+
+  private async verify(bytes: ArrayBuffer, hash: string, size?: number): Promise<ArrayBuffer> {
     const actual = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), value =>
       value.toString(16).padStart(2, '0'),
     ).join('');
@@ -139,7 +144,34 @@ export class VersionContentClient {
       throw new Error(`Resource not available in ${entry.id}: ${path}`);
     }
 
-    return new TextDecoder().decode(await this.blob(reference.sha256, reference.size));
+    const bytes = await this.blob(reference.sha256, reference.size);
+
+    if (!reference.gzip) {
+      return new TextDecoder().decode(bytes);
+    }
+
+    const decoded = new Uint8Array(reference.gzip.size);
+    const reader = new Response(bytes).body!.pipeThrough(new DecompressionStream('gzip')).getReader();
+    let offset = 0;
+
+    for (;;) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      if (offset + value.length > decoded.length) {
+        await reader.cancel();
+
+        throw new Error('Version resource exceeds its declared size');
+      }
+
+      decoded.set(value, offset);
+      offset += value.length;
+    }
+
+    return new TextDecoder().decode(await this.verify(decoded.buffer, reference.gzip.sha256, offset));
   }
 
   async json<T>(entry: VersionEntry, path: string): Promise<T> {

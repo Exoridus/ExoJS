@@ -7,6 +7,8 @@ export interface ResourceRef {
   kind: ResourceKind;
   sha256: string;
   size: number;
+  /** Reader-only transport. Verify the stored blob and its decoded content separately. */
+  gzip?: { sha256: string; size: number };
 }
 
 export interface VersionEntry {
@@ -110,7 +112,18 @@ export const parseVersionManifest = (value: unknown): VersionContentManifest => 
       !SHA256.test(ref.sha256) ||
       typeof ref.size !== 'number' ||
       !Number.isSafeInteger(ref.size) ||
-      ref.size < 0
+      ref.size < 0 ||
+      (ref.gzip !== undefined &&
+        (value.profile !== 'reader' ||
+          ref.kind === 'media' ||
+          ref.kind === 'search' ||
+          !record(ref.gzip) ||
+          typeof ref.gzip.sha256 !== 'string' ||
+          !SHA256.test(ref.gzip.sha256) ||
+          typeof ref.gzip.size !== 'number' ||
+          !Number.isSafeInteger(ref.gzip.size) ||
+          ref.gzip.size <= ref.size ||
+          ref.gzip.size > 128 * 1024 * 1024))
     ) {
       throw new Error('Invalid or duplicate resource reference');
     }
