@@ -667,7 +667,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
 
         float leaving = min(min(next.x, next.y), leave);
 
-        if (cell.x >= 0 && cell.y >= 0 && float(cell.x) < cells.x && float(cell.y) < cells.y) {
+        if (cell.x >= 0 && cell.y >= 0 && cell.x < int(cells.x) && cell.y < int(cells.y)) {
             vec4 listing = texelFetch(uCells, ivec2(cell.x, cell.y), 0);
             int segmentOffset = int(listing.x);
             int segmentCount = int(listing.y);
