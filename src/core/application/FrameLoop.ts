@@ -213,9 +213,13 @@ export class FrameLoop {
     }
 
     this._active = false;
-    this._platform.cancelFrame(this._request);
-    this._activeClock.stop();
-    this._frameClock.stop();
+
+    try {
+      this._platform.cancelFrame(this._request);
+    } finally {
+      this._activeClock.stop();
+      this._frameClock.stop();
+    }
 
     return true;
   }

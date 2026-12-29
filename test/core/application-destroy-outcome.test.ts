@@ -350,6 +350,58 @@ describe('completed', () => {
 });
 
 describe('completed with errors', () => {
+  test('settles when a disposer throws a value without a string representation', async () => {
+    const app = createApp();
+    const failure: unknown = Object.create(null);
+    app.sizing = {
+      attach: vi.fn(),
+      detach: () => {
+        throw failure;
+      },
+    };
+    await app.destroy();
+    expect(app.destroyOutcome?.status).toBe('completedWithErrors');
+    expect(app.destroyOutcome?.errors[0]?.cause).toBe(failure);
+  });
+
+  test('continues past independent host failures and settles the same promise', async () => {
+    const app = createApp();
+    const backendDestroy = recordBackendDestroy(app);
+    const visibility = new Error('visibility unsubscribe');
+    const sizing = new Error('policy detach');
+    const cancellation = new Error('frame cancellation');
+    const releaseGesture = vi.fn();
+    const errors: Error[] = [];
+    app.onError.add(error => errors.push(error));
+    app.sizing = {
+      attach: vi.fn(),
+      detach: () => {
+        throw sizing;
+      },
+    };
+    await app.start(SceneA);
+
+    app['_visibilitySubscription'] = () => {
+      throw visibility;
+    };
+
+    app['_audioGestureSubscription'] = releaseGesture;
+    vi.spyOn(app.platform, 'cancelFrame').mockImplementationOnce(() => {
+      throw cancellation;
+    });
+
+    const done = app.destroy();
+    expect(app.destroy()).toBe(done);
+    expect(releaseGesture).toHaveBeenCalledOnce();
+    expect(app.sizing).toBeNull();
+    await done;
+    expect(backendDestroy).toHaveBeenCalledOnce();
+    expect(control.events).toContain('a.destroy');
+    expect(app.state).toBe(ApplicationState.Destroyed);
+    expect(errors).toEqual([visibility, sizing, cancellation]);
+    expect(app.destroyOutcome).toEqual({ status: 'completedWithErrors', errors });
+  });
+
   test('a scene whose unload() rejects', async () => {
     const app = createApp();
     const failure = new Error('unload rejected');
