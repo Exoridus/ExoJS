@@ -8,7 +8,7 @@ Load native Aseprite documents or exported JSON sprite sheets as typed ExoJS ass
 npm install --save-exact @codexo/exojs @codexo/exojs-aseprite
 ```
 
-Install the adapter and its Core peer on the same minor line. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/aseprite/) covers export settings and dependencies.
+The example targets the 0.23 line. Install matching minor versions of the adapter and its Core peer. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/aseprite/) covers export settings and dependencies.
 
 ## Play a tagged animation
 

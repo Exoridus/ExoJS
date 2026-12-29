@@ -2,6 +2,8 @@
 
 Use `@codexo/exojs/spatial` to draw a 3D world in an existing ExoJS application. A `SpatialView` renders through the application's backend. Its display can sit behind 2D text and controls on the same canvas. This private workspace supplies several public entries in Core.
 
+All the spatial entries below ship in [Core 0.23](../../docs/README.md#packages).
+
 ```sh
 npm install --save-exact @codexo/exojs
 ```
@@ -46,7 +48,7 @@ The world owns the mesh. The mesh borrows the supplied geometry and material. Tr
 ## Extend the scene
 
 - Compose a [world and HUD](https://exoridus.github.io/ExoJS/guide/rendering/native-spatial/) or inspect the [village example](../../examples/spatial/hd2d-adventure.ts).
-- Load a [glTF character](https://exoridus.github.io/ExoJS/guide/rendering/gltf-character/) with `/gltf`. Use `/gltf/formats` for format handling and `/animation/3d` for spatial rigs.
+- Load a [glTF character](https://exoridus.github.io/ExoJS/next/guide/rendering/gltf-character/) with `/gltf`. Use `/gltf/formats` for format handling and `/animation/3d` for spatial rigs.
 - Add [PBR materials](../../docs/architecture/spatial-pbr.md) with `/spatial/pbr` or [lights](../../docs/architecture/advanced-lighting-integration.md) with `/lighting/3d`.
 
 [Architecture](../../docs/architecture/native-spatial.md) · [Content contracts](../../docs/architecture/spatial-content-contracts.md) · [Renderer qualification](../../docs/qualification/spatial.md)

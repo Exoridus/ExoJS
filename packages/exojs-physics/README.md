@@ -4,11 +4,11 @@ Choose [2D rigid bodies](#start-a-scene-owned-world) or [3D rigid bodies](#nativ
 
 [Character movement](#character-movement) · [Joints and contacts](https://exoridus.github.io/ExoJS/guide/physics/joints-and-dynamics/) · [Cloth](#cloth-on-the-fixed-clock) · [Fracture](#prepared-and-runtime-fracture)
 
-Use it for simulated motion and collision response. Core's geometric queries are sufficient for simpler hit tests and overlaps. This package contributes no application extension descriptor: construct a `PhysicsWorld` and give it a scene or another explicit owner.
-
-[Runtime modules and adapters](../../docs/README.md#packages)
+For simple hit tests and overlaps, use geometric queries. For collision response, give a `PhysicsWorld` to a scene or another explicit owner. No application extension is required.
 
 ## Install
+
+These world and debug imports follow the [Core 0.23 package layout](../../docs/README.md#packages).
 
 ```sh
 npm install --save-exact @codexo/exojs
@@ -371,7 +371,7 @@ Twist is the signed rotation remaining after removing the shortest swing. Each o
 
 Zero swing acts like an undriven hinge. At pi the swing stop is disabled. For a single stop on a fully open cone, or during recovery past the midpoint toward opposition outside a bounded cone, the solver uses the principal twist in (-pi, pi]. Motion around the antipode can wind that coordinate without a full axial turn, so there is no continuous turn count for an open cone. Twist is undefined when the axes oppose each other. The solver suspends twist rows while cos(half the swing angle) is below 1e-5 and restarts from the current pose on exit. Like other velocity constraints, limits can overshoot under impact or with too few iterations.
 
-The [Ragdoll Lab](https://exoridus.github.io/ExoJS/playground/examples/spatial/ragdoll-lab/) combines seven sockets and four hinges per mannequin. Flex toggles the orange mannequin's knee and elbow drives. Release starts passive motion from rest, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
+The [Ragdoll Lab](https://exoridus.github.io/ExoJS/next/playground/examples/spatial/ragdoll-lab/) combines seven sockets and four hinges per mannequin. Flex toggles the orange mannequin's knee and elbow drives. Release starts passive motion from rest, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
 
 Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `world.removeJoint(joint)` to disconnect for later reuse or `joint.destroy()` to dispose of it. Active joint rows participate in the same impulse iterations and wake graph as contacts.
 
@@ -387,7 +387,7 @@ An upright capsule follows the support's lower-cap reference point, including ro
 
 Skin defaults to 0.00002 times radius with a 0.1 micrometer floor. Override `skinWidth` up to one tenth of the radius. Ground snap defaults to one sixth of the radius. The controller sweeps and projects the remaining intent against up to eight obstacles, supports walkable slopes and allows downhill slip on steeper ones. Step height and ground snap are in meters, maximum slope is in radians. A short leading-edge support test bridges the lip of a stair. Small bevels can also be walkable by the slope test. Even stationary moves try to separate initial overlaps. Recovery sweeps the correction against other obstacles, using `ignoreDepartingOverlap` for outward or tangential starts. A blocking obstacle sets `stuck`. Moving geometry can crush a capsule when the remaining space is too small. The application must handle those situations. Dynamic pushing applies one horizontal impulse per tick up to pushForce times the fixed interval, without two-way rigid-body coupling.
 
-The [Transfer Station](https://exoridus.github.io/ExoJS/playground/examples/spatial/transfer-station/) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
+The [Transfer Station](https://exoridus.github.io/ExoJS/next/playground/examples/spatial/transfer-station/) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
 
 ### Traversal and contact placement
 

@@ -4,15 +4,15 @@ Three 2D lighting models for ExoJS: per-sprite forward lighting, shadowed frame 
 
 Start with [2D lighting](https://exoridus.github.io/ExoJS/guide/effects/lighting/). For spatial lights, use `@codexo/exojs/lighting/3d` and the [spatial lighting contract](../../docs/architecture/advanced-lighting-integration.md).
 
-[Runtime modules and adapters](../../docs/README.md#packages)
-
 ## Install
+
+Both lighting entries are part of [Core 0.23](../../docs/README.md#packages).
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core and exposes directly constructed systems, not a `lightingExtension` descriptor.
+Construct the lighting system in the scene that will use it.
 
 ## Start with a scene-owned lightmap
 

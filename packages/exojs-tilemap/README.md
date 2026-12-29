@@ -4,11 +4,13 @@ Build a map in code or display one loaded by the [Tiled](../exojs-tiled/README.m
 
 ## Install
 
+The map model and chunk renderer share one [Core 0.23](../../docs/README.md#packages) installation.
+
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-The tilemap runtime and renderer ship inside Core. Import them from `@codexo/exojs/tilemap`. Format adapters (`@codexo/exojs-tiled`, `@codexo/exojs-ldtk`) remain separate packages; install only the adapter your format needs.
+Import from `@codexo/exojs/tilemap`. Format adapters (`@codexo/exojs-tiled`, `@codexo/exojs-ldtk`) remain separate packages; install only the adapter your format needs.
 
 ## Draw a tile
 
@@ -72,13 +74,7 @@ const app = new Application({
 await app.start(WorldScene);
 ```
 
-### Migrating from extension registration
-
-```diff
-- import { tilemapExtension } from '@codexo/exojs/tilemap';
-- const app = new Application({ extensions: [tilemapExtension] });
-+ const app = new Application();
-```
+### Register a serialized map node
 
 Tile chunks and `TileMapNode` bring their own renderers, and `TileMapNode` brings its serializer. Reading a scene document that contains `TileMapNode` before any node was serialized in that application needs `app.serializers.register(TileMapNode)` (or `tilemapExtension`).
 

@@ -8,7 +8,7 @@ Load LDtk projects into ExoJS's format-neutral tilemap and world runtime. Use an
 npm install --save-exact @codexo/exojs @codexo/exojs-ldtk
 ```
 
-Install the adapter and its Core peer on the same minor line. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/ldtk/) covers export settings and dependencies.
+The example targets the 0.23 line. Install matching minor versions of the adapter and its Core peer. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/ldtk/) covers export settings and dependencies.
 
 ## Display one level
 

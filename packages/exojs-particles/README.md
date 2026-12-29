@@ -2,15 +2,15 @@
 
 Use `@codexo/exojs/vfx` to render a bounded population of sparks, smoke or debris. Start with one emitter below or open the [particles guide](https://exoridus.github.io/ExoJS/guide/effects/particles/). For scheduled layers, fields and reusable effect assets, see [VFX composition](../exojs-vfx/README.md).
 
-[Runtime modules and adapters](../../docs/README.md#packages)
-
 ## Install
+
+The [Core 0.23 package](../../docs/README.md#packages) includes the particle renderer.
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles without an `extensions` entry. Use `particlesExtension` only for eager installation.
+`ParticleSystem` installs its renderer on demand. Use `particlesExtension` only for eager installation.
 
 ## Minimal working example
 

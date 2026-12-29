@@ -10,7 +10,7 @@ Guard asset reload with `import.meta.hot` to keep it out of production builds.
 
 ## Setup
 
-Choose the configuration for your bundler. See [typed shaders](https://exoridus.github.io/ExoJS/guide/shipping/typed-shaders/) and [workers and worklets](https://exoridus.github.io/ExoJS/guide/shipping/typed-worklets-and-workers/) for complete browser examples.
+Choose the configuration for your bundler. See [typed shaders with Vite](https://exoridus.github.io/ExoJS/guide/shipping/typed-shaders/) and [workers and worklets](https://exoridus.github.io/ExoJS/guide/shipping/typed-worklets-and-workers/) for complete browser examples.
 
 ### Vite
 
@@ -54,7 +54,22 @@ Add the published ambient declarations so the shader imports and the import quer
 
 Use `defineConfig` and the asset CLI to discover assets, generate types and cook ExoPack files. The glTF processor preserves transmission and thickness channels. For static opaque geometry, `cookGeometryLods` returns independent levels with error estimates and original bounds.
 
-Pass indexed source geometry and the desired ratios to `cookGeometryLods`. Supply the resulting assets to `writeAssetPack`. Both functions are exported by `@codexo/exojs-build`. See the [content pipeline](https://github.com/Exoridus/ExoJS/blob/next/docs/architecture/exopack-pipeline.md) for the input contract and output paths.
+This Node.js helper takes a static opaque mesh in the native `Geometry3D` layout. Each vertex has 12 floats. Indices must describe complete triangles. The ratios are decreasing targets. A locked border can prevent a reduction.
+
+```ts
+import { cookGeometryLods, writeAssetPack } from '@codexo/exojs-build';
+
+export async function packRoof(vertices: Float32Array, indices: Uint16Array | Uint32Array) {
+  const levels = await cookGeometryLods('district/roof', { vertices, indices }, { ratios: [0.5, 0.125] });
+
+  return writeAssetPack(
+    'district.exopack',
+    levels.map(level => level.asset),
+  );
+}
+```
+
+See the [content pipeline](https://github.com/Exoridus/ExoJS/blob/next/docs/architecture/exopack-pipeline.md) for publishing and loading packs.
 
 Keep the original level for unsupported geometry. Browser code reads the pack through `@codexo/exojs/exopack` and can opt into `GeometryLod` from `@codexo/exojs/spatial`.
 

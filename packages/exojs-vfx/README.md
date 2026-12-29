@@ -4,6 +4,8 @@ Use `@codexo/exojs/vfx` for particles, reusable timelines and fields. Start with
 
 ## Install
 
+The following example uses [Core 0.23](../../docs/README.md#packages) and the version 2 ring definition.
+
 ```sh
 npm install --save-exact @codexo/exojs
 ```
@@ -54,6 +56,10 @@ await app.start(PulseScene);
 ```
 
 Reuse the definition across plays. Each instance has its own clock, parameters and layer nodes. Keep the handle if you plan to replay it. Use `stop()` to drain residuals or `cancel()` to end immediately. Release the handle with `destroy()` when finished. To load authored effects, pass `{ type: VisualEffect, source: 'effects/pulse.vfx.json' }` to the scene loader.
+
+## Bundle boundaries
+
+Use named imports from `@codexo/exojs/vfx`. The [installed consumer tests](../../test/release/unified-vfx-package.test.ts) check that a particle-only build using `ParticleSystem`, `BurstSpawn` and `ApplyForce` leaves out effect composition, distortion, fluid simulation and lighting. Core stays independent of VFX. The public entry shares the particle classes and renderer bindings with the implementation. Use the same serializers and register each binding only once.
 
 ## Choose a workflow
 

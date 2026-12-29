@@ -8,7 +8,7 @@ Load Tiled JSON (`.tmj`) and XML (`.tmx`) maps into ExoJS's format-neutral tilem
 npm install --save-exact @codexo/exojs @codexo/exojs-tiled
 ```
 
-Install the adapter and its Core peer on the same minor line. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/tiled-maps/) covers export settings and dependencies.
+The example targets the 0.23 line. Install matching minor versions of the adapter and its Core peer. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/tiled-maps/) covers export settings and dependencies.
 
 ## Load and render a map
 

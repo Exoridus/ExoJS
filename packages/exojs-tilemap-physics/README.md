@@ -4,6 +4,8 @@ Turn map geometry into static bodies for a 2D physics world. The bridge ships wi
 
 ## Install
 
+Use [Core 0.23](../../docs/README.md#packages) for the map, the physics world and the bridge.
+
 ```sh
 npm install --save-exact @codexo/exojs
 ```

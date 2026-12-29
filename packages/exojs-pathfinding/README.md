@@ -2,9 +2,9 @@
 
 Use `@codexo/exojs/navigation/2d` for weighted grids, waypoint graphs and agents. The pathfinder chooses a route. Your movement code handles collisions, animation and special traversal. See [grid pathfinding](https://exoridus.github.io/ExoJS/guide/pathfinding/grid-pathfinding/) for a complete scene.
 
-[Runtime modules and adapters](../../docs/README.md#packages)
-
 ## Install
+
+Both navigation models ship in [Core 0.23](../../docs/README.md#packages).
 
 ```sh
 npm install --save-exact @codexo/exojs

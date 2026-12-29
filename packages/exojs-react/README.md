@@ -1,6 +1,6 @@
 # @codexo/exojs-react
 
-Let React own the canvas and overlay UI while ExoJS runs the scene. The binding creates an application on mount and destroys it on unmount. Use the same minor release of the binding and Core.
+Let React own the canvas and overlay UI while ExoJS runs the scene. The binding creates an application on mount and destroys it on unmount. The example uses the 0.23 entries. Match the minor versions of the binding and Core.
 
 ## Install
 

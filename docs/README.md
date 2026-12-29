@@ -6,13 +6,13 @@ Building an application? Start with [setup](https://exoridus.github.io/ExoJS/gui
 
 ## Packages
 
-Install `@codexo/exojs` once. The [Core manifest](../package.json) defines the public imports. For example, `/rendering` below means `@codexo/exojs/rendering`. A directory under `packages/` can contribute to several entries. The [release matrix](../scripts/release/lockstep-packages.ts) records what ships independently.
+This checkout uses the Core 0.23 layout. Install `@codexo/exojs` once. When working from an earlier release, follow its version of the Guide. The [Core manifest](../package.json) defines the public imports. For example, `/rendering` below means `@codexo/exojs/rendering`. A directory under `packages/` can contribute to several entries. The [release matrix](../scripts/release/lockstep-packages.ts) records what ships independently.
 
 - **Scenes and input** — [Application](https://exoridus.github.io/ExoJS/guide/runtime/application/) and [scenes](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/) at the root, [actions](https://exoridus.github.io/ExoJS/guide/input/keyboard-and-actions/) under `/input`, host interfaces under `/platform` and shared geometry under `/math`.
 - **Drawing** — [Graphics](https://exoridus.github.io/ExoJS/guide/rendering/graphics/) under `/rendering`, [widgets](https://exoridus.github.io/ExoJS/guide/runtime/ui-and-widgets/) under `/ui`, [JSX](https://exoridus.github.io/ExoJS/guide/runtime/jsx-construction/) under `/jsx` and [custom renderers](https://exoridus.github.io/ExoJS/guide/debugging/custom-renderers/) under `/renderer-sdk`.
 - **Motion** — [clips](https://exoridus.github.io/ExoJS/guide/rendering/animation/) under `/animation`, [2D rigs](../packages/exojs-skeleton/README.md) under `/skeleton`, [physics worlds](../packages/exojs-physics/README.md) under `/physics/2d` and `/physics/3d`, [navigation](../packages/exojs-pathfinding/README.md) under `/navigation/2d` and `/navigation/3d`.
 - **Maps** — [tile layers and worlds](../packages/exojs-tilemap/README.md) under `/tilemap`, [static colliders](../packages/exojs-tilemap-physics/README.md) under `/tilemap/physics`.
-- **Integration** — [network prediction](https://exoridus.github.io/ExoJS/guide/runtime/prediction/) under `/network`, [diagnostics](https://exoridus.github.io/ExoJS/guide/debugging/debugging-and-inspection/) under `/debug` and [extension types](https://exoridus.github.io/ExoJS/guide/debugging/authoring-extensions/) under `/extensions`.
+- **Integration** — [network prediction](https://exoridus.github.io/ExoJS/next/guide/runtime/prediction/) under `/network`, [diagnostics](https://exoridus.github.io/ExoJS/guide/debugging/debugging-and-inspection/) under `/debug` and [extension types](https://exoridus.github.io/ExoJS/guide/debugging/authoring-extensions/) under `/extensions`.
 
 ### Separate installs
 

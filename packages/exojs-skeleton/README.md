@@ -1,8 +1,10 @@
 # @codexo/exojs/skeleton
 
-Build 2D cutout characters, weighted meshes and bone sockets with `@codexo/exojs/skeleton`. Use `/skeleton/spine` for Spine conversion and `/skeleton/formats` for format tools. The [character rig guide](https://exoridus.github.io/ExoJS/guide/rendering/character-rigs/) shows how to load artwork and drive a rig.
+Build 2D cutout characters, weighted meshes and bone sockets with `@codexo/exojs/skeleton`. Use `/skeleton/spine` for Spine conversion and `/skeleton/formats` for format tools. The [character rig guide](https://exoridus.github.io/ExoJS/next/guide/rendering/character-rigs/) shows how to load artwork and drive a rig.
 
 ## Install
+
+The rig, importer and format entries ship together in [Core 0.23](../../docs/README.md#packages).
 
 ```sh
 npm install --save-exact @codexo/exojs
@@ -24,7 +26,13 @@ class WaveScene extends Scene {
       animations: {
         wave: {
           loop: true,
-          tracks: { 'arm/rotation': [[0, -30], [0.5, 30], [1, -30]] },
+          tracks: {
+            'arm/rotation': [
+              [0, -30],
+              [0.5, 30],
+              [1, -30],
+            ],
+          },
         },
       },
     });
