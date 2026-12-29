@@ -99,7 +99,7 @@ class LightEffectRuntime3D implements EffectLayerRuntime3D {
     if (on) {
       this.node.getWorldMatrix().transformPoint(origin, this._light.position);
 
-      if (index === -1 && lights.length + this._environment.punctualLights.length < this._environment._pointLightLimit) {
+      if (index === -1 && lights.length + this._environment.punctualLights.length < this._environment.maxPointLights) {
         lights.push(this._light);
       }
     } else if (index !== -1) {

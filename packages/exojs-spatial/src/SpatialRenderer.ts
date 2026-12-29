@@ -5,7 +5,7 @@ import { Vector3 } from '@codexo/exojs/math';
 import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { DepthTexture, type RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 
-import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
+import { ClusteredSpatialLightAssignment } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 import {
   PreparedLayer,
@@ -111,8 +111,7 @@ export class SpatialRenderer {
   private readonly _releases: Array<() => void> = [];
   private readonly _shadowMapSize: number;
   private readonly _shadowCache = new SpatialShadowCache();
-  #lights = new SpatialLightAssignment();
-  readonly #assignments = new Map<new () => SpatialLightAssignment, SpatialLightAssignment>([[SpatialLightAssignment, this.#lights]]);
+  readonly #lights = new ClusteredSpatialLightAssignment();
   #overflowPreviousFrame = false;
   #overflowReported = false;
   private _destroyed = false;
@@ -297,22 +296,6 @@ export class SpatialRenderer {
   /** Shadow, capture, transparent and weighted passes of one view share its assignment. */
   #assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
     const started = performance.now();
-    const kind = environment._lightAssignment ?? SpatialLightAssignment;
-
-    if (this.#lights.constructor !== kind) {
-      let next = this.#assignments.get(kind);
-
-      if (next === undefined) {
-        next = new kind();
-        this.#assignments.set(kind, next);
-      }
-
-      // The backend textures upload by version and hold the other assignment's image, so the count moves past both.
-      next.recordsOnly = false;
-      next.version = Math.max(next.version, this.#lights.version) + 1;
-      this.#lights = next;
-    }
-
     const lights = this.#lights;
     environment._assignLights(view.camera, lights);
     const m = this.metrics;

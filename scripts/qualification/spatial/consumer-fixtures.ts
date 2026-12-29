@@ -3,7 +3,13 @@ export const SPATIAL_INSTALLED_TYPES = `import { Component, type ComponentClass,
 import { Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, SpatialView, Sprite3D, createBox3D } from '@codexo/exojs/spatial'; import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
 import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial';
 import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/lighting/3d';
-import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { SpatialEnvironment, type SpatialLightingMode } from '@codexo/exojs/lighting/3d';
+const env = new SpatialEnvironment();
+const mode: SpatialLightingMode = env.lightingMode;
+env.maxPointLights = 32; env.lightingMode = 'fixed'; env.lightingMode = 'clustered'; env.lightingMode = mode;
+env.shareLists = false;
+// @ts-expect-error only public strategies are accepted.
+env.lightingMode = 'linear';
 const clusteredOptions: ClusteredLightsOptions = { maxPointLights: 64 }; enableClusteredLights(new SpatialEnvironment(), clusteredOptions);
 // @ts-expect-error the capacity is a number.
 enableClusteredLights(new SpatialEnvironment(), { maxPointLights: '64' });
@@ -39,7 +45,8 @@ import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
 import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
 import { SpatialEnvironment, PointLight3D } from '@codexo/exojs/lighting/3d';
 const lit=new SpatialEnvironment(); for(let i=0;i<9;i++) lit.pointLights.push(new PointLight3D());
-assert.throws(()=>lit.validate(),/enableClusteredLights/); enableClusteredLights(lit,{maxPointLights:32}); lit.validate();
+lit.validate(); assert.equal(lit.lightingMode,'auto'); assert.equal(lit.maxPointLights,256);
+lit.lightingMode='fixed'; assert.throws(()=>{lit.maxPointLights=8},RangeError); enableClusteredLights(lit,{maxPointLights:32}); lit.validate();
 assert.throws(()=>enableClusteredLights(lit,{maxPointLights:4}),RangeError);
 assert.equal(typeof gpuSpatialVisibility.create,'function'); assert.equal(typeof gpuSpatialVisibility.supports,'function');
 class Tag extends Component {}

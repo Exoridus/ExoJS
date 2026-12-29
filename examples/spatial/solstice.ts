@@ -1,7 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
 import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
 import { type RenderingContext, Texture } from '@codexo/exojs/rendering';
 import {
   Camera3D,
@@ -17,7 +16,7 @@ import {
   SpatialView,
 } from '@codexo/exojs/spatial';
 import { Label } from '@codexo/exojs/ui';
-import { startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';
 
 const count = 128;
@@ -54,14 +53,15 @@ class Solstice extends Scene {
   private time = 0;
   private phase = 0;
   private frozen = false;
-  private sharing = true;
+  private compact = false;
   private nextReadout = 0;
 
   public override init(): void {
     this.track(this.world);
     this.track(this.eye);
     const hall = this.hall;
-    enableClusteredLights(hall, { maxPointLights: count });
+    // Keep the default automatic assignment and reserve a budget for the hall.
+    hall.maxPointLights = count;
     hall.shadowEnabled = false;
     hall.sun.direction.set(0.5, 0.9, -0.5);
     hall.sun.color = [0.35, 0.52, 0.85];
@@ -85,9 +85,8 @@ class Solstice extends Scene {
     });
     this.inputs.onStart(Keyboard.L, () => {
       this.details.visible = true;
-      this.sharing = !this.sharing;
+      hall.shareLists = !hall.shareLists;
       this.nextReadout = 0;
-      enableClusteredLights(hall, { maxPointLights: count, shareLists: this.sharing });
     });
 
     const box = this.track(createBox3D());
@@ -210,7 +209,22 @@ class Solstice extends Scene {
   private advance(): void {
     this.nextReadout = 0;
     this.phase = (this.phase + 1) % 3;
-    this.caption.text = `SOLSTICE     /     ${['Procession', 'Eclipse', 'Convergence'][this.phase]}       ·       Tap to shift lights       Space to pause       D for details`;
+  }
+
+  private updateCaption(): void {
+    const compact = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement) > 1.7;
+
+    if (compact !== this.compact) {
+      this.compact = compact;
+      const fontSize = compact ? 40 : 16;
+      this.caption.setTextStyle({ fontSize }).setPosition(36, compact ? 644 : 672);
+      this.details.setTextStyle({ fontSize }).setPosition(36, compact ? 586 : 638);
+    }
+
+    const phase = ['Procession', 'Eclipse', 'Convergence'][this.phase];
+    this.caption.text = compact
+      ? `${phase} · Tap to shift lights`
+      : `SOLSTICE / ${phase} · Tap to shift lights · Space to pause · D for details`;
   }
 
   public override update(delta: Seconds): void {
@@ -251,9 +265,17 @@ class Solstice extends Scene {
     this.view.render(context);
     const m = this.view.metrics;
 
-    if (this.details.visible && m && this.nextReadout <= 0) {
+    if (m && this.nextReadout <= 0) {
       this.nextReadout = 0.2;
-      this.details.text = `L  ·  ${this.sharing ? 'Adaptive' : 'Independent'}   /   ${count} lights   /   ${m.clusterLightPairs} pairs   /   ${(m.lightAssignmentUploadedBytes / 1024).toFixed(1)} KiB   /   ${m.lightAssignmentCpuMs.toFixed(2)} ms CPU`;
+      this.updateCaption();
+
+      if (this.details.visible) {
+        const path = m.lightAssignmentListViews ? 'Full list' : 'Clusters';
+        const sharing = this.hall.shareLists ? 'Sharing on' : 'Sharing off';
+        this.details.text = this.compact
+          ? `${path} · ${count} lights · ${sharing}`
+          : `${path} · L / ${sharing} · ${count} lights · ${m.clusterLightPairs} pairs · ${(m.lightAssignmentUploadedBytes / 1024).toFixed(1)} KiB · ${m.lightAssignmentCpuMs.toFixed(2)} ms CPU`;
+      }
     }
 
     context.render(this.root);

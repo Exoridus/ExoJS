@@ -8,24 +8,25 @@ import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
 import type { PunctualLight3D } from './PunctualLight3D';
 
+const finiteFloat = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(Math.fround(value));
+const nonnegativeFloat = (value: unknown): boolean => finiteFloat(value) && value >= 0;
+
 const validateColor = (color: readonly number[]): void => {
-  if (!Array.isArray(color) || color.length !== 3) {
-    throw new RangeError('Environment colors must contain three finite linear RGB components.');
-  }
-
-  for (let index = 0; index < 3; index++) {
-    const component: unknown = color[index];
-
-    if (typeof component !== 'number' || !Number.isFinite(Math.fround(component)) || component < 0) {
-      throw new RangeError('Environment colors must contain three finite linear RGB components.');
-    }
+  if (
+    !Array.isArray(color) ||
+    color.length !== 3 ||
+    !nonnegativeFloat(color[0]) ||
+    !nonnegativeFloat(color[1]) ||
+    !nonnegativeFloat(color[2])
+  ) {
+    throw new RangeError('Invalid linear RGB color.');
   }
 };
 
-/**
- * Lightweight linear-light environment. Up to eight point and punctual lights together complement one shadowed directional light;
- * enableClusteredLights from `@codexo/exojs/lighting/3d` admits more.
- */
+/** How built-in materials evaluate point and visible punctual lights in each view. */
+export type SpatialLightingMode = 'auto' | 'fixed' | 'clustered';
+
+/** Linear-light environment with a shadowed sun and a shared budget for point and punctual lights. */
 export class SpatialEnvironment {
   public readonly sun = new DirectionalLight3D();
   public ambientIntensity = 0.5;
@@ -39,18 +40,65 @@ export class SpatialEnvironment {
   /** Additional unshadowed lights for built-in materials. They share the point-light budget. */
   public readonly punctualLights: PunctualLight3D[] = [];
 
-  /** @internal Point-light admission limit; raised by enableClusteredLights. At most 4096. */
-  public _pointLightLimit = 8;
-  /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
-  public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
-  /** @internal Assignment the renderer uses for this environment; set by enableClusteredLights, list-only otherwise. */
-  public _lightAssignment: (new () => SpatialLightAssignment) | null = null;
+  /** Share identical cluster lists when profitable. Defaults to true. */
+  public shareLists = true;
 
+  private _mode: SpatialLightingMode = 'auto';
+  private _limit = 256;
   private readonly _combined: SpatialLight[] = [];
+
+  /**
+   * Defaults to auto. Small or dense views use one list. Larger, sparse views can use clusters.
+   * Fixed evaluates every light. Clustered forces the grid, retaining up to 256 lights per cell.
+   * A custom shader's scene block always contains at most the first eight point lights.
+   */
+  public get lightingMode(): SpatialLightingMode {
+    return this._mode;
+  }
+
+  public set lightingMode(mode: SpatialLightingMode) {
+    if (!['auto', 'fixed', 'clustered'].includes(mode)) {
+      throw new RangeError('Invalid spatial lighting mode.');
+    }
+
+    this._mode = mode;
+  }
+
+  /**
+   * Combined admission limit for point and punctual lights, including effect lights. Defaults to 256.
+   * @throws RangeError for a non-integer, a value outside 8 to 4096 or a limit below the current count.
+   */
+  public get maxPointLights(): number {
+    return this._limit;
+  }
+
+  public set maxPointLights(limit: number) {
+    if (!Number.isInteger(limit) || limit < 8 || limit > spatialLightAssignmentCapacity) {
+      throw new RangeError(`maxPointLights must be an integer from 8 to ${spatialLightAssignmentCapacity}.`);
+    }
+
+    this.#checkCapacity(limit);
+    this._limit = limit;
+  }
+
+  #checkCapacity(limit: number): void {
+    const count = this.pointLights.length + this.punctualLights.length;
+
+    if (count > limit) {
+      throw new RangeError(`${count} point and punctual lights, more than ${limit}.`);
+    }
+  }
 
   /** @internal Built-in materials share a combined list. Custom scene blocks keep the original point lights. */
   public _assignLights(camera: Camera3D, assignment: SpatialLightAssignment): void {
-    const { pointLights, punctualLights, _pointLightAssignment: mode } = this;
+    const { pointLights, punctualLights, shareLists } = this;
+    let mode: SpatialLightAssignmentMode = 'list';
+
+    if (this._mode === 'clustered') {
+      mode = shareLists ? 'clusters' : 'linear';
+    } else if (this._mode === 'auto') {
+      mode = shareLists ? 'auto' : 'unshared';
+    }
 
     if (punctualLights.length === 0) {
       assignment.assign(camera, pointLights, mode);
@@ -127,22 +175,12 @@ export class SpatialEnvironment {
   }
 
   public validate(): void {
-    this._validateLight();
-    this._validateAtmosphere();
-  }
-
-  private _validateLight(): void {
     for (const color of [this.sunColor, this.skyAmbient, this.groundAmbient, this.fogColor]) {
       validateColor(color);
     }
 
-    if (
-      !Number.isFinite(this.sunIntensity) ||
-      this.sunIntensity < 0 ||
-      !Number.isFinite(this.ambientIntensity) ||
-      this.ambientIntensity < 0
-    ) {
-      throw new RangeError('Light intensity must be finite and nonnegative.');
+    if (!nonnegativeFloat(this.sunIntensity) || !nonnegativeFloat(this.ambientIntensity)) {
+      throw new RangeError('Invalid light intensity.');
     }
 
     const direction = this.sunDirection;
@@ -154,7 +192,7 @@ export class SpatialEnvironment {
       throw new RangeError('Invalid directional light transform.');
     }
 
-    this._validatePointLightCount();
+    this.#checkCapacity(this._limit);
 
     for (const light of this.punctualLights) {
       if (!light.node.destroyed) {
@@ -168,32 +206,17 @@ export class SpatialEnvironment {
 
       if (
         !(light.radius > 0) ||
-        !Number.isFinite(light.radius) ||
-        !Number.isFinite(light.intensity) ||
-        light.intensity < 0 ||
-        !Number.isFinite(light.position.x) ||
-        !Number.isFinite(light.position.y) ||
-        !Number.isFinite(light.position.z)
+        !finiteFloat(light.radius) ||
+        !nonnegativeFloat(light.intensity) ||
+        !finiteFloat(light.position.x) ||
+        !finiteFloat(light.position.y) ||
+        !finiteFloat(light.position.z)
       ) {
         throw new RangeError('Invalid spatial point light.');
       }
     }
-  }
 
-  private _validatePointLightCount(): void {
-    const limit = this._pointLightLimit;
-
-    if (!Number.isInteger(limit) || limit < 8 || limit > spatialLightAssignmentCapacity) {
-      throw new RangeError('Invalid internal spatial point-light limit.');
-    }
-
-    if (this.pointLights.length + this.punctualLights.length > limit) {
-      throw new RangeError(
-        this._lightAssignment === null
-          ? 'SpatialEnvironment supports at most eight point lights; enableClusteredLights admits more.'
-          : `SpatialEnvironment admits at most ${limit} point lights.`,
-      );
-    }
+    this._validateAtmosphere();
   }
 
   private _validateAtmosphere(): void {

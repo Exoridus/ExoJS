@@ -80,8 +80,7 @@ export interface SpatialFrameMetrics {
   /** Light assignment texture bytes uploaded this frame; also counted in textureUploadedBytes. */
   lightAssignmentUploadedBytes: number;
   /**
-   * Views this frame whose lights overlapped too densely for cluster lists, so every fragment evaluated every light
-   * instead. Their cluster metrics are zero and they never overflow.
+   * Views using the full light list this frame, including fixed mode. They store no cluster pairs and never overflow.
    */
   lightAssignmentListViews: number;
 }

@@ -163,6 +163,7 @@ describe('KHR_lights_punctual', () => {
     const loader = createGltfLoader();
     const camera = new Camera3D().sync('webgl2', 1);
     const env = new SpatialEnvironment();
+    env.maxPointLights = 8;
     env.pointLights.push(...Array.from({ length: 7 }, () => new PointLight3D()));
 
     try {

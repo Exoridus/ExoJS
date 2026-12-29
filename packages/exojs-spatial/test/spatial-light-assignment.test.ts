@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
+import { Node3D } from '#Node3D';
 import { PointLight3D } from '#PointLight3D';
+import { PunctualLight3D } from '#PunctualLight3D';
 import {
   ClusteredSpatialLightAssignment,
   spatialLightClusterCount,
@@ -217,7 +219,7 @@ describe('spatial light assignment', () => {
       (_, index) => new PointLight3D({ position: { x: 0, y: 0, z: 0 }, radius: 2, intensity: index % 3 === 0 ? 2 : 1 }),
     );
     const assignment = new ClusteredSpatialLightAssignment();
-    assignment.assign(camera, lights);
+    assignment.assign(camera, lights, 'clusters');
     const bright = lights.flatMap((light, index) => (light.intensity === 2 ? [index] : []));
     const dim = lights.flatMap((light, index) => (light.intensity === 1 ? [index] : []));
     const expected = new Set([...bright, ...dim.slice(0, spatialLightsPerCluster - bright.length)]);
@@ -237,7 +239,7 @@ describe('spatial light assignment', () => {
     const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
     const lights = Array.from({ length: 300 }, () => new PointLight3D({ position: { x: 0, y: 0, z: 0 }, radius: 2 }));
     const assignment = new ClusteredSpatialLightAssignment();
-    assignment.assign(camera, lights);
+    assignment.assign(camera, lights, 'clusters');
     const clusters = decode(assignment);
     let full = 0;
 
@@ -262,7 +264,7 @@ describe('spatial light assignment', () => {
     const assignment = new ClusteredSpatialLightAssignment();
     // Distant small lights keep the view below the list-mode threshold so the cluster lists are packed.
     const distant = [-4, 0, 4].map(x => new PointLight3D({ position: { x, y: 0, z: -10 }, radius: 0.5 }));
-    assignment.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 1 }), ...distant]);
+    assignment.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 1 }), ...distant], 'clusters');
     expect(assignment.listMode).toBe(false);
     const clusters = decode(assignment);
 
@@ -271,7 +273,7 @@ describe('spatial light assignment', () => {
     }
 
     const behind = new ClusteredSpatialLightAssignment();
-    behind.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 12 }, radius: 1 })]);
+    behind.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 12 }, radius: 1 })], 'clusters');
     expect(decode(behind).every(cluster => cluster.size === 0)).toBe(true);
   });
 
@@ -427,12 +429,12 @@ describe('spatial light assignment', () => {
       new PointLight3D({ position: { x: (index % 5) - 2, y: 0, z: -Math.floor(index / 5) * 2 }, radius: 0.05 });
     const decisions = new Set<boolean>();
 
-    for (let full = 0; full <= 10; full++) {
-      const lights = [...Array.from({ length: full }, covering), ...Array.from({ length: 10 - full }, (_, index) => small(index))];
+    for (let full = 0; full <= 20; full++) {
+      const lights = [...Array.from({ length: full }, covering), ...Array.from({ length: 20 - full }, (_, index) => small(index))];
       const assignment = new ClusteredSpatialLightAssignment();
       assignment.assign(camera, lights);
-      // A fresh assignment has no previous change, so the static threshold decides.
-      const limit = spatialLightListThresholdStatic * lights.length * spatialLightClusterCount;
+      // A cold view pays for binning until its inputs settle.
+      const limit = spatialLightListThresholdMoving * lights.length * spatialLightClusterCount;
       expect(assignment.listMode).toBe(assignment.candidatePairs > limit);
       expect(assignment.candidatePairs).toBeGreaterThanOrEqual(full * spatialLightClusterCount);
       expect((assignment.data[6]! & 2) !== 0).toBe(assignment.listMode);
@@ -464,40 +466,278 @@ describe('spatial light assignment', () => {
     const second = cameras[0]!.create();
     second.setOrbit(0.4, 0.3, 14, 0, 0, 0);
     second.sync('webgl2', 16 / 9);
-    const covering = Array.from({ length: 3 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
-    const small = Array.from({ length: 7 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
+    const covering = Array.from({ length: 6 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
+    const small = Array.from({ length: 14 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
     const lights = [...covering, ...small];
     const assignment = new ClusteredSpatialLightAssignment();
 
-    for (let frame = 0; frame < 4; frame++) {
+    for (let frame = 0; frame < 7; frame++) {
       assignment.assign(first, lights);
-      expect(assignment.listMode).toBe(false);
+      expect(assignment.listMode).toBe(frame < 4);
       assignment.assign(second, lights);
     }
   });
 
+  it('keeps the packed grid for synchronized cameras when a point moves', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 256 }, () => new PointLight3D({ radius: 0.1 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    a.assign(second, lights);
+    lights[0]!.position.x = 1;
+    a.assign(first, lights);
+    const version = a.version;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(false);
+    expect(a.version).toBe(version);
+    first.destroy();
+    second.destroy();
+  });
+
+  it('settles point lights independently of a rotating spot in another view', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 20 }, (_, i) => new PointLight3D({ radius: i < 6 ? 100 : 0.05 }));
+    const spot = new PunctualLight3D('spot', new Node3D());
+    const assignment = new ClusteredSpatialLightAssignment();
+
+    for (let frame = 0; frame < 7; frame++) {
+      assignment.assign(first, lights);
+      expect(assignment.listMode).toBe(frame < 4);
+      spot.node.setRotationEuler(frame * 0.1);
+      assignment.assign(second, [spot]);
+    }
+
+    spot.node.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
   it('uses the moving threshold while inputs change every call and re-decides once they settle', () => {
     const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
-    const covering = Array.from({ length: 3 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
-    const small = Array.from({ length: 7 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
+    const covering = Array.from({ length: 6 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
+    const small = Array.from({ length: 14 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
     const lights = [...covering, ...small];
     const assignment = new ClusteredSpatialLightAssignment();
     assignment.assign(camera, lights);
     const ratio = assignment.candidatePairs / (lights.length * spatialLightClusterCount);
     expect(ratio).toBeGreaterThan(spatialLightListThresholdMoving);
     expect(ratio).toBeLessThanOrEqual(spatialLightListThresholdStatic);
-    expect(assignment.listMode).toBe(false);
+    expect(assignment.listMode).toBe(true);
 
     small[0]!.position.x += 0.01;
     assignment.assign(camera, lights);
     expect(assignment.listMode).toBe(true);
 
     const version = assignment.version;
+
+    for (let frame = 0; frame < 3; frame++) {
+      assignment.assign(camera, lights);
+      expect(assignment.listMode).toBe(true);
+      expect(assignment.version).toBe(version);
+    }
+
     assignment.assign(camera, lights);
     expect(assignment.listMode).toBe(false);
     expect(assignment.version).toBe(version + 1);
     assignment.assign(camera, lights);
     expect(assignment.version).toBe(version + 1);
+  });
+
+  it('avoids bounds and grid storage for small or fixed lists and holds the count crossover', () => {
+    const eye = cameras[0]!.create().sync('webgpu', 1);
+    const lights = scatter(random(23), 64);
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, lights, 'list');
+    a.assign(eye, lights.slice(0, 15));
+    expect(a.listMode).toBe(true);
+    expect(Reflect.get(a, '_centers')).toBeUndefined();
+
+    for (const [n, list] of [
+      [16, false],
+      [15, false],
+      [16, false],
+      [12, false],
+      [11, true],
+      [12, true],
+      [15, true],
+    ] as const) {
+      a.assign(eye, lights.slice(0, n));
+      expect(a.listMode).toBe(list);
+    }
+
+    expect(a.listMode).toBe(true);
+  });
+
+  it('holds the active path through moving coverage jitter and avoids truncating hotspots', () => {
+    const eye = cameras[0]!.create().sync('webgpu', 1);
+    const lights = Array.from({ length: 100 }, () => new PointLight3D({ radius: 0.1 }));
+    const a = new ClusteredSpatialLightAssignment();
+
+    for (const [full, list] of [
+      [10, false],
+      [13, false],
+      [12, false],
+      [15, true],
+      [12, true],
+      [13, true],
+      [10, false],
+    ] as const) {
+      lights.forEach((light, i) => {
+        light.radius = i < full ? 100 : 0.1;
+      });
+      a.assign(eye, lights);
+      expect(a.listMode).toBe(list);
+    }
+
+    const crowded = Array.from({ length: 300 }, () => new PointLight3D({ radius: 1 }));
+    a.assign(eye, crowded);
+    expect([a.listMode, a.overflow, a.pairs]).toEqual([true, 0, 0]);
+    a.assign(eye, crowded, 'clusters');
+    expect(a.overflow).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { near: 0.1245, far: 80, z: 99999.886 },
+    { near: 0.01, far: 0.1255, z: 99999.864 },
+  ])('includes packed lights reaching the view across a depth boundary at $z', ({ near, far, z }) => {
+    const eye = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { x: 0, y: 0, z: 100000 },
+      target: { x: 0, y: 0, z: 0 },
+      near,
+      far,
+    }).sync('webgpu', 1);
+    const light = new PointLight3D({ position: { x: 0, y: 0, z }, radius: 0.01 });
+    const surface = 99999.875;
+    expect(Math.abs(Math.fround(z) - surface)).toBeLessThan(light.radius);
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, [light], 'clusters');
+    expect(decode(a)[clusterOf(a, eye, 0, 0, surface)]).toContain(0);
+    eye.destroy();
+  });
+
+  it('covers the shader minimum point radius across a tile boundary', () => {
+    const eye = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { x: 0, y: 0, z: 5 },
+      target: { x: 0, y: 0, z: 0 },
+      near: 0.1,
+      far: 80,
+    }).sync('webgpu', 1);
+    const lights = Array.from({ length: 16 }, () => new PointLight3D({ position: { x: -0.0002, y: 0, z: 0 }, radius: 0.00005 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, lights);
+    expect(a.listMode).toBe(false);
+    // A fragment at x = 0.0002 in the next tile receives 36 percent of peak falloff.
+    expect(decode(a)[(23 * 9 + 4) * 16 + 8]!.size).toBe(lights.length);
+    expect(new Float32Array(a.data.buffer)[spatialLightRecordTexel * 4 + 3]).toBe(Math.fround(0.00005));
+    eye.destroy();
+  });
+
+  it.each(['auto', 'clusters', 'unshared', 'linear'] as const)('respects finite punctual ranges across a full tile in %s', mode => {
+    const eye = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { x: 0, y: 0, z: 5 },
+      target: { x: 0, y: 0, z: 0 },
+      near: 0.1,
+      far: 80,
+    }).sync('webgpu', 1);
+    const lights = Array.from({ length: spatialLightsPerCluster + 1 }, (_, index) => {
+      const last = index === spatialLightsPerCluster;
+      const light = new PunctualLight3D('point', new Node3D().setPosition(last ? 0.0004 : -0.0004, 0, 0));
+      light.intensity = last ? 1 : 2;
+      light.range = 0.0001;
+
+      return light;
+    });
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, lights, mode);
+    expect(a.listMode).toBe(false);
+    expect(decode(a)[clusterOf(a, eye, 0.0004, 0, 0)]).toEqual(new Set([spatialLightsPerCluster]));
+    expect(a.overflow).toBe(0);
+
+    for (const light of lights) {
+      light.node.destroy();
+    }
+
+    eye.destroy();
+  });
+
+  it('keeps camera recovery after another view builds a clear grid and only intensity changes', () => {
+    const camera = () =>
+      new Camera3D({ position: { x: 0, y: 0, z: 10 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 80 }).sync('webgpu', 16 / 9);
+    const first = camera();
+    const second = camera();
+    const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+    lights[256]!.position.x = -3;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(false);
+    lights[0]!.intensity = 2;
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+
+    for (let frame = 0; frame < 4; frame++) {
+      a.assign(first, lights);
+    }
+
+    expect(a.listMode).toBe(false);
+    first.destroy();
+    second.destroy();
+  });
+
+  it('recovers when another camera already packed the same cleared lights as a list', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    a.assign(second, lights);
+    lights[256]!.position.x = -3;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(true);
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+
+    for (let frame = 0; frame < 4; frame++) {
+      a.assign(first, lights);
+    }
+
+    expect(a.listMode).toBe(false);
+    first.destroy();
+    second.destroy();
+  });
+
+  it('falls back immediately on overflow and waits for sustained clearance', () => {
+    const eye = new Camera3D({ position: { x: 0, y: 0, z: 10 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 80 }).sync('webgpu', 16 / 9);
+    const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));
+    const a = new ClusteredSpatialLightAssignment();
+    const last = lights[256]!;
+    last.position.x = -3;
+    a.assign(eye, lights);
+    expect(a.listMode).toBe(false);
+
+    for (let frame = 0; frame < 10; frame++) {
+      last.position.x = frame % 2 ? -3 : 0;
+      a.assign(eye, lights);
+      expect(a.listMode).toBe(true);
+      expect(a.overflow).toBe(0);
+    }
+
+    for (let frame = 0; frame < 4; frame++) {
+      a.assign(eye, lights);
+    }
+
+    expect(a.listMode).toBe(false);
+    expect(a.maxPerCluster).toBe(256);
+    eye.destroy();
   });
 
   it('packs only list-mode records without the clustered assignment', () => {
@@ -514,14 +754,16 @@ describe('spatial light assignment', () => {
     expect(assignment.version).toBe(version);
   });
 
-  it('enables the clustered assignment per environment and validates its capacity', () => {
+  it('keeps the helper atomic and resets omitted settings to automatic defaults', () => {
     const environment = new SpatialEnvironment();
-    expect(environment._lightAssignment).toBeNull();
+    environment.lightingMode = 'fixed';
+    environment.shareLists = false;
     enableClusteredLights(environment, { maxPointLights: 64 });
-    expect(environment._lightAssignment).toBe(ClusteredSpatialLightAssignment);
-    expect(environment._pointLightLimit).toBe(64);
+    expect(environment.lightingMode).toBe('auto');
+    expect(environment.shareLists).toBe(true);
+    expect(environment.maxPointLights).toBe(64);
     enableClusteredLights(environment);
-    expect(environment._pointLightLimit).toBe(4096);
+    expect(environment.maxPointLights).toBe(4096);
 
     for (const maxPointLights of [7, 4097, 12.5, Number.NaN]) {
       expect(() => enableClusteredLights(environment, { maxPointLights })).toThrow(RangeError);
@@ -529,19 +771,19 @@ describe('spatial light assignment', () => {
 
     environment.pointLights.push(...Array.from({ length: 10 }, () => new PointLight3D()));
     expect(() => enableClusteredLights(environment, { maxPointLights: 9 })).toThrow(RangeError);
-    expect(environment._pointLightLimit).toBe(4096);
+    expect(environment.maxPointLights).toBe(4096);
   });
 
-  it('admits more than eight point lights only after the opt-in', () => {
+  it('admits more than eight lights by default and enforces a lower budget', () => {
     const lights = Array.from({ length: 12 }, () => new PointLight3D());
     const plain = new SpatialEnvironment();
     plain.pointLights.push(...lights);
-    expect(() => plain.validate()).toThrow(/enableClusteredLights/);
+    expect(() => plain.validate()).not.toThrow();
     const clustered = new SpatialEnvironment();
     enableClusteredLights(clustered, { maxPointLights: 12 });
     clustered.pointLights.push(...lights);
     expect(() => clustered.validate()).not.toThrow();
     clustered.pointLights.push(new PointLight3D());
-    expect(() => clustered.validate()).toThrow(/at most 12 point lights/);
+    expect(() => clustered.validate()).toThrow(/13 point and punctual lights, more than 12/);
   });
 });
