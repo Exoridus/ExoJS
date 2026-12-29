@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
+import { Node3D } from '#Node3D';
 import { PointLight3D } from '#PointLight3D';
+import { PunctualLight3D } from '#PunctualLight3D';
 import {
   ClusteredSpatialLightAssignment,
   spatialLightClusterCount,
@@ -577,6 +579,61 @@ describe('spatial light assignment', () => {
     expect(decode(a)[(23 * 9 + 4) * 16 + 8]!.size).toBe(lights.length);
     expect(new Float32Array(a.data.buffer)[spatialLightRecordTexel * 4 + 3]).toBe(Math.fround(0.00005));
     eye.destroy();
+  });
+
+  it.each(['auto', 'clusters', 'unshared', 'linear'] as const)('respects finite punctual ranges across a full tile in %s', mode => {
+    const eye = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { x: 0, y: 0, z: 5 },
+      target: { x: 0, y: 0, z: 0 },
+      near: 0.1,
+      far: 80,
+    }).sync('webgpu', 1);
+    const lights = Array.from({ length: spatialLightsPerCluster + 1 }, (_, index) => {
+      const last = index === spatialLightsPerCluster;
+      const light = new PunctualLight3D('point', new Node3D().setPosition(last ? 0.0004 : -0.0004, 0, 0));
+      light.intensity = last ? 1 : 2;
+      light.range = 0.0001;
+
+      return light;
+    });
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(eye, lights, mode);
+    expect(a.listMode).toBe(false);
+    expect(decode(a)[clusterOf(a, eye, 0.0004, 0, 0)]).toEqual(new Set([spatialLightsPerCluster]));
+    expect(a.overflow).toBe(0);
+
+    for (const light of lights) {
+      light.node.destroy();
+    }
+
+    eye.destroy();
+  });
+
+  it('keeps camera recovery after another view builds a clear grid and only intensity changes', () => {
+    const camera = () =>
+      new Camera3D({ position: { x: 0, y: 0, z: 10 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 80 }).sync('webgpu', 16 / 9);
+    const first = camera();
+    const second = camera();
+    const lights = Array.from({ length: 257 }, () => new PointLight3D({ radius: 0.5 }));
+    const a = new ClusteredSpatialLightAssignment();
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+    lights[256]!.position.x = -3;
+    a.assign(second, lights);
+    expect(a.listMode).toBe(false);
+    lights[0]!.intensity = 2;
+    a.assign(first, lights);
+    expect(a.listMode).toBe(true);
+
+    for (let frame = 0; frame < 4; frame++) {
+      a.assign(first, lights);
+    }
+
+    expect(a.listMode).toBe(false);
+    first.destroy();
+    second.destroy();
   });
 
   it('falls back immediately on overflow and waits for sustained clearance', () => {

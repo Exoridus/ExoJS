@@ -8,6 +8,7 @@ import {
   spatialLightInputHeader,
   spatialLightInputStride,
   spatialLightRecordTexel,
+  swap,
 } from './SpatialLightAssignment';
 
 /** Cluster grid columns, rows and depth slices of one rendered view. */
@@ -82,10 +83,16 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const count = lights.length;
     const auto = isAutomatic(mode);
     const previous = this.#tracks?.get(camera);
+    const warm = previous !== undefined && previous.length > 0;
+    const small = auto && count < (warm && !previous.list ? 12 : 16);
+
+    // Reset selection without throwing away the camera's input buffer.
+    if (previous && (!auto || small)) {
+      previous.length = previous.recovery = 0;
+    }
 
     // Below the measured crossover, skip even the bounds pass and camera history. Keep a warm grid down to 12.
-    if (mode === 'list' || (auto && count < (previous?.list === false ? 12 : 16))) {
-      this.#tracks?.delete(camera);
+    if (mode === 'list' || small) {
       super.assign(camera, lights, 'list');
 
       return;
@@ -94,25 +101,18 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const changed = this._captureInputs(camera, lights, mode);
     const track = auto ? this.#track(camera, previous) : undefined;
 
-    if (!auto) {
-      this.#tracks?.delete(camera);
-    }
-
-    if (!changed && this.#canReuse(track, previous)) {
-      return;
-    }
-
-    if (this.recordsOnly && changed) {
-      // Only appearance changed. The previous index lists and punctual record offsets still apply.
-      this._packRecords(lights, this.texels - this._punctualTexels);
-      this.version++;
+    if (this.#canReuse(track, warm, changed)) {
+      if (changed) {
+        this._packRecords(lights, this.texels - this._punctualTexels);
+        this.version++;
+      }
 
       return;
     }
 
     const candidates = this.#project(camera, lights);
 
-    if (track && this.#prefersList(track, candidates, count, previous !== undefined)) {
+    if (track && this.#prefersList(track, candidates, count, warm)) {
       if (changed || !this.listMode) {
         this._packList(camera, lights, this.assignedLights, candidates);
       }
@@ -123,9 +123,12 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     this.#packClusters(camera, lights, candidates, mode, track);
   }
 
-  #canReuse(track: ViewHistory | undefined, previous: ViewHistory | undefined): boolean {
-    // The image can belong to another camera with identical transforms but a different motion history.
-    return !track || (previous !== undefined && track.list === this.listMode && !(track.revisit && track.still === settleFrames));
+  #canReuse(track: ViewHistory | undefined, warm: boolean, changed: boolean): boolean {
+    // Another camera can own an identical image while this one is recovering from overflow.
+    return (
+      (!changed || this.recordsOnly) &&
+      (!track || (warm && track.list === this.listMode && !(track.revisit && track.still === settleFrames)))
+    );
   }
 
   #prefersList(track: ViewHistory, candidates: number, count: number, warm: boolean): boolean {
@@ -169,8 +172,8 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       centers[offset] = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
       centers[offset + 1] = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
       centers[offset + 2] = -(view[2]! * x + view[6]! * y + view[10]! * z + view[14]!);
-      // Both fragment shaders clamp the point-light falloff radius before evaluating attenuation.
-      centers[offset + 3] = Math.max(light.radius, 0.001) * scale;
+      // Only ordinary points use a minimum falloff radius. Punctual lights use their exact cutoff.
+      centers[offset + 3] = ('_capture' in light ? light.radius : Math.max(light.radius, 0.001)) * scale;
       extent = Math.max(extent, centers[offset + 2]! + centers[offset + 3]!);
     }
 
@@ -361,21 +364,14 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     }
 
     let changed = track.length !== length;
+    track.length = length;
 
-    for (let index = 0; !changed && index < length; index++) {
-      changed = track.inputs[index] !== this._inputs[index];
+    if (track.inputs.length < length) {
+      track.inputs = new Float64Array(Math.max(length, track.inputs.length * 2));
     }
 
-    if (changed) {
-      track.length = length;
-
-      if (track.inputs.length < length) {
-        track.inputs = new Float64Array(Math.max(length, track.inputs.length * 2));
-      }
-
-      for (let index = 0; index < length; index++) {
-        track.inputs[index] = this._inputs[index]!;
-      }
+    for (let index = 0; index < length; index++) {
+      changed = swap(track.inputs, index, this._inputs[index]!) || changed;
     }
 
     track.still = changed ? 0 : track.still + 1;
