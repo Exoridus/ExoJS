@@ -347,7 +347,6 @@ export class BrowserPlatform implements PlatformAdapter {
       release(unsubscribe);
     }
 
-    this._subscriptions.clear();
     this._textInputs.clear();
     this._visibilityListeners.clear();
     this._pixelRatioListeners.clear();
@@ -387,7 +386,7 @@ export class BrowserPlatform implements PlatformAdapter {
     });
   }
 
-  /** Wrap `undo` so it runs at most once and stops being held by {@link destroy}. */
+  /** Release a subscription once its host confirms removal. */
   private _track(undo: () => void): PlatformSubscription {
     let done = false;
 
@@ -397,8 +396,17 @@ export class BrowserPlatform implements PlatformAdapter {
       }
 
       done = true;
+
+      try {
+        undo();
+      } catch (error) {
+        // Keep a failed removal available for retry on the next teardown.
+        done = false;
+
+        throw error;
+      }
+
       this._subscriptions.delete(subscription);
-      undo();
     };
 
     this._subscriptions.add(subscription);

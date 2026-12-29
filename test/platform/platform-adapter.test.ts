@@ -532,7 +532,7 @@ it('a failing browser detacher does not strand later subscriptions', () => {
   const canvas = document.createElement('canvas');
   const platform = new BrowserPlatform(canvas);
   const seen = vi.fn();
-  platform.onSurfaceEvent('pointerdown', () => {});
+  platform.onSurfaceEvent('pointerdown', seen);
   platform.onSurfaceEvent('pointerup', seen);
   const remove = vi.spyOn(canvas, 'removeEventListener').mockImplementationOnce(() => {
     throw new Error('host failure');
@@ -541,6 +541,8 @@ it('a failing browser detacher does not strand later subscriptions', () => {
   canvas.dispatchEvent(new PointerEvent('pointerup'));
   expect(seen).not.toHaveBeenCalled();
   platform.destroy();
-  expect(remove).toHaveBeenCalledTimes(2);
+  canvas.dispatchEvent(new PointerEvent('pointerdown'));
+  expect(seen).not.toHaveBeenCalled();
+  expect(remove).toHaveBeenCalledTimes(3);
   remove.mockRestore();
 });
