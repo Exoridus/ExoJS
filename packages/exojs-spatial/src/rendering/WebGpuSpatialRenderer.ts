@@ -31,6 +31,7 @@ import {
   allocateGpuBuffers,
   assertWebGpuSpatialLimits,
   buildWebGpuSpatialVertexAttributes,
+  buildWebGpuSpatialVertexLayouts,
   createSpatialFallbacks,
   createWebGpuSpatialPipeline,
   createWebGpuSpatialSharedLayouts,
@@ -41,9 +42,11 @@ import {
   type GpuGeometry,
   type GpuLayer,
   type GpuShader,
+  type GpuSpatialPipeline,
   resolveWebGpuSpatialMaterialGroup,
   spatialMaterialGroupIndices,
   spatialSourceOver,
+  uploadSpatialGeometry,
   type WebGpuSpatialSharedLayouts,
   writeDrawControls,
 } from './webGpuSpatialBuffers';
@@ -58,6 +61,7 @@ export class WebGpuSpatialRenderer {
   private readonly _layers = new Map<InstancedMesh3D, GpuLayer>();
   private readonly _arrays = new Map<TextureArray3D, GpuArray>();
   private readonly _modules = new Map<SpatialShader | null, GpuShader>();
+  readonly #pipelines = new Map<string, GpuSpatialPipeline>();
   readonly #clearPipelines = new Map<string, GPURenderPipeline>();
   readonly #compositePipelines = new Map<string, GPURenderPipeline>();
   private readonly _masks = new Uint32Array(4);
@@ -401,7 +405,7 @@ export class WebGpuSpatialRenderer {
       resource = {
         vertex: buffers[0]!,
         index: buffers[1]!,
-        indexBytes: new Uint8Array(indexBytes),
+        paddedIndices: null,
         version: -1,
         bytes,
         layout: { arrayStride: source.stride, attributes },
@@ -417,19 +421,13 @@ export class WebGpuSpatialRenderer {
       this._free(resource.bytes);
       resource.vertex = buffers[0]!;
       resource.index = buffers[1]!;
-      resource.indexBytes = new Uint8Array(indexBytes);
+      resource.paddedIndices = null;
       resource.bytes = bytes;
       resource.version = -1;
     }
 
     if (resource.version !== source.version) {
-      if (vertices.byteLength > 0) {
-        device.queue.writeBuffer(resource.vertex, 0, vertices.buffer, vertices.byteOffset, vertices.byteLength);
-      }
-
-      resource.indexBytes.fill(0);
-      resource.indexBytes.set(new Uint8Array(indices.buffer, indices.byteOffset, indices.byteLength));
-      device.queue.writeBuffer(resource.index, 0, resource.indexBytes.buffer, resource.indexBytes.byteOffset, indexBytes);
+      uploadSpatialGeometry(device.queue, resource, source, indexBytes);
       this._backend.resourceAccounting.recordBufferUpload(vertices.byteLength + indexBytes);
       this._metrics.geometryUploadedBytes += vertices.byteLength + indexBytes;
       resource.version = source.version;
@@ -773,34 +771,35 @@ export class WebGpuSpatialRenderer {
     const format = this._backend.getTextureFormat(target);
     const mask = this._layers.get(source)!.tableMask;
     const key = `${shader?.id ?? 0}/${mode}/${formats?.join(',') ?? format}/${samples}/${source.cullMode}/${run.reflected ? 1 : 0}/${mask}`;
-    let pipeline = geometry.pipelines.get(key);
+    const cached = geometry.pipelines.get(key);
 
-    if (pipeline !== undefined) {
-      return pipeline;
+    if (cached !== undefined) {
+      return cached.pipeline;
+    }
+
+    // Only on a geometry-local miss. Pipelines describe the vertex layout,
+    // never the mesh buffers or the index format of a triangle list.
+    let sharedKey = `${key}/${source.geometry.stride}`;
+
+    for (const attribute of source.geometry.attributes) {
+      sharedKey += `/${attribute.location}:${attribute.components}:${attribute.offset}`;
+    }
+
+    const shared = this.#pipelines.get(sharedKey);
+
+    if (shared !== undefined) {
+      shared.users++;
+      geometry.pipelines.set(key, shared);
+
+      return shared.pipeline;
     }
 
     const module = this._module(shader);
-    const missing = (shader?.attributes ?? []).filter(
-      attribute => !source.geometry.attributes.some(value => value.location === attribute.location),
-    );
-    const buffers: GPUVertexBufferLayout[] = [geometry.layout];
-
-    if (missing.length > 0) {
-      buffers.push({
-        arrayStride: 0,
-        attributes: missing.map(attribute => ({
-          shaderLocation: attribute.location,
-          offset: attribute.location * 16,
-          format: attribute.components === 1 ? 'float32' : `float32x${attribute.components}`,
-        })),
-      });
-    }
-
-    pipeline = createWebGpuSpatialPipeline(
+    const pipeline = createWebGpuSpatialPipeline(
       this._device!,
       this._tableLayouts.get(mask)!.pipeline,
       module,
-      buffers,
+      buildWebGpuSpatialVertexLayouts(geometry, source.geometry, shader),
       mode,
       format,
       samples,
@@ -809,7 +808,9 @@ export class WebGpuSpatialRenderer {
       `${shader?.label ?? 'spatial'}-${mode}`,
       formats?.map(captureFormat => ({ format: captureFormat })),
     );
-    geometry.pipelines.set(key, pipeline);
+    const entry = { key: sharedKey, pipeline, users: 1 };
+    this.#pipelines.set(sharedKey, entry);
+    geometry.pipelines.set(key, entry);
     this._metrics.cachedPipelines++;
 
     return pipeline;
@@ -1093,12 +1094,19 @@ export class WebGpuSpatialRenderer {
     const prefix = `${shader?.id ?? 0}/`;
 
     for (const geometry of this._geometries.values()) {
-      for (const key of geometry.pipelines.keys()) {
+      for (const [key, entry] of geometry.pipelines) {
         if (key.startsWith(prefix)) {
           geometry.pipelines.delete(key);
-          this._metrics.cachedPipelines--;
+          this.#releasePipeline(entry);
         }
       }
+    }
+  }
+
+  #releasePipeline(entry: GpuSpatialPipeline): void {
+    if (--entry.users === 0) {
+      this.#pipelines.delete(entry.key);
+      this._metrics.cachedPipelines--;
     }
   }
 
@@ -1113,7 +1121,11 @@ export class WebGpuSpatialRenderer {
     resource.release();
     resource.vertex.destroy();
     resource.index.destroy();
-    this._metrics.cachedPipelines -= resource.pipelines.size;
+
+    for (const entry of resource.pipelines.values()) {
+      this.#releasePipeline(entry);
+    }
+
     resource.pipelines.clear();
     this._free(resource.bytes);
     this._geometries.delete(source);

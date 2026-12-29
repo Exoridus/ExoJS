@@ -48,16 +48,19 @@ import { Frustum } from '@codexo/exojs/math';
 import { Matrix4 } from '@codexo/exojs/math';
 
 import { Camera3D } from '#Camera3D';
+import { Geometry3D } from '#Geometry3D';
 import { createQuad3D } from '#geometryPrimitives';
 import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { PreparedLayer, sceneUniformFloats, type SpatialFrame, type SpatialFrameMetrics } from '#rendering/spatialRendering';
+import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialShadowCache } from '#rendering/SpatialShadowCache';
 import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 import { WebGpuSpatialVisibility } from '#rendering/WebGpuSpatialVisibility';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
+import { SpatialShader } from '#SpatialShader';
 
 const createMetrics = (): SpatialFrameMetrics => ({
   drawCalls: 0,
@@ -329,6 +332,101 @@ const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): Spatia
 });
 
 describe('WebGpuSpatialRenderer initialization, admission and failure rollback', () => {
+  test('pipelines share a vertex layout and retire after the last geometry or shader', () => {
+    const harness = createMockWebGpuHarness();
+    const create = vi.spyOn(harness.device, 'createRenderPipeline');
+    const renderer = new SpatialRenderer(harness.backend);
+    const target = new RenderTexture(32, 32, { depth: true });
+    const camera = new Camera3D({ position: { x: 0, y: 0, z: 5 }, target: { x: 0, y: 0, z: 0 } });
+    const view = { camera, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: null };
+    const env = new SpatialEnvironment();
+    env.shadowEnabled = false;
+    const shader = new SpatialShader(createSpatialShaderSources());
+    const first = createQuad3D();
+    const second = createQuad3D(2, 1);
+    const extended = (offset: number): Geometry3D =>
+      new Geometry3D(new Float32Array(14 * 3), new Uint16Array([0, 1, 2]), 'extended', {
+        stride: 56,
+        attributes: [{ location: 5, components: 1, offset }],
+      });
+    const geometries = [first, second, extended(48), extended(52)];
+    const layers = geometries.map(geometry => {
+      const layer = new InstancedMesh3D(geometry);
+      layer.add({ position: { x: 0, y: 0, z: 0 } });
+
+      return layer;
+    });
+
+    try {
+      renderer.renderView(view, target, layers, env);
+      expect(renderer.metrics.cachedPipelines).toBe(3);
+      expect(create).toHaveBeenCalledTimes(3);
+      expect(renderer.metrics.opaqueDrawCalls).toBe(4);
+
+      for (const layer of layers) {
+        layer.material.shader = shader;
+      }
+
+      renderer.renderView(view, target, layers, env);
+      expect(renderer.metrics.cachedPipelines).toBe(6);
+      shader.destroy();
+      expect(renderer.metrics.cachedPipelines).toBe(3);
+      first.destroy();
+      expect(renderer.metrics.cachedPipelines).toBe(3);
+      layers[1]!.material.shader = null;
+      renderer.renderView(view, target, [layers[1]!], env);
+      expect(create).toHaveBeenCalledTimes(6);
+      second.destroy();
+      expect(renderer.metrics.cachedPipelines).toBe(2);
+    } finally {
+      renderer.destroy();
+      expect(renderer.metrics.cachedPipelines).toBe(0);
+      expect(harness.liveBytes).toBe(0);
+
+      for (const resource of [...layers, ...geometries, shader, camera, target]) {
+        resource.destroy();
+      }
+    }
+  });
+
+  test('aligned index views upload directly and odd triangle counts get zero padding', () => {
+    const harness = createMockWebGpuHarness();
+    const metrics = createMetrics();
+    const renderer = new WebGpuSpatialRenderer(harness.backend, metrics);
+    const target = new RenderTexture(32, 32, { depth: true });
+    const geometry = createQuad3D();
+    const mesh = new InstancedMesh3D(geometry);
+    mesh.add({ position: { x: 0, y: 0, z: 0 } });
+    const layer = new PreparedLayer(mesh, mesh.textureBindings);
+    layer.mainCount = 1;
+    const frame = emptyFrame(target, [layer]);
+    const writes = vi.mocked(harness.device.queue.writeBuffer);
+
+    const upload = (indices: Uint16Array | Uint32Array): void => {
+      geometry.update(geometry.vertices, indices);
+      writes.mockClear();
+      renderer.render(frame);
+    };
+
+    try {
+      const subarray = new Uint16Array([42, 0, 1, 2, 0, 2, 3, 42]).subarray(1, 7);
+      upload(subarray);
+      expect(writes.mock.calls.find(args => args[1] === 0 && args[3] === 2 && args[4] === 12)?.[2]).toBe(subarray.buffer);
+      const odd = subarray.subarray(0, 3);
+      upload(odd);
+      const write = writes.mock.calls.find(args => args[4] === 8)!;
+      expect(Array.from(new Uint16Array(write[2] as ArrayBuffer))).toEqual([0, 1, 2, 0]);
+      const wide = new Uint32Array([1, 2, 3]);
+      upload(wide);
+      expect(writes.mock.calls.find(args => args[1] === 0 && args[3] === 0 && args[4] === 12)?.[2]).toBe(wide.buffer);
+    } finally {
+      renderer.reset();
+      mesh.destroy();
+      geometry.destroy();
+      target.destroy();
+    }
+  });
+
   test('fallback depth initialization submits with writesTarget=false', () => {
     const harness = createMockWebGpuHarness();
     const metrics = createMetrics();

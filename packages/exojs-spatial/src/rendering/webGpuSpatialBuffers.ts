@@ -1,20 +1,28 @@
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
+import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { SpatialShader } from '#SpatialShader';
 
 import viewportClear from './shaders/viewportClear.wgsl';
 import composite from './shaders/wboitComposite.wgsl';
 import { type DrawMode, instanceBytes, sceneUniformBytes, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilitySelection } from './spatialVisibility';
 
+export interface GpuSpatialPipeline {
+  readonly key: string;
+  readonly pipeline: GPURenderPipeline;
+  users: number;
+}
+
 export interface GpuGeometry {
   vertex: GPUBuffer;
   index: GPUBuffer;
-  indexBytes: Uint8Array;
+  paddedIndices: Uint8Array | null;
   version: number;
   bytes: number;
   layout: GPUVertexBufferLayout;
-  pipelines: Map<string, GPURenderPipeline>;
+  pipelines: Map<string, GpuSpatialPipeline>;
   release: () => void;
 }
 export interface GpuMaterialGroup {
@@ -267,6 +275,48 @@ export const createWebGpuSpatialTableBindGroup = (
   }
 
   return device.createBindGroup({ layout, entries });
+};
+
+export const uploadSpatialGeometry = (queue: GPUQueue, resource: GpuGeometry, source: Geometry3D, indexBytes: number): void => {
+  const vertices = source._rawVertices;
+  const indices = source._rawIndices;
+
+  if (vertices.byteLength > 0) {
+    queue.writeBuffer(resource.vertex, 0, vertices.buffer, vertices.byteOffset, vertices.byteLength);
+  }
+
+  // Only a partial final word needs staging. Never read past a borrowed subarray.
+  if (indices.byteLength === indexBytes) {
+    resource.paddedIndices = null;
+    queue.writeBuffer(resource.index, 0, indices.buffer, indices.byteOffset, indexBytes);
+  } else {
+    const padded = (resource.paddedIndices ??= new Uint8Array(indexBytes));
+    padded.set(new Uint8Array(indices.buffer, indices.byteOffset, indices.byteLength));
+    queue.writeBuffer(resource.index, 0, padded.buffer, padded.byteOffset, indexBytes);
+  }
+};
+
+/** Supply absent shader attributes through the constant defaults buffer. */
+export const buildWebGpuSpatialVertexLayouts = (
+  geometry: GpuGeometry,
+  source: Geometry3D,
+  shader: SpatialShader | null,
+): GPUVertexBufferLayout[] => {
+  const missing = (shader?.attributes ?? []).filter(attribute => !source.attributes.some(value => value.location === attribute.location));
+  const buffers: GPUVertexBufferLayout[] = [geometry.layout];
+
+  if (missing.length > 0) {
+    buffers.push({
+      arrayStride: 0,
+      attributes: missing.map(attribute => ({
+        shaderLocation: attribute.location,
+        offset: attribute.location * 16,
+        format: attribute.components === 1 ? 'float32' : `float32x${attribute.components}`,
+      })),
+    });
+  }
+
+  return buffers;
 };
 
 /** Build the vertex attribute list for a Geometry3D layout after checking device attribute limits. */
