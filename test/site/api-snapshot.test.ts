@@ -1,16 +1,17 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createSiteBuildManifest, SITE_BUILD_FILE, type SiteBuildIdentity } from '../../scripts/pages/site-manifest';
-import { API_SNAPSHOT, encodeApiSnapshot, readApiSnapshot } from '../../scripts/pages/versioned/api-snapshot';
+import { API_SNAPSHOT, decodeApiSnapshot, encodeApiSnapshot, readApiSnapshot } from '../../scripts/pages/versioned/api-snapshot';
 import { snapshotSource } from '../../scripts/pages/versioned/source-snapshot';
 import { ContentStore } from '../../scripts/pages/versioned/store';
 import { apiInputs } from '../../site/scripts/api-cache';
+import { pinBuildApi, writeProvisionalSiteBuild } from '../../site/scripts/write-site-build';
 
 let root: string;
 beforeEach(() => {
@@ -60,6 +61,14 @@ describe('versioned API records', () => {
     createdAt: '2026-01-01T00:00:00.000Z',
   };
   const records = { sprite: { symbol: 'Sprite', sections: [] } };
+
+  it('archives the rendered API even if a concurrent edit keeps the same slug', () => {
+    write('api.json', JSON.stringify(records));
+    const pinned = pinBuildApi(root);
+    write('api.json', JSON.stringify({ sprite: { ...records.sprite, description: 'Later edit' } }));
+    writeProvisionalSiteBuild(root, identity, pinned);
+    expect(decodeApiSnapshot(readFileSync(join(root, API_SNAPSHOT)), identity)).toEqual(records);
+  });
 
   const build = (payload: Buffer) => {
     write('api/all/index.html', '');

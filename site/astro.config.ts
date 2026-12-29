@@ -1,7 +1,7 @@
 // Default import on purpose: the package's ESM build exports the plugin as
 // `default` only (the .d.ts advertises a named export it doesn't ship).
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, globSync } from 'node:fs';
+import { existsSync, globSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,7 @@ import { apiPatterns } from './scripts/api-cache';
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
 import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
-import { resolveSiteBuild, writeProvisionalSiteBuild } from './scripts/write-site-build';
+import { pinBuildApi, resolveSiteBuild, writeProvisionalSiteBuild } from './scripts/write-site-build';
 import { SHIKI_THEMES } from './src/lib/shiki-theme';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,6 +24,7 @@ const apiCommand = ['--import', 'tsx', 'scripts/api-cache.ts'];
 // The channel contract decides the base of every URL the build emits, so it is
 // resolved and validated here, once, before anything renders.
 const siteBuild = resolveSiteBuild(process.env);
+let buildApi: string;
 
 // Codecov Bundle Analysis for the site bundle - upload only when the token is
 // present (CI); local builds stay offline. Placed after all other integrations
@@ -51,6 +52,13 @@ export default defineConfig({
 
           if (command !== 'preview') {
             execFileSync(process.execPath, apiCommand, { cwd: __dirname, stdio: 'inherit' });
+          }
+
+          if (command === 'build') {
+            buildApi = pinBuildApi(path.join(__dirname, '.api-cache'));
+            process.env['EXOJS_BUILD_API'] = `./.api-cache/${path.basename(buildApi)}`;
+          } else {
+            delete process.env['EXOJS_BUILD_API'];
           }
         },
         'astro:server:setup': ({ server, logger }) => {
@@ -85,7 +93,13 @@ export default defineConfig({
         },
         'astro:build:done': ({ dir }) => {
           const output = fileURLToPath(dir);
-          writeProvisionalSiteBuild(output, siteBuild);
+
+          try {
+            writeProvisionalSiteBuild(output, siteBuild, buildApi);
+          } finally {
+            delete process.env['EXOJS_BUILD_API'];
+            rmSync(buildApi, { force: true });
+          }
         },
       },
     },
