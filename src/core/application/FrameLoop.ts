@@ -81,6 +81,7 @@ export class FrameLoop {
     private readonly _tick: (timestamp: number) => void,
     fixedStepMs: number,
     displayFrameSeconds?: Seconds,
+    private readonly _onScheduleFailure?: (error: unknown) => void,
   ) {
     this._displayFrameOverride = displayFrameSeconds ?? null;
 
@@ -187,16 +188,25 @@ export class FrameLoop {
     this._activeClock.start();
   }
 
-  private _schedule(handler: (timestamp: number) => void): void {
+  private _schedule(handler: (timestamp: number) => void, successor = false): void {
     this._request = null;
     let request: number;
 
     try {
       request = this._platform.requestFrame(handler);
     } catch (error) {
-      if (this._handler === handler) {
+      if (this._handler === handler && this._active) {
         this._handler = null;
-        this.stop();
+
+        // Initial failures propagate to startup. A successor has no waiting
+        // caller, so its owner must retire the live frame and navigation.
+        if (successor) {
+          this._onScheduleFailure?.(error);
+        }
+
+        if (this._handler === null) {
+          this.stop();
+        }
       }
 
       throw error;
@@ -221,7 +231,7 @@ export class FrameLoop {
       this._tick(timestamp);
 
       if (this._active && this._handler === handler) {
-        this._schedule(handler);
+        this._schedule(handler, true);
       }
     };
 

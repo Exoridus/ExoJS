@@ -1752,3 +1752,30 @@ describe('Application lifecycle / getters / sizing', () => {
     });
   });
 });
+
+test('a failed successor frame request leaves the application restartable', async () => {
+  const { Application, ApplicationState } = await loadHarness();
+  const app = new Application({ backend: { type: 'webgl2' } });
+  const requests: Array<(timestamp: number) => void> = [];
+  const failure = new Error('scheduler unavailable');
+  const error = vi.fn();
+  app.onError.add(error);
+  vi.spyOn(app.platform, 'requestFrame').mockImplementation(callback => {
+    requests.push(callback);
+
+    if (requests.length === 2) {
+      throw failure;
+    }
+
+    return requests.length;
+  });
+  vi.spyOn(app, 'update').mockReturnValue(app);
+  await app.start();
+  expect(() => requests[0]!(16)).toThrow(failure);
+  expect(app.state).toBe(ApplicationState.Stopped);
+  expect(error).toHaveBeenCalledWith(failure);
+  await app.start();
+  expect(app.state).toBe(ApplicationState.Running);
+  expect(requests).toHaveLength(3);
+  await app.destroy();
+});

@@ -534,11 +534,14 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // deterministic - there is no second, global clock behind it.
       this._scheduler = new FrameLoop(
         this.platform,
-        timestamp => {
-          this.update(timestamp);
-        },
+        timestamp => this.update(timestamp),
         appSettings.fixedTimeStep !== undefined ? appSettings.fixedTimeStep * 1000 : defaultFixedStepMs,
         appSettings.displayFrameTime !== undefined ? seconds(appSettings.displayFrameTime) : undefined,
+        error => {
+          this._stopFrameLoop();
+          this._setState(ApplicationState.Stopped);
+          this._errors.report(error instanceof Error ? error : new Error('Frame scheduling failed.', { cause: error }), false);
+        },
       );
 
       this.options = {
