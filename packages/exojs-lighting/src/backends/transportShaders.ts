@@ -125,6 +125,10 @@ export const transportGatherShader = <U extends Record<string, UniformType>>(
     uniformSchema: { ...uniforms, ...transportUniforms },
   });
 
+// A uniform early return still leaves the entire mask traversal live in vector-only cascades.
+const cascadeWalk = (chunk: string, masked: boolean): string =>
+  masked ? chunk : chunk.replace(/maskHit\(a,\s*b\)/, 'MaskHit(1.0,0.0,false)');
+
 /**
  * One cascade level, walked over this frame's geometry and occluder mask.
  *
@@ -134,9 +138,10 @@ export const transportGatherShader = <U extends Record<string, UniformType>>(
  */
 export const transportCascadeShader = <U extends Record<string, UniformType>>(
   uniforms: U,
+  masked = true,
 ): Shader<U & typeof transportUniforms & typeof transportBounceUniforms> =>
   new Shader({
-    glsl: { fragment: glsl(CASCADE_TEXTURES, cascadeTransportFragment) },
-    wgsl: wgsl(CASCADE_TEXTURES, cascadeTransportWgsl),
+    glsl: { fragment: cascadeWalk(glsl(CASCADE_TEXTURES, cascadeTransportFragment), masked) },
+    wgsl: cascadeWalk(wgsl(CASCADE_TEXTURES, cascadeTransportWgsl), masked),
     uniformSchema: { ...uniforms, ...transportUniforms, ...transportBounceUniforms },
   });

@@ -231,7 +231,12 @@ class DirectLightingBenchmark extends RadianceTransportFixture {
       sprites: settings.sprites,
       resolution: settings.resolutionScale,
       probeSpacing,
-      motion: 'lights',
+      motion:
+        settings.scenario === 'direct-lightmap-static'
+          ? 'static'
+          : settings.scenario === 'direct-lightmap-geometry'
+            ? 'geometry'
+            : 'lights',
       renderer: settings.scenario === 'direct-forward' ? 'forward' : 'lightmap',
       transmission: settings.scenario === 'direct-transmission',
     });
@@ -252,7 +257,13 @@ class DirectLightingBenchmark extends RadianceTransportFixture {
       timerScope: 'Complete application frame including scene draw, all lighting passes and final HDR composition',
       gpuStageAvailability: 'WebGPU render-pass timestamps attribute passes by target; WebGL2 reports a full-frame TIME_ELAPSED query',
     };
-    installMeasurement(this, undefined, undefined, () => ({ activeLights: this.lighting.activeLightCount }));
+    const backend = this.lighting.backend as { shadowRowsRebuilt?: number; shadowBytesUploaded?: number };
+
+    installMeasurement(this, undefined, undefined, () => ({
+      activeLights: this.lighting.activeLightCount,
+      finalShadowRowsRebuilt: backend.shadowRowsRebuilt,
+      finalShadowBytesCommitted: backend.shadowBytesUploaded,
+    }));
   }
 }
 

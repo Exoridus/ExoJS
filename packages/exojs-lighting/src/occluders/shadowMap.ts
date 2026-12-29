@@ -1,3 +1,11 @@
+import type { Bounds } from '@codexo/exojs/math';
+
+/** Number of consecutive segments sharing one conservative rejection test. @internal */
+export const shadowBlockSize = 4;
+
+export const outsideShadowReach = (bounds: Bounds, x: number, y: number, radius: number): boolean =>
+  bounds.minX - x > radius || bounds.maxX - x < -radius || bounds.minY - y > radius || bounds.maxY - y < -radius;
+
 const TAU = Math.PI * 2;
 
 /** No occluder along a ray, in the normalized distance the shadow map stores. */
@@ -160,6 +168,7 @@ export const buildShadowRow = (
   radius: number,
   row: Float32Array,
   bins: number,
+  blocks?: readonly Bounds[],
 ): void => {
   if (spans.length < bins * spanStride) {
     spans = new Float64Array(bins * spanStride);
@@ -180,7 +189,20 @@ export const buildShadowRow = (
   const binsPerRadian = bins / TAU;
   let directions: Float64Array | undefined;
 
+  const aligned = axisCos === 1 && axisSin === 0;
+
   for (let index = 0; index < segmentCount; index++) {
+    if (
+      aligned &&
+      blocks &&
+      index % shadowBlockSize === 0 &&
+      outsideShadowReach(blocks[index / shadowBlockSize]!, centerX, centerY, radius)
+    ) {
+      index += shadowBlockSize - 1;
+
+      continue;
+    }
+
     const offset = index * 4;
     const firstX = segments[offset]! - centerX;
     const firstY = segments[offset + 1]! - centerY;
