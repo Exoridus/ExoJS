@@ -542,3 +542,24 @@ test('a sibling transfer from a disable hook disables the old binding before act
   expect(log).toEqual(['enter a', 'leave a', 'enter b']);
   await scope.destroy();
 });
+
+test('a failed enable does not roll back a successful activation in a new scene', async () => {
+  const first = await activate();
+  const second = await activate();
+  const node = new Container();
+  first.scene.root.addChild(node);
+  class Migrating extends Component<ComponentNode> {
+    protected override onEnable(): void {
+      if (this.scene === first.scene) {
+        second.scene.root.addChild(node);
+
+        throw new Error('first activation failed');
+      }
+    }
+  }
+  const component = node.addComponent(new Migrating());
+  expect(component.scene).toBe(second.scene);
+  expect(component.active).toBe(true);
+  await first.destroy();
+  await second.destroy();
+});

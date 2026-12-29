@@ -891,6 +891,7 @@ export class SystemRegistry implements Destroyable {
     }
 
     for (const system of this._pendingAdds) {
+      this._pendingAdds.delete(system);
       this._detachSystem(system, report);
     }
 
@@ -1018,7 +1019,7 @@ export class SystemRegistry implements Destroyable {
   }
 
   private _enable(registration: SystemRegistration): void {
-    if (!this._live || !registration.active || registration.enabled) {
+    if (this._destroyed || !this._live || !registration.active || registration.enabled) {
       return;
     }
 

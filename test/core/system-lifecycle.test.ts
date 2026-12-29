@@ -793,3 +793,30 @@ describe('SystemRegistry frame-boundary drain under reentrant listeners', () => 
     expect(second.log.filter(entry => entry === 'detach')).toEqual(['detach']);
   });
 });
+
+test('destroying during activation cannot enable a later destroyed member', () => {
+  const registry = new SystemRegistry();
+  registry._setLive(false);
+  const enable = vi.fn();
+  registry.add({ update() {}, onEnable: () => registry.destroy() });
+  registry.add({ update() {}, onEnable: enable });
+  registry._setLive(true);
+  expect(enable).not.toHaveBeenCalled();
+});
+
+test('a buffered system removing itself on detach is detached only once', () => {
+  const registry = new SystemRegistry();
+  let calls = 0;
+  const system = {
+    update() {},
+    onDetach() {
+      calls++;
+      registry.remove(system);
+    },
+  };
+  registry._beginFrame();
+  registry.add(system);
+  registry.destroy();
+  registry._endFrame();
+  expect(calls).toBe(1);
+});
