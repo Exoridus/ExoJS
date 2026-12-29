@@ -157,8 +157,8 @@ export const createGltfLights = (
 export const bindGltfLights = (environment: SpatialEnvironment, lights: readonly GltfLightInstance[]): { destroy(): void } => {
   const target = environment.punctualLights;
 
-  if (environment.pointLights.length + target.length + lights.length > environment._pointLightLimit) {
-    throw new RangeError('glTF lights exceed the environment light limit. Enable clustered lights or bind fewer lights.');
+  if (environment.pointLights.length + target.length + lights.length > environment.maxPointLights) {
+    throw new RangeError('glTF lights exceed the environment light limit. Increase maxPointLights or bind fewer lights.');
   }
 
   for (const { light } of lights) {

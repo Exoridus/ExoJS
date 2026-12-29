@@ -119,18 +119,18 @@ describe('shared light lists', () => {
     const large = new Camera3D().sync('webgpu', 1);
     const small = new Camera3D().sync('webgpu', 1);
     const lights = create(4096, 0);
-    const eight = lights.slice(0, 8);
-    const seven = lights.slice(0, 7);
-    assignment.assign(large, lights, 'list');
+    const twenty = lights.slice(0, 20);
+    const nineteen = lights.slice(0, 19);
+    assignment.assign(large, lights);
     const allocations = vi.spyOn(globalThis, 'Float64Array');
 
     try {
-      assignment.assign(small, eight, 'list');
+      assignment.assign(small, twenty);
       const initial = allocations.mock.calls.length;
-      assignment.assign(small, seven, 'list');
-      assignment.assign(small, eight, 'list');
+      assignment.assign(small, nineteen);
+      assignment.assign(small, twenty);
       expect(allocations.mock.calls).toHaveLength(initial);
-      expect(allocations.mock.calls).toContainEqual([spatialLightInputHeader + spatialLightInputStride * eight.length]);
+      expect(allocations.mock.calls).toContainEqual([spatialLightInputHeader + spatialLightInputStride * twenty.length]);
       expect(allocations.mock.calls).not.toContainEqual([spatialLightInputHeader + spatialLightInputStride * lights.length]);
     } finally {
       allocations.mockRestore();
@@ -155,6 +155,41 @@ describe('shared light lists', () => {
     expect(actual.texels).toBe(compact);
   });
 
+  it('counts hidden nodes for admission but only visible punctual lights for assignment', () => {
+    const env = new SpatialEnvironment();
+    const eye = new Camera3D().sync('webgpu', 1);
+    const a = new ClusteredSpatialLightAssignment();
+    const node = new Node3D().setPosition(0, 0, -4);
+    const spot = new PunctualLight3D('spot', node);
+    spot.range = 1;
+    env.maxPointLights = 16;
+    env.pointLights.push(...create(15, 0));
+    env.punctualLights.push(spot);
+
+    try {
+      node.visible = false;
+      expect(() => {
+        env.maxPointLights = 15;
+      }).toThrow(RangeError);
+      env._assignLights(eye, a);
+      expect(a.listMode).toBe(true);
+      expect(a.data[7]).toBe(spatialLightRecordTexel + 30);
+      node.visible = true;
+      env._assignLights(eye, a);
+      expect(a.listMode).toBe(false);
+      expect(a.data[7]).toBe(spatialLightRecordTexel + 32);
+      node.destroy();
+      env._assignLights(eye, a);
+      expect(a.data[7]).toBe(spatialLightRecordTexel + 30);
+    } finally {
+      if (!node.destroyed) {
+        node.destroy();
+      }
+
+      eye.destroy();
+    }
+  });
+
   it('invalidates partial writes on skipped versions, overflow, growth and native texture reset', () => {
     const eye = new Camera3D({ far: 60 }).sync('webgpu', 1);
     const a = new ClusteredSpatialLightAssignment();
@@ -175,7 +210,7 @@ describe('shared light lists', () => {
     const flush = vi.fn();
     const device = {
       limits: { maxTextureDimension2D: 4096 },
-      createTexture: () => ({ createView: () => ({}), destroy }),
+      createTexture: vi.fn(() => ({ createView: () => ({}), destroy })),
       queue: {
         writeTexture: (_: unknown, data: Uint32Array, layout: { offset: number }, [width, height]: number[]) => {
           const length = width! * height! * 16;
@@ -197,6 +232,17 @@ describe('shared light lists', () => {
     vi.stubGlobal('GPUTextureUsage', { TEXTURE_BINDING: 1, COPY_DST: 2 });
 
     try {
+      const small = lights.slice(0, 8);
+      a.assign(eye, small);
+      sync(32 + small.length * 32);
+      a.assign(eye, small);
+      sync(0);
+      a.assign(eye, lights, 'list');
+      sync(32 + lights.length * 32);
+      a.assign(eye, create(128, 128));
+      sync(32 + 128 * 32);
+      expect(device.createTexture).toHaveBeenCalledTimes(1);
+      expect(flush).not.toHaveBeenCalled();
       a.assign(eye, lights, 'clusters');
       sync(a.texels * 16);
       sync(0);

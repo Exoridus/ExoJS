@@ -493,8 +493,10 @@ describe('native spatial light effect adapter', () => {
   test('admits concurrent effect lights up to each environment limit', () => {
     const plain = new SpatialEnvironment();
     const clustered = new SpatialEnvironment();
+    plain.maxPointLights = 8;
     enableClusteredLights(clustered, { maxPointLights: 16 });
-    const instances = [plain, clustered].flatMap(environment =>
+    const automatic = new SpatialEnvironment();
+    const instances = [plain, clustered, automatic].flatMap(environment =>
       Array.from(
         { length: 12 },
         (_, index) => new VisualEffectInstance3D(lightEffect(), { position: { x: index, y: 0, z: 0 }, resources: { scene: environment } }),
@@ -505,7 +507,7 @@ describe('native spatial light effect adapter', () => {
       instance.update(0.1);
     }
 
-    expect([plain.pointLights.length, clustered.pointLights.length]).toEqual([8, 12]);
+    expect([plain.pointLights.length, clustered.pointLights.length, automatic.pointLights.length]).toEqual([8, 12, 12]);
     expect(() => plain.validate()).not.toThrow();
     expect(() => clustered.validate()).not.toThrow();
 
@@ -513,11 +515,13 @@ describe('native spatial light effect adapter', () => {
       instance.destroy();
     }
 
-    expect([plain.pointLights.length, clustered.pointLights.length]).toEqual([0, 0]);
+    expect([plain.pointLights.length, clustered.pointLights.length, automatic.pointLights.length]).toEqual([0, 0, 0]);
   });
 
   test.each([7, 8])('preserves %i application point lights in a fixed environment', count => {
     const scene = new SpatialEnvironment();
+    scene.lightingMode = 'fixed';
+    scene.maxPointLights = 8;
     const owned = Array.from({ length: count }, () => new PointLight3D());
     scene.pointLights.push(...owned);
     const effect = new VisualEffectInstance3D(lightEffect(), { resources: { scene } });
@@ -531,9 +535,8 @@ describe('native spatial light effect adapter', () => {
   test.each([8, 12])('shares %i slots with punctual lights and retries in update order', limit => {
     const scene = new SpatialEnvironment();
 
-    if (limit > 8) {
-      enableClusteredLights(scene, { maxPointLights: limit });
-    }
+    scene.maxPointLights = limit;
+    scene.lightingMode = limit === 8 ? 'auto' : 'clustered';
 
     const owned = Array.from({ length: limit - 2 }, () => new PointLight3D());
     const punctual = new PunctualLight3D('point', new Node3D());

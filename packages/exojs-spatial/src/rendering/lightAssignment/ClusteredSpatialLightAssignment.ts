@@ -47,50 +47,107 @@ const ndcMargin = 1e-4;
  */
 const shaderErrorScale = 16 * 2 ** -24;
 
-/**
- * Light assignment with view clusters (the `cpu-clusters` profile): binds every light to a 16 x 9 x 24 cluster grid
- * of the view and packs per-cluster index lists, or falls back to list mode where clusters do not pay off.
- * Renderers use it only for environments passed to enableClusteredLights
- * (`@codexo/exojs/lighting/3d`), so applications that never call it do not bundle the binning.
- */
+const settleFrames = 4;
+const isAutomatic = (mode: SpatialLightAssignmentMode): boolean => mode === 'auto' || mode === 'unshared';
+
+interface ViewHistory {
+  inputs: Float64Array;
+  length: number;
+  list: boolean;
+  still: number;
+  revisit: boolean;
+  recovery: number;
+}
+
+/** One versioned image for both paths. Allocate grid storage only on the first actual bin. */
 export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
-  // One representative of the common list plus every cell touched by a local light.
-  readonly #active = new Uint16Array(spatialLightClusterCount);
+  #active?: Uint16Array;
   #covering = 0;
-  private _centers = new Float64Array(0);
-  private _boxes = new Int32Array(0);
-  readonly #counts = new Uint32Array(spatialLightClusterCount);
-  readonly #offsets = new Uint32Array(spatialLightClusterCount);
-  readonly #cursors = new Uint32Array(spatialLightClusterCount);
-  private _order = new Uint32Array(0);
-  private _orderScratch = new Uint32Array(0);
-  private _priorities = new Float64Array(0);
+  private _centers?: Float64Array;
+  private _boxes!: Int32Array;
+  #counts!: Uint32Array;
+  #offsets!: Uint32Array;
+  #cursors!: Uint32Array;
+  private _order?: Uint32Array;
+  private _orderScratch!: Uint32Array;
+  private _priorities!: Float64Array;
   #perspective = true;
   #sliceScale = 0;
   #sliceBias = 0;
   #rowMagnitude = 0;
-  readonly #tracks = new WeakMap<Camera3D, { inputs: Float64Array; length: number; changedLast: boolean; listWhileMoving: boolean }>();
-  #current: { listWhileMoving: boolean } | null = null;
-  #moving = false;
+  #tracks?: WeakMap<Camera3D, ViewHistory>;
   #translationMagnitude = 0;
 
-  /**
-   * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Dense
-   * views beyond the list-mode thresholds use list mode in `auto`; the other modes force one path. A view that
-   * switched to list mode only because it was moving is re-decided with the static threshold once it stops.
-   */
   public override assign(camera: Camera3D, lights: readonly SpatialLight[], mode: SpatialLightAssignmentMode = 'auto'): void {
-    if (!this.#track(camera, this._captureInputs(camera, lights, mode))) {
-      return;
-    }
-
-    if (mode === 'list') {
-      this._packList(camera, lights, 0, 0);
-
-      return;
-    }
-
     const count = lights.length;
+    const auto = isAutomatic(mode);
+    const previous = this.#tracks?.get(camera);
+
+    // Below the measured crossover, skip even the bounds pass and camera history. Keep a warm grid down to 12.
+    if (mode === 'list' || (auto && count < (previous?.list === false ? 12 : 16))) {
+      this.#tracks?.delete(camera);
+      super.assign(camera, lights, 'list');
+
+      return;
+    }
+
+    const changed = this._captureInputs(camera, lights, mode);
+    const track = auto ? this.#track(camera, previous) : undefined;
+
+    if (!auto) {
+      this.#tracks?.delete(camera);
+    }
+
+    if (!changed && this.#canReuse(track, previous)) {
+      return;
+    }
+
+    if (this.recordsOnly && changed) {
+      // Only appearance changed. The previous index lists and punctual record offsets still apply.
+      this._packRecords(lights, this.texels - this._punctualTexels);
+      this.version++;
+
+      return;
+    }
+
+    const candidates = this.#project(camera, lights);
+
+    if (track && this.#prefersList(track, candidates, count, previous !== undefined)) {
+      if (changed || !this.listMode) {
+        this._packList(camera, lights, this.assignedLights, candidates);
+      }
+
+      return;
+    }
+
+    this.#packClusters(camera, lights, candidates, mode, track);
+  }
+
+  #canReuse(track: ViewHistory | undefined, previous: ViewHistory | undefined): boolean {
+    // The image can belong to another camera with identical transforms but a different motion history.
+    return !track || (previous !== undefined && track.list === this.listMode && !(track.revisit && track.still === settleFrames));
+  }
+
+  #prefersList(track: ViewHistory, candidates: number, count: number, warm: boolean): boolean {
+    const threshold = track.still >= settleFrames ? spatialLightListThresholdStatic : spatialLightListThresholdMoving;
+    // Enter and leave on opposite sides of the measured crossover.
+    const margin = track.list ? -0.02 : 0.02;
+    const ratio = candidates / (count * spatialLightClusterCount);
+    track.list = ratio > threshold + (warm ? margin : 0);
+    track.revisit = track.list && ratio <= spatialLightListThresholdStatic - 0.02;
+
+    return track.list;
+  }
+
+  #project(camera: Camera3D, lights: readonly SpatialLight[]): number {
+    const count = lights.length;
+
+    if (!this._centers || this._centers.length < count * 4) {
+      const capacity = Math.max(count, (this._centers?.length ?? 0) / 2);
+      this._centers = new Float64Array(capacity * 4);
+      this._boxes = new Int32Array(capacity * 6);
+    }
+
     const view = camera.viewMatrix.elements;
     const projection = camera.projectionMatrix.elements;
     const perspective = camera.projection === 'perspective';
@@ -112,7 +169,8 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       centers[offset] = view[0]! * x + view[4]! * y + view[8]! * z + view[12]!;
       centers[offset + 1] = view[1]! * x + view[5]! * y + view[9]! * z + view[13]!;
       centers[offset + 2] = -(view[2]! * x + view[6]! * y + view[10]! * z + view[14]!);
-      centers[offset + 3] = light.radius * scale;
+      // Both fragment shaders clamp the point-light falloff radius before evaluating attenuation.
+      centers[offset + 3] = Math.max(light.radius, 0.001) * scale;
       extent = Math.max(extent, centers[offset + 2]! + centers[offset + 3]!);
     }
 
@@ -123,23 +181,43 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     this.#perspective = perspective;
     this.#sliceScale = sliceScale;
     this.#sliceBias = sliceBias;
-    const counts = this.#counts;
-    const boxes = this._boxes;
-    const candidates = this.#boundLights(lights, projection, near, far);
 
-    if ((mode === 'auto' || mode === 'unshared') && this.#prefersList(candidates, count)) {
+    return this.#boundLights(lights, projection, near, far);
+  }
+
+  #packClusters(
+    camera: Camera3D,
+    lights: readonly SpatialLight[],
+    candidates: number,
+    mode: SpatialLightAssignmentMode,
+    track: ViewHistory | undefined,
+  ): void {
+    const count = lights.length;
+    const boxes = this._boxes;
+
+    if (!this.#active) {
+      this.#active = new Uint16Array(spatialLightClusterCount);
+      this.#counts = new Uint32Array(spatialLightClusterCount);
+      this.#offsets = new Uint32Array(spatialLightClusterCount);
+      this.#cursors = new Uint32Array(spatialLightClusterCount);
+    }
+
+    const counts = this.#counts;
+    const active = this.#bin(count, candidates, mode);
+
+    // Auto must not change the image when a hotspot exceeds the per-cell bound.
+    if (track && this.#holdList(track)) {
       this._packList(camera, lights, this.assignedLights, candidates);
 
       return;
     }
 
-    const active = this.#bin(count, candidates, mode);
     const indexTexel = spatialLightRecordTexel + count * 2;
     const extraTexel = this.texels;
     this.texels += this._punctualTexels;
     this._reserve();
     const data = this.data;
-    this._packParameters(view, sliceScale, sliceBias, perspective, indexTexel);
+    this._packParameters(camera.viewMatrix.elements, this.#sliceScale, this.#sliceBias, this.#perspective, indexTexel);
 
     for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
       const offset = (clusterHeaderTexel + cluster) * 4;
@@ -147,19 +225,29 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       data[offset + 1] = counts[cluster]!;
     }
 
-    for (let index = 0; index < count; index++) {
-      const light = lights[index]!;
-      this._order[index] = index;
-      this._priorities[index] = light.intensity === 0 ? 0 : light.intensity * light.radius * light.radius;
-    }
-
     this._packRecords(lights, extraTexel);
 
     // Without overflow, ascending index order reproduces the unclustered summation order exactly.
-    const order = this.overflow > 0 ? sortDepthIndices(this._order, this._orderScratch, this._priorities, count) : this._order;
+    let order: Uint32Array | undefined;
+
+    if (this.overflow) {
+      if (!this._order || this._order.length < count) {
+        this._order = new Uint32Array(count);
+        this._orderScratch = new Uint32Array(count);
+        this._priorities = new Float64Array(count);
+      }
+
+      for (let index = 0; index < count; index++) {
+        const light = lights[index]!;
+        this._order[index] = index;
+        this._priorities[index] = light.intensity === 0 ? 0 : light.intensity * light.radius * light.radius;
+      }
+
+      order = sortDepthIndices(this._order, this._orderScratch, this._priorities, count);
+    }
 
     for (let rank = 0; rank < count; rank++) {
-      const index = order[rank]!;
+      const index = order ? order[rank]! : rank;
 
       if (boxes[index * 6] === -1) {
         // Interleave with local lights in the original global rank order, including overflow ties.
@@ -173,6 +261,20 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
 
     this.listMode = false;
     this.version++;
+  }
+
+  /** Leave overflow immediately, but wait for sustained clearance before returning to the grid. */
+  #holdList(track: ViewHistory): boolean {
+    if (this.overflow) {
+      track.recovery = settleFrames;
+    } else if (track.recovery > 0) {
+      track.recovery = track.still >= settleFrames ? 0 : track.recovery - 1;
+    }
+
+    track.list = track.recovery > 0;
+    track.revisit = track.list && !this.overflow;
+
+    return track.list;
   }
 
   /** Count logical pairs, but reserve a single physical range for cells with no local lights. */
@@ -230,7 +332,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
           sharedOffset = entries;
         }
 
-        this.#active[active++] = cluster;
+        this.#active![active++] = cluster;
       }
 
       this.#offsets[cluster] = entries;
@@ -249,30 +351,24 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     return active;
   }
 
-  /**
-   * Records whether this camera's own inputs changed on its consecutive calls; false when the packed assignment is
-   * still the one for these inputs. Views sharing one assignment rebuild it on every call, so motion is tracked per
-   * camera rather than from the previous call.
-   */
-  #track(camera: Camera3D, changed: boolean): boolean {
-    let track = this.#tracks.get(camera);
-
-    if (track === undefined) {
-      track = { inputs: new Float64Array(0), length: 0, changedLast: false, listWhileMoving: false };
-      this.#tracks.set(camera, track);
-    }
-
+  /** Other cameras can overwrite the shared image. Only this camera's own inputs determine reuse. */
+  #track(camera: Camera3D, previous: ViewHistory | undefined): ViewHistory {
     const length = spatialLightInputHeader + this._inputCount * spatialLightInputStride;
-    let own = track.length !== length;
+    const track = previous ?? { inputs: new Float64Array(length), length: 0, still: 0, list: false, revisit: false, recovery: 0 };
 
-    for (let index = 0; !own && index < length; index++) {
-      own = track.inputs[index] !== this._inputs[index];
+    if (!previous) {
+      (this.#tracks ??= new WeakMap()).set(camera, track);
     }
 
-    if (own) {
+    let changed = track.length !== length;
+
+    for (let index = 0; !changed && index < length; index++) {
+      changed = track.inputs[index] !== this._inputs[index];
+    }
+
+    if (changed) {
       track.length = length;
 
-      // A large view must not raise the retained history of every other camera.
       if (track.inputs.length < length) {
         track.inputs = new Float64Array(Math.max(length, track.inputs.length * 2));
       }
@@ -282,27 +378,9 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       }
     }
 
-    this.#moving = own && track.changedLast;
-    track.changedLast = own;
-    const revisit = track.listWhileMoving;
-    track.listWhileMoving = false;
-    this.#current = track;
+    track.still = changed ? 0 : track.still + 1;
 
-    return changed || revisit;
-  }
-
-  /** Decides list mode for `auto` and remembers when only the moving threshold chose it. */
-  #prefersList(candidates: number, count: number): boolean {
-    const total = count * spatialLightClusterCount;
-    const staticList = candidates > spatialLightListThresholdStatic * total;
-
-    if (!this.#moving || staticList) {
-      return staticList;
-    }
-
-    this.#current!.listWhileMoving = candidates > spatialLightListThresholdMoving * total;
-
-    return this.#current!.listWhileMoving;
+    return track;
   }
 
   /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */
@@ -337,15 +415,6 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     return candidates;
   }
 
-  protected override _grow(capacity: number): void {
-    super._grow(capacity);
-    this._centers = new Float64Array(capacity * 4);
-    this._boxes = new Int32Array(capacity * 6);
-    this._order = new Uint32Array(capacity);
-    this._orderScratch = new Uint32Array(capacity);
-    this._priorities = new Float64Array(capacity);
-  }
-
   /**
    * Write a light's cluster box; returns false when its sphere misses the view volume. The box is widened by the
    * float32 error the fragment lookup can make for points of this sphere, which grows with world-coordinate
@@ -358,7 +427,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     near: number,
     far: number,
   ): boolean {
-    const centers = this._centers;
+    const centers = this._centers!;
     const boxes = this._boxes;
     const offset = index * 4;
     const box = index * 6;

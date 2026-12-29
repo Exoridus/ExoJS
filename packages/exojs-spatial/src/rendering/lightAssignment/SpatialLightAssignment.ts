@@ -8,7 +8,7 @@ export type SpatialLight = PointLight3D | PunctualLight3D;
 export const spatialLightAssignmentCapacity = 4096;
 /**
  * How a view assigns point lights: `auto` lets a clustered assignment choose between cluster lists and the full
- * list; `clusters` and `list` force one mode (tests and qualification arms). Unshared and linear disable reuse in auto and forced clusters respectively.
+ * list; `clusters` and `list` force one mode. Unshared and linear disable reuse in auto and forced clusters respectively.
  */
 export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list' | 'unshared' | 'linear';
 const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2, unshared: 3, linear: 4 };
@@ -23,7 +23,7 @@ export const spatialLightInputStride = 14;
 
 /**
  * Renderer-internal light records for one rendered view, packed into one RGBA32UI texture image shared by both
- * backends. This list-only assignment makes every fragment evaluate every light record (list mode); the optional
+ * backends. This list-only assignment makes every fragment evaluate every light record (list mode); the adaptive
  * ClusteredSpatialLightAssignment adds view-cluster lists on top of the same image. Every built-in consumer (forward
  * materials, illumination capture and later volumetric passes) reads the same image; producers publish point or
  * node-bound punctual lights.
@@ -83,11 +83,6 @@ export class SpatialLightAssignment {
     if (this._captureInputs(camera, lights, mode)) {
       this._packList(camera, lights, 0, 0);
     }
-  }
-
-  /** Grows per-light scratch for `capacity` lights; subclasses that keep more per light extend it. */
-  protected _grow(capacity: number): void {
-    this._inputs = new Float64Array(inputHeader + capacity * spatialLightInputStride);
   }
 
   protected _packList(camera: Camera3D, lights: readonly SpatialLight[], assigned: number, candidates: number): void {
@@ -153,7 +148,8 @@ export class SpatialLightAssignment {
     const count = lights.length;
 
     if (this._inputs.length < inputHeader + count * spatialLightInputStride) {
-      this._grow(Math.max(count, ((this._inputs.length - inputHeader) / spatialLightInputStride) * 2, 8));
+      const capacity = Math.max(count, ((this._inputs.length - inputHeader) / spatialLightInputStride) * 2, 8);
+      this._inputs = new Float64Array(inputHeader + capacity * spatialLightInputStride);
       this._inputCount = -1;
     }
 

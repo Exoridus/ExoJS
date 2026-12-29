@@ -501,7 +501,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "scripts/ci/spatial-size.ts",
-      "limit": "71.32 KB",
+      "limit": "73.55 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -527,7 +527,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "58.65 KB",
+      "limit": "60.80 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -582,7 +582,7 @@
     {
       "name": "@codexo/exojs/lighting/3d (clustered)",
       "path": "dist/esm/spatial/lighting/index.js",
-      "limit": "3.42 KB",
+      "limit": "0.10 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",

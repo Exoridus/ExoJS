@@ -77,7 +77,7 @@ Destroying a node destroys its owned hierarchy and components. Explicitly suppli
 
 The primitive factories provide boxes, quads, spheres, cylinders, toruses, crystals, terrain grids and arched bridge geometry. Reuse geometry and materials across objects. Scene preparation groups compatible meshes by geometry, shader, pass state and texture table; creating identical geometry separately prevents that reuse.
 
-`LitMaterial3D` provides hemisphere ambient illumination, one directional light, up to eight point lights unless you enable clustered lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
+`LitMaterial3D` provides hemisphere ambient illumination, one directional light, point and punctual lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
 
 `Sprite3D` is a spatial quad with its own 3D transform. It shares native `Texture`, `TextureRegion`, `Spritesheet`, frame clips and `RenderTexture` resources with 2D rendering. Width and height are world units, independent of atlas pixel dimensions. Billboard modes are `fixed`, `spherical` and `cylindrical` (Y-axis constrained). Fixed sprites use their spatial quaternion. Camera-facing sprites can additionally use `billboardRoll`; it rotates about the rendered quad center with a 16-bit full-turn representation. Anchor positioning occurs before camera-facing orientation.
 
@@ -186,6 +186,26 @@ Texture tables contain at most twelve ordinary native textures per compatible gr
 Opaque and cutout geometry depth-test and write depth. Cutout is the appropriate mode for character silhouettes, foliage and binary coverage. Sorted transparency is ordered back-to-front across all populations in the view, with depth testing and no depth writes. Sorting whole objects cannot exactly resolve intersecting triangles or cyclic overlap.
 
 `transparency: 'wboit'` selects weighted blended order-independent transparency when the target and backend support it. This is a weighted color/coverage approximation, not exact general transparency. WebGL2 uses independent MRT blending when available and a correct accumulation/revealage two-pass implementation otherwise. WebGPU uses independent attachment blending. Mixing sorted and weighted material populations in one view falls back coherently to global sorting. A missing sampleable depth attachment, unsupported floating-point target or incompatible custom shader also selects a documented sorted fallback. `view.metrics` exposes the actual execution and fallback reason.
+
+### Choosing a light assignment
+
+Start with `new SpatialEnvironment()`. Its default `lightingMode` is `'auto'`. A small room with a handful of lamps uses one list. A street with many local lights can use a grid so each fragment visits only nearby lights. Wide pools of light, frequent camera changes and the cost of rebuilding the grid can favor the full list again. Each camera keeps its own history to avoid switching back and forth near a boundary.
+
+```ts
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+
+const environment = new SpatialEnvironment();
+environment.maxPointLights = 64;
+for (let i = 0; i < 32; i++) {
+  environment.pointLights.push(new PointLight3D({ position: { x: i * 3, y: 2, z: 0 }, radius: 4 }));
+}
+```
+
+Pass the environment to a `SpatialView`. Check `view.metrics?.lightAssignmentListViews` and `clusterLightPairs` after rendering. Set `environment.lightingMode = 'fixed'` to evaluate every admitted point and visible punctual light, or `'clustered'` to force the grid. A forced cluster keeps the highest-priority 256 lights on overflow. Auto falls back to the full list to preserve all contributions. Built-in lit materials, PBR and illumination capture share this choice. The legacy scene block of a custom `SpatialShader` contains only the first eight point lights.
+
+All three modes share the same admission limit. `maxPointLights` defaults to 4096 and accepts integers from 8 to 4096. Set it to 8 before adding lights to keep the previous budget. Registered punctual lights count even when hidden. VFX layers retry when a slot becomes available. The compatibility helper `enableClusteredLights(environment, { maxPointLights: 64 })` selects auto and restores list sharing unless you pass `shareLists: false`.
+
+### Directional shadows
 
 The shadow path is one orthographic directional shadow map with nine-tap depth filtering. Configure `environment.sun.shadowTarget`, `shadowExtent`, `shadowBias` and `shadows`; choose the map size when constructing the view. `shadowExtent` is the lateral half-width/height. `sun.shadowNear`, `sun.shadowFar` and `sun.shadowDistance` separately set light-view clipping and eye distance from the target; their defaults are 1, 68 and 28 world units. Increasing lateral extent alone does not include deeper casters. Cover the receiver region and its off-camera casters explicitly.
 

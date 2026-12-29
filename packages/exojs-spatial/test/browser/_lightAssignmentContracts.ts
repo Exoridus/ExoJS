@@ -6,7 +6,6 @@ import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
-import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
 import { createQuad3D } from '#geometryPrimitives';
 import { GltfAssetType } from '#gltf/GltfAssetType';
 import { InstancedMesh3D } from '#InstancedMesh3D';
@@ -27,16 +26,14 @@ const size = 64;
 const camera = (): Camera3D =>
   new Camera3D({ fovY: 1, position: { x: 0.4, y: -0.3, z: 5 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 30 }).sync('webgl2', 1);
 
-const environment = (lights: PointLight3D[], clustered = true): SpatialEnvironment => {
+const environment = (lights: PointLight3D[], mode: SpatialEnvironment['lightingMode'] = 'auto'): SpatialEnvironment => {
   const env = new SpatialEnvironment();
   env.shadowEnabled = false;
   env.sunIntensity = 0;
   env.ambientIntensity = 0;
   env.fogDensity = 0;
 
-  if (clustered) {
-    enableClusteredLights(env, { maxPointLights: Math.max(8, lights.length) });
-  }
+  env.lightingMode = mode;
 
   env.pointLights.push(...lights);
 
@@ -183,13 +180,12 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
         const renderer = new SpatialRenderer(backend);
         const eye = camera();
-        const env = environment(grid(8, 1.1, 0.6, 1.8, 0.9));
+        const env = environment(grid(8, 1.1, 0.6, 1.8, 0.9), 'clustered');
 
         try {
           const expected = await render(backend, renderer, reference, target, env, eye);
-          // Without the clustered assignment the same lights shade through the list-only records. The renderer swaps
-          // assignments between the two environments, so this also covers re-uploading after a swap.
-          const listOnly = await render(backend, renderer, clustered, target, environment(grid(8, 1.1, 0.6, 1.8, 0.9), false), eye);
+          // A small automatic view uses only records, even after a forced clustered view.
+          const listOnly = await render(backend, renderer, clustered, target, environment(grid(8, 1.1, 0.6, 1.8, 0.9)), eye);
           expect(renderer.metrics.lightAssignmentListViews).toBe(1);
           expect(renderer.metrics.clusterLightPairs).toBe(0);
           const observed = await render(backend, renderer, clustered, target, env, eye);
@@ -205,8 +201,11 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           expect(difference).toBeLessThanOrEqual(1 / 255);
           expect(renderer.metrics.assignedLights).toBe(8);
           expect(renderer.metrics.lightAssignmentOverflow).toBe(0);
+          env.pointLights.push(...grid(16, 0.3, 0.5, 1, 2));
+          env.lightingMode = 'auto';
+          expect(await render(backend, renderer, reference, target, env, eye)).toEqual(expected);
           // Swapping to a list-only environment without lights must upload, not reuse the clustered image.
-          const dark = await render(backend, renderer, clustered, target, environment([], false), eye);
+          const dark = await render(backend, renderer, clustered, target, environment([], 'fixed'), eye);
           expect(Math.max(...dark.filter((_, index) => index % 4 !== 3))).toBeLessThan(1 / 255);
         } finally {
           for (const value of [renderer, clustered, reference, builtIn, legacy, shader, geometry, target, eye]) {
@@ -225,7 +224,7 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
         const renderer = new SpatialRenderer(backend);
         const eye = camera();
-        const env = environment([], false);
+        const env = environment([], 'fixed');
         const lights = [
           { type: 'directional', color: [0.25, 0, 0] },
           { type: 'point', color: [0, 1, 0], intensity: 3 },
@@ -247,8 +246,7 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           });
           const instance = model.instantiate({ environment: env });
           const listed = await render(backend, renderer, layer, target, env, eye);
-          enableClusteredLights(env);
-          env._pointLightAssignment = 'clusters';
+          env.lightingMode = 'clustered';
           const clustered = await render(backend, renderer, layer, target, env, eye);
           expect(renderer.metrics.assignedLights).toBe(3);
 
@@ -359,19 +357,19 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const eye = camera();
         const lights = grid(64, 0.7, 0.4, 1.3, 0.35);
         const recordsOnly = environment(lights);
-        recordsOnly._pointLightAssignment = 'list';
+        recordsOnly.lightingMode = 'fixed';
 
         try {
           const expected = await render(backend, renderer, fixed, target, recordsOnly, eye);
           const fixedMetrics = { ...renderer.metrics };
           // Built-in shading in list mode skips the cluster lists and must match both.
           const listed = environment(lights);
-          listed._pointLightAssignment = 'list';
+          listed.lightingMode = 'fixed';
           const builtInList = await render(backend, renderer, clustered, target, listed, eye);
           expect(renderer.metrics.lightAssignmentListViews).toBe(1);
           expect(renderer.metrics.clusterLightPairs).toBe(0);
           const clusters = environment(lights);
-          clusters._pointLightAssignment = 'clusters';
+          clusters.lightingMode = 'clustered';
           const observed = await render(backend, renderer, clustered, target, clusters, eye);
           expect(renderer.metrics.lightAssignmentListViews).toBe(0);
           let difference = 0;
@@ -408,22 +406,37 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const eye = camera();
         const lights = grid(128, 0.55, 0.7, 0.9, 0.09);
 
-        for (let i = 0; i < 12; i++) {
-          lights[i * 10]!.radius = 100;
-        }
-
         const env = environment(lights);
+        const cameraForReference = camera();
         const draw = (): Promise<Float32Array> => render(backend, renderer, layer, target, env, eye);
 
         try {
+          // Compare a live automatic transition in both directions with full-list PBR.
+          const fixed = environment(lights, 'fixed');
+
+          for (const radius of [0.9, 100, 0.9]) {
+            for (const light of lights) {
+              light.radius = radius;
+            }
+
+            const pixels = await draw();
+            expect(renderer.metrics.lightAssignmentListViews).toBe(radius === 100 ? 1 : 0);
+            expect(pixels).toEqual(await render(backend, renderer, layer, target, fixed, cameraForReference));
+          }
+
+          for (let i = 0; i < 12; i++) {
+            lights[i * 10]!.radius = 100;
+          }
+
           for (let frame = 0; frame < 3; frame++) {
             eye.position.x += 0.2;
             eye.sync('webgl2', 1 + frame / 4);
             lights[1]!.position.x += 2;
-            env._pointLightAssignment = 'linear';
+            env.lightingMode = 'clustered';
+            env.shareLists = false;
             const reference = await draw();
             const bytes = renderer.metrics.lightAssignmentUploadedBytes;
-            env._pointLightAssignment = 'clusters';
+            env.shareLists = true;
             const observed = await draw();
             expect(renderer.metrics.lightAssignmentUploadedBytes).toBeLessThan(bytes);
             expect(observed).toEqual(reference);
@@ -433,12 +446,12 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
             const edited = await draw();
             expect(renderer.metrics.lightAssignmentUploadedBytes).toBe(lights.length * 32);
             expect(edited).not.toEqual(observed);
-            await render(backend, renderer, layer, target, environment([], false), eye);
+            await render(backend, renderer, layer, target, environment([], 'fixed'), eye);
             expect(await draw()).toEqual(edited);
             expect(renderer.metrics.lightAssignmentUploadedBytes).toBeGreaterThan(lights.length * 32);
           }
         } finally {
-          for (const value of [renderer, layer, material, geometry, target, eye]) {
+          for (const value of [renderer, layer, material, geometry, target, eye, cameraForReference]) {
             value.destroy();
           }
         }
@@ -497,6 +510,7 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
             (_, index) => new PointLight3D({ position: { x: 0, y: 0, z: 0.5 }, radius: 1, intensity: index < 44 ? 0 : 0.01 }),
           ),
         );
+        crowded.lightingMode = 'clustered';
         const sparse = environment(grid(4, 0.5, 0.5, 1, 1));
         const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
 

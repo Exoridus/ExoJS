@@ -105,16 +105,20 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       expect(extended.some(path => path.includes('WebGpuSpatialVisibility'))).toBe(true);
     });
 
-    test('includes clustered light binning only when its opt-in is imported', () => {
+    test('keeps adaptive binning in rendering and out of environment-only consumers', () => {
       const base =
         "import { Node3D, SpatialView } from '@codexo/exojs/spatial'; import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';globalThis.spatial={Node3D,SpatialView,SpatialEnvironment};";
       const clustered = /ClusteredSpatialLightAssignment|clustered-lights/;
-      expect(emittedModules('spatial-lights', base).filter(path => clustered.test(path))).toEqual([]);
+      const environment = "import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';globalThis.env=new SpatialEnvironment();";
+      expect(emittedModules('spatial-environment', environment).filter(path => clustered.test(path))).toEqual([]);
+      const bins = (modules: string[]): string[] => modules.filter(path => path.includes('ClusteredSpatialLightAssignment'));
+      const native = bins(emittedModules('spatial-lights', base));
+      expect(native).toHaveLength(1);
       const extended = emittedModules(
         'spatial-clustered',
         `${base}import { enableClusteredLights } from '@codexo/exojs/lighting/3d';globalThis.lights=enableClusteredLights;`,
       );
-      expect(extended.some(path => path.includes('ClusteredSpatialLightAssignment'))).toBe(true);
+      expect(bins(extended)).toEqual(native);
     });
   },
 );

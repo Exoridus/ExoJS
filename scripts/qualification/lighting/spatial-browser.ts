@@ -1,5 +1,4 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
-import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
 import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
 import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
 import { Camera3D, createSpatialShaderSources, Material3D, type Node3D, SpatialShader, SpatialView } from '@codexo/exojs/spatial';
@@ -65,26 +64,16 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
     };
 
     if (manyLights) {
-      // Internal hooks: the public environment stays limited to eight lights and assigns them without clusters.
-      if (settings.arm === 'list-only') {
-        (this.environment as unknown as { _pointLightLimit: number })._pointLightLimit = Math.max(8, settings.lights);
-      } else {
-        enableClusteredLights(this.environment, { maxPointLights: Math.max(8, settings.lights) });
-      }
-
+      this.environment.maxPointLights = Math.max(8, settings.lights);
+      this.environment.lightingMode =
+        settings.arm === 'list-only' || settings.arm === 'fixed-list' ? 'fixed' : settings.arm === 'auto' ? 'auto' : 'clustered';
+      this.environment.shareLists = settings.arm !== 'linear';
       this.environment.pointLights.length = 0;
       this.environment.pointLights.push(...createLights(settings.lights, settings.lightLayout));
       this._pulseBase = this.environment.pointLights[0]?.radius ?? 0;
 
-      const internal = this.environment as unknown as { _pointLightAssignment: 'auto' | 'clusters' | 'list' | 'linear' };
-
       if (settings.arm === 'fixed-list') {
-        internal._pointLightAssignment = 'list';
         this._useFixedListShading();
-      } else if (settings.arm === 'linear') {
-        internal._pointLightAssignment = 'linear';
-      } else if (settings.arm === 'clustered') {
-        internal._pointLightAssignment = 'clusters';
       }
     }
 
@@ -127,10 +116,10 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       pointLightArmWork: !manyLights
         ? null
         : settings.arm === 'list-only'
-          ? 'Direct shading only. Default assignment without the clustered module: CPU build packs the parameter texels and light records; every lit fragment evaluates every light record through the built-in shaders.'
+          ? 'Direct shading only. Public fixed mode. CPU build packs the parameter texels and light records; every lit fragment evaluates every light record through the built-in shaders.'
           : settings.arm === 'fixed-list'
             ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and live records; every lit fragment evaluates every light record (benchmark-only reference).'
-            : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; linear forces independent lists, clustered allows shared offsets, and uploads end at the last live texel; each lit fragment evaluates its cluster list. In the auto arm a view falls back to list mode (records only, every light per fragment) when its candidate cluster-light pairs exceed 0.125 of lights x clusters while it rebins on consecutive frames, or 0.75 otherwise; lightAssignment.listViews counts those views.',
+            : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; linear forces independent lists, clustered allows shared offsets, and uploads end at the last live texel; each lit fragment evaluates its cluster list. Auto can use the full list based on count, projected cluster coverage, camera reuse and overflow. lightAssignment.listViews counts those views.',
       shadowResolution: 1024,
       temporalHistory: false,
       visibility: 'current opaque and cutout camera-visible surfaces only',
