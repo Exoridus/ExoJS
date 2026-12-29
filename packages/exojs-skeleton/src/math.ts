@@ -10,7 +10,11 @@ export const degrees = 180 / Math.PI;
 
 /** Write the local transform of `x, y, rotation, scale`. */
 export const writeLocal = (out: Float64Array, x: number, y: number, rotation: number, scaleX: number, scaleY: number): void => {
-  inheritedBasis(out, -1, 'all', out, 0, rotation, scaleX, scaleY);
+  // Use the output as scratch for the same local pose layout as composeBone.
+  out[2] = rotation;
+  out[3] = scaleX;
+  out[4] = scaleY;
+  inheritedBasis(out, -1, 'all', out, 0, out);
   out[4] = x;
   out[5] = y;
 };
@@ -90,11 +94,7 @@ export const applyInverseLinear = (m: Float64Array, o: number, out: Float64Array
 export const rotationOf = (m: Float64Array, o: number): number => Math.atan2(-m[o + 2]!, m[o]!) * degrees;
 
 /** Signed difference `to - from` in degrees, wrapped into [-180, 180). */
-export const shortestArc = (from: number, to: number): number => {
-  const delta = (((to - from) % 360) + 540) % 360;
-
-  return delta - 180;
-};
+export const shortestArc = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 
 /**
  * Write the 2x2 basis `[a, b, c, d]` through which a bone with `inherit`
@@ -109,11 +109,12 @@ export const inheritedBasis = (
   inherit: BoneInherit,
   out: Float64Array,
   o = 0,
-  rotation?: number,
-  scaleX = 1,
-  scaleY = 1,
+  local?: Float64Array,
+  l = 0,
 ): void => {
-  const radians = (rotation ?? 0) / degrees;
+  const radians = local ? local[l + 2]! / degrees : 0;
+  const scaleX = local ? local[l + 3]! : 1;
+  const scaleY = local ? local[l + 4]! : 1;
   const cos = cleanDirection(Math.cos(radians));
   const sin = cleanDirection(Math.sin(radians));
 
@@ -144,8 +145,12 @@ export const inheritedBasis = (
 
       const u = a / (length || 1);
       const v = c / (length || 1);
-      const width = Math.abs(u * d - v * b);
-      const q = width > rankTolerance * m ? width : 0;
+      let q = Math.abs(u * d - v * b);
+
+      if (q <= rankTolerance * m) {
+        q = 0;
+      }
+
       // Project the unscaled axes first. A cancelled direction must stay zero
       // even when a later local scale would amplify its roundoff.
       const x = cleanDirection(u * cos - v * sin);
@@ -154,7 +159,7 @@ export const inheritedBasis = (
       d = c * y + q * u * x;
       a = a * x + q * v * y;
       c = c * x - q * u * y;
-    } else if (rotation !== undefined && (inherit === 'noScale' || inherit === 'noScaleOrReflection')) {
+    } else if (local && (inherit === 'noScale' || inherit === 'noScaleOrReflection')) {
       const sign = inherit === 'noScale' && a * d - b * c < 0 ? -1 : 1;
       a = a * cos - b * sin;
       c = c * cos - d * sin;
@@ -183,14 +188,12 @@ export const inheritedBasis = (
  * the full parent transform; `inherit` selects what the basis receives.
  */
 export const composeBone = (world: Float64Array, o: number, p: number, local: Float64Array, l: number, inherit: BoneInherit): void => {
-  const x = local[l]!;
-  const y = local[l + 1]!;
-  inheritedBasis(world, p, inherit, world, o, local[l + 2], local[l + 3], local[l + 4]);
+  inheritedBasis(world, p, inherit, world, o, local, l);
 
   if (p < 0) {
-    world[o + 4] = x;
-    world[o + 5] = y;
+    world[o + 4] = local[l]!;
+    world[o + 5] = local[l + 1]!;
   } else {
-    apply(world, p, x, y, world, o + 4);
+    apply(world, p, local[l]!, local[l + 1]!, world, o + 4);
   }
 };
