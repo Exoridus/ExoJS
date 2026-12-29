@@ -1,4 +1,4 @@
-import { glob } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { defineCollection } from 'astro:content';
 
@@ -16,12 +16,9 @@ const guide = defineCollection({
   }),
 });
 
-// The API reference is generated as typed, structured JSON (one file per
-// symbol) by site/scripts/build-api.ts. The schema lives in ./lib/api-schema
-// so the generator validates its own output against the exact shape the pages
-// consume via `entry.data` - no MDX body, no regex re-parse, no escape dance.
+// The generator and the collection validate each slug against the same schema.
 const api = defineCollection({
-  loader: glob({ base: './src/content/api', pattern: '**/*.json' }),
+  loader: file(process.env.EXOJS_BUILD_API ?? './.api-cache/api.json'),
   schema: apiSymbolSchema,
 });
 

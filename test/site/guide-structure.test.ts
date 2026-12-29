@@ -25,9 +25,9 @@ import {
   GUIDE_PARTS,
   GUIDE_TOPICS,
 } from '../../site/src/lib/guide-structure';
+import { apiPages } from './generated-api';
 
 const GUIDE_DIR = join(process.cwd(), 'site', 'src', 'content', 'guide');
-const API_DIR = join(process.cwd(), 'site', 'src', 'content', 'api');
 
 const walkMdx = (dir: string): string[] => {
   const out: string[] = [];
@@ -147,7 +147,7 @@ describe('guide metadata', () => {
 
   it('resolves every API link to an existing API page', () => {
     const broken = GUIDE_CHAPTERS.flatMap(chapter =>
-      chapter.apiLinks.filter(slug => !existsSync(join(API_DIR, `${slug}.json`))).map(slug => `${chapter.path} → ${slug}`),
+      chapter.apiLinks.filter(slug => !Object.hasOwn(apiPages, slug)).map(slug => `${chapter.path} → ${slug}`),
     );
     expect(broken).toEqual([]);
   });

@@ -444,6 +444,16 @@ describe('CI tooling scope', () => {
     expect(selectLocalPolicy(['README.md']).unitFilter).toBe('test/site');
   });
 
+  it.each(['scripts/lib/validation-lock.ts', 'site/scripts/api-cache.ts', 'site/scripts/build-api.ts'])(
+    'checks the API collection and its guide consumers for %s',
+    file => {
+      const policy = selectLocalPolicy([file]);
+      expect(policy.gates).toEqual(expect.arrayContaining(['docs:api:check', 'typecheck:site', 'typecheck:site-scripts']));
+      expect(policy.unitFilter).toContain('test/site');
+      expect(effectiveLanes(selectAreas([file])).siteBuild).toBe(true);
+    },
+  );
+
   describe('importer proof', () => {
     const root = process.cwd();
     const skip = new Set(['node_modules', 'dist', '.git', '.workspace', '.worktrees', 'test-results', '.cache']);
@@ -471,7 +481,10 @@ describe('CI tooling scope', () => {
     files.push(join(root, 'vitest.config.ts'));
 
     // `readme-examples` reads the README path list `select-lanes.ts` exports; the tooling scope runs it.
-    const knownConsumers = new Map([['scripts/ci/select-lanes.ts', ['test/site/readme-examples.test.ts']]]);
+    const knownConsumers = new Map([
+      ['scripts/ci/select-lanes.ts', ['test/site/readme-examples.test.ts']],
+      ['scripts/lib/validation-lock.ts', ['site/scripts/api-cache.ts']],
+    ]);
 
     // Specifiers are resolved against the importing file, so an unrelated module that merely shares a basename does not count.
     const importSpecifier = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;

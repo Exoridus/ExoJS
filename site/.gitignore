@@ -4,3 +4,5 @@ dist
 public/vendor
 public/examples
 public/assets
+.api-cache
+src/content/api

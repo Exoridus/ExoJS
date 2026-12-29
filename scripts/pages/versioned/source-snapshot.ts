@@ -12,6 +12,7 @@ import {
   type VersionEntry,
   type VersionSearchRecord,
 } from '../../../site/src/lib/version-content.ts';
+import { readApiSnapshot } from './api-snapshot.ts';
 import { ContentStore, digest, jsonBytes } from './store.ts';
 
 const walk = (root: string): string[] => {
@@ -81,7 +82,7 @@ export const classifySource = (path: string): ResourceKind => {
 };
 
 /** Migrate an exact Git object, never the dirty working tree or a moving raw GitHub URL.
- * Generated API JSON and guides must exist at the selected revision. No historical runtime is inferred.
+ * Use the exact built channel for revisions that no longer carry API records in Git.
  */
 export const snapshotSource = (
   store: ContentStore,
@@ -89,6 +90,7 @@ export const snapshotSource = (
   ref: string,
   kind: 'release' | 'next',
   artifactSourceSha?: string,
+  site?: string,
 ): VersionEntry => {
   const git = (args: string[]): Buffer => execFileSync('git', args, { cwd: repoRoot, maxBuffer: 512 * 1024 * 1024 });
 
@@ -151,6 +153,43 @@ export const snapshotSource = (
       resources.set(path, ref);
     };
 
+    const addApi = (path: string, record: unknown): void => {
+      const data = record as ApiRecord;
+
+      if (!data.symbol || !Array.isArray(data.sections)) {
+        throw new Error(`Unsupported API data schema: ${path}`);
+      }
+
+      // Keep the entire authoritative record, only remove JSON indentation.
+      put(path, 'api', jsonBytes(data));
+      const id = path.slice('site/src/content/api/'.length, -'.json'.length);
+      search.push({
+        id: `api/${id}`,
+        kind: 'api',
+        title: data.title,
+        route: `api/${id}/`,
+        text: [
+          data.symbol,
+          data.description,
+          ...data.sections.flatMap(section => section.members.map(member => `${member.name} ${member.signature}`)),
+        ].join(' '),
+      });
+      apiIndex.push({ id, title: data.title, symbol: data.symbol, kind: data.kind, resource: path });
+      apiCount++;
+    };
+
+    if (!exists.includes('site/src/content/api')) {
+      if (!site) {
+        throw new Error(`Supply the built site for ${sha} to recover its generated API records`);
+      }
+
+      const pages = readApiSnapshot(site, { sourceSha: sha, packageVersion: version, channel: kind === 'next' ? 'next' : 'stable' });
+
+      for (const [slug, page] of Object.entries(pages)) {
+        addApi(`site/src/content/api/${slug}.json`, page);
+      }
+    }
+
     for (const root of exists) {
       for (const file of walk(join(temporary, root))) {
         const path = relative(temporary, file).split('\\').join('/');
@@ -158,28 +197,7 @@ export const snapshotSource = (
         const bytes = readFileSync(file);
 
         if (type === 'api' && path.endsWith('.json')) {
-          const data = JSON.parse(bytes.toString()) as ApiRecord;
-
-          if (!data.symbol || !Array.isArray(data.sections)) {
-            throw new Error(`Unsupported API data schema: ${path}`);
-          }
-
-          // Keep the entire authoritative record, only remove JSON indentation.
-          put(path, type, jsonBytes(data));
-          const id = path.slice('site/src/content/api/'.length, -'.json'.length);
-          search.push({
-            id: `api/${id}`,
-            kind: 'api',
-            title: data.title,
-            route: `api/${id}/`,
-            text: [
-              data.symbol,
-              data.description,
-              ...data.sections.flatMap(section => section.members.map(member => `${member.name} ${member.signature}`)),
-            ].join(' '),
-          });
-          apiIndex.push({ id, title: data.title, symbol: data.symbol, kind: data.kind, resource: path });
-          apiCount++;
+          addApi(path, JSON.parse(bytes.toString()));
         } else {
           put(path, type, bytes);
 
@@ -272,11 +290,24 @@ export const snapshotSource = (
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [output, stable, next, ...history] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const sites = new Map<string, string>();
+
+  for (const arg of args.filter(arg => arg.startsWith('--site='))) {
+    const match = /^--site=(next|v\d+\.\d+\.\d+)=(.+)$/.exec(arg);
+
+    if (!match) {
+      throw new Error('Expected --site=VERSION=SITE_DIRECTORY');
+    }
+
+    sites.set(match[1], resolve(match[2]));
+  }
+
+  const [output, stable, next, ...history] = args.filter(arg => !arg.startsWith('--site='));
 
   if (!output || !stable || !next) {
     throw new Error(
-      'Usage: node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG[=ARTIFACT_SHA] NEXT_COMMIT [HISTORICAL_TAG...]',
+      'Usage: node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG[=ARTIFACT_SHA] NEXT_COMMIT [HISTORICAL_TAG...] [--site=VERSION=SITE_DIRECTORY...]',
     );
   }
 
@@ -304,11 +335,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       continue;
     }
 
-    releases.set(tag, snapshotSource(store, resolve('.'), tag, 'release', source));
+    releases.set(tag, snapshotSource(store, resolve('.'), tag, 'release', source, sites.get(tag)));
   }
 
   const versions = [...releases.values()];
-  const development = snapshotSource(store, resolve('.'), next, 'next');
+  const development = snapshotSource(store, resolve('.'), next, 'next', undefined, sites.get('next'));
   versions.push(development);
   store.publish({ schemaVersion: 1, stable: stable.split('=')[0], next: development.id, versions });
   const manifests = versions.map(entry => store.loadManifest(entry));

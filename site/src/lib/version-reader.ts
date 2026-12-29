@@ -1,5 +1,5 @@
+import { apiImportExample } from './api-import';
 import { apiMemberAnchor } from './api-navigation';
-import { apiImportExample } from './api-reference';
 import { parseGalleryMediaManifest } from './gallery-media';
 import { missingPageQuery } from './not-found';
 import {
@@ -263,7 +263,8 @@ const render = async (container: HTMLElement): Promise<void> => {
 
   if (route.startsWith('api/') && route !== 'api/' && route !== 'api/all/') {
     const symbol = route.slice('api/'.length).replace(/\/$/, '');
-    const record = await client.json<ApiRecord>(entry, `site/src/content/api/${symbol}.json`);
+    const source = await client.text(entry, `site/src/content/api/${symbol}.json`);
+    const record = JSON.parse(source) as ApiRecord;
     body.append(element('h1', record.title), element('p', record.description));
     const contents = element('nav');
     contents.setAttribute('aria-label', 'API sections');
@@ -308,7 +309,8 @@ const render = async (container: HTMLElement): Promise<void> => {
       sourceLink(record.sourcePath);
     }
 
-    sourceLink(`site/src/content/api/${symbol}.json`);
+    const url = URL.createObjectURL(new Blob([source], { type: 'application/json' }));
+    appendLink(body, 'Exact source revision', url);
   } else if (route.startsWith('guide/') && route !== 'guide/') {
     const guide = route.slice('guide/'.length).replace(/\/$/, '');
     const path = manifest.resources.find(

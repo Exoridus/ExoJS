@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { LOCAL_RESOLVER, MODEL_RESOLVER, NEXT_RESOLVER } from '../../scripts/pages/shared-models.ts';
+import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { syncProjectPackages } from './sync-project-packages.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -461,6 +463,12 @@ const syncAssetLibrary = (): void => {
   // `@codexo/exojs-assets/manifest.json`; the preview's import map
   // resolves that specifier here.
   fs.copyFileSync(path.resolve(packageRoot, 'manifest.json'), path.resolve(vendorDir, 'manifest.json'));
+
+  const resolver = path.resolve(projectRoot, 'public', MODEL_RESOLVER);
+
+  if (resolveSiteChannel(process.env).channel === 'next' && fs.readFileSync(resolver, 'utf8') === LOCAL_RESOLVER) {
+    fs.writeFileSync(resolver, NEXT_RESOLVER);
+  }
 
   const dtsFiles = collectDeclarationFiles(distDir);
   fs.writeFileSync(path.resolve(vendorDir, 'esm-typings.json'), `${JSON.stringify(dtsFiles, null, 2)}\n`, 'utf8');

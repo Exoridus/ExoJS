@@ -11,10 +11,12 @@ import { checkTreeSafety } from '../archive-safety.ts';
 import { verifyChannelTree } from '../channel-artifact.ts';
 import { writeLegacyChannelRoutes } from '../legacy-routes.ts';
 import { verifyPublication } from '../publication.ts';
+import { sharedModels } from '../shared-models.ts';
+import { shareDocumentScripts } from '../shared-scripts.ts';
 import { evaluateSiteSize } from '../site-budget.ts';
 import { hashTreeFiles, readSiteBuildManifest, type SiteBuildManifest, verifySiteTree } from '../site-manifest.ts';
 import { projectRenderedGuide } from './rendered-guide.ts';
-import { publishArchiveRuntime } from './runtime.ts';
+import { liveMediaIndex, publishArchiveRuntime } from './runtime.ts';
 import { ContentStore, jsonBytes } from './store.ts';
 
 const escape = (text: string): string =>
@@ -66,13 +68,13 @@ const html = (
 const STYLE =
   'body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#101114;color:#eee}header{border-bottom:1px solid #444}nav,main{max-width:1000px;margin:auto;padding:16px}nav{display:flex;flex-wrap:wrap;gap:16px}a{color:#7ed9f4}h1,h2{line-height:1.2}pre{max-width:100%;overflow:auto;padding:16px;background:#1e2025;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}input,select,button{font:inherit;margin:4px;padding:8px}article{border-bottom:1px solid #333}li{margin:8px 0}main{overflow-wrap:anywhere}.version-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;padding:12px 16px;border:1px solid #536274;border-inline-start:3px solid #aebacc;background:#202733;border-radius:8px;margin-bottom:24px}.version-notice p{margin:2px 0;color:#d4d7de}.version-notice[data-tone="historical"]{border-color:#a17c35;border-inline-start-color:#f5bc63;background:#29241b}.version-notice[data-tone="development"]{border-color:#33778b;border-inline-start-color:#7ed9f4;background:#192a32}.recovery{max-width:760px;text-align:center;padding-top:48px}.recovery img{object-fit:contain;max-width:100%;margin:auto}.recovery h1{font-size:clamp(32px,5vw,52px)}.recovery nav{justify-content:center}.recovery ul{text-align:left}.recovery section{border:1px solid #444;border-radius:8px;padding:12px}';
 
-/** Projects the archive alongside byte-identical verified Stable and Next trees. */
+/** Project the archive alongside reversible representations of the verified channels. */
 export const composeArchivePlatform = (
   composed: string,
   archive: string,
   out: string,
   historicalTrees: ReadonlyMap<string, string> = new Map(),
-): { bytes: number; pages: number; renderedGuides: number } => {
+): { bytes: number; pages: number; renderedGuides: number; sharedScriptBytes: number } => {
   const output = resolve(out);
 
   if (existsSync(output) && readdirSync(output).length) {
@@ -90,7 +92,8 @@ export const composeArchivePlatform = (
   });
   const nextDir = join(composed, 'next');
   const next = existsSync(nextDir) ? readSiteBuildManifest(nextDir) : null;
-  const nextProblems = next ? verifySiteTree(nextDir, next) : [];
+  const models = next && !safe.length && !stableProblems.length ? sharedModels(composed, stable, next) : null;
+  const nextProblems = next ? verifySiteTree(nextDir, models?.manifest ?? next) : [];
 
   if (
     safe.length ||
@@ -160,6 +163,7 @@ export const composeArchivePlatform = (
   cpSync(composed, output, { recursive: true, errorOnExist: true });
   writeLegacyChannelRoutes(output, stable.files, stable.basePath);
   const store = new ContentStore(join(output, '_versions'));
+  const liveMedia = liveMediaIndex(next ? [stable, next] : [stable]);
   const publishedEntries = registry.versions.map(entry => {
     const manifest = sourceStore.loadManifest(entry);
 
@@ -168,11 +172,9 @@ export const composeArchivePlatform = (
     }
 
     // The verified runtime carries its own relative asset tree. Authoring-only assets stay in the source store.
-    const resources = manifest.resources.filter(ref => !['asset', 'media', 'application'].includes(ref.kind));
-
-    for (const ref of resources) {
-      store.put(sourceStore.read(ref.sha256, ref.size));
-    }
+    const resources = manifest.resources
+      .filter(ref => !['asset', 'media', 'application'].includes(ref.kind))
+      .map(ref => store.readerResource(ref.path, ref.kind, sourceStore.readResource(ref)));
 
     const tree = guideTrees.get(entry.id);
 
@@ -192,17 +194,17 @@ export const composeArchivePlatform = (
             throw new Error(`Missing verified archive capture: ${path}`);
           }
 
-          resources.push(store.resource(`site/public/${path}`, 'media', readFileSync(join(mediaTree.root, path))));
+          resources.push(store.readerResource(`site/public/${path}`, 'media', readFileSync(join(mediaTree.root, path))));
         }
 
-        resources.push(store.resource(`site/public/${mediaPath}`, 'media', jsonBytes({ schemaVersion: 1, entries })));
+        resources.push(store.readerResource(`site/public/${mediaPath}`, 'media', jsonBytes({ schemaVersion: 1, entries })));
       }
 
       if (entry.id.startsWith('v')) {
-        const runtime = publishArchiveRuntime(output, tree.root, tree.manifest);
+        const runtime = publishArchiveRuntime(output, tree.root, tree.manifest, liveMedia);
 
         if (runtime) {
-          resources.push(store.resource('runtime.json', 'catalog', jsonBytes(runtime)));
+          resources.push(store.readerResource('runtime.json', 'catalog', jsonBytes(runtime)));
         }
       }
 
@@ -212,7 +214,7 @@ export const composeArchivePlatform = (
         throw new Error(`No guide index for ${entry.id}`);
       }
 
-      const indexed = parseVersionSearchIndex(JSON.parse(store.read(indexRef.sha256, indexRef.size).toString()));
+      const indexed = parseVersionSearchIndex(JSON.parse(store.readResource(indexRef).toString()));
       const files = new Map(tree.manifest.files.map(file => [file.path, file]));
       const provenance: Array<{ resource: string; file: string; sha256: string }> = [];
 
@@ -223,7 +225,7 @@ export const composeArchivePlatform = (
         if (original) {
           const rendered = projectRenderedGuide(readFileSync(join(tree.root, original.path), 'utf8'), '.bench-prose');
           const resource = `rendered-${route}.json`;
-          resources.push(store.resource(resource, 'benchmark', jsonBytes(rendered)));
+          resources.push(store.readerResource(resource, 'benchmark', jsonBytes(rendered)));
           provenance.push({ resource, file: original.path, sha256: original.sha256 });
         }
       }
@@ -240,17 +242,17 @@ export const composeArchivePlatform = (
         let snippet = 0;
         const rendered = projectRenderedGuide(readFileSync(join(tree.root, original.path), 'utf8'), undefined, code => {
           const path = `rendered-snippets/${guide.id}/${++snippet}.txt`;
-          resources.push(store.resource(path, 'snippet', Buffer.from(code)));
+          resources.push(store.readerResource(path, 'snippet', Buffer.from(code)));
 
           return path;
         });
-        resources.push(store.resource(resource, 'guide', jsonBytes(rendered)));
+        resources.push(store.readerResource(resource, 'guide', jsonBytes(rendered)));
         provenance.push({ resource, file: original.path, sha256: original.sha256 });
         renderedGuides++;
       }
 
       resources.push(
-        store.resource(
+        store.readerResource(
           'provenance/rendered-guides.json',
           'catalog',
           jsonBytes({
@@ -271,7 +273,15 @@ export const composeArchivePlatform = (
   store.publish({ ...registry, versions: publishedEntries });
 
   // Transpile only trusted reader modules, not versioned content or application code.
-  for (const name of ['version-content', 'version-content-client', 'api-navigation', 'gallery-media', 'not-found', 'version-reader']) {
+  for (const name of [
+    'version-content',
+    'version-content-client',
+    'api-navigation',
+    'api-import',
+    'gallery-media',
+    'not-found',
+    'version-reader',
+  ]) {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../site/src/lib', `${name}.ts`), 'utf8');
     const transpiled = ts.transpileModule(source, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
@@ -279,7 +289,7 @@ export const composeArchivePlatform = (
     write(
       output,
       `_versions/${name}.js`,
-      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|gallery-media|not-found))'/g, "from '$1.js'"),
+      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|api-import|gallery-media|not-found))'/g, "from '$1.js'"),
     );
   }
 
@@ -302,7 +312,7 @@ export const composeArchivePlatform = (
       throw new Error(`No search index for ${entry.id}`);
     }
 
-    const index = parseVersionSearchIndex(JSON.parse(store.read(ref.sha256, ref.size).toString()));
+    const index = parseVersionSearchIndex(JSON.parse(store.readResource(ref).toString()));
     const runtime = manifest.resources.some(file => file.path === 'runtime.json');
     const routes = new Map<string, string>([
       ['', 'Release content'],
@@ -348,13 +358,14 @@ export const composeArchivePlatform = (
     );
   }
 
+  const sharedScriptBytes = shareDocumentScripts(output, stable) + (next ? shareDocumentScripts(output, next) : 0);
   const bytes = hashTreeFiles(output).reduce((sum, item) => sum + item.size, 0);
 
   if (evaluateSiteSize(bytes).level === 'refuse') {
     throw new Error('Archive platform exceeds the existing Pages budget; do not deploy');
   }
 
-  return { bytes, pages, renderedGuides };
+  return { bytes, pages, renderedGuides, sharedScriptBytes };
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

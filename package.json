@@ -380,7 +380,7 @@
     "verify:create-exo-app": "node --import tsx ./scripts/verify-create-exo-app.ts",
     "verify:external-consumers": "node --import tsx ./scripts/release/external-consumers.ts",
     "docs:api:generate": "pnpm --filter @codexo/exojs-examples build:api",
-    "docs:api:check": "node --import tsx scripts/check-api-docs-sync.ts",
+    "docs:api:check": "node --import tsx site/scripts/api-cache.ts --check",
     "docs:history:check": "node scripts/check-document-history.ts",
     "assets:compact": "tsx scripts/compact-example-assets.ts --write",
     "assets:compact:check": "tsx scripts/compact-example-assets.ts",

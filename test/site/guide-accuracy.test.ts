@@ -1,4 +1,4 @@
-import { globSync, readdirSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,7 @@ import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_REDIRECTS } from '../../si
 import { describeOrbit } from '../../site/src/lib/orbit-lesson';
 import { SERIALIZATION_VERSION } from '../../src/core/serialization/types';
 import { Container } from '../../src/rendering/Container';
+import { apiPages } from './generated-api';
 
 const readChapter = (path: string): string => readFileSync(`site/src/content/guide/${path}.mdx`, 'utf8');
 
@@ -26,18 +27,10 @@ const proseLines = (body: string): Array<[number, string]> => {
 
 /** Every public name in the generated reference, with the entries that export it. */
 const readPublicEntries = (): Map<string, Set<string>> => {
-  const directory = 'site/src/content/api';
   const entries = new Map<string, Set<string>>();
   const add = (name: string, entry: string) => entries.set(name, (entries.get(name) ?? new Set()).add(entry));
 
-  for (const file of readdirSync(directory).filter(name => name.endsWith('.json'))) {
-    const page = JSON.parse(readFileSync(`${directory}/${file}`, 'utf8')) as {
-      symbol: string;
-      kind: string;
-      importPath: string;
-      sections: Array<{ members: Array<{ name: string }> }>;
-    };
-
+  for (const [file, page] of Object.entries(apiPages)) {
     add(page.symbol, page.importPath);
 
     if (/functions|constants/u.test(page.kind) || file.includes('functions')) {
@@ -81,7 +74,7 @@ describe('guide accuracy', () => {
 
   it('documents declaration merging on the public rendering entry', () => {
     const source = readFileSync('src/rendering/text/TextStyle.ts', 'utf8');
-    const api = readFileSync('site/src/content/api/font-registry.json', 'utf8');
+    const api = JSON.stringify(apiPages['font-registry']);
     const entry = '@codexo/exojs/rendering';
 
     expect(source).toContain(`declare module '${entry}'`);

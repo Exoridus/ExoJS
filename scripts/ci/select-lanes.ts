@@ -315,6 +315,7 @@ const SITE_BUILD_TOOLING = new Set([
   'scripts/build-extension.ts',
   'scripts/check-dist-fresh.ts',
   'scripts/dist-freshness.ts',
+  'scripts/lib/validation-lock.ts',
 ]);
 
 /**
@@ -449,6 +450,8 @@ export const CHECKED_README_PATHS: readonly string[] = [
   ].map(name => `packages/${name}/README.md`),
 ];
 
+export const isApiGenerator = (file: string): boolean => /^site\/scripts\/(?:build-api|api-cache|sort-union-members)\.ts$/.test(file);
+
 /**
  * Site-data area: the sources the remaining `test/site/**` suites read. Same
  * reasoning as `isGuidesPath` - those suites live under `test/`, so they run on
@@ -499,7 +502,7 @@ const isSiteDataPath = (file: string): boolean => {
     return false;
   }
 
-  if (file.startsWith('site/src/lib/')) {
+  if (file.startsWith('site/src/lib/') || isApiGenerator(file)) {
     return true;
   }
 
