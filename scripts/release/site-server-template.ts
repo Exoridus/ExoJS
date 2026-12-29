@@ -67,7 +67,11 @@ const server = createServer((request, response) => {
       urlPath = urlPath.slice(BASE.length) || '/';
     }
 
-    let filePath = resolve(join(ROOT, urlPath));
+    // Stable stages the blog outside the public path for the Pages composer.
+    // The standalone archive has no composer. Keep existing blog trees intact.
+    const publication = (urlPath === '/blog' || urlPath.startsWith('/blog/')) && !existsSync(join(ROOT, 'blog'));
+    const path = publication ? `/_publication${urlPath.slice('/blog'.length)}` : urlPath;
+    let filePath = resolve(join(ROOT, path));
 
     if (!filePath.startsWith(ROOT)) {
       response.writeHead(403);

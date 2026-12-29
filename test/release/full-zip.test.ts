@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -129,6 +130,42 @@ describe('writeSiteServer', () => {
     expect(server).toContain('createServer');
     expect(server).toContain("'/ExoJS'");
     expect(server).not.toContain('__SITE_BASE__');
+  });
+
+  it('serves the archived publication under the public blog routes', () => {
+    write('_publication/index.html', 'Blog');
+    write('_publication/story/index.html', 'Story');
+    write('_publication/fox.glb', 'Model');
+    buildSite('/ExoJS/');
+    writeSiteServer(tree);
+
+    // Exercise the generated request handler without binding a port.
+    const probe = `
+      import { Server } from 'node:http';
+      Server.prototype.listen = function () {
+        for (const url of process.argv.slice(1)) {
+          this.emit('request', { url }, {
+            writeHead(code) { this.code = code },
+            end(data) { console.log(this.code, String(data)) }
+          });
+        }
+      };
+      await import('./serve.mjs');
+    `;
+    const request = (...paths: string[]) =>
+      execFileSync(process.execPath, ['--input-type=module', '--eval', probe, ...paths], { cwd: tree, encoding: 'utf8' })
+        .trim()
+        .split(/\r?\n/);
+
+    expect(request('/ExoJS/blog/', '/ExoJS/blog/story/', '/ExoJS/blog/fox.glb?v=1', '/ExoJS/blog/missing')).toEqual([
+      '200 Blog',
+      '200 Story',
+      '200 Model',
+      '404 Not found: /blog/missing',
+    ]);
+
+    write('blog/index.html', 'Existing blog');
+    expect(request('/ExoJS/blog/')).toEqual(['200 Existing blog']);
   });
 
   it('strips the trailing slash off the base path it substitutes', () => {
