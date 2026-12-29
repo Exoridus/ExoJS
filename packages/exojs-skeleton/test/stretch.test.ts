@@ -38,11 +38,11 @@ describe('rotation-free stretch at the scale boundary', () => {
     rig.destroy();
   });
 
-  test('a quarter turn below a collapsed ancestor preserves the remaining axis', () => {
+  test.each([4, 128])('a quarter turn below a collapsed ancestor preserves the remaining axis at scale %d', scaleX => {
     const data = new SkeletonData({
       bones: [
         { name: 'base', scaleX: -3, scaleY: 0 },
-        { name: 'pivot', parent: 'base', rotation: 90, scaleX: 4 },
+        { name: 'pivot', parent: 'base', rotation: 90, scaleX },
         { name: 'tool', parent: 'pivot', inherit },
       ],
     });
@@ -166,6 +166,49 @@ describe('rotation-free stretch at the scale boundary', () => {
     // (6,14) with (10,6). The shape adds one local unit along y.
     expect([...mesh.vertices]).toEqual([6, 22, 8, 10, 6, 10]);
     expect([socket.x, socket.y]).toEqual([6, 18]);
+    rig.destroy();
+  });
+
+  test.each([0, 0.01])('aligned local axes do not amplify a collapsed bind or shape at scale %d', scaleY => {
+    const data = new SkeletonData(
+      {
+        bones: [
+          { name: 'frame', rotation: 36, scaleX: 0, scaleY: -2 },
+          { name: 'tool', parent: 'frame', rotation: 36, scaleY, inherit },
+        ],
+        slots: [{ name: 'panel', bone: 'tool', attachment: 'panel' }],
+        skins: {
+          default: {
+            panel: {
+              panel: {
+                type: 'mesh',
+                vertices: [5, 7, 0, 0, 0, 0],
+                uvs: [0, 0, 1, 0, 0, 1],
+                triangles: [0, 1, 2],
+                weights: [[['tool', 1]], [['tool', 1]], [['tool', 1]]],
+                shapes: { shift: [0, 0, 5, 7, 0, 0] },
+              },
+            },
+          },
+        },
+      },
+      { regions: { panel: { texture: new Texture(), frame: new Rectangle(0, 0, 8, 8) } } },
+    );
+    const rig = new Skeleton(data);
+    rig.bone('frame').scaleX = 1;
+    rig.slot('panel').setShapeWeight('shift', 1);
+    rig.updatePose();
+    const mesh = rig.children[0] as Mesh;
+    // Both offsets project onto the frame's surviving Y axis. Opening X cannot restore a lost component.
+    const x = Math.sin(Math.PI / 5);
+    const y = Math.cos(Math.PI / 5);
+    const length = scaleY === 0 ? 0 : 5 * x + 7 * y;
+
+    for (const i of [0, 2]) {
+      expect(mesh.vertices[i]).toBeCloseTo(x * length, 5);
+      expect(mesh.vertices[i + 1]).toBeCloseTo(y * length, 5);
+    }
+
     rig.destroy();
   });
 

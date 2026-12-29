@@ -10,14 +10,7 @@ export const degrees = 180 / Math.PI;
 
 /** Write the local transform of `x, y, rotation, scale`. */
 export const writeLocal = (out: Float64Array, x: number, y: number, rotation: number, scaleX: number, scaleY: number): void => {
-  const radians = rotation / degrees;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-
-  out[0] = scaleX * cos;
-  out[1] = scaleY * sin;
-  out[2] = -scaleX * sin;
-  out[3] = scaleY * cos;
+  inheritedBasis(out, -1, 'all', out, 0, rotation, scaleX, scaleY);
   out[4] = x;
   out[5] = y;
 };
@@ -44,6 +37,7 @@ export const apply = (m: Float64Array, o: number, x: number, y: number, out: Flo
 // Allow for accumulated roundoff from rotating, stretching and composing
 // the two columns. Scale both rank tests relative to the frame itself.
 const rankTolerance = 32 * Number.EPSILON;
+const cleanDirection = (value: number): number => (Math.abs(value) <= rankTolerance ? 0 : value);
 
 /** Remove translation before mapping a point into the bone frame. */
 export const applyInverse = (m: Float64Array, o: number, x: number, y: number, out: Float64Array, inherit?: BoneInherit): void => {
@@ -71,7 +65,7 @@ export const applyInverseLinear = (m: Float64Array, o: number, out: Float64Array
       const u = a * x + c * y;
       const v = b * x + d * y;
       // A perpendicular target has no reachable direction for IK.
-      const factor = Math.hypot(u, v) > rankTolerance * Math.sqrt(norm * (x * x + y * y)) ? 1 / norm : 0;
+      const factor = u * u + v * v > rankTolerance * rankTolerance * norm * (x * x + y * y) ? 1 / norm : 0;
 
       out[0] = u * factor;
       out[1] = v * factor;
@@ -102,19 +96,31 @@ export const shortestArc = (from: number, to: number): number => {
   return delta - 180;
 };
 
-const basis = new Float64Array(4);
-
 /**
  * Write the 2x2 basis `[a, b, c, d]` through which a bone with `inherit`
  * receives the parent skeleton transform at `world[p]` (`p < 0` for a root,
- * which receives the identity) to `out[0..3]`. For the `noScale` modes this
- * is the parent's own basis: only the directions it maps to are inherited.
+ * which receives the identity) to `out[o..o+3]`. Supply a local rotation and
+ * scales to compose a pose. Without a local pose, constraints need the raw
+ * parent basis for the noScale modes to map directions before normalization.
  */
-export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInherit, out: Float64Array): void => {
-  let a = 1;
-  let b = 0;
-  let c = 0;
-  let d = 1;
+export const inheritedBasis = (
+  world: Float64Array,
+  p: number,
+  inherit: BoneInherit,
+  out: Float64Array,
+  o = 0,
+  rotation?: number,
+  scaleX = 1,
+  scaleY = 1,
+): void => {
+  const radians = (rotation ?? 0) / degrees;
+  const cos = cleanDirection(Math.cos(radians));
+  const sin = cleanDirection(Math.sin(radians));
+
+  let a = cos;
+  let b = sin;
+  let c = -sin;
+  let d = cos;
 
   if (p >= 0 && inherit !== 'translation') {
     a = world[p]!;
@@ -126,26 +132,48 @@ export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInhe
       // The parent's stretch along its own +x axis and perpendicular to it,
       // R * diag(|x axis|, |det| / |x axis|) * R^T, which drops rotation, shear
       // and reflection. A collapsed x axis leaves the stretch along the y axis.
-      const n = Math.hypot(a, c);
+      let length = Math.hypot(a, c);
       const m = Math.hypot(b, d);
-      // A quarter turn under a singular ancestor can leave cos(pi/2) residue.
-      const useX = n > rankTolerance * m;
-      const length = useX ? n : m;
-      const u = (useX ? a : b) / (length || 1);
-      const v = (useX ? c : d) / (length || 1);
-      const q = useX ? Math.abs(u * d - v * b) : 0;
 
-      a = length * u * u + q * v * v;
-      b = (length - q) * u * v;
-      c = b;
-      d = length * v * v + q * u * u;
+      if (length <= rankTolerance * m) {
+        a = b;
+        c = d;
+
+        length = m;
+      }
+
+      const u = a / (length || 1);
+      const v = c / (length || 1);
+      const width = Math.abs(u * d - v * b);
+      const q = width > rankTolerance * m ? width : 0;
+      // Project the unscaled axes first. A cancelled direction must stay zero
+      // even when a later local scale would amplify its roundoff.
+      const x = cleanDirection(u * cos - v * sin);
+      const y = cleanDirection(u * sin + v * cos);
+      b = a * y - q * v * x;
+      d = c * y + q * u * x;
+      a = a * x + q * v * y;
+      c = c * x - q * u * y;
+    } else if (rotation !== undefined && (inherit === 'noScale' || inherit === 'noScaleOrReflection')) {
+      const sign = inherit === 'noScale' && a * d - b * c < 0 ? -1 : 1;
+      a = a * cos - b * sin;
+      c = c * cos - d * sin;
+      const length = Math.hypot(a, c) || 1;
+      a /= length;
+      c /= length;
+      b = -c * sign;
+      d = a * sign;
+    } else {
+      multiplyBasis(out, o, world, p, scaleX * cos, scaleY * sin, -scaleX * sin, scaleY * cos);
+
+      return;
     }
   }
 
-  out[0] = a;
-  out[1] = b;
-  out[2] = c;
-  out[3] = d;
+  out[o] = a * scaleX;
+  out[o + 1] = b * scaleY;
+  out[o + 2] = c * scaleX;
+  out[o + 3] = d * scaleY;
 };
 
 /**
@@ -157,30 +185,7 @@ export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInhe
 export const composeBone = (world: Float64Array, o: number, p: number, local: Float64Array, l: number, inherit: BoneInherit): void => {
   const x = local[l]!;
   const y = local[l + 1]!;
-  const radians = local[l + 2]! / degrees;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-  const scaleX = local[l + 3]!;
-  const scaleY = local[l + 4]!;
-
-  inheritedBasis(world, p, inherit, basis);
-
-  if (inherit === 'noScale' || inherit === 'noScaleOrReflection') {
-    // Rebuild orthonormal axes around the direction of local +x.
-    const ux = basis[0]! * cos - basis[1]! * sin;
-    const uy = basis[2]! * cos - basis[3]! * sin;
-    const length = Math.sqrt(ux * ux + uy * uy);
-    const unit = length > 0 ? 1 / length : 0;
-    const reflected = inherit === 'noScale' && basis[0]! * basis[3]! - basis[1]! * basis[2]! < 0;
-    const sy = reflected ? -scaleY : scaleY;
-
-    world[o] = ux * unit * scaleX;
-    world[o + 1] = -uy * unit * sy;
-    world[o + 2] = uy * unit * scaleX;
-    world[o + 3] = ux * unit * sy;
-  } else {
-    multiplyBasis(world, o, basis, 0, scaleX * cos, scaleY * sin, -scaleX * sin, scaleY * cos);
-  }
+  inheritedBasis(world, p, inherit, world, o, local[l + 2], local[l + 3], local[l + 4]);
 
   if (p < 0) {
     world[o + 4] = x;
