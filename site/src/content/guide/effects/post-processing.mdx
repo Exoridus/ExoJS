@@ -141,11 +141,10 @@ You compose them inside a `RenderPipeline`: render scenes with a targeted `Rende
 - Frame passes (`app.framePasses`): Filter affects the finished frame, without your code composing it. Good for an effect over the composed world while the screen-fixed UI stays legible.
 - Both together: Per-node filters for individual effects, post-processing chain for scene-wide compositing.
 
-Cost depends on the capture area, filter implementation, intermediate sizes and final composite. A stack of small local effects and a single fullscreen effect can have very different pixel costs. Use [Render pipeline debugging](/ExoJS/guide/debugging/debugging-and-inspection/) to find the owning node and check pass order. Capture the GPU frame to see the intermediate draws.
+Cost depends on the capture area, filter implementation, intermediate sizes and final composite. A stack of small local effects and a single fullscreen effect can have very different pixel costs. Use [the render-pass inspector](/ExoJS/guide/debugging/debugging-and-inspection/#inspect-filter-structure-not-imaginary-gpu-timings) to find the owning node and check pass order. Capture the GPU frame to see the intermediate draws.
 
 ## Examples
 
-<a id="bloom-lite"></a>
 <ExamplePreview chapter="filters" slug="bloom-filter" />
 
 A built-in bloom filter that adds a blurred glow around bright content.
@@ -158,4 +157,4 @@ A composable frame built once from a `RenderPipeline`: the world renders off-scr
 
 ## Where to go next
 
-Continue with [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/), which covers attaching custom GLSL or WGSL shaders to `Mesh` drawables — the geometry-space complement to the screen-space filter and post-processing techniques covered here.
+Continue with [Particles](/ExoJS/guide/effects/particles/), which builds a bounded emitter. For geometry-space effects instead of screen-space ones, go to [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/).

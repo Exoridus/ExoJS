@@ -22,7 +22,7 @@ declare const application: Application;
 const pad0 = application.input.gamepads[0];  // always exists, may be disconnected
 const pad1 = application.input.getGamepad(1); // same thing, reads more clearly
 
-if (pad0.connected) {
+if (pad0.connected && pad0.info) {
     console.log(pad0.info.name); // e.g. "Xbox Wireless Controller"
 }
 ```
@@ -75,7 +75,7 @@ Listeners survive disconnect/reconnect cycles. A binding registered on an empty 
 
 ## Slot strategies
 
-Two strategies control how slots fill and empty, set via `ApplicationOptions.gamepadSlotStrategy`:
+Two strategies control how slots fill and empty, set via `input.gamepadSlotStrategy` in the application options:
 
 - **`'sticky'`** (default): Each pad keeps its slot. A disconnect leaves a gap; the next pad fills the lowest empty slot. This preserves button-prompts like "Press A (controller 1)" across reconnect.
 - **`'compact'`**: On disconnect, higher-numbered slots shift down to keep `gamepads[0..N-1]` densely populated. "Controller 2" becomes "controller 1" if the first player disconnects. Use this for local multiplayer where player number maps directly to slot.
@@ -296,7 +296,6 @@ Unplug the first pad with a second pad connected. The example above refreshes it
 
 ## Examples
 
-<a id="gamepad"></a>
 <ExamplePreview chapter="input" slug="gamepad" />
 
 Visual gamepad state display: buttons, sticks, D-pad, and triggers mapped to on-screen sprites.
@@ -313,4 +312,4 @@ Two players, each controlled by a separate gamepad slot or keyboard, with a came
 
 ## Where to go next
 
-Continue with [Chords and sequences](/ExoJS/guide/input/chords-and-sequences/), which covers `ChordAction` and `SequenceAction` — requiring several channels at once and recognizing ordered command patterns, across keyboard and gamepad alike. For unifying keyboard and gamepad behind intent-driven action names first, see [action mapping](/ExoJS/guide/input/keyboard-and-actions/) back in the keyboard chapter.
+Continue with [HUDs, menus, and widgets](/ExoJS/guide/runtime/ui-and-widgets/), where D-pad focus navigation is built in. To require several buttons at once or recognize a command pattern, go back to [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences).

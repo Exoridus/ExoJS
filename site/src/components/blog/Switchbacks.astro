@@ -1,0 +1,94 @@
+---
+import Diagram from './Diagram.astro';
+
+const trail =
+  'M-50 236 H160 Q218 236 218 191 V161 Q218 124 264 124 H420 Q469 124 469 171 V179 Q469 210 508 210 H662 Q706 210 706 158 V124 Q706 84 748 84 H1000';
+---
+
+<Diagram id="switchbacks">
+  <svg
+    viewBox="0 0 960 540"
+    role="img"
+    aria-label="Two mountain routes. The upper solid stroke scales with the map. The dashed lower stroke keeps its screen width."
+  >
+    <rect width="960" height="540" fill="#22234a" />
+    <g data-map>
+      {[
+        [-10, -20],
+        [600, -74],
+        [990, 340],
+        [351, 372],
+        [55, 615],
+      ].map(([x, y]) => (
+        <g transform={`translate(${x} ${y}) rotate(-24)`}>
+          {Array.from({ length: 11 }, (_, i) => (
+            <ellipse
+              rx={238 - i * 18}
+              ry={147 - i * 11}
+              cx={i * 4}
+              cy={-i * 2}
+              fill={i === 0 ? '#194557' : 'none'}
+              stroke="#367178"
+              stroke-width="1.5"
+            />
+          ))}
+        </g>
+      ))}
+      {[0, 196].map((dy, i) => (
+        <g transform={`translate(0 ${dy})`} stroke-linejoin="round" stroke-linecap="round">
+          <path d={trail} stroke="#161026" stroke-width="26" fill="none" />
+          <path
+            data-track
+            d={trail}
+            stroke={i ? '#ffc21c' : '#80e4db'}
+            stroke-width="10"
+            stroke-dasharray={i ? '20 20' : undefined}
+            fill="none"
+          />
+          {[
+            [160, 236],
+            [340, 124],
+            [584, 210],
+            [790, 84],
+          ].map(([x, y]) => (
+            <circle cx={x} cy={y} r="15" fill="#f1ecf8" stroke="#181329" stroke-width="7" />
+          ))}
+        </g>
+      ))}
+    </g>
+    {['Local', 'Screen'].map((name, i) => (
+      <g transform={`translate(36 ${32 + i * 262})`}>
+        <rect width="146" height="53" fill="#161026" />
+        <text x="73" y="36" fill="#fff" text-anchor="middle" font-size="30" font-weight="700">
+          {name}
+        </text>
+      </g>
+    ))}
+  </svg>
+  <Fragment slot="controls">
+    <label>
+      Map zoom
+      <input type="range" min="50" max="160" step="5" value="100" />
+    </label>
+    <output>100% · Local 10 · Screen 10</output>
+  </Fragment>
+  <Fragment slot="caption">
+    Illustration of uniform zoom in logical units. The solid line changes thickness. The dashed line keeps its width and spacing. Both
+    follow the same bends.
+  </Fragment>
+</Diagram>
+<script>
+  const map = document.querySelector<HTMLElement>('#switchbacks')!;
+  const zoom = map.querySelector('input')!;
+  map.querySelector<HTMLElement>('.controls')!.hidden = false;
+  const update = () => {
+    const scale = zoom.valueAsNumber / 100;
+    map.querySelector('[data-map]')!.setAttribute('transform', `translate(480 270) scale(${scale}) translate(-480 -270)`);
+    const screen = map.querySelector('[stroke-dasharray]')!;
+    screen.setAttribute('stroke-width', String(10 / scale));
+    screen.setAttribute('stroke-dasharray', `${20 / scale} ${20 / scale}`);
+    map.querySelector('output')!.value = `${zoom.value}% · Local ${(10 * scale).toFixed(1)} · Screen 10`;
+  };
+  zoom.addEventListener('input', update);
+  update();
+</script>

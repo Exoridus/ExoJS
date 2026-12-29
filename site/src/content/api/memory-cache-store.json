@@ -1,6 +1,6 @@
 {
   "title": "MemoryCacheStore",
-  "description": "CacheStore that keeps records in a `Map` for the lifetime of the process. Holds values BY REFERENCE - no cloning, no serialization - so it accepts anything at all and is as fast as a lookup, but does not isolate a caller from later mutation of a stored object and does not survive a reload. Its usual place is in front of a persistent store, where a hit avoids the asynchronous round trip: ```ts new AssetCache({ read: [new MemoryCacheStore(), idb], write: [idb], promote: true }) ```",
+  "description": "CacheStore that keeps records in a `Map` for the lifetime of the process. Holds values BY REFERENCE - no cloning, no serialization - so it accepts anything at all and is as fast as a lookup, but does not isolate a caller from later mutation of a stored object and does not survive a reload. Its usual place is in front of a persistent store, where a hit avoids the asynchronous round trip:",
   "symbol": "MemoryCacheStore",
   "kind": "class",
   "subsystem": "assets",
@@ -22,7 +22,7 @@
         "CacheStore that keeps records in a `Map` for the lifetime of the process.",
         "Holds values BY REFERENCE - no cloning, no serialization - so it accepts anything at all and is as fast as a lookup, but does not isolate a caller from later mutation of a stored object and does not survive a reload.",
         "Its usual place is in front of a persistent store, where a hit avoids the asynchronous round trip:",
-        "```ts new AssetCache({ read: [new MemoryCacheStore(), idb], write: [idb], promote: true }) ```"
+        "```ts\nnew AssetCache({ read: [new MemoryCacheStore(), idb], write: [idb], promote: true })\n```"
       ],
       "importLine": "import { MemoryCacheStore } from '@codexo/exojs/assets'",
       "sourceLink": null

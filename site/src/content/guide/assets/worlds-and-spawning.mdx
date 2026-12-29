@@ -3,6 +3,7 @@ title: 'Worlds and level streaming'
 description: 'Model a multi-level world, load and unload levels on demand with their own asset scopes, and turn the objects authored in a map into game objects with MapObjectSpawner.'
 ---
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
@@ -22,6 +23,12 @@ ExoJS provides the **mechanism** for both, and leaves the **policy** to your gam
 Nothing here watches a camera or guesses a streaming distance. That belongs to your game, and it is a handful of lines once the mechanism is in place.
 
 Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The LDtk and Tiled extensions re-export it, so importing from either package gives you the same classes.
+
+## Switch rooms without leaking an atlas
+
+<ExamplePreview chapter="tilemap" slug="level-loading-and-ownership" />
+
+Choose **Go to other room**, then **Cancel pending** during the transition. The previous room should still draw. Let the next switch finish, then choose **Unload room**. Compare the live room count with claims on the shared atlas. One level disappearing does not imply a shared texture can be evicted. Check the last owner before diagnosing a leak.
 
 ## The world model
 

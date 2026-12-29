@@ -165,6 +165,8 @@ export type ValueAssetKind = CoreValueAssetKind | DeclaredValueAssetKind;
  * from the built-in types' own `extensions`. This is the single
  * declaration-merging surface for bare-path suffix inference:
  * ```ts
+ * import '@codexo/exojs/assets';
+ *
  * declare module '@codexo/exojs/assets' {
  *   interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }
  * }

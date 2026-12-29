@@ -43,13 +43,16 @@ import ts from 'typescript';
 
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { checkBlog } from './blog-e2e';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
 import { runGalleryChecks } from './gallery-e2e';
+import { runGuideChecks } from './guide-e2e';
 import { runHomeChecks } from './home-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
+import { publicationMount } from './serve-built-site';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -96,6 +99,7 @@ const MIME: Record<string, string> = {
 };
 
 const startServer = async (root: string, base: string): Promise<{ server: Server; origin: string }> => {
+  const mount = publicationMount(root);
   const server = createServer((request, response) => {
     void (async () => {
       let urlPath = decodeURIComponent((request.url ?? '/').split('?')[0]!);
@@ -106,7 +110,7 @@ const startServer = async (root: string, base: string): Promise<{ server: Server
         return;
       }
 
-      urlPath = urlPath.slice(base.length) || '/';
+      urlPath = mount(urlPath.slice(base.length) || '/');
       let filePath = resolve(join(root, urlPath));
 
       if (!filePath.startsWith(root)) {
@@ -2552,6 +2556,58 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
 };
 
 const headerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('guide: a legacy chapter reveals its destination below the header', async () => {
+    const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+
+    try {
+      await page.goto(`${origin}${base}/guide/debugging/backend-comparison/?keep=1`);
+      await page.waitForURL(`${origin}${base}/guide/debugging/performance/?keep=1#compare-webgpu-and-webgl2`);
+      await page.waitForFunction(() => {
+        const heading = document.querySelector(':target')?.getBoundingClientRect();
+        const header = document.querySelector('[data-app-header]')?.getBoundingClientRect();
+
+        return heading && header && heading.top >= header.bottom && heading.bottom < window.innerHeight;
+      });
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  await check('guide: stopping the orbit resets both controls and permits a fresh start', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    try {
+      await page.goto(`${origin}${base}/guide/`);
+      const orbit = page.locator('[data-orbit]');
+      const speed = orbit.getByRole('slider');
+      const spin = orbit.getByRole('button', { name: 'Spin in place' });
+      const run = orbit.getByRole('button', { name: 'Run scene' });
+      const stop = orbit.getByRole('button', { name: 'Stop & reset' });
+      const canvas = orbit.locator('canvas');
+
+      await run.tap();
+      await canvas.waitFor({ state: 'visible' });
+      await speed.press('End');
+      await spin.tap();
+      assert((await spin.getAttribute('aria-pressed')) === 'true' && (await speed.inputValue()) === '90', 'controls did not change');
+      await stop.tap();
+      await run.waitFor();
+      assert(!(await canvas.isVisible()), 'stopped canvas still visible');
+      assert((await speed.inputValue()) === '45' && (await spin.getAttribute('aria-pressed')) === 'false', 'stale orbit controls');
+      await run.tap();
+      await canvas.waitFor({ state: 'visible' });
+      assert((await orbit.locator('figcaption').innerText()).includes('8 s per turn'), 'restarted with stale motion');
+      await stop.tap();
+      await run.waitFor();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  await check('blog navigation, version independence and inline comparisons', () =>
+    checkBlog(browser, `${origin + base}/`, resolve(repoRoot, '.workspace/reports/playground-e2e/blog')),
+  );
+
   await check('legacy example listing redirects to the canonical Playground without JavaScript', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     watchPage(page);
@@ -3896,6 +3952,12 @@ const workspaceChecks = async (browser: Browser, origin: string, base: string): 
   });
 };
 
+const guideChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('guide lessons, deep links, previews and sources', async () => {
+    console.log(`[e2e] Guide: ${(await runGuideChecks(browser, `${origin}${base}/`)).join('; ')}`);
+  });
+};
+
 const homeChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('homepage scene start, suspension, loss, recovery and play', async () => {
     const passed = await runHomeChecks(browser, `${origin}${base}/`, 'webgl2');
@@ -3940,6 +4002,7 @@ const main = async (): Promise<void> => {
       'example-lifecycle': () => exampleLifecycleChecks(browser, origin, base),
       console: () => consoleChecks(browser, origin, base),
       'widget-lab': () => widgetLabChecks(browser, origin, base),
+      guide: () => guideChecks(browser, origin, base),
       assets: async () => typecheckSnippets(await assetChecks(browser, origin, base)),
       home: () => homeChecks(browser, origin, base),
     };

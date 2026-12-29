@@ -1,0 +1,28 @@
+---
+slug: exojs-0-19-1
+title: The jump at dead centre
+description: A sound moving across the screen could jump from one ear to the other in a single step. Here’s the two-coordinate swap that fixed it in 0.19.1.
+topic: Spatial audio
+release: v0.19.1
+date: '2026-10-07'
+interaction: Listen
+cover: crossing.webp
+---
+
+import Crossing from '../../components/blog/Crossing.astro';
+
+The ferry is 100 units ahead. Move it from one unit left of centre to one unit right. In the original Chromium test the right channel’s share went from zero to 100%. After the fix both readings round to 50%.
+
+<Crossing />
+
+The buttons play a [new Web Audio reproduction](../source/sweep.txt) of each mapping. The same three seconds of filtered noise travel left to right at constant speed with distance attenuation disabled. The eight positions above are historical measurements. There’s no original recording in the comparison.
+
+## Why smoothing didn’t help
+
+Web Audio works out left and right by projecting the source onto the listener’s horizontal plane. The listener faces down the negative Z axis. ExoJS put the second coordinate of a 2D world on Y, the up axis. The projection removed it.
+
+That leaves a source ten units to the left and a source one unit to the left at exactly the same angle. Add as many steps as you like between them and the sound stays hard left.
+
+In [0.19.1](https://github.com/Exoridus/ExoJS/blob/v0.19.1/src/audio/BaseVoice.ts), world Y goes to panner Z and elevation goes to panner Y. Keep passing ordinary world coordinates to the [positional audio API](https://github.com/Exoridus/ExoJS/blob/v0.19.1/examples/guides/spatial-audio/positional-scene.ts).
+
+If one ear still goes quiet, listen to the dry signal and then turn the effect fully wet. The same patch fixed a separate [stereo processing bug](https://github.com/Exoridus/ExoJS/blob/v0.19.1/packages/exojs-audio-fx/test/browser/worklet-channels.audio.test.ts) in effects including PitchShift. A partial mix could hide a missing channel.

@@ -12,6 +12,8 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors — [`Sound`](/ExoJS/api/sound/) for short, pooled, decoded-buffer clips, [`Music`](/ExoJS/api/music/) for long, streamed, seekable tracks, and [`AudioStream`](/ExoJS/api/audio-stream/) for live or unbounded sources such as internet radio — and a **`Voice`** is the live, controllable playback instance you get back when you play one. You never call playback methods on the asset itself. Instead you call `app.audio.play(asset, options)`, which returns a `Voice`, and all live control (volume, fade, seek, loop, rate, pause) lives on that `Voice`.
 
+Try the [sound pads](#play-sound) first. Start the preview, then tap a pad to unlock audio and strike it. Watch the pad flash. With the canvas focused, tap **M** to mute the bus and strike again. Tap **M** again to restore sound. If the first tap is silent, check the browser tab and the audio file request before changing the volume.
+
 ## Sound, Music and AudioStream
 
 | | Sound | Music | AudioStream |
@@ -27,6 +29,8 @@ ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors
 Use `Sound` when you need many overlapping instances of the same short clip. Use `Music` for a finite track that the browser should stream rather than decode entirely into memory. Use `AudioStream` for a source that may never end. (A fourth descriptor, [`AudioGenerator`](/ExoJS/api/audio-generator/), synthesises tones from an oscillator — covered in the [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter.)
 
 ## Loading and playing
+
+The following class is a fragment for `src/scenes/AudioScene.ts`. Use the linked source for imports, export the class and register it in `src/main.ts`. With an empty loader prefix, provide `public/audio/laser.ogg` and `public/audio/theme.ogg`.
 
 Preload both sources with `this.assets.load()`, then start scene-owned playback through `this.audio`. A `.ogg` path alone loads as a `Sound`; name a track `{ type: Music, source }` to stream it instead. Music and streams are ready at `canplay`: playback can start before the whole file has arrived. A path-backed `Sound` still needs an explicit load: neither `app.audio.play` nor `scene.audio.play` acquires its payload. Asset readiness and browser audio unlock are separate prerequisites:
 

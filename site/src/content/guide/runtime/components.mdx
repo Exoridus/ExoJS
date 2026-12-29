@@ -198,7 +198,7 @@ Use `forEach()` to avoid a query row allocation for each projectile. Pooling kee
 
 ## Saving scenes with components
 
-Format 4 supports registered component **data**. Register the exact component class with `app.serializers.components.register`, providing a stable type id, a parser, a constructor callback returning a fresh detached instance, and a serializer for the fields to persist. Optional versions and migrations evolve those fields without serializing executable code.
+Since format 4, saved scenes can hold registered component **data**. Register the exact component class with `app.serializers.components.register`, providing a stable type id, a parser, a constructor callback returning a fresh detached instance, and a serializer for the fields to persist. Optional versions and migrations evolve those fields without serializing executable code.
 
 <SourceSnippet source="examples/guides/serialization-and-prefabs/registered-component.ts" region="component-data" language="ts" title="The component and its persisted data" />
 

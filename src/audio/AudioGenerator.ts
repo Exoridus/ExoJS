@@ -67,7 +67,7 @@ interface PooledGeneratorVoice {
  * generator.setNote(69);            // A4
  * const voice = app.audio.play(generator);
  * // ...later
- * voice.frequency = 880;            // retune the live voice
+ * if ('detune' in voice) voice.detune = 1200; // up one octave
  * voice.stop();                     // triggers the envelope release, if any
  * ```
  *

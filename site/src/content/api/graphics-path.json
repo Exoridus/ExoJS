@@ -1,6 +1,6 @@
 {
   "title": "GraphicsPath",
-  "description": "A reusable 2D path: a sequence of subpaths built from lines, Bézier curves and arcs, kept as commands rather than as vertices. ```ts const arrow = new GraphicsPath().moveTo(0, 0).lineTo(40, 20).lineTo(0, 40).closePath(); graphics.fillColor = Color.white; graphics.drawShape(arrow); ``` Keeping the commands is what separates this from a list of points: the same path flattens to as many vertices as the size it is drawn at needs, so one path can back an icon and a full-screen backdrop without either being over-tessellated or visibly faceted. Pass the tolerance you need to contours; the default suits drawing at roughly one path unit per pixel. A path is a value, not a scene node. It holds no GPU resources, needs no disposal, and can be shared between any number of Graphics instances and drawn any number of times. This is not the same thing as Graphics's own `moveTo`/`lineTo` cursor, which draws each segment the moment it is called and gives every segment its own mesh. A path is assembled first and drawn as one shape, so it can be filled, joined across segments, and kept for later.",
+  "description": "A reusable 2D path: a sequence of subpaths built from lines, Bézier curves and arcs, kept as commands rather than as vertices. Keeping the commands is what separates this from a list of points: the same path flattens to as many vertices as the size it is drawn at needs, so one path can back an icon and a full-screen backdrop without either being over-tessellated or visibly faceted. Pass the tolerance you need to contours; the default suits drawing at roughly one path unit per pixel. A path is a value, not a scene node. It holds no GPU resources, needs no disposal, and can be shared between any number of Graphics instances and drawn any number of times. This is not the same thing as Graphics's own `moveTo`/`lineTo` cursor, which draws each segment the moment it is called and gives every segment its own mesh. A path is assembled first and drawn as one shape, so it can be filled, joined across segments, and kept for later.",
   "symbol": "GraphicsPath",
   "kind": "class",
   "subsystem": "rendering",
@@ -20,8 +20,7 @@
       "members": [],
       "paragraphs": [
         "A reusable 2D path: a sequence of subpaths built from lines, Bézier curves and arcs, kept as commands rather than as vertices.",
-        "```ts const arrow = new GraphicsPath().moveTo(0, 0).lineTo(40, 20).lineTo(0, 40).closePath();",
-        "graphics.fillColor = Color.white; graphics.drawShape(arrow); ```",
+        "```ts\nconst arrow = new GraphicsPath().moveTo(0, 0).lineTo(40, 20).lineTo(0, 40).closePath();\n\ngraphics.fillColor = Color.white;\ngraphics.drawShape(arrow);\n```",
         "Keeping the commands is what separates this from a list of points: the same path flattens to as many vertices as the size it is drawn at needs, so one path can back an icon and a full-screen backdrop without either being over-tessellated or visibly faceted. Pass the tolerance you need to contours; the default suits drawing at roughly one path unit per pixel.",
         "A path is a value, not a scene node. It holds no GPU resources, needs no disposal, and can be shared between any number of Graphics instances and drawn any number of times.",
         "This is not the same thing as Graphics's own `moveTo`/`lineTo` cursor, which draws each segment the moment it is called and gives every segment its own mesh. A path is assembled first and drawn as one shape, so it can be filled, joined across segments, and kept for later."

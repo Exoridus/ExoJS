@@ -20,12 +20,16 @@
  * `source` is relative to the repo root.
  * Build fails with a clear error on missing file, missing region, empty
  * region, or duplicate region names in the same file.
+ *
+ * A listing that cannot stand alone is marked as an excerpt, followed by the
+ * imports and names it takes from the rest of its file. See snippet-context.ts.
  */
 
 import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
 import { siteBuild } from '../lib/site-build-info';
+import { describeSnippet, type SnippetContext } from '../lib/snippet-context';
 import { extractSnippetRegion } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
@@ -45,24 +49,75 @@ interface Props {
 const { source, region, language = 'ts', title } = Astro.props;
 const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}`;
 
+/** Longer lists stop helping; the full source is one link away. */
+const MAX_NAMES = 6;
+
 let code: string;
+let context: SnippetContext;
 
 try {
   code = extractSnippetRegion(source, region);
+  context = describeSnippet(source, region);
 } catch (err) {
   // Re-throw with additional context so Astro reports the consuming page too.
   throw new Error(`SourceSnippet build error while rendering ${Astro.url.pathname}\n${String(err instanceof Error ? err.message : err)}`, {
     cause: err,
   });
 }
+
+const { kind, imports, declaredElsewhere, enclosing, needsExampleProject } = context;
+const label = { program: 'Complete program', module: null, excerpt: 'Excerpt' }[kind];
+const names = declaredElsewhere.slice(0, MAX_NAMES);
+const hiddenNames = declaredElsewhere.length - names.length;
+const playgroundHref = `${import.meta.env.BASE_URL}playground/`;
 ---
 
 <figure class="source-snippet">
   <figcaption class="source-snippet__title">
     <span>{title ?? source}</span>
-    <a href={sourceHref}>Full source</a>
+    <span class="source-snippet__meta">
+      {label && <span class="source-snippet__kind">{label}</span>}
+      <a href={sourceHref}>Full source</a>
+    </span>
   </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
+  {(kind === 'excerpt' || needsExampleProject) && (
+    <div class="source-snippet__context" data-pagefind-ignore>
+      {(enclosing || names.length > 0) && (
+        <p>
+          {enclosing && (
+            <>
+              Inside <code>{enclosing}</code>.{' '}
+            </>
+          )}
+          {names.length > 0 && (
+            <>
+              Uses{' '}
+              {names.map((name, index) => (
+                <>
+                  {index > 0 && ', '}
+                  <code>{name}</code>
+                </>
+              ))}
+              {hiddenNames > 0 && ` and ${hiddenNames} more`} from the rest of its file.
+            </>
+          )}
+        </p>
+      )}
+      {imports.length > 0 && (
+        <details>
+          <summary>Imports for this excerpt</summary>
+          <Code code={imports.join('\n')} lang="ts" themes={SHIKI_THEMES} />
+        </details>
+      )}
+      {needsExampleProject && (
+        <p>
+          Uses demo media that is not published on npm. Paste a complete program into the <a href={playgroundHref}>Playground</a> to run it.
+          To use it in your own project, replace each <code>assets.*</code> entry with the path of a file in <code>public/</code>.
+        </p>
+      )}
+    </div>
+  )}
 </figure>
 
 <style>
@@ -94,5 +149,42 @@ try {
   .source-snippet__title a {
     flex-shrink: 0;
     color: var(--accent);
+  }
+
+  .source-snippet__meta {
+    display: inline-flex;
+    gap: 12px;
+  }
+
+  .source-snippet__context {
+    margin-top: calc(-1 * var(--s-4, 1rem));
+    padding: 10px 14px;
+    border: 1px solid var(--line-soft, #d0d7de);
+    border-top: none;
+    font-size: 13px;
+    color: var(--fg-muted, #6e7781);
+    background: var(--bg-canvas, #fff);
+  }
+
+  .source-snippet__context p {
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .source-snippet__context > * + * {
+    margin-top: 8px;
+  }
+
+  .source-snippet__context summary {
+    /* Comfortable to tap without separating it from the text above. */
+    padding: 4px 0;
+    cursor: pointer;
+    color: var(--fg);
+  }
+
+  .source-snippet__context summary:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 </style>

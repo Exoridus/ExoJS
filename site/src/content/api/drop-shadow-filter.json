@@ -1,6 +1,6 @@
 {
   "title": "DropShadowFilter",
-  "description": "A Filter that draws a soft, offset silhouette of its input behind the input itself - the classic drop shadow. The shadow is the input's alpha coverage flattened to color, blurred by blur, and composited at offsetX/offsetY under the unchanged source. All lengths are logical units, so the shadow keeps its on-screen size at every pixel ratio and Filter.resolution. ```ts label.filters = [new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 })]; // A coloured glow: no offset, wide blur, saturated colour. glow.filters = [new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) })]; ``` The silhouette pass shifts and recolours in one shader; the blur is the stock BlurFilter, so the whole effect runs on both backends.",
+  "description": "A Filter that draws a soft, offset silhouette of its input behind the input itself - the classic drop shadow. The shadow is the input's alpha coverage flattened to color, blurred by blur, and composited at offsetX/offsetY under the unchanged source. All lengths are logical units, so the shadow keeps its on-screen size at every pixel ratio and Filter.resolution. The silhouette pass shifts and recolours in one shader; the blur is the stock BlurFilter, so the whole effect runs on both backends.",
   "symbol": "DropShadowFilter",
   "kind": "class",
   "subsystem": "rendering",
@@ -21,8 +21,7 @@
       "paragraphs": [
         "A Filter that draws a soft, offset silhouette of its input behind the input itself - the classic drop shadow.",
         "The shadow is the input's alpha coverage flattened to color, blurred by blur, and composited at offsetX/offsetY under the unchanged source. All lengths are logical units, so the shadow keeps its on-screen size at every pixel ratio and Filter.resolution.",
-        "```ts label.filters = [new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 })];",
-        "// A coloured glow: no offset, wide blur, saturated colour. glow.filters = [new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) })]; ```",
+        "```ts\nlabel.filters = [new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 })];\n\n// A coloured glow: no offset, wide blur, saturated colour.\nglow.filters = [new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) })];\n```",
         "The silhouette pass shifts and recolours in one shader; the blur is the stock BlurFilter, so the whole effect runs on both backends."
       ],
       "importLine": "import { DropShadowFilter } from '@codexo/exojs/rendering'",

@@ -36,6 +36,12 @@ export const guideText = (mdx: string, relativeLink: (url: string) => string): s
 
       return chunk
         .replace(/^import .+;[ \t]*$/gm, '')
+        .replace(/<OrbitLesson\s*\/>/g, 'Compare radii 166 and 0 at 45 degrees per second. Both turns take eight seconds.')
+        .replace(/<ShadowDiagram\s*\/>/g, 'A 100-unit wall at distance 80 projects a 500-unit shadow at distance 400.')
+        .replace(
+          /<PredictionLesson\s*\/>/g,
+          'After Ack 1 the client has one pending step. With the gate closed the server is at 4 and the client at 3. With it open they are at 5 and 4.',
+        )
         .replace(/<SourceSnippet\b[^>]*?\/>/g, tag => {
           const source = attribute(tag, 'source');
 

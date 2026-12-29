@@ -13,6 +13,7 @@ import {
 } from './channels-document.ts';
 import { createGitHubClient, type GitHubClient } from './github-api.ts';
 import { isLegacyChannelRedirect } from './legacy-routes.ts';
+import { publicationFiles, writePublication } from './publication.ts';
 import { type ChannelPlan, parseSelection, type Transport } from './select-channels.ts';
 import {
   evaluateSiteSize,
@@ -38,7 +39,7 @@ export {
 /**
  * Joins the Stable and the Next channel tree into the one tree GitHub Pages
  * serves: Stable at the root, Next under `next/`. The composer adds
- * `channels.json` and `.nojekyll` and nothing else, never runs or rebuilds
+ * `channels.json` and `.nojekyll` and the shared blog, never runs or rebuilds
  * site code, and proves that both channels arrive byte for byte.
  *
  * Dependency-free and erasable TypeScript, run by the publisher with plain
@@ -135,7 +136,11 @@ const copyListed = (fromDir: string, toDir: string, manifest: SiteBuildManifest)
 };
 
 const isReserved = (path: string): boolean =>
-  path.startsWith('next/') || path.startsWith('_versions/') || /^v\d+\.\d+\.\d+(?:-[\w.-]+)?\//.test(path) || COMPOSER_FILES.has(path);
+  path.startsWith('blog/') ||
+  path.startsWith('next/') ||
+  path.startsWith('_versions/') ||
+  /^v\d+\.\d+\.\d+(?:-[\w.-]+)?\//.test(path) ||
+  COMPOSER_FILES.has(path);
 
 export interface ComposeInput {
   dir: string;
@@ -214,7 +219,14 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
     stable: { manifest: stable, source: options.stable.source },
     next: next === null || options.next === null ? null : { manifest: next, source: options.next.source },
   });
+  let publication = next && options.next ? publicationFiles(options.next.dir, next) : [];
+
+  if (!publication.length) {
+    publication = publicationFiles(options.stable.dir, stable);
+  }
+
   const metadataBytes =
+    publication.reduce((total, file) => total + file.size, 0) +
     Buffer.byteLength(serializeChannelsDocument(channels)) +
     statSync(join(options.stable.dir, SITE_BUILD_FILE)).size +
     (options.next === null ? 0 : statSync(join(options.next.dir, SITE_BUILD_FILE)).size);
@@ -234,6 +246,7 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
     copyListed(options.next.dir, join(outDir, 'next'), next);
   }
 
+  writePublication(outDir, publication);
   writeFileSync(join(outDir, NOJEKYLL_FILE), '');
   writeFileSync(join(outDir, CHANNELS_FILE), serializeChannelsDocument(channels));
 
@@ -248,7 +261,7 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
   }
 
   for (const hit of findCrossChannelReferences(outDir, SITE_CHANNEL_BASE.stable, SITE_CHANNEL_BASE.next)) {
-    if (!hit.file.startsWith('next/')) {
+    if (!hit.file.startsWith('next/') && !hit.file.startsWith('blog/')) {
       problems.push(`composed stable: ${hit.file} references the Next channel at ${hit.url}`);
     }
   }

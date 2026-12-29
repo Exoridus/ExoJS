@@ -1,6 +1,6 @@
 {
   "title": "ExtensionKindMap",
-  "description": "Type-level twin of the built-in suffix table: file suffix to asset type, for bare-string path inference in `Assets.from()`/`get()`/`load()`. Restricted to types that hand out a catalog leaf, exactly mirroring the runtime table built from the built-in types' own `extensions`. This is the single declaration-merging surface for bare-path suffix inference: ```ts declare module '@codexo/exojs/assets' { interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; } } ```",
+  "description": "Type-level twin of the built-in suffix table: file suffix to asset type, for bare-string path inference in `Assets.from()`/`get()`/`load()`. Restricted to types that hand out a catalog leaf, exactly mirroring the runtime table built from the built-in types' own `extensions`. This is the single declaration-merging surface for bare-path suffix inference:",
   "symbol": "ExtensionKindMap",
   "kind": "interface",
   "subsystem": "assets",
@@ -19,7 +19,8 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Type-level twin of the built-in suffix table: file suffix to asset type, for bare-string path inference in `Assets.from()`/`get()`/`load()`. Restricted to types that hand out a catalog leaf, exactly mirroring the runtime table built from the built-in types' own `extensions`. This is the single declaration-merging surface for bare-path suffix inference: ```ts declare module '@codexo/exojs/assets' { interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; } } ```"
+        "Type-level twin of the built-in suffix table: file suffix to asset type, for bare-string path inference in `Assets.from()`/`get()`/`load()`. Restricted to types that hand out a catalog leaf, exactly mirroring the runtime table built from the built-in types' own `extensions`. This is the single declaration-merging surface for bare-path suffix inference:",
+        "```ts\nimport '@codexo/exojs/assets';\n\ndeclare module '@codexo/exojs/assets' {\n  interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }\n}\n```"
       ],
       "importLine": "import { ExtensionKindMap } from '@codexo/exojs/assets'",
       "sourceLink": null

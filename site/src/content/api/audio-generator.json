@@ -1,6 +1,6 @@
 {
   "title": "AudioGenerator",
-  "description": "Procedural tone generator - produces audio from an `OscillatorNode` without any decoded asset. Good for prototyping, game-jam SFX, retro bleeps, and synth-style tones. `AudioGenerator` is a **data descriptor**: it holds the current synth settings (`frequency`, `type`, `detune`, `envelope`) and default playback parameters. Each `AudioSystem.play(generator, options)` snapshots those settings into a fresh AudioGeneratorVoice and returns it. For per-note playback, set `generator.frequency` (or use AudioGenerator.setNote) before playing: ```ts generator.setNote(69); // A4 const voice = app.audio.play(generator); // ...later voice.frequency = 880; // retune the live voice voice.stop(); // triggers the envelope release, if any ``` Routes through the system's `sound` bus by default.",
+  "description": "Procedural tone generator - produces audio from an `OscillatorNode` without any decoded asset. Good for prototyping, game-jam SFX, retro bleeps, and synth-style tones. `AudioGenerator` is a **data descriptor**: it holds the current synth settings (`frequency`, `type`, `detune`, `envelope`) and default playback parameters. Each `AudioSystem.play(generator, options)` snapshots those settings into a fresh AudioGeneratorVoice and returns it. For per-note playback, set `generator.frequency` (or use AudioGenerator.setNote) before playing: Routes through the system's `sound` bus by default.",
   "symbol": "AudioGenerator",
   "kind": "class",
   "subsystem": "audio",
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Procedural tone generator - produces audio from an `OscillatorNode` without any decoded asset. Good for prototyping, game-jam SFX, retro bleeps, and synth-style tones.",
         "`AudioGenerator` is a **data descriptor**: it holds the current synth settings (`frequency`, `type`, `detune`, `envelope`) and default playback parameters. Each `AudioSystem.play(generator, options)` snapshots those settings into a fresh AudioGeneratorVoice and returns it. For per-note playback, set `generator.frequency` (or use AudioGenerator.setNote) before playing:",
-        "```ts generator.setNote(69); // A4 const voice = app.audio.play(generator); // ...later voice.frequency = 880; // retune the live voice voice.stop(); // triggers the envelope release, if any ```",
+        "```ts\ngenerator.setNote(69);            // A4\nconst voice = app.audio.play(generator);\n// ...later\nif ('detune' in voice) voice.detune = 1200; // up one octave\nvoice.stop();                     // triggers the envelope release, if any\n```",
         "Routes through the system's `sound` bus by default."
       ],
       "importLine": "import { AudioGenerator } from '@codexo/exojs/audio'",

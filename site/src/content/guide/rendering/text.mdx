@@ -28,7 +28,7 @@ BitmapText's font comes from its second constructor argument. Inherited `font`, 
 
 ## System, web, and bitmap fonts in one scene
 
-The complete program below loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow; the bitmap score uses the effects its atlas supports. Run the example with the workspace asset library alongside Core.
+The complete program below loads a web font and an ordinary RGBA bitmap font from `@codexo/exojs-assets`, mounts its canvas, and builds the nodes only after readiness. The web-font title uses gradient, outline, and shadow; the bitmap score uses the effects its atlas supports.
 
 <SourceSnippet source="examples/guides/text/font-types.ts" region="font-types" language="ts" title="Three real font sources and their supported effects" />
 
@@ -576,4 +576,4 @@ The compact Text Layout and Bitmap Text examples focus on one comparison at a ti
 
 ## Where to go next
 
-Continue with [Animation](/ExoJS/guide/rendering/animation/), which covers frame-based sprite animation, tweens for interpolated motion, and how to combine manual frame-loop updates with automated tween-driven timing.
+Continue with [Pixel snapping](/ExoJS/guide/rendering/pixel-snapping/), which keeps small text, sprites and panels crisp when they land between device pixels.

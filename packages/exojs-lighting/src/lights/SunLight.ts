@@ -17,7 +17,7 @@ export interface SunLightOptions extends LightOptions {
  * are parallel.
  *
  * ```ts
- * scene.addChild(new SunLight({ intensity: 0.8 })).setRotation(-35);
+ * scene.addChild(new SunLight({ intensity: 0.8 }).setRotation(-35));
  * ```
  *
  * It travels along the node's own rotation, like every other light's axis, so

@@ -1,6 +1,6 @@
 {
   "title": "System",
-  "description": "A per-frame unit of simulation or rendering, owned by a SystemRegistry (`app.systems` or `scene.systems`). A system is a class instance or plain object that implements at least one SystemMethods phase - any of `preFrame`, `fixedUpdate`, `update`, `draw` or `postFrame` - and participates only in the phases it defines. ```ts app.systems.add({ update(delta: Seconds) { simulation.update(delta); }, draw(context: RenderingContext) { context.render(stage); }, }); ``` The SystemLifecycle hooks are optional too, and give a system its application, its scene and the registry it shares with other systems without any global lookup: ```ts class Steering { private world: PhysicsWorld | null = null; onAttach({ systems }: SystemContext) { this.world = systems.find(PhysicsWorld); } fixedUpdate(step: Seconds) { ... } } ``` `destroy()` is optional: the registry calls it, if present, exactly once when the system is still registered at registry destruction. During `Application.destroy()` that happens after scene teardown, the extension disposers and the application's Loader, so a system's `destroy()` must not reach for loaded assets; release them from the scene or extension that loaded them.",
+  "description": "A per-frame unit of simulation or rendering, owned by a SystemRegistry (`app.systems` or `scene.systems`). A system is a class instance or plain object that implements at least one SystemMethods phase - any of `preFrame`, `fixedUpdate`, `update`, `draw` or `postFrame` - and participates only in the phases it defines. The SystemLifecycle hooks are optional too, and give a system its application, its scene and the registry it shares with other systems without any global lookup: `destroy()` is optional: the registry calls it, if present, exactly once when the system is still registered at registry destruction. During `Application.destroy()` that happens after scene teardown, the extension disposers and the application's Loader, so a system's `destroy()` must not reach for loaded assets; release them from the scene or extension that loaded them.",
   "symbol": "System",
   "kind": "type",
   "subsystem": "core",
@@ -20,11 +20,9 @@
       "members": [],
       "paragraphs": [
         "A per-frame unit of simulation or rendering, owned by a SystemRegistry (`app.systems` or `scene.systems`). A system is a class instance or plain object that implements at least one SystemMethods phase - any of `preFrame`, `fixedUpdate`, `update`, `draw` or `postFrame` - and participates only in the phases it defines.",
-        "```ts app.systems.add({ update(delta: Seconds) { simulation.update(delta); }, draw(context: RenderingContext) { context.render(stage); }, }); ```",
+        "```ts\napp.systems.add({\n  update(delta: Seconds) {\n    simulation.update(delta);\n  },\n  draw(context: RenderingContext) {\n    context.render(stage);\n  },\n});\n```",
         "The SystemLifecycle hooks are optional too, and give a system its application, its scene and the registry it shares with other systems without any global lookup:",
-        "```ts class Steering { private world: PhysicsWorld | null = null;",
-        "onAttach({ systems }: SystemContext) { this.world = systems.find(PhysicsWorld); }",
-        "fixedUpdate(step: Seconds) { ... } } ```",
+        "```ts\nclass Steering {\n  private world: PhysicsWorld | null = null;\n\n  onAttach({ systems }: SystemContext) {\n    this.world = systems.find(PhysicsWorld);\n  }\n\n  fixedUpdate(step: Seconds) { ... }\n}\n```",
         "`destroy()` is optional: the registry calls it, if present, exactly once when the system is still registered at registry destruction. During `Application.destroy()` that happens after scene teardown, the extension disposers and the application's Loader, so a system's `destroy()` must not reach for loaded assets; release them from the scene or extension that loaded them."
       ],
       "importLine": "import { System } from '@codexo/exojs'",

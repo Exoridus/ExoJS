@@ -2,10 +2,9 @@
 import { type Scene, SceneAvailability } from '@codexo/exojs';
 import { type TweenRun } from '@codexo/exojs/animation';
 import { type Text } from '@codexo/exojs/rendering';
-import { assets } from '@codexo/exojs-assets';
 
 export const loadPickupFeedback = async (scene: Scene): Promise<(label: Text) => void> => {
-  const coin = await scene.loader.load(assets.sounds.coin);
+  const { coin } = await scene.assets.load({ coin: 'assets/coin.ogg' });
   let pulse: TweenRun | undefined;
 
   return label => {

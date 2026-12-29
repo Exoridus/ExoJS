@@ -24,6 +24,8 @@ import { resetParityEvidence, writeParityEvidence } from './test/rendering/parit
 // package's own package.json#imports map via the source conditions (see
 // @codexo/exojs-config/vitest `srcConditions`).
 const aliasConfig = [
+  // Standalone guide snippets use the Playground's public URLs. Serve the hash-checked files staged by prepareGuideMedia.
+  { find: '/vendor/exojs-assets/media', replacement: fileURLToPath(new URL('./packages/exojs-assets/media', import.meta.url)) },
   { find: '@examples/runtime', replacement: fileURLToPath(new URL('./examples/shared/runtime.ts', import.meta.url)) },
   ...Object.entries(runtimeSources).map(([find, source]) => ({ find, replacement: fileURLToPath(new URL(source, import.meta.url)) })),
   {

@@ -4,6 +4,7 @@ import { searchExamples } from '../lib/example-search';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { versionRouteBase, type VersionSearchScope } from '../lib/version-content';
 import { versionContent } from '../lib/version-content-client';
+import { publicationHref } from '../lib/version-notice';
 import styles from './GlobalSearch.module.scss';
 import { css, useClientValue } from './react-utils';
 
@@ -65,6 +66,10 @@ const groupForUrl = (url: string): string => {
 
   if (url.includes('/playground/')) {
     return 'Playground';
+  }
+
+  if (url.includes('/blog/')) {
+    return 'Blog';
   }
 
   return 'Site';
@@ -161,7 +166,7 @@ const useGlobalSearch = (
         }
 
         const documentation = (data ?? []).map(entry => ({
-          href: toHref(baseUrl, entry.url),
+          href: publicationHref(baseUrl, location.pathname, toHref(baseUrl, entry.url)),
           title: entry.meta.title ?? entry.url,
           excerpt: entry.excerpt,
           group: groupForUrl(entry.url),

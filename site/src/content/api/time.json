@@ -1,6 +1,6 @@
 {
   "title": "Time",
-  "description": "Constructors for the engine's time units. Grouped rather than exported loose because `seconds`, `minutes` and `hours` are names application code is likely to want for its own variables. ```ts const cooldown = new Timer(Time.seconds(1.5), true); scene.onFixedFrame.add(step => body.x += speed * step); ```",
+  "description": "Constructors for the engine's time units. Grouped rather than exported loose because `seconds`, `minutes` and `hours` are names application code is likely to want for its own variables.",
   "symbol": "Time",
   "kind": "namespace",
   "subsystem": "core",
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Constructors for the engine's time units.",
         "Grouped rather than exported loose because `seconds`, `minutes` and `hours` are names application code is likely to want for its own variables.",
-        "```ts const cooldown = new Timer(Time.seconds(1.5), true); scene.onFixedFrame.add(step => body.x += speed * step); ```"
+        "```ts\nconst cooldown = new Timer(Time.seconds(1.5), true);\nscene.systems.add({ fixedUpdate(step) { body.x += speed * step; } });\n```"
       ],
       "importLine": "import { Time } from '@codexo/exojs'",
       "sourceLink": null

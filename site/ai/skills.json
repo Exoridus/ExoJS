@@ -32,7 +32,7 @@
     }
   },
   "exojs-spatial": {
-    "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/backend-comparison"],
+    "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/performance"],
     "examples": [
       "spatial/native-environment",
       "spatial/hd2d-adventure",
@@ -63,7 +63,7 @@
     "guides": [
       "assets/loading-and-resources",
       "assets/typed-asset-contents",
-      "assets/asset-catalogs",
+      "assets/worlds-and-spawning",
       "shipping/deployment",
       "shipping/typed-shaders",
       "shipping/typed-worklets-and-workers"
@@ -76,7 +76,7 @@
     }
   },
   "exojs-audio": {
-    "guides": ["audio/audio-basics", "audio/audio-effects", "audio/spatial-audio", "audio/audio-reactive-visualization"],
+    "guides": ["audio/audio-basics", "audio/audio-effects", "audio/spatial-audio", "audio/beat-detection"],
     "examples": ["audio-basics/crossfade-tracks"],
     "imports": {
       "@codexo/exojs/audio": ["Sound", "Music", "AudioStream", "Voice"],

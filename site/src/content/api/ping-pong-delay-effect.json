@@ -1,6 +1,6 @@
 {
   "title": "PingPongDelayEffect",
-  "description": "Stereo ping-pong delay effect using two cross-fed DelayNodes that bounce the signal alternately between left and right channels. The input feeds only the left delay; cross-feedback (L→R and R→L) then causes the signal to alternate channels on every tap, producing the characteristic L↔R slapback cascade. Each tap is routed through a StereoPannerNode panned hard left or right, maintaining hard-left / hard-right stereo separation throughout the feedback tail. Node graph: ``` input(GainNode) → dryGain ────────────────────────────────── output(GainNode) input → delayL → feedbackGainA → delayR ↑ delayR → feedbackGainB → delayL │ delayL → pannerL (pan = -1, hard left) → wetGain ─────────┘ delayR → pannerR (pan = +1, hard right) → wetGain ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`.",
+  "description": "Stereo ping-pong delay effect using two cross-fed DelayNodes that bounce the signal alternately between left and right channels. The input feeds only the left delay; cross-feedback (L→R and R→L) then causes the signal to alternate channels on every tap, producing the characteristic L↔R slapback cascade. Each tap is routed through a StereoPannerNode panned hard left or right, maintaining hard-left / hard-right stereo separation throughout the feedback tail. Node graph: Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`.",
   "symbol": "PingPongDelayEffect",
   "kind": "class",
   "subsystem": "audio",
@@ -20,7 +20,9 @@
       "members": [],
       "paragraphs": [
         "Stereo ping-pong delay effect using two cross-fed DelayNodes that bounce the signal alternately between left and right channels. The input feeds only the left delay; cross-feedback (L→R and R→L) then causes the signal to alternate channels on every tap, producing the characteristic L↔R slapback cascade. Each tap is routed through a StereoPannerNode panned hard left or right, maintaining hard-left / hard-right stereo separation throughout the feedback tail.",
-        "Node graph: ``` input(GainNode) → dryGain ────────────────────────────────── output(GainNode) input → delayL → feedbackGainA → delayR ↑ delayR → feedbackGainB → delayL │ delayL → pannerL (pan = -1, hard left) → wetGain ─────────┘ delayR → pannerR (pan = +1, hard right) → wetGain ``` Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`."
+        "Node graph:",
+        "```\ninput(GainNode) → dryGain ────────────────────────────────── output(GainNode)\ninput           → delayL → feedbackGainA → delayR                   ↑\n                  delayR → feedbackGainB → delayL                   │\ndelayL          → pannerL (pan = -1, hard left)  → wetGain ─────────┘\ndelayR          → pannerR (pan = +1, hard right) → wetGain\n```",
+        "Gains: `dryGain.gain = 1 - wet`; `wetGain.gain = wet`."
       ],
       "importLine": "import { PingPongDelayEffect } from '@codexo/exojs/audio/dsp'",
       "sourceLink": null

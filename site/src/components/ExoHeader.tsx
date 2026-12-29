@@ -3,11 +3,12 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { appInfo } from '../lib/app-info';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { siteTools } from '../lib/site-tools';
+import { publicationHref } from '../lib/version-notice';
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
 import { Glyph } from './Glyph';
-import { css, cx } from './react-utils';
+import { css, cx, useClientValue } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
 import { ToolsMenu } from './ToolsMenu';
 import { VersionPicker } from './VersionPicker';
@@ -24,11 +25,15 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
-  const homeHref = `${baseUrl}`;
-  const guideHref = `${baseUrl}guide/`;
-  const playgroundHref = `${baseUrl}playground/`;
-  const apiHref = `${baseUrl}api/`;
-  const benchmarksHref = `${baseUrl}benchmarks/`;
+  // Stable 0.22 uses localized routes. Later builds redirect these bookmarks.
+  const navigationBase = useClientValue(() => (location.pathname.startsWith('/ExoJS/blog/') ? '/ExoJS/' : baseUrl), baseUrl);
+  const homeHref = navigationBase;
+  const docsBase = navigationBase === '/ExoJS/' && currentPath.startsWith(`${baseUrl}blog/`) ? '/ExoJS/en/' : navigationBase;
+  const guideHref = `${docsBase}guide/`;
+  const playgroundHref = `${docsBase}playground/`;
+  const apiHref = `${docsBase}api/`;
+  const benchmarksHref = `${docsBase}benchmarks/`;
+  const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -99,7 +104,10 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
           <a href={benchmarksHref} data-active={currentPath.startsWith(benchmarksHref) ? 'true' : 'false'}>
             Benchmarks
           </a>
-          <ToolsMenu baseUrl={baseUrl} currentPath={currentPath} />
+          <ToolsMenu baseUrl={navigationBase} currentPath={currentPath} />
+          <a href={blogHref} data-active={currentPath.startsWith(`${baseUrl}blog/`) ? 'true' : 'false'}>
+            Blog
+          </a>
         </nav>
         <div className={css(styles, 'spacer')} />
         <div className={css(styles, 'tools')}>
@@ -150,12 +158,15 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
               <a href={benchmarksHref} onClick={dismissSheets}>
                 Benchmarks
               </a>
+              <a href={blogHref} onClick={dismissSheets}>
+                Blog
+              </a>
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
             <h3>TOOLS</h3>
             <div className={css(styles, 'sheet-links')}>
-              {siteTools(baseUrl).map(({ href, title }) => (
+              {siteTools(navigationBase).map(({ href, title }) => (
                 <a key={href} href={href} onClick={dismissSheets}>
                   {title}
                 </a>
