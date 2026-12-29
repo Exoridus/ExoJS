@@ -22,7 +22,13 @@ import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { createWebGpuTestBackend, drawWebGpuEncoded, readWebGpuFrame, readWebGpuPixels, webGpuAvailable } from './_backendSetup';
 import { createSolidTexture } from './_crossRendererBlendScene';
-import { buildOpaqueClearBlendScene, expectFramesNear, opaqueClearColor, opaqueClearSize } from './_opaqueClearBlendScene';
+import {
+  buildOpaqueClearBlendScene,
+  checkQueuedClear,
+  expectFramesNear,
+  opaqueClearColor,
+  opaqueClearSize,
+} from './_opaqueClearBlendScene';
 import { expectPixelNear, PIXEL_TOLERANCE } from './_pixels';
 
 interface SkipContext {
@@ -207,3 +213,7 @@ describe('WebGPU Multiply over an opaque-cleared render texture', () => {
     }
   });
 });
+
+test.skipIf(!(await webGpuAvailable()))('clear drains a queued sprite before its first batch break', async () =>
+  checkQueuedClear(await createWebGpuTestBackend(opaqueClearSize)),
+);

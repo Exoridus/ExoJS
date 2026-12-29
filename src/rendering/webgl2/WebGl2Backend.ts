@@ -2289,6 +2289,8 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   public clear(color?: Color): this {
+    // A same-target clear must follow draws still in the CPU batch.
+    this._setActiveRenderer(null);
     const gl = this._context;
 
     if (color) {

@@ -18,7 +18,9 @@ import { expect } from 'vitest';
 
 import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import { Sprite } from '#rendering/sprite/Sprite';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { BlendModes } from '#rendering/types';
 
@@ -111,5 +113,31 @@ export const expectFramesNear = (actual: ArrayLike<number>, expected: ArrayLike<
           `${actual[index]} vs ${expected[index]} (tolerance ${tolerance})`,
       );
     }
+  }
+};
+
+export const checkQueuedClear = async (backend: RenderBackend): Promise<void> => {
+  const target = new RenderTexture(opaqueClearSize, opaqueClearSize);
+  const texture = createSolidTexture('#ff0000', 8);
+  const before = new Sprite(texture);
+  const after = new Sprite(texture);
+  after.setPosition(16, 0);
+
+  try {
+    backend.setRenderTarget(target);
+    backend.clear(Color.black);
+    before.render(backend);
+    backend.clear(Color.black);
+    after.render(backend);
+    backend.flush();
+    expect(Array.from(await backend.readPixels(target, 4, 4, 1, 1))).toEqual([0, 0, 0, 255]);
+    expect(Array.from(await backend.readPixels(target, 20, 4, 1, 1))).toEqual([255, 0, 0, 255]);
+  } finally {
+    backend.setRenderTarget(null);
+    before.destroy();
+    after.destroy();
+    texture.destroy();
+    target.destroy();
+    backend.destroy();
   }
 };
