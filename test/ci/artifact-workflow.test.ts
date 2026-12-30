@@ -42,6 +42,10 @@ describe('CI artifact and environment contract', () => {
     expect(approval).toBeLessThan(benchmark);
     expect(benchmark).toBeLessThan(verification);
     expect(verification).toBeLessThan(publish.indexOf('github-release.sh tag'));
+    expect(publish.indexOf('github-release.sh preflight-assets')).toBeLessThan(publish.indexOf('github-release.sh tag'));
+    expect(publish.indexOf('github-release.sh preflight-assets')).toBeGreaterThan(verification);
+    expect(publish.lastIndexOf('github-release.sh preflight-assets')).toBeGreaterThan(publish.indexOf('github-release.sh tag'));
+    expect(publish.lastIndexOf('github-release.sh preflight-assets')).toBeLessThan(publish.indexOf('pnpm release publish --execute'));
   });
 
   it('runs the same dependency-free skip checker without installing or building packages', () => {

@@ -117,7 +117,7 @@ describe('approved draft-release evidence assets', () => {
     const payload = archive(entry('benchmark.json', '{}'));
     const runner = createRecordingRunner(invocation => {
       if (invocation.args[1] === 'view') {
-        return ok('true');
+        return ok('42|true');
       }
 
       const output = invocation.args.at(-1)!;
@@ -128,7 +128,15 @@ describe('approved draft-release evidence assets', () => {
     });
     const result = downloadApprovedBenchmarkEvidence(runner, dir, '0.22.0');
     expect(readFileSync(result.path, 'utf8')).toBe('{}');
-    expect(runner.invocations[0]?.args).toEqual(['release', 'view', 'benchmark-evidence-v0.22.0', '--json', 'isDraft', '--jq', '.isDraft']);
+    expect(runner.invocations[0]?.args).toEqual([
+      'release',
+      'view',
+      'benchmark-evidence-v0.22.0',
+      '--json',
+      'databaseId,isDraft',
+      '--jq',
+      '[.databaseId, .isDraft] | join("|")',
+    ]);
     expect(runner.invocations[1]?.args.slice(0, 7)).toEqual([
       'release',
       'download',
@@ -143,16 +151,36 @@ describe('approved draft-release evidence assets', () => {
   });
 
   it('refuses to download from an evidence draft that is no longer private', () => {
-    const runner = createRecordingRunner(() => ok('false'));
+    const runner = createRecordingRunner(() => ok('42|false'));
     expect(() => downloadApprovedBenchmarkEvidence(runner, dir, '0.22.0')).toThrow('separate unpublished draft');
     expect(runner.invocations).toHaveLength(1);
+  });
+
+  it('rejects a replaced private draft after download and removes the receipts', () => {
+    let identity = '42|true';
+    let downloadDir = '';
+    const runner = createRecordingRunner(invocation => {
+      if (invocation.args[1] === 'view') {
+        return ok(identity);
+      }
+
+      downloadDir = invocation.args.at(-1)!;
+      const payload = archive(entry('benchmark.json', '{}'));
+      writeFileSync(join(downloadDir, names.archive), payload);
+      writeFileSync(join(downloadDir, names.checksum), `${createHash('sha256').update(payload).digest('hex')}  ${names.archive}\n`);
+      identity = '43|true';
+
+      return ok();
+    });
+    expect(() => downloadApprovedBenchmarkEvidence(runner, dir, '0.22.0')).toThrow('same separate unpublished draft');
+    expect(existsSync(downloadDir)).toBe(false);
   });
 
   it('cleans up partial downloads while preserving the actionable original error', () => {
     let downloadDir = '';
     const runner = createRecordingRunner(invocation => {
       if (invocation.args[1] === 'view') {
-        return ok('true');
+        return ok('42|true');
       }
 
       downloadDir = invocation.args.at(-1)!;
@@ -168,7 +196,7 @@ describe('approved draft-release evidence assets', () => {
     let downloadDir = '';
     const runner = createRecordingRunner(invocation => {
       if (invocation.args[1] === 'view') {
-        return ok('true');
+        return ok('42|true');
       }
 
       downloadDir = invocation.args.at(-1)!;

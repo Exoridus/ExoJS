@@ -206,16 +206,20 @@ export const downloadApprovedBenchmarkEvidence = (
   const directory = mkdtempSync(join(tmpdir(), 'exo-release-benchmark-'));
   const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
 
+  let identity: string | undefined;
   const requirePrivateDraft = (): void => {
     const state = runner.run({
       command: 'gh',
-      args: ['release', 'view', draft, '--json', 'isDraft', '--jq', '.isDraft'],
+      args: ['release', 'view', draft, '--json', 'databaseId,isDraft', '--jq', '[.databaseId, .isDraft] | join("|")'],
       cwd: rootDir,
     });
 
-    if (state.code !== 0 || state.stdout.trim() !== 'true') {
-      throw new Error('Approved benchmark evidence must be stored in its separate unpublished draft. No publication was attempted.');
+    const current = state.stdout.trim();
+    if (state.code !== 0 || !/^\d+\|true$/.test(current) || (identity !== undefined && current !== identity)) {
+      throw new Error('Approved benchmark evidence must remain in the same separate unpublished draft. No publication was attempted.');
     }
+
+    identity = current;
   };
 
   try {

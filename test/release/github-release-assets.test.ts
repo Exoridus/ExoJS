@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 
 const shell = resolve(import.meta.dirname, '../../scripts/release/github-release.sh');
 
-const run = (withRaw: boolean, existing = true, retry = false) => {
+const run = (withRaw: boolean, existing = true, retry = false, preflight = false, lateRaw = false, corruptFinalDigest = false) => {
   const root = mkdtempSync(join(tmpdir(), 'exo-public-assets-'));
   const state = join(root, 'state.json');
   const env = {
@@ -39,6 +39,7 @@ const run = (withRaw: boolean, existing = true, retry = false) => {
       state,
       JSON.stringify({
         existing,
+        corruptFinalDigest,
         draft: true,
         edited: false,
         assets: withRaw
@@ -58,7 +59,13 @@ const save = () => fs.writeFileSync(process.env.STATE, JSON.stringify(state));
 if (args[0] === 'api') {
   const q = args[args.indexOf('--jq') + 1];
   if (args.some(arg => arg.includes('releases?per_page'))) { if (state.existing) console.log('42'); }
-  else if (!args.includes('--jq')) console.log(JSON.stringify(state.assets));
+  else if (!args.includes('--jq')) {
+    if (state.corruptFinalDigest && state.assets.length === 5) {
+      state.assets[0].digest = 'sha256:replaced';
+      save();
+    }
+    console.log(JSON.stringify(state.assets));
+  }
   else {
     const name = q.match(/\\.name == "([^\"]+)"/)?.[1];
     const asset = state.assets.find(entry => entry.name === name);
@@ -78,11 +85,17 @@ else throw Error('Unexpected fake GitHub command: ' + args.join(' '));
 `,
       { mode: 0o755 },
     );
-    const publish = () => spawnSync('bash', [shell, 'assets'], { cwd: root, env, encoding: 'utf8' });
-    const first = publish();
-    const result = retry && first.status === 0 ? publish() : first;
+    const invoke = (mode: string) => spawnSync('bash', [shell, mode], { cwd: root, env, encoding: 'utf8' });
+    const first = invoke(preflight ? 'preflight-assets' : 'assets');
+    if (lateRaw && first.status === 0) {
+      const current = JSON.parse(readFileSync(state, 'utf8'));
+      current.assets.push({ id: 1, name: 'benchmark-evidence-v0.24.0.tar.gz', state: 'uploaded', size: 12, digest: 'sha256:private' });
+      writeFileSync(state, JSON.stringify(current));
+    }
 
-    return { status: result.status, stderr: result.stderr, ...JSON.parse(readFileSync(state, 'utf8')) };
+    const result = (retry || lateRaw) && first.status === 0 ? invoke('assets') : first;
+
+    return { firstStatus: first.status, status: result.status, stderr: result.stderr, ...JSON.parse(readFileSync(state, 'utf8')) };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -101,5 +114,34 @@ it('creates the public draft from the pinned tag and idempotently publishes only
   expect(result.status).toBe(0);
   expect(result.edited).toBe(true);
   expect(result.draft).toBe(false);
+  expect(result.assets).toHaveLength(5);
+});
+
+it('preflights the public draft without creating, uploading or publishing anything', () => {
+  const clean = run(false, false, false, true);
+  expect(clean.status).toBe(0);
+  expect(clean.existing).toBe(false);
+  expect(clean.edited).toBe(false);
+  expect(clean.assets).toHaveLength(0);
+  const dirty = run(true, true, false, true);
+  expect(dirty.status).toBe(1);
+  expect(dirty.stderr).toContain('Unexpected or missing public release assets');
+  expect(dirty.edited).toBe(false);
+  expect(dirty.assets).toHaveLength(1);
+});
+
+it('rechecks the public draft at publication even after a successful early preflight', () => {
+  const result = run(false, true, false, true, true);
+  expect(result.firstStatus).toBe(0);
+  expect(result.status).toBe(1);
+  expect(result.edited).toBe(false);
+  expect(result.assets).toHaveLength(1);
+});
+
+it('rejects a public asset changed after its individual digest check', () => {
+  const result = run(false, true, false, false, false, true);
+  expect(result.status).toBe(1);
+  expect(result.edited).toBe(false);
+  expect(result.draft).toBe(true);
   expect(result.assets).toHaveLength(5);
 });

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -71,7 +71,7 @@ export const stageMeasurement = (root: string, file: string, version: string, re
       '--paginate',
       `repos/${repository}/releases?per_page=100`,
       '--jq',
-      `.[] | select(.tag_name == "${tag}") | .draft`,
+      `.[] | select(.tag_name == "${tag}") | [.id, .draft] | join("|")`,
     ];
 
     if (!gh(...query)) {
@@ -91,18 +91,39 @@ export const stageMeasurement = (root: string, file: string, version: string, re
       );
     }
 
-    if (gh(...query) !== 'true') {
+    const identity = gh(...query);
+    const match = /^(\d+)\|true$/.exec(identity);
+
+    if (!match) {
       throw new Error('Expected exactly one separate unpublished evidence draft.');
     }
 
-    const assets = gh(
-      'api',
-      '--paginate',
-      `repos/${repository}/releases?per_page=100`,
-      '--jq',
-      `.[] | select(.tag_name == "${tag}" and .draft) | .assets`,
-    );
-    const existing = JSON.parse(assets) as Array<{ id: number; name: string; digest: string; state: string; size: number }>;
+    const assertPrivate = (): void => {
+      if (gh(...query) !== identity) {
+        throw new Error('Evidence draft unexpectedly changed visibility or identity. Stop before accepting receipts.');
+      }
+    };
+    type Asset = { id: number; name: string; digest: string; state: string; size: number };
+    const listAssets = (): Asset[] => {
+      assertPrivate();
+      const pages: unknown = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repository}/releases/${match[1]}/assets`));
+      assertPrivate();
+
+      if (!Array.isArray(pages) || pages.length === 0 || !pages.every(Array.isArray)) {
+        throw new Error('Malformed evidence asset receipt.');
+      }
+
+      const items = pages.flat() as Asset[];
+      if (
+        items.some(item => !item || ![names.archive, names.checksum].includes(item.name)) ||
+        new Set(items.map(item => item.name)).size !== items.length
+      ) {
+        throw new Error('Unexpected or duplicate evidence asset receipt.');
+      }
+
+      return items;
+    };
+    const existing = listAssets();
 
     for (const asset of existing) {
       if (
@@ -112,17 +133,23 @@ export const stageMeasurement = (root: string, file: string, version: string, re
         !asset.digest &&
         Number.isSafeInteger(asset.id)
       ) {
+        assertPrivate();
         gh('api', '--method', 'DELETE', `repos/${repository}/releases/assets/${asset.id}`);
+        assertPrivate();
       }
     }
 
     const previous = existing.find(item => item.name === names.archive && item.state !== 'starter');
+    let archiveFile = archive;
 
     if (previous) {
       // tar timestamps may differ. Compare the verified receipts on retry.
       const saved = join(temp, 'saved');
+      assertPrivate();
       gh('release', 'download', tag, '--repo', repository, '--pattern', names.archive, '--dir', saved);
+      assertPrivate();
       const old = join(saved, names.archive);
+      archiveFile = old;
 
       if (previous.digest !== `sha256:${digest(old)}`) {
         throw new Error('Draft archive digest changed.');
@@ -146,13 +173,28 @@ export const stageMeasurement = (root: string, file: string, version: string, re
     }
 
     for (const path of [...(previous ? [] : [archive]), ...(checksum ? [] : [sidecar])]) {
-      if (gh(...query) !== 'true') {
-        throw new Error('Evidence draft unexpectedly changed visibility. Stop before uploading.');
-      }
-
+      assertPrivate();
       gh('release', 'upload', tag, path, '--repo', repository);
+      assertPrivate();
     }
 
+    const receipts = listAssets();
+    for (const path of [archiveFile, sidecar]) {
+      const name = path === archiveFile ? names.archive : names.checksum;
+      const receipt = receipts.find(item => item.name === name);
+      if (
+        !receipt ||
+        !Number.isSafeInteger(receipt.id) ||
+        receipt.id < 1 ||
+        receipt.state !== 'uploaded' ||
+        receipt.size !== statSync(path).size ||
+        receipt.digest !== `sha256:${digest(path)}`
+      ) {
+        throw new Error(`Missing or mismatched evidence asset receipt: ${name}.`);
+      }
+    }
+
+    assertPrivate();
     writeFileSync(join(root, RELEASE_BENCHMARK_RESULT), result);
   } finally {
     rmSync(temp, { recursive: true, force: true });

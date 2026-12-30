@@ -121,8 +121,10 @@ jobs:
       # Draft release assets require repository write access. Read them only after approval.
       - run: pnpm release qualify
       - run: pnpm release verify-publication
+      - run: bash scripts/release/github-release.sh preflight-assets
       - run: bash scripts/release/github-release.sh tag
       - run: pnpm release:notes -- --tag "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --out .release/release-notes.md
+      - run: bash scripts/release/github-release.sh preflight-assets
       - run: pnpm release publish --execute
       - run: pnpm release verify-registry
       - run: bash scripts/release/github-release.sh assets

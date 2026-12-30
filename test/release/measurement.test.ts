@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -50,6 +50,12 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
   const file = join(directory, 'benchmark.json');
   const assets = new Map<string, Buffer>();
   let interrupted = false;
+  let draft = true;
+  let draftId = 42;
+  let replaceAfterUpload = false;
+  let flipAfterUpload = false;
+  let flipAfterDownload = false;
+  let corruptDigest = false;
   const stage = (): void => measure(root, '0.24.0', 'revision', true, true);
 
   try {
@@ -61,16 +67,23 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
     }
 
     gh.mockImplementation(args => {
-      if (args.at(-1)?.endsWith('.draft')) {
+      if (args.at(-1)?.includes('[.id, .draft]')) {
         expect(args.at(-1)).toContain('benchmark-evidence-v0.24.0');
 
-        return 'true';
+        return `${draftId}|${draft}`;
       }
 
-      if (args.at(-1)?.endsWith('.assets')) {
-        return JSON.stringify(
-          [...assets].map(([name, data]) => ({ name, digest: `sha256:${createHash('sha256').update(data).digest('hex')}` })),
-        );
+      if (args.includes('--slurp')) {
+        expect(args.at(-1)).toBe(`repos/Exoridus/ExoJS/releases/${draftId}/assets`);
+        return JSON.stringify([
+          [...assets].map(([name, data], index) => ({
+            id: index + 1,
+            name,
+            size: data.length,
+            state: 'uploaded',
+            digest: corruptDigest ? 'sha256:wrong' : `sha256:${createHash('sha256').update(data).digest('hex')}`,
+          })),
+        ]);
       }
 
       if (args[1] === 'download') {
@@ -78,6 +91,9 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
         const saved = args.at(-1)!;
         mkdirSync(saved);
         writeFileSync(join(saved, 'evidence.tar.gz'), assets.get('evidence.tar.gz')!);
+        if (flipAfterDownload) {
+          draft = false;
+        }
       } else if (args[1] === 'upload') {
         expect(args[2]).toBe('benchmark-evidence-v0.24.0');
         const name = basename(args[3]!);
@@ -93,6 +109,12 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
         }
 
         assets.set(name, readFileSync(args[3]!));
+        if (flipAfterUpload && name === 'evidence.sha256') {
+          draft = false;
+        }
+        if (replaceAfterUpload && name === 'evidence.sha256') {
+          draftId += 1;
+        }
       } else {
         throw new Error('Unexpected GitHub operation');
       }
@@ -109,6 +131,32 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
     writeFileSync(file, 'changed');
     expect(stage).toThrow('Different draft evidence');
     expect(readFileSync(join(root, 'summary'), 'utf8')).toBe(summary);
+
+    writeFileSync(file, 'original');
+    rmSync(join(root, 'summary'));
+    flipAfterDownload = true;
+    expect(stage).toThrow('changed visibility');
+    expect(existsSync(join(root, 'summary'))).toBe(false);
+
+    draft = true;
+    flipAfterDownload = false;
+    assets.clear();
+    flipAfterUpload = true;
+    expect(stage).toThrow('changed visibility');
+    expect(existsSync(join(root, 'summary'))).toBe(false);
+
+    draft = true;
+    flipAfterUpload = false;
+    assets.clear();
+    corruptDigest = true;
+    expect(stage).toThrow('receipt');
+    expect(existsSync(join(root, 'summary'))).toBe(false);
+
+    corruptDigest = false;
+    assets.clear();
+    replaceAfterUpload = true;
+    expect(stage).toThrow('identity');
+    expect(existsSync(join(root, 'summary'))).toBe(false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
