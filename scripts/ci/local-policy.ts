@@ -209,6 +209,7 @@ const TOOLING_GATES = [
 /** Test files that import tooling outside `test/ci` must run with their tooling dependency. */
 const toolingTestFilters = (file: string): string[] => {
   const filters = ['test/ci'];
+
   if (file === 'scripts/ci/select-lanes.ts') {
     filters.push('test/site/readme-examples');
   } else if (file === 'scripts/ci/lanes.ts') {

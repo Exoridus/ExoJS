@@ -103,6 +103,7 @@ export const stageMeasurement = (root: string, file: string, version: string, re
         throw new Error('Evidence draft unexpectedly changed visibility or identity. Stop before accepting receipts.');
       }
     };
+
     interface Asset {
       id: number;
       name: string;
@@ -110,6 +111,7 @@ export const stageMeasurement = (root: string, file: string, version: string, re
       state: string;
       size: number;
     }
+
     const listAssets = (): Asset[] => {
       assertPrivate();
       const pages: unknown = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repository}/releases/${match[1]}/assets`));
@@ -120,6 +122,7 @@ export const stageMeasurement = (root: string, file: string, version: string, re
       }
 
       const items = pages.flat() as Asset[];
+
       if (
         items.some(item => !item || ![names.archive, names.checksum].includes(item.name)) ||
         new Set(items.map(item => item.name)).size !== items.length
@@ -129,6 +132,7 @@ export const stageMeasurement = (root: string, file: string, version: string, re
 
       return items;
     };
+
     const existing = listAssets();
 
     for (const asset of existing) {
@@ -185,9 +189,11 @@ export const stageMeasurement = (root: string, file: string, version: string, re
     }
 
     const receipts = listAssets();
+
     for (const path of [archiveFile, sidecar]) {
       const name = path === archiveFile ? names.archive : names.checksum;
       const receipt = receipts.find(item => item.name === name);
+
       if (
         !receipt ||
         !Number.isSafeInteger(receipt.id) ||

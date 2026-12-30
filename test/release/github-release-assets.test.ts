@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
@@ -87,6 +87,7 @@ else throw Error('Unexpected fake GitHub command: ' + args.join(' '));
     );
     const invoke = (mode: string) => spawnSync('bash', [shell, mode], { cwd: root, env, encoding: 'utf8' });
     const first = invoke(preflight ? 'preflight-assets' : 'assets');
+
     if (lateRaw && first.status === 0) {
       const current = JSON.parse(readFileSync(state, 'utf8'));
       current.assets.push({ id: 1, name: 'benchmark-evidence-v0.24.0.tar.gz', state: 'uploaded', size: 12, digest: 'sha256:private' });

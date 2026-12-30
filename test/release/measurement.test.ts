@@ -75,6 +75,7 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
 
       if (args.includes('--slurp')) {
         expect(args.at(-1)).toBe(`repos/Exoridus/ExoJS/releases/${draftId}/assets`);
+
         return JSON.stringify([
           [...assets].map(([name, data], index) => ({
             id: index + 1,
@@ -91,6 +92,7 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
         const saved = args.at(-1)!;
         mkdirSync(saved);
         writeFileSync(join(saved, 'evidence.tar.gz'), assets.get('evidence.tar.gz')!);
+
         if (flipAfterDownload) {
           draft = false;
         }
@@ -109,9 +111,11 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
         }
 
         assets.set(name, readFileSync(args[3]!));
+
         if (flipAfterUpload && name === 'evidence.sha256') {
           draft = false;
         }
+
         if (replaceAfterUpload && name === 'evidence.sha256') {
           draftId += 1;
         }

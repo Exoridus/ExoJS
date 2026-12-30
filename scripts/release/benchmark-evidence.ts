@@ -207,6 +207,7 @@ export const downloadApprovedBenchmarkEvidence = (
   const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
 
   let identity: string | undefined;
+
   const requirePrivateDraft = (): void => {
     const state = runner.run({
       command: 'gh',
@@ -215,6 +216,7 @@ export const downloadApprovedBenchmarkEvidence = (
     });
 
     const current = state.stdout.trim();
+
     if (state.code !== 0 || !/^\d+\|true$/.test(current) || (identity !== undefined && current !== identity)) {
       throw new Error('Approved benchmark evidence must remain in the same separate unpublished draft. No publication was attempted.');
     }
