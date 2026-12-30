@@ -78,6 +78,26 @@ test('batches small slices, transfers only snapshots, orders packets and reuses 
   pool.destroy();
 });
 
+test('gives a later model a turn before draining a multi-packet request', async () => {
+  const pool = new MeshoptWorkerPool({ workers: 1 });
+  const views = Array.from({ length: 193 }, (_, i) => view(i));
+  const large = pool.decodeGltfBuffersAsync(views);
+  const small = pool.decodeGltfBuffersAsync([view(255)]);
+  const worker = workers[0]!;
+  worker.ready();
+  worker.complete();
+  worker.complete();
+  expect(worker.message.views.map(v => v.source[1])).toEqual([255]);
+  worker.complete();
+  expect(await small).toEqual([view(255).source]);
+  expect(pool.pendingBytes).toBe(views.length * 4);
+  worker.complete();
+  worker.complete();
+  expect(await large).toEqual(views.map(v => v.source));
+  expect(pool.pendingBytes).toBe(0);
+  pool.destroy();
+});
+
 test('rejects excess work before dispatch and refunds cancelled queued and running requests', async () => {
   const pool = new MeshoptWorkerPool({ workers: 1, maxBytes: 8 });
   const a = new AbortController();
