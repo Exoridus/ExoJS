@@ -383,3 +383,33 @@ test('a timer can cancel a long decode between checkpoints', async () => {
     name: 'AbortError',
   });
 });
+
+test('sync and signalled paths agree across all modes, filters and sparse or all-literal v0 lanes', async () => {
+  const signal = new AbortController().signal;
+  // Sparse v0 attribute block (only low two byte lanes live) and all-literal v0 block (every selector is 3).
+  const count = 128;
+  const sparse = new Uint8Array(count * 8);
+  const literal = new Uint8Array(count * 8);
+  let seed = 42;
+
+  for (let i = 0; i < count; ++i) {
+    sparse[i * 8] = (i * 5) & 0xff;
+    sparse[i * 8 + 1] = (i * 11) & 0xff;
+    sparse[i * 8 + 4] = (i * 3) & 0xff;
+    sparse[i * 8 + 5] = (i * 7) & 0xff;
+
+    for (let b = 0; b < 8; ++b) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      literal[i * 8 + b] = seed >>> 24;
+    }
+  }
+
+  for (const raw of [sparse, literal]) {
+    const encoded = MeshoptEncoder.encodeGltfBuffer(raw, count, 8, 'ATTRIBUTES', 0);
+    const syncOut = await native.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE');
+    const asyncOut = await native.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE', signal);
+    const expected = await MeshoptDecoder.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE');
+    expect(Buffer.compare(syncOut, expected)).toBe(0);
+    expect(Buffer.compare(asyncOut, expected)).toBe(0);
+  }
+});

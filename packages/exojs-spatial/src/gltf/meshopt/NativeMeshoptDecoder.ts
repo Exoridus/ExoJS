@@ -24,10 +24,38 @@
  * SOFTWARE.
  */
 import { checkAbort } from '../gltfChecks';
-import { decodeAttributes, LANE_WORDS } from './meshoptAttributes';
+import { decodeAttributes, decodeAttributesSync, LANE_WORDS } from './meshoptAttributes';
 import { type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
-import { filterAttributes } from './meshoptFilters';
-import { decodeIndices, decodeTriangles } from './meshoptIndices';
+import { filterAttributes, filterAttributesSync } from './meshoptFilters';
+import { decodeIndices, decodeIndicesSync, decodeTriangles, decodeTrianglesSync } from './meshoptIndices';
+
+/** @internal Synchronous core path shared by the module worker and non-cancellable inline calls. */
+export const decodeNativeMeshoptSync = (
+  count: number,
+  stride: number,
+  source: Uint8Array,
+  mode: string,
+  filter: string,
+  lanes: Int32Array,
+): Uint8Array => {
+  validateMeshoptBuffer(count, stride, source, mode, filter);
+
+  if (mode === 'TRIANGLES') {
+    return decodeTrianglesSync(source, count, stride);
+  }
+
+  if (mode === 'INDICES') {
+    return decodeIndicesSync(source, count, stride);
+  }
+
+  const bytes = decodeAttributesSync(source, count, stride, lanes);
+
+  if (filter !== 'NONE') {
+    filterAttributesSync(bytes, stride, filter);
+  }
+
+  return bytes;
+};
 
 /** Inline TypeScript decoder for servers and loading screens. Use MeshoptWorkerPool for gameplay. */
 export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
@@ -44,6 +72,12 @@ export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
     filter = 'NONE',
     signal?: AbortSignal,
   ): Promise<Uint8Array> {
+    if (!signal) {
+      this._lanes ??= new Int32Array(LANE_WORDS);
+
+      return decodeNativeMeshoptSync(count, stride, source, mode, filter, this._lanes);
+    }
+
     checkAbort(signal);
     validateMeshoptBuffer(count, stride, source, mode, filter);
 

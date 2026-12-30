@@ -3,17 +3,17 @@ import { checkAbort } from '../gltfChecks';
 /** Only the payload is readable through the cursor. Tail tables and padding are separate. */
 export class MeshoptStream {
   public readonly data: DataView;
+  public readonly bytes: Uint8Array;
+  public readonly end: number;
   private _offset = 1;
 
-  public constructor(
-    source: Uint8Array,
-    private readonly _end: number,
-    minimum: number,
-  ) {
-    if (_end < 1 + minimum) {
+  public constructor(source: Uint8Array, end: number, minimum: number) {
+    if (end < 1 + minimum) {
       throw new Error('Truncated meshopt stream.');
     }
 
+    this.bytes = source;
+    this.end = end;
     this.data = new DataView(source.buffer, source.byteOffset, source.byteLength);
   }
 
@@ -30,40 +30,15 @@ export class MeshoptStream {
 
   /** Commit a cursor that advanced through a local variable. */
   public seek(offset: number): void {
-    if (offset > this._end) {
+    if (offset > this.end) {
       throw new Error('Truncated meshopt payload.');
     }
 
     this._offset = offset;
   }
 
-  public byte(): number {
-    return this.data.getUint8(this.take(1));
-  }
-
-  public varint(): number {
-    const first = this.byte();
-
-    if (first < 128) {
-      return first;
-    }
-
-    let value = first & 127;
-
-    for (let shift = 7; shift <= 28; shift += 7) {
-      const byte = this.byte();
-      value |= (byte & 127) << shift;
-
-      if (byte < 128) {
-        return value;
-      }
-    }
-
-    throw new Error('Unterminated meshopt varint.');
-  }
-
   public finish(): void {
-    if (this._offset !== this._end) {
+    if (this._offset !== this.end) {
       throw new Error('Trailing meshopt payload.');
     }
   }

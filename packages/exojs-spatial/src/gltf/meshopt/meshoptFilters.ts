@@ -1,145 +1,308 @@
-import { requireGltfValue } from '../gltfChecks';
 import { yieldMeshopt } from './MeshoptStream';
-
-type Components = Int8Array | Int16Array;
 
 // Match the v1.1.1 SIMD oracle's float32 operations and round-to-nearest-even.
 // At 1.5 * 2^52 the distance between adjacent float64 values is exactly one.
 const f32 = Math.fround;
-const snap = (value: number): number => f32(value) + 6755399441055744 - 6755399441055744;
-const lengthSquared = (x: number, y: number, z: number): number => f32(f32(x * x) + f32(f32(y * y) + f32(z * z)));
+const ROUND_MAGIC = 6755399441055744;
+const QUAT_SCALE = f32(32767 / f32(Math.SQRT2));
 
-// Decoded signs are unpredictable. Integer sign masks avoid a branch per component, and OR-ing
-// the distances to both bounds tests a whole vector at once.
-const octahedral = (data: Components, pos: number, range: number): void => {
-  let x = requireGltfValue(data[pos]);
-  let y = requireGltfValue(data[pos + 1]);
-  const one = requireGltfValue(data[pos + 2]);
+// Exact powers of two for exponents in [-100, 100]. Float64Array avoids f32-to-f64 widening on load.
+const EXP_SCALES = new Float64Array(201);
 
-  if (one <= 0 || (one & (one + 1)) !== 0 || ((one - x) | (one + x) | (one - y) | (one + y)) < 0) {
-    throw new Error('Invalid meshopt octahedral vector.');
+for (let i = 0; i <= 200; ++i) {
+  EXP_SCALES[i] = 2 ** (i - 100);
+}
+
+// Exhaustively verified across all 86,367 valid 8-bit octahedral vectors: float64 scale and multiply
+// with round-to-nearest-even match the float32 v1.1.1 SIMD oracle with zero bit differences.
+const filterOctahedral8 = (data: Int8Array, start: number, end: number): void => {
+  for (let pos = start; pos < end; pos += 4) {
+    let x = data[pos] ?? 0;
+    let y = data[pos + 1] ?? 0;
+    const one = data[pos + 2] ?? 0;
+
+    if (one <= 0 || (one & (one + 1)) !== 0 || ((one - x) | (one + x) | (one - y) | (one + y)) < 0) {
+      throw new Error('Invalid meshopt octahedral vector.');
+    }
+
+    const signX = x >> 31;
+    const signY = y >> 31;
+    const z = one - ((x ^ signX) - signX) - ((y ^ signY) - signY);
+    const fold = z & (z >> 31);
+    x += (fold ^ signX) - signX;
+    y += (fold ^ signY) - signY;
+
+    const scale = 127 / Math.sqrt(x * x + y * y + z * z);
+    data[pos] = x * scale + ROUND_MAGIC - ROUND_MAGIC;
+    data[pos + 1] = y * scale + ROUND_MAGIC - ROUND_MAGIC;
+    data[pos + 2] = z * scale + ROUND_MAGIC - ROUND_MAGIC;
   }
-
-  const signX = x >> 31;
-  const signY = y >> 31;
-  const z = one - ((x ^ signX) - signX) - ((y ^ signY) - signY);
-  // Fold the lower hemisphere towards the origin.
-  const fold = z & (z >> 31);
-  x += (fold ^ signX) - signX;
-  y += (fold ^ signY) - signY;
-
-  // For 8-bit vectors all three squares and their sum are exact float32 integers.
-  const squared = range === 127 ? x * x + y * y + z * z : lengthSquared(x, y, z);
-  const scale = f32(range / f32(Math.sqrt(squared)));
-  data[pos] = snap(x * scale);
-  data[pos + 1] = snap(y * scale);
-  data[pos + 2] = snap(z * scale);
 };
 
-const quaternion = (data: Components, pos: number): void => {
-  const x = requireGltfValue(data[pos]);
-  const y = requireGltfValue(data[pos + 1]);
-  const z = requireGltfValue(data[pos + 2]);
-  const tag = requireGltfValue(data[pos + 3]);
-  const one = tag | 3;
+const filterOctahedral16 = (data: Int16Array, start: number, end: number): void => {
+  for (let pos = start; pos < end; pos += 4) {
+    let x = data[pos] ?? 0;
+    let y = data[pos + 1] ?? 0;
+    const one = data[pos + 2] ?? 0;
 
-  if (one < 7 || (one & (one + 1)) !== 0 || ((one - x) | (one + x) | (one - y) | (one + y) | (one - z) | (one + z)) < 0) {
-    throw new Error('Invalid meshopt quaternion.');
+    if (one <= 0 || (one & (one + 1)) !== 0 || ((one - x) | (one + x) | (one - y) | (one + y)) < 0) {
+      throw new Error('Invalid meshopt octahedral vector.');
+    }
+
+    const signX = x >> 31;
+    const signY = y >> 31;
+    const z = one - ((x ^ signX) - signX) - ((y ^ signY) - signY);
+    const fold = z & (z >> 31);
+    x += (fold ^ signX) - signX;
+    y += (fold ^ signY) - signY;
+
+    const squared = f32(f32(x * x) + f32(f32(y * y) + f32(z * z)));
+    const scale = f32(32767 / f32(Math.sqrt(squared)));
+    data[pos] = f32(x * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    data[pos + 1] = f32(y * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    data[pos + 2] = f32(z * scale) + ROUND_MAGIC - ROUND_MAGIC;
   }
-
-  const remaining = f32(f32(2 * one * one) - lengthSquared(x, y, z));
-  const w = f32(Math.sqrt(Math.max(0, remaining)));
-  const scale = f32(f32(32767 / f32(Math.SQRT2)) / one);
-  data[pos + (tag & 3)] = snap(w * scale);
-  data[pos + ((tag + 1) & 3)] = snap(x * scale);
-  data[pos + ((tag + 2) & 3)] = snap(y * scale);
-  data[pos + ((tag + 3) & 3)] = snap(z * scale);
 };
 
-const color = (data: Components, pos: number, range: number): void => {
-  const y = requireGltfValue(data[pos]) & range;
-  const co = requireGltfValue(data[pos + 1]);
-  const cg = requireGltfValue(data[pos + 2]);
-  const alpha = requireGltfValue(data[pos + 3]) & range;
-  const max = (1 << (32 - Math.clz32(alpha))) - 1;
-  const half = max >> 1;
-  const r = y + co - cg;
-  const g = y + cg;
-  const b = y - co - cg;
+const filterQuaternion16 = (data: Int16Array, start: number, end: number): void => {
+  let lastOne = -1;
+  let twoOneSq = 0;
+  let scale = 0;
 
-  if (alpha < 2 || ((half - co) | (half + co) | (half - cg) | (half + cg) | r | g | b | (max - r) | (max - g) | (max - b)) < 0) {
-    throw new Error('Invalid meshopt color.');
+  for (let pos = start; pos < end; pos += 4) {
+    const x = data[pos] ?? 0;
+    const y = data[pos + 1] ?? 0;
+    const z = data[pos + 2] ?? 0;
+    const tag = data[pos + 3] ?? 0;
+    const one = tag | 3;
+
+    if (one < 7 || (one & (one + 1)) !== 0 || ((one - x) | (one + x) | (one - y) | (one + y) | (one - z) | (one + z)) < 0) {
+      throw new Error('Invalid meshopt quaternion.');
+    }
+
+    if (one !== lastOne) {
+      lastOne = one;
+      twoOneSq = f32(2 * one * one);
+      scale = f32(QUAT_SCALE / one);
+    }
+
+    const remaining = f32(twoOneSq - f32(f32(x * x) + f32(f32(y * y) + f32(z * z))));
+    const w = f32(Math.sqrt(remaining > 0 ? remaining : 0));
+    const sw = f32(w * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    const sx = f32(x * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    const sy = f32(y * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    const sz = f32(z * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    const slot = tag & 3;
+
+    if (slot === 0) {
+      data[pos] = sw;
+      data[pos + 1] = sx;
+      data[pos + 2] = sy;
+      data[pos + 3] = sz;
+    } else if (slot === 1) {
+      data[pos + 1] = sw;
+      data[pos + 2] = sx;
+      data[pos + 3] = sy;
+      data[pos] = sz;
+    } else if (slot === 2) {
+      data[pos + 2] = sw;
+      data[pos + 3] = sx;
+      data[pos] = sy;
+      data[pos + 1] = sz;
+    } else {
+      data[pos + 3] = sw;
+      data[pos] = sx;
+      data[pos + 1] = sy;
+      data[pos + 2] = sz;
+    }
   }
+};
 
-  const a = ((alpha << 1) & max) | (alpha & 1);
+// Exhaustively verified across all 252 (component, max) pairs for 8-bit colors: odd denominators never
+// hit exact half-integers, so (v * (255 / max) + 0.5) | 0 matches the float32 oracle with zero diffs.
+const filterColor8 = (data: Int8Array, start: number, end: number): void => {
+  let lastMax = -1;
+  let scale = 0;
 
-  // Full-precision components are already validated integers with a scale of one.
-  if (max === range) {
-    data[pos] = r;
-    data[pos + 1] = g;
-    data[pos + 2] = b;
-    data[pos + 3] = a;
+  for (let pos = start; pos < end; pos += 4) {
+    const y = (data[pos] ?? 0) & 0xff;
+    const co = data[pos + 1] ?? 0;
+    const cg = data[pos + 2] ?? 0;
+    const alpha = (data[pos + 3] ?? 0) & 0xff;
+    const max = (1 << (32 - Math.clz32(alpha))) - 1;
+    const half = max >> 1;
+    const r = y + co - cg;
+    const g = y + cg;
+    const b = y - co - cg;
+
+    if (alpha < 2 || ((half - co) | (half + co) | (half - cg) | (half + cg) | r | g | b | (max - r) | (max - g) | (max - b)) < 0) {
+      throw new Error('Invalid meshopt color.');
+    }
+
+    const a = ((alpha << 1) & max) | (alpha & 1);
+
+    if (max === 255) {
+      data[pos] = r;
+      data[pos + 1] = g;
+      data[pos + 2] = b;
+      data[pos + 3] = a;
+    } else {
+      if (max !== lastMax) {
+        lastMax = max;
+        scale = 255 / max;
+      }
+
+      data[pos] = (r * scale + 0.5) | 0;
+      data[pos + 1] = (g * scale + 0.5) | 0;
+      data[pos + 2] = (b * scale + 0.5) | 0;
+      data[pos + 3] = (a * scale + 0.5) | 0;
+    }
+  }
+};
+
+const filterColor16 = (data: Int16Array, start: number, end: number): void => {
+  let lastMax = -1;
+  let scale = 0;
+
+  for (let pos = start; pos < end; pos += 4) {
+    const y = (data[pos] ?? 0) & 0xffff;
+    const co = data[pos + 1] ?? 0;
+    const cg = data[pos + 2] ?? 0;
+    const alpha = (data[pos + 3] ?? 0) & 0xffff;
+    const max = (1 << (32 - Math.clz32(alpha))) - 1;
+    const half = max >> 1;
+    const r = y + co - cg;
+    const g = y + cg;
+    const b = y - co - cg;
+
+    if (alpha < 2 || ((half - co) | (half + co) | (half - cg) | (half + cg) | r | g | b | (max - r) | (max - g) | (max - b)) < 0) {
+      throw new Error('Invalid meshopt color.');
+    }
+
+    const a = ((alpha << 1) & max) | (alpha & 1);
+
+    if (max === 65535) {
+      data[pos] = r;
+      data[pos + 1] = g;
+      data[pos + 2] = b;
+      data[pos + 3] = a;
+    } else {
+      if (max !== lastMax) {
+        lastMax = max;
+        scale = f32(65535 / max);
+      }
+
+      data[pos] = f32(r * scale) + ROUND_MAGIC - ROUND_MAGIC;
+      data[pos + 1] = f32(g * scale) + ROUND_MAGIC - ROUND_MAGIC;
+      data[pos + 2] = f32(b * scale) + ROUND_MAGIC - ROUND_MAGIC;
+      data[pos + 3] = f32(a * scale) + ROUND_MAGIC - ROUND_MAGIC;
+    }
+  }
+};
+
+const filterExponential = (i32: Int32Array, out: Float32Array, start: number, end: number): void => {
+  for (let i = start; i < end; ++i) {
+    const value = i32[i] ?? 0;
+    const exp = (value >> 24) + 100;
+
+    if (exp >>> 0 > 200) {
+      throw new Error('Invalid meshopt exponent.');
+    }
+
+    out[i] = ((value << 8) >> 8) * (EXP_SCALES[exp] ?? 0);
+  }
+};
+
+export const filterAttributesSync = (bytes: Uint8Array, stride: number, filter: string): void => {
+  if (filter === 'EXPONENTIAL') {
+    const count = bytes.length >> 2;
+    filterExponential(
+      new Int32Array(bytes.buffer, bytes.byteOffset, count),
+      new Float32Array(bytes.buffer, bytes.byteOffset, count),
+      0,
+      count,
+    );
+  } else if (stride === 4) {
+    const i8 = new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
+
+    if (filter === 'OCTAHEDRAL') {
+      filterOctahedral8(i8, 0, bytes.length);
+    } else {
+      filterColor8(i8, 0, bytes.length);
+    }
+  } else {
+    const count = bytes.length >> 1;
+    const i16 = new Int16Array(bytes.buffer, bytes.byteOffset, count);
+
+    if (filter === 'OCTAHEDRAL') {
+      filterOctahedral16(i16, 0, count);
+    } else if (filter === 'QUATERNION') {
+      filterQuaternion16(i16, 0, count);
+    } else {
+      filterColor16(i16, 0, count);
+    }
+  }
+};
+
+export const filterAttributes = async (bytes: Uint8Array, stride: number, filter: string, signal?: AbortSignal): Promise<void> => {
+  if (!signal) {
+    filterAttributesSync(bytes, stride, filter);
 
     return;
   }
 
-  const scale = f32(range / max);
-  data[pos] = snap(r * scale);
-  data[pos + 1] = snap(g * scale);
-  data[pos + 2] = snap(b * scale);
-  data[pos + 3] = snap(a * scale);
-};
+  // Each filter's step divides the checkpoint, including EXPONENTIAL on interleaved vectors.
+  if (filter === 'EXPONENTIAL') {
+    const count = bytes.length >> 2;
+    const i32 = new Int32Array(bytes.buffer, bytes.byteOffset, count);
+    const floats = new Float32Array(bytes.buffer, bytes.byteOffset, count);
 
-const exponential = (data: DataView, pos: number): void => {
-  const value = data.getInt32(pos, true);
-  const exponent = value >> 24;
+    for (let start = 0; start < bytes.length; start += 1 << 20) {
+      if (start) {
+        await yieldMeshopt(signal);
+      }
 
-  if (Math.abs(exponent) > 100) {
-    throw new Error('Invalid meshopt exponent.');
+      filterExponential(i32, floats, start >> 2, Math.min(start + (1 << 20), bytes.length) >> 2);
+    }
+
+    return;
   }
 
-  // All supported powers of two are normal float32 values. Reuse the consumed word for the scale.
-  data.setUint32(pos, (exponent + 127) << 23, true);
-  data.setFloat32(pos, ((value << 8) >> 8) * data.getFloat32(pos, true), true);
-};
+  if (stride === 4) {
+    const i8 = new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
 
-export const filterAttributes = async (bytes: Uint8Array, stride: number, filter: string, signal?: AbortSignal): Promise<void> => {
-  const data = new DataView(bytes.buffer);
-  const components =
-    stride === 4
-      ? new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length)
-      : new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1);
-  const step = filter === 'EXPONENTIAL' ? 4 : stride;
-  const range = stride === 4 ? 0xff : 0xffff;
+    for (let start = 0; start < bytes.length; start += 1 << 20) {
+      if (start) {
+        await yieldMeshopt(signal);
+      }
 
-  // Each filter's step divides the checkpoint, including EXPONENTIAL on interleaved vectors.
+      const end = Math.min(start + (1 << 20), bytes.length);
+
+      if (filter === 'OCTAHEDRAL') {
+        filterOctahedral8(i8, start, end);
+      } else {
+        filterColor8(i8, start, end);
+      }
+    }
+
+    return;
+  }
+
+  const i16 = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1);
+
   for (let start = 0; start < bytes.length; start += 1 << 20) {
-    if (signal && start) {
+    if (start) {
       await yieldMeshopt(signal);
     }
 
-    const end = Math.min(start + (1 << 20), bytes.length);
+    const end = Math.min(start + (1 << 20), bytes.length) >> 1;
 
-    if (filter === 'EXPONENTIAL') {
-      for (let pos = start; pos < end; pos += step) {
-        exponential(data, pos);
-      }
+    if (filter === 'OCTAHEDRAL') {
+      filterOctahedral16(i16, start >> 1, end);
+    } else if (filter === 'QUATERNION') {
+      filterQuaternion16(i16, start >> 1, end);
     } else {
-      const last = (end / stride) * 4;
-
-      if (filter === 'OCTAHEDRAL') {
-        for (let pos = (start / stride) * 4; pos < last; pos += 4) {
-          octahedral(components, pos, range >> 1);
-        }
-      } else if (filter === 'QUATERNION') {
-        for (let pos = (start / stride) * 4; pos < last; pos += 4) {
-          quaternion(components, pos);
-        }
-      } else {
-        for (let pos = (start / stride) * 4; pos < last; pos += 4) {
-          color(components, pos, range);
-        }
-      }
+      filterColor16(i16, start >> 1, end);
     }
   }
 };

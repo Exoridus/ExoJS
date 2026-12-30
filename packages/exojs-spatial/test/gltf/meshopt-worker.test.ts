@@ -17,7 +17,7 @@ class ModuleWorker {
   public onerror!: (event: { message: string }) => void;
   public onmessageerror!: () => void;
   public terminate = vi.fn();
-  public message!: { id: number; views: GltfMeshoptBuffer[] };
+  public messages: Array<{ id: number; views: GltfMeshoptBuffer[] }> = [];
 
   public constructor(
     public url: URL | string,
@@ -26,8 +26,12 @@ class ModuleWorker {
     workers.push(this);
   }
 
-  public postMessage(data: typeof this.message, transfer: ArrayBuffer[]): void {
-    this.message = structuredClone(data, { transfer });
+  public get message(): { id: number; views: GltfMeshoptBuffer[] } {
+    return this.messages[0]!;
+  }
+
+  public postMessage(data: { id: number; views: GltfMeshoptBuffer[] }, transfer: ArrayBuffer[]): void {
+    this.messages.push(structuredClone(data, { transfer }));
     expect(transfer).toHaveLength(1);
     expect(transfer[0]!.byteLength).toBe(0);
   }
@@ -37,7 +41,13 @@ class ModuleWorker {
   }
 
   public complete(): void {
-    const { id, views } = this.message;
+    const next = this.messages.shift();
+
+    if (!next) {
+      return;
+    }
+
+    const { id, views } = next;
     this.onmessage({ data: { kind: 'decoded', id, outputs: views.map(v => Uint8Array.from(v.source)) } });
   }
 }
@@ -258,5 +268,44 @@ test.each(['startup', 'decode', 'error', 'clone', 'id', 'length', 'alias', 'send
   await expect(job).rejects.toThrow();
   expect(pool.pendingBytes).toBe(0);
   expect(worker.terminate).toHaveBeenCalledOnce();
+  pool.destroy();
+});
+
+test('prefetches one same-owner packet without stalling a waiting peer and retires cleanly on error or cancel', async () => {
+  const pool = new MeshoptWorkerPool({ workers: 1 });
+  const views = Array.from({ length: 193 }, (_, i) => view(i));
+  const first = pool.decodeGltfBuffersAsync(views);
+  const worker = workers[0]!;
+  worker.ready();
+  // Lone multi-packet request pipelines one additional packet immediately after ready.
+  expect(worker.messages).toHaveLength(2);
+  worker.complete();
+  expect(worker.messages).toHaveLength(2);
+  worker.complete();
+  worker.complete();
+  worker.complete();
+  expect((await first).map(v => v[1])).toEqual(views.map((_, i) => i));
+  expect(pool.pendingBytes).toBe(0);
+
+  // Error on active packet while a same-owner prefetched packet is queued retires the worker.
+  const failing = pool.decodeGltfBuffersAsync(views);
+  await Promise.resolve();
+  expect(worker.messages).toHaveLength(2);
+  const activeId = worker.message.id;
+  worker.onmessage({ data: { kind: 'error', id: activeId, index: 3, message: 'corrupt' } });
+  await expect(failing).rejects.toMatchObject({ index: 3, message: 'corrupt' });
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  expect(pool.pendingBytes).toBe(0);
+
+  // Cancellation while a same-owner prefetched packet is queued terminates and refunds cleanly.
+  const controller = new AbortController();
+  const cancelled = pool.decodeGltfBuffersAsync(views, controller.signal);
+  const replacement = workers[1]!;
+  replacement.ready();
+  expect(replacement.messages).toHaveLength(2);
+  controller.abort();
+  await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+  expect(replacement.terminate).toHaveBeenCalledOnce();
+  expect(pool.pendingBytes).toBe(0);
   pool.destroy();
 });

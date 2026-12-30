@@ -29,11 +29,19 @@ interface Request {
   remaining: number;
 }
 
+interface Job {
+  readonly request: Request;
+  readonly packet: Packet;
+  readonly id: number;
+}
+
 interface Slot {
   readonly worker: Worker;
   ready: boolean;
   timer?: ReturnType<typeof setTimeout>;
-  active: { request: Request; packet: Packet; id: number } | null;
+  active: Job | null;
+  /** Same-owner packet already posted so the worker continues without waiting on a busy main thread. */
+  queued: Job | null;
 }
 
 type Reply =
@@ -216,6 +224,13 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
       }
 
       if (!slot && this._slots.size === this._limit) {
+        // Defer prefetch by a microtask so back-to-back synchronous model submissions are visible first.
+        queueMicrotask(() => {
+          if (!this._destroyed) {
+            this._prefetch();
+          }
+        });
+
         return;
       }
 
@@ -224,7 +239,7 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
         slot.active = { request, packet: requireGltfValue(request.packets[request.next++]), id: ++this._id };
 
         if (slot.ready) {
-          this._send(slot);
+          this._send(slot, slot.active, true);
         }
 
         // Give other models a turn without interrupting an active bitstream.
@@ -243,7 +258,7 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
       this._url === undefined
         ? new Worker(new URL('meshopt.worker.js', import.meta.url), { type: 'module', name: 'ExoJS meshopt' })
         : new Worker(this._url, { type: 'module', name: 'ExoJS meshopt' });
-    const slot: Slot = { worker, ready: false, active: null };
+    const slot: Slot = { worker, ready: false, active: null, queued: null };
     this._slots.add(slot);
     worker.onmessage = ({ data }: MessageEvent<Reply>) => this._receive(slot, data);
     worker.onmessageerror = () => this._failed(slot, 'Meshopt worker message could not be deserialized.');
@@ -253,11 +268,59 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     return slot;
   }
 
-  private _send(slot: Slot): void {
-    const { id, packet } = requireGltfValue(slot.active);
+  private _send(slot: Slot, { id, packet }: Job, watch: boolean): void {
+    if (watch) {
+      this._watch(slot);
+    }
+
+    slot.worker.postMessage({ id, views: packet.views }, [packet.buffer]);
+  }
+
+  private _watch(slot: Slot): void {
     clearTimeout(slot.timer);
     slot.timer = setTimeout(() => this._failed(slot, 'Meshopt worker decode timed out.'), 120000);
-    slot.worker.postMessage({ id, views: packet.views }, [packet.buffer]);
+  }
+
+  // Queue at most one same-owner packet per ready worker when no other model is waiting without a worker.
+  private _prefetch(): void {
+    if (this._requests.size === 0) {
+      return;
+    }
+
+    if (this._requests.size > 1) {
+      for (const candidate of this._requests) {
+        if (candidate.next >= candidate.packets.length) {
+          continue;
+        }
+
+        let running = false;
+
+        for (const slot of this._slots) {
+          if (slot.active?.request === candidate) {
+            running = true;
+            break;
+          }
+        }
+
+        if (!running) {
+          return;
+        }
+      }
+    }
+
+    for (const slot of this._slots) {
+      const owner = slot.active?.request;
+
+      if (slot.ready && owner && !slot.queued && owner.next < owner.packets.length) {
+        slot.queued = { request: owner, packet: requireGltfValue(owner.packets[owner.next++]), id: ++this._id };
+
+        try {
+          this._send(slot, slot.queued, false);
+        } catch (error) {
+          this._failed(slot, error instanceof Error ? error.message : String(error));
+        }
+      }
+    }
   }
 
   private _receive(slot: Slot, reply: Reply | null | undefined): void {
@@ -279,10 +342,14 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
       slot.ready = true;
 
       try {
-        this._send(slot);
+        this._send(slot, job, true);
       } catch (error) {
         this._failed(slot, String(error));
+
+        return;
       }
+
+      this._prefetch();
 
       return;
     }
@@ -300,8 +367,11 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
         return;
       }
 
-      slot.active = null;
-      clearTimeout(slot.timer);
+      if (!slot.queued) {
+        slot.active = null;
+        clearTimeout(slot.timer);
+      }
+
       this._finish(request, new MeshoptBatchError(packet.start + reply.index, reply.message));
 
       return;
@@ -340,13 +410,20 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
       request.outputs[packet.start + i] = out;
     }
 
-    clearTimeout(slot.timer);
-    slot.active = null;
+    slot.active = slot.queued;
+    slot.queued = null;
+
+    if (slot.active) {
+      this._watch(slot);
+    } else {
+      clearTimeout(slot.timer);
+    }
 
     if (--request.remaining === 0) {
       this._finish(request);
     } else {
       this._dispatch();
+      this._prefetch();
     }
   }
 
@@ -354,6 +431,7 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     this._slots.delete(slot);
     clearTimeout(slot.timer);
     slot.active = null;
+    slot.queued = null;
     slot.worker.terminate();
   }
 
