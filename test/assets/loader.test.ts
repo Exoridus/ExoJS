@@ -1,4 +1,3 @@
-﻿import { encodeContainer } from '@codexo/exojs-build/asset-container';
 import type { MockInstance } from 'vitest';
 
 import type { CatalogEntry } from '#assets/AssetDefinitions';
@@ -1345,25 +1344,6 @@ describe('installing an asset type directly on a loader', () => {
     expect(calls).toBe(1);
   });
 
-  test('a codec that reads bytes powers loadContainer() for the type', async () => {
-    const loader = new Loader({ basePath: '/' });
-
-    loader._installAssetTypes([
-      testAssetType<string, BoundAsset>({ id: 'boundAsset', token: BoundAsset, create: async source => new BoundAsset(source) }),
-    ]);
-
-    const container = encodeContainer([{ source: 'x.dat', type: 'boundAsset', bytes: new TextEncoder().encode('hi') }]);
-
-    global.fetch = vi.fn(
-      async (): Promise<Response> =>
-        ({ ok: true, status: 200, statusText: 'OK', arrayBuffer: async () => container }) as unknown as Response,
-    );
-
-    await loader.loadContainer('pack.exoa');
-
-    expect((loader._peekResource(BoundAsset, 'x.dat') as BoundAsset).value).toBe('hi');
-  });
-
   test('throws when one type declares the same suffix twice', () => {
     const loader = new Loader({ basePath: '/' });
 
@@ -1387,78 +1367,6 @@ describe('installing an asset type directly on a loader', () => {
     loader._installAssetTypes([type()]);
 
     expect(() => loader._installAssetTypes([type()])).toThrow(/already installed/);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Coverage sweep - Loader.loadContainer() (exercised from within loader.test.ts's
-// own coverage scope; a broader format/roundtrip suite lives in
-// test/assets/asset-container.test.ts)
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('loadContainer()', () => {
-  const originalFetch = global.fetch;
-
-  afterEach(() => {
-    global.fetch = originalFetch;
-  });
-
-  const createCoreLoaderLocal = (): Loader => {
-    const loader = new Loader({ basePath: '/' });
-    materializeAssetTypes(loader, coreAssetTypes);
-
-    return loader;
-  };
-
-  const mockContainerFetch = (container: ArrayBuffer): void => {
-    global.fetch = vi.fn(
-      async (): Promise<Response> =>
-        ({ ok: true, status: 200, statusText: 'OK', arrayBuffer: async () => container }) as unknown as Response,
-    );
-  };
-
-  test('loads N assets from one container in a single request', async () => {
-    const container = encodeContainer([
-      { source: 'data/level.json', type: 'json', bytes: new TextEncoder().encode('{"score":42}') },
-      { source: 'docs/readme.txt', type: 'text', bytes: new TextEncoder().encode('hello world') },
-      { source: 'data/blob.bin', type: 'binary', bytes: new Uint8Array([1, 2, 3, 4]) },
-    ]);
-    mockContainerFetch(container);
-
-    const loader = createCoreLoaderLocal();
-    await loader.loadContainer('assets/pack.exoa');
-
-    expect(loader.get({ type: 'json', source: 'data/level.json' }).value).toEqual({ score: 42 });
-    expect(loader.get({ type: 'text', source: 'docs/readme.txt' }).value).toBe('hello world');
-    expect(new Uint8Array(loader.get({ type: 'binary', source: 'data/blob.bin' }).value)).toEqual(new Uint8Array([1, 2, 3, 4]));
-  });
-
-  test('throws on an unknown asset type and stores nothing', async () => {
-    const container = encodeContainer([{ source: 'x.dat', type: 'nonsense', bytes: new TextEncoder().encode('x') }]);
-    mockContainerFetch(container);
-
-    const loader = createCoreLoaderLocal();
-
-    await expect(loader.loadContainer('x.exoa')).rejects.toThrow(/unknown asset type "nonsense"/);
-  });
-
-  test('rejects when the resolved type cannot be read from bytes', async () => {
-    class BareAsset {}
-    const loader = new Loader({ basePath: '/' });
-
-    loader._installAssetTypes([
-      testAssetType<string, BareAsset>({
-        id: 'bare',
-        token: BareAsset,
-        codec: { fromResponse: response => response.text(), decode: stored => Promise.resolve(stored as string) },
-        create: async () => new BareAsset(),
-      }),
-    ]);
-
-    const container = encodeContainer([{ source: 'x.dat', type: 'bare', bytes: new Uint8Array([1]) }]);
-    mockContainerFetch(container);
-
-    await expect(loader.loadContainer('pack.exoa')).rejects.toThrow(/cannot be built from container bytes/);
   });
 });
 

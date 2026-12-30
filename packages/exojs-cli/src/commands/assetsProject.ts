@@ -27,8 +27,7 @@ Groups are immutable, content-addressed files; assets.manifest.json is replaced
 only after all groups succeed. Secrets are read from files, never JSON config.
 
 Project configuration is exo.config.ts (or .json); a standalone exopack config
-uses the same { assets: { ... } } model. Use --config if several files exist.
-The legacy explicit .exoa description remains accepted for migration only.`;
+uses the same { assets: { ... } } model. Use --config if several files exist.`;
 
 export const ASSETS_PROJECT_TYPES_USAGE = `Usage: exo assets types [--config <file>] [--target <name>] [--check] [--watch] [--json]
                         [--formats <module>]

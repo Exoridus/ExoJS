@@ -415,10 +415,6 @@ describe('Loader.inspect() snapshot contract', () => {
   });
 
   test('never reports background:true for a row that has already settled', () => {
-    // A producer that stores a payload for a (type, source) key directly -
-    // `loadContainer()`'s injection path calls `_storeResource` without going
-    // through the background queue's own dequeue/boost bookkeeping - must not
-    // leave a settled row also claiming to still be queued.
     const loader = new Loader();
     class FakeType {}
 

@@ -29,7 +29,7 @@ const MODULE = /\.(?:[cm]?[jt]sx?|json|vert|frag|glsl|wgsl)$/;
 const CONTENT = /\.mdx?$|(?:^|\/)LICENSE$/;
 const CONTENT_QUERY = /[?&](?:raw|url)(?:[=&]|$)/;
 const GLOBAL =
-  /(?:^|\/)(?:package\.json|[^/]*lock[^/]*\.(?:json|ya?ml)|tsconfig[^/]*\.json|[^/]*\.config\.[^/]+)$|^(?:scripts|\.github)\/(?!.*\.mdx?$)|^packages\/exojs-(?:build|config)\/|^packages\/exojs-cli\/src\/commands\/assetsPack\.ts$|(?:^|\/)(?:dist|generated)\//;
+  /(?:^|\/)(?:package\.json|[^/]*lock[^/]*\.(?:json|ya?ml)|tsconfig[^/]*\.json|[^/]*\.config\.[^/]+)$|^(?:scripts|\.github)\/(?!.*\.mdx?$)|^packages\/exojs-(?:build|config)\/|^packages\/exojs-cli\/src\/commands\/assetsProject\.ts$|(?:^|\/)(?:dist|generated)\//;
 const SOURCE_TREE = /^(?:src|test|examples)\/|^packages\/[^/]+\/(?:src|test)\/|^site\/src\//;
 // JavaScript realpath preserves Windows 8.3 spellings that Vite can mix with
 // native long names. Use native identity for every existing filesystem input.

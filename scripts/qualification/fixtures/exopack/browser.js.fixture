@@ -2,6 +2,7 @@ import { Application, Color, Scene } from '@codexo/exojs';
 import { cacheApiBlockStore } from '@codexo/exojs/assets';
 import { Sprite } from '@codexo/exojs/rendering';
 import { AssetPack } from '@codexo/exojs/exopack';
+import { assets, assetDependencies } from './.exo/catalog.ts';
 import player from './assets/textures/player.png';
 import theme from './assets/audio/theme.ogg';
 import ordinaryJson from './ordinary.json';
@@ -115,7 +116,19 @@ try {
   await game.app.loader.cacheSource({ type: 'json', source: 'levels/room.json' }, { dependencies: true });
   require(game.app.loader.inspect().length === 0 && groupPacks.get('shared').stats.fetchedBlocks > 0, 'D: cross-pack dependency prefetch has no resource ownership');
   const scope = game.app.loader.createScope({ name: 'chapter' });
-  const room = await scope.load('levels/room.json');
+  const keys = Object.keys(assets);
+  const mountedKeys = [...groupPacks.values()].flatMap(group => [...group.keys()]).sort();
+  require(JSON.stringify(keys.sort()) === JSON.stringify(mountedKeys), 'D: generated catalog covers the mounted groups exactly');
+  const dependencies = assetDependencies['levels/room.json'];
+  require(JSON.stringify(dependencies) === JSON.stringify(['shared/data.json', 'textures/player.png']) &&
+    JSON.stringify(groupPacks.get('region').entry('levels/room.json').dependencies) === JSON.stringify(dependencies),
+    'D: generated dependencies match the deployed room');
+  const level = await scope.load(assets);
+  const room = level['levels/room.json'];
+  require(keys.every(key => assets[key].source === key && game.app.loader.peek(assets[key]) === level[key]) &&
+    game.app.loader.inspect().length === keys.length && level['textures/player.png'].width === 16 &&
+    level['shared/data.json'].answer === 42 && level['characters/3.json'].health === 80,
+    'D: one scope owns the complete generated level before play', { entries: keys.length });
   game.app.loader.unmount(groupPacks.get('region'));
   require(await scope.load('levels/room.json') === room && room.name === 'first room', 'D: unmount preserves legitimately owned resources');
   scope.destroy();

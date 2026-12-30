@@ -31,7 +31,7 @@ Start with [the loader](https://exoridus.github.io/ExoJS/guide/assets/loading-an
 
 - **Produce content** — [Build plugin guide](../packages/exojs-build/GUIDE.md) and [discovery, cooking and packaging](architecture/exopack-pipeline.md).
 - **Implement a reader** — [binary format](architecture/exopack-format.md) and [streaming budgets](architecture/exopack-streaming-budget.md). [Architecture decisions](architecture/exopack-architecture.md) explain the design.
-- **Plan an integration** — [integration notes](architecture/exopack-integration-contracts.md) separate existing boundaries from proposed services. [ExoA conversion](architecture/exopack-migration.md) applies to existing containers.
+- **Plan an integration** — [integration notes](architecture/exopack-integration-contracts.md) separate existing boundaries from proposed services.
 
 ## Spatial rendering
 

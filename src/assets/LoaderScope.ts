@@ -1,4 +1,3 @@
-import type { ManifestPack } from '#assets/container/AssetManifest';
 import { Signal } from '#core/Signal';
 import type { Destroyable } from '#core/types';
 
@@ -16,7 +15,7 @@ import type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
 import type { AssetReloadOptions } from './AssetReload';
 import type { Assets, InferAssetsProperties } from './Assets';
 import { LoadBatch } from './LoadBatch';
-import type { InferLoadedMap, LoadContainerOptions, Loader, LoadOptions } from './Loader';
+import type { InferLoadedMap, Loader, LoadOptions } from './Loader';
 import type { LoadingQueue } from './LoadingQueue';
 
 /**
@@ -25,11 +24,10 @@ import type { LoadingQueue } from './LoadingQueue';
  *
  * `'app'` is the loader's own application-lifetime scope, `'scene'` a scene's
  * automatic scope, `'scope'` one created explicitly via
- * {@link Loader.createScope} or {@link LoaderScope.createScope}, `'container'`
- * the entries an asset container unpacked, and `'dependency'` the sub-assets a
- * single asset's own load pulled in.
+ * {@link Loader.createScope} or {@link LoaderScope.createScope}, and
+ * `'dependency'` the sub-assets a single asset's own load pulled in.
  */
-export type LoaderScopeKind = 'app' | 'scene' | 'scope' | 'container' | 'dependency';
+export type LoaderScopeKind = 'app' | 'scene' | 'scope' | 'dependency';
 
 /** Options for {@link Loader.createScope} and {@link LoaderScope.createScope}. */
 export interface LoaderScopeOptions {
@@ -265,24 +263,6 @@ export class LoaderScope implements Destroyable {
   }
 
   /**
-   * Unpacks an asset container (`.exoa`) and claims every entry under THIS
-   * scope, so the container's assets share this scope's lifetime rather than
-   * getting one of their own.
-   *
-   * An unpack that fails partway leaves the claims it already registered on
-   * this scope: the successful entries stay resident until released, or until
-   * the scope is destroyed. {@link Loader.loadContainer} creates and owns its
-   * scope instead, so it releases those partial claims itself.
-   *
-   * See {@link Loader.loadContainer} for the format and identity contract.
-   */
-  public loadContainer(source: string | ManifestPack, options?: LoadContainerOptions): Promise<void> {
-    this._assertLive('loadContainer');
-
-    return this._loader._loadContainerInto(this, source, options);
-  }
-
-  /**
    * Drops this scope's claim on one asset. The payload is freed only when no
    * other scope still holds it; a scope can never release another owner's claim.
    *
@@ -332,7 +312,7 @@ export class LoaderScope implements Destroyable {
    * already-destroyed scope is a no-op.
    *
    * Acquiring through the scope afterwards - {@link get}, {@link load},
-   * {@link loadContainer}, {@link createScope} - throws, because what it would
+   * or {@link createScope} - throws, because what it would
    * register has no owner left to release it.
    */
   public destroy(): void {

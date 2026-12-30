@@ -1009,7 +1009,7 @@ export class AssetResidency {
   private _registerRef(asset: CanonicalAsset, ref: AssetRef<unknown>, options: unknown): void {
     const { key } = asset;
     const abort = this._abort.get(key);
-    const active = this._backgroundQueue.has(key) || (abort?.cancelled !== true && (abort !== undefined || this._inFlight.has(key)));
+    const active = this._backgroundQueue.has(key) || (abort !== undefined && !abort.cancelled);
 
     this._registerHandle(ref, key);
     this._valueRefs.register(asset, ref, options, active);
@@ -1158,33 +1158,11 @@ export class AssetResidency {
   }
 
   /**
-   * Place work that materializes `asset` without a fetch - a container unpack -
-   * under the same in-flight identity a network load takes.
-   *
-   * Until the resource is stored, an untracked injection leaves the key looking
-   * completely unknown, so a `get()`/`load()` of the same source starts a
-   * competing acquisition whose payload overwrites the container's. Tracking it
-   * makes that caller join this work instead, which is what the container's
-   * "one identity, one payload" contract requires.
-   * @internal
-   */
-  public _trackInjection(asset: CanonicalAsset, injection: Promise<unknown>): Promise<unknown> {
-    if (!this._acquisitionOptions.has(asset.key)) {
-      this._acquisitionOptions.set(asset.key, asset.options);
-    }
-
-    this._valueRefs.retain(asset.key);
-
-    return this._trackInFlight(asset, injection);
-  }
-
-  /**
    * The scope a key's sub-asset loads claim under. One per key, reused across
    * retries so a second attempt does not strand the first attempt's claims, and
    * destroyed with the key itself.
-   * @internal
    */
-  public _dependencyScopeFor(asset: CanonicalAsset): LoaderScope {
+  private _dependencyScopeFor(asset: CanonicalAsset): LoaderScope {
     let scope = this._dependencyScopes.get(asset.key);
 
     if (scope === undefined) {
@@ -1215,12 +1193,6 @@ export class AssetResidency {
     const abort = this._abort.get(asset.key);
 
     if (abort === undefined) {
-      // An unpack cannot be aborted, but its last owner can still release its waiters.
-      if (!this._destroyed && this._inFlight.has(asset.key)) {
-        this._evicted.add(asset.key);
-        this._valueRefs.cancelUnclaimedInjection(asset.key);
-      }
-
       return;
     }
 
@@ -1248,7 +1220,7 @@ export class AssetResidency {
     this._releaseDependencies(asset.key);
   }
 
-  private _trackInFlight(asset: CanonicalAsset, promise: Promise<unknown>, abort?: SharedAbort): Promise<unknown> {
+  private _trackInFlight(asset: CanonicalAsset, promise: Promise<unknown>, abort: SharedAbort): Promise<unknown> {
     const key = asset.key;
     const trackedPromise = promise.finally(() => {
       // Clear only our OWN entry: a superseding load (e.g. a reclaim re-fetch
@@ -1264,9 +1236,9 @@ export class AssetResidency {
       // Disarm cancellation in the same tick the fetch settles: a release
       // arriving afterwards must not abort a request whose result already
       // landed. Same self-entry identity guard as the in-flight slot above.
-      abort?.settle();
+      abort.settle();
 
-      if (abort !== undefined && this._abort.get(key) === abort) {
+      if (this._abort.get(key) === abort) {
         this._abort.delete(key);
       }
     });
@@ -1276,7 +1248,7 @@ export class AssetResidency {
     // fetch, regardless of which verb (get/load/background) started it. An
     // aborted attempt already failed its handles before they could be re-armed.
     trackedPromise.catch((error: unknown) => {
-      if (abort?.signal.aborted !== true) {
+      if (!abort.signal.aborted) {
         this._onTrackedFailure(asset, error);
       }
     });
@@ -1413,7 +1385,7 @@ export class AssetResidency {
           continue;
         }
 
-        // A non-get producer (load(), container, background) may store into a
+        // A non-get producer (load(), background) may store into a
         // key whose handle is 'failed' (e.g. an earlier get() 404'd). fill() ->
         // settle() must run from a re-armed state so `.loaded` re-materializes a
         // resolved promise; without begin() the handle would read 'ready' while
@@ -1480,8 +1452,7 @@ export class AssetResidency {
     // awaiter holding that promise still resolves (the asset WAS complete);
     // evicting here drops the payload in place (re-arming `.loaded` to
     // 'loading') so it does not linger unclaimed. Gated on an actual deferred
-    // fill or an abandoned load: a never-claimed container store (no
-    // `_deferred` entry) must persist, not be freed on arrival.
+    // fill or an abandoned load.
     if ((filledDeferredHandle || abandoned) && !this._claims.has(key)) {
       this._evictKey(asset);
     }
@@ -1827,16 +1798,6 @@ export class AssetResidency {
    */
   public _hasStored(key: ResourceKey): boolean {
     return this._resources.has(key);
-  }
-
-  /**
-   * True if `key` already has a payload or has one on the way, so a second
-   * producer for the same canonical asset (a container unpacking an entry that
-   * was also loaded over the network) must not build a competing one.
-   * @internal
-   */
-  public _isMaterializing(key: ResourceKey): boolean {
-    return this._resources.has(key) || this._inFlight.has(key);
   }
 
   /**

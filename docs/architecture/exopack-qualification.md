@@ -4,7 +4,7 @@ This report covers the native content implementation on 2026-12-15. It distingui
 
 ## Baseline and integration status
 
-Development uses an isolated feature branch based on `next` commit `647838f4ade3628ca14c1d5e41c55bd73b2aed2b`. Remote `next` was rechecked during qualification and had not advanced. The latest published release was still v0.21.0; the actual released-v0.22 reconciliation is a remaining integration gate. No package publication, release or merge is part of this result. ExoA remains available for the pending release and migration; its retirement is explicitly gated in the [migration guide](exopack-migration.md).
+Development uses an isolated feature branch based on `next` commit `647838f4ade3628ca14c1d5e41c55bd73b2aed2b`. Remote `next` was rechecked during qualification and had not advanced. The latest published release was still v0.21.0; the actual released-v0.22 reconciliation is a remaining integration gate. No package publication, release or merge is part of this result. ExoA was available for this comparison.
 
 The Draft is [PR #1313](https://github.com/Exoridus/ExoJS/pull/1313). The implementation, formal format, tests, consumer harnesses and research are reviewable together. Human visual acceptance, the required CI verdict for the final head and released-baseline reconciliation remain distinct from local test success.
 

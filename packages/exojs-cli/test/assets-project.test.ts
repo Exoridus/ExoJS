@@ -43,6 +43,14 @@ const packPath = (): string =>
   );
 
 describe('ExoPack project commands', () => {
+  test('pack rejects positional inputs and unknown output flags without writing files', async () => {
+    write('exo.config.json', { assets: { root: 'assets' } });
+    write('assets/level.json', { name: 'first' });
+    expect(await runCli(['assets', 'pack', 'assets/level.json'])).toBe(1);
+    expect(await runCli(['assets', 'pack', '--manifest', 'output.json'])).toBe(1);
+    expect(readdirSync(work).sort()).toEqual(['assets', 'exo.config.json']);
+  });
+
   test.each([
     'exo.config.ts',
     'exo.config.mts',

@@ -1,8 +1,11 @@
-import { encodeContainer } from '@codexo/exojs-build/asset-container';
+import { webcrypto } from 'node:crypto';
+
+import { encodeAssetPack } from '@codexo/exojs-build/asset-pack';
 
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import type { MediaAssetOptions } from '#assets/factories/mediaSource';
 import { Loader } from '#assets/Loader';
+import { AssetPack } from '#assets/pack/AssetPack';
 import { AudioStream } from '#audio/AudioStream';
 import { Music } from '#audio/Music';
 import { Connectivity } from '#core/Connectivity';
@@ -276,62 +279,47 @@ describe('the online default', () => {
   });
 });
 
-describe('container entries', () => {
-  test('container bytes always materialize through the byte path', async () => {
-    const container = encodeContainer([{ source: 'intro.mp4', type: 'video', bytes: VIDEO_BYTES }]);
-    mockFetch(container);
+describe('mounted video', () => {
+  const video = { type: 'video', source: 'intro.mp4' } as const;
 
+  test.each([true, false])('keeps one payload across a provider change (packed first: %s)', async packedFirst => {
+    vi.stubGlobal('crypto', webcrypto);
+    const fetch = mockFetch();
     const loader = createCoreLoader();
-    const scope = loader.createScope({ name: 'level' });
+    const first = loader.createScope();
+    const second = loader.createScope();
+    const pack = new AssetPack(await encodeAssetPack([{ key: video.source, type: video.type, bytes: VIDEO_BYTES }]));
 
-    const queued = scope.loadContainer('pack.exoa');
-    const element = await reachReadiness();
+    try {
+      if (packedFirst) {
+        await loader.mount(pack);
+      }
 
-    await queued;
+      const queued = first.load(video);
+      const element = await reachReadiness();
+      const original = await queued;
 
-    expect(element.getAttribute('src')).toMatch(/^blob:/);
-  });
+      if (packedFirst) {
+        expect(element.getAttribute('src')).toMatch(/^blob:/);
+        loader.unmount(pack);
+      } else {
+        expect(element.getAttribute('src')).toBe('/assets/intro.mp4');
+        await loader.mount(pack);
+      }
 
-  test('a container entry joins a resident asset instead of building a second payload', async () => {
-    const container = encodeContainer([{ source: 'intro.mp4', type: 'video', bytes: VIDEO_BYTES }]);
-    const fetchSpy = mockFetch(container);
-    const loader = createCoreLoader();
-    const streaming = loader.createScope({ name: 'streaming' });
-    const packed = loader.createScope({ name: 'packed' });
-
-    const queued = streaming.load({ type: 'video', source: 'intro.mp4' });
-    const element = await reachReadiness();
-    const streamed = (await queued) as Video;
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-
-    await packed.loadContainer('pack.exoa');
-
-    // Only the container file itself was fetched: the entry resolves to the key
-    // the streamed load already made resident, so no second payload is built.
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    expect(loader.inspect().filter(row => row.locator.endsWith('intro.mp4'))).toHaveLength(1);
-    expect(loader.peek({ type: 'video', source: 'intro.mp4' })).toBe(streamed);
-    expect(capturedMedia.at(-1)).toBe(element);
-  });
-
-  test('a streamed load joins an entry the container already made resident', async () => {
-    const container = encodeContainer([{ source: 'intro.mp4', type: 'video', bytes: VIDEO_BYTES }]);
-    const fetchSpy = mockFetch(container);
-    const loader = createCoreLoader();
-    const packed = loader.createScope({ name: 'packed' });
-    const streaming = loader.createScope({ name: 'streaming' });
-
-    const unpacked = packed.loadContainer('pack.exoa');
-    const element = await reachReadiness();
-
-    await unpacked;
-
-    const fromContainer = loader.peek({ type: 'video', source: 'intro.mp4' });
-
-    expect(await streaming.load({ type: 'video', source: 'intro.mp4' })).toBe(fromContainer);
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    expect(capturedMedia.at(-1)).toBe(element);
+      expect(await second.load(video)).toBe(original);
+      first.destroy();
+      expect(loader.peek(video)).toBe(original);
+      expect(capturedMedia).toEqual([element]);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(pack.stats.fetchedBlocks).toBe(packedFirst ? 1 : 0);
+      second.destroy();
+      expect(loader.inspect()).toHaveLength(0);
+    } finally {
+      loader.destroy();
+      await pack.close();
+      vi.unstubAllGlobals();
+    }
   });
 });
 

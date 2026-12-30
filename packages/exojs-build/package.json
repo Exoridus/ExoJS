@@ -30,16 +30,6 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
-    "./asset-container": {
-      "types": "./dist/esm/assetContainer.d.ts",
-      "import": "./dist/esm/assetContainer.js",
-      "default": "./dist/esm/assetContainer.js"
-    },
-    "./asset-manifest": {
-      "types": "./dist/esm/assetManifest.d.ts",
-      "import": "./dist/esm/assetManifest.js",
-      "default": "./dist/esm/assetManifest.js"
-    },
     "./asset-reload": {
       "types": "./dist/esm/assetReload.d.ts",
       "import": "./dist/esm/assetReload.js",
