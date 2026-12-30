@@ -1,14 +1,6 @@
 import { requireGltfValue } from '../gltfChecks';
 import { MeshoptStream, unzig, yieldMeshopt } from './MeshoptStream';
 
-const put = (output: DataView, offset: number, stride: number, index: number): void => {
-  if (stride === 2) {
-    output.setUint16(offset, index, true);
-  } else {
-    output.setUint32(offset, index, true);
-  }
-};
-
 export const decodeIndices = async (source: Uint8Array, count: number, stride: number, signal?: AbortSignal): Promise<Uint8Array> => {
   if (source[0] !== 0xd1) {
     throw new Error('Expected meshopt index sequence v1.');
@@ -16,7 +8,8 @@ export const decodeIndices = async (source: Uint8Array, count: number, stride: n
 
   const stream = new MeshoptStream(source, source.length - 4, count);
   const bytes = new Uint8Array(count * stride);
-  const target = new DataView(bytes.buffer);
+  const target =
+    stride === 2 ? new Uint16Array(bytes.buffer, bytes.byteOffset, count) : new Uint32Array(bytes.buffer, bytes.byteOffset, count);
   let even = 0;
   let odd = 0;
 
@@ -31,15 +24,15 @@ export const decodeIndices = async (source: Uint8Array, count: number, stride: n
 
     for (let i = start; i < end; ++i) {
       const code = stream.varint();
-      const index = ((code & 1 ? odd : even) + unzig(code >>> 1)) >>> 0;
+      const delta = unzig(code >>> 1);
 
       if (code & 1) {
-        odd = index;
+        odd = (odd + delta) | 0;
+        target[i] = odd;
       } else {
-        even = index;
+        even = (even + delta) | 0;
+        target[i] = even;
       }
-
-      put(target, i * stride, stride, index);
     }
   }
 
@@ -67,96 +60,29 @@ const triangleStream = (source: Uint8Array, count: number): MeshoptStream => {
   return stream;
 };
 
+// One allocation for all decoder state. V8 reloads the bounds of each typed array separately.
+const FIFO = 32;
+const COUNTERS = 48;
+
 // Counts are monotonic so a reference to an unwritten slot cannot be mistaken for index zero.
-class TriangleVertices {
-  private readonly _fifo = new Uint32Array(16);
-  private _count = 0;
-  private _next = 0;
-  private _last = 0;
-
-  public constructor(private readonly _stream: MeshoptStream) {}
-
-  public adjacent(low: number): number {
-    if (low >= 1 && low <= 12) {
-      return this._vertex(low);
-    }
-
-    let value: number;
-
-    if (low === 0) {
-      value = this._next++;
-    } else if (low === 15) {
-      value = this._explicit();
-    } else {
-      this._last = (this._last + (low === 13 ? -1 : 1)) >>> 0;
-      value = this._last;
-    }
-
-    this._fifo[this._count++ & 15] = value;
-
-    return value;
+const recall = (state: Int32Array, count: number, distance: number): number => {
+  if (distance > count) {
+    throw new Error('Unwritten meshopt vertex.');
   }
 
-  public start(low: number, aux: number): number {
-    if (low >= 14 && aux === 0) {
-      this._next = 0;
-    }
+  return requireGltfValue(state[FIFO + ((count - distance) & 15)]);
+};
 
-    return low === 15 ? this._explicit() : this._next++;
-  }
-
-  public resolve(code: number): number {
-    if (code === 0) {
-      return this._next++;
-    }
-
-    return code === 15 ? this._explicit() : this._vertex(code - 1);
-  }
-
-  // Both references address the FIFO as it was before this triangle.
-  public remember(aux: number, a: number, b: number, c: number): void {
-    this._fifo[this._count++ & 15] = a;
-    const z = aux >> 4;
-    const w = aux & 15;
-
-    if (z === 0 || z === 15) {
-      this._fifo[this._count++ & 15] = b;
-    }
-
-    if (w === 0 || w === 15) {
-      this._fifo[this._count++ & 15] = c;
-    }
-  }
-
-  private _vertex(distance: number): number {
-    if (distance >= this._count) {
-      throw new Error('Unwritten meshopt vertex.');
-    }
-
-    return requireGltfValue(this._fifo[(this._count - 1 - distance) & 15]);
-  }
-
-  private _explicit(): number {
-    this._last = (this._last + unzig(this._stream.varint())) >>> 0;
-
-    return this._last;
-  }
-}
-
-const decodeFaces = (
-  stream: MeshoptStream,
-  target: DataView,
-  stride: number,
-  vertices: TriangleVertices,
-  edges: Uint32Array,
-  edgeCount: number,
-  start: number,
-  end: number,
-): number => {
-  const tail = stream.data.byteLength - 16;
+const decodeFaces = (stream: MeshoptStream, target: DataView, stride: number, state: Int32Array, start: number, end: number): void => {
+  const data = stream.data;
+  const tail = data.byteLength - 16;
+  let edgeCount = requireGltfValue(state[COUNTERS]);
+  let vertexCount = requireGltfValue(state[COUNTERS + 1]);
+  let next = requireGltfValue(state[COUNTERS + 2]);
+  let last = requireGltfValue(state[COUNTERS + 3]);
 
   for (let t = start; t < end; ++t) {
-    const code = stream.data.getUint8(1 + t);
+    const code = data.getUint8(1 + t);
     const edge = code >> 4;
     const low = code & 15;
     let a: number;
@@ -169,27 +95,75 @@ const decodeFaces = (
       }
 
       const slot = ((edgeCount - edge - 1) & 15) * 2;
-      a = requireGltfValue(edges[slot]);
-      b = requireGltfValue(edges[slot + 1]);
+      a = requireGltfValue(state[slot]);
+      b = requireGltfValue(state[slot + 1]);
 
-      c = vertices.adjacent(low);
+      if (low < 13) {
+        // New and recalled vertices alternate unpredictably, so select without branching.
+        // An existing edge implies at least one stored vertex.
+        const fresh = (low - 1) >>> 31;
+        c = (recall(state, vertexCount, low + 1 - fresh) & (fresh - 1)) | (next & -fresh);
+        next += fresh;
+        state[FIFO + (vertexCount & 15)] = c;
+        vertexCount += fresh;
+      } else {
+        const step = low === 13 ? -1 : 1;
+        last = (last + (low === 15 ? unzig(stream.varint()) : step)) | 0;
+        c = last;
+        state[FIFO + (vertexCount++ & 15)] = c;
+      }
     } else {
-      const aux = low < 14 ? stream.data.getUint8(tail + low) : stream.byte();
-      a = vertices.start(low, aux);
-      b = vertices.resolve(aux >> 4);
-      c = vertices.resolve(aux & 15);
-      vertices.remember(aux, a, b, c);
+      const aux = low < 14 ? data.getUint8(tail + low) : stream.byte();
+      const z = aux >> 4;
+      const w = aux & 15;
+
+      if (low >= 14 && aux === 0) {
+        next = 0;
+      }
+
+      // Explicit indices follow in vertex order. References address the FIFO as it was before this triangle.
+      if (low === 15) {
+        last = (last + unzig(stream.varint())) | 0;
+        a = last;
+      } else {
+        a = next++;
+      }
+
+      if (z === 15) {
+        last = (last + unzig(stream.varint())) | 0;
+        b = last;
+      } else {
+        b = z === 0 ? next++ : recall(state, vertexCount, z);
+      }
+
+      if (w === 15) {
+        last = (last + unzig(stream.varint())) | 0;
+        c = last;
+      } else {
+        c = w === 0 ? next++ : recall(state, vertexCount, w);
+      }
+
+      state[FIFO + (vertexCount++ & 15)] = a;
+
+      if (z === 0 || z === 15) {
+        state[FIFO + (vertexCount++ & 15)] = b;
+      }
+
+      if (w === 0 || w === 15) {
+        state[FIFO + (vertexCount++ & 15)] = c;
+      }
+
       const slot = (edgeCount++ & 15) * 2;
-      edges[slot] = b;
-      edges[slot + 1] = a;
+      state[slot] = b;
+      state[slot + 1] = a;
     }
 
     const first = (edgeCount++ & 15) * 2;
     const second = (edgeCount++ & 15) * 2;
-    edges[first] = c;
-    edges[first + 1] = b;
-    edges[second] = a;
-    edges[second + 1] = c;
+    state[first] = c;
+    state[first + 1] = b;
+    state[second] = a;
+    state[second + 1] = c;
     const offset = t * 3 * stride;
 
     if (stride === 2) {
@@ -203,7 +177,10 @@ const decodeFaces = (
     }
   }
 
-  return edgeCount;
+  state[COUNTERS] = edgeCount;
+  state[COUNTERS + 1] = vertexCount;
+  state[COUNTERS + 2] = next;
+  state[COUNTERS + 3] = last;
 };
 
 export const decodeTriangles = async (source: Uint8Array, count: number, stride: number, signal?: AbortSignal): Promise<Uint8Array> => {
@@ -213,10 +190,8 @@ export const decodeTriangles = async (source: Uint8Array, count: number, stride:
   stream.take(faces);
   const bytes = new Uint8Array(count * stride);
   const target = new DataView(bytes.buffer);
-  const vertices = new TriangleVertices(stream);
-  const edges = new Uint32Array(32);
-  let edgeCount = 0;
-
+  // Edge pairs, vertices, then the edge count, vertex count, next vertex and last explicit vertex.
+  const state = new Int32Array(COUNTERS + 4);
   const batch = 1 << 16;
 
   for (let t = 0; t < faces; t += batch) {
@@ -224,7 +199,7 @@ export const decodeTriangles = async (source: Uint8Array, count: number, stride:
       await yieldMeshopt(signal);
     }
 
-    edgeCount = decodeFaces(stream, target, stride, vertices, edges, edgeCount, t, Math.min(faces, t + batch));
+    decodeFaces(stream, target, stride, state, t, Math.min(faces, t + batch));
   }
 
   stream.finish();

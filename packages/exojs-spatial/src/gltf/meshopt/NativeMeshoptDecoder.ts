@@ -24,7 +24,7 @@
  * SOFTWARE.
  */
 import { checkAbort } from '../gltfChecks';
-import { decodeAttributes } from './meshoptAttributes';
+import { decodeAttributes, LANE_WORDS } from './meshoptAttributes';
 import { type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 import { filterAttributes } from './meshoptFilters';
 import { decodeIndices, decodeTriangles } from './meshoptIndices';
@@ -33,7 +33,7 @@ import { decodeIndices, decodeTriangles } from './meshoptIndices';
 export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
   public readonly supported = true;
   // Scratch is written and consumed within a block. All yields are between blocks.
-  private _lanes?: DataView;
+  private _lanes?: Int32Array;
 
   /** Borrow the compressed slice until settlement and return independently owned little-endian bytes. */
   public async decodeGltfBufferAsync(
@@ -55,7 +55,7 @@ export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
       return decodeIndices(source, count, stride, signal);
     }
 
-    this._lanes ??= new DataView(new ArrayBuffer(4 * 256));
+    this._lanes ??= new Int32Array(LANE_WORDS);
     const bytes = await decodeAttributes(source, count, stride, this._lanes, signal);
 
     if (filter !== 'NONE') {

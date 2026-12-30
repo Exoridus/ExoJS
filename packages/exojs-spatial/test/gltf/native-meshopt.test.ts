@@ -347,3 +347,39 @@ test('both index sequence baselines survive a cancellation checkpoint', async ()
   const actual = await native.decodeGltfBufferAsync(count, 4, stream, 'INDICES', 'NONE', new AbortController().signal);
   expect(Buffer.compare(actual, expected)).toBe(0);
 });
+
+test('escapes scatter into every row for each packed width', async () => {
+  // v1 control 1 selects widths 1, 2 and 4 with selectors 0, 1 and 2. The other three lanes stay zero.
+  for (const [selector, bits] of [1, 2, 4].entries()) {
+    const literal = (1 << bits) - 1;
+
+    for (let mask = 0; mask < 1 << 16; mask += 251) {
+      const packed = new Uint8Array(bits * 2);
+      const escapes: number[] = [];
+
+      for (let row = 0; row < 16; ++row) {
+        const escaped = (mask >> row) & 1;
+        const delta = escaped ? literal : row % literal;
+        const shift = bits === 1 ? row % 8 : 8 - bits - ((row * bits) % 8);
+        packed[(row * bits) >> 3]! |= delta << shift;
+
+        if (escaped) {
+          escapes.push(255 - row * 13);
+        }
+      }
+
+      await compare(16, 4, Uint8Array.of(0xa1, 0xa9, selector, ...packed, ...escapes, ...new Uint8Array(24)), attributes);
+    }
+  }
+});
+
+test('a timer can cancel a long decode between checkpoints', async () => {
+  const count = 1 << 22;
+  const source = new Uint8Array(count + 5);
+  source[0] = 0xd1;
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 0);
+  await expect(native.decodeGltfBufferAsync(count, 2, source, 'INDICES', 'NONE', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+});

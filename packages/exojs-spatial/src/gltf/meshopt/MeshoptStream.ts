@@ -19,13 +19,22 @@ export class MeshoptStream {
 
   public take(size: number): number {
     const start = this._offset;
-    this._offset += size;
+    this.seek(start + size);
 
-    if (this._offset > this._end) {
+    return start;
+  }
+
+  public get offset(): number {
+    return this._offset;
+  }
+
+  /** Commit a cursor that advanced through a local variable. */
+  public seek(offset: number): void {
+    if (offset > this._end) {
       throw new Error('Truncated meshopt payload.');
     }
 
-    return start;
+    this._offset = offset;
   }
 
   public byte(): number {
@@ -62,10 +71,18 @@ export class MeshoptStream {
 
 export const unzig = (value: number): number => (value >>> 1) ^ -(value & 1);
 
-// A microtask alone cannot admit cancellation from a timer or a UI event.
+// A microtask alone cannot admit cancellation from a timer or a UI event. Nested timers wait at
+// least 4 ms each. An open port would keep a server process alive.
 export const yieldMeshopt = async (signal: AbortSignal): Promise<void> => {
   await new Promise<void>(resolve => {
-    setTimeout(resolve, 0);
+    const { port1, port2 } = new MessageChannel();
+
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+
+    port2.postMessage(null);
   });
   checkAbort(signal);
 };
