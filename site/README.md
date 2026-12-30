@@ -1,6 +1,6 @@
 # ExoJS Site
 
-Astro + React docs/playground app for ExoJS. This package is private and is not published to npm.
+The private Astro and React workspace builds the Guides, API reference and Playground. After [repository setup](../CONTRIBUTING.md#one-time-clone-setup), run `pnpm --dir site dev` from the root. Edit [Guide sources](src/content/guide/), [example sources](../examples/README.md) or [brand inputs](public/brand/README.md) in place. The [site authoring rules](AGENTS.md) cover accessibility and validation.
 
 ## Relationship to `../examples`
 

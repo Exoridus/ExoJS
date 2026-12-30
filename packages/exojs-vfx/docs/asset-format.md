@@ -319,6 +319,6 @@ Custom JSON has depth limit 32, a 65536-node budget, arrays of at most 4096 elem
 
 ## Compatibility and remaining format work
 
-The format is additive to the unified optional `@codexo/exojs/vfx` API. Existing particles remain valid low-level native objects. During v0.22, `/particles` is a deprecated identity-preserving compatibility entry; removal is planned for v0.23. See [migration-v022.md](migration-v022.md).
+Use `@codexo/exojs/vfx` for both particle emitters and composed effects. Direct authoring uses `thickness` for a ring or `EnergyBeam` stroke. The [version upgrade](#versions-and-migration) applies to serialized ring layers. It does not rewrite constructor calls or `beam.width` in application code.
 
 Version 2 changes only the ring stroke name; every other version 1 document is also a valid version 2 document. The schema does not include arbitrary particle module serialization, shader uniform graphs, effect-owned field simulations or a full editor: fields stay caller-owned external resources, and unknown forms fail instead of creating no-op placeholder layers. The native example qualifies load, edit, save, reload and replay, and the device output test reloads a saved document and checks its field deposit on the GPU.

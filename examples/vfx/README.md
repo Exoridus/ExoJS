@@ -1,5 +1,7 @@
 # Native field showcases
 
+Open [Portal Siege](https://exoridus.github.io/ExoJS/playground/examples/vfx/arcane-portal/) to try the interaction. See [running examples locally](../README.md#change-an-example), [VFX composition](../../packages/exojs-vfx/README.md) and the [field ownership contract](../../packages/exojs-vfx/docs/fields.md) before changing a pass.
+
 [Portal Siege](arcane-portal.ts) combines a Tiny Dungeon ward with a localized impact and a portal. Tap the ward or press Space to cast. In [Ink Current](fluid-playground.ts), tap to change pigment, hold to pour and drag to stir a native fluid field. R resets either encounter.
 
 The direct examples and the performance runner retain the [shared measurement scene](../shared/vfx-scene.ts). The following table describes its scenarios, including the two original measurement variants.

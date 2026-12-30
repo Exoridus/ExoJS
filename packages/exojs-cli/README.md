@@ -1,10 +1,16 @@
 # @codexo/exojs-cli
 
-Command line tools for ExoJS projects. Run the package with `npx`; there is nothing to install permanently and nothing pinned to an engine version.
+Check a project, serve a built application or prepare assets with the `exo` executable. Use Node.js 24 or newer. From your project directory, run a one-off check with `npx --package @codexo/exojs-cli exo doctor`.
+
+## Preview a production build
 
 ```sh
-npx --package @codexo/exojs-cli exo --help
+npm install --save-dev --save-exact @codexo/exojs-cli
+npm run build
+npx exo serve dist --port 8080
 ```
+
+This assumes a build script that writes to `dist/`, as in the [Vite starter](https://exoridus.github.io/ExoJS/guide/getting-started/setup/). Open the printed address, then press Ctrl+C to stop the server. Run `npx exo --help` for the installed version's options. Check [deployment](https://exoridus.github.io/ExoJS/guide/shipping/deployment/) before sharing a build.
 
 ## `exo serve [dir]`
 
@@ -95,7 +101,7 @@ exo assets verify game.exopack --trust-key-file publisher-public.pem --trust-key
 
 Key files are explicit private inputs; key bytes are never command-line arguments, public config or reports. Encryption and signatures can be used together. Preserve and share the nonce ledger across every build using that key; losing or rolling back its state requires key rotation. This allocator rejects unsupported hosts before writing a key. Other platforms can use the build API with a platform-native durable nonce sequence. Reading protected packs, signature tooling and ordinary unencrypted packaging do not depend on the allocator.
 
-The [complete content pipeline guide](../../docs/architecture/exopack-pipeline.md) covers configuration, cooking, typed imports, strict paths, key providers, update contracts and current limitations. The [qualification report](../../docs/architecture/exopack-pipeline-qualification.md) includes reproducible checks and actual KTX validation results.
+The [complete content pipeline guide](https://github.com/Exoridus/ExoJS/blob/next/docs/architecture/exopack-pipeline.md) covers configuration, cooking, typed imports, strict paths, key providers, update contracts and current limitations. The [qualification report](https://github.com/Exoridus/ExoJS/blob/next/docs/architecture/exopack-pipeline-qualification.md) includes reproducible checks and actual KTX validation results.
 
 ## Legacy ExoA: `exo assets pack <pack-description> [--manifest <path>]`
 

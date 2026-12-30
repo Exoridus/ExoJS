@@ -1,10 +1,15 @@
 # Contributing to ExoJS
 
-ExoJS is a TypeScript-first, pnpm-workspace monorepo. Core (`@codexo/exojs`) lives at the repository root; official extensions and tooling live under `packages/`.
+Use Node.js 24 and the pnpm version pinned in [package.json](package.json). Start feature work from `next`. Core ships from the repository root, including runtime modules developed under `packages/`. Adapters and tools have their own manifests.
+
+- **New checkout** — [Set up the workspace](#one-time-clone-setup) and [choose checks](#validation).
+- **Changing an API** — Check the [package map](docs/README.md#packages), [import policy](#import-policy) and [distribution rules](#distribution).
+- **Writing an example** — Read the [example workflow](examples/README.md), [Guide sources](#guide-sources) and [visual evidence requirements](#visual-evidence-for-visible-changes).
+- **Preparing a pull request** — Check the [branching model](#branching-model) and [commit conventions](#commit-subjects-pull-request-descriptions-and-prose).
 
 ## Branching model
 
-`main` always reflects the last released version; `next` is the development line for the release after that. Feature and fix PRs target `next`. A PR targets `main` directly only for a patch on the current release (branch from `main`, not `next` — that keeps the patch free of unreleased `next` changes). A release cuts by merging `next` into `main` and tagging; see `scripts/release/RELEASING.md`.
+`main` always reflects the last released version; `next` is the development line for the release after that. Feature and fix PRs target `next`. A PR targets `main` directly only for a patch on the current release (branch from `main`, not `next` — that keeps the patch free of unreleased `next` changes). A release cuts by merging `next` into `main` and tagging; see [the release procedure](scripts/release/RELEASING.md).
 
 ## Changelog: written by the release cut, not by pull requests
 
@@ -109,24 +114,32 @@ An error class never hides inside the file of the class that throws it. A caller
 
 ## Per-package commands
 
-After one root `pnpm install`, every package builds, tests and packs on its own:
+After [bootstrap](#one-time-clone-setup), select a workspace by its manifest name. Available commands depend on the package. Run these from the root as separate examples.
 
 ```bash
 pnpm --filter @codexo/exojs build        # Core, including its runtime modules
 pnpm --filter @codexo/exojs-module-particles test
 pnpm --filter @codexo/exojs-tiled pack
-# …or from the package directory:
-pnpm build && pnpm test && pnpm pack
 ```
 
-Root scripts orchestrate the repository:
+Choose the commands that cover the change. Each line is a separate invocation.
 
-```bash
-pnpm typecheck    pnpm lint:all      pnpm test        pnpm build
-pnpm format:check pnpm verify:exports pnpm verify:package-policy
-pnpm verify:lockstep  pnpm typecheck:examples  pnpm typecheck:guides
-pnpm site:build   pnpm test:examples:smoke
+```sh
+pnpm typecheck
+pnpm lint:all
+pnpm format:check
+pnpm test
+pnpm build
+pnpm verify:exports
+pnpm verify:package-policy
+pnpm verify:lockstep
+pnpm typecheck:examples
+pnpm typecheck:guides
+pnpm site:build
+pnpm test:examples:smoke
 ```
+
+For complete README examples, run `pnpm exec vitest run test/site/readme-examples.test.ts`. The [selection list](scripts/ci/select-lanes.ts) determines which TypeScript fences compile against workspace sources. A change to a shipped entry also needs the [package checks](#distribution) against the packed artifact.
 
 Scripts forward their arguments, so a variant is an argument rather than a script of its own: `pnpm lint --fix`, `pnpm test --coverage`, `pnpm test:browser:webgl --reporter=verbose`. The measurement harnesses run through one runner, `pnpm perf <name>` (`pnpm perf` lists them); the cross-library benchmarks through `pnpm bench` (see `packages/exojs-bench`).
 
@@ -349,8 +362,8 @@ Do not ratchet a budget repeatedly to circumvent these thresholds. Earlier budge
 
 ## Distribution
 
-- `@codexo/exojs` ships one runtime with a small root and explicit [domain entries](README.md#packages). Give each public name one canonical home. Use a separate entry when it isolates an optional dependency or represents a distinct API. Adapters such as `@codexo/exojs-tiled` ship separately.
-- A public entry may combine sources from `src/` and private workspace modules under `packages/`. The Core build emits one shared ESM tree. Route imports through the public entry points so consumers share one Core instance. The release roles live in `scripts/release/lockstep-packages.ts`.
+- `@codexo/exojs` ships one runtime with a small root and explicit [domain entries](docs/README.md#packages). Give each public name one canonical home. Use a separate entry when it isolates an optional dependency or represents a distinct API. Adapters such as `@codexo/exojs-tiled` ship separately.
+- A public entry may combine sources from `src/` and private workspace modules under `packages/`. The Core build emits one shared ESM tree. Route imports through the public entry points so consumers share one Core instance. The release roles live in [the release matrix](scripts/release/lockstep-packages.ts).
 - Packages ship `.js`, `.d.ts` and source maps. The `exports` map defines the public interface. Check the packed declarations under both Bundler and NodeNext resolution.
-- Extensions are side-effect-free at the root; pass their descriptor to `ApplicationOptions.extensions` to equip an app. There is no global registry.
+- Keep adapter imports side-effect-free. Passing an asset class lets the loader install its type on first use. Register extensions explicitly when a descriptor has only a string ID and the type is not already registered.
 - The synchronized offline snapshot (npm tarballs + versioned ESM vendor trees + examples + built site) is the GitHub Full Release archive.

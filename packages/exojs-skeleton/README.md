@@ -1,18 +1,68 @@
 # @codexo/exojs/skeleton
 
-Native 2D skeletal and cutout animation for ExoJS: reusable rigs, slots with
-rigid or weighted attachments, bone sockets for ordinary scene nodes, IK and
-chain constraints, and a native JSON format. Animation playback uses the Core
-`AnimationController` and `AnimationClip`.
+Build 2D cutout characters, weighted meshes and bone sockets with `@codexo/exojs/skeleton`. Use `/skeleton/spine` for Spine conversion and `/skeleton/formats` for format tools. The [character rig guide](https://exoridus.github.io/ExoJS/next/guide/rendering/character-rigs/) shows how to load artwork and drive a rig.
 
-Ships inside `@codexo/exojs`; import it from the `/skeleton` subpath.
+## Install
+
+The rig, importer and format entries ship together in [Core 0.23](../../docs/README.md#packages).
+
+```sh
+npm install --save-exact @codexo/exojs
+```
+
+## Animate a bone
+
+Run this scene in a browser. The amber marker follows the hand socket. The scene owns the skeleton through its root, and the skeleton owns its sockets. A rig with slots can also display artwork from borrowed textures.
 
 ```ts
-import { AnimationClip } from '@codexo/exojs/animation';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
+class WaveScene extends Scene {
+  override init(): void {
+    const data = new SkeletonData({
+      bones: [{ name: 'arm' }, { name: 'hand', parent: 'arm', x: 80 }],
+      animations: {
+        wave: {
+          loop: true,
+          tracks: {
+            'arm/rotation': [
+              [0, -30],
+              [0.5, 30],
+              [1, -30],
+            ],
+          },
+        },
+      },
+    });
+    const robot = new Skeleton(data);
+    const hand = new Graphics();
+
+    hand.fillColor = new Color(0xffba60);
+    hand.drawCircle(0, 0, 10);
+    robot.setPosition(200, 150);
+    robot.attach('hand', hand);
+    this.root.addChild(robot);
+    robot.animate({ states: { wave: data.animation('wave') } }).play('wave');
+  }
+}
+
+const app = new Application({ scenes: { WaveScene }, canvas: { width: 400, height: 300, mount: 'body' } });
+
+await app.start(WaveScene);
+```
+
+## Add a skin
+
+The following example assumes a texture named `parts`. Attach the resulting skeleton to a scene before playing it.
+
+```ts
 import { Container, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 declare const parts: Texture;
+declare const parent: Container;
 
 const rig = new SkeletonData(
   {
@@ -42,6 +92,7 @@ const robot = new Skeleton(rig);
 const anim = robot.animate({ states: { wave: rig.animation('wave') } });
 
 robot.attach('hand', new Container());
+parent.addChild(robot);
 anim.play('wave');
 ```
 
@@ -137,5 +188,4 @@ preserving a lower Spine track's value.
 
 For native files loaded with `{ type: SkeletonData, source }`, the loader owns the `images` dependencies for as long as a loader scope claims the rig. Keep that scope alive while using the data or its instances, then destroy the instances and release the scope. Another independent claim on the same image keeps it resident. There is no separate `SkeletonData.destroy()` operation.
 
-See the Animation guide for the update order, gameplay synchronization and
-performance notes.
+See [animation](https://exoridus.github.io/ExoJS/guide/rendering/animation/) for update order and gameplay synchronization.

@@ -1,5 +1,7 @@
 # Native asset production pipeline
 
+[Loader guide](https://exoridus.github.io/ExoJS/guide/assets/loading-and-resources/) · [Build plugin](../../packages/exojs-build/GUIDE.md) · [CLI](../../packages/exojs-cli/README.md) · [Pipeline qualification](exopack-pipeline-qualification.md)
+
 ExoPack is a storage source for the existing Loader. The build pipeline discovers logical assets, optionally cooks their bytes, and writes one or more independently mountable containers. Loose-file applications continue to work without this package, a CLI invocation, encryption, or a container. The runtime entry is `@codexo/exojs/exopack`; the build package and external encoders belong in development dependencies.
 
 The [binary specification](exopack-format.md) defines the container and trust boundaries. [Comparative findings](exopack-research-pipeline.md) explain the roots, groups, descriptors, and processing decisions. This document describes the implemented project workflow and its limits.
