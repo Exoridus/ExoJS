@@ -21,10 +21,17 @@ const unpack = (stream: MeshoptStream, lane: DataView, start: number, bits: numb
     }
   } else if (bits === 1) {
     // v1 one-bit groups alone run least significant bit first.
-    const packed = data.getUint16(base, true);
+    let packed = data.getUint16(base, true);
 
-    for (let j = 0; j < 16; ++j) {
-      lane.setUint8(start + j, (packed >> j) & 1 ? stream.byte() : 0);
+    for (let j = 0; j < 16; j += 4) {
+      lane.setUint32(start + j, 0);
+    }
+
+    // Consume escapes in ascending bit order and leave absent deltas at zero.
+    while (packed !== 0) {
+      const index = 31 - Math.clz32(packed & -packed);
+      lane.setUint8(start + index, stream.byte());
+      packed &= packed - 1;
     }
   } else {
     const mask = (1 << bits) - 1;
@@ -35,10 +42,14 @@ const unpack = (stream: MeshoptStream, lane: DataView, start: number, bits: numb
       const b = (packed >> (bits * 2)) & mask;
       const c = (packed >> bits) & mask;
       const d = packed & mask;
-      lane.setUint8(start + j, a === mask ? stream.byte() : a);
-      lane.setUint8(start + j + 1, b === mask ? stream.byte() : b);
-      lane.setUint8(start + j + 2, c === mask ? stream.byte() : c);
-      lane.setUint8(start + j + 3, d === mask ? stream.byte() : d);
+      // Preserve left-to-right escape order and store the four deltas together.
+      lane.setUint32(
+        start + j,
+        ((a === mask ? stream.byte() : a) << 24) |
+          ((b === mask ? stream.byte() : b) << 16) |
+          ((c === mask ? stream.byte() : c) << 8) |
+          (d === mask ? stream.byte() : d),
+      );
     }
   }
 };
@@ -221,7 +232,13 @@ const validateTail = (data: DataView, end: number, seed: number, stride: number,
   }
 };
 
-export const decodeAttributes = async (source: Uint8Array, count: number, stride: number, signal?: AbortSignal): Promise<Uint8Array> => {
+export const decodeAttributes = async (
+  source: Uint8Array,
+  count: number,
+  stride: number,
+  lanes: DataView,
+  signal?: AbortSignal,
+): Promise<Uint8Array> => {
   const v1 = source[0] === 0xa1;
 
   if (!v1 && source[0] !== 0xa0) {
@@ -241,8 +258,6 @@ export const decodeAttributes = async (source: Uint8Array, count: number, stride
 
   const bytes = new Uint8Array(count * stride);
   const target = new DataView(bytes.buffer);
-  // v0 only needs a single group. v1 predictors can combine four full lanes.
-  const lanes = new DataView(new ArrayBuffer(v1 ? 4 * 256 : 16));
   let checkpoint = 1 << 20;
 
   for (let row = 0; row < count; row += block) {

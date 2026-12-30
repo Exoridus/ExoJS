@@ -150,24 +150,26 @@ Each PBR binding preserves independent minification, magnification, S wrap and T
 
 Configure one decoder on the Loader's first use of glTF. The default `GltfAssetType` installs none. Required meshopt fails before buffer acquisition if the decoder is absent or unsupported. Optional compression requires an authored fallback. With a decoder installed, the importer skips fallback-only buffers and reports decode errors without retrying another codec. It validates source ranges and budgets decoded bytes before decoding, then uses ordinary accessor, bounds and geometry checks.
 
-For an experimental TypeScript path without a meshopt dependency, WASM initialization or workers, use the public glTF entry point. The scope owns the load.
+Use the native module worker for gameplay streaming. Create one pool per application and reuse it across scopes and loads.
 
 ```ts
-import { GltfAssetType, NativeMeshoptDecoder } from '@codexo/exojs/gltf';
+import { GltfAssetType, MeshoptWorkerPool } from '@codexo/exojs/gltf';
 
-const type = new GltfAssetType(new NativeMeshoptDecoder());
+const meshopt = new MeshoptWorkerPool({ workers: 2, maxBytes: 128 * 1024 * 1024 });
+const type = new GltfAssetType(meshopt);
 const environment = await scope.load({ type, source: 'models/environment.glb' });
+
+// At application teardown, after releasing the scene and its scopes
+meshopt.destroy();
 ```
 
-For throughput-sensitive applications, keep the application-owned WASM decoder. Install `meshoptimizer` in the application and use its decoder entry point. The application owns any workers it configures.
+Workers start on demand. The pool admits up to 64 outstanding models and 16,384 views across one to four workers. Its byte limit covers all compressed snapshots and decoded outputs until each model settles, including queued work. The original GLB, worker heaps, object overhead, textures, geometry and renderer allocations are additional. Overload rejects before copying. Defer the load or reduce the working set. Batches group up to 64 views within 256 KiB of input plus output. A larger view travels alone. Only owned buffers transfer. Cancelling a load discards its pending packets and terminates workers executing its packets. Other loads continue. A subsequent load can start replacements.
 
-```ts
-import { GltfAssetType } from '@codexo/exojs/gltf';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
+The installed ESM entry resolves the sibling `meshopt.worker.js` as a module. With a bundler that does not copy worker URLs, serve the packaged `dist/esm/spatial/gltf/meshopt/meshopt.worker.js` as JavaScript and pass `workerUrl: new URL('/meshopt.worker.js', location.href)`. Allow the worker origin in `worker-src`. Missing worker support, policy failures, startup or decode timeouts and malformed data reject the load. There is no inline retry.
 
-const type = new GltfAssetType(MeshoptDecoder);
-const environment = await scope.load({ type, source: 'models/environment.glb' });
-```
+Use [StreamingBudget](../../src/assets/StreamingBudget.ts) for scene admission. Begin the reservation before loading, commit before activation, finish in a finally block and release residency after retirement. Include post-decode geometry and upload costs. Worker decoding does not move accessor conversion, material creation or the first draw off the main thread.
+
+Servers and loading screens can explicitly run the same algorithm inline with `new GltfAssetType(new NativeMeshoptDecoder())` from `@codexo/exojs/gltf`. Existing application-supplied `GltfMeshoptDecoder` implementations still work. Implementing the optional `decodeGltfBuffersAsync` method opts into ordered, all-or-nothing batches.
 
 ### Native buffer views
 
@@ -181,7 +183,7 @@ The native decoder follows [EXT_meshopt_compression](https://github.com/KhronosG
 
 An omitted filter means NONE. The native profile requires zero-filled attribute tail padding and unused group selector bits for both versions, as emitted by the reference encoder. Other combinations, legacy v0 indices and future headers are unsupported. Attribute stride here describes the compressed extension's decoded records. Core glTF still limits a declared parent stride to 252. Filtered KHR views with real fallback data may use authored fallback bounds. Normalized filters allow one unit of rounding variation across implementations. EXPONENTIAL is exact. The bitstreams have no checksum, so structurally valid byte changes can decode to different values.
 
-Direct `decodeGltfBufferAsync(count, stride, source, mode, filter, signal?)` calls accept the union of the two profiles. The importer enforces the declared extension. Keep the input slice unchanged until settlement. Each call returns an independent little-endian `Uint8Array`. The decoder runs on the calling thread and yields between large chunks when given an abort signal. Small views run synchronously before promise settlement. The Loader checks cancellation before and after each view, including for five-argument external adapters that ignore the optional signal.
+Direct `decodeGltfBufferAsync(count, stride, source, mode, filter, signal?)` calls accept the union of the two profiles. The importer enforces the declared extension. Keep the input slice unchanged until settlement. Each call returns an independent little-endian `Uint8Array`. The inline decoder runs on the calling thread and yields between large chunks when given an abort signal. Small views run synchronously before promise settlement. The Loader checks cancellation around batch dispatch and individual calls, including for five-argument external adapters that ignore the optional signal.
 
 The [offline cooker](exopack-pipeline.md) keeps its own encoder, validation decoder and simplifier. It can emit EXT v0 ATTRIBUTES or v1 INDICES when smaller, and accepts existing KHR input only with `experimental: true`. Choosing a runtime decoder leaves the asset bytes unchanged.
 

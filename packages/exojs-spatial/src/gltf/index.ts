@@ -27,9 +27,10 @@ export type {
   GltfTextureDefinition,
   GltfTextureInfo,
 } from './gltfMaterials';
-export type { GltfMeshoptDecoder } from './gltfMeshopt';
+export type { GltfMeshoptBuffer, GltfMeshoptDecoder } from './gltfMeshopt';
 export type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } from './gltfMetadata';
 export { type GltfMesh, GltfModel, type GltfPrimitive } from './GltfModel';
 export type { GltfVariantMaterials } from './gltfSceneExtensions';
 export type { GltfSchema } from './gltfSchema';
+export { MeshoptWorkerPool, type MeshoptWorkerPoolOptions } from './meshopt/MeshoptWorkerPool';
 export { NativeMeshoptDecoder } from './meshopt/NativeMeshoptDecoder';

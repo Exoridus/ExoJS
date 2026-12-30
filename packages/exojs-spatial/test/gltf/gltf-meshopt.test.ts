@@ -224,3 +224,28 @@ test('native failures preserve the source path, release claims and never retry w
     loader.destroy();
   }
 });
+
+test('submits one ordered batch per GLB and never retries a failed batch inline', async () => {
+  const { json, encoded } = await compressedBox(1, khr);
+  const loader = createGltfLoader();
+  const native = new NativeMeshoptDecoder();
+  const single = vi.spyOn(native, 'decodeGltfBufferAsync');
+  const type = new GltfAssetType({
+    supported: true,
+    decodeGltfBufferAsync: single,
+    async decodeGltfBuffersAsync(views) {
+      expect(views.map(v => v.mode)).toEqual(['INDICES', 'ATTRIBUTES']);
+
+      return [new Uint8Array(72), new Uint8Array(1)];
+    },
+  });
+
+  try {
+    await expect(loader.load({ type, source: glbBytes(json, encoded.buffer) })).rejects.toThrow(
+      'bufferViews[1].extensions.KHR_meshopt_compression',
+    );
+    expect(single).not.toHaveBeenCalled();
+  } finally {
+    loader.destroy();
+  }
+});

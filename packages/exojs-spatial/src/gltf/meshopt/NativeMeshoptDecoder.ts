@@ -23,16 +23,18 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { checkAbort, GLTF_LIMITS, integer } from '#gltf/gltfData';
-import { type GltfMeshoptDecoder, meshoptCodec } from '#gltf/gltfMeshopt';
+import { checkAbort } from '#gltf/gltfData';
+import { type GltfMeshoptDecoder, validateMeshoptBuffer } from '#gltf/gltfMeshopt';
 
 import { decodeAttributes } from './meshoptAttributes';
 import { filterAttributes } from './meshoptFilters';
 import { decodeIndices, decodeTriangles } from './meshoptIndices';
 
-/** Experimental, opt-in TypeScript decoder for glTF meshopt buffer views. No module startup or worker ownership. */
+/** Inline TypeScript decoder for servers and loading screens. Use MeshoptWorkerPool for gameplay. */
 export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
   public readonly supported = true;
+  // Scratch is written and consumed within a block. All yields are between blocks.
+  private _lanes?: DataView;
 
   /** Borrow the compressed slice until settlement and return independently owned little-endian bytes. */
   public async decodeGltfBufferAsync(
@@ -44,11 +46,7 @@ export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
     signal?: AbortSignal,
   ): Promise<Uint8Array> {
     checkAbort(signal);
-    integer(stride, 'meshopt.byteStride', 1, 256);
-    integer(count, 'meshopt.count', 1, Math.floor(GLTF_LIMITS.decodedBytes / stride));
-    integer(source.byteLength, 'meshopt.byteLength', 1, GLTF_LIMITS.bufferBytes);
-    // Standalone calls accept the union. GltfAssetType applies extension-specific restrictions first.
-    meshoptCodec(mode, filter, stride, count, 'meshopt', true);
+    validateMeshoptBuffer(count, stride, source, mode, filter);
 
     if (mode === 'TRIANGLES') {
       return decodeTriangles(source, count, stride, signal);
@@ -58,7 +56,8 @@ export class NativeMeshoptDecoder implements GltfMeshoptDecoder {
       return decodeIndices(source, count, stride, signal);
     }
 
-    const bytes = await decodeAttributes(source, count, stride, signal);
+    this._lanes ??= new DataView(new ArrayBuffer(4 * 256));
+    const bytes = await decodeAttributes(source, count, stride, this._lanes, signal);
 
     if (filter !== 'NONE') {
       checkAbort(signal);

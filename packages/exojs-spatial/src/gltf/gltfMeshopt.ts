@@ -1,10 +1,19 @@
-import { checkAbort, type DecodeBudget, fail, integer, record, reference } from './gltfData';
+import { checkAbort, type DecodeBudget, fail, GLTF_LIMITS, integer, record, reference, requireGltfValue } from './gltfData';
 import type { GltfTables } from './gltfDocument';
 
 const extMeshopt = 'EXT_meshopt_compression';
 const khrMeshopt = 'KHR_meshopt_compression';
 export const meshoptExtensions = [extMeshopt, khrMeshopt] as const;
 type MeshoptExtension = (typeof meshoptExtensions)[number];
+
+/** A borrowed compressed slice. Decoders must leave its backing store attached. */
+export interface GltfMeshoptBuffer {
+  readonly count: number;
+  readonly stride: number;
+  readonly source: Uint8Array;
+  readonly mode: string;
+  readonly filter: string;
+}
 
 /** Optional decoder. The application owns the module and any workers it configures. */
 export interface GltfMeshoptDecoder {
@@ -17,6 +26,8 @@ export interface GltfMeshoptDecoder {
     filter: string,
     signal?: AbortSignal,
   ): Promise<Uint8Array>;
+  /** Optional ordered batch for decoders that can amortize dispatch across a model. */
+  decodeGltfBuffersAsync?(views: readonly GltfMeshoptBuffer[], signal?: AbortSignal): Promise<readonly Uint8Array[]>;
 }
 
 interface MeshoptView {
@@ -60,6 +71,14 @@ export const meshoptCodec = (
   }
 
   return { mode, filter };
+};
+
+export const validateMeshoptBuffer = (count: number, stride: number, source: Uint8Array, mode: string, filter: string): void => {
+  integer(stride, 'meshopt.byteStride', 1, 256);
+  integer(count, 'meshopt.count', 1, Math.floor(GLTF_LIMITS.decodedBytes / stride));
+  integer(source.byteLength, 'meshopt.byteLength', 1, GLTF_LIMITS.bufferBytes);
+  // Standalone calls accept the union. GltfAssetType applies extension-specific restrictions first.
+  meshoptCodec(mode, filter, stride, count, 'meshopt', true);
 };
 
 const meshoptEntry = (extensions: unknown, path: string, tables: GltfTables): MeshoptExtension | undefined => {
@@ -167,36 +186,81 @@ export const planMeshoptViews = (
   });
 };
 
-export const decodeMeshoptView = async (
-  view: MeshoptView,
+/** @internal Index in the compressed subset, before mapping back to the source document. */
+export class MeshoptBatchError extends Error {
+  public constructor(
+    public readonly index: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const decodeMeshoptViews = async (
+  plans: ReadonlyArray<MeshoptView | undefined>,
   buffers: readonly ArrayBuffer[],
   decoder: GltfMeshoptDecoder,
-  index: number,
   signal?: AbortSignal,
-): Promise<Uint8Array> => {
-  checkAbort(signal);
-  const path = `bufferViews[${index}].extensions.${view.extension}`;
-  const source = new Uint8Array(reference(view.buffer, buffers, path), view.offset, view.length);
+): Promise<ReadonlyArray<Uint8Array | undefined>> => {
+  const requests: GltfMeshoptBuffer[] = [];
+  const paths: string[] = [];
+  const indices: number[] = [];
+  const result: Array<Uint8Array | undefined> = [];
 
-  if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0 && !(view.extension === khrMeshopt && source[0] === 0xa1)) {
-    return fail(path, `unsupported attribute bitstream version for ${view.extension}.`);
+  for (const [index, view] of plans.entries()) {
+    if (view === undefined) {
+      continue;
+    }
+
+    const path = `bufferViews[${index}].extensions.${view.extension}`;
+    const source = new Uint8Array(reference(view.buffer, buffers, path), view.offset, view.length);
+
+    if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0 && !(view.extension === khrMeshopt && source[0] === 0xa1)) {
+      fail(path, `unsupported attribute bitstream version for ${view.extension}.`);
+    }
+
+    const { count, stride, mode, filter } = view;
+    requests.push({ count, stride, source, mode, filter });
+    paths.push(path);
+    indices.push(index);
   }
 
-  let bytes: Uint8Array;
+  if (requests.length === 0) {
+    return result;
+  }
+
+  checkAbort(signal);
+  let current = 0;
 
   try {
-    bytes = await decoder.decodeGltfBufferAsync(view.count, view.stride, source, view.mode, view.filter, signal);
+    let batch: readonly Uint8Array[] | undefined;
+
+    if (decoder.decodeGltfBuffersAsync) {
+      batch = await decoder.decodeGltfBuffersAsync(requests, signal);
+      checkAbort(signal);
+
+      if (!Array.isArray(batch) || batch.length !== requests.length) {
+        throw new Error('unexpected buffer count.');
+      }
+    }
+
+    for (const [i, request] of requests.entries()) {
+      current = i;
+      const { count, stride, source, mode, filter } = request;
+      const bytes = batch === undefined ? await decoder.decodeGltfBufferAsync(count, stride, source, mode, filter, signal) : batch[i];
+      checkAbort(signal);
+
+      if (bytes?.byteLength !== count * stride) {
+        throw new Error('meshopt decoder returned an unexpected byte length.');
+      }
+
+      result[requireGltfValue(indices[i])] = bytes;
+    }
   } catch (error) {
     checkAbort(signal);
-
-    return fail(path, `meshopt decoder failed: ${error instanceof Error ? error.message : String(error)}`);
+    const index = error instanceof MeshoptBatchError ? error.index : current;
+    fail(paths[index] ?? 'bufferViews', `meshopt decoder failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  checkAbort(signal);
-
-  if (bytes.byteLength !== view.count * view.stride) {
-    return fail(path, 'meshopt decoder returned an unexpected byte length.');
-  }
-
-  return bytes;
+  return result;
 };
