@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - **Isolate backend lifecycle observers and retain bounded recovery.** WebGL2 and WebGPU loss/restoration listener failures no longer prevent other observers from releasing resources or trigger another acquisition after successful WebGPU recovery. Application-level observer failures are reported through the existing error pipeline.
+- **Preserve reactive notification order after cancellation.** Unsubscribing during a batch or a listener callback no longer lets deeper computations run before their sources. Cancelling queued work releases its owner without searching the queue.
+- **Make bundle budgets reproducible across checkouts.** The size gate and CI summary now measure the same relative imports and report gzip sizes to the byte.
 
 ## [0.23.0] - 2026-12-29
 

@@ -274,8 +274,12 @@ export interface ReactiveJob {
 let batchDepth = 0;
 let flushing = false;
 let flushIndex = -1;
+// Only slot numbers move during insertion. Cancellation can release the owner
+// directly without reindexing displaced jobs or allocating per-job wrappers.
 const jobs: Array<ReactiveJob | null> = [];
-const pending = new Set<ReactiveJob>();
+const order: number[] = [];
+let orderLength = 0;
+const pending = new Map<ReactiveJob, number>();
 const maxReactionRounds = 100;
 
 /** @internal Enqueue without delivering until all synchronous invalidation edges have been visited. */
@@ -284,26 +288,51 @@ export const enqueueReaction = (job: ReactiveJob): void => {
     return;
   }
 
-  pending.add(job);
-
-  let index = jobs.length;
+  let index = orderLength;
   const rank = job._rank();
 
-  while (index > flushIndex + 1 && (jobs[index - 1]?._rank() ?? -1) > rank) {
+  while (index > flushIndex + 1) {
+    const previous = jobs[order[index - 1]!];
+
+    if (previous && previous._rank() <= rank) {
+      break;
+    }
+
     index--;
   }
 
-  jobs.splice(index, 0, job);
+  let slot = jobs.length;
+
+  if (index < orderLength && jobs[order[index]!] === null) {
+    // Reuse a cancelled position when a job is repeatedly replaced between peers.
+    slot = order[index]!;
+  } else {
+    for (let i = orderLength; i > index; i--) {
+      order[i] = order[i - 1]!;
+    }
+
+    order[index] = slot;
+    orderLength++;
+  }
+
+  jobs[slot] = job;
+  pending.set(job, slot);
 };
 
 /** @internal Drops queued work and its owner reference, including while another job is delivering. */
 export const cancelReaction = (job: ReactiveJob): void => {
-  pending.delete(job);
+  const slot = pending.get(job);
 
-  for (let index = flushIndex + 1; index < jobs.length; index++) {
-    if (jobs[index] === job) {
-      jobs[index] = null;
-    }
+  if (slot === undefined) {
+    return;
+  }
+
+  pending.delete(job);
+  jobs[slot] = null;
+
+  // Retire each cancelled tail once, including repeated enqueue/cancel pairs.
+  while (orderLength > flushIndex + 1 && jobs[order[orderLength - 1]!] === null) {
+    orderLength--;
   }
 };
 
@@ -319,9 +348,10 @@ export const flushReactions = (): void => {
   let failure: { readonly error: unknown } | null = null;
 
   try {
-    for (flushIndex = 0; flushIndex < jobs.length; flushIndex++) {
-      const job = jobs[flushIndex];
-      jobs[flushIndex] = null;
+    for (flushIndex = 0; flushIndex < orderLength; flushIndex++) {
+      const slot = order[flushIndex]!;
+      const job = jobs[slot];
+      jobs[slot] = null;
 
       if (job === null || job === undefined || !pending.delete(job)) {
         continue;
@@ -346,7 +376,14 @@ export const flushReactions = (): void => {
     }
   } finally {
     jobs.length = 0;
-    pending.clear();
+    // Reuse only numeric scratch space, shrinking it after a smaller batch.
+    order.length = orderLength;
+    orderLength = 0;
+
+    if (pending.size > 0) {
+      pending.clear();
+    }
+
     flushIndex = -1;
     flushing = false;
   }
