@@ -2,6 +2,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { expect, test, vi } from 'vitest';
 
 import { GltfAssetType } from '#gltf/GltfAssetType';
+import { NativeMeshoptDecoder } from '#gltf/meshopt/NativeMeshoptDecoder';
 
 import { createGltfLoader, fixtureSource, glbBytes, type JsonRecord, triangleSource } from './gltfTestData';
 
@@ -33,13 +34,16 @@ const compressedBox = async (version: 0 | 1 = 0, name = extension) => {
 };
 
 test.each([
-  [0, extension],
-  [0, khr],
-  [1, khr],
-] as const)('decodes interleaved geometry with meshopt version %s (%s)', async (version, name) => {
+  [0, extension, 'WASM', MeshoptDecoder],
+  [0, khr, 'WASM', MeshoptDecoder],
+  [1, khr, 'WASM', MeshoptDecoder],
+  [0, extension, 'native', new NativeMeshoptDecoder()],
+  [0, khr, 'native', new NativeMeshoptDecoder()],
+  [1, khr, 'native', new NativeMeshoptDecoder()],
+] as const)('decodes interleaved geometry with meshopt version %s (%s, %s)', async (version, name, _label, decoder) => {
   const { json, encoded } = await compressedBox(version, name);
   const loader = createGltfLoader();
-  const type = new GltfAssetType(MeshoptDecoder);
+  const type = new GltfAssetType(decoder);
 
   try {
     const raw = await loader.load({ type, source: fixtureSource('BoxInterleaved') });
@@ -68,7 +72,10 @@ test('rejects an EXT view with a KHR bitstream and rejects dual extension annota
   }
 });
 
-test('decodes the KHR COLOR filter and permits distinct authored fallback bounds', async () => {
+test.each([
+  ['WASM', MeshoptDecoder],
+  ['native', new NativeMeshoptDecoder()],
+] as const)('decodes the KHR COLOR filter and permits distinct authored fallback bounds (%s)', async (_label, decoder) => {
   await MeshoptEncoder.ready;
   const source = triangleSource();
   const rgba = new Float32Array([0.75, 0, 0, 1, 0.75, 0, 0, 1, 0.75, 0, 0, 1]);
@@ -97,7 +104,7 @@ test('decodes the KHR COLOR filter and permits distinct authored fallback bounds
   const loader = createGltfLoader();
 
   try {
-    const model = await loader.load({ type: new GltfAssetType(MeshoptDecoder), source });
+    const model = await loader.load({ type: new GltfAssetType(decoder), source });
     expect(model.getMesh(0).primitives[0]!.geometry.vertices[8]).toBeCloseTo(0.75, 1);
   } finally {
     loader.destroy();
@@ -185,6 +192,59 @@ test('cancelling while a decoder runs leaves no published model or dependency cl
     await expect(pending).rejects.toThrow();
     expect(decodeGltfBufferAsync).toHaveBeenCalledTimes(1);
     expect(loader.inspect()).toHaveLength(0);
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('native failures preserve the source path, release claims and never retry with an authored fallback', async () => {
+  const { json, encoded, original } = await compressedBox();
+  delete json.extensionsRequired;
+  const loader = createGltfLoader();
+  const scope = loader.createScope();
+  const type = new GltfAssetType(new NativeMeshoptDecoder());
+  const source = { json, buffers: [encoded.buffer, original] };
+  const header = encoded[0]!;
+
+  try {
+    encoded[0] = 0xd0;
+    await expect(scope.load({ type, source })).rejects.toThrow('bufferViews[0].extensions.EXT_meshopt_compression');
+    expect(loader.inspect()).toMatchObject([{ inFlight: false, dependencies: [] }]);
+    encoded[0] = header;
+    const views = json.bufferViews as Array<{ extensions: Record<string, JsonRecord> }>;
+    views[1]!.extensions[extension]!.filter = 'COLOR';
+    await expect(scope.load({ type, source })).rejects.toThrow('unsupported meshopt filter');
+    expect(loader.inspect()).toMatchObject([{ inFlight: false, dependencies: [] }]);
+    delete views[1]!.extensions[extension]!.filter;
+    const model = await scope.load({ type, source });
+    expect(model.getMesh(0).primitives[0]!.geometry.vertexCount).toBe(24);
+    scope.destroy();
+    expect(loader.inspect()).toHaveLength(0);
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('submits one ordered batch per GLB and never retries a failed batch inline', async () => {
+  const { json, encoded } = await compressedBox(1, khr);
+  const loader = createGltfLoader();
+  const native = new NativeMeshoptDecoder();
+  const single = vi.spyOn(native, 'decodeGltfBufferAsync');
+  const type = new GltfAssetType({
+    supported: true,
+    decodeGltfBufferAsync: single,
+    async decodeGltfBuffersAsync(views) {
+      expect(views.map(v => v.mode)).toEqual(['INDICES', 'ATTRIBUTES']);
+
+      return [new Uint8Array(72), new Uint8Array(1)];
+    },
+  });
+
+  try {
+    await expect(loader.load({ type, source: glbBytes(json, encoded.buffer) })).rejects.toThrow(
+      'bufferViews[1].extensions.KHR_meshopt_compression',
+    );
+    expect(single).not.toHaveBeenCalled();
   } finally {
     loader.destroy();
   }

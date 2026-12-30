@@ -314,8 +314,10 @@ export class GltfAccessor {
       return fail(this._path, 'component read exceeds the accessor.');
     }
 
-    const column = Math.floor(component / this._rows);
-    const componentOffset = column * this._columnStride + (component % this._rows) * this._componentBytes;
+    const componentOffset =
+      component < this._rows
+        ? component * this._componentBytes
+        : Math.floor(component / this._rows) * this._columnStride + (component % this._rows) * this._componentBytes;
     const sparse = this._sparseIndices;
 
     if (sparse !== undefined) {
@@ -408,6 +410,11 @@ export class GltfAccessor {
   }
 
   private _validateValues(): void {
+    // Integer components are finite by construction. Layout and sparse ranges are already checked.
+    if (this.min === undefined && this.max === undefined && this.layout.componentType !== 5126) {
+      return;
+    }
+
     const actualMin = Array<number>(this.components).fill(Infinity);
     const actualMax = Array<number>(this.components).fill(-Infinity);
 

@@ -1,16 +1,13 @@
-import { checkAbort, type DecodeBudget, fail, integer, record, reference } from './gltfData';
+import { checkAbort, type DecodeBudget, fail, integer, record, reference, requireGltfValue } from './gltfData';
 import type { GltfTables } from './gltfDocument';
+import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, meshoptCodec } from './meshopt/meshoptCodec';
+
+export type { GltfMeshoptBuffer, GltfMeshoptDecoder } from './meshopt/meshoptCodec';
 
 const extMeshopt = 'EXT_meshopt_compression';
 const khrMeshopt = 'KHR_meshopt_compression';
 export const meshoptExtensions = [extMeshopt, khrMeshopt] as const;
 type MeshoptExtension = (typeof meshoptExtensions)[number];
-
-/** Optional decoder. The application owns the module and any workers it configures. */
-export interface GltfMeshoptDecoder {
-  readonly supported: boolean;
-  decodeGltfBufferAsync(count: number, stride: number, source: Uint8Array, mode: string, filter: string): Promise<Uint8Array>;
-}
 
 interface MeshoptView {
   readonly extension: MeshoptExtension;
@@ -24,36 +21,6 @@ interface MeshoptView {
 }
 
 export const permitsFallbackBounds = (view: MeshoptView | undefined): boolean => view?.extension === khrMeshopt && view.filter !== 'NONE';
-
-const meshoptCodec = (
-  mode: unknown,
-  filter: unknown,
-  stride: number,
-  count: number,
-  path: string,
-  khr: boolean,
-): Pick<MeshoptView, 'mode' | 'filter'> => {
-  if (mode !== 'ATTRIBUTES' && mode !== 'TRIANGLES' && mode !== 'INDICES') {
-    return fail(`${path}.mode`, 'expected ATTRIBUTES, TRIANGLES or INDICES.');
-  }
-
-  if (
-    (mode === 'ATTRIBUTES' ? stride % 4 !== 0 : (stride !== 2 && stride !== 4) || filter !== 'NONE') ||
-    (mode === 'TRIANGLES' && count % 3 !== 0)
-  ) {
-    fail(path, 'meshopt mode, stride, count and filter are inconsistent.');
-  }
-
-  if (filter !== 'NONE' && filter !== 'OCTAHEDRAL' && filter !== 'QUATERNION' && filter !== 'EXPONENTIAL' && !(khr && filter === 'COLOR')) {
-    return fail(`${path}.filter`, 'unsupported meshopt filter.');
-  }
-
-  if ((['OCTAHEDRAL', 'COLOR'].includes(filter) && ![4, 8].includes(stride)) || (filter === 'QUATERNION' && stride !== 8)) {
-    fail(`${path}.filter`, 'filter and stride are inconsistent.');
-  }
-
-  return { mode, filter };
-};
 
 const meshoptEntry = (extensions: unknown, path: string, tables: GltfTables): MeshoptExtension | undefined => {
   if (extensions === undefined) {
@@ -160,36 +127,81 @@ export const planMeshoptViews = (
   });
 };
 
-export const decodeMeshoptView = async (
-  view: MeshoptView,
+/** @internal Index in the compressed subset, before mapping back to the source document. */
+export class MeshoptBatchError extends Error {
+  public constructor(
+    public readonly index: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const decodeMeshoptViews = async (
+  plans: ReadonlyArray<MeshoptView | undefined>,
   buffers: readonly ArrayBuffer[],
   decoder: GltfMeshoptDecoder,
-  index: number,
   signal?: AbortSignal,
-): Promise<Uint8Array> => {
-  checkAbort(signal);
-  const path = `bufferViews[${index}].extensions.${view.extension}`;
-  const source = new Uint8Array(reference(view.buffer, buffers, path), view.offset, view.length);
+): Promise<ReadonlyArray<Uint8Array | undefined>> => {
+  const requests: GltfMeshoptBuffer[] = [];
+  const paths: string[] = [];
+  const indices: number[] = [];
+  const result: Array<Uint8Array | undefined> = [];
 
-  if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0 && !(view.extension === khrMeshopt && source[0] === 0xa1)) {
-    return fail(path, `unsupported attribute bitstream version for ${view.extension}.`);
+  for (const [index, view] of plans.entries()) {
+    if (view === undefined) {
+      continue;
+    }
+
+    const path = `bufferViews[${index}].extensions.${view.extension}`;
+    const source = new Uint8Array(reference(view.buffer, buffers, path), view.offset, view.length);
+
+    if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0 && !(view.extension === khrMeshopt && source[0] === 0xa1)) {
+      fail(path, `unsupported attribute bitstream version for ${view.extension}.`);
+    }
+
+    const { count, stride, mode, filter } = view;
+    requests.push({ count, stride, source, mode, filter });
+    paths.push(path);
+    indices.push(index);
   }
 
-  let bytes: Uint8Array;
+  if (requests.length === 0) {
+    return result;
+  }
+
+  checkAbort(signal);
+  let current = 0;
 
   try {
-    bytes = await decoder.decodeGltfBufferAsync(view.count, view.stride, source, view.mode, view.filter);
+    let batch: readonly Uint8Array[] | undefined;
+
+    if (decoder.decodeGltfBuffersAsync) {
+      batch = await decoder.decodeGltfBuffersAsync(requests, signal);
+      checkAbort(signal);
+
+      if (!Array.isArray(batch) || batch.length !== requests.length) {
+        throw new Error('unexpected buffer count.');
+      }
+    }
+
+    for (const [i, request] of requests.entries()) {
+      current = i;
+      const { count, stride, source, mode, filter } = request;
+      const bytes = batch === undefined ? await decoder.decodeGltfBufferAsync(count, stride, source, mode, filter, signal) : batch[i];
+      checkAbort(signal);
+
+      if (bytes?.byteLength !== count * stride) {
+        throw new Error('meshopt decoder returned an unexpected byte length.');
+      }
+
+      result[requireGltfValue(indices[i])] = bytes;
+    }
   } catch (error) {
     checkAbort(signal);
-
-    return fail(path, `meshopt decoder failed: ${error instanceof Error ? error.message : String(error)}`);
+    const index = error instanceof MeshoptBatchError ? error.index : current;
+    fail(paths[index] ?? 'bufferViews', `meshopt decoder failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  checkAbort(signal);
-
-  if (bytes.byteLength !== view.count * view.stride) {
-    return fail(path, 'meshopt decoder returned an unexpected byte length.');
-  }
-
-  return bytes;
+  return result;
 };

@@ -36,7 +36,7 @@ import {
   webpExtension,
 } from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
-import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
+import { decodeMeshoptViews, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
 import { readVariantNames } from './gltfSceneExtensions';
 import { resolveGltfResource } from './gltfUri';
@@ -271,18 +271,15 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
           : undefined;
 
         const buffers = await loadBuffers(container, tables, context, budget, lengths, needed);
+        const decoded = meshopt === undefined ? [] : await decodeMeshoptViews(compressed, buffers, meshopt, context.signal);
         const views: GltfBufferView[] = [];
 
         for (const [index, view] of tables.bufferViews.entries()) {
           const plan = compressed[index];
-          const decoded =
-            meshopt === undefined || plan === undefined
-              ? undefined
-              : await decodeMeshoptView(plan, buffers, meshopt, index, context.signal);
           const parent = view.buffer as number;
           // Filtered KHR views may declare the bounds of their uncompressed fallback.
           const approximate = permitsFallbackBounds(plan) && hasFallbackData(container, tables, parent);
-          views.push(readGltfBufferView(view, index, buffers, decoded, approximate));
+          views.push(readGltfBufferView(view, index, buffers, decoded[index], approximate));
         }
 
         const accessors = tables.accessors.map((accessor, index) => new GltfAccessor(accessor, views, `accessors[${index}]`, budget));

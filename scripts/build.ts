@@ -25,7 +25,7 @@ import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@co
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { createRuntimeModuleBuildOptions, type RuntimeModule } from '@codexo/exojs-config/rolldown';
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
-import { build as buildWorker } from 'esbuild';
+import { build as buildWorker, type BuildOptions, context as workerContext } from 'esbuild';
 import { type OutputOptions, type Plugin, type PreRenderedChunk, rolldown, type RolldownOptions, watch } from 'rolldown';
 
 import { relativeDeclarationSpecifier, rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
@@ -162,6 +162,19 @@ const basisWorkerUrls = (): Plugin => ({
     };
   },
 });
+
+// Keep the glTF module worker self-contained, including for direct ESM consumers.
+const meshoptWorker: BuildOptions = {
+  entryPoints: [resolvePath(rootDir, 'packages/exojs-spatial/src/gltf/meshopt/meshopt.worker.ts')],
+  outfile: resolvePath(rootDir, 'dist/esm/spatial/gltf/meshopt/meshopt.worker.js'),
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
+  minify: true,
+  conditions: ['@codexo/exojs-spatial-source', '@codexo/exojs-source'],
+  define: { __DEV__: 'false' },
+};
 
 const emitBasisRuntime = async (): Promise<void> => {
   const source = resolvePath(rootDir, 'src/assets/factories/basis/native');
@@ -476,6 +489,7 @@ const emitDeclarations = async (): Promise<void> => {
 
 if (watchMode) {
   await emitBasisRuntime();
+  await (await workerContext(meshoptWorker)).watch();
   const jobs = [bundled(false), debugBundled(false), modules(), ...(await runtimeModuleJobs())];
   const watcher = watch(jobs as never);
   watcher.on('event', event => {
@@ -502,5 +516,6 @@ if (watchMode) {
 
   await emitDeclarations();
   await emitBasisRuntime();
+  await buildWorker(meshoptWorker);
   writeSourceStamp(coreSourceRoots(rootDir), resolvePath(rootDir, 'dist'));
 }
