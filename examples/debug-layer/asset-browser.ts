@@ -24,6 +24,10 @@ import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
+import { catalogMediaUrl } from '../shared/asset-browser/media.js';
+import { openEffect, openGate, openSpatial } from '../shared/asset-browser/previews.js';
+import { browserStyle } from '../shared/asset-browser/style.js';
+
 // An asset browser for the standard demo catalog. It is an ordinary scene:
 //
 //   - The list is derived from `assets`; nothing
@@ -37,17 +41,31 @@ import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle
 //     waits for the browser's autoplay gesture and is cancelled on switch.
 //   - "Code" turns the current preview settings into a complete scene.
 
-const STAGE = { width: Math.max(960, window.innerWidth), height: Math.max(480, window.innerHeight) };
-const SIDEBAR_WIDTH = 272;
-const INSPECTOR_WIDTH = 332;
-const PREVIEW = { x: SIDEBAR_WIDTH, y: 0, width: STAGE.width - SIDEBAR_WIDTH - INSPECTOR_WIDTH, height: STAGE.height - 104 };
+const STAGE = { width: window.innerWidth, height: window.innerHeight };
+const PREVIEW = { x: 0, y: 0, width: STAGE.width, height: STAGE.height };
 const PREVIEW_CENTER = { x: PREVIEW.x + PREVIEW.width / 2, y: PREVIEW.height / 2 };
 const FONT = '"Segoe UI", system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const MANIFEST_URL = import.meta.resolve('@codexo/exojs-assets/manifest.json');
 
-type Group = 'Textures' | 'Spritesheets' | 'Maps' | 'Audio' | 'Video' | 'Fonts' | 'Data';
-type Kind = 'texture' | 'svg' | 'spritesheet' | 'tiled' | 'ldtk' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'data';
+type Group = 'Effects' | 'Materials' | 'Models' | 'Textures' | 'Spritesheets' | 'Maps' | 'Audio' | 'Video' | 'Fonts' | 'Data';
+type Kind =
+  | 'gate'
+  | 'material'
+  | 'model'
+  | 'effect'
+  | 'binary'
+  | 'texture'
+  | 'svg'
+  | 'spritesheet'
+  | 'tiled'
+  | 'ldtk'
+  | 'sound'
+  | 'music'
+  | 'video'
+  | 'font'
+  | 'bmFont'
+  | 'data';
 
 interface BrowserItem {
   readonly id: string;
@@ -60,13 +78,31 @@ interface BrowserItem {
 }
 
 /** The fields of the package's `manifest.json` this browser reads. */
+interface Credit {
+  readonly title: string;
+  readonly author: string;
+  readonly license: string;
+  readonly source: string;
+  readonly licenseUrl: string;
+  readonly note?: string;
+  readonly attribution?: string;
+}
+
 interface DemoManifest {
+  readonly provenance: Readonly<Record<string, Credit>>;
+  readonly files: ReadonlyArray<{ path: string; bytes: number; provenance: string }>;
   readonly entries: ReadonlyArray<{
     readonly key: string;
     readonly category: string;
+    readonly format: string;
+    readonly provenance: string;
+    readonly transitive?: readonly string[];
+    readonly preview?: string;
+    readonly description?: string;
     readonly bytes: number;
     readonly path: string;
     readonly media?: {
+      readonly sourceBytes?: number;
       readonly container?: string;
       readonly durationSeconds?: number;
       readonly dynamicRange?: string;
@@ -96,8 +132,8 @@ const GROUP_OF: Record<Category, Group> = {
   music: 'Audio',
   videos: 'Video',
   fonts: 'Fonts',
-  models: 'Data',
-  effects: 'Data',
+  models: 'Models',
+  effects: 'Effects',
   packs: 'Data',
 };
 
@@ -106,9 +142,25 @@ const descriptors = new Map<string, Descriptor>(
     Object.entries(entries).map(([key, descriptor]) => [`${category}.${key}`, descriptor] as const),
   ),
 );
-const GROUP_ORDER: readonly Group[] = ['Textures', 'Spritesheets', 'Maps', 'Audio', 'Video', 'Fonts', 'Data'];
+const GROUP_ORDER: readonly Group[] = [
+  'Effects',
+  'Materials',
+  'Models',
+  'Textures',
+  'Spritesheets',
+  'Maps',
+  'Audio',
+  'Video',
+  'Fonts',
+  'Data',
+];
 const GROUP_GLYPH: Record<Kind, string> = {
-  texture: 'IMG',
+  gate: 'Shader',
+  effect: 'VFX',
+  model: 'glTF',
+  material: 'PBR',
+  binary: 'Binary',
+  texture: 'Image',
   svg: 'SVG',
   spritesheet: 'ATL',
   tiled: 'MAP',
@@ -131,6 +183,18 @@ const humanize = (key: string): string => {
 };
 
 const kindOf = (descriptor: Descriptor, category: string): Kind => {
+  if (category === 'effects' && descriptor.source.endsWith('.vfx.json')) {
+    return 'effect';
+  }
+
+  if (category === 'models' && /\.gl(?:b|tf)$/i.test(descriptor.source)) {
+    return 'model';
+  }
+
+  if (descriptor.type === 'binary') {
+    return 'binary';
+  }
+
   switch (descriptor.type) {
     case 'texture':
     case 'svg':
@@ -169,9 +233,27 @@ const buildItems = (): BrowserItem[] => {
       continue;
     }
 
+    if (reference === 'packs.nightGate' || reference === 'packs.alloy') {
+      const gate = reference === 'packs.nightGate';
+      items.unshift({
+        id: reference,
+        key: reference,
+        name: gate ? 'Night gate' : 'Alloy plates',
+        group: gate ? 'Effects' : 'Materials',
+        kind: gate ? 'gate' : 'material',
+      });
+      continue;
+    }
+
     const kind = kindOf(descriptor, category);
 
-    items.push({ id: reference, name: humanize(key), group: kind === 'data' ? 'Data' : GROUP_OF[category], kind, key: reference });
+    items.push({
+      id: reference,
+      name: humanize(key),
+      group: kind === 'data' || kind === 'binary' ? 'Data' : GROUP_OF[category],
+      kind,
+      key: reference,
+    });
   }
 
   return items;
@@ -187,7 +269,11 @@ const formatSeconds = (value: number): string => (Number.isFinite(value) ? `${va
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
 /** What the scene hands a preview: the selection's own scope and a way to ask whether it is still the current one. */
-interface PreviewContext {
+export interface PreviewContext {
+  readonly area: typeof PREVIEW;
+  readonly signal: AbortSignal;
+  readonly source: string;
+  readonly program: typeof program;
   readonly scene: AssetBrowserScene;
   readonly item: BrowserItem;
   readonly scope: LoaderScope;
@@ -196,7 +282,8 @@ interface PreviewContext {
 }
 
 /** What the scene asks of a preview once its assets are loaded. */
-interface Preview {
+export interface Preview {
+  prepare?(context: RenderingContext): void;
   /** Content drawn through the pan-and-zoom camera; its top-left is the world origin. */
   readonly world: RenderNode[];
   /** Content drawn in canvas pixels above the world. */
@@ -212,6 +299,8 @@ interface Preview {
   resize?(): void;
   /** A tap on the world content, in world coordinates. */
   tap?(x: number, y: number): void;
+  /** Dynamic values that can diverge from their controls during playback. */
+  preset?(): Readonly<Record<string, number>>;
   snippet(): string;
   /** Loads the raw JSON behind the preview, for the Data view. */
   data?(): Promise<unknown>;
@@ -225,6 +314,21 @@ type PanelHost = <const C extends Record<string, DemoControlSpec>>(
 ) => ReturnType<typeof demoPanel<C>>;
 
 class AssetBrowserScene extends Scene {
+  private readonly theme = document.createElement('style');
+  private readonly license = document.createElement('select');
+  private readonly credit = document.createElement('div');
+  private readonly actions = document.createElement('div');
+  private readonly status = document.createElement('div');
+  private readonly toolbar = document.createElement('div');
+  private readonly availability = document.createElement('div');
+  private readonly detail = document.createElement('details');
+  private readonly sourceDownload = document.createElement('button');
+  private credits: DemoManifest['provenance'] = {};
+  private files: DemoManifest['files'] = [];
+  private request: AbortController | null = null;
+  private sourceText = '';
+  private codeRevision = 0;
+  private priorFocus: HTMLElement | null = null;
   private readonly sidebar = document.createElement('nav');
   private readonly search = document.createElement('input');
   private readonly tabs = document.createElement('div');
@@ -264,6 +368,8 @@ class AssetBrowserScene extends Scene {
     try {
       const manifest = await this.loader.load({ type: 'json', source: MANIFEST_URL, parse: (raw: unknown) => raw as DemoManifest });
 
+      this.credits = manifest.provenance;
+      this.files = manifest.files;
       this.manifest = new Map(manifest.entries.map(entry => [`${entry.category}.${entry.key}`, entry]));
     } catch (error) {
       console.warn('The asset manifest is unavailable; sizes and media details are hidden.', error);
@@ -271,10 +377,15 @@ class AssetBrowserScene extends Scene {
   }
 
   override init(): void {
+    this.theme.textContent = browserStyle;
+    document.head.append(this.theme);
     this.mountSidebar();
     this.mountInspector();
     this.mountCodePanel();
     this.mountTransport();
+    this.mountToolbar();
+    window.addEventListener('keydown', this.keydown);
+    window.addEventListener('pointerdown', this.outside);
     window.addEventListener('resize', this.resize);
     window.addEventListener('wheel', this.focusPreviewOnWheel, { capture: true, passive: true });
     this.resize();
@@ -284,21 +395,38 @@ class AssetBrowserScene extends Scene {
     this.app.input.onPointerUp.add(this.onPointerUp);
     this.app.input.onMouseWheel.add(this.onWheel);
     const requested = new URLSearchParams(window.location.search).get('asset');
-    const initial = ITEMS.find(item => item.id === requested || item.key === requested || item.atlasKey === requested) ?? ITEMS[0]!;
+    const initial =
+      ITEMS.find(item => item.id === requested || item.key === requested || item.atlasKey === requested) ??
+      ITEMS.find(item => item.kind === 'gate')!;
     this.showGroup(initial.group);
-    void this.select(initial);
+    // A paired spritesheet can be opened through either catalog descriptor. Keep that valid link intact.
+    const linkKey = requested === initial.key || requested === initial.atlasKey ? requested : initial.id;
+    void this.select(initial, linkKey);
+
+    if (requested && requested !== initial.id && requested !== initial.key && requested !== initial.atlasKey) {
+      this.availability.textContent = 'Unknown asset. Showing Night gate.';
+    }
   }
 
   // --- Selection ------------------------------------------------------------
 
-  async select(item: BrowserItem): Promise<void> {
+  async select(item: BrowserItem, linkKey = item.id): Promise<void> {
     const generation = ++this.generation;
 
     this.closePreview();
     this.selected = item;
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'exo-asset-selection', key: linkKey }, window.location.origin);
+    }
+
     this.markSelection();
     this.renderFacts(item, []);
-    this.message.text = 'Loading...';
+    this.status.textContent = `Loading ${item.name}…`;
+    this.status.dataset.state = 'loading';
+    this.request = new window.AbortController();
+    this.drag = null;
+    this.inspector.scrollTop = 0;
 
     const scope = this.loader.createScope({ name: `preview:${item.id}` });
     const started = performance.now();
@@ -307,6 +435,10 @@ class AssetBrowserScene extends Scene {
 
     const context: PreviewContext = {
       scene: this,
+      area: PREVIEW,
+      signal: this.request.signal,
+      source: descriptors.get(item.key)!.source,
+      program: (imports, body) => program(imports, body),
       item,
       scope,
       manifest: this.manifest.get(item.key),
@@ -325,7 +457,8 @@ class AssetBrowserScene extends Scene {
       }
 
       this.preview = preview;
-      this.message.text = '';
+      this.status.textContent = '';
+      this.status.dataset.state = 'ready';
       this.renderFacts(item, preview.facts);
       this.mountPanel(preview);
       this.fit();
@@ -336,15 +469,24 @@ class AssetBrowserScene extends Scene {
         return;
       }
 
-      this.message.text = `Could not load ${item.name}`;
+      this.closePreview();
+      this.renderFacts(item, []);
+      const retry = document.createElement('button');
+      retry.textContent = 'Retry';
+      retry.onclick = () => void this.select(item, linkKey);
+      this.status.dataset.state = 'error';
+      this.status.replaceChildren(`Could not load ${item.name}. Check the file or browser support. `, retry);
       this.renderResident();
       console.error(`Failed to load ${item.name}:`, error);
     }
   }
 
   private closePreview(): void {
+    this.request?.abort();
+    this.request = null;
     this.hideCode();
     this.panel?.dispose();
+    this.panelSlot.replaceChildren();
     this.panel = null;
     this.zoomTarget = null;
 
@@ -354,7 +496,7 @@ class AssetBrowserScene extends Scene {
       }
     }
 
-    this.backdrop = new Color(32, 37, 50);
+    this.backdrop = new Color(23, 28, 36);
 
     try {
       this.preview?.dispose();
@@ -386,6 +528,7 @@ class AssetBrowserScene extends Scene {
         input.style.minWidth = '0';
       }
 
+      panel.element.classList.add('ab-fields');
       this.panelSlot.replaceChildren(panel.element);
       this.panel = panel;
 
@@ -407,6 +550,76 @@ class AssetBrowserScene extends Scene {
       }
 
       this.addTransportActions();
+
+      if (this.selected && ['gate', 'effect', 'model', 'material'].includes(this.selected.kind)) {
+        const key = this.selected.key;
+        const save = document.createElement('button');
+        save.textContent = 'Save preset';
+        save.onclick = () =>
+          this.openCodePanel('Preset', JSON.stringify({ asset: key, controls: { ...panel.values, ...preview.preset?.() } }, null, 2));
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.hidden = true;
+        const load = document.createElement('button');
+        load.textContent = 'Import';
+        load.onclick = () => input.click();
+
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          input.value = '';
+
+          if (!file) {
+            return;
+          }
+
+          try {
+            if (file.size > 16384) {
+              throw new Error('Preset too large');
+            }
+
+            const data = JSON.parse(await file.text()) as { asset?: unknown; controls?: Record<string, unknown> };
+
+            if (this.panel !== panel) {
+              return;
+            }
+
+            const values = data.controls;
+
+            if (data.asset !== key || !values) {
+              throw new Error('Wrong asset');
+            }
+
+            const edits = Object.entries(options.controls);
+
+            for (const [name, spec] of edits) {
+              const value = values[name];
+
+              if (
+                spec.kind === 'toggle'
+                  ? typeof value !== 'boolean'
+                  : spec.kind === 'choice'
+                    ? typeof value !== 'string' || !spec.options.includes(value)
+                    : typeof value !== 'number' || !Number.isFinite(value) || value < spec.min || value > spec.max
+              ) {
+                throw new Error('Invalid parameter');
+              }
+            }
+
+            for (const [name] of edits) {
+              panel.set(name, values[name] as never);
+            }
+
+            panel.status('Preset applied', 'success');
+          } catch {
+            if (this.panel === panel) {
+              panel.status('Choose a valid preset for this asset.', 'error');
+            }
+          }
+        };
+
+        this.actions.append(save, load, input);
+      }
 
       return panel;
     };
@@ -433,27 +646,10 @@ class AssetBrowserScene extends Scene {
   }
 
   private mountTransport(): void {
-    Object.assign(this.transport.style, {
-      position: 'fixed',
-      left: `${SIDEBAR_WIDTH}px`,
-      right: `${INSPECTOR_WIDTH}px`,
-      bottom: '0',
-      height: '104px',
-      overflowY: 'auto',
-      boxSizing: 'border-box',
-      padding: '10px',
-      display: 'flex',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: '8px',
-      background: '#0b1019',
-      color: '#dce8ff',
-      font: `13px ${FONT}`,
-      zIndex: '5',
-    });
+    this.transport.className = 'ab-bar';
     this.transport.setAttribute('role', 'group');
     this.transport.setAttribute('aria-label', 'Preview controls');
-    this.navigation.style.display = 'contents';
+    this.navigation.className = 'ab-step';
 
     for (const [label, direction] of [
       ['Previous', -1],
@@ -468,6 +664,9 @@ class AssetBrowserScene extends Scene {
     }
 
     this.transport.append(this.navigation);
+    this.status.setAttribute('role', 'status');
+    this.status.className = 'ab-status';
+    document.body.append(this.status);
     document.body.append(this.transport);
   }
 
@@ -485,6 +684,13 @@ class AssetBrowserScene extends Scene {
       Object.assign(button.style, chipStyle(false));
       button.addEventListener('click', run);
       this.transport.append(button);
+    }
+
+    if (this.selected?.kind === 'gate') {
+      const hint = document.createElement('span');
+      hint.className = 'ab-hint';
+      hint.textContent = 'Tap the gate to pulse';
+      this.transport.append(hint);
     }
 
     if (this.preview?.bounds) {
@@ -508,10 +714,17 @@ class AssetBrowserScene extends Scene {
     const oldX = PREVIEW_CENTER.x;
     const oldY = PREVIEW_CENTER.y;
     const center = this.view.screenToWorld(oldX, oldY, STAGE.width, STAGE.height);
-    STAGE.width = Math.max(960, window.innerWidth);
-    STAGE.height = Math.max(480, window.innerHeight);
-    PREVIEW.width = STAGE.width - SIDEBAR_WIDTH - INSPECTOR_WIDTH;
-    PREVIEW.height = STAGE.height - 104;
+    const canvas = this.app.canvas as HTMLCanvasElement;
+    const compact = window.innerWidth < 1040;
+    STAGE.width = PREVIEW.width = Math.max(1, window.innerWidth - (compact ? 0 : this.sidebar.offsetWidth + this.inspector.offsetWidth));
+    STAGE.height = PREVIEW.height = Math.max(1, window.innerHeight - this.transport.offsetHeight);
+    Object.assign(canvas.style, {
+      position: 'fixed',
+      left: `${compact ? 0 : this.sidebar.offsetWidth}px`,
+      top: '0',
+      width: `${STAGE.width}px`,
+      height: `${STAGE.height}px`,
+    });
     PREVIEW_CENTER.x = PREVIEW.x + PREVIEW.width / 2;
     PREVIEW_CENTER.y = PREVIEW.height / 2;
     this.app.resize(STAGE.width, STAGE.height);
@@ -527,7 +740,10 @@ class AssetBrowserScene extends Scene {
       }
     }
 
-    this.codePanel.style.width = `${PREVIEW.width - 24}px`;
+    if (this.preview?.bounds) {
+      this.fit();
+    }
+
     this.message.setPosition(PREVIEW_CENTER.x, PREVIEW_CENTER.y);
     this.updateZoomReadout();
   };
@@ -549,7 +765,7 @@ class AssetBrowserScene extends Scene {
       return;
     }
 
-    const bottomInset = this.preview?.bottomInset ?? 0;
+    const bottomInset = Math.min(this.preview?.bottomInset ?? 0, PREVIEW.height * 0.75);
     const zoom = Math.min(8, (PREVIEW.width * 0.9) / bounds.width, ((PREVIEW.height - bottomInset) * 0.82) / bounds.height);
 
     this.view.setZoom(zoom);
@@ -630,6 +846,8 @@ class AssetBrowserScene extends Scene {
   override draw(context: RenderingContext): void {
     context.clear(this.backdrop);
 
+    this.preview?.prepare?.(context);
+
     for (const node of this.preview?.world ?? []) {
       context.render(node, { view: this.view });
     }
@@ -651,6 +869,11 @@ class AssetBrowserScene extends Scene {
     this.app.input.onPointerMove.remove(this.onPointerMove);
     this.app.input.onPointerUp.remove(this.onPointerUp);
     this.app.input.onMouseWheel.remove(this.onWheel);
+    window.removeEventListener('keydown', this.keydown);
+    window.removeEventListener('pointerdown', this.outside);
+    this.theme.remove();
+    this.status.remove();
+    this.toolbar.remove();
     this.sidebar.remove();
     this.inspector.remove();
     this.transport.remove();
@@ -663,40 +886,80 @@ class AssetBrowserScene extends Scene {
     super.destroy();
   }
 
+  openSource(title: string, text: string): void {
+    this.openCodePanel(title, text);
+  }
+
+  private mountToolbar(): void {
+    this.toolbar.className = 'ab-mobile';
+
+    for (const [name, target] of [
+      ['Library', this.sidebar],
+      ['Inspect', this.inspector],
+    ] as const) {
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.setAttribute('aria-expanded', 'false');
+      button.onclick = () => this.drawer(target.classList.contains('open') ? null : target);
+      this.toolbar.append(button);
+    }
+
+    document.body.append(this.toolbar);
+  }
+
+  private drawer(target: HTMLElement | null): void {
+    for (const [i, panel] of [this.sidebar, this.inspector].entries()) {
+      const open = target === panel && window.innerWidth < 1040;
+      const returnFocus = panel.classList.contains('open') && panel.contains(document.activeElement);
+      panel.classList.toggle('open', open);
+      const button = this.toolbar.children[i] as HTMLButtonElement | undefined;
+      button?.setAttribute('aria-expanded', String(open));
+
+      if (open) {
+        panel.querySelector<HTMLElement>('input,a,button')?.focus();
+      } else if (returnFocus) {
+        button?.focus();
+      }
+    }
+  }
+
+  private readonly keydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      if (this.codePanel.style.display === 'flex') {
+        this.hideCode();
+      } else {
+        this.drawer(null);
+      }
+    }
+
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !(event.target instanceof HTMLInputElement)) {
+      event.preventDefault();
+      this.drawer(this.sidebar);
+      this.search.focus();
+    }
+  };
+  private readonly outside = (event: PointerEvent): void => {
+    if (
+      event.target instanceof Node &&
+      ![this.toolbar, this.sidebar, this.inspector, this.codePanel].some(el => el.contains(event.target as Node))
+    ) {
+      this.drawer(null);
+    }
+  };
+
   // --- Sidebar --------------------------------------------------------------
 
   private mountSidebar(): void {
-    Object.assign(this.sidebar.style, {
-      position: 'fixed',
-      inset: `0 auto 0 0`,
-      width: `${SIDEBAR_WIDTH}px`,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '10px',
-      padding: '14px 12px',
-      boxSizing: 'border-box',
-      background: '#0b1019',
-      borderRight: '1px solid rgba(154, 193, 255, 0.18)',
-      color: '#f3f7ff',
-      font: `15px ${FONT}`,
-      zIndex: '5',
-    });
+    this.sidebar.className = 'ab-side';
     this.sidebar.setAttribute('aria-label', 'Demo assets');
 
     this.search.type = 'search';
     this.search.placeholder = `Search ${ITEMS.length} assets`;
     this.search.setAttribute('aria-label', 'Search assets');
-    Object.assign(this.search.style, {
-      padding: '8px 10px',
-      border: '1px solid rgba(154, 193, 255, 0.32)',
-      borderRadius: '8px',
-      background: 'rgba(154, 193, 255, 0.08)',
-      color: 'inherit',
-      font: 'inherit',
-    });
+    this.search.autocomplete = 'off';
     this.search.addEventListener('input', () => this.renderList());
 
-    Object.assign(this.tabs.style, { display: 'flex', flexWrap: 'wrap', gap: '5px' });
+    this.tabs.className = 'ab-types';
     this.tabs.setAttribute('role', 'group');
     this.tabs.setAttribute('aria-label', 'Asset types');
 
@@ -736,7 +999,21 @@ class AssetBrowserScene extends Scene {
       }
     });
 
-    this.sidebar.append(this.search, this.tabs, this.list);
+    this.license.setAttribute('aria-label', 'Filter by license');
+    this.license.add(new Option('All licenses', ''));
+
+    for (const id of [...new Set(Object.values(this.credits).map(record => record.license))].sort()) {
+      this.license.add(new Option(id, id));
+    }
+
+    this.license.onchange = () => this.renderList();
+    const header = document.createElement('h2');
+    header.textContent = 'Library';
+    const count = document.createElement('small');
+    count.textContent = String(ITEMS.length);
+    header.append(count);
+    this.availability.setAttribute('role', 'status');
+    this.sidebar.append(header, this.search, this.license, this.tabs, this.availability, this.list);
     document.body.append(this.sidebar);
   }
 
@@ -745,7 +1022,7 @@ class AssetBrowserScene extends Scene {
     this.search.value = '';
 
     for (const button of this.tabs.querySelectorAll('button')) {
-      Object.assign(button.style, chipStyle(button.dataset.group === group));
+      button.style.cssText = '';
       button.setAttribute('aria-pressed', String(button.dataset.group === group));
     }
 
@@ -755,17 +1032,51 @@ class AssetBrowserScene extends Scene {
   private visibleItems(): BrowserItem[] {
     const query = this.search.value.trim().toLowerCase();
 
-    return query
-      ? ITEMS.filter(item => item.name.toLowerCase().includes(query) || item.key.toLowerCase().includes(query))
-      : ITEMS.filter(item => item.group === this.group);
+    return ITEMS.filter(item => {
+      if (!query && item.group !== this.group) {
+        return false;
+      }
+
+      const entry = this.manifest.get(item.key);
+      const credit = entry && this.credits[entry.provenance];
+
+      if (this.license.value && this.license.value !== credit?.license) {
+        return false;
+      }
+
+      return (
+        !query ||
+        [
+          item.name,
+          item.key,
+          item.id,
+          item.group,
+          item.kind,
+          item.atlasKey,
+          entry?.path,
+          credit?.license,
+          credit?.author,
+          credit?.title,
+          entry?.description,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(query)
+      );
+    });
   }
 
   private renderList(): void {
-    const searching = this.search.value.trim() !== '';
+    const visible = this.visibleItems();
+    this.availability.textContent = visible.length ? '' : 'No matches. Try another name or license.';
+
+    for (const tab of this.tabs.querySelectorAll('button')) {
+      tab.setAttribute('aria-pressed', String(!this.search.value && tab.dataset.group === this.group));
+    }
 
     this.buttons.clear();
     this.list.replaceChildren(
-      ...this.visibleItems().map(item => {
+      ...visible.map(item => {
         const row = document.createElement('li');
         const button = document.createElement('button');
         const glyph = document.createElement('span');
@@ -775,26 +1086,35 @@ class AssetBrowserScene extends Scene {
         button.dataset.asset = item.id;
         glyph.textContent = GROUP_GLYPH[item.kind];
         glyph.setAttribute('aria-hidden', 'true');
-        Object.assign(glyph.style, { flex: '0 0 34px', font: `600 10px ${MONO}`, color: '#7fb8ff', textAlign: 'center' });
-        label.textContent = searching ? `${item.name} - ${item.group}` : item.name;
-        Object.assign(label.style, { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
-        Object.assign(button.style, {
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          width: '100%',
-          minHeight: '34px',
-          padding: '4px 6px',
-          textAlign: 'left',
-          border: '0',
-          borderRadius: '7px',
-          background: 'transparent',
-          color: 'inherit',
-          font: 'inherit',
-          cursor: 'pointer',
-        });
+        const entry = this.manifest.get(item.key);
+        const previewKey = entry?.preview ? item.key : item.atlasKey;
+        const previewEntry = previewKey ? this.manifest.get(previewKey) : undefined;
+        glyph.className = 'ab-thumb';
+        const thumbnail =
+          previewKey && previewEntry?.preview
+            ? catalogMediaUrl(descriptors.get(previewKey)!.source, previewEntry.path, previewEntry.preview)
+            : entry && entry.bytes < 24000 && item.kind === 'texture' && entry.format !== 'ktx2'
+              ? descriptors.get(item.key)?.source
+              : undefined;
+
+        if (thumbnail) {
+          const image = document.createElement('img');
+          image.loading = 'lazy';
+          image.alt = '';
+          image.src = thumbnail;
+          image.onerror = () => glyph.replaceChildren(GROUP_GLYPH[item.kind]);
+          glyph.replaceChildren(image);
+        }
+
+        label.textContent = item.name;
+        const meta = document.createElement('small');
+        meta.textContent = entry ? `${entry.format.toUpperCase()}  ·  ${formatBytes(entry.bytes)}` : item.group;
+        label.append(meta);
         button.append(glyph, label);
-        button.addEventListener('click', () => void this.select(item));
+        button.addEventListener('click', () => {
+          void this.select(item);
+          this.drawer(null);
+        });
         this.buttons.set(item.id, button);
         row.append(button);
 
@@ -808,7 +1128,6 @@ class AssetBrowserScene extends Scene {
     for (const [id, button] of this.buttons) {
       const current = id === this.selected?.id;
 
-      button.style.background = current ? 'rgba(127, 184, 255, 0.26)' : 'transparent';
       button.setAttribute('aria-current', String(current));
 
       if (current) {
@@ -820,27 +1139,15 @@ class AssetBrowserScene extends Scene {
   // --- Inspector ------------------------------------------------------------
 
   private mountInspector(): void {
-    Object.assign(this.inspector.style, {
-      position: 'fixed',
-      inset: `0 0 0 auto`,
-      width: `${INSPECTOR_WIDTH}px`,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '10px',
-      padding: '14px',
-      boxSizing: 'border-box',
-      overflowY: 'auto',
-      background: '#0b1019',
-      borderLeft: '1px solid rgba(154, 193, 255, 0.18)',
-      color: '#dce8ff',
-      font: `14px ${FONT}`,
-      zIndex: '5',
-    });
+    this.inspector.className = 'ab-inspector';
     this.inspector.setAttribute('aria-label', 'Selected asset');
-    Object.assign(this.heading.style, { margin: '0', fontSize: '19px', color: '#ffffff' });
-    Object.assign(this.facts.style, { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '3px 10px', margin: '0', fontSize: '13px' });
-    Object.assign(this.resident.style, { marginTop: 'auto', fontSize: '12px', color: '#8aa0c4' });
-    this.inspector.append(this.heading, this.facts, this.panelSlot, this.resident);
+    this.actions.className = 'ab-actions';
+    this.credit.className = 'ab-credit';
+    const summary = document.createElement('summary');
+    summary.textContent = 'File details';
+    this.detail.append(summary, this.facts);
+    this.detail.open = true;
+    this.inspector.append(this.heading, this.actions, this.panelSlot, this.detail, this.credit, this.resident);
     document.body.append(this.inspector);
   }
 
@@ -848,7 +1155,8 @@ class AssetBrowserScene extends Scene {
     const manifest = this.manifest.get(item.key);
     const rows: Array<readonly [string, string]> = [
       ['Asset', `assets.${item.key}`],
-      ['File', fileName(descriptors.get(item.key)!.source)],
+      ['File', fileName(descriptors.get(item.key)!.source).replace(/\.[a-f0-9]{64}\./, '.')],
+      ...(manifest?.media?.sourceBytes ? [['Input', formatBytes(manifest.media.sourceBytes)] as const] : []),
       ...(manifest
         ? [['Size', formatBytes(manifest.bytes + (item.atlasKey ? (this.manifest.get(item.atlasKey)?.bytes ?? 0) : 0))] as const]
         : []),
@@ -856,6 +1164,109 @@ class AssetBrowserScene extends Scene {
     ];
 
     this.heading.textContent = item.name;
+    this.credit.replaceChildren();
+    this.actions.replaceChildren();
+    const download = document.createElement('a');
+    download.href = descriptors.get(item.key)!.source;
+    download.download = fileName(download.href);
+    download.textContent = item.atlasKey ? 'Image' : 'Download';
+    this.actions.append(download);
+
+    if (item.atlasKey) {
+      const atlas = document.createElement('a');
+      atlas.href = descriptors.get(item.atlasKey)!.source;
+      atlas.download = fileName(atlas.href);
+      atlas.textContent = 'Atlas';
+      this.actions.append(atlas);
+    }
+
+    const record = manifest && this.credits[manifest.provenance];
+
+    if (record) {
+      const author = document.createElement('p');
+      author.textContent = record.author;
+      const origin = document.createElement('a');
+      origin.textContent = record.title;
+      const license = document.createElement('a');
+      license.textContent = record.license;
+
+      for (const [a, url] of [
+        [origin, record.source],
+        [license, record.licenseUrl],
+      ] as const) {
+        if (/^https?:\/\//.test(url)) {
+          a.href = url;
+        }
+
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+
+      this.credit.append(license, author, origin);
+      const paths = new Set(manifest.transitive);
+      const sceneEffect = item.kind === 'gate' ? this.manifest.get('effects.ionDrift') : undefined;
+
+      if (sceneEffect) {
+        paths.add(sceneEffect.path);
+
+        for (const dependency of sceneEffect.transitive ?? []) {
+          paths.add(dependency);
+        }
+      }
+
+      const deps = this.files.filter(file => paths.has(file.path));
+
+      if (deps.length) {
+        rows.push([sceneEffect ? 'Scene files' : 'Linked files', `${deps.length} · ${formatBytes(deps.reduce((n, f) => n + f.bytes, 0))}`]);
+      }
+
+      if (deps.length) {
+        const links = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = sceneEffect ? 'Download scene companions' : 'Download linked files';
+        links.append(summary);
+
+        for (const file of deps) {
+          const a = document.createElement('a');
+          a.textContent = file.path;
+          a.href = catalogMediaUrl(descriptors.get(item.key)!.source, manifest.path, file.path);
+          a.download = fileName(file.path);
+          links.append(a);
+        }
+
+        this.credit.append(links);
+      }
+
+      for (const id of new Set(deps.map(f => f.provenance))) {
+        const owner = this.credits[id];
+
+        if (owner && owner !== record) {
+          const note = document.createElement('p');
+          note.textContent = `${owner.title} · ${owner.license}`;
+          this.credit.append(note);
+        }
+      }
+
+      for (const detail of [record.attribution, record.note]) {
+        if (detail) {
+          const p = document.createElement('p');
+          p.textContent = detail;
+          this.credit.append(p);
+        }
+      }
+    } else {
+      this.credit.textContent = 'License metadata unavailable';
+    }
+
+    if (item.kind === 'gate') {
+      const shader = document.createElement('a');
+      shader.href = 'https://cc0shaders.com/2026-10-09-basic-hologram-001/';
+      shader.target = '_blank';
+      shader.rel = 'noopener noreferrer';
+      shader.textContent = 'Scanlines adapted from Basic Hologram · Daniel Ilett · CC0';
+      this.credit.append(shader);
+    }
+
     this.facts.replaceChildren(
       ...rows.flatMap(([term, value]) => {
         const dt = document.createElement('dt');
@@ -900,21 +1311,8 @@ class AssetBrowserScene extends Scene {
     const copy = document.createElement('button');
     const close = document.createElement('button');
 
-    Object.assign(this.codePanel.style, {
-      position: 'fixed',
-      left: `${PREVIEW.x + 12}px`,
-      width: `${PREVIEW.width - 24}px`,
-      bottom: '12px',
-      maxHeight: '420px',
-      display: 'none',
-      flexDirection: 'column',
-      borderRadius: '10px',
-      border: '1px solid rgba(154, 193, 255, 0.3)',
-      background: 'rgba(8, 12, 20, 0.96)',
-      color: '#f3f7ff',
-      font: `14px ${FONT}`,
-      zIndex: '6',
-    });
+    this.codePanel.className = 'ab-code';
+    this.codePanel.style.display = 'none';
     this.codePanel.setAttribute('aria-label', 'Code');
     Object.assign(header.style, { display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px' });
     this.codeTitle.style.flex = '1 1 auto';
@@ -929,7 +1327,7 @@ class AssetBrowserScene extends Scene {
     }
 
     copy.addEventListener('click', () => {
-      void navigator.clipboard.writeText(this.code.textContent ?? '').then(
+      void navigator.clipboard.writeText(this.sourceText).then(
         () => {
           copy.textContent = 'Copied';
           console.log(`Copied the ${this.codeTitle.textContent ?? 'code'} to the clipboard`);
@@ -948,7 +1346,20 @@ class AssetBrowserScene extends Scene {
       color: '#dce8ff',
     });
     this.code.tabIndex = 0;
-    header.append(this.codeTitle, copy, close);
+    this.sourceDownload.textContent = 'Save';
+
+    this.sourceDownload.onclick = () => {
+      const name = this.codeTitle.textContent ?? 'Code';
+      const extension = name === 'Code' ? 'ts' : name === 'Data' || name === 'Preset' ? 'json' : name.toLowerCase();
+      const url = URL.createObjectURL(new Blob([this.sourceText], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${this.selected?.id ?? 'asset'}.${extension}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    header.append(this.codeTitle, copy, this.sourceDownload, close);
     this.codePanel.append(header, this.code);
     document.body.append(this.codePanel);
   }
@@ -967,51 +1378,89 @@ class AssetBrowserScene extends Scene {
       return;
     }
 
-    this.openCodePanel('Data', 'Loading...');
+    this.openCodePanel('Data', 'Loading...', false);
+    const revision = this.codeRevision;
 
     try {
       const data = await preview.data();
 
-      if (generation !== this.generation) {
+      if (generation !== this.generation || revision !== this.codeRevision) {
         return;
       }
 
       const text = JSON.stringify(data, null, 2);
-      const limit = 60_000;
-
-      this.openCodePanel('Data', text.length > limit ? `${text.slice(0, limit)}\n... ${text.length - limit} more characters` : text);
+      this.openCodePanel('Data', text);
     } catch (error) {
-      if (generation === this.generation && !isAbort(error)) {
-        this.openCodePanel('Data', `Could not load the data: ${error instanceof Error ? error.message : String(error)}`);
+      if (generation === this.generation && revision === this.codeRevision && !isAbort(error)) {
+        this.openCodePanel('Data', `Could not load the data: ${error instanceof Error ? error.message : String(error)}`, false);
       }
     }
   }
 
-  private openCodePanel(title: string, text: string): void {
+  private openCodePanel(title: string, text: string, ready = true): void {
+    this.codeRevision++;
+
+    if (this.codePanel.style.display === 'none') {
+      this.priorFocus = document.activeElement as HTMLElement;
+    }
+
     this.codeTitle.textContent = title;
-    this.code.textContent = text;
+    this.sourceText = ready ? text : '';
+    this.sourceDownload.disabled = !ready;
+    const copy = this.codePanel.querySelector('button');
+
+    if (copy) {
+      copy.disabled = !ready;
+    }
+
+    const limit = 60000;
+    this.code.textContent =
+      text.length > limit ? `${text.slice(0, limit)}\n… Preview truncated. Copy or save for the complete file.` : text;
     this.codePanel.style.display = 'flex';
+    this.code.focus();
   }
 
   private hideCode(): void {
+    this.codeRevision++;
+    this.sourceText = '';
+    this.code.textContent = '';
+
+    if (this.codePanel.contains(document.activeElement)) {
+      this.priorFocus?.focus();
+    }
+
     this.codePanel.style.display = 'none';
   }
 }
 
-const chipStyle = (active: boolean): Partial<CSSStyleDeclaration> => ({
-  padding: '4px 9px',
-  border: `1px solid ${active ? 'rgba(127, 184, 255, 0.7)' : 'rgba(154, 193, 255, 0.28)'}`,
-  borderRadius: '999px',
-  background: active ? 'rgba(127, 184, 255, 0.24)' : 'transparent',
-  color: active ? '#ffffff' : '#c4d2ec',
-  font: `600 12px ${FONT}`,
-  cursor: 'pointer',
-});
+const chipStyle = (_active: boolean): Partial<CSSStyleDeclaration> => ({ cursor: 'pointer' });
 
 // --- Previews ---------------------------------------------------------------
 
 const openPreview = (context: PreviewContext): Promise<Preview> => {
   switch (context.item.kind) {
+    case 'model':
+    case 'material':
+      return openSpatial(context);
+    case 'gate':
+      return openGate(context);
+    case 'effect':
+      return openEffect(context);
+    case 'binary':
+      return Promise.resolve({
+        world: [],
+        overlay: [],
+        bounds: null,
+        facts: [['Preview', 'Binary download only']],
+        mount(host) {
+          host({ title: 'Binary file', controls: {}, actions: { Code: () => context.scene.showCode() } });
+          context.scene.openSource('Details', 'No visual decoder for this binary format. Download the file or open its usage code.');
+        },
+        snippet: () => dataSnippet(context.item),
+        dispose() {
+          /* No renderer or resource was created. */
+        },
+      });
     case 'texture':
     case 'svg':
       return openTexture(context);
@@ -1133,6 +1582,7 @@ const openSpritesheet = async ({ scene, item, scope }: PreviewContext): Promise<
   const animationLabel = new Text('', { fontSize: 15, fillColor: new Color(200, 214, 236) });
   const animated = new AnimatedSprite(texture).setAnchor(0.5);
   const selectedSprite = new Sprite(texture).setAnchor(0.5);
+  const inset = () => (PREVIEW.height >= 376 ? 220 : Math.floor(PREVIEW.height * 0.56));
   const frameBox = { x: PREVIEW.x + 12, y: 0, width: 0, height: 196 };
   const animationBox = { ...frameBox };
   const state = {
@@ -1160,12 +1610,14 @@ const openSpritesheet = async ({ scene, item, scope }: PreviewContext): Promise<
   };
 
   const layout = (): void => {
-    frameBox.y = animationBox.y = PREVIEW.height - 208;
+    frameBox.height = animationBox.height = Math.max(54, inset() - 24);
+    frameBox.y = animationBox.y = PREVIEW.height - inset() + 12;
+    frameBox.x = PREVIEW.x + 12;
     frameBox.width = animationBox.width = (PREVIEW.width - 36) / 2;
     animationBox.x = frameBox.x + frameBox.width + 12;
     strip.clear();
     strip.fillColor = new Color(11, 16, 25, 0.94);
-    strip.drawRectangle(PREVIEW.x, frameBox.y - 12, PREVIEW.width, 220);
+    strip.drawRectangle(PREVIEW.x, frameBox.y - 12, PREVIEW.width, inset());
     strip.fillColor = new Color(24, 30, 44);
 
     for (const box of [frameBox, animationBox]) {
@@ -1224,7 +1676,9 @@ ${frames.length} frames, ${state.fps} fps${state.loop ? ', loop' : ''}`;
     world: [backdrop, atlas, outlines],
     overlay: [strip, selectedSprite, animated, frameLabel, animationLabel],
     bounds: { width: texture.width, height: texture.height },
-    bottomInset: 220,
+    get bottomInset() {
+      return inset();
+    },
     resize: layout,
     facts: [
       ['Atlas', `${texture.width} x ${texture.height} px`],
@@ -1444,7 +1898,8 @@ const openAudio = async ({ scene, item, scope, isCurrent }: PreviewContext): Pro
   const channelNames = channels === 2 ? ['L', 'R'] : Array.from({ length: channels }, (_, channel) => String(channel + 1));
   // A sound keeps its overview on top and the live signal in a strip below;
   // streamed music has no overview, so the live signal takes the middle.
-  const scopeHeight = buffer ? 100 : 220;
+  const signalHeight = () => Math.min(buffer ? 100 : 220, PREVIEW.height * 0.26);
+  let scopeHeight = signalHeight();
   const waveformHeight = (): number => Math.min(channels > 1 ? 300 : 220, PREVIEW.height - 48 - scopeHeight - 32);
   const wave = { width: PREVIEW.width - 80, height: waveformHeight(), gap: 16, left: PREVIEW.x + 40 };
   const top = buffer ? PREVIEW_CENTER.y - (wave.height + 48 + scopeHeight) / 2 : PREVIEW_CENTER.y - scopeHeight / 2;
@@ -1698,6 +2153,7 @@ const openAudio = async ({ scene, item, scope, isCurrent }: PreviewContext): Pro
       }
     },
     resize() {
+      scopeHeight = strip.height = signalHeight();
       wave.width = PREVIEW.width - 80;
       wave.left = PREVIEW.x + 40;
       wave.height = waveformHeight();
@@ -2175,6 +2631,7 @@ const dataSnippet = (item: BrowserItem): string =>
   );
 
 const app = new Application({
+  backend: { type: new URLSearchParams(location.search).get('backend') === 'webgpu' ? 'webgpu' : 'webgl2' },
   scenes: { AssetBrowserScene },
   canvas: { width: STAGE.width, height: STAGE.height, mount: document.body, sizing: new ManualCanvasSizing() },
   clearColor: new Color(32, 37, 50),

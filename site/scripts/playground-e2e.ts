@@ -31,9 +31,8 @@
  *   ... --headed              # watch it run
  */
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
-import { dirname, extname, join, resolve } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -52,7 +51,7 @@ import { playgroundDiagnostics } from './playground-diagnostics';
 import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
-import { publicationMount } from './serve-built-site';
+import { serveBuiltSite } from './serve-built-site';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -76,74 +75,10 @@ const { values: options } = parseArgs({
 });
 const selectedGroups = selectPlaygroundGroups(options.suite, options.only);
 
-const MIME: Record<string, string> = {
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.html': 'text/html; charset=utf-8',
-  '.json': 'application/json',
-  '.tmj': 'application/json',
-  '.ldtk': 'application/json',
-  '.map': 'application/json',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.webm': 'video/webm',
-  '.mp4': 'video/mp4',
-  '.fnt': 'text/plain',
-};
+const startServer = async (root: string, base: string) => {
+  const { server, port } = await serveBuiltSite(root, base);
 
-const startServer = async (root: string, base: string): Promise<{ server: Server; origin: string }> => {
-  const mount = publicationMount(root);
-  const server = createServer((request, response) => {
-    void (async () => {
-      let urlPath = decodeURIComponent((request.url ?? '/').split('?')[0]!);
-
-      if (urlPath !== base && !urlPath.startsWith(`${base}/`)) {
-        response.writeHead(404).end();
-
-        return;
-      }
-
-      urlPath = mount(urlPath.slice(base.length) || '/');
-      let filePath = resolve(join(root, urlPath));
-
-      if (!filePath.startsWith(root)) {
-        response.writeHead(403).end();
-
-        return;
-      }
-
-      if ((await stat(filePath).catch(() => null))?.isDirectory()) {
-        filePath = join(filePath, 'index.html');
-      }
-
-      const body = await readFile(filePath).catch(() => null);
-
-      if (!body) {
-        response.writeHead(404).end();
-
-        return;
-      }
-
-      response.writeHead(200, { 'Content-Type': MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' });
-      response.end(body);
-    })();
-  });
-
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
-  const address = server.address();
-
-  if (address === null || typeof address === 'string') {
-    throw new Error('The static server has no port.');
-  }
-
-  return { server, origin: `http://127.0.0.1:${address.port}` };
+  return { server, origin: `http://127.0.0.1:${port}` };
 };
 
 // --- Check harness ------------------------------------------------------------
@@ -977,6 +912,22 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   const frame = await assetFrame(page);
   const catalog = readCatalog();
 
+  await check('asset browser: paired spritesheet deep links preserve the descriptor', async () => {
+    const linked = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+    try {
+      for (const key of ['textures.platformerTilesImage', 'atlases.platformerTiles']) {
+        await linked.goto(`${origin}${base}/tools/asset-browser/?asset=${key}`, { waitUntil: 'domcontentloaded' });
+        const linkedFrame = await assetFrame(linked);
+        await linkedFrame.locator('button[data-asset="platformerTiles"][aria-current="true"]').waitFor();
+        await linkedFrame.locator('[data-state="ready"]').waitFor({ state: 'attached' });
+        assert(new URL(linked.url()).searchParams.get('asset') === key, `The ${key} deep link changed`);
+      }
+    } finally {
+      await linked.context().close();
+    }
+  });
+
   await check('asset browser lists the catalog by type', async () => {
     const tabs = await frame.$$eval('nav[aria-label="Demo assets"] [role="group"] button', buttons =>
       buttons.map(button => button.textContent ?? ''),
@@ -989,7 +940,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     ).length;
 
     assert(
-      tabs.map(tab => tab.replace(/ \d+$/, '')).join(',') === 'Textures,Spritesheets,Maps,Audio,Video,Fonts,Data',
+      tabs.map(tab => tab.replace(/ \d+$/, '')).join(',') === 'Effects,Materials,Models,Textures,Spritesheets,Maps,Audio,Video,Fonts,Data',
       `groups: ${tabs.join(', ')}`,
     );
     assert(total === catalog.length - atlases, `the groups list ${total} assets, the catalog has ${catalog.length - atlases}`);
@@ -1038,6 +989,181 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       }
     });
   }
+
+  await check('asset browser: opt-in native previews, code and scoped packs', async () => {
+    const ranges: string[] = [];
+    page.on('response', response => {
+      if (response.url().includes('/night-gate.') && response.status() === 206) {
+        ranges.push(response.headers()['content-range'] ?? '');
+      }
+    });
+
+    for (const [key, control] of [
+      ['packs.nightGate', 'Glow'],
+      ['effects.ionDrift', 'Intensity'],
+      ['packs.alloy', 'Roughness'],
+      ['models.hexagonShip', 'Orbit'],
+    ] as const) {
+      await selectAsset(frame, key);
+      const slider = frame.getByRole('slider', { name: control, exact: true });
+      await slider.waitFor();
+      const before = await slider.inputValue();
+      await slider.press('ArrowLeft');
+      const value = await slider.inputValue();
+      assert(value !== before, `${key} did not respond to the keyboard`);
+
+      if (key === 'packs.alloy') {
+        await frame.getByRole('button', { name: 'Ion orbit', exact: true }).click();
+      }
+
+      await frame.getByRole('button', { name: 'Code', exact: true }).click();
+      const code = await frame.locator('section[aria-label="Code"] pre').innerText();
+
+      if (key === 'packs.alloy') {
+        assert(code.includes('ParticleSystem3D'), '3D preset missing from code');
+      }
+
+      assert(code.includes(`assets.${key}`) && code.includes(value), `${key} lost the edit in code`);
+      snippets.push(`// ${key}\n${code}`);
+      await frame.getByRole('button', { name: 'Close', exact: true }).click();
+
+      if (key === 'packs.nightGate') {
+        if (!options.origin) {
+          const blocks = ranges.map(range => /^bytes (\d+)-(\d+)\/(\d+)$/.exec(range));
+          const fetched = blocks.reduce((bytes, block) => bytes + Number(block?.[2]) - Number(block?.[1]) + 1, 0);
+          assert(fetched > 0 && fetched < Number(blocks[0]?.[3]) / 2, 'Night gate should fetch only the two projection maps');
+        }
+
+        for (const [name, signature] of [
+          ['WGSL', '@fragment'],
+          ['GLSL', '#version 300 es'],
+        ] as const) {
+          await frame.getByRole('button', { name, exact: true }).click();
+          assert((await frame.locator('section[aria-label="Code"] pre').innerText()).includes(signature), 'native source unavailable');
+          await page.keyboard.press('Escape');
+        }
+      }
+
+      const errors = await frame.evaluate<string[]>('globalThis.__assetBrowserApp.recentErrors.map(error=>error.message)');
+      assert(!errors.length && !session.pageErrors.length, `render errors for ${key}: ${errors} ${session.pageErrors}`);
+    }
+  });
+
+  await check('asset browser: preset import validates before changing any control', async () => {
+    await selectAsset(frame, 'packs.nightGate');
+    const glow = frame.getByRole('slider', { name: 'Glow', exact: true });
+    await glow.press('ArrowLeft');
+    const changed = await glow.inputValue();
+    await frame.getByRole('button', { name: 'Save preset', exact: true }).click();
+    const text = await frame.locator('section[aria-label="Code"] pre').innerText();
+    const download = page.waitForEvent('download');
+    await frame.getByRole('button', { name: 'Save', exact: true }).click();
+    const saved = await download;
+    assert(
+      saved.suggestedFilename() === 'packs.nightGate.json' && readFileSync(await saved.path(), 'utf8') === text,
+      'preset download differs from displayed settings',
+    );
+    await page.keyboard.press('Escape');
+    await glow.press('Home');
+    const file = frame.locator('input[type="file"]');
+    const importPreset = (contents: string) =>
+      file.setInputFiles({ name: 'gate.json', mimeType: 'application/json', buffer: Buffer.from(contents) });
+    const invalid = JSON.parse(text);
+    invalid.controls.tint = 'absent';
+    await importPreset(JSON.stringify(invalid));
+    await frame.getByText('Choose a valid preset for this asset.').waitFor();
+    assert(Number(await glow.inputValue()) === 0, 'part of an invalid preset was applied');
+    await importPreset(text);
+    await frame.getByText('Preset applied').waitFor();
+    assert((await glow.inputValue()) === changed, 'saved control was not restored');
+  });
+
+  await check('asset browser: download-only assets and missing previews have a recovery path', async () => {
+    await selectAsset(frame, 'models.meridianLightDay');
+    await frame.getByText('No visual decoder', { exact: false }).waitFor();
+    await page.keyboard.press('Escape');
+    assert(await frame.getByRole('link', { name: 'Download', exact: true }).isVisible(), 'missing binary asset link');
+    let release!: () => void;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const path = '**/models/Triangle.gltf*';
+    await page.route(path, async route => {
+      await held;
+      await route.fulfill({ status: 404, body: 'missing' });
+    });
+
+    try {
+      await selectAsset(frame, 'models.triangle');
+      await frame.locator('.ab-status[data-state="loading"]').waitFor();
+      release();
+      await frame.getByRole('button', { name: 'Retry' }).waitFor();
+    } finally {
+      release();
+      await page.unroute(path);
+    }
+
+    await frame.getByRole('button', { name: 'Retry' }).click();
+    await frame.getByRole('slider', { name: 'Orbit' }).waitFor();
+    assert(
+      (await residentRows(frame)).every(name => !name.includes('day.env')),
+      'download-only file was loaded',
+    );
+  });
+
+  await check('asset browser: mobile and embedded viewport stays usable', async () => {
+    await selectAsset(frame, 'textures.ship');
+    await frame.getByRole('button', { name: 'Fit', exact: true }).waitFor();
+
+    try {
+      for (const [width, height] of [
+        [390, 844],
+        [800, 500],
+        [1440, 900],
+        [1920, 1080],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await waitFor(
+          () => frame.evaluate(() => window.innerWidth),
+          value => value === width,
+          'responsive iframe',
+        );
+        // The iframe can already report its new innerWidth before the engine's
+        // resize handler submits the corresponding backing store and CSS size.
+        await waitFor(
+          () => frame.locator('canvas').boundingBox(),
+          box =>
+            !!box &&
+            box.width >= width * 0.52 &&
+            box.height >= height * 0.72 &&
+            box.x >= 0 &&
+            box.x + box.width <= width &&
+            box.y >= 0 &&
+            box.y + box.height <= height,
+          `unclipped canvas at ${width} × ${height}`,
+        );
+        await frame.waitForFunction(() => {
+          const canvas = document.querySelector('canvas')!;
+
+          return Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < 0.01;
+        });
+        assert(await frame.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal page overflow');
+
+        if (width < 1040) {
+          await frame.getByRole('button', { name: 'Library', exact: true }).click();
+          await frame.getByRole('searchbox').fill('absent-asset-for-test');
+          await frame.getByText('No matches.', { exact: false }).waitFor();
+          await frame.getByRole('searchbox').fill('');
+          await page.keyboard.press('Escape');
+          await frame.getByRole('button', { name: 'Inspect', exact: true }).click();
+          await frame.getByRole('button', { name: 'Code', exact: true }).waitFor();
+          await page.keyboard.press('Escape');
+        }
+      }
+    } finally {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+    }
+  });
 
   await check('asset browser: spritesheet frame selection and animation settings reach the snippet', async () => {
     await selectAsset(frame, 'platformerCharacters');

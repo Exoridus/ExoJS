@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 155699943,
+  "bytes": 157888596,
   "entries": [
     {
       "key": "foundryRing",
@@ -2935,6 +2935,7 @@
       "category": "effects",
       "title": "Campfire",
       "format": "json",
+      "preview": "previews/campfire.webp",
       "path": "vfx/campfire.vfx.json",
       "bytes": 1870,
       "sha256": "6a0ef8f42cd94df2ecbba1d220e1f627e5809ec1cdb134ef442cdb12e5d0db2a",
@@ -2951,6 +2952,7 @@
       "category": "effects",
       "title": "Explosion",
       "format": "json",
+      "preview": "previews/explosion.webp",
       "path": "vfx/explosion.vfx.json",
       "bytes": 2230,
       "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
@@ -2967,6 +2969,7 @@
       "category": "effects",
       "title": "Shockwave",
       "format": "json",
+      "preview": "previews/shockwave.webp",
       "path": "vfx/shockwave.vfx.json",
       "bytes": 982,
       "sha256": "a1c680d59a40840672f74f0b9e7766bd411bc0ee571c29e342a9746d89b5f48d",
@@ -3405,6 +3408,55 @@
       "bytes": 786432,
       "sha256": "385333e52f871bc7606f5ca936f9c240a0f7937c51048a959d07b8ea8808271b",
       "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "nightGate",
+      "type": "binary",
+      "category": "packs",
+      "title": "Night gate",
+      "format": "exopack",
+      "description": "Holographic aperture between a wet courtyard and a lakeside sunset.",
+      "preview": "previews/night-gate.webp",
+      "path": "packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack",
+      "bytes": 1861083,
+      "sha256": "68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a",
+      "provenance": "gate-environments",
+      "media": {
+        "sourceBytes": 35260286
+      }
+    },
+    {
+      "key": "alloy",
+      "type": "binary",
+      "category": "packs",
+      "title": "Alloy plates",
+      "format": "exopack",
+      "description": "Weathered sci-fi panels with packed surface maps.",
+      "preview": "previews/alloy.webp",
+      "path": "packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack",
+      "bytes": 319609,
+      "sha256": "2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726",
+      "provenance": "ambientcg-metal-plates-016a",
+      "media": {
+        "sourceBytes": 4583223
+      }
+    },
+    {
+      "key": "ionDrift",
+      "type": "json",
+      "category": "effects",
+      "title": "Ion Drift",
+      "format": "json",
+      "description": "Original looping ion spray with two shared Kenney particle maps.",
+      "preview": "previews/ion-drift.webp",
+      "path": "vfx/ion-drift.vfx.json",
+      "bytes": 1433,
+      "sha256": "d5f4e7230ddeeda6e80b3ce58e50ad8f0525f197df39320aae2e4b83f89bb176",
+      "provenance": "exojs",
+      "transitive": [
+        "images/particle-spark.png",
+        "images/particle-light.png"
+      ]
     }
   ],
   "files": [
@@ -5264,11 +5316,25 @@
       "provenance": "exojs-wayfarer"
     },
     {
+      "path": "packs/alloy.2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726.exopack",
+      "bytes": 319609,
+      "sha256": "2124bb50b190b20cc33f26de6405e60f42bdf221226352e71dd3c872669ad726",
+      "role": "entry",
+      "provenance": "ambientcg-metal-plates-016a"
+    },
+    {
       "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
       "bytes": 86232,
       "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
       "role": "entry",
       "provenance": "exojs"
+    },
+    {
+      "path": "packs/night-gate.68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a.exopack",
+      "bytes": 1861083,
+      "sha256": "68bb2f1ed210cc6ee2329d1d8950fd9ef8f76d6355cbfe631b2138a0ed3ec36a",
+      "role": "entry",
+      "provenance": "gate-environments"
     },
     {
       "path": "packs/ring.b1502c2b8be6169673a1458cb66bee3c92ebb3d9b1930fb7eb5c6a109726fca8.exopack",
@@ -5278,6 +5344,13 @@
       "provenance": "exojs"
     },
     {
+      "path": "previews/alloy.webp",
+      "bytes": 1488,
+      "sha256": "ed356fb2fd34a40a55c1b8c14b1b4d3a81cd1922271cdc0f55a333235f00a278",
+      "role": "preview",
+      "provenance": "ambientcg-metal-plates-016a"
+    },
+    {
       "path": "previews/atmospheric-synth.webp",
       "bytes": 1722,
       "sha256": "709a29f41ad928a4e64d889f15bca37f7f01d40d3eb8aaab0b0338e8bd317939",
@@ -5285,9 +5358,23 @@
       "provenance": "music-atmospheric-synth"
     },
     {
+      "path": "previews/campfire.webp",
+      "bytes": 466,
+      "sha256": "e7e6852c534a59fa0c40164aa8334776f515becc872a93b76725fe2e2c189e15",
+      "role": "preview",
+      "provenance": "exojs"
+    },
+    {
       "path": "previews/cinder.webp",
       "bytes": 1718,
       "sha256": "0c1c7c5326c9ab858c07b35ecf65ff758c9455194bffbfb5306db746d9c0b3fa",
+      "role": "preview",
+      "provenance": "exojs"
+    },
+    {
+      "path": "previews/explosion.webp",
+      "bytes": 1368,
+      "sha256": "35418ed58b62ae8b57e9759d3228e57337a2a431545b7cc1699de77d36ba8154",
       "role": "preview",
       "provenance": "exojs"
     },
@@ -5306,6 +5393,13 @@
       "provenance": "blender-glass-half"
     },
     {
+      "path": "previews/ion-drift.webp",
+      "bytes": 324,
+      "sha256": "1fe84fd8eec08273f74243850fb452a811d5a5400d3d5a89659bffae953dc0c6",
+      "role": "preview",
+      "provenance": "exojs"
+    },
+    {
       "path": "previews/kenney-future.webp",
       "bytes": 850,
       "sha256": "b66bfadea01279474d68c02797d12bf8240f99412031e6f29c6cf23c0368d451",
@@ -5313,9 +5407,23 @@
       "provenance": "kenney-fonts"
     },
     {
+      "path": "previews/night-gate.webp",
+      "bytes": 1590,
+      "sha256": "5f1105b48e5cbc09fba02373a90ad0798aeb92dd974f51a8219f7f238b5160ed",
+      "role": "preview",
+      "provenance": "gate-environments"
+    },
+    {
       "path": "previews/ship.webp",
       "bytes": 2720,
       "sha256": "cb8c12073ca8475a28311e3f87b86789d39521951a039d08fc6a1c77c1ab0684",
+      "role": "preview",
+      "provenance": "exojs"
+    },
+    {
+      "path": "previews/shockwave.webp",
+      "bytes": 1292,
+      "sha256": "b4179f031a32fd25bc950f43e8795e2bdf4b4136b5271d6ec42d6e048035a9e3",
       "role": "preview",
       "provenance": "exojs"
     },
@@ -5344,6 +5452,13 @@
       "path": "vfx/explosion.vfx.json",
       "bytes": 2230,
       "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
+      "role": "entry",
+      "provenance": "exojs"
+    },
+    {
+      "path": "vfx/ion-drift.vfx.json",
+      "bytes": 1433,
+      "sha256": "d5f4e7230ddeeda6e80b3ce58e50ad8f0525f197df39320aae2e4b83f89bb176",
       "role": "entry",
       "provenance": "exojs"
     },
@@ -5800,6 +5915,22 @@
       "licenseUrl": "https://opensource.org/license/mit",
       "source": "https://github.com/Exoridus/ExoJS",
       "note": "Original courtyard built with surfaces, models and skies from Poly Haven (CC0 1.0)."
+    },
+    "gate-environments": {
+      "title": "Zwinger Night and Fish Eagle Hill",
+      "author": "Greg Zaal, Poly Haven",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "source": "https://polyhaven.com/a/zwinger_night",
+      "note": "Adapted. Perspective views from Zwinger Night (4K, graded) and Fish Eagle Hill (2K, https://polyhaven.com/a/fish_eagle_hill). The 1K Zwinger Night RGBE environment is unchanged. No source shader is embedded in the pack."
+    },
+    "ambientcg-metal-plates-016a": {
+      "title": "Metal Plates 016 A",
+      "author": "Lennart Demes, ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://ambientcg.com/view?id=MetalPlates016A",
+      "note": "Adapted from MetalPlates016A_1K-JPG. 512 px sRGB color, linear OpenGL tangent-space normal and linear occlusion (R), roughness (G), metalness (B). No scene files or displacement."
     }
   },
   "blocked": [
