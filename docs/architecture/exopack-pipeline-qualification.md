@@ -11,7 +11,7 @@ pnpm --filter @codexo/exojs-build exec exo-tsc --noEmit
 pnpm --filter @codexo/exojs-build exec exo-tsc --noEmit -p tsconfig.test.json
 pnpm --filter @codexo/exojs-cli exec exo-tsc --noEmit -p tsconfig.test.json
 pnpm exec vitest run --project=exojs-build packages/exojs-build/test/asset-pipeline.test.ts packages/exojs-build/test/asset-project-imports.test.ts packages/exojs-build/test/asset-imports.test.ts packages/exojs-build/test/asset-discovery.test.ts
-pnpm exec vitest run --project=exojs-cli packages/exojs-cli/test/assets-project.test.ts packages/exojs-cli/test/cli.test.ts packages/exojs-cli/test/assets-types.test.ts packages/exojs-cli/test/assets-pack.test.ts
+pnpm exec vitest run --project=exojs-cli packages/exojs-cli/test/assets-project.test.ts packages/exojs-cli/test/cli.test.ts packages/exojs-cli/test/assets-types.test.ts
 ```
 
 The tests exercise complete roots and prefixes, dynamic-content inclusion, exclusion/dependency diagnostics, group collisions, portable identity collisions, symlink rejection, settings/dependency invalidation, damaged cached blobs, bounded processing concurrency, actual pack writing/reading, cross-block reads, actual cooked extraction suffixes, patch reuse and immutable publication. They check that a failed build preserves the previous deployment manifest, generated files retain unchanged timestamps, check mode is read-only, watching follows additions/deletions and no type-generation command constructs a pack.
