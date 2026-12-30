@@ -5,7 +5,13 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BUILD_ARTIFACT_PATH, createBuildArtifact, verifyBuildArtifact } from '../../scripts/ci/build-artifact.ts';
+import {
+  BUILD_ARTIFACT_PATH,
+  createBuildArtifact,
+  measuredPublication,
+  measuredRevision,
+  verifyBuildArtifact,
+} from '../../scripts/ci/build-artifact.ts';
 
 const temporary: string[] = [];
 
@@ -139,4 +145,28 @@ describe('same-workflow build artifact', () => {
     symlinkSync(join(root, 'package.json'), join(root, 'dist/link'));
     expect(() => createBuildArtifact(root)).toThrow('link or special file');
   });
+});
+
+it('limits publication-only promotion to the measured source, result and exact consumer paths', () => {
+  const result = 'ecce7c0adc7d0542ac284bbb98bddc1adf63bfe2';
+  const paths = ['packages/exojs-bench/results/release.json', 'scripts/release/github-assets.ts', 'scripts/ci/trust.ts'];
+  expect(measuredPublication(measuredRevision, paths, result)).toBe(true);
+  expect(measuredPublication('a'.repeat(40), paths, result)).toBe(false);
+  expect(measuredPublication(measuredRevision, paths, 'b'.repeat(40))).toBe(false);
+  expect(measuredPublication(measuredRevision, paths.slice(1), result)).toBe(false);
+
+  for (const path of [
+    'src/BuildInfo.ts',
+    'pnpm-lock.yaml',
+    'scripts/release/lockstep-packages.ts',
+    'packages/exojs-bench/src/index.ts',
+    'scripts/source-hash.ts',
+    '.github/workflows/release.yml',
+    '.github/workflows/ci.yml',
+    'scripts/release/prepare.ts',
+    'src/README.md',
+    'test/new.ts',
+  ]) {
+    expect(measuredPublication(measuredRevision, [...paths, path], result)).toBe(false);
+  }
 });
