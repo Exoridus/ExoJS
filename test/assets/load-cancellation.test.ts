@@ -119,8 +119,6 @@ describe('asset load cancellation', () => {
 
     expect(calls[0]?.signal?.aborted).toBe(false);
 
-    // The signal the application configured used to be replaced by the loader's
-    // own, so an application-level abort reached containers but no asset load.
     application.abort();
 
     expect(calls[0]?.signal?.aborted).toBe(true);

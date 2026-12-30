@@ -8,8 +8,6 @@ This document records implementation decisions. [The binary specification](exopa
 
 Implementation started from qualified `next` commit `647838f4ade3628ca14c1d5e41c55bd73b2aed2b`, tree `2c898d6faf0a61b0ac8883c30570c6255c781f78`, in an isolated `feat/native-exopack` worktree. The remote published release at baseline verification was v0.21.0; a local v0.22 candidate is not a remotely released baseline. The pending hardening and spatial/glTF branches are not silently incorporated into this assignment.
 
-ExoA remains a compatibility path in this Draft. Its implementation and source migration are explicitly covered by the [migration guide](exopack-migration.md). Removal belongs after released-v0.22 reconciliation and consumer acceptance. This branch neither changes the pending release's requirements nor publishes a package.
-
 ## ADR 1: acquisition extends Loader
 
 An application uses its existing Loader:

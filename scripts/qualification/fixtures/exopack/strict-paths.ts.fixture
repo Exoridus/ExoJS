@@ -2,6 +2,7 @@ import type { Application } from '@codexo/exojs';
 import type { LoadingQueue, LoaderScope } from '@codexo/exojs/assets';
 import type { Sound } from '@codexo/exojs/audio';
 import type { Texture } from '@codexo/exojs/rendering';
+import { assets } from './.exo/catalog.js';
 import player from './assets/textures/player.png';
 
 declare const app: Application;
@@ -11,6 +12,7 @@ declare const character: `characters/${string}.png`;
 declare const known: 'textures/player.png' | 'audio/theme.ogg';
 declare const mixed: 'textures/player.png' | 'textures/missing.png';
 
+export const levelTexture: Promise<Texture> = scope.load(assets).then(level => level['textures/player.png']);
 export const texture: LoadingQueue<Texture> = app.loader.load('textures/player.png');
 export const scoped: LoadingQueue<Texture> = scope.load('textures/player.png');
 export const typedImport: LoadingQueue<Texture> = app.loader.load(player);

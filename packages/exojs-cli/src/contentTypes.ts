@@ -6,7 +6,7 @@
  * browser then refuses the response rather than guessing:
  * `WebAssembly.instantiateStreaming` rejects anything that is not
  * `application/wasm`, a KTX2 texture fetched as a generic blob loses the type
- * a transcoder dispatches on, and an `.exoa` container reads as an opaque
+ * a transcoder dispatches on, and an `.exopack` file reads as an opaque
  * download instead of engine data.
  */
 const CONTENT_TYPES = new Map<string, string>([
@@ -15,7 +15,6 @@ const CONTENT_TYPES = new Map<string, string>([
   ['.bin', 'application/octet-stream'],
   ['.css', 'text/css; charset=utf-8'],
   ['.csv', 'text/csv; charset=utf-8'],
-  ['.exoa', 'application/vnd.exojs.container'],
   ['.exopack', 'application/vnd.exojs.pack'],
   ['.frag', 'text/plain; charset=utf-8'],
   ['.gif', 'image/gif'],

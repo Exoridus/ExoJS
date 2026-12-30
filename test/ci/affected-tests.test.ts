@@ -788,9 +788,9 @@ export default {
     'scripts/generated/template.md',
     '.github/workflows/ci.yml',
     'packages/exojs-build/src/shaderPlugin.ts',
-    'packages/exojs-build/src/assetContainer.ts',
+    'packages/exojs-build/src/assetPack.ts',
     'packages/exojs-config/src/generated-plugin.ts',
-    'packages/exojs-cli/src/commands/assetsPack.ts',
+    'packages/exojs-cli/src/commands/assetsProject.ts',
     'mystery.bin',
   ])('widens for global or unknown input %s', async file => {
     if (file !== 'vitest.config.ts' && file !== 'package.json') {

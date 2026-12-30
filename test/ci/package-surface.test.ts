@@ -10,6 +10,7 @@ import {
   extractPackageDeclarations,
   readPackageSurface,
   recordClockMigration,
+  recordExoARetirement,
   recordShaderMigration,
 } from '../../scripts/ci/package-surface.ts';
 
@@ -161,6 +162,116 @@ describe('compiler-resolved public package surface', () => {
         .map(finding => finding.path)
         .sort(),
     ).toEqual(['.#ShaderFilter.uniforms', '.#UniformArray']);
+  });
+
+  it('approves exactly the published ExoA removals only with the public ExoPack replacement', () => {
+    const archive = '3e706f59ca6ef8bf936c231fb301db2214d92d8448aa9c5968204fe7eb8bb60b';
+    const retired = surface(`
+      export declare class AssetManifest {}
+      export declare class ContainerReader {}
+      export interface AssetManifestOptions {}
+      export interface ManifestPack {}
+      export interface ContainerBlock {}
+      export type ContainerCodec = string;
+      export interface ContainerEntry {}
+      export interface ParsedContainer {}
+      export interface ContainerReaderOptions {}
+      export interface LoadContainerOptions {}
+      export interface LoadManifestOptions {}
+      export declare class Loader { loadContainer(): void; loadManifest(): void; unrelated(): void }
+      export declare class LoaderScope { loadContainer(): void }
+      export declare const unrelated: number;
+    `);
+    const replacement = surface(
+      `
+      export declare class AssetPack {
+        constructor(source: string);
+        open(): Promise<void>;
+        entry(key: string): AssetPackEntry | undefined;
+        read(key: string): Promise<Uint8Array>;
+        stream(key: string): AsyncIterable<Uint8Array>;
+        close(): Promise<void>;
+      }
+      export interface AssetPackOptions {}
+      export interface AssetPackReadOptions {}
+      export interface AssetPackSource {}
+      export interface AssetPackBlock {}
+      export type AssetPackCodec = string;
+      export interface AssetPackEntry {}
+      export interface AssetPackHeader {}
+      export interface MountAssetPackOptions {}
+      export declare class Loader {
+        constructor();
+        mount(pack: AssetPack): Promise<void>;
+        unmount(pack: AssetPack): boolean;
+        createScope(): LoaderScope;
+        load(key: string): Promise<unknown>;
+      }
+      export declare class LoaderScope { load(key: string): Promise<unknown>; destroy(): void }
+    `,
+      {
+        name: '@codexo/exojs',
+        exports: {
+          './assets': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './exopack': { types: './dist/index.d.ts', import: './dist/index.js' },
+        },
+      },
+    );
+    const findings = comparePackageSurfaces(
+      retired,
+      surface(`
+      export declare class Loader {}
+      export declare class LoaderScope {}
+    `),
+    ).map(finding => ({ ...finding, path: finding.path.replace('.#', './assets#') }));
+    const wrongPath = { ...findings.find(finding => finding.path === './assets#ContainerReader')!, path: '.#ContainerReader' };
+    const wrongClassification = {
+      ...findings.find(finding => finding.path === './assets#Loader.loadContainer')!,
+      classification: 'review' as const,
+    };
+    const wrongDetail = {
+      ...findings.find(finding => finding.path === './assets#Loader.loadManifest')!,
+      detail: 'Public member became protected and is no longer accessible to ordinary consumers.',
+    };
+    findings.push(wrongPath, wrongClassification, wrongDetail);
+    const approved = () => findings.filter(finding => finding.approvedMigration);
+    recordExoARetirement(undefined, replacement, findings);
+    recordExoARetirement('another-archive', replacement, findings);
+    recordExoARetirement(archive, { ...replacement, name: '@test/unexpected' }, findings);
+
+    const missingEntry = structuredClone(replacement);
+    delete missingEntry.exports['./exopack'];
+    recordExoARetirement(archive, missingEntry, findings);
+    const missingConstruct = structuredClone(replacement);
+    missingConstruct.symbols['./exopack#AssetPack']!.constructs = [];
+    recordExoARetirement(archive, missingConstruct, findings);
+    const typeOnly = structuredClone(replacement);
+    typeOnly.symbols['./exopack#AssetPack']!.value = false;
+    recordExoARetirement(archive, typeOnly, findings);
+    const missingMethod = structuredClone(replacement);
+    delete missingMethod.symbols['./assets#Loader']!.members.mount;
+    recordExoARetirement(archive, missingMethod, findings);
+    const nonCallable = structuredClone(replacement);
+    nonCallable.symbols['./assets#Loader']!.members.mount = 'string';
+    recordExoARetirement(archive, nonCallable, findings);
+    const protectedMethod = structuredClone(replacement);
+    protectedMethod.symbols['./assets#LoaderScope']!.members.load = 'protected (key: string) => Promise<unknown>';
+    recordExoARetirement(archive, protectedMethod, findings);
+    const missingType = structuredClone(replacement);
+    delete missingType.symbols['./exopack#AssetPackEntry'];
+    recordExoARetirement(archive, missingType, findings);
+    expect(approved()).toHaveLength(0);
+
+    recordExoARetirement(archive, replacement, findings);
+    expect(approved()).toHaveLength(14);
+    expect(approved().every(finding => finding.classification === 'breaking')).toBe(true);
+    expect(findings.filter(finding => !finding.approvedMigration)).toEqual([
+      expect.objectContaining({ path: './assets#Loader.unrelated' }),
+      expect.objectContaining({ path: './assets#unrelated' }),
+      wrongPath,
+      wrongClassification,
+      wrongDetail,
+    ]);
   });
 
   it('distinguishes declared members from the record prototype', () => {

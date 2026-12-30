@@ -25,7 +25,6 @@ const PREVIEW_CONTENT_TYPES: Record<string, string> = {
   '.avif': 'image/avif',
   '.css': 'text/css; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8',
-  '.exoa': 'application/vnd.exojs.container',
   '.exopack': 'application/vnd.exojs.pack',
   '.gif': 'image/gif',
   '.glb': 'model/gltf-binary',
@@ -228,7 +227,7 @@ const previewStaticContent = (root: string): Plugin => {
           return;
         }
 
-        const exopack = /\.(?:exopack|exoa)$/iu.test(pathname);
+        const exopack = /\.exopack$/iu.test(pathname);
 
         if (!exopack && request.headers.range === undefined && request.headers['if-match'] === undefined) {
           next();

@@ -44,6 +44,24 @@ const player = await app.loader.load('textures/player.png');
 
 The pack filename comes from the build report or deployment manifest. A PNG logically addressed as `textures/player.png` may contain KTX2 bytes. The container records the actual stored format; the runtime decoder receives that representation metadata. A processor cannot silently change the declared resource type: texture cooking remains a texture operation.
 
+Mounting registers sources without loading resources. Choose the lifetime before loading. The example above holds the player texture for the application. For level ownership, skip the app-level load and set `assets.types.catalog` to `'./level.ts'` in the project configuration. For a project containing just that level, load the generated descriptors in one scope after mounting all required groups. For a larger project, select only that level's descriptors and dependencies.
+
+```ts
+import { assets } from './level';
+
+const level = app.loader.createScope({ name: 'level' });
+try {
+  const resources = await level.load(assets);
+  await playLevel(resources['textures/player.png']);
+} finally {
+  level.destroy();
+  app.loader.unmount(pack);
+  await pack.close();
+}
+```
+
+Only close a shared pack once all borrowers and reads are finished. Prefetching blocks does not create scope claims.
+
 ## One configuration model
 
 The CLI discovers exactly one `exo.config.ts`, `.mts`, `.js`, `.mjs`, or `.json`, or a standalone `exopack.config.ts`/`.json`. Standalone configurations use the same `{ assets: ... }` model. Several discovered files cause a diagnostic requiring `--config`, so configuration priority never silently depends on a filename. Configurations load directly through Node ESM and Node 24's TypeScript type stripping. Use erasable TypeScript and explicit extensions on local configuration imports; the CLI does not apply Vite aliases, extensionless bundler resolution, or TypeScript path mappings. Configurations are trusted project code; untrusted content files are never imported or executed during discovery.
@@ -285,4 +303,4 @@ Both compact and patch builds reuse the previous matching deployment group when 
 
 ## Current boundaries
 
-There is no arbitrary asset tree-shaker, application bundler, atlas producer, automatic GLB/native-geometry conversion, audio transcoder, encrypted index, license service, or implicit script execution. `pack --watch` watches authored assets and config; the Vite plugin handles source descriptors and loose development routing, and the existing asset-reload integration handles live resource replacement. The pipeline does not own the complete `exo dev`/`exo build` lifecycle. ExoA's explicit legacy command remains available during migration and is not the recommended new-content path; its release-specific retirement must follow reconciliation with the qualified v0.22 baseline.
+There is no arbitrary asset tree-shaker, application bundler, atlas producer, automatic GLB/native-geometry conversion, audio transcoder, encrypted index, license service, or implicit script execution. `pack --watch` watches authored assets and config; the Vite plugin handles source descriptors and loose development routing, and the existing asset-reload integration handles live resource replacement. The pipeline does not own the complete `exo dev`/`exo build` lifecycle.
