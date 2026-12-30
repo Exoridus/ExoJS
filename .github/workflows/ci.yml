@@ -128,12 +128,15 @@ jobs:
           node-version-file: .nvmrc
 
       - id: promotion
-        if: github.event_name == 'push' && github.ref_name == 'main'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git fetch --no-tags --depth=32 origin refs/heads/next; then
-            node scripts/ci/trust.ts --find-next || echo '::warning::Could not confirm prior qualification; using the regular plan.'
+          if [ "$GITHUB_REF_NAME" = next ] && [ "$(cat "$RUNNER_TEMP/changed-files")" != packages/exojs-bench/results/release.json ]; then
+            exit 0
+          fi
+          if git fetch --no-tags --depth=32 --filter=blob:none origin refs/heads/next; then
+            node scripts/ci/trust.ts promotion || echo '::warning::Could not confirm prior qualification; using the regular plan.'
           fi
 
       - id: plan
@@ -442,31 +445,51 @@ jobs:
   # Package, browser import-map, site, and release consumers use these outputs.
   build:
     needs: plan
+    outputs:
+      reused: ${{ steps.previous.outputs.sha }}
     if: needs.plan.outputs.build == 'true'
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          filter: blob:none
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tooling: 'false'
 
+      - name: Restore compatible production outputs from successful integration CI
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/trust.ts build
+
       - name: Build core
+        if: steps.previous.outputs.sha == ''
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: pnpm build
 
       - name: Build extension packages
+        if: steps.previous.outputs.sha == ''
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: pnpm build:packages
 
       - name: Verify production stripping against the built dist
+        if: steps.previous.outputs.reports != 'true'
         env:
           EXOJS_REQUIRE_PRODUCTION_BUILD: '1'
-        run: pnpm test:production-stripping
+        run: pnpm test:production-stripping --reporter=default --reporter=junit --outputFile.junit=./test-results/production-stripping.junit.xml
 
       - name: Verify the packed Core, its runtime subpaths and the legacy shims against the built dist
+        if: steps.previous.outputs.reports != 'true'
         env:
           EXOJS_REQUIRE_PRODUCTION_BUILD: '1'
         run: pnpm test:release-dist --reporter=minimal --reporter=junit --outputFile.junit=./test-results/build.junit.xml
@@ -478,9 +501,11 @@ jobs:
           name: junit-build
           path: test-results/*.junit.xml
           retention-days: 1
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Record exact build identity and output hashes
+        env:
+          EXOJS_REUSE_SHA: ${{ steps.previous.outputs.sha }}
         run: node scripts/ci/build-artifact.ts create
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -554,6 +579,10 @@ jobs:
       channel: ${{ steps.channel.outputs.channel }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Gallery checks the original BuildInfo revision against this checkout.
+          fetch-depth: ${{ needs.build.outputs.reused && '0' || '1' }}
+          filter: blob:none
       - uses: ./.github/actions/setup
         with:
           dist: 'true'

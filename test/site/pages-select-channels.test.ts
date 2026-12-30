@@ -4,6 +4,7 @@ import type { ChannelEntry, ChannelsDocument } from '../../scripts/pages/compose
 import {
   type ArtifactMeta,
   type CandidateRun,
+  deployed,
   selectChannels,
   type SelectionInput,
   type WorkflowRunMeta,
@@ -445,4 +446,22 @@ describe('Next after its first publication', () => {
     );
     expect(result.channels.next).toMatchObject({ action: 'keep', published: { sourceSha: sha('1') } });
   });
+});
+
+it('keeps the deployed pairing after a failed route probe while excluding unsuccessful deployments', async () => {
+  const previous = run({ conclusion: 'failure' });
+  const jobs = [{ name: 'Deploy to GitHub Pages', conclusion: 'failure' }];
+  const client = {
+    repository: REPO,
+    getJson: async <T>(path: string) => {
+      expect(path).toContain('/jobs?filter=all');
+
+      return { jobs } as T;
+    },
+    download: async () => Buffer.alloc(0),
+  };
+  expect(await deployed(client, previous)).toBe(false);
+  jobs[0]!.conclusion = 'success';
+  jobs.push({ name: 'verify', conclusion: 'failure' });
+  expect(await deployed(client, previous)).toBe(true);
 });

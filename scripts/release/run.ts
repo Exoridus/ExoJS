@@ -10,6 +10,7 @@ import { readBenchmarkSession } from '../../packages/exojs-bench/src/unified/evi
 import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { checkAllTarballTypes } from './attw.ts';
 import {
+  checkMeasuredRuntime,
   downloadApprovedBenchmarkEvidence,
   manifestFingerprint,
   type PublicationBenchmark,
@@ -30,6 +31,7 @@ import {
   verifyFullReleaseZip,
   verifyManifestArtifacts,
 } from './manifest.ts';
+import { measure } from './measurement.ts';
 import { prepareRelease } from './prepare.ts';
 import { applyProjection, blockingFindings, projectRelease, readProjectionInput } from './projection.ts';
 import { defaultPublishOptions, publishRelease, registryIntegrity, renderPublishSummary } from './publish.ts';
@@ -228,39 +230,6 @@ const doPrepare = (): void => {
   writeManifest(manifest);
   log(`\n✓ prepare complete — artifacts in ${stagingDir} + ${releaseDir}`);
   log(`  manifest: ${manifestPath}`);
-};
-
-const doFullZip = (): void => {
-  if (!existsSync(manifestPath)) {
-    die('No manifest — run "release prepare" first.');
-  }
-
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
-
-  if (!existsSync(siteDistDir)) {
-    die(`Missing ${siteDistDir}. Run "pnpm site:build" first.`);
-  }
-
-  const tree = assembleFullReleaseTree({
-    version: manifest.version,
-    rootDir: repoRoot,
-    stagingDir,
-    siteDistDir,
-    outDir: releaseDir,
-    manifest,
-  });
-
-  if (tree.forbidden.length > 0) {
-    for (const hit of tree.forbidden) {
-      log(`  ✗ forbidden: ${hit.file} (${hit.pattern})`);
-    }
-
-    die(`Full ZIP contains forbidden content (${tree.forbidden.length} hit(s)).`);
-  }
-
-  const zip = compressTree(runner, { treeDir: tree.treeDir, treeName: tree.treeName, outDir: releaseDir });
-  writeManifest({ ...manifest, fullZip: { file: `${tree.treeName}.zip`, sha256: zip.sha256, bytes: zip.bytes } });
-  log(`✓ ${tree.treeName}.zip (${(zip.bytes / 1_048_576).toFixed(1)} MiB)`);
 };
 
 const doPublish = async (): Promise<void> => {
@@ -537,6 +506,29 @@ const prepareCandidate = (): void => {
 const command = argv[0];
 
 switch (command) {
+  case 'measure':
+  case 'preflight': {
+    const { version } = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8')) as { version: string };
+    const revision = freezeRevision();
+
+    if (command === 'measure') {
+      measure(repoRoot, version, revision, has('--acquire'), has('--stage'));
+      break;
+    }
+
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      die('Expected a stable version.');
+    }
+
+    checkMeasuredRuntime(repoRoot, version, revision, JSON.parse(readFileSync(resolve(repoRoot, RELEASE_BENCHMARK_RESULT), 'utf8')));
+
+    if (process.env['GITHUB_OUTPUT']) {
+      appendFileSync(process.env['GITHUB_OUTPUT'], `tag=v${version}\n`);
+    }
+
+    log(`Matched v${version} to the measured production modules. Raw evidence verification remains required.`);
+    break;
+  }
   case 'candidate':
     prepareCandidate();
     break;
@@ -548,9 +540,6 @@ switch (command) {
     break;
   case 'prepare':
     doPrepare();
-    break;
-  case 'full-zip':
-    doFullZip();
     break;
   case 'verify-bundle':
   case 'verify-publication': {
@@ -605,6 +594,6 @@ switch (command) {
     break;
   default:
     die(
-      `Unknown command "${command ?? ''}". Use: candidate | record | qualify | prepare | full-zip | publish | bootstrap | publish-independent | registry-plan.`,
+      `Unknown command "${command ?? ''}". Use: candidate | measure | preflight | record | qualify | prepare | verify-bundle | publish | bootstrap | publish-independent | registry-plan.`,
     );
 }

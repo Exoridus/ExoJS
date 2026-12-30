@@ -3,9 +3,6 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      ci_run:
-        description: Successful CI run on main or next holding the qualified dist artifact
-        required: true
       independent_package:
         description: Optional existing npm package using its own version
         type: string
@@ -22,76 +19,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  qualify-source:
-    if: github.ref == 'refs/heads/main'
+  prepare:
+    if: github.ref == 'refs/heads/main' && inputs.independent_package == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
     outputs:
-      build_sha: ${{ steps.trust.outputs.sha }}
-      ci_run: ${{ steps.trust.outputs.run_id }}
-      dist_id: ${{ steps.trust.outputs.dist_id }}
       tag: ${{ steps.target.outputs.tag }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .nvmrc
-      - id: target
-        run: node -e "const {version} = require('./package.json'); if (!/^\d+\.\d+\.\d+$/.test(version)) process.exit(1); console.log('tag=v' + version)" >> "$GITHUB_OUTPUT"
-      - id: trust
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CI_RUN: ${{ inputs.ci_run }}
-        run: node scripts/ci/trust.ts "$CI_RUN"
-
-  pack:
-    if: inputs.independent_package == ''
-    needs: qualify-source
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tooling: 'false'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
-          run-id: ${{ needs.qualify-source.outputs.ci_run }}
-          github-token: ${{ github.token }}
-      - env:
-          BUILD_SHA: ${{ needs.qualify-source.outputs.build_sha }}
-        run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
-      - run: pnpm release prepare --skip-zip
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: release-packages
-          path: .release/artifacts/
-          retention-days: 90
-          if-no-files-found: error
-
-  site:
-    if: inputs.independent_package == ''
-    needs: qualify-source
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      candidate: site-stable-${{ github.sha }}-${{ github.run_attempt }}
+      manifest: ${{ steps.seal.outputs.manifest }}
+      bundle_id: ${{ steps.bundle.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -102,18 +40,19 @@ jobs:
           tooling: 'false'
           browser: chromium
           apt: ffmpeg
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
-          run-id: ${{ needs.qualify-source.outputs.ci_run }}
-          github-token: ${{ github.token }}
-      - env:
-          BUILD_SHA: ${{ needs.qualify-source.outputs.build_sha }}
-        run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
-      - env:
+      - id: production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/trust.ts release
+      - id: target
+        run: pnpm release preflight
+      - if: steps.production.outputs.site != 'true'
+        env:
           EXOJS_PACKAGE_PATH: ..
           EXOJS_SITE_CHANNEL: stable
         run: pnpm site:build
+      - if: steps.production.outputs.site == 'true'
+        run: pnpm examples:generate
       - uses: ./.github/actions/gallery
         with:
           channel: stable
@@ -122,6 +61,9 @@ jobs:
           EXOJS_REQUIRE_GALLERY_CAPTURES: '1'
         run: pnpm test:playground:e2e --suite shell --only 'gallery discovery'
       - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
+      - run: node site/scripts/verify-gallery.ts gallery
+      - run: pnpm release prepare
+      - run: pnpm release verify-bundle
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: site-stable-${{ github.sha }}-${{ github.run_attempt }}
@@ -129,55 +71,22 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
-  bundle:
-    needs: [qualify-source, pack, site]
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - id: seal
+        run: echo "manifest=$(sha256sum .release/artifacts/release-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tooling: 'false'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
-          run-id: ${{ needs.qualify-source.outputs.ci_run }}
-          github-token: ${{ github.token }}
-      - env:
-          BUILD_SHA: ${{ needs.qualify-source.outputs.build_sha }}
-        run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-packages
-          path: .release/artifacts
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ${{ needs.site.outputs.candidate }}
-          path: site/dist
-      - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
-      - run: node site/scripts/verify-gallery.ts gallery
-      - run: pnpm examples:generate
-      - run: pnpm release full-zip
-      - run: pnpm release verify-bundle
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: release-artifacts
+          name: release-artifacts-${{ github.run_attempt }}
           path: |
             .release/artifacts/
-            .release/exojs-${{ needs.qualify-source.outputs.tag }}-full.zip
-            .release/exojs-${{ needs.qualify-source.outputs.tag }}-full.zip.sha256
+            .release/exojs-${{ steps.target.outputs.tag }}-full.zip
+            .release/exojs-${{ steps.target.outputs.tag }}-full.zip.sha256
           retention-days: 90
           if-no-files-found: error
 
   publish:
-    if: ${{ !cancelled() && inputs.publish && needs.bundle.result == 'success' }}
-    needs: [qualify-source, bundle]
+    if: ${{ !cancelled() && inputs.publish && inputs.independent_package == '' && needs.prepare.result == 'success' }}
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment: release
@@ -187,7 +96,7 @@ jobs:
       actions: read
     env:
       GH_TOKEN: ${{ github.token }}
-      TARGET_TAG: ${{ needs.qualify-source.outputs.tag }}
+      TARGET_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -201,9 +110,14 @@ jobs:
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: release-artifacts
+          artifact-ids: ${{ needs.prepare.outputs.bundle_id }}
+          merge-multiple: true
           path: .release
       - run: bash scripts/release/github-release.sh approval
+      - name: Match the reviewed manifest before reading draft evidence
+        env:
+          MANIFEST: ${{ needs.prepare.outputs.manifest }}
+        run: echo "$MANIFEST  .release/artifacts/release-manifest.json" | sha256sum --check
       # Draft release assets require repository write access. Read them only after approval.
       - run: pnpm release qualify
       - run: pnpm release verify-publication
@@ -220,9 +134,42 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+  prepare-independent:
+    if: github.ref == 'refs/heads/main' && inputs.independent_package != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      id: ${{ steps.production.outputs.id }}
+      run: ${{ steps.production.outputs.run }}
+      sha: ${{ steps.production.outputs.sha }}
+    env:
+      INDEPENDENT_PACKAGE: ${{ inputs.independent_package }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - id: production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: node scripts/ci/trust.ts independent
+      - if: ${{ !inputs.publish }}
+        uses: ./.github/actions/setup
+        with:
+          tooling: 'false'
+      - if: ${{ !inputs.publish }}
+        run: pnpm release publish-independent "$INDEPENDENT_PACKAGE" --skip-build
+
   publish-independent:
-    if: inputs.publish && inputs.independent_package != ''
-    needs: qualify-source
+    needs: prepare-independent
+    if: github.ref == 'refs/heads/main' && inputs.publish && inputs.independent_package != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release
@@ -232,7 +179,6 @@ jobs:
       id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BUILD_SHA: ${{ needs.qualify-source.outputs.build_sha }}
       INDEPENDENT_PACKAGE: ${{ inputs.independent_package }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -249,8 +195,11 @@ jobs:
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
-          run-id: ${{ needs.qualify-source.outputs.ci_run }}
+          artifact-ids: ${{ needs.prepare-independent.outputs.id }}
+          merge-multiple: true
+          run-id: ${{ needs.prepare-independent.outputs.run }}
           github-token: ${{ github.token }}
-      - run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
+      - env:
+          BUILD_SHA: ${{ needs.prepare-independent.outputs.sha }}
+        run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
       - run: pnpm release publish-independent "$INDEPENDENT_PACKAGE" --execute --skip-build

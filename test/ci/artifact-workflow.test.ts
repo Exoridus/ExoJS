@@ -18,11 +18,20 @@ describe('CI artifact and environment contract', () => {
   });
 
   it('pins release downloads and qualifies draft evidence after approval but before tagging', () => {
-    for (const name of ['pack', 'site', 'bundle', 'publish-independent']) {
-      const releaseJob = release.split(`\n  ${name}:\n`)[1]!.split(/\n {2}[\w-]+:\n/)[0]!;
-      expect(releaseJob).toContain('artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}');
-      expect(releaseJob).toContain('build-artifact.ts verify');
-    }
+    const prepare = release.split('\n  prepare:\n')[1]!.split('\n  publish:\n')[0]!;
+    expect(release).not.toContain('ci_run:');
+    expect(prepare).not.toMatch(/contents: write|id-token: write|environment: release|pnpm build/);
+    expect(prepare.match(/trust.ts release/g)).toHaveLength(1);
+    expect(prepare.match(/pnpm release prepare/g)).toHaveLength(1);
+    expect(prepare).toContain('pnpm release preflight');
+    expect(prepare).toContain('pnpm release verify-bundle');
+    expect(prepare).toContain('bundle_id: ${{ steps.bundle.outputs.artifact-id }}');
+    expect(prepare).not.toContain('release-packages');
+    expect(release).toContain('artifact-ids: ${{ needs.prepare.outputs.bundle_id }}');
+    expect(release).toContain("github.ref == 'refs/heads/main' && inputs.publish && inputs.independent_package != ''");
+    expect(job('build')).toContain('node scripts/ci/trust.ts build');
+    expect(job('build').match(/if: steps.previous.outputs.reports != 'true'/g)).toHaveLength(2);
+    expect(job('build').match(/if: steps.previous.outputs.sha == ''/g)).toHaveLength(2);
 
     const publish = release.split('\n  publish:\n')[1]!.split('\n  publish-independent:\n')[0]!;
     expect(publish).toContain('environment: release');

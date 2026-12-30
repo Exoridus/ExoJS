@@ -2,7 +2,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { readZipFile } from './archive-safety.ts';
-import { parseCandidateArtifactName } from './channel-artifact.ts';
+import { parseCandidateArtifactName, verifyDigest } from './channel-artifact.ts';
 import { type ChannelEntry, CHANNELS_FILE, type ChannelsDocument, type ChannelSource, parseChannelsDocument } from './channels-document.ts';
 import { createGitHubClient, type GitHubClient } from './github-api.ts';
 import { SITE_CHANNEL_BRANCH, SITE_CHANNELS, type SiteChannel } from './site-channel.ts';
@@ -70,7 +70,7 @@ export interface SelectionPolicy {
 }
 
 export interface PreviousPublication {
-  /** The successful publisher run that deployed `channels`. */
+  /** The publisher run whose successful deployment installed `channels`. */
   runId: number;
   channels: ChannelsDocument;
   /** That run's Pages artifact, the composed snapshot. */
@@ -463,12 +463,26 @@ const listRuns = async (client: GitHubClient, workflowId: number, query: string)
 const withArtifacts = async (client: GitHubClient, runs: readonly WorkflowRunMeta[]): Promise<CandidateRun[]> =>
   Promise.all(runs.map(async run => ({ run, artifacts: await listArtifacts(client, run.id) })));
 
+/** A failed HTTP probe cannot undo a completed deployment. Include earlier
+ * attempts when the only retried job was the probe itself. */
+export const deployed = async (client: GitHubClient, run: WorkflowRunMeta): Promise<boolean> => {
+  if (completedSuccessfully(run)) {
+    return true;
+  }
+
+  const page = await client.getJson<{ jobs: Array<{ name: string; conclusion: string }> }>(
+    `/repos/${client.repository}/actions/runs/${run.id}/jobs?filter=all&per_page=100`,
+  );
+
+  return page?.jobs.some(job => job.name === 'Deploy to GitHub Pages' && job.conclusion === 'success') === true;
+};
+
 const findPrevious = async (
   client: GitHubClient,
   publisherWorkflowId: number,
   currentRunId: number,
 ): Promise<PreviousPublication | null> => {
-  for (const run of await listRuns(client, publisherWorkflowId, 'status=success&per_page=30')) {
+  for (const run of await listRuns(client, publisherWorkflowId, 'status=completed&per_page=100')) {
     if (run.id === currentRunId) {
       continue;
     }
@@ -476,11 +490,17 @@ const findPrevious = async (
     const artifacts = await listArtifacts(client, run.id);
     const record = artifacts.find(artifact => artifact.name === channelsArtifactName(run.id) && !artifact.expired);
 
-    if (record === undefined) {
+    if (record === undefined || !(await deployed(client, run))) {
       continue;
     }
 
     const zip = await client.download(`/repos/${client.repository}/actions/artifacts/${record.id}/zip`);
+    const issue = verifyDigest(zip, record.digest ?? '');
+
+    if (issue) {
+      throw new Error(issue);
+    }
+
     const channels = parseChannelsDocument(
       JSON.parse(readZipFile(zip, CHANNELS_FILE, { maxUnpackedBytes: 1_000_000 }).toString('utf8')) as unknown,
     );
