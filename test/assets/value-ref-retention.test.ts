@@ -359,7 +359,7 @@ describe('value-asset ref retention', () => {
     const scope = loader.createScope();
     const pack = new AssetPack(bytes);
     await loader.mount(pack);
-    const loading = Promise.resolve(scope.load('level.txt')).catch((error: unknown) => error);
+    const loading = Promise.allSettled([scope.load('level.txt')]);
 
     try {
       await entered.promise;
@@ -393,7 +393,7 @@ describe('value-asset ref retention', () => {
       }
 
       unpack.resolve();
-      await loading;
+      expect(await loading).toEqual([{ status: 'rejected', reason: expect.objectContaining({ name: 'AbortError' }) }]);
 
       if (replacement !== undefined) {
         await vi.waitFor(() => expect(replacement).toHaveBeenCalledExactlyOnceWith({ status: 'fulfilled', value: 'from pack' }));

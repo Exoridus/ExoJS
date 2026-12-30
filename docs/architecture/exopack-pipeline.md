@@ -44,7 +44,7 @@ const player = await app.loader.load('textures/player.png');
 
 The pack filename comes from the build report or deployment manifest. A PNG logically addressed as `textures/player.png` may contain KTX2 bytes. The container records the actual stored format; the runtime decoder receives that representation metadata. A processor cannot silently change the declared resource type: texture cooking remains a texture operation.
 
-Mounting registers sources without loading resources. To preload a whole level, set `assets.types.catalog` to `'./level.ts'` in the project configuration. For a project containing just that level, load the generated descriptors in one scope after mounting all required groups. For a larger project, select only that level's descriptors and dependencies.
+Mounting registers sources without loading resources. Choose the lifetime before loading. The example above holds the player texture for the application. For level ownership, skip the app-level load and set `assets.types.catalog` to `'./level.ts'` in the project configuration. For a project containing just that level, load the generated descriptors in one scope after mounting all required groups. For a larger project, select only that level's descriptors and dependencies.
 
 ```ts
 import { assets } from './level';
