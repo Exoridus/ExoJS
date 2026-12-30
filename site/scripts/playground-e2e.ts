@@ -912,6 +912,22 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   const frame = await assetFrame(page);
   const catalog = readCatalog();
 
+  await check('asset browser: paired spritesheet deep links preserve the descriptor', async () => {
+    const linked = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+    try {
+      for (const key of ['textures.platformerTilesImage', 'atlases.platformerTiles']) {
+        await linked.goto(`${origin}${base}/tools/asset-browser/?asset=${key}`, { waitUntil: 'domcontentloaded' });
+        const linkedFrame = await assetFrame(linked);
+        await linkedFrame.locator('button[data-asset="platformerTiles"][aria-current="true"]').waitFor();
+        await linkedFrame.locator('[data-state="ready"]').waitFor({ state: 'attached' });
+        assert(new URL(linked.url()).searchParams.get('asset') === key, `The ${key} deep link changed`);
+      }
+    } finally {
+      await linked.context().close();
+    }
+  });
+
   await check('asset browser lists the catalog by type', async () => {
     const tabs = await frame.$$eval('nav[aria-label="Demo assets"] [role="group"] button', buttons =>
       buttons.map(button => button.textContent ?? ''),

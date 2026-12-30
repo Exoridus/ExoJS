@@ -1,18 +1,48 @@
 const withExtension = (path: string): string => (/\.[a-z]+$/.test(path) ? path : `${path}.ts`);
 
+const relativeCompanion = (specifier: string, entryPath: string): string | undefined => {
+  const segments = entryPath.split('/').slice(0, -1);
+
+  for (const segment of specifier.split('/')) {
+    if (!segment || segment === '.') {
+      continue;
+    }
+
+    if (segment === '..') {
+      if (segments.length === 0) {
+        return undefined; // Never fetch a file outside the shipped examples.
+      }
+
+      segments.pop();
+    } else {
+      segments.push(segment);
+    }
+  }
+
+  const relative = segments.join('/');
+
+  // A TypeScript source names its companion by the emitted .js; load the corresponding .ts.
+  return withExtension(/\.tsx?$/.test(entryPath) ? relative.replace(/\.js$/, '.ts') : relative);
+};
+
 /** Direct imports to copy into the editable project and its export. */
 export const findExampleCompanions = (source: string, entryPath: string): string[] => {
-  const slash = entryPath.lastIndexOf('/');
-  const directory = slash === -1 ? '' : entryPath.slice(0, slash + 1);
   const companions = new Set<string>();
 
   for (const match of source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)) {
     const specifier = match[1].replace(/\?.*$/, '');
 
-    if (specifier.startsWith('./')) {
-      // A TypeScript source names its sibling by the emitted .js; the file behind it is the .ts.
-      const sibling = /\.tsx?$/.test(entryPath) ? specifier.slice(2).replace(/\.js$/, '.ts') : specifier.slice(2);
-      companions.add(directory + withExtension(sibling));
+    // URL parsers also treat encoded dot segments and backslashes as traversal.
+    if (/[\\%#]/.test(specifier)) {
+      continue;
+    }
+
+    if (specifier.startsWith('./') || specifier.startsWith('../')) {
+      const companion = relativeCompanion(specifier, entryPath);
+
+      if (companion) {
+        companions.add(companion);
+      }
     } else if (specifier.startsWith('@examples/')) {
       companions.add(`shared/${withExtension(specifier.slice('@examples/'.length))}`);
     }

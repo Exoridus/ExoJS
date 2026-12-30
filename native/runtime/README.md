@@ -2,6 +2,8 @@
 
 ExoJS desktop hosts run ordinary built web content in a windowed Chromium runtime. CEF is the preferred bundled host for new portable applications. WebView2 remains the Windows reference and an optional implementation. Core ExoJS has no native dependency or runtime import.
 
+For a first application, start with the [sample consumers](consumers/README.md). For packaging checks, use the [host tools](tools/README.md). The optional [TypeScript contracts](typescript/README.md) describe the boundary between the page and its host.
+
 The implementation is under qualification. A native build, software content test, physical GPU run, signed distribution and Store compatibility are separate evidence classes. See the [qualification plan](docs/qualification-plan.md) and the eventual exact-head qualification record before using a distribution as a released runtime.
 
 ## Architecture and integration

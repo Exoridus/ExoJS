@@ -2,7 +2,7 @@
 
 ExoPack extends the existing Loader with mounted, demand-driven storage. It replaces the acquisition model of new production content while preserving normal logical references, asset types, decoding, scopes and residency. Renaming an `.exoa` file to `.exopack` is not a conversion: the headers, indexes, block representation and trust metadata differ.
 
-This development branch deliberately preserves the v0.22 ExoA reader/writer, legacy CLI invocation and `loadContainer()` API. The actual released v0.22 baseline must be reconciled and the replacement workflows qualified before those production paths can be retired. Until that release and integration gate is complete, ExoA removal is a documented migration blocker, not an already completed breaking change. This work does not introduce migration requirements into pending v0.22 qualification.
+Use the [production pipeline](exopack-pipeline.md) for new content. The [CLI](../../packages/exojs-cli/README.md) still documents the legacy ExoA pack command. The retirement criteria below record the migration plan. They do not set a release date or change the [binary format](exopack-format.md).
 
 ## The runtime change
 

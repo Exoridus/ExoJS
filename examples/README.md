@@ -1,8 +1,13 @@
 # ExoJS Examples
 
-Framework-agnostic ExoJS example sources and shared assets.
+[Run an example](https://exoridus.github.io/ExoJS/playground/) or open a TypeScript source here. The catalog belongs to the engine. The [site](../site/README.md) supplies the editor, preview and export.
 
-Read the [Playground design standard](DESIGN.md) before adding or curating an example.
+## Change an example
+
+1. Read the [Playground design standard](DESIGN.md) and [set up the workspace](../CONTRIBUTING.md#one-time-clone-setup).
+2. Edit the chapter's `.ts` source. Update [the catalog](examples.json) for public examples or [direct examples](../site/src/lib/preserved-examples.ts) for a Guide or regression fixture.
+3. Run `pnpm typecheck:examples` from the root to regenerate and check examples. Run `pnpm --dir site dev` to try the result in the Playground. Check a compact screen and a desktop before submitting.
+4. For new media, follow the [asset library workflow](../packages/exojs-assets/README.md) and keep the original license with the content.
 
 ## Layout
 
@@ -10,11 +15,6 @@ Read the [Playground design standard](DESIGN.md) before adding or curating an ex
 - `assets/` — shared runtime assets (`audio/`, `font/`, `image/`, `json/`, `svg/`, `video/`)
 - `<chapter>/` - chapter-scoped TypeScript sources; the `.js` runtime file beside each is generated and Git-ignored
 - `shared/` — shared runtime helper and editor typings for playground preview execution
-
-## Contract
-
-- This directory is treated as engine material, not site-framework material.
-- The docs/playground app under `../site/` consumes these files, but this folder remains runnable as static content: run `pnpm examples:generate` once, then `npx serve examples`. The generated `.js` files are build output; edit the `.ts` source and regenerate.
 
 ## Catalog ordering & levels
 

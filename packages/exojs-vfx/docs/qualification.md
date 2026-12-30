@@ -1,5 +1,7 @@
 # Native VFX qualification
 
+Measurements below describe their recorded builds. Historical comparisons include the retired particle entry. Use [the current VFX entry](../README.md) for new code and [the asset format](asset-format.md) for supported layer data.
+
 The maintained runner is [`scripts/qualification/vfx-performance.ts`](../../../scripts/qualification/vfx-performance.ts). It serves the built public Core and VFX modules, imports the actual Playground examples, and changes their native controls through `window.__EXO_VFX_EXAMPLE__`. It measures the complete scene: background, distortion composition, fluid simulation, field presentation, glow, foreground, and the native control panel. It does not substitute a stand-alone fluid shader or change the application's frame scheduling.
 
 ## Prepare a reproducible candidate

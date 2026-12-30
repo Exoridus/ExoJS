@@ -24,6 +24,7 @@ import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
+import { catalogMediaUrl } from '../shared/asset-browser/media.js';
 import { openEffect, openGate, openSpatial } from '../shared/asset-browser/previews.js';
 import { browserStyle } from '../shared/asset-browser/style.js';
 
@@ -398,7 +399,9 @@ class AssetBrowserScene extends Scene {
       ITEMS.find(item => item.id === requested || item.key === requested || item.atlasKey === requested) ??
       ITEMS.find(item => item.kind === 'gate')!;
     this.showGroup(initial.group);
-    void this.select(initial);
+    // A paired spritesheet can be opened through either catalog descriptor. Keep that valid link intact.
+    const linkKey = requested === initial.key || requested === initial.atlasKey ? requested : initial.id;
+    void this.select(initial, linkKey);
 
     if (requested && requested !== initial.id && requested !== initial.key && requested !== initial.atlasKey) {
       this.availability.textContent = 'Unknown asset. Showing Night gate.';
@@ -407,14 +410,14 @@ class AssetBrowserScene extends Scene {
 
   // --- Selection ------------------------------------------------------------
 
-  async select(item: BrowserItem): Promise<void> {
+  async select(item: BrowserItem, linkKey = item.id): Promise<void> {
     const generation = ++this.generation;
 
     this.closePreview();
     this.selected = item;
 
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'exo-asset-selection', key: item.id }, window.location.origin);
+      window.parent.postMessage({ type: 'exo-asset-selection', key: linkKey }, window.location.origin);
     }
 
     this.markSelection();
@@ -470,7 +473,7 @@ class AssetBrowserScene extends Scene {
       this.renderFacts(item, []);
       const retry = document.createElement('button');
       retry.textContent = 'Retry';
-      retry.onclick = () => void this.select(item);
+      retry.onclick = () => void this.select(item, linkKey);
       this.status.dataset.state = 'error';
       this.status.replaceChildren(`Could not load ${item.name}. Check the file or browser support. `, retry);
       this.renderResident();
@@ -1084,13 +1087,15 @@ class AssetBrowserScene extends Scene {
         glyph.textContent = GROUP_GLYPH[item.kind];
         glyph.setAttribute('aria-hidden', 'true');
         const entry = this.manifest.get(item.key);
-        const preview = entry?.preview ?? (item.atlasKey ? this.manifest.get(item.atlasKey)?.preview : undefined);
+        const previewKey = entry?.preview ? item.key : item.atlasKey;
+        const previewEntry = previewKey ? this.manifest.get(previewKey) : undefined;
         glyph.className = 'ab-thumb';
-        const thumbnail = preview
-          ? new URL(`media/${preview}`, MANIFEST_URL).href
-          : entry && entry.bytes < 24000 && item.kind === 'texture' && entry.format !== 'ktx2'
-            ? descriptors.get(item.key)?.source
-            : undefined;
+        const thumbnail =
+          previewKey && previewEntry?.preview
+            ? catalogMediaUrl(descriptors.get(previewKey)!.source, previewEntry.path, previewEntry.preview)
+            : entry && entry.bytes < 24000 && item.kind === 'texture' && entry.format !== 'ktx2'
+              ? descriptors.get(item.key)?.source
+              : undefined;
 
         if (thumbnail) {
           const image = document.createElement('img');
@@ -1224,7 +1229,7 @@ class AssetBrowserScene extends Scene {
         for (const file of deps) {
           const a = document.createElement('a');
           a.textContent = file.path;
-          a.href = new URL(`media/${file.path}`, MANIFEST_URL).href;
+          a.href = catalogMediaUrl(descriptors.get(item.key)!.source, manifest.path, file.path);
           a.download = fileName(file.path);
           links.append(a);
         }

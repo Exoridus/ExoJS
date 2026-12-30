@@ -1,6 +1,6 @@
 # ExoJS Site
 
-Astro + React docs/playground app for ExoJS. This package is private and is not published to npm.
+The private Astro and React workspace builds the Guides, API reference and Playground. After [repository setup](../CONTRIBUTING.md#one-time-clone-setup), run `pnpm --dir site dev` from the root. Edit [Guide sources](src/content/guide/), [example sources](../examples/README.md) or [brand inputs](public/brand/README.md) in place. The [site authoring rules](AGENTS.md) cover accessibility and validation.
 
 ## Relationship to `../examples`
 
@@ -11,6 +11,8 @@ Astro + React docs/playground app for ExoJS. This package is private and is not 
 This keeps source ownership outside the site framework while preserving the existing runtime contract (`preview.html` + static `examples/*.js` + `assets/*` URLs).
 
 ## Versioned site composition
+
+Website history starts with v0.23.0. Earlier releases remain available on [GitHub Releases](https://github.com/Exoridus/ExoJS/releases). Before a release leaves Stable, pin its official Full ZIP digest and artifact source in the release inventory below.
 
 Stable uses `/ExoJS/`, Next uses `/ExoJS/next/`, and numbered releases use `/ExoJS/vX.Y.Z/`. New builds serve English pages directly, including guides, API records, benchmarks and Playground example routes. The channel determines the runtime and the default search scope.
 

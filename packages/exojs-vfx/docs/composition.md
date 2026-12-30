@@ -1,8 +1,8 @@
 # Native effect composition and playback
 
-The v0.22 composition API is an optional layer over native scene nodes and particle systems. `VisualEffect` is reusable, immutable author data. Each `VisualEffectInstance` is a native `Container` with independent playback state, random streams, parameters, layer nodes and completion. `VisualEffectSystem` is an optional scene system that schedules those instances. It does not replace Rendering, Lighting, Physics, Animation, Audio or SceneDirector.
+The composition API is an optional layer over native scene nodes and particle systems. `VisualEffect` is reusable, immutable author data. Each `VisualEffectInstance` is a native `Container` with independent playback state, random streams, parameters, layer nodes and completion. `VisualEffectSystem` is an optional scene system that schedules those instances. It does not replace Rendering, Lighting, Physics, Animation, Audio or SceneDirector.
 
-The asset implementation has working `particles`, analytic `ring`, device-owned `gpu-particles`, `distortion` and `fluid` field contributions, and explicitly registered `custom:*` layers. Particle layers compose the existing `ParticleSystem`, spawn modules, lifetime modules and native renderers. They do not use a duplicate particle implementation. A `gpu-particles` layer stores a native `GpuParticleProgram` definition with scheduled emissions. Its runtime is the separately imported `GpuParticleEffectLayerType`, registered like a custom type, so effects without device populations never bundle it. `distortion` and `fluid` layers likewise need their separately imported runtimes, `DistortionEffectLayerType` and `FluidEffectLayerType`, each constructed with the caller-owned field it contributes to; see [the asset format](asset-format.md#distortion-layer). Lighting and procedural transitions remain independently usable; lighting composes through a custom layer type.
+The asset implementation has working `particles`, analytic `ring`, device-owned `gpu-particles`, `distortion` and `fluid` field contributions, and explicitly registered `custom:*` layers. Particle layers compose the existing `ParticleSystem`, spawn modules, lifetime modules and native renderers. They do not use a duplicate particle implementation. A `gpu-particles` layer stores a native `GpuParticleProgram` definition with scheduled emissions. Its runtime is the separately imported `GpuParticleEffectLayerType`, registered like a custom type, so effects without device populations never bundle it. `distortion` and `fluid` layers likewise need their separately imported runtimes, `DistortionEffectLayerType` and `FluidEffectLayerType`, each constructed with the caller-owned field it contributes to; see [the asset format](asset-format.md#distortion-layer). Register `LightEffectLayerType` from `@codexo/exojs/vfx/lighting` for [light layers](asset-format.md#light-layer). Procedural transitions also work independently.
 
 ```ts
 const sparks = new VisualEffect({
@@ -73,7 +73,7 @@ const impact = new VisualEffect({
       at: 0,
       duration: 0.4,
       renderOrder: 1,
-      layer: { type: 'ring', width: 3, additive: true },
+      layer: { type: 'ring', thickness: 3, additive: true },
       bindings: [{ parameter: 'color', property: 'tint' }],
       tracks: [
         {
@@ -239,4 +239,4 @@ The Playground `native-effect-assets` example loads the three actual assets in `
 
 Regression files cover timeline equivalence and overlap accounting, independent particles, parameter validation, color mutation, completion, replay, continuous emission, attachment matrices/lifecycle, bounded catch-up, dispatch reentrancy, custom callback cancellation, loader dependencies, strict assets, actual generated TypeScript and negative parameter typing. These tests are correctness evidence, not physical hardware or visual acceptance.
 
-Current explicit limits: there is no built-in light/beam composition layer schema, no seek for pooled device particle layers, no checkpoint capture during live playback, no instance resource pool, no timeline event track or GPU-event asset graph, and no integration of `GpuParticleProgram` into the version-1 particle layer. Applications can compose these through explicit custom layer types, but that is not equivalent to qualification of a built-in schema. Native low-level capabilities remain independently available. See [asset-format.md](asset-format.md) for the exact serializable contract and [migration-v022.md](migration-v022.md) for the unified import migration.
+The [asset format](asset-format.md#canonical-timeline-entry) defines built-in layers. Beams require custom composition. Use `gpu-particles` for device programs. Pooled device layers cannot seek, and live playback cannot capture checkpoints. Instances have independent playback state. Custom layer support does not imply a built-in instance pool, event track or GPU event graph.

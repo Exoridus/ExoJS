@@ -8,15 +8,16 @@ Load Tiled JSON (`.tmj`) and XML (`.tmx`) maps into ExoJS's format-neutral tilem
 npm install --save-exact @codexo/exojs @codexo/exojs-tiled
 ```
 
-Core is a peer dependency and includes the tilemap runtime. Install Core and this adapter on compatible release lines.
+The example targets the 0.23 line. Install matching minor versions of the adapter and its Core peer. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/tiled-maps/) covers export settings and dependencies.
 
 ## Load and render a map
 
-Name the format's asset type class: `{ type: TiledTileMapAssetType, source: path }` resolves to a format-neutral runtime `TileMap`, and the first request installs the adapter's asset types on the loading `Application`. `TileMapNode` brings its own renderer, so no `extensions` entry is needed.
+Serve `public/assets/maps/world.tmj` and preserve the map's relative tileset and image paths. Use the XML entry below for TSX or TMX files. Replace `src/main.ts` in the minimal starter. Passing the asset class installs the type on first use.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
-import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
+import { TileMapNode } from '@codexo/exojs/tilemap';
 
 class MapScene extends Scene {
   override async load(): Promise<void> {
@@ -35,7 +36,9 @@ const app = new Application({
 await app.start(MapScene);
 ```
 
-Serve `maps/world.tmj` and the files it references below the configured asset base URL. `{ type: TiledTileMapAssetType, source: path }` produces a generic `TileMap`; `{ type: TiledMap, source: path }` instead produces the parsed `TiledMap` for inspection or explicit `toTileMap()` conversion.
+The scene loader owns the map. `TileMapNode` borrows it for drawing. Keep the loader scope alive for as long as the node is visible. When removing the canvas from a host page, call `await app.destroy()`.
+
+Use `TiledMap` as the type instead of `TiledTileMapAssetType` to inspect the parsed source or call `toTileMap()` yourself.
 
 Bare suffix paths (`'maps/world.tmj'`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type and still need `extensions: [tiledExtension]` as an explicit opt-in.
 
@@ -47,9 +50,12 @@ Import the XML adapter only in applications that need it. Both asset types share
 import { Application } from '@codexo/exojs';
 import { TiledXmlSourceAssetType, TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
 
-const { loader } = new Application();
-const map = await loader.load({ type: TiledXmlTileMapAssetType, source: 'maps/world.tmx' });
-const source = await loader.load({ type: TiledXmlSourceAssetType, source: 'maps/world.tmx' });
+export async function inspectMap(app: Application) {
+  const map = await app.loader.load({ type: TiledXmlTileMapAssetType, source: 'maps/world.tmx' });
+  const source = await app.loader.load({ type: TiledXmlSourceAssetType, source: 'maps/world.tmx' });
+
+  return { map, source };
+}
 ```
 
 The first request returns a `TileMap`, the second a `TiledMap`. The XML types accept TMX maps and JSON maps (`.tmj` or `.json`) with any combination of TSX/TSJ tilesets and TX/TJ object templates. Resolve a tileset image relative to the file containing the tileset. Templates use the map's tileset numbering after loading. The default JSON types require JSON dependencies throughout.
@@ -68,18 +74,7 @@ declare module '@codexo/exojs/assets' {
 
 The XML reader handles CSV, XML tile elements and base64 (plain, gzip or zlib), including infinite-map chunks. Use external images. Embedded image data, zstd, DTDs and custom entities are unsupported. XML documents are limited to 32 Mi UTF-16 code units, 128 levels, 500,000 elements and 1,000,000 attributes. The XML adapter limits both native and mixed maps to 4,096 finite layers or chunks with 8,388,608 cells total and image collections to local tile IDs below 1,000,000.
 
-## Migrating from extension registration
-
-```diff
-- import { tiledExtension } from '@codexo/exojs-tiled';
-- const app = new Application({ extensions: [tiledExtension] });
-- await loader.load({ type: 'tileMap', source: 'maps/world.tmj' });
-- await loader.load({ type: 'tiledSource', source: 'maps/world.tmj' });
-+ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
-+ const app = new Application();
-+ await loader.load({ type: TiledTileMapAssetType, source: 'maps/world.tmj' });
-+ await loader.load({ type: TiledMap, source: 'maps/world.tmj' });
-```
+## Reading scene documents
 
 Importing the package no longer types bare `.tmj` paths in TypeScript. Reading a scene document that contains `TileMapNode` before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
@@ -113,10 +108,10 @@ The Node-safe `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for JS
 
 ## Learn more
 
-- [Tiled maps guide](https://exoridus.github.io/ExoJS/en/guide/assets/tiled-maps/) explains the normal import workflow and format boundaries.
-- [Infinite maps](https://exoridus.github.io/ExoJS/en/guide/rendering/infinite-maps/) explains chunk sources and residency.
-- [Worlds and spawning](https://exoridus.github.io/ExoJS/en/guide/assets/worlds-and-spawning/) turns authored objects into owned game objects.
-- [API reference](https://exoridus.github.io/ExoJS/en/api/tiled-map/) documents the parsed model; [TileMap](https://exoridus.github.io/ExoJS/en/api/tile-map/) documents the runtime model.
+- [Tiled maps guide](https://exoridus.github.io/ExoJS/guide/assets/tiled-maps/) explains the normal import workflow and format boundaries.
+- [Infinite maps](https://exoridus.github.io/ExoJS/guide/rendering/infinite-maps/) explains chunk sources and residency.
+- [Worlds and spawning](https://exoridus.github.io/ExoJS/guide/assets/worlds-and-spawning/) turns authored objects into owned game objects.
+- [API reference](https://exoridus.github.io/ExoJS/api/tiled-map/) documents the parsed model; [TileMap](https://exoridus.github.io/ExoJS/api/tile-map/) documents the runtime model.
 
 ## License
 

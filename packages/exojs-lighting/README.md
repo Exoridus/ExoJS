@@ -2,15 +2,17 @@
 
 Three 2D lighting models for ExoJS: per-sprite forward lighting, shadowed frame lightmaps, and radiance-cascade light propagation. Lights are scene nodes; occluders describe the geometry that blocks them.
 
-The former `@codexo/exojs-lighting` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
+Start with [2D lighting](https://exoridus.github.io/ExoJS/guide/effects/lighting/). For spatial lights, use `@codexo/exojs/lighting/3d` and the [spatial lighting contract](../../docs/architecture/advanced-lighting-integration.md).
 
 ## Install
+
+Both lighting entries are part of [Core 0.23](../../docs/README.md#packages).
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core and exposes directly constructed systems, not a `lightingExtension` descriptor.
+Construct the lighting system in the scene that will use it.
 
 ## Start with a scene-owned lightmap
 
@@ -34,7 +36,7 @@ export class LitScene extends Scene {
 }
 ```
 
-Register and start `LitScene` in an `Application`. Construct host-bound lighting in `init`, not in a field initializer that accesses `this.app` before attachment. Pass `scene: this`: the application's frame slot is shared by every scene, and a bound system installs its passes there only while its scene is active, so a scene that is preloaded, retained, or being torn down never lights the frame of the scene on screen. Lighting built without `scene` is application-wide and stays in the frame slot until it is destroyed. The [Lighting guide](https://exoridus.github.io/ExoJS/en/guide/effects/lighting/) includes the complete application and the shadow and normal-map workflows.
+Register and start `LitScene` in an `Application`. Construct host-bound lighting in `init`, not in a field initializer that accesses `this.app` before attachment. Pass `scene: this`: the application's frame slot is shared by every scene, and a bound system installs its passes there only while its scene is active, so a scene that is preloaded, retained, or being torn down never lights the frame of the scene on screen. Lighting built without `scene` is application-wide and stays in the frame slot until it is destroyed. The [Lighting guide](https://exoridus.github.io/ExoJS/guide/effects/lighting/) includes the complete application and the shadow and normal-map workflows.
 
 ## Choose deliberately
 
@@ -85,7 +87,7 @@ The lighting system owns its renderer resources. Registered lights remain owned 
 
 ## Documentation
 
-[Lighting guide](https://exoridus.github.io/ExoJS/en/guide/effects/lighting/) · [Lighting API](https://exoridus.github.io/ExoJS/en/api/lighting/) · [Shadow Casters playground](https://exoridus.github.io/ExoJS/en/playground/?example=lighting/shadow-casters)
+[Lighting guide](https://exoridus.github.io/ExoJS/guide/effects/lighting/) · [Lighting API](https://exoridus.github.io/ExoJS/api/lighting/) · [Shadow Casters playground](https://exoridus.github.io/ExoJS/playground/examples/lighting/shadow-casters/)
 
 ## License
 

@@ -1,6 +1,6 @@
 # UI app template
 
-A settings screen built from the UI widgets in `@codexo/exojs`. No extension packages and no assets — the widget set, the theme and the text rendering are all in core.
+In the generated project, run `npm install` and `npm run dev` with Node.js 24 or newer. Open the URL Vite prints. Resize the browser and tab between controls. Edit `src/scenes/SettingsScene.ts` to change the layout.
 
 ## Where things are
 
@@ -12,8 +12,8 @@ Nothing reads a value back out of a widget. Each control writes into a draft obj
 
 That separation is what lets you add a control without touching anything that consumes the settings, and it is what makes `Revert` a two-line method instead of a walk over every widget on screen.
 
-For a smaller form with Button, TextInput, shared validation, keyboard focus and explicit gamepad Confirm, see the [name-form recipe](https://exoridus.github.io/ExoJS/en/guide/runtime/ui-and-widgets/#a-name-form-with-one-submit-rule). The [font recipe](https://exoridus.github.io/ExoJS/en/guide/rendering/text/#system-web-and-bitmap-fonts-in-one-scene) compares system, web and bitmap fonts with their supported effects.
+For a smaller form with Button, TextInput, shared validation, keyboard focus and explicit gamepad Confirm, see the [name-form recipe](https://exoridus.github.io/ExoJS/guide/runtime/ui-and-widgets/#a-name-form-with-one-submit-rule). The [font recipe](https://exoridus.github.io/ExoJS/guide/rendering/text/#system-web-and-bitmap-fonts-in-one-scene) compares system, web and bitmap fonts with their supported effects.
 
 ## Theming
 
-Every widget resolves its colours from the inherited `UITheme` and its own interaction state. `createUITheme` and `defaultUITheme` are exported from core: patch the roles you care about and pass the result down, rather than styling widgets one at a time.
+Every widget resolves its colours from the inherited `UITheme` and its own interaction state. `createUITheme` and `defaultUITheme` come from `@codexo/exojs/ui`. Patch the roles you need and pass the theme down to the widgets.

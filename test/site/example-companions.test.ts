@@ -36,6 +36,21 @@ describe('playground example companions', () => {
     expect(findExampleCompanions(source, 'shared/meridian.js')).toEqual(['shared/meridian/cast.js']);
   });
 
+  it('copies the Asset Browser sibling-group modules and their transitive filter into the Playground project', () => {
+    const entry = 'debug-layer/asset-browser.ts';
+    const previews = 'shared/asset-browser/previews.ts';
+    const style = 'shared/asset-browser/style.ts';
+    const source = (path: string) => readFileSync(join(examplesDir, path), 'utf8');
+
+    expect(findExampleCompanions(source(entry), entry)).toEqual(expect.arrayContaining([previews, style]));
+    expect(findExampleCompanions(source(previews), previews)).toEqual(
+      expect.arrayContaining([entry, 'shared/asset-browser/GateFilter.ts']),
+    );
+    expect(findExampleCompanions("import { x } from '../../outside.js';", entry)).toEqual([]);
+    expect(findExampleCompanions("import { x } from '../%2e%2e/outside.js';", entry)).toEqual([]);
+    expect(findExampleCompanions("import { x } from '../..\\outside.js';", entry)).toEqual([]);
+  });
+
   it('opens the actual implementation for launchers and keeps scene entries first', () => {
     const tabs = (path: string) => exampleSourceTabs(path, readFileSync(join(examplesDir, path), 'utf8'));
 

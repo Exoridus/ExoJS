@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { catalogMediaUrl } from '../../examples/shared/asset-browser/media';
 import {
   assetCatalogAliases,
   assetMediaKind,
@@ -148,4 +149,22 @@ describe('portable example resources', () => {
     expect(prepareExampleAssets('shared/runtime.ts', source)).toEqual({ source, assets: [] });
     expect(prepareExampleAssets('src/custom.ts', source)).toEqual({ source, assets: [] });
   });
+});
+
+it('resolves catalog media from the package descriptor when the manifest is a copied blob', () => {
+  const manifestUrl = 'blob:https://example.invalid/receipt';
+  expect(() => new URL('media/previews/night-gate.webp', manifestUrl)).toThrow();
+  const path = 'packs/night-gate.exopack';
+  const browserSource = `https://example.invalid/ExoJS/next/vendor/exojs-assets/media/${path}`;
+  const workspaceSource = `https://example.invalid/node_modules/@codexo/exojs-assets/media/${path}`;
+
+  expect(catalogMediaUrl(browserSource, path, 'previews/night-gate.webp')).toBe(
+    'https://example.invalid/ExoJS/next/vendor/exojs-assets/media/previews/night-gate.webp',
+  );
+  expect(catalogMediaUrl(workspaceSource, path, 'effects/ion-drift.vfx.json')).toBe(
+    'https://example.invalid/node_modules/@codexo/exojs-assets/media/effects/ion-drift.vfx.json',
+  );
+  expect(catalogMediaUrl('https://example.invalid/media/models/rig/character.glb', 'models/rig/character.glb', 'previews/rig.webp')).toBe(
+    'https://example.invalid/media/previews/rig.webp',
+  );
 });
