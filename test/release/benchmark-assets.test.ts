@@ -116,6 +116,10 @@ describe('approved draft-release evidence assets', () => {
   it('downloads only the fixed assets, verifies their digest and provides explicit cleanup', () => {
     const payload = archive(entry('benchmark.json', '{}'));
     const runner = createRecordingRunner(invocation => {
+      if (invocation.args[1] === 'view') {
+        return ok('true');
+      }
+
       const output = invocation.args.at(-1)!;
       writeFileSync(join(output, names.archive), payload);
       writeFileSync(join(output, names.checksum), `${createHash('sha256').update(payload).digest('hex')}  ${names.archive}\n`);
@@ -124,10 +128,11 @@ describe('approved draft-release evidence assets', () => {
     });
     const result = downloadApprovedBenchmarkEvidence(runner, dir, '0.22.0');
     expect(readFileSync(result.path, 'utf8')).toBe('{}');
-    expect(runner.invocations[0]?.args.slice(0, 7)).toEqual([
+    expect(runner.invocations[0]?.args).toEqual(['release', 'view', 'benchmark-evidence-v0.22.0', '--json', 'isDraft', '--jq', '.isDraft']);
+    expect(runner.invocations[1]?.args.slice(0, 7)).toEqual([
       'release',
       'download',
-      'v0.22.0',
+      'benchmark-evidence-v0.22.0',
       '--pattern',
       names.archive,
       '--pattern',
@@ -137,9 +142,19 @@ describe('approved draft-release evidence assets', () => {
     expect(existsSync(dirname(result.path))).toBe(false);
   });
 
+  it('refuses to download from an evidence draft that is no longer private', () => {
+    const runner = createRecordingRunner(() => ok('false'));
+    expect(() => downloadApprovedBenchmarkEvidence(runner, dir, '0.22.0')).toThrow('separate unpublished draft');
+    expect(runner.invocations).toHaveLength(1);
+  });
+
   it('cleans up partial downloads while preserving the actionable original error', () => {
     let downloadDir = '';
     const runner = createRecordingRunner(invocation => {
+      if (invocation.args[1] === 'view') {
+        return ok('true');
+      }
+
       downloadDir = invocation.args.at(-1)!;
       writeFileSync(join(downloadDir, names.archive), 'partial download');
 
@@ -152,6 +167,10 @@ describe('approved draft-release evidence assets', () => {
   it('refuses mismatched approval sidecars before extracting anything', () => {
     let downloadDir = '';
     const runner = createRecordingRunner(invocation => {
+      if (invocation.args[1] === 'view') {
+        return ok('true');
+      }
+
       downloadDir = invocation.args.at(-1)!;
       writeFileSync(join(downloadDir, names.archive), archive(entry('benchmark.json', '{}')));
       writeFileSync(join(downloadDir, names.checksum), `${'0'.repeat(64)}  ${names.archive}\n`);

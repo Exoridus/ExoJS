@@ -10,7 +10,7 @@ import { RELEASE_SCENARIOS } from '../../packages/exojs-bench/src/unified/plan.t
 import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { useProduction } from '../ci/trust.ts';
 import { extractReleaseArchive } from './archive.ts';
-import { benchmarkAssetNames, checkMeasuredRuntime } from './benchmark-evidence.ts';
+import { benchmarkAssetNames, benchmarkEvidenceDraftTag, checkMeasuredRuntime } from './benchmark-evidence.ts';
 import { resolveInvocation } from './command-runner.ts';
 
 const digest = (file: string): string => createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -18,7 +18,7 @@ const repository = 'Exoridus/ExoJS';
 
 /** Never clobber an existing draft asset or upload the whole working directory. */
 export const stageMeasurement = (root: string, file: string, version: string, revision: string): void => {
-  const tag = `v${version}`;
+  const tag = benchmarkEvidenceDraftTag(version);
   const names = benchmarkAssetNames(version);
   const gh = (...args: string[]): string => execFileSync('gh', args, { encoding: 'utf8' }).trim();
   const temp = mkdtempSync(join(tmpdir(), 'exo-measurement-'));
@@ -85,14 +85,14 @@ export const stageMeasurement = (root: string, file: string, version: string, re
         '--target',
         revision,
         '--title',
-        `ExoJS ${tag}`,
+        `PRIVATE - benchmark evidence for v${version}`,
         '--notes',
-        'Pending qualification.',
+        'Private raw measurement receipts. Never publish this draft.',
       );
     }
 
     if (gh(...query) !== 'true') {
-      throw new Error('Expected exactly one unpublished draft.');
+      throw new Error('Expected exactly one separate unpublished evidence draft.');
     }
 
     const assets = gh(
@@ -146,6 +146,10 @@ export const stageMeasurement = (root: string, file: string, version: string, re
     }
 
     for (const path of [...(previous ? [] : [archive]), ...(checksum ? [] : [sidecar])]) {
+      if (gh(...query) !== 'true') {
+        throw new Error('Evidence draft unexpectedly changed visibility. Stop before uploading.');
+      }
+
       gh('release', 'upload', tag, path, '--repo', repository);
     }
 

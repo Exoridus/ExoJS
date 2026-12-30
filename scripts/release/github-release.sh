@@ -9,6 +9,7 @@ if [ "$1" = approval ]; then
 fi
 
 tag="$TARGET_TAG"
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 manifest=.release/artifacts/release-manifest.json
 hash=$(sha256sum "$manifest" | cut -d ' ' -f 1)
 claim="ExoJS $tag, release-manifest sha256 $hash"
@@ -34,13 +35,37 @@ case "$1" in
         archive=".release/exojs-$tag-full.zip"
         cp "$archive" .release/exojs-full.zip
         files=("$archive" "$archive.sha256" .release/exojs-full.zip .release/artifacts/checksums.sha256 "$manifest")
-        # A draft holding the raw benchmark inputs already exists.
-        release_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .id")
-        test -n "$release_id"
+        # Raw evidence is staged in a separate unpublished draft that the train does not publish. Create this
+        # release draft only for the already-pinned public tag, and fail closed
+        # if any asset is not part of the reviewed public inventory.
+        find_release() {
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .id"
+        }
+        release_id=$(find_release)
+        if [ -z "$release_id" ]; then
+            gh release create "$tag" --verify-tag --draft --title "ExoJS $tag" --notes-file .release/release-notes.md
+            release_id=$(find_release)
+        fi
+        [[ "$release_id" =~ ^[0-9]+$ ]]
+        endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
+        allowed_names=$(printf '%s\n' "${files[@]##*/}" | jq -Rsc 'split("\n")[:-1]')
+        check_assets() {
+            # Read every page; compare full JSON filenames (not line-delimited text).
+            if ! gh api --paginate "$endpoint" | jq -es --argjson allowed "$allowed_names" --argjson complete "$1" '
+                length > 0 and all(.[]; type == "array") and
+                ([.[][] | .name] as $actual |
+                    ($actual | length) == ($actual | unique | length) and
+                    ($actual - $allowed | length) == 0 and
+                    (($complete | not) or ($actual | sort) == ($allowed | sort)))
+            ' >/dev/null; then
+                echo 'Unexpected or missing public release assets; refusing draft publication.' >&2
+                return 1
+            fi
+        }
+        check_assets false
         for file in "${files[@]}"; do
             expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             name=${file##*/}
-            endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
             asset=$(gh api --paginate "$endpoint" --jq ".[] | select(.name == \"$name\") | [.id, .state, .size, (.digest // \"\")] | join(\"|\")")
             [[ "$asset" != *$'\n'* ]]
             IFS='|' read -r asset_id state size actual <<< "$asset"
@@ -58,6 +83,7 @@ case "$1" in
                 exit 1
             fi
         done
+        check_assets true
         if [ "$(gh release view "$tag" --json isDraft -q .isDraft)" = true ]; then
             gh release edit "$tag" --draft=false --title "ExoJS $tag" --notes-file .release/release-notes.md
         fi

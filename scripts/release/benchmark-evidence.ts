@@ -185,8 +185,15 @@ export const benchmarkAssetNames = (version: string): { archive: string; checksu
   return { archive: `benchmark-evidence-v${version}.tar.gz`, checksum: `benchmark-evidence-v${version}.sha256` };
 };
 
+/** The train only reads this reserved draft; publication targets the separate version tag. */
+export const benchmarkEvidenceDraftTag = (version: string): string => {
+  benchmarkAssetNames(version);
+
+  return `benchmark-evidence-v${version}`;
+};
+
 /**
- * Named assets on the repository's draft release are an explicit maintainer
+ * Named assets on the repository's separate unpublished evidence draft are an explicit maintainer
  * review handoff. This reads them; it never creates, edits or publishes a release.
  */
 export const downloadApprovedBenchmarkEvidence = (
@@ -195,13 +202,27 @@ export const downloadApprovedBenchmarkEvidence = (
   version: string,
 ): { path: string; cleanup: () => void } => {
   const names = benchmarkAssetNames(version);
+  const draft = benchmarkEvidenceDraftTag(version);
   const directory = mkdtempSync(join(tmpdir(), 'exo-release-benchmark-'));
   const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
 
+  const requirePrivateDraft = (): void => {
+    const state = runner.run({
+      command: 'gh',
+      args: ['release', 'view', draft, '--json', 'isDraft', '--jq', '.isDraft'],
+      cwd: rootDir,
+    });
+
+    if (state.code !== 0 || state.stdout.trim() !== 'true') {
+      throw new Error('Approved benchmark evidence must be stored in its separate unpublished draft. No publication was attempted.');
+    }
+  };
+
   try {
+    requirePrivateDraft();
     const result = runner.run({
       command: 'gh',
-      args: ['release', 'download', `v${version}`, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
+      args: ['release', 'download', draft, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
       cwd: rootDir,
     });
 
@@ -210,6 +231,8 @@ export const downloadApprovedBenchmarkEvidence = (
         `Approved final-runtime benchmark assets are unavailable for v${version}. Restore the reviewed draft evidence with the measurement helper and re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
       );
     }
+
+    requirePrivateDraft();
 
     if (
       statSync(join(directory, names.archive)).size > MAX_RELEASE_ARCHIVE_BYTES ||

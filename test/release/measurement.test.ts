@@ -40,6 +40,7 @@ vi.mock('../../packages/exojs-bench/src/unified/release-result', () => ({
 }));
 vi.mock('../../scripts/release/benchmark-evidence', () => ({
   benchmarkAssetNames: () => ({ archive: 'evidence.tar.gz', checksum: 'evidence.sha256' }),
+  benchmarkEvidenceDraftTag: () => 'benchmark-evidence-v0.24.0',
   checkMeasuredRuntime: vi.fn(),
 }));
 
@@ -61,6 +62,8 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
 
     gh.mockImplementation(args => {
       if (args.at(-1)?.endsWith('.draft')) {
+        expect(args.at(-1)).toContain('benchmark-evidence-v0.24.0');
+
         return 'true';
       }
 
@@ -71,10 +74,12 @@ it('resumes a draft after archive upload without rewriting the receipt, remeasur
       }
 
       if (args[1] === 'download') {
+        expect(args[2]).toBe('benchmark-evidence-v0.24.0');
         const saved = args.at(-1)!;
         mkdirSync(saved);
         writeFileSync(join(saved, 'evidence.tar.gz'), assets.get('evidence.tar.gz')!);
       } else if (args[1] === 'upload') {
+        expect(args[2]).toBe('benchmark-evidence-v0.24.0');
         const name = basename(args[3]!);
 
         if (!interrupted && name === 'evidence.sha256') {
