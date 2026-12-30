@@ -236,7 +236,10 @@ describe('the required smoke verdict', () => {
 
 describe('site candidate production at a release (release.yml)', () => {
   it('builds Stable and uploads it under the tagged commit for the publisher', () => {
-    const prepare = jobBlock(release, 'site');
+    const prepare = jobBlock(release, 'prepare');
+    expect(prepare).toContain("if: steps.production.outputs.site != 'true'");
+    expect(prepare).toContain('pnpm site:build');
+    expect(prepare).toContain('node site/scripts/verify-gallery.ts gallery');
     expect(prepare).toContain('EXOJS_SITE_CHANNEL: stable');
     expect(prepare).toContain('uses: ./.github/actions/gallery');
     expect(prepare).toContain("EXOJS_REQUIRE_GALLERY_CAPTURES: '1'");
@@ -272,7 +275,18 @@ describe('Pages publisher (deploy-pages.yml)', () => {
     expect(compose).toContain('/scripts/pages/');
     expect(deployPages.match(/actions\/checkout@/g)).toHaveLength(1);
 
-    const scripts = runScripts(deployPages);
+    const scripts = runScripts(compose);
+    expect(runScripts(deploy)).toEqual([]);
+    const verification = jobBlock(deployPages, 'verify');
+    expect(verification).toContain('permissions: {}');
+    expect(verification).toContain('needs: [compose, deploy]');
+    expect(verification).not.toContain('uses:');
+    const checks = runScripts(verification);
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toContain("node --input-type=module <<'JS'");
+    expect(checks[0]).toContain("from 'node:crypto'");
+    expect(checks[0]).toContain("digest('hex') === digest");
+    expect(checks[0]).not.toMatch(/\$\{\{|eval\(|import\(|child_process|execFile/);
     expect(scripts.length).toBeGreaterThan(0);
 
     for (const script of scripts.filter(script => script !== installReader)) {

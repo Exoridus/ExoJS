@@ -127,9 +127,11 @@ const requireInWorkflow = (needle: string, label: string): void => {
   }
 };
 
-requireInWorkflow('node scripts/ci/build-artifact.ts verify "$BUILD_SHA"', 'packaging verifies qualified production output');
-requireInWorkflow('pnpm release prepare --skip-zip', 'packaging uses the qualified dist');
-requireInWorkflow('pnpm release full-zip', 'bundle assembles the Full ZIP');
+requireInWorkflow('node scripts/ci/trust.ts release', 'restore verified production outputs from trusted CI');
+requireInWorkflow('pnpm release preflight', 'check the measured runtime before packaging');
+requireInWorkflow('run: pnpm release prepare\n', 'pack tarballs and Full ZIP together from the qualified dist');
+requireInWorkflow('artifact-ids: ${{ needs.prepare.outputs.bundle_id }}', 'pin publication to the prepared bundle');
+requireInWorkflow('pnpm release qualify', 'qualify raw evidence against the prepared Core');
 requireInWorkflow('pnpm release verify-bundle', 'bundle verifies all prepared output offline');
 requireInWorkflow('name: release-artifacts', 'publication transfers prepared artifacts');
 requireInWorkflow('pnpm release verify-publication', 'publication verifies prepared assets before the tag');

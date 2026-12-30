@@ -14,7 +14,7 @@
  *
  * NOT auto-wired (enumerated YAML / a different runtime / a manual bootstrap) -
  * printed as a concrete, copy-pasteable checklist at the end:
- *   - .github/workflows/ci.yml + release.yml `--filter` lines
+ *   - Production build inclusion and release matrix verification
  *   - vitest.config.ts createJsdomTestProject entry (+ aliasConfig entry if other tests import the source)
  *   - root package.json typecheck:packages / test / test:coverage lists
  *   - the npm placeholder publish + Trusted-Publisher (OIDC) bootstrap from
@@ -540,26 +540,13 @@ MANUAL CHECKLIST — not auto-edited (enumerated YAML / different runtime / npm 
      - "test", "test:coverage" → add --project=exojs-${name}  (to run its tests by default)
      - "verify:publint"      → add ${filterFlag}  (only if you want publint to gate it)
 
-3) .github/workflows/ci.yml — add ${filterFlag} to the "Build extension packages"
-   step; scripts/ci/lanes.ts — add it to the package lane's pack --dry-run
+3) Verify the workspace build includes ${pkgName} with \`pnpm build:packages\`.
+   Confirm its lockstep registration with \`pnpm verify:release-matrix\`.
+   Release consumes the qualified CI build without any package-specific build step.
 
-4) .github/workflows/release.yml — add this build line to the PREPARE job
-   (verify:release-matrix ENFORCES it, so a forgotten line fails CI):
-
-     pnpm --filter ${pkgName} build
-${
-  deps.length
-    ? `
-   Runtime deps build first, so place it AFTER: ${deps.map(d => `pnpm --filter @codexo/exojs-${d} build`).join(', ')}.`
-    : ''
-}
-
-5) npm / OIDC bootstrap BEFORE the first release (see scripts/release/RELEASING.md
-   "Adding a NEW package to the lockstep set"):
-     - Publish a one-off placeholder manually (e.g. ${coreVersion}-next.0 via \`npm login\` + \`npm publish\`).
-       Trusted Publishing (OIDC) cannot publish a package that does not yet exist on npm.
-     - Create its Trusted Publisher config on npmjs.com: repo Exoridus/ExoJS,
-       workflow release.yml, no environment, enable the "publish" action.
+4) Before the first release, register the npm name and its trusted publisher
+   as described in scripts/release/RELEASING.md. Use Exoridus/ExoJS,
+   workflow release.yml, environment release and the publish action.
      - The generated package.json already carries the required \`repository.directory\`
        field (npm publish --provenance / verify:release-matrix require it).
 ────────────────────────────────────────────────────────────────────────────────

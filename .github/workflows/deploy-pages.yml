@@ -57,6 +57,7 @@ jobs:
       actions: read
     outputs:
       deploy: ${{ steps.select.outputs.deploy }}
+      routes: ${{ steps.routes.outputs.routes }}
     steps:
       # All publisher code comes from the default branch. Versioned Pages
       # also needs repository history to read the exact release sources.
@@ -101,11 +102,20 @@ jobs:
         run: pnpm --filter @codexo/exojs install --frozen-lockfile --ignore-scripts
 
       - name: Compose the verified versioned site
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
         run: >-
           node scripts/pages/versioned/compose-deployment.ts
           "$RUNNER_TEMP/site" "$RUNNER_TEMP/versioned-site" "$RUNNER_TEMP/versioned-inputs"
           "$RUNNER_TEMP/channels-record/versioned-size.json"
+
+      - name: Validate the exact routes to publish
+        id: routes
+        if: steps.select.outputs.deploy == 'true'
+        env:
+          TREE: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && format('{0}/versioned-site', runner.temp) || format('{0}/site', runner.temp) }}
+        run: node scripts/pages/verify-routes.ts "$TREE"
 
       - name: Package for Pages
         if: steps.select.outputs.deploy == 'true'
@@ -136,6 +146,8 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     needs: compose
     if: needs.compose.outputs.deploy == 'true'
     runs-on: ubuntu-latest
@@ -150,3 +162,31 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  # Retrying a failed probe must never redeploy an older Pages artifact.
+  verify:
+    needs: [compose, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check published routes against the uploaded bytes
+        env:
+          BASE: ${{ needs.deploy.outputs.url }}
+          ROUTES: ${{ needs.compose.outputs.routes }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const base = process.env.BASE.replace(/\/?$/, '/');
+          await Promise.all(Object.entries(JSON.parse(process.env.ROUTES)).map(async ([route, digest]) => {
+            for (let retry = 0; retry < 8; retry++) {
+              const url = new URL(route, base);
+              url.searchParams.set('deployment', process.env.GITHUB_RUN_ID + '-' + retry);
+              const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(15000)}).catch(() => null);
+              if (response?.ok && createHash('sha256').update(new Uint8Array(await response.arrayBuffer())).digest('hex') === digest) return;
+              await delay(8000);
+            }
+            throw new Error('Published route differs from the verified upload: /' + route);
+          }));
+          JS

@@ -206,9 +206,18 @@ const TOOLING_GATES = [
   'format:check',
 ];
 
-/** Test files that import tooling, besides `test/ci`: `select-lanes.ts` exports the README list `readme-examples` reads. */
-const toolingTestFilters = (file: string): string[] =>
-  file === 'scripts/ci/select-lanes.ts' ? ['test/ci', 'test/site/readme-examples'] : ['test/ci'];
+/** Test files that import tooling outside `test/ci` must run with their tooling dependency. */
+const toolingTestFilters = (file: string): string[] => {
+  const filters = ['test/ci'];
+
+  if (file === 'scripts/ci/select-lanes.ts') {
+    filters.push('test/site/readme-examples');
+  } else if (file === 'scripts/ci/lanes.ts') {
+    filters.push('test/release/release-train');
+  }
+
+  return filters;
+};
 
 const isInfrastructureDocumentation = (file: string): boolean => /\.mdx?$/.test(file) && !/(?:^|\/)(?:dist|generated)\//.test(file);
 

@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url';
 /** Production outputs and the checkout and toolchain that built them. */
 export interface BuildArtifact {
   schemaVersion: 1;
+  /** Qualification checkout. The embedded BuildInfo always retains the original producer. */
   revision: string;
+  builtFrom?: string;
   tree: string;
   lockfile: string;
   packageManager: string;
@@ -91,7 +93,7 @@ const inventory = (root: string, directories: readonly string[]): BuildArtifact[
   return files.sort((a, b) => a.path.localeCompare(b.path, 'en'));
 };
 
-export const createBuildArtifact = (root: string): BuildArtifact => {
+export const createBuildArtifact = (root: string, previous?: BuildArtifact): BuildArtifact => {
   const directories = roots(root);
   const files = inventory(root, directories);
 
@@ -100,6 +102,15 @@ export const createBuildArtifact = (root: string): BuildArtifact => {
   }
 
   const artifact: BuildArtifact = { schemaVersion: 1, ...identity(root), roots: directories, files };
+
+  if (previous) {
+    if (JSON.stringify(previous.files) !== JSON.stringify(files) || JSON.stringify(previous.roots) !== JSON.stringify(directories)) {
+      throw new Error('Production outputs changed during requalification.');
+    }
+
+    artifact.builtFrom = previous.builtFrom ?? previous.revision;
+  }
+
   writeFileSync(join(root, BUILD_ARTIFACT_PATH), `${JSON.stringify(artifact, null, 2)}\n`);
 
   return artifact;
@@ -107,25 +118,45 @@ export const createBuildArtifact = (root: string): BuildArtifact => {
 
 const RELEASE_RESULT = 'packages/exojs-bench/results/release.json';
 
-/** A different release revision may carry reviewed measurement data or share the identical tree. */
-export const assertPromotableTree = (root: string, from: string, to: string, allowDocumentation = false): void => {
+// build:all reads the workspace packages, compiler inputs and examples/assets.
+// Unknown paths, build recipes, lockfiles, runtime notices and source-adjacent
+// Markdown are inputs. Website and test changes still go through their own lanes.
+export const affectsProduction = (path: string): boolean =>
+  path === 'site/package.json' ||
+  !(
+    /^(?:test|docs)\//.test(path) ||
+    /^site\//.test(path) ||
+    /^\.github\/workflows\/(?!ci\.yml$)/.test(path) ||
+    /^(?:[^/]+|packages\/[^/]+\/(?:README|CHANGELOG))\.mdx?$/.test(path) ||
+    /^packages\/[^/]+\/(?:test|docs)\//.test(path) ||
+    /^packages\/exojs-bench\/(?:src|results)\//.test(path)
+  );
+
+export const productionChanges = (root: string, from: string, to: string): string[] => {
   if (!/^[a-f0-9]{40}$/.test(from) || !/^[a-f0-9]{40}$/.test(to)) {
     throw new Error('Artifact promotion requires exact Git commits.');
   }
 
-  const paths = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', from, to], { cwd: root, encoding: 'utf8' })
+  return execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', from, to], { cwd: root, encoding: 'utf8' })
     .split('\0')
     .filter(Boolean);
-  const productionChanges = paths.filter(path => path !== RELEASE_RESULT && !(allowDocumentation && /\.mdx?$/.test(path)));
+};
 
-  if (productionChanges.length > 0) {
-    throw new Error(`Production inputs changed since qualification: ${productionChanges.slice(0, 10).join(', ')}`);
+/** Reusing an entire verdict is deliberately stricter than reusing build bytes. */
+export const assertPromotableTree = (root: string, from: string, to: string, buildOnly = false): string[] => {
+  const paths = productionChanges(root, from, to);
+  const changes = paths.filter(path => (buildOnly ? affectsProduction(path) : path !== RELEASE_RESULT));
+
+  if (changes.length > 0) {
+    throw new Error(`Production inputs changed since qualification: ${changes.slice(0, 10).join(', ')}`);
   }
+
+  return paths;
 };
 
 /** Reject stale, partial or substituted outputs before a consumer runs. */
-export const verifyBuildArtifact = (root: string, from?: string, producer: 'local' | 'ci' = 'local'): BuildArtifact => {
-  const value = JSON.parse(readFileSync(join(root, BUILD_ARTIFACT_PATH), 'utf8')) as BuildArtifact;
+export const verifyBuildArtifact = (root: string, from?: string, producer: 'local' | 'ci' = 'local', outputs = root): BuildArtifact => {
+  const value = JSON.parse(readFileSync(join(outputs, BUILD_ARTIFACT_PATH), 'utf8')) as BuildArtifact;
 
   if (value.schemaVersion !== 1 || !Array.isArray(value.roots) || !Array.isArray(value.files)) {
     throw new Error('Unsupported or malformed build artifact manifest.');
@@ -141,6 +172,11 @@ export const verifyBuildArtifact = (root: string, from?: string, producer: 'loca
 
   if (from !== undefined) {
     assertPromotableTree(root, from, expectedIdentity.revision, true);
+
+    if (value.builtFrom !== undefined) {
+      assertPromotableTree(root, value.builtFrom, from, true);
+    }
+
     expectedIdentity.revision = from;
     expectedIdentity.tree = git(root, 'rev-parse', `${from}^{tree}`);
   }
@@ -152,15 +188,15 @@ export const verifyBuildArtifact = (root: string, from?: string, producer: 'loca
   }
 
   // Derive paths from the checkout, never from untrusted manifest input.
-  const directories = roots(root);
+  const directories = roots(outputs);
 
   if (JSON.stringify(value.roots) !== JSON.stringify(directories)) {
     throw new Error('Build artifact output roots are incomplete or unexpected.');
   }
 
-  const actual = inventory(root, directories);
+  const actual = inventory(outputs, directories);
 
-  if (JSON.stringify(value.files) !== JSON.stringify(actual)) {
+  if (!actual.some(file => file.path === 'dist/esm/index.js') || JSON.stringify(value.files) !== JSON.stringify(actual)) {
     throw new Error('Build artifact file inventory or SHA-256 differs. Preserve the failed artifact and rebuild from the tested revision.');
   }
 
@@ -180,7 +216,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
     const result =
       command === 'create'
-        ? createBuildArtifact(resolve('.'))
+        ? createBuildArtifact(
+            resolve('.'),
+            process.env['EXOJS_REUSE_SHA'] ? verifyBuildArtifact(resolve('.'), process.env['EXOJS_REUSE_SHA'], 'ci') : undefined,
+          )
         : verifyBuildArtifact(resolve('.'), process.argv[3], command === 'verify-ci' ? 'ci' : 'local');
     console.log(
       `Build artifact ${command}: ${result.revision}, ${result.files.length} files, ${result.files.reduce((sum, file) => sum + file.bytes, 0)} bytes.`,

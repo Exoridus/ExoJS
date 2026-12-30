@@ -610,30 +610,36 @@ export const planCi = ({
   const areas =
     !fullQualification && ((isPullRequest && changedFiles.length > 0) || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
 
-  if (reuseNextQualification && eventName === 'push' && refName === 'main' && !fullQualification) {
+  // The trusted diff permits only the benchmark summary. Next still builds
+  // and smokes the changed website. Main publishes Stable through Release.
+  const dataOnly = refName === 'next' && changedFiles.length === 1 && changedFiles[0] === 'packages/exojs-bench/results/release.json';
+
+  if (reuseNextQualification && eventName === 'push' && (refName === 'main' || dataOnly) && !fullQualification) {
+    const entry = toEntry(
+      LANES.find(lane => lane.id === 'lint')!,
+      false,
+      '',
+    );
+    const dataTests = {
+      ...entry,
+      id: 'release-data',
+      junit: true,
+      run: `pnpm exec vitest run --project=exojs test/ci/bench-results.test.ts test/site/bench-*.test.ts ${junit('release-data')}`,
+    };
+
     return {
       areas,
-      gates: [
-        {
-          ...toEntry(
-            LANES.find(lane => lane.id === 'lint')!,
-            false,
-            '',
-          ),
-          id: 'release-data',
-          run: 'pnpm verify:bench-results',
-        },
-      ],
-      test: [],
+      gates: [{ ...entry, id: 'release-data', run: 'pnpm verify:bench-results' }],
+      test: dataOnly ? [dataTests] : [],
       verify: [],
-      build: false,
-      site: false,
-      smoke: false,
-      smokeSample: false,
+      build: dataOnly,
+      site: dataOnly,
+      smoke: dataOnly,
+      smokeSample: dataOnly,
       changedExamples: [],
-      produceGallery: false,
-      smokeMatrix: [],
-      skipBudget: false,
+      produceGallery: dataOnly,
+      smokeMatrix: dataOnly ? smokeEntries(true) : [],
+      skipBudget: dataOnly,
       coverage: false,
       unitCoverage: false,
       fullQualification: false,

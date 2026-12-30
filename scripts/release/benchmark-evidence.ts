@@ -5,9 +5,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { fingerprintProductionExecutable } from '../../packages/exojs-bench/src/shared/execution.ts';
 import { readBenchmarkSession } from '../../packages/exojs-bench/src/unified/evidence.ts';
 import { canonicalJson } from '../../packages/exojs-bench/src/unified/plan.ts';
-import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
+import {
+  readReleaseBenchmark,
+  RELEASE_BENCHMARK_RESULT,
+  renderReleaseBenchmark,
+} from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { extractReleaseArchive, MAX_RELEASE_ARCHIVE_BYTES } from './archive.ts';
 import type { CommandRunner } from './command-runner.ts';
 import { type ReleaseManifest, serializeManifest, verifyManifestArtifacts } from './manifest.ts';
@@ -180,8 +185,15 @@ export const benchmarkAssetNames = (version: string): { archive: string; checksu
   return { archive: `benchmark-evidence-v${version}.tar.gz`, checksum: `benchmark-evidence-v${version}.sha256` };
 };
 
+/** The train only reads this reserved draft; publication targets the separate version tag. */
+export const benchmarkEvidenceDraftTag = (version: string): string => {
+  benchmarkAssetNames(version);
+
+  return `benchmark-evidence-v${version}`;
+};
+
 /**
- * Named assets on the repository's draft release are an explicit maintainer
+ * Named assets on the repository's separate unpublished evidence draft are an explicit maintainer
  * review handoff. This reads them; it never creates, edits or publishes a release.
  */
 export const downloadApprovedBenchmarkEvidence = (
@@ -190,21 +202,43 @@ export const downloadApprovedBenchmarkEvidence = (
   version: string,
 ): { path: string; cleanup: () => void } => {
   const names = benchmarkAssetNames(version);
+  const draft = benchmarkEvidenceDraftTag(version);
   const directory = mkdtempSync(join(tmpdir(), 'exo-release-benchmark-'));
   const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
 
+  let identity: string | undefined;
+
+  const requirePrivateDraft = (): void => {
+    const state = runner.run({
+      command: 'gh',
+      args: ['release', 'view', draft, '--json', 'databaseId,isDraft', '--jq', '[.databaseId, .isDraft] | join("|")'],
+      cwd: rootDir,
+    });
+
+    const current = state.stdout.trim();
+
+    if (state.code !== 0 || !/^\d+\|true$/.test(current) || (identity !== undefined && current !== identity)) {
+      throw new Error('Approved benchmark evidence must remain in the same separate unpublished draft. No publication was attempted.');
+    }
+
+    identity = current;
+  };
+
   try {
+    requirePrivateDraft();
     const result = runner.run({
       command: 'gh',
-      args: ['release', 'download', `v${version}`, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
+      args: ['release', 'download', draft, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
       cwd: rootDir,
     });
 
     if (result.code !== 0 || !existsSync(join(directory, names.archive)) || !existsSync(join(directory, names.checksum))) {
       throw new Error(
-        `Approved final-runtime benchmark assets are unavailable for v${version}. A maintainer must review and upload ${names.archive} and ${names.checksum} to its draft GitHub release, then re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
+        `Approved final-runtime benchmark assets are unavailable for v${version}. Restore the reviewed draft evidence with the measurement helper and re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
       );
     }
+
+    requirePrivateDraft();
 
     if (
       statSync(join(directory, names.archive)).size > MAX_RELEASE_ARCHIVE_BYTES ||
@@ -242,6 +276,48 @@ export const downloadApprovedBenchmarkEvidence = (
   }
 };
 
+const assertHarness = (rootDir: string, harnessRevision: string, revision: string): void => {
+  if (!/^[a-f0-9]{40}$/.test(harnessRevision)) {
+    throw new Error('Invalid harness revision.');
+  }
+
+  const inputChanges = execFileSync(
+    'git',
+    [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      harnessRevision,
+      revision,
+      '--',
+      'packages/exojs-bench/src',
+      'packages/exojs-bench/package.json',
+      'packages/exojs-bench/tsconfig.json',
+      'scripts/source-hash.ts',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      '.nvmrc',
+    ],
+    { cwd: rootDir, encoding: 'utf8' },
+  ).trim();
+
+  if (inputChanges) {
+    throw new Error(`Benchmark harness or dependencies changed after measurement: ${inputChanges.split('\n').join(', ')}.`);
+  }
+};
+
+/** Early rejection only. Raw physical evidence is still mandatory inside the protected job. */
+export const checkMeasuredRuntime = (rootDir: string, version: string, revision: string, value: unknown): void => {
+  const measured = readReleaseBenchmark(value);
+  const fingerprint = fingerprintProductionExecutable(rootDir);
+
+  if (measured.engineVersion !== version || measured.execution.runtime.fingerprintSha256 !== fingerprint) {
+    throw new Error('Fresh physical measurement required for this version and production executable.');
+  }
+
+  assertHarness(rootDir, measured.execution.source.commit, revision);
+};
+
 /** Ephemeral authorization bound to the exact prepared manifest, never a stored qualification label. */
 export interface PublicationBenchmark {
   readonly status: 'qualified' | 'blocked';
@@ -271,33 +347,7 @@ export const qualifyPublicationBenchmark = async (
 
   if (evidence.status === 'qualified' && evidence.harnessRevision && evidence.documentSha256) {
     try {
-      if (!/^[a-f0-9]{40}$/.test(evidence.harnessRevision)) {
-        throw new Error('Invalid harness revision.');
-      }
-
-      const inputChanges = execFileSync(
-        'git',
-        [
-          'diff',
-          '--name-only',
-          '--no-renames',
-          evidence.harnessRevision,
-          manifest.revision,
-          '--',
-          'packages/exojs-bench/src',
-          'packages/exojs-bench/package.json',
-          'packages/exojs-bench/tsconfig.json',
-          'scripts/source-hash.ts',
-          'pnpm-lock.yaml',
-          'pnpm-workspace.yaml',
-          '.nvmrc',
-        ],
-        { cwd: rootDir, encoding: 'utf8' },
-      ).trim();
-
-      if (inputChanges) {
-        blockers.push(`Benchmark harness or dependencies changed after measurement: ${inputChanges.split('\n').join(', ')}.`);
-      }
+      assertHarness(rootDir, evidence.harnessRevision, manifest.revision);
 
       const canonical: unknown = JSON.parse(renderResult(path, evidence.documentSha256));
       const checkedIn: unknown = JSON.parse(readFileSync(join(rootDir, RELEASE_BENCHMARK_RESULT), 'utf8'));
