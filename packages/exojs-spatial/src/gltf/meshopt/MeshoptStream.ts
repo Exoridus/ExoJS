@@ -33,9 +33,15 @@ export class MeshoptStream {
   }
 
   public varint(): number {
-    let value = 0;
+    const first = this.byte();
 
-    for (let shift = 0; shift <= 28; shift += 7) {
+    if (first < 128) {
+      return first;
+    }
+
+    let value = first & 127;
+
+    for (let shift = 7; shift <= 28; shift += 7) {
       const byte = this.byte();
       value |= (byte & 127) << shift;
 

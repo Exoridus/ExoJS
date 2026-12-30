@@ -88,28 +88,40 @@ const exponential = (data: DataView, pos: number): void => {
     throw new Error('Invalid meshopt exponent.');
   }
 
-  data.setFloat32(pos, ((value << 8) >> 8) * 2 ** exponent, true);
+  // All supported powers of two are normal float32 values. Reuse the consumed word for the scale.
+  data.setUint32(pos, (exponent + 127) << 23, true);
+  data.setFloat32(pos, ((value << 8) >> 8) * data.getFloat32(pos, true), true);
 };
 
 export const filterAttributes = async (bytes: Uint8Array, stride: number, filter: string, signal?: AbortSignal): Promise<void> => {
   const data = new DataView(bytes.buffer);
-  let apply = octahedral;
-
-  if (filter === 'QUATERNION') {
-    apply = quaternion;
-  } else if (filter === 'COLOR') {
-    apply = color;
-  } else if (filter === 'EXPONENTIAL') {
-    apply = exponential;
-  }
-
   const step = filter === 'EXPONENTIAL' ? 4 : stride;
+  const width = stride / 4;
 
-  for (let pos = 0; pos < bytes.length; pos += step) {
-    if (signal && pos && (pos & 0xfffff) === 0) {
+  // Each filter's step divides the checkpoint, including EXPONENTIAL on interleaved vectors.
+  for (let start = 0; start < bytes.length; start += 1 << 20) {
+    if (signal && start) {
       await yieldMeshopt(signal);
     }
 
-    apply(data, pos, stride / 4);
+    const end = Math.min(start + (1 << 20), bytes.length);
+
+    if (filter === 'EXPONENTIAL') {
+      for (let pos = start; pos < end; pos += step) {
+        exponential(data, pos);
+      }
+    } else if (filter === 'OCTAHEDRAL') {
+      for (let pos = start; pos < end; pos += step) {
+        octahedral(data, pos, width);
+      }
+    } else if (filter === 'QUATERNION') {
+      for (let pos = start; pos < end; pos += step) {
+        quaternion(data, pos);
+      }
+    } else {
+      for (let pos = start; pos < end; pos += step) {
+        color(data, pos, width);
+      }
+    }
   }
 };

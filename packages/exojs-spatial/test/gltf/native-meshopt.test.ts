@@ -239,3 +239,62 @@ test('reject invalid filter data and discard a cancelled decode without affectin
     name: 'AbortError',
   });
 });
+
+test('zero controls clear earlier literal lanes for short and XOR predictors', async () => {
+  const count = 17;
+  const literals = new Uint8Array(count * 4).fill(7);
+  const seed = new Uint8Array(12).fill(23);
+  const stream = Uint8Array.of(0xa1, 0xff, 0xaa, 0xaa, ...literals, ...new Uint8Array(9), ...seed, 1, 1, 0x32);
+  const output = await compare(count, 12, stream, attributes);
+
+  for (let i = 0; i < count; ++i) {
+    expect(output.slice(i * 12 + 4, i * 12 + 12)).toEqual(seed.slice(4));
+  }
+});
+
+test('partial byte groups consume packed words and all escapes without reading the tail', async () => {
+  const tail = new Uint8Array(24);
+  // One live row, two two-bit escapes at opposite ends of the group.
+  const body = [0xc0, 0, 0, 3, 10, 91];
+  const stream = (size: number): Uint8Array => Uint8Array.of(0xa1, 0xa8, 2, ...body.slice(0, size), ...tail);
+  const output = await compare(1, 4, stream(body.length), attributes);
+  expect([...output]).toEqual([5, 0, 0, 0]);
+
+  for (let i = 0; i < body.length; ++i) {
+    await expect(native.decodeGltfBufferAsync(1, 4, stream(i), attributes)).rejects.toThrow('Truncated');
+  }
+});
+
+test('every exponential scale matches WASM with signed mantissas and zero', async () => {
+  const values = new Int32Array(201 * 5);
+
+  for (let exp = -100; exp <= 100; ++exp) {
+    const row = [0x800000, 0xffffff, 0, 1, 0x7fffff];
+    values.set(
+      row.map(value => (exp << 24) | value),
+      (exp + 100) * row.length,
+    );
+  }
+
+  const stream = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(values.buffer), 201, 20, attributes, 1);
+  await compare(201, 20, stream, attributes, 'EXPONENTIAL');
+});
+
+test('triangle history survives a batch boundary and an interrupted concurrent decode', async () => {
+  const faces = 65539;
+  const indices = new Uint32Array(faces * 3);
+
+  for (let i = 0; i < faces; ++i) {
+    const left = i + (i & 1);
+    const right = i + 1 - (i & 1);
+    indices.set([left, right, i + 2], i * 3);
+  }
+
+  const stream = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(indices.buffer), indices.length, 4);
+  const controller = new AbortController();
+  const pending = native.decodeGltfBufferAsync(indices.length, 4, stream, 'TRIANGLES', 'NONE', controller.signal);
+  const other = compare(indices.length, 4, stream, 'TRIANGLES');
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  await other;
+});

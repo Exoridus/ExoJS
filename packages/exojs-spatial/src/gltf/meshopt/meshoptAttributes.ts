@@ -10,67 +10,180 @@ const widths = (control: number): number => {
   return control === 0 ? 0x4210 : 0x8421;
 };
 
-const readLane = (stream: MeshoptStream, lane: DataView, start: number, size: number, control: number): void => {
+// Reserve the complete fixed part before any wide reads. Only escapes advance the cursor further.
+const unpack = (stream: MeshoptStream, lane: DataView, start: number, bits: number): void => {
+  const data = stream.data;
+  const base = stream.take(bits * 2);
+
+  if (bits === 0 || bits === 8) {
+    for (let j = 0; j < 16; j += 4) {
+      lane.setUint32(start + j, bits === 0 ? 0 : data.getUint32(base + j));
+    }
+  } else if (bits === 1) {
+    // v1 one-bit groups alone run least significant bit first.
+    const packed = data.getUint16(base, true);
+
+    for (let j = 0; j < 16; ++j) {
+      lane.setUint8(start + j, (packed >> j) & 1 ? stream.byte() : 0);
+    }
+  } else {
+    const mask = (1 << bits) - 1;
+
+    for (let j = 0; j < 16; j += 4) {
+      const packed = bits === 2 ? data.getUint8(base + j / 4) : data.getUint16(base + j / 2);
+      const a = packed >> (bits * 3);
+      const b = (packed >> (bits * 2)) & mask;
+      const c = (packed >> bits) & mask;
+      const d = packed & mask;
+      lane.setUint8(start + j, a === mask ? stream.byte() : a);
+      lane.setUint8(start + j + 1, b === mask ? stream.byte() : b);
+      lane.setUint8(start + j + 2, c === mask ? stream.byte() : c);
+      lane.setUint8(start + j + 3, d === mask ? stream.byte() : d);
+    }
+  }
+};
+
+// A block contains at most sixteen 2-bit selectors. Shifting by 32 would wrap back to zero.
+const readSelectors = (stream: MeshoptStream, size: number, control: number): number => {
+  if (control === 2) {
+    return 0;
+  }
+
+  const data = stream.data;
+  const groups = Math.ceil(size / 16);
+  let selectors = 0;
+
+  const headerBytes = Math.ceil(groups / 4);
+  const header = stream.take(headerBytes);
+
+  for (let i = 0; i < headerBytes; ++i) {
+    selectors |= data.getUint8(header + i) << (8 * i);
+  }
+
+  if (groups < 16 && selectors >>> (groups * 2) !== 0) {
+    throw new Error('Invalid meshopt group padding.');
+  }
+
+  return selectors;
+};
+
+// Short deltas and rotated XOR need all four lanes. Control 2 clears stale scratch,
+// while control 3 stores only the live rows, without padding the last group.
+const readCoupledLane = (stream: MeshoptStream, lane: DataView, start: number, size: number, control: number): void => {
   const data = stream.data;
 
-  if (control >= 2) {
-    // v1 controls 2 and 3 omit group headers entirely. Literal lanes omit final group padding too.
-    const literal = control === 3;
-    const base = literal ? stream.take(size) : 0;
+  if (control === 3) {
+    const base = stream.take(size);
+    let i = 0;
 
-    for (let i = 0; i < size; ++i) {
-      lane.setUint8(start + i, literal ? data.getUint8(base + i) : 0);
+    for (; i + 4 <= size; i += 4) {
+      lane.setUint32(start + i, data.getUint32(base + i));
+    }
+
+    for (; i < size; ++i) {
+      lane.setUint8(start + i, data.getUint8(base + i));
     }
 
     return;
   }
 
-  const groups = Math.ceil(size / 16);
-  const headerBytes = Math.ceil(groups / 4);
-  const header = stream.take(headerBytes);
-  const used = (groups & 3) * 2;
-
-  if (used !== 0 && data.getUint8(header + headerBytes - 1) >>> used !== 0) {
-    throw new Error('Invalid meshopt group padding.');
-  }
-
-  const table = widths(control);
+  let selectors = readSelectors(stream, size, control);
+  const table = control === 2 ? 0 : widths(control);
 
   for (let i = 0; i < size; i += 16) {
-    const selector = (data.getUint8(header + (i >> 6)) >> ((i >> 3) & 6)) & 3;
-    const bits = (table >> (selector * 4)) & 15;
-    const base = stream.take(bits * 2);
+    unpack(stream, lane, start + i, (table >> ((selectors & 3) * 4)) & 15);
+    selectors >>>= 2;
+  }
+};
 
-    if (bits === 0 || bits === 8) {
-      for (let j = 0; j < 16; ++j) {
-        lane.setUint8(start + i + j, bits === 0 ? 0 : data.getUint8(base + j));
-      }
-    } else {
-      const mask = (1 << bits) - 1;
+const restoreBytes = (
+  target: Uint8Array,
+  offset: number,
+  stride: number,
+  size: number,
+  data: DataView,
+  start: number,
+  seed: number,
+): number => {
+  let value = seed;
 
-      for (let j = 0; j < 16; ++j) {
-        const bit = j * bits;
-        // Only the v1 one-bit groups run least significant bit first.
-        const shift = bits === 1 ? bit & 7 : 8 - bits - (bit & 7);
-        const delta = (data.getUint8(base + (bit >> 3)) >> shift) & mask;
-        lane.setUint8(start + i + j, delta === mask ? stream.byte() : delta);
-      }
+  for (let i = 0; i < size; ++i) {
+    value += unzig(data.getUint8(start + i));
+    target[offset + i * stride] = value;
+  }
+
+  return value & 255;
+};
+
+// Each output byte is visited once, so zero runs can use the zero-initialized destination.
+const repeat = (target: Uint8Array, offset: number, stride: number, size: number, value: number): void => {
+  if (value !== 0) {
+    for (let i = 0; i < size; ++i) {
+      target[offset + i * stride] = value;
     }
   }
 };
 
-// Reconstruct one four-byte channel at a time. The previous row already lives in the output.
-const restore = (target: DataView, offset: number, stride: number, size: number, lanes: DataView, channel: number, seed: number): void => {
-  if (channel === 0) {
-    for (let k = 0; k < 4; ++k) {
-      let value = (seed >>> (8 * k)) & 255;
+// Independent byte predictors can consume literal data directly. For grouped data
+// always consume all 16 deltas (including escapes), even when fewer rows are emitted.
+const decodeBytes = (
+  stream: MeshoptStream,
+  target: Uint8Array,
+  offset: number,
+  stride: number,
+  size: number,
+  lanes: DataView,
+  packed: number,
+  seed: number,
+): void => {
+  for (let k = 0; k < 4; ++k) {
+    const control = packed < 0 ? -1 : (packed >> (2 * k)) & 3;
+    let value = (seed >>> (8 * k)) & 255;
 
-      for (let i = 0; i < size; ++i) {
-        value += unzig(lanes.getUint8(k * 256 + i));
-        target.setUint8(offset + k + i * stride, value);
-      }
+    if (control === 3) {
+      restoreBytes(target, offset + k, stride, size, stream.data, stream.take(size), value);
+      continue;
     }
-  } else if (channel === 1) {
+
+    let selectors = readSelectors(stream, size, control);
+
+    // With control 1 even selector zero denotes a one-bit group.
+    if (selectors === 0 && control !== 1) {
+      repeat(target, offset + k, stride, size, value);
+      continue;
+    }
+
+    const table = widths(control);
+
+    for (let i = 0; i < size; i += 16) {
+      const bits = (table >> ((selectors & 3) * 4)) & 15;
+      const pos = offset + k + i * stride;
+      const length = Math.min(size - i, 16);
+
+      if (bits === 0) {
+        repeat(target, pos, stride, length, value);
+      } else if (bits === 8) {
+        value = restoreBytes(target, pos, stride, length, stream.data, stream.take(16), value);
+      } else {
+        unpack(stream, lanes, 0, bits);
+        value = restoreBytes(target, pos, stride, length, lanes, 0, value);
+      }
+
+      selectors >>>= 2;
+    }
+  }
+};
+
+const restoreCoupled = (
+  target: DataView,
+  offset: number,
+  stride: number,
+  size: number,
+  lanes: DataView,
+  channel: number,
+  seed: number,
+): void => {
+  if (channel === 1) {
     for (let k = 0; k < 4; k += 2) {
       let value = (seed >>> (8 * k)) & 65535;
 
@@ -92,6 +205,22 @@ const restore = (target: DataView, offset: number, stride: number, size: number,
   }
 };
 
+const validateTail = (data: DataView, end: number, seed: number, stride: number, controls: number): void => {
+  for (let p = end; p < seed; ++p) {
+    if (data.getUint8(p) !== 0) {
+      throw new Error('Invalid meshopt attribute padding.');
+    }
+  }
+
+  for (let k = 0; k < controls; ++k) {
+    const channel = data.getUint8(seed + stride + k);
+
+    if (channel > 1 && (channel & 15) !== 2) {
+      throw new Error('Invalid meshopt attribute channel.');
+    }
+  }
+};
+
 export const decodeAttributes = async (source: Uint8Array, count: number, stride: number, signal?: AbortSignal): Promise<Uint8Array> => {
   const v1 = source[0] === 0xa1;
 
@@ -108,23 +237,12 @@ export const decodeAttributes = async (source: Uint8Array, count: number, stride
     : (Math.floor(count / block) * Math.ceil(block / 64) + Math.ceil((count % block) / 64)) * stride;
   const stream = new MeshoptStream(source, end, minHeaders);
 
-  for (let p = end; p < seed; ++p) {
-    if (stream.data.getUint8(p) !== 0) {
-      throw new Error('Invalid meshopt attribute padding.');
-    }
-  }
-
-  for (let k = 0; k < controls; ++k) {
-    const channel = stream.data.getUint8(seed + stride + k);
-
-    if (channel > 1 && (channel & 15) !== 2) {
-      throw new Error('Invalid meshopt attribute channel.');
-    }
-  }
+  validateTail(stream.data, end, seed, stride, controls);
 
   const bytes = new Uint8Array(count * stride);
   const target = new DataView(bytes.buffer);
-  const lanes = new DataView(new ArrayBuffer(4 * 256));
+  // v0 only needs a single group. v1 predictors can combine four full lanes.
+  const lanes = new DataView(new ArrayBuffer(v1 ? 4 * 256 : 16));
   let checkpoint = 1 << 20;
 
   for (let row = 0; row < count; row += block) {
@@ -137,16 +255,21 @@ export const decodeAttributes = async (source: Uint8Array, count: number, stride
     const header = stream.take(controls);
 
     for (let k = 0; k < stride; k += 4) {
-      const packed = v1 ? stream.data.getUint8(header + k / 4) : 0;
+      const packed = v1 ? stream.data.getUint8(header + k / 4) : -1;
       const channel = v1 ? stream.data.getUint8(seed + stride + k / 4) : 0;
-
-      for (let lane = 0; lane < 4; ++lane) {
-        readLane(stream, lanes, lane * 256, size, v1 ? (packed >> (2 * lane)) & 3 : -1);
-      }
 
       const offset = row * stride + k;
       const previous = row === 0 ? stream.data.getUint32(seed + k, true) : target.getUint32(offset - stride, true);
-      restore(target, offset, stride, size, lanes, channel, previous);
+
+      if (channel === 0) {
+        decodeBytes(stream, bytes, offset, stride, size, lanes, packed, previous);
+      } else {
+        for (let lane = 0; lane < 4; ++lane) {
+          readCoupledLane(stream, lanes, lane * 256, size, (packed >> (2 * lane)) & 3);
+        }
+
+        restoreCoupled(target, offset, stride, size, lanes, channel, previous);
+      }
     }
   }
 
