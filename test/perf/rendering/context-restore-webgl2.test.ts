@@ -14,6 +14,7 @@
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 
+import { DistortionSource3D } from '../../../packages/exojs-vfx/src/spatial/optical/DistortionSource3D';
 import { buildSpriteScene, makeTexture } from './fixtures';
 import { createWebGl2Harness, measureFrame, type WebGl2Harness } from './harness';
 
@@ -46,6 +47,54 @@ describe('WebGl2Backend: real context-restore handle invalidation', () => {
       // and the canvas stays permanently blank after a real GPU reset.
       expect(preventDefault).toHaveBeenCalledTimes(1);
       expect(internals(harness)._contextLost).toBe(true);
+    } finally {
+      harness.destroy();
+    }
+  });
+
+  test('a throwing context-loss observer cannot block native cleanup or restoration scheduling', () => {
+    const restoreContext = vi.fn();
+    const harness = createWebGl2Harness({ extensions: { WEBGL_lose_context: { restoreContext, loseContext: vi.fn() } } });
+    const source = new DistortionSource3D();
+    const renderer = (): unknown => (source as unknown as { _renderer: unknown })._renderer;
+
+    try {
+      vi.useFakeTimers();
+      harness.backend.onContextLost.add(() => {
+        throw new Error('context lost listener');
+      });
+      source.prepareSpatial(harness.backend);
+      const oldRenderer = renderer();
+      const preventDefault = vi.fn();
+      expect(() => internals(harness)._onContextLost({ preventDefault } as unknown as Event)).not.toThrow();
+      expect(preventDefault).toHaveBeenCalledOnce();
+      expect(renderer()).toBeNull();
+      vi.runOnlyPendingTimers();
+      expect(restoreContext).toHaveBeenCalledOnce();
+      internals(harness)._onContextRestored();
+      source.prepareSpatial(harness.backend);
+      expect(renderer()).not.toBeNull();
+      expect(renderer()).not.toBe(oldRenderer);
+    } finally {
+      source.destroy();
+      harness.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  test('a throwing context-restored observer cannot stop subsequent restoration notifications', () => {
+    const harness = createWebGl2Harness();
+
+    try {
+      const restored = vi.fn();
+      harness.backend.onContextRestored.add(() => {
+        throw new Error('context restored listener');
+      });
+      harness.backend.onContextRestored.add(restored);
+      internals(harness)._onContextLost({ preventDefault: vi.fn() } as unknown as Event);
+      expect(() => internals(harness)._onContextRestored()).not.toThrow();
+      expect(restored).toHaveBeenCalledOnce();
+      expect(harness.backend.contextLost).toBe(false);
     } finally {
       harness.destroy();
     }

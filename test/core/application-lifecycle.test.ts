@@ -1215,6 +1215,45 @@ describe('Application lifecycle / getters / sizing', () => {
       expect(restoredHandler).toHaveBeenCalledTimes(1);
     });
 
+    test.each(['webgl2', 'webgpu'] as const)('%s lifecycle relay isolates throwing application observers', async type => {
+      const { Application, webglManager, webgpuManager } = await loadHarness();
+      const app = new Application({ backend: { type } });
+      const lostCallback = (type === 'webgl2' ? webglManager.onContextLost : webgpuManager.onDeviceLost).add.mock.calls[0][0] as () => void;
+      const restoredCallback = (type === 'webgl2' ? webglManager.onContextRestored : webgpuManager.onDeviceRestored).add.mock
+        .calls[0][0] as () => void;
+      const order: string[] = [];
+      const failure = new Error('application lifecycle observer');
+      const onError = vi.fn();
+      app.onError.add(onError);
+
+      for (const [signal, callback] of [
+        [app.onBackendLost, lostCallback],
+        [app.onBackendRestored, restoredCallback],
+      ] as const) {
+        order.length = 0;
+        signal.subscribe(
+          () => {
+            order.push('thrower');
+            stop();
+            signal.add(() => order.push('new'));
+
+            throw failure;
+          },
+          { once: true },
+        );
+        const stop = signal.subscribe(() => order.push('cancelled'));
+        signal.add(() => order.push('remaining'));
+        expect(() => callback()).not.toThrow();
+        expect(order).toEqual(['thrower', 'remaining']);
+        callback();
+        expect(order).toEqual(['thrower', 'remaining', 'remaining', 'new']);
+      }
+
+      expect(onError).toHaveBeenCalledTimes(2);
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(app.recentErrors.filter(entry => entry.message === failure.message)).toHaveLength(2);
+    });
+
     test('webgpu: onDeviceLost/onDeviceRestored dispatch onBackendLost/onBackendRestored', async () => {
       const { Application, webgpuManager } = await loadHarness();
       const app = new Application({ backend: { type: 'webgpu' } });

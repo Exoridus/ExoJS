@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-30
+
+### Fixed
+
+- **Isolate backend lifecycle observers and retain bounded recovery.** WebGL2 and WebGPU loss/restoration listener failures no longer prevent other observers from releasing resources or trigger another acquisition after successful WebGPU recovery. Application-level observer failures are reported through the existing error pipeline.
+
 ## [0.23.0] - 2026-12-29
 
 ### Changed

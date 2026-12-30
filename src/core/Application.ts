@@ -2214,12 +2214,16 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
   /** Build a backend of `backendType`, wired to this application's lifecycle signals. */
   private _createBackend(backendType: BackendType): RenderBackend {
+    const reportObserverFailure = (error: unknown): void => {
+      this._errors.report(error instanceof Error ? error : new Error('Backend observer threw a non-Error value.', { cause: error }), false);
+    };
+
     return createBackend(this, backendType, this._rendererBindings(), {
       onLost: () => {
-        this.onBackendLost.dispatch();
+        this.onBackendLost.dispatchIsolated(reportObserverFailure);
       },
       onRestored: () => {
-        this.onBackendRestored.dispatch();
+        this.onBackendRestored.dispatchIsolated(reportObserverFailure);
       },
       onRenderError: error => {
         this._errors.recordRenderError(error);
