@@ -16,6 +16,13 @@ if (!tree || !evidence || !['chromium', 'firefox'].includes(browserName)) {
 }
 
 const root = resolve(tree);
+const store = new ContentStore(join(root, '_versions'));
+const registry = store.readRegistry();
+const stable = registry.stable;
+const releases = registry.versions.map(entry => entry.id).filter(id => id.startsWith('v'));
+assert(stable && releases.includes(stable), 'Missing numbered Stable snapshot');
+const archive = releases.find(id => id !== stable) ?? stable;
+const tone = archive === stable ? 'archive' : 'historical';
 await mkdir(evidence, { recursive: true });
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -177,11 +184,11 @@ try {
     assert((await notice.textContent())?.includes('Development preview'));
   });
   await scenario('historic-version-notice', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/`);
-    const notice = page.locator('.version-notice[data-tone="historical"]');
+    await page.goto(`${origin}/ExoJS/${archive}/`);
+    const notice = page.locator(`.version-notice[data-tone="${tone}"]`);
     await notice.waitFor();
     assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/');
-    assert((await notice.textContent())?.includes('v0.20.0'));
+    assert((await notice.textContent())?.includes(archive));
   });
   await scenario('next-api-desktop', async page => {
     await page.goto(`${origin}/ExoJS/next/api/application/#methods`);
@@ -203,24 +210,24 @@ try {
     await page.goto(`${origin}/ExoJS/next/api/application/?retain=1#methods`);
     const picker = page.locator('.version-picker').first();
     await picker.locator('summary').click();
-    await picker.getByRole('link', { name: /v0\.20\.0/ }).click();
+    await picker.locator(`a[href^="/ExoJS/${archive}/"]`).click();
     await page.locator('#methods').waitFor({ state: 'visible' });
-    assert(page.url().endsWith('/ExoJS/v0.20.0/api/application/?retain=1#methods'));
+    assert(page.url().endsWith(`/ExoJS/${archive}/api/application/?retain=1#methods`));
     await page.locator('[data-archive-versions] summary').click();
     await page.locator('[data-archive-versions]').getByRole('link', { name: 'Next', exact: true }).click();
     assert(page.url().endsWith('/ExoJS/next/api/application/?retain=1#methods'));
   });
   await scenario('historic-api-mobile', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/api/application/#methods`);
+    await page.goto(`${origin}/ExoJS/${archive}/api/application/#methods`);
     await page.getByText('Release content and Playground runtime', { exact: false }).waitFor();
     await page.locator('#methods').waitFor({ state: 'visible' });
-    assert(page.url().includes('/v0.20.0/'));
+    assert(page.url().includes(`/${archive}/`));
     assert(page.url().endsWith('#methods'));
     await page.reload();
     await page.locator('#methods').waitFor({ state: 'visible' });
   });
   await scenario('historic-search', async page => {
-    await page.goto(`${origin}/ExoJS/v0.22.0/`);
+    await page.goto(`${origin}/ExoJS/${stable}/`);
     await page.getByLabel('Search this release').fill('sprite');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'matching revisions' }).waitFor();
@@ -230,13 +237,13 @@ try {
     await page.getByRole('status').filter({ hasText: 'matching revisions' }).waitFor();
     await page.locator('main ul li a').first().click();
     await page.goBack();
-    assert(page.url().includes('/v0.22.0/'));
+    assert(page.url().includes(`/${stable}/`));
   });
   await scenario('historic-rendered-guide', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/guide/getting-started/what-is-exojs/#the-model-in-one-minute`);
+    await page.goto(`${origin}/ExoJS/${archive}/guide/getting-started/what-is-exojs/#the-model-in-one-minute`);
     await page.getByText('Guide rendered from the exact verified website artifact.', { exact: false }).waitFor();
     await page.locator('#the-model-in-one-minute').waitFor({ state: 'visible' });
-    assert((await page.locator('main a[href^="/ExoJS/v0.20.0/"]').count()) > 0);
+    assert((await page.locator(`main a[href^="/ExoJS/${archive}/"]`).count()) > 0);
     await page.reload();
     await page.locator('#the-model-in-one-minute').waitFor({ state: 'visible' });
   });
@@ -253,13 +260,13 @@ try {
     await dialog.getByRole('combobox', { name: 'Search site' }).fill('sprite');
     await dialog.getByRole('listbox').getByRole('option').first().waitFor();
     await scope.selectOption('stable');
-    await dialog.locator('a[href^="/ExoJS/v0.22.0/"]').first().waitFor();
+    await dialog.locator(`a[href^="/ExoJS/${stable}/"]`).first().waitFor();
     await scope.selectOption('all');
     await dialog.locator('a[href*="/ExoJS/next/"]').first().waitFor();
     await scope.selectOption('stable');
-    await dialog.locator('a[href^="/ExoJS/v0.22.0/"]').first().waitFor();
+    await dialog.locator(`a[href^="/ExoJS/${stable}/"]`).first().waitFor();
     await dialog.getByRole('combobox', { name: 'Search site' }).press('Enter');
-    await page.waitForURL('**/ExoJS/v0.22.0/**');
+    await page.waitForURL(`**/ExoJS/${stable}/**`);
   });
   await scenario('unknown-content-404', async page => {
     const missing = `${origin}/ExoJS/v99.99.99/api/removed/`;
@@ -305,10 +312,8 @@ try {
   });
 
   const sharedTextures = new Set<string>();
-  const store = new ContentStore(join(root, '_versions'));
-  const registry = store.readRegistry();
 
-  for (const version of ['v0.20.0', 'v0.21.0', 'v0.22.0']) {
+  for (const version of releases) {
     await scenario(`${version}-runtime`, async page => {
       await page.goto(`${origin}/ExoJS/${version}/playground/examples/getting-started/hello-world/`);
       const runtime = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/vendor/exojs/esm/index.js'));
@@ -339,7 +344,7 @@ try {
 
       sharedTextures.add(image.url());
 
-      if (version === 'v0.22.0') {
+      if (version === stable) {
         const editor = page.getByRole('textbox', { name: 'Executable JavaScript' });
         await editor.fill(`${await editor.inputValue()}\ndocument.documentElement.dataset.edited = 'yes';`);
         await page.getByRole('button', { name: 'Run example' }).click();
@@ -353,9 +358,9 @@ try {
 
   assert.equal(sharedTextures.size, 1, 'Equivalent release textures must use one verified URL');
 
-  await scenario('v0.22.0-path-dependent-bitmap-font', async page => {
+  await scenario(`${stable}-path-dependent-bitmap-font`, async page => {
     await page.setViewportSize({ width: 1440, height: 1250 });
-    await page.goto(`${origin}/ExoJS/v0.22.0/playground/examples/text-fonts/bitmap-text-basic/`);
+    await page.goto(`${origin}/ExoJS/${stable}/playground/examples/text-fonts/bitmap-text-basic/`);
     const metadata = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/media/fonts/font-kenney-blocks-fnt.fnt'));
     const texture = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/media/images/font-kenney-blocks-png.png'));
     await page.getByRole('button', { name: 'Run example' }).click();
