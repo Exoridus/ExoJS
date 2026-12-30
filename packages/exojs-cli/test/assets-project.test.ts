@@ -4,6 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { coreAssetTypes, Loader } from '@codexo/exojs/assets';
+import { AssetPack } from '@codexo/exojs/exopack';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runCli } from '../src/cli';
@@ -49,6 +51,37 @@ describe('ExoPack project commands', () => {
     expect(await runCli(['assets', 'pack', 'assets/level.json'])).toBe(1);
     expect(await runCli(['assets', 'pack', '--manifest', 'output.json'])).toBe(1);
     expect(readdirSync(work).sort()).toEqual(['assets', 'exo.config.json']);
+  });
+
+  test('a packed KTX2 texture keeps its bytes and its DFD transfer and alpha meaning', async () => {
+    const srgb = readFileSync(new URL('../../../test/fixtures/color/alpha-straight-srgb.ktx2', import.meta.url));
+    const linear = readFileSync(new URL('../../../test/fixtures/color/rgba8-linear.ktx2', import.meta.url));
+
+    write('exo.config.json', { assets: { root: 'assets', pack: true } });
+    // Deliberately misleading names. Only the DFD determines the colour metadata.
+    write('assets/linear-looking.ktx2', srgb);
+    write('assets/srgb-looking.ktx2', linear);
+    expect(await runCli(['assets', 'pack', '--json'])).toBe(0);
+
+    const pack = new AssetPack(readFileSync(packPath()));
+    const loader = new Loader({ basePath: '/' });
+
+    loader._installAssetTypes(coreAssetTypes);
+
+    try {
+      await loader.mount(pack);
+      expect(await pack.read('linear-looking.ktx2')).toEqual(new Uint8Array(srgb));
+      expect(await pack.read('srgb-looking.ktx2')).toEqual(new Uint8Array(linear));
+
+      const first = await loader.load({ type: 'texture', source: 'linear-looking.ktx2' });
+      const second = await loader.load({ type: 'texture', source: 'srgb-looking.ktx2' });
+
+      expect([first.colorSpace, first.alphaMode]).toEqual(['srgb', 'straight']);
+      expect(second.colorSpace).toBe('linear-srgb');
+    } finally {
+      loader.destroy();
+      await pack.close();
+    }
   });
 
   test.each([

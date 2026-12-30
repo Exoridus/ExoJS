@@ -43,11 +43,15 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
   },
   'exojs-build': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-cli/test/assets-pack.test.ts', includes: 'keeps its bytes and its DFD transfer and alpha meaning' }],
+    evidence: [
+      { file: 'packages/exojs-cli/test/assets-project.test.ts', includes: 'keeps its bytes and its DFD transfer and alpha meaning' },
+    ],
   },
   'exojs-cli': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-cli/test/assets-pack.test.ts', includes: 'keeps its bytes and its DFD transfer and alpha meaning' }],
+    evidence: [
+      { file: 'packages/exojs-cli/test/assets-project.test.ts', includes: 'keeps its bytes and its DFD transfer and alpha meaning' },
+    ],
   },
   'exojs-config': { outcome: 'NONE', evidence: [] },
   'exojs-assets': {
