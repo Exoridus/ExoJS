@@ -192,32 +192,48 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
   }
 
   private _dispatch(): void {
-    for (const request of this._requests) {
-      while (request.next < request.packets.length) {
-        let slot: Slot | undefined;
+    for (;;) {
+      let request: Request | undefined;
 
-        for (const candidate of this._slots) {
-          if (!candidate.active) {
-            slot = candidate;
-            break;
-          }
-        }
-
-        if (!slot && this._slots.size === this._limit) {
-          return;
-        }
-
-        try {
-          slot ??= this._spawn();
-          slot.active = { request, packet: requireGltfValue(request.packets[request.next++]), id: ++this._id };
-
-          if (slot.ready) {
-            this._send(slot);
-          }
-        } catch (error) {
-          this._finish(request, error instanceof Error ? error : new Error(String(error)));
+      for (const candidate of this._requests) {
+        if (candidate.next < candidate.packets.length) {
+          request = candidate;
           break;
         }
+      }
+
+      if (!request) {
+        return;
+      }
+
+      let slot: Slot | undefined;
+
+      for (const candidate of this._slots) {
+        if (!candidate.active) {
+          slot = candidate;
+          break;
+        }
+      }
+
+      if (!slot && this._slots.size === this._limit) {
+        return;
+      }
+
+      try {
+        slot ??= this._spawn();
+        slot.active = { request, packet: requireGltfValue(request.packets[request.next++]), id: ++this._id };
+
+        if (slot.ready) {
+          this._send(slot);
+        }
+
+        // Give other models a turn without interrupting an active bitstream.
+        if (this._requests.size > 1 && request.next < request.packets.length) {
+          this._requests.delete(request);
+          this._requests.add(request);
+        }
+      } catch (error) {
+        this._finish(request, error instanceof Error ? error : new Error(String(error)));
       }
     }
   }
@@ -278,6 +294,12 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     }
 
     if (reply.kind === 'error') {
+      if (!Number.isInteger(reply.index) || reply.index < 0 || reply.index >= packet.views.length || typeof reply.message !== 'string') {
+        this._failed(slot, 'Unexpected meshopt worker error.');
+
+        return;
+      }
+
       slot.active = null;
       clearTimeout(slot.timer);
       this._finish(request, new MeshoptBatchError(packet.start + reply.index, reply.message));
