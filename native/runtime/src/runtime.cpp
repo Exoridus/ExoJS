@@ -293,7 +293,7 @@ std::string mime_type(std::string_view path) {
         {".otf", "font/otf"}, {".ogg", "audio/ogg"}, {".opus", "audio/ogg"}, {".wav", "audio/wav"},
         {".mp3", "audio/mpeg"}, {".mp4", "video/mp4"}, {".webm", "video/webm"}, {".glb", "model/gltf-binary"},
         {".gltf", "model/gltf+json"}, {".txt", "text/plain; charset=utf-8"}, {".exopack", "application/vnd.exojs.pack"},
-        {".exoa", "application/vnd.exojs.container"}, {".ktx2", "image/ktx2"}, {".xml", "application/xml; charset=utf-8"},
+        {".ktx2", "image/ktx2"}, {".xml", "application/xml; charset=utf-8"},
         {".vtt", "text/vtt; charset=utf-8"}, {".csv", "text/csv; charset=utf-8"}
     };
     const auto found = types.find(extension);

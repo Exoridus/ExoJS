@@ -1,9 +1,12 @@
-import { encodeContainer } from '@codexo/exojs-build/asset-container';
+import { webcrypto } from 'node:crypto';
+
+import { encodeAssetPack } from '@codexo/exojs-build/asset-pack';
 
 import { AssetRef } from '#assets/AssetRef';
 import type { AssetResidency } from '#assets/AssetResidency';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
+import { AssetPack } from '#assets/pack/AssetPack';
 import { jsonType } from '#assets/types/data';
 import { textureType } from '#assets/types/image';
 import { materializeAssetTypes } from '#extensions/materialize';
@@ -333,10 +336,11 @@ describe('value-asset ref retention', () => {
     }
   });
 
-  test.each([false, true])('releases a dropped ref during container unpack (reacquired: %s)', async reacquire => {
+  test.each([false, true])('releases a dropped ref during mounted decoding (reacquired: %s)', async reacquire => {
     const entered = deferred<void>();
     const unpack = deferred<void>();
-    const bytes = encodeContainer([{ source: 'level.txt', type: 'text', bytes: new TextEncoder().encode('from pack') }]);
+    vi.stubGlobal('crypto', webcrypto);
+    const bytes = await encodeAssetPack([{ key: 'level.txt', type: 'text', bytes: new TextEncoder().encode('from pack') }]);
     const fetch = vi.fn(async () => new Response(bytes));
     global.fetch = fetch;
     const loader = new Loader();
@@ -353,7 +357,9 @@ describe('value-asset ref retention', () => {
       }),
     ]);
     const scope = loader.createScope();
-    const loading = scope.loadContainer('pack.exoa');
+    const pack = new AssetPack(bytes);
+    await loader.mount(pack);
+    const loading = Promise.allSettled([scope.load('level.txt')]);
 
     try {
       await entered.promise;
@@ -387,21 +393,23 @@ describe('value-asset ref retention', () => {
       }
 
       unpack.resolve();
-      await loading;
+      expect(await loading).toEqual([{ status: 'rejected', reason: expect.objectContaining({ name: 'AbortError' }) }]);
 
       if (replacement !== undefined) {
-        expect(replacement).toHaveBeenCalledExactlyOnceWith({ status: 'fulfilled', value: 'from pack' });
+        await vi.waitFor(() => expect(replacement).toHaveBeenCalledExactlyOnceWith({ status: 'fulfilled', value: 'from pack' }));
         await forceGc();
         expect(handle.deref()).toBeUndefined();
         expect(listener.deref()).toBeUndefined();
       }
 
       expect(loader.peek('level.txt')).toBe(reacquire ? 'from pack' : undefined);
-      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch).not.toHaveBeenCalled();
     } finally {
       unpack.resolve();
       await loading;
       loader.destroy();
+      await pack.close();
+      vi.unstubAllGlobals();
     }
   });
 

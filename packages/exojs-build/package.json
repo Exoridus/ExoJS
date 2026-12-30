@@ -30,16 +30,6 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
-    "./asset-container": {
-      "types": "./dist/esm/assetContainer.d.ts",
-      "import": "./dist/esm/assetContainer.js",
-      "default": "./dist/esm/assetContainer.js"
-    },
-    "./asset-manifest": {
-      "types": "./dist/esm/assetManifest.d.ts",
-      "import": "./dist/esm/assetManifest.js",
-      "default": "./dist/esm/assetManifest.js"
-    },
     "./asset-reload": {
       "types": "./dist/esm/assetReload.d.ts",
       "import": "./dist/esm/assetReload.js",
@@ -95,7 +85,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json --emitDeclarationOnly && esbuild \"src/**/*.ts\" --platform=node --format=esm --target=es2022 --outdir=dist/esm --sourcemap --legal-comments=none",
+    "build": "rimraf dist/esm && exo-tsc -p tsconfig.build.json --emitDeclarationOnly && esbuild \"src/**/*.ts\" --platform=node --format=esm --target=es2022 --outdir=dist/esm --sourcemap --legal-comments=none",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"

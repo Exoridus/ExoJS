@@ -35,7 +35,7 @@ const config = {
   assets: {
     root: './assets', output: './public/content',
     pack: { compression: 'auto', blockSize: 64 * 1024 },
-    types: { strict: true },
+    types: { strict: true, catalog: '.exo/catalog.ts' },
     rules: [
       { include: '**/*.json', processor: 'json' },
       { include: 'levels/room.json', dependencies: ['../shared/data.json', '../textures/player.png'] },

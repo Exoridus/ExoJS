@@ -23,7 +23,7 @@ beforeAll(() => {
   write('assets/module.wasm', new Uint8Array([0x00, 0x61, 0x73, 0x6d]));
   write('assets/atlas.ktx2', new Uint8Array([0xab, 0x4b, 0x54, 0x58]));
   write('assets/picture.jxl', new Uint8Array([0xff, 0x0a]));
-  write('assets/level.exoa', new Uint8Array([0x45, 0x58, 0x4f, 0x41]));
+  write('assets/level.exopack', new Uint8Array([0x45, 0x58, 0x4f, 0x50, 0x41, 0x43, 0x4b, 0x00]));
   write('assets/data.bin', new Uint8Array([1, 2, 3]));
 });
 
@@ -51,7 +51,7 @@ describe('exo serve', () => {
         ['assets/module.wasm', 'application/wasm'],
         ['assets/atlas.ktx2', 'image/ktx2'],
         ['assets/picture.jxl', 'image/jxl'],
-        ['assets/level.exoa', 'application/vnd.exojs.container'],
+        ['assets/level.exopack', 'application/vnd.exojs.pack'],
         ['assets/app.js', 'text/javascript; charset=utf-8'],
         ['index.html', 'text/html; charset=utf-8'],
         ['assets/data.bin', 'application/octet-stream'],

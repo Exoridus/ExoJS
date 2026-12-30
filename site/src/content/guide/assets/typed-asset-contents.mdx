@@ -110,7 +110,7 @@ Continue with [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawni
 
 ## Typed asset imports
 
-Use `@codexo/exojs-build` from the same Next build as the adapters. This module lives in `src/`. Supply a Tiled map with a `Ground` tile layer, a sheet tagged `attack` and an LDtk project. Preserve their referenced files. Register and start `MapScene` as in [Your first scene](/ExoJS/guide/getting-started/your-first-scene/). The format list below determines which files import as typed descriptors.
+Use `@codexo/exojs-build@0.2.0` with the ExoJS 0.23.1 adapters, or matching archives from the same development checkout. This module lives in `src/`. Supply a Tiled map with a `Ground` tile layer, a sheet tagged `attack` and an LDtk project. Preserve their referenced files. Register and start `MapScene` as in [Your first scene](/ExoJS/guide/getting-started/your-first-scene/). The format list below determines which files import as typed descriptors.
 
 ```ts no-check -- the imports resolve to files and declarations of a consumer project
 import { Scene } from '@codexo/exojs';
@@ -166,11 +166,17 @@ What an import is, and is not:
 
 A descriptor's `source` is the file's path relative to the asset root, the same source you would write by hand, so imported and handwritten requests share one resource. The asset root defaults to Vite's `publicDir`, which Vite serves and copies as is: nothing is hashed, relocated or inlined into the bundle, and the relative references inside multi-file formats - external tilesets and templates, LDtk level files, sheet images, sprite sidecars - keep working. Point the loader's `basePath` at the root's public URL, for example `import.meta.env.BASE_URL` for a deployment under a base path. An import of a claimed file outside the root fails the build. Under Rollup, set `assetRoot` and deploy that directory as is.
 
-### Install the CLI for Next
+### Install the CLI
 
-Skip this step if the bundler writes declarations and you do not need a separate check. The published `@codexo/exojs-cli@0.1.0` declares two `workspace:*` dependencies. Installing that version in an ordinary npm project fails with `EUNSUPPORTEDPROTOCOL`. Use matching archives from the same Next checkout as your engine. Check the registry metadata with `npm view @codexo/exojs-cli version dependencies` before switching to a newer published CLI.
+Skip this step if the bundler writes declarations and you do not need a separate check. For ExoJS 0.23.1, the ExoPack tooling is independently versioned at 0.2.0. Once these tooling versions are published, install them with Node 24:
 
-With Node 24 and the repository's pnpm version, run these commands from a checkout of ExoJS on `next`. Each pack command writes one tarball next to the repository folder.
+```sh
+npm install --save-dev --save-exact @codexo/exojs-build@0.2.0 @codexo/exojs-cli@0.2.0
+```
+
+Until publication, or when using a development checkout, install matching local archives. Do not install CLI 0.1.0, whose published manifest contains unresolved workspace dependencies.
+
+With Node 24 and the repository's pnpm version, run these commands from a matching checkout of ExoJS. Each pack command writes one tarball next to the repository folder.
 
 ```sh
 pnpm install --frozen-lockfile

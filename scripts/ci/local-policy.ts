@@ -221,7 +221,7 @@ const isGlobal = (file: string): boolean =>
     !isInfrastructureDocumentation(file)) ||
   file.startsWith('packages/exojs-config/') ||
   file.startsWith('packages/exojs-build/') ||
-  file === 'packages/exojs-cli/src/commands/assetsPack.ts' ||
+  file === 'packages/exojs-cli/src/commands/assetsProject.ts' ||
   /^tsconfig\..*\.json$/.test(file);
 
 const emptyPolicy = (): LocalPolicy => ({

@@ -2,7 +2,6 @@ import type { AssetCache } from '#assets/cache/AssetCache';
 import { AssetCacheError } from '#assets/cache/AssetCacheError';
 import { AssetCacheMissError } from '#assets/cache/AssetCacheMissError';
 import type { CacheLayout } from '#assets/cache/CacheLayout';
-import { SingleEntryLayout } from '#assets/cache/SingleEntryLayout';
 import type { Connectivity, NetworkSnapshot } from '#core/Connectivity';
 import { unrestrictedNetwork } from '#core/Connectivity';
 import { logger } from '#core/Logger';
@@ -14,7 +13,7 @@ import { AssetNetworkError } from './AssetNetworkError';
 import type { AssetSourceCodec, SourceCodecContext } from './AssetSourceCodec';
 import type { AnyAssetType, AssetRequest } from './AssetType';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
-import { type CanonicalAsset, canonicalizeSource, resolveAssetUrl, type SourceKey } from './canonicalKey';
+import { type CanonicalAsset, resolveAssetUrl, type SourceKey } from './canonicalKey';
 import { TextureFactory } from './factories/TextureFactory';
 import { fetchAsset } from './fetchAsset';
 import type { Loader } from './Loader';
@@ -62,12 +61,6 @@ export interface AssetDecoderOptions {
    */
   connectivity: Connectivity | null;
 }
-
-/** The cache namespace asset containers are acquired under. */
-const CONTAINER_NAMESPACE = 'exoa';
-
-/** A container is acquired whole, so one record holds it. */
-const containerLayout = SingleEntryLayout.version<ArrayBuffer>(2);
 
 interface ComposedSignal {
   readonly signal: AbortSignal;
@@ -136,7 +129,7 @@ const codecContext = (asset: CanonicalAsset, type: AnyAssetType, signal?: AbortS
 /**
  * Turns a canonical request into a built resource: URL resolution, acquisition
  * through the application's cache configuration, the type's codec, and its
- * factory - over the network or from container bytes.
+ * factory - over the network or from a mounted pack.
  *
  * Deliberately does not know about claims, deferred handles, or the
  * resident-resource map: every method that resolves a resource hands it to the
@@ -398,42 +391,6 @@ export class AssetDecoder {
    */
   public _network(): NetworkSnapshot {
     return this._connectivity?.snapshot() ?? unrestrictedNetwork;
-  }
-
-  /**
-   * Acquires the bytes of an asset container.
-   *
-   * A container is not an asset of any type - it is a transport that yields
-   * several - so it caches under its own namespace rather than borrowing one
-   * from whatever happens to be inside it.
-   *
-   * `verify` runs on the network leg, before the bytes reach the cache: what it
-   * rejects is never persisted, so a later load cannot be served the same bad
-   * bytes from a store. A cache hit skips it, having passed it when it was
-   * written.
-   * @internal
-   */
-  public _acquireContainer(url: string, verify?: (bytes: ArrayBuffer) => Promise<void>): Promise<ArrayBuffer> {
-    return this._acquire(url, CONTAINER_NAMESPACE, containerLayout, canonicalizeSource(this._basePath, url), async response => {
-      const bytes = await response.arrayBuffer();
-
-      await verify?.(bytes);
-
-      return bytes;
-    });
-  }
-
-  /**
-   * The absolute URL and request options a container read runs under.
-   *
-   * The block-wise container path does its own fetching - that is the point of
-   * it - but must still resolve the source against the loader's base path and
-   * carry the application's `fetchOptions`, exactly as every other acquisition
-   * does. A caller supplying a signal releases its request after the body is read.
-   * @internal
-   */
-  public _containerRequest(url: string, signal?: AbortSignal): AcquisitionRequest & { url: string } {
-    return { url: this._resolveUrl(url), ...this._requestOptions(this._fetchOptions, signal) };
   }
 
   /** The context a factory sees for one request. */
@@ -763,44 +720,6 @@ export class AssetDecoder {
     // `AssetCacheMissError` or `AbortError`, and hiding which one behind a
     // load-shaped message would cost the caller the only thing it can act on.
     await this._acquireStored(asset, type, signal);
-  }
-
-  /**
-   * Builds one asset from bytes the application already holds - a container
-   * slice - with no fetch and no cache in the path.
-   *
-   * The bytes go through the same codec and factory as a network load, so a
-   * container entry is the same resource, built the same way, as the asset it
-   * stands in for. A type whose codec cannot read bytes alone cannot be packed
-   * into a container, and says so specifically rather than failing inside a
-   * decode.
-   *
-   * `scope` owns whatever the construction loads, exactly as on the network
-   * path: an entry unpacked from a container must not own its dependencies
-   * differently from the same entry fetched over the network.
-   * @internal
-   */
-  public async _injectSource(asset: CanonicalAsset, bytes: ArrayBuffer, scope: LoaderScope, options?: unknown): Promise<unknown> {
-    const installed = this._typeRegistry.getInstalled(asset.type);
-
-    if (installed === undefined) {
-      throw this._typeRegistry._missingTypeError(asset.type);
-    }
-
-    const { type, factory } = installed;
-    const codec = type.codec as AssetSourceCodec<unknown, unknown> | undefined;
-
-    if (codec?.fromBytes === undefined) {
-      throw new Error(`Asset type "${type.id}" cannot be built from container bytes: its source codec reads a response, not bytes.`);
-    }
-
-    const context = codecContext(asset, type, undefined, options);
-    const source = await codec.decode(await codec.fromBytes(bytes, context), context);
-
-    // Returns what the store hands back, exactly as the network path does: a
-    // concurrent get()/load() joins this work through the in-flight entry its
-    // caller registers, and must see the resource, not the injection's void.
-    return this._storeResource(asset, await factory.create(source, this._factoryContext(asset, scope, options)));
   }
 
   /**

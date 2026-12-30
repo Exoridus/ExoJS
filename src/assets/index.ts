@@ -70,13 +70,8 @@ export { AssetTypes } from './AssetTypes';
 export type { AssetVariant, AssetVariantProfile } from './AssetVariantSet';
 export { AssetVariantSet } from './AssetVariantSet';
 export type { AssetLocator, ResourceKey, SourceKey } from './canonicalKey';
-export type { ContainerBlock, ContainerCodec, ContainerEntry, ParsedContainer } from './container/assetContainer';
-export type { AssetManifestOptions, ManifestPack } from './container/AssetManifest';
-export { AssetManifest } from './container/AssetManifest';
 export type { ContainerBlockStore } from './container/containerBlockStore';
 export { cacheApiBlockStore, DEFAULT_BLOCK_CACHE_NAME } from './container/containerBlockStore';
-export type { ContainerReaderOptions } from './container/ContainerReader';
-export { ContainerReader } from './container/ContainerReader';
 export { coreAssetTypes } from './coreAssetTypes';
 export { DocumentCodec } from './DocumentCodec';
 export { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './factories/ktx2Descriptor';
@@ -85,9 +80,7 @@ export type {
   CacheAssetSourceOptions,
   InferLoadedMap,
   Loadable,
-  LoadContainerOptions,
   LoaderOptions,
-  LoadManifestOptions,
   LoadOptions,
   MountAssetPackOptions,
 } from './Loader';

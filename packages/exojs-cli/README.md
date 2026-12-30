@@ -10,7 +10,7 @@ npx --package @codexo/exojs-cli exo --help
 
 Serves an already-built app over HTTP. It is a file server, not a toolchain: nothing is watched, bundled or transformed. What it adds over a generic static server is the part a built ExoJS app actually needs.
 
-- The content types the engine's formats depend on. A generic server labels `.wasm`, `.ktx2` and `.exoa` `application/octet-stream`, and `WebAssembly.instantiateStreaming` then refuses the response rather than guessing.
+- The content types the engine's formats depend on. A generic server labels `.wasm`, `.ktx2` and `.exopack` `application/octet-stream`, and `WebAssembly.instantiateStreaming` then refuses the response rather than guessing.
 - `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, which is what makes `SharedArrayBuffer` and a high-resolution clock available.
 - A fallback to `index.html` for a path that matches no file, so client-side routes resolve.
 
@@ -96,41 +96,6 @@ exo assets verify game.exopack --trust-key-file publisher-public.pem --trust-key
 Key files are explicit private inputs; key bytes are never command-line arguments, public config or reports. Encryption and signatures can be used together. Preserve and share the nonce ledger across every build using that key; losing or rolling back its state requires key rotation. This allocator rejects unsupported hosts before writing a key. Other platforms can use the build API with a platform-native durable nonce sequence. Reading protected packs, signature tooling and ordinary unencrypted packaging do not depend on the allocator.
 
 The [complete content pipeline guide](../../docs/architecture/exopack-pipeline.md) covers configuration, cooking, typed imports, strict paths, key providers, update contracts and current limitations. The [qualification report](../../docs/architecture/exopack-pipeline-qualification.md) includes reproducible checks and actual KTX validation results.
-
-## Legacy ExoA: `exo assets pack <pack-description> [--manifest <path>]`
-
-Packs the assets a JSON pack description lists into one `.exoa` container, which the engine unpacks in a single request through `loader.loadContainer()`.
-
-```json
-{
-  "output": "../dist/level1.exoa",
-  "assets": [
-    { "source": "images/hero.png", "type": "texture", "file": "hero.png", "mime": "image/png" },
-    { "source": "audio/jump.wav", "type": "sound", "file": "jump.wav" },
-    { "source": "data/level1.json", "type": "json", "file": "level1.json" }
-  ]
-}
-```
-
-```sh
-npx --package @codexo/exojs-cli exo assets pack assets/level1.json
-```
-
-`source` is the logical path the entry stands in for - the same string a network load would use, so a packed asset and a loose one are one identity. `file` is where the bytes are read from at pack time. Every path inside the description - `output` included - resolves against the description's own directory, which is why the example above writes into `dist/` from a description that lives in `assets/`.
-
-The container is compressed in blocks that span several assets, so compression sees shared context across them, and each block is kept compressed only where that is actually smaller - already-compressed payload such as PNG, KTX2, audio and video is stored as it is. There is nothing to configure.
-
-With `--manifest <path>`, the pack is written next to `output` under a content-addressed name (`level1.<hash>.exoa`) and the asset manifest at `<path>` is created or updated to point at it. Unlike the paths inside the description, `--manifest` resolves against the current directory, and the pack has to land inside the manifest's own directory - here both are `dist/`:
-
-```sh
-npx --package @codexo/exojs-cli exo assets pack assets/level1.json --manifest dist/assets.json
-```
-
-A pack file named after its own hash changes its URL exactly when its bytes change, so it can be served with an immutable cache lifetime, and the manifest is the one URL a client has to re-read. Packing each pack in its own invocation builds one manifest holding all of them; the pack is named after the description's optional `"name"`, or after the `output` file's stem. A pack file that a re-pack replaces is left on disk, because a deployment still serving the previous manifest is still handing out that name. The engine reads the manifest with `loader.loadManifest(url)` and loads a pack with `loader.loadContainer(manifest.pack('level1'))`.
-
-Concurrent pack commands targeting the same manifest serialize their updates. Each successful invocation preserves the other pack names; for the same name, the last committed update wins. Complete pack bytes are published before the manifest points at them. The command waits up to ten seconds for another writer, then fails with the lock path rather than overwriting its work.
-
-Coordination is for cooperating processes on one host, in the same process namespace, using a local filesystem. The adjacent `<manifest>.lock` directory records its owner's hostname and PID. A later invocation recovers a lock only when that local PID is proven absent; elapsed time alone never makes a lock stale. A foreign host, inaccessible process, reused live PID or unrecognizable owner record requires inspection before manual cleanup. A killed process can leave uniquely named `.tmp` files or private `.lock-*` directories; subsequent commands ignore them. Remove such leftovers only after confirming their writer has stopped. Network filesystems, cross-host writers and power-loss durability are outside this coordination contract.
 
 ## `exo assets types <asset-root> (--out <file> | --declarations) [--formats <module>] [--check] [--watch]`
 
