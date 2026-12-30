@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { qualifiedIntegrationRun, qualifiedVerdict, type ReleaseTrustRun, retainedArtifactId } from '../../scripts/ci/trust';
+import {
+  measuredDist,
+  measuredTarget,
+  qualifiedIntegrationRun,
+  qualifiedVerdict,
+  type ReleaseTrustRun,
+  retainedArtifactId,
+} from '../../scripts/ci/trust';
 
 const sha = 'a'.repeat(40);
 const repository = 'Exoridus/ExoJS';
@@ -59,4 +66,33 @@ describe('release trust boundary', () => {
       expect(qualifiedVerdict({ ...job, ...difference }, run)).toBe(false);
     }
   });
+});
+
+it('pins the exact main push attempt and retained archive for measured publication', () => {
+  const source = { ...run, id: 52729188322, run_attempt: 1, head_sha: '39cdeac75126582df1b8431cb04bac6e023d1671' };
+  const dist = {
+    id: 18232676468,
+    name: 'dist',
+    expired: false,
+    digest: 'sha256:37977773e0d36677da82bf5cb410ea2593fadf83fea7588be6bf22db9254faaf',
+  };
+  expect(measuredDist(source, dist)).toBe(true);
+
+  for (const change of [{ id: 1 }, { head_branch: 'next' }, { run_attempt: 2 }, { event: 'workflow_dispatch' }, { head_sha: sha }]) {
+    expect(measuredDist({ ...source, ...change }, dist)).toBe(false);
+  }
+
+  for (const change of [{ id: 1 }, { digest: `sha256:${sha}` }, { expired: true }, { name: 'other' }]) {
+    expect(measuredDist(source, { ...dist, ...change })).toBe(false);
+  }
+});
+
+it('restricts measured promotion to the stable train and its two requested tools', () => {
+  for (const name of [undefined, '', '@codexo/exojs-build', '@codexo/exojs-cli']) {
+    expect(measuredTarget(name)).toBe(true);
+  }
+
+  for (const name of ['@codexo/eslint-plugin-exojs', 'other', null, false]) {
+    expect(measuredTarget(name)).toBe(false);
+  }
 });

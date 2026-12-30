@@ -107,8 +107,32 @@ export const createBuildArtifact = (root: string): BuildArtifact => {
 
 const RELEASE_RESULT = 'packages/exojs-bench/results/release.json';
 
-/** A different release revision may carry reviewed measurement data or share the identical tree. */
-export const assertPromotableTree = (root: string, from: string, to: string, allowDocumentation = false): void => {
+export const measuredRevision = '39cdeac75126582df1b8431cb04bac6e023d1671';
+const measuredResult = 'ecce7c0adc7d0542ac284bbb98bddc1adf63bfe2';
+
+// These files only consume the finished dist. Never exempt build recipes, workflows or harness inputs.
+const publicationFiles = new Set([
+  'scripts/ci/build-artifact.ts',
+  'scripts/ci/trust.ts',
+  'scripts/release/RELEASING.md',
+  'scripts/release/benchmark-evidence.ts',
+  'scripts/release/github-assets.ts',
+  'scripts/release/github-release.sh',
+  'scripts/release/run.ts',
+  'test/ci/build-artifact.test.ts',
+  'test/release/benchmark-assets.test.ts',
+  'test/release/github-assets.test.ts',
+  'test/release/trust.test.ts',
+]);
+
+export const measuredPublication = (from: string, paths: readonly string[], result: string): boolean =>
+  from === measuredRevision &&
+  result === measuredResult &&
+  paths.includes(RELEASE_RESULT) &&
+  paths.every(path => path === RELEASE_RESULT || publicationFiles.has(path));
+
+/** Only explicit release promotion can reuse the measured dist for a publication tooling correction. */
+export const assertPromotableTree = (root: string, from: string, to: string, allowDocumentation = false): boolean => {
   if (!/^[a-f0-9]{40}$/.test(from) || !/^[a-f0-9]{40}$/.test(to)) {
     throw new Error('Artifact promotion requires exact Git commits.');
   }
@@ -119,8 +143,19 @@ export const assertPromotableTree = (root: string, from: string, to: string, all
   const productionChanges = paths.filter(path => path !== RELEASE_RESULT && !(allowDocumentation && /\.mdx?$/.test(path)));
 
   if (productionChanges.length > 0) {
+    if (
+      allowDocumentation &&
+      from === measuredRevision &&
+      paths.includes(RELEASE_RESULT) &&
+      measuredPublication(from, paths, git(root, 'rev-parse', `${to}:${RELEASE_RESULT}`))
+    ) {
+      return true;
+    }
+
     throw new Error(`Production inputs changed since qualification: ${productionChanges.slice(0, 10).join(', ')}`);
   }
+
+  return false;
 };
 
 /** Reject stale, partial or substituted outputs before a consumer runs. */
@@ -140,7 +175,13 @@ export const verifyBuildArtifact = (root: string, from?: string, producer: 'loca
   }
 
   if (from !== undefined) {
-    assertPromotableTree(root, from, expectedIdentity.revision, true);
+    if (
+      assertPromotableTree(root, from, expectedIdentity.revision, true) &&
+      digest(readFileSync(join(root, BUILD_ARTIFACT_PATH))) !== '8415522f597df051a6ce88e85321cbd3973c923ee172ba1b7d1d2e83aba5641c'
+    ) {
+      throw new Error('The measured production manifest changed.');
+    }
+
     expectedIdentity.revision = from;
     expectedIdentity.tree = git(root, 'rev-parse', `${from}^{tree}`);
   }

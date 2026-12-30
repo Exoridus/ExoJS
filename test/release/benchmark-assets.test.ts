@@ -127,7 +127,7 @@ describe('approved draft-release evidence assets', () => {
     expect(runner.invocations[0]?.args.slice(0, 7)).toEqual([
       'release',
       'download',
-      'v0.22.0',
+      'benchmark-evidence-v0.22.0',
       '--pattern',
       names.archive,
       '--pattern',

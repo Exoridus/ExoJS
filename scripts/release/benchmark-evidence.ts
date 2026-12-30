@@ -10,7 +10,7 @@ import { canonicalJson } from '../../packages/exojs-bench/src/unified/plan.ts';
 import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { extractReleaseArchive, MAX_RELEASE_ARCHIVE_BYTES } from './archive.ts';
 import type { CommandRunner } from './command-runner.ts';
-import { type ReleaseManifest, serializeManifest, verifyManifestArtifacts } from './manifest.ts';
+import { type ReleaseManifest, serializeManifest, sha256File, verifyManifestArtifacts } from './manifest.ts';
 
 /** v0.21 retains its published policy; new publications require final-runtime evidence. */
 export const requiresBenchmarkEvidence = (version: string): boolean => {
@@ -188,7 +188,7 @@ export const downloadApprovedBenchmarkEvidence = (
   runner: CommandRunner,
   rootDir: string,
   version: string,
-): { path: string; cleanup: () => void } => {
+): { path: string; archiveDigest: string; checksumDigest: string; cleanup: () => void } => {
   const names = benchmarkAssetNames(version);
   const directory = mkdtempSync(join(tmpdir(), 'exo-release-benchmark-'));
   const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
@@ -196,13 +196,23 @@ export const downloadApprovedBenchmarkEvidence = (
   try {
     const result = runner.run({
       command: 'gh',
-      args: ['release', 'download', `v${version}`, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
+      args: [
+        'release',
+        'download',
+        `benchmark-evidence-v${version}`,
+        '--pattern',
+        names.archive,
+        '--pattern',
+        names.checksum,
+        '--dir',
+        directory,
+      ],
       cwd: rootDir,
     });
 
     if (result.code !== 0 || !existsSync(join(directory, names.archive)) || !existsSync(join(directory, names.checksum))) {
       throw new Error(
-        `Approved final-runtime benchmark assets are unavailable for v${version}. A maintainer must review and upload ${names.archive} and ${names.checksum} to its draft GitHub release, then re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
+        `Approved final-runtime benchmark assets are unavailable for v${version}. A maintainer must review and upload ${names.archive} and ${names.checksum} to the private staging draft benchmark-evidence-v${version}, then re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
       );
     }
 
@@ -234,7 +244,7 @@ export const downloadApprovedBenchmarkEvidence = (
       throw new Error('The approved benchmark archive must contain benchmark.json at its root.');
     }
 
-    return { path, cleanup };
+    return { path, cleanup, archiveDigest: match[1]!, checksumDigest: sha256File(join(directory, names.checksum)).sha256 };
   } catch (error) {
     cleanup();
 

@@ -20,6 +20,7 @@ import { dateChangelogFile, hasCuttableChangelog } from './changelog.ts';
 import { createExecRunner } from './command-runner.ts';
 import { verifyExternalConsumers } from './external-consumers.ts';
 import { assembleFullReleaseTree, compressTree, treeBytes } from './full-zip.ts';
+import { type DraftReceipt, releaseAssets } from './github-assets.ts';
 import { shimReleaseStatus } from './legacy-shims.ts';
 import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import {
@@ -428,7 +429,7 @@ ${renderRegistryPlan(plan)}`);
 
 const authorizationPath = resolve(stagingDir, 'benchmark-authorization.json');
 
-const readBenchmarkAuthorization = (manifest: ReleaseManifest): PublicationBenchmark => {
+const readBenchmarkAuthorization = (manifest: ReleaseManifest): PublicationBenchmark & { draft?: DraftReceipt } => {
   const value = JSON.parse(readFileSync(authorizationPath, 'utf8')) as PublicationBenchmark;
 
   if (
@@ -463,7 +464,10 @@ const qualifyPreparedBenchmark = async (): Promise<void> => {
     }
 
     const { path: _localPath, ...evidence } = benchmark.evidence;
-    writeFileSync(authorizationPath, JSON.stringify({ ...benchmark, evidence }));
+    const draft =
+      downloaded &&
+      releaseAssets(createExecRunner(), releaseDir, manifest.version).qualify(downloaded.archiveDigest, downloaded.checksumDigest);
+    writeFileSync(authorizationPath, JSON.stringify({ ...benchmark, evidence, draft }));
     log(
       `Measured ${evidence.runtimeRevision}, harness ${evidence.harnessRevision}, release ${manifest.revision}, executable ${evidence.executableFingerprint}`,
     );
@@ -578,6 +582,28 @@ switch (command) {
     }
 
     log(`Verified the prepared v${manifest.version} ZIP and ${manifest.packages.length} npm tarballs.`);
+    break;
+  }
+  case 'assets': {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
+    const { draft } = readBenchmarkAuthorization(manifest);
+
+    if (
+      process.env['GITHUB_WORKFLOW'] !== 'Release' ||
+      process.env['GITHUB_REF'] !== 'refs/heads/main' ||
+      !draft ||
+      readFileSync(manifestPath, 'utf8') !== serializeManifest(manifest) ||
+      readFileSync(resolve(stagingDir, 'checksums.sha256'), 'utf8') !== renderChecksums(manifest) ||
+      manifest.revision !== freezeRevision() ||
+      manifest.tag !== process.env['TARGET_TAG'] ||
+      manifest.tag !== `v${manifest.version}` ||
+      verifyManifestArtifacts(manifest, file => resolve(stagingDir, file)).length ||
+      verifyFullReleaseZip(manifest, file => resolve(releaseDir, file)).length
+    ) {
+      die('Release assets require verified draft evidence and unchanged prepared files.');
+    }
+
+    releaseAssets(createExecRunner(), releaseDir, manifest.version).publish(draft);
     break;
   }
   case 'verify-registry': {
