@@ -133,6 +133,83 @@ export const recordShaderMigration = (tarballSha256: string | undefined, candida
   }
 };
 
+/** The deliberate ExoA retirement is limited to the integrity-checked 0.23.0 Core archive and its ExoPack replacement. */
+export const recordExoARetirement = (tarballSha256: string | undefined, candidate: PackageSurface, findings: SurfaceFinding[]): void => {
+  const core023Archive = '3e706f59ca6ef8bf936c231fb301db2214d92d8448aa9c5968204fe7eb8bb60b';
+
+  if (tarballSha256 !== core023Archive || candidate.name !== '@codexo/exojs') {
+    return;
+  }
+
+  const publicSymbol = (path: string): SymbolSurface | undefined => {
+    const symbol = candidate.symbols[path];
+
+    return symbol?.internal === false ? symbol : undefined;
+  };
+
+  const constructor = (path: string): boolean => {
+    const symbol = publicSymbol(path);
+
+    return symbol?.value === true && symbol.constructs.length > 0;
+  };
+
+  const hasMethods = (path: string, names: readonly string[]): boolean =>
+    names.every(name => {
+      const signature = publicSymbol(path)?.members[name];
+
+      // The compiler emits a function, generic function or object with overload signatures.
+      // Protected, optional, and non-callable replacements do not qualify.
+      return signature !== undefined && /^(?:\{\s*)?[<(]/u.test(signature);
+    });
+
+  if (
+    !['./assets', './exopack'].every(path => candidate.exports[path]?.includes('types') && candidate.exports[path].includes('import')) ||
+    !constructor('./exopack#AssetPack') ||
+    !constructor('./assets#Loader') ||
+    !publicSymbol('./assets#LoaderScope')?.value ||
+    !hasMethods('./exopack#AssetPack', ['open', 'entry', 'read', 'stream', 'close']) ||
+    !hasMethods('./assets#Loader', ['mount', 'unmount', 'createScope', 'load']) ||
+    !hasMethods('./assets#LoaderScope', ['load', 'destroy']) ||
+    ![
+      'AssetPackOptions',
+      'AssetPackReadOptions',
+      'AssetPackSource',
+      'AssetPackBlock',
+      'AssetPackCodec',
+      'AssetPackEntry',
+      'AssetPackHeader',
+    ].every(name => publicSymbol(`./exopack#${name}`) !== undefined) ||
+    !publicSymbol('./assets#MountAssetPackOptions')
+  ) {
+    return;
+  }
+
+  const exports = new Set([
+    './assets#ContainerBlock',
+    './assets#ContainerCodec',
+    './assets#ContainerEntry',
+    './assets#ParsedContainer',
+    './assets#AssetManifestOptions',
+    './assets#ManifestPack',
+    './assets#AssetManifest',
+    './assets#ContainerReaderOptions',
+    './assets#ContainerReader',
+    './assets#LoadContainerOptions',
+    './assets#LoadManifestOptions',
+  ]);
+  const members = new Set(['./assets#Loader.loadContainer', './assets#Loader.loadManifest', './assets#LoaderScope.loadContainer']);
+
+  for (const finding of findings) {
+    if (
+      finding.classification === 'breaking' &&
+      ((finding.detail === removedExport && exports.has(finding.path)) || (finding.detail === removedMember && members.has(finding.path)))
+    ) {
+      finding.approvedMigration =
+        'ExoA retired: use ExoPack project packaging and the deployment manifest; mount AssetPack through Loader.mount() and load assets through Loader or LoaderScope.';
+    }
+  }
+};
+
 const sha256 = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
 const readManifest = (root: string): PackageManifest => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageManifest;
 

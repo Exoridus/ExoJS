@@ -8,6 +8,7 @@ import {
   extractPackageDeclarations,
   readPackageSurface,
   recordClockMigration,
+  recordExoARetirement,
   recordShaderMigration,
 } from './ci/package-surface.ts';
 import { createExecRunner } from './release/command-runner.ts';
@@ -53,6 +54,7 @@ const compare = (baseline: string, candidate: string, evidence: { tarballIntegri
   const findings = comparePackageSurfaces(previous, current, evidence.tarballSha256);
   recordClockMigration(evidence.tarballSha256, findings);
   recordShaderMigration(evidence.tarballSha256, current, findings);
+  recordExoARetirement(evidence.tarballSha256, current, findings);
   reports.push({
     package: current.name,
     baselineVersion: previous.version,
