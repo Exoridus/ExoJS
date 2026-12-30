@@ -30,6 +30,7 @@ import { WebGpuSpriteRenderer } from '#rendering/webgpu/WebGpuSpriteRenderer';
 import { WebGpuTextRenderer } from '#rendering/webgpu/WebGpuTextRenderer';
 
 import { particlesExtension, ParticleSystem } from '../../packages/exojs-particles/src/index';
+import { DistortionSource3D } from '../../packages/exojs-vfx/src/spatial/optical/DistortionSource3D';
 
 /**
  * The 2D-context stub `test/setup-env.vitest.ts` installs globally. Tests that
@@ -2807,6 +2808,76 @@ describe('WebGpuBackend', () => {
       expect(manager.device).not.toBe(lostDevice);
     } finally {
       manager?.destroy();
+      environment.restore();
+    }
+  });
+
+  test('a throwing device-loss observer cannot block native cleanup or recovery', async () => {
+    const environment = createMockWebGpuEnvironment();
+    const manager = new WebGpuBackend({
+      canvas: environment.canvas,
+      options: { canvas: { width: 128, height: 128 }, clearColor: Color.black },
+    } as unknown as Application);
+    const source = new DistortionSource3D();
+    const renderer = (): unknown => (source as unknown as { _renderer: unknown })._renderer;
+
+    try {
+      installCoreAndParticleRenderers(manager);
+      await manager.initialize();
+      const oldDevice = manager.device;
+      manager.onDeviceLost.add(() => {
+        throw new Error('device lost listener');
+      });
+      source.prepareSpatial(manager);
+      const oldRenderer = renderer();
+      const restored = vi.fn();
+      manager.onDeviceRestored.add(restored);
+      const internals = manager as unknown as { _handleDeviceLoss(info: GPUDeviceLostInfo): void };
+      // Invoke the actual device-loss callback at its native boundary to capture
+      // synchronous observer exceptions without leaving an unhandled test promise.
+      expect(() => internals._handleDeviceLoss({ reason: 'unknown', message: 'device reset' } as GPUDeviceLostInfo)).not.toThrow();
+      expect(renderer()).toBeNull();
+      await vi.waitFor(() => expect(restored).toHaveBeenCalledTimes(1));
+      expect(manager.deviceLost).toBe(false);
+      expect(manager.device).not.toBe(oldDevice);
+      source.prepareSpatial(manager);
+      expect(renderer()).not.toBeNull();
+      expect(renderer()).not.toBe(oldRenderer);
+    } finally {
+      source.destroy();
+      manager.destroy();
+      environment.restore();
+    }
+  });
+
+  test('a throwing device-restored observer does not retry a successful recovery', async () => {
+    const environment = createMockWebGpuEnvironment();
+    const manager = new WebGpuBackend({
+      canvas: environment.canvas,
+      options: { canvas: { width: 128, height: 128 }, clearColor: Color.black },
+    } as unknown as Application);
+
+    try {
+      installCoreAndParticleRenderers(manager);
+      await manager.initialize();
+      const originalRequests = (navigator.gpu.requestAdapter as unknown as MockInstance).mock.calls.length;
+      const failures = vi.fn(() => {
+        throw new Error('device restored listener');
+      });
+      const restored = vi.fn();
+      manager.onDeviceRestored.add(failures);
+      manager.onDeviceRestored.add(restored);
+
+      vi.useFakeTimers();
+      environment.simulateDeviceLost();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect.soft(failures).toHaveBeenCalledTimes(1);
+      expect.soft(restored).toHaveBeenCalledTimes(1);
+      expect((navigator.gpu.requestAdapter as unknown as MockInstance).mock.calls.length).toBe(originalRequests + 1);
+      expect(manager.deviceLost).toBe(false);
+    } finally {
+      manager.destroy();
+      vi.useRealTimers();
       environment.restore();
     }
   });

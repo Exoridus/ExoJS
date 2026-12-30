@@ -588,6 +588,68 @@ describe('Observable.batch', () => {
     expect(listener.mock.calls).toEqual([[2]]);
   });
 
+  test('orders notifications by dependency depth across a cancelled subscription', () => {
+    const a = new Observable(0);
+    const b = new Observable(0);
+    const c = new Observable(0);
+    const next = (value: number): number => value + 1;
+    const order: number[] = [];
+
+    a.map(next)
+      .map(next)
+      .map(next)
+      .subscribe(() => order.push(3));
+    const stop = b
+      .map(next)
+      .map(next)
+      .map(next)
+      .map(next)
+      .subscribe(() => order.push(4));
+    c.map(next).subscribe(() => order.push(1));
+
+    Observable.batch(() => {
+      a.value++;
+      b.value++;
+      stop();
+      c.value++;
+    });
+
+    expect(order).toEqual([1, 3]);
+    expect(b.subscriberCount).toBe(0);
+  });
+
+  test('orders reentrant writes across an interior cancellation and requeues the same job after its peers', () => {
+    const trigger = new Observable(0);
+    const a = new Observable(0);
+    const b = new Observable(0);
+    const c = new Observable(0);
+    const order: string[] = [];
+    const next = (value: number): number => value + 1;
+    const middle = b.map(next).map(next);
+    const stop = middle.subscribe(() => order.push('stale'));
+    const lower = c.map(next);
+    lower.subscribe(() => order.push('lower'));
+    a.subscribe(() => order.push('source'));
+    lower.map(next).subscribe(() => order.push('peer'));
+
+    trigger.subscribe(() => {
+      order.push('trigger');
+      stop();
+      a.value++;
+      middle.subscribe(value => order.push(`new ${value}`));
+      b.value++;
+      b.value++;
+    });
+
+    Observable.batch(() => {
+      trigger.value++;
+      b.value++;
+      c.value++;
+    });
+
+    expect(order).toEqual(['trigger', 'source', 'lower', 'peer', 'new 5']);
+  });
+
   test('delivers in first-change order and handles writes made by listeners in the same pass', () => {
     const a = new Observable(0);
     const b = new Observable(0);

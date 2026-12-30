@@ -38,7 +38,6 @@ const dataExtensions = new Set([
   '.csv',
   '.atlas',
   '.fnt',
-  '.exoa',
   '.basis',
   '.ktx',
   '.ktx2',

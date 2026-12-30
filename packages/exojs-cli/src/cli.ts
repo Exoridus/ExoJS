@@ -1,7 +1,6 @@
 import { CliError } from './CliError.js';
 import { readCliVersion } from './cliVersion.js';
 import { ASSETS_CONTENT_USAGE, runAssetsContent } from './commands/assetsContent.js';
-import { ASSETS_USAGE, runAssetsPack } from './commands/assetsPack.js';
 import {
   ASSETS_INIT_USAGE,
   ASSETS_PROJECT_TYPES_USAGE,
@@ -46,7 +45,7 @@ const COMMAND_USAGE = new Map<string, string>([
 
 const SUBCOMMAND_USAGE = new Map<string, string>([
   ['assets analyze', 'Usage: exo assets analyze [--config <file>] [--target <name>] [--formats <module>] [--json]'],
-  ['assets pack', `${ASSETS_PROJECT_USAGE}\n\n${ASSETS_USAGE}`],
+  ['assets pack', ASSETS_PROJECT_USAGE],
   ['assets types', `${ASSETS_PROJECT_TYPES_USAGE}\n\n${ASSETS_TYPES_USAGE}`],
   ['assets init', ASSETS_INIT_USAGE],
   ['assets keygen', ASSETS_KEYGEN_USAGE],
@@ -71,7 +70,7 @@ const runAssets = (argv: readonly string[]): number | Promise<number> => {
   }
 
   if (subcommand === 'pack') {
-    return argv[1] !== undefined && !argv[1].startsWith('-') ? runAssetsPack(argv.slice(1)) : runProjectAssets('pack', argv.slice(1));
+    return runProjectAssets('pack', argv.slice(1));
   }
 
   if (subcommand === 'types') {

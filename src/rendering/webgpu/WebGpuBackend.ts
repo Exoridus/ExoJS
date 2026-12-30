@@ -11,6 +11,7 @@ import type { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
 import { get2dContext, getWebGpuContext, hasDomBrand, type RenderSurface } from '#platform/RenderSurface';
 import { assertLiveRenderTarget, assertLiveTexture } from '#rendering/assertLiveResource';
+import { reportBackendObserverFailure } from '#rendering/backendObserverDiagnostics';
 import type { BackendRenderPass } from '#rendering/BackendRenderPass';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
@@ -2937,7 +2938,7 @@ export class WebGpuBackend implements RenderBackend {
     // Even intentional device loss bypassing recovery invalidates pending samples.
     this._gpuTimer?.destroy();
     this._setGpuTimer(null);
-    this.onDeviceLost.dispatch(info);
+    this.onDeviceLost.dispatchIsolated(reportBackendObserverFailure, info);
 
     // Reason 'destroyed' means destroy() was called explicitly (by us or by
     // user code). Don't try to recover - the loss is intentional.
@@ -2976,7 +2977,6 @@ export class WebGpuBackend implements RenderBackend {
           }
 
           this._deviceLost = false;
-          this._recoveryAttempt = 0;
 
           if (this._gpuTimingRequested) {
             this.setGpuTimingEnabled(true);
@@ -2986,16 +2986,14 @@ export class WebGpuBackend implements RenderBackend {
           // initialize() call returns the live state instead of running
           // a second initialization (which would tear the working
           // backend down).
-          this._initializePromise = Promise.resolve(this);
           this._subscribeToDeviceLoss();
-          this.onDeviceRestored.dispatch();
-
-          return;
+          this._initializePromise = Promise.resolve(this);
         } catch (error) {
           if (this._destroyed) {
             return;
           }
 
+          this._deviceLost = true;
           recoveryCauses.push(error);
 
           const delay = this._recoveryBackoffMs * Math.pow(2, this._recoveryAttempt - 1);
@@ -3003,7 +3001,16 @@ export class WebGpuBackend implements RenderBackend {
           await new Promise<void>(resolve => {
             setTimeout(resolve, delay);
           });
+
+          continue;
         }
+
+        // The replacement device is live. Observer failures are not failed
+        // acquisitions and must neither request another device nor skip peers.
+        this._recoveryAttempt = 0;
+        this.onDeviceRestored.dispatchIsolated(reportBackendObserverFailure);
+
+        return;
       }
 
       if (!this._destroyed) {

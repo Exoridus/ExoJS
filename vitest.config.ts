@@ -590,10 +590,7 @@ export default defineConfig({
       // ── exojs-cli: the published command line package ──────────────────
       // Plain Node, because the subject under test is a Node CLI: an HTTP
       // server, a scaffolder and a file packer, none of which want a jsdom
-      // window. The engine aliases and the real-shader loader are wired in for
-      // one spec - the `assets pack` round trip reads a packed container back
-      // through Core's own `Loader.loadContainer`, which is what proves the
-      // writer in `@codexo/exojs-build` and the reader in Core cannot drift.
+      // window.
       {
         test: {
           name: 'exojs-cli',

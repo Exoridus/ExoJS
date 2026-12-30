@@ -12,6 +12,8 @@ This keeps source ownership outside the site framework while preserving the exis
 
 ## Versioned site composition
 
+Website history starts with v0.23.0. Earlier releases remain available on [GitHub Releases](https://github.com/Exoridus/ExoJS/releases). Before a release leaves Stable, pin its official Full ZIP digest and artifact source in the release inventory below.
+
 Stable uses `/ExoJS/`, Next uses `/ExoJS/next/`, and numbered releases use `/ExoJS/vX.Y.Z/`. New builds serve English pages directly, including guides, API records, benchmarks and Playground example routes. The channel determines the runtime and the default search scope.
 
 `scripts/pages/versioned/source-snapshot.ts` creates complete content inventories from Git objects and the corresponding verified site builds. Older revisions supply API records directly from Git. New builds include a single compressed `api-records.json.gz` in the channel manifest and Full ZIP. The publisher checks its digest, source commit, version, channel and rendered routes before indexing it. It never runs code from a historical checkout. An explicit `TAG=ARTIFACT_SHA` identifies an official site built at a different source commit from the tag and records both identities. `static-platform.ts` consumes verified Stable and Next trees and optional verified historical trees. It adds static release routes, a content registry, isolated guide snippet records, and exact runner dependencies. It enforces the existing Pages size budget. Original published ZIPs remain available at their release locations.

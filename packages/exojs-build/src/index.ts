@@ -17,20 +17,6 @@ export {
   type ResolvedAssetRoot,
   type ResolvedAssetsConfig,
 } from './assetConfig.js';
-export {
-  CONTAINER_ALIGNMENT,
-  CONTAINER_DEFAULT_BLOCK_SIZE,
-  CONTAINER_HEADER_SIZE,
-  CONTAINER_MAGIC,
-  CONTAINER_VERSION,
-  type ContainerCodec,
-  type ContainerHead,
-  type ContainerHeadBlock,
-  type ContainerHeadEntry,
-  type ContainerInput,
-  encodeContainer,
-  type EncodeContainerOptions,
-} from './assetContainer.js';
 export { type AssetDiscovery, discoverAssets, type DiscoveredAsset, nativeAssetImports, spatialAssetImports } from './assetDiscovery.js';
 export {
   type AssetDescription,
@@ -66,15 +52,6 @@ export {
   type ProjectAssetDefinitions,
   renderProjectAssetDefinitions,
 } from './assetImports/projectAssetDefinitions.js';
-export {
-  ASSET_MANIFEST_VERSION,
-  type AssetManifestDocument,
-  type AssetManifestPack,
-  type ContainerPackDescription,
-  containerPackFileName,
-  describeContainerPack,
-  mergeAssetManifest,
-} from './assetManifest.js';
 export {
   type AssetPackBuildOptions,
   type AssetPackBuildResult,

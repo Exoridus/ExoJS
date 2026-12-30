@@ -1,7 +1,7 @@
 {
   "name": "@codexo/exojs",
   "description": "The TypeScript engine for 2D and 3D games and interactive applications, on WebGPU and WebGL2.",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "type": "module",
   "packageManager": "pnpm@11.15.0+sha512.266f8957a30d2be6e9468e5e66bcdedd35a794175f71b067ba8504d686cce1d0c0f429b33c323c3c569ad4891e667574a49ff71d1b89a22cc66f13c65818c578",
   "devEngines": {
@@ -391,8 +391,8 @@
     "dist:check": "node --import tsx scripts/check-dist-fresh.ts",
     "sync:example-capabilities": "tsx ./scripts/sync-example-capabilities.ts",
     "site:build": "tsx scripts/check-dist-fresh.ts && pnpm --filter @codexo/exojs-examples build",
-    "size": "size-limit",
-    "size:summary": "tsx scripts/ci/bundle-size-summary.ts",
+    "size": "node scripts/ci/bundle-size.ts",
+    "size:summary": "node scripts/ci/bundle-size-summary.ts",
     "perf": "tsx ./scripts/perf.ts",
     "perf:smoke": "pnpm perf smoke",
     "bench": "pnpm --filter @codexo/exojs-bench bench",
@@ -508,6 +508,7 @@
         "../../index.js",
         "../renderer-sdk.js",
         "../../renderer-sdk.js",
+        "../animation/index.js",
         "../../animation/index.js",
         "../../assets/index.js",
         "../../rendering/public.js",

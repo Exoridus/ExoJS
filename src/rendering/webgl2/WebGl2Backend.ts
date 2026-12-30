@@ -15,6 +15,7 @@ import type { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
 import { getWebGl2Context, type RenderSurface } from '#platform/RenderSurface';
 import { assertLiveRenderTarget, assertLiveTexture } from '#rendering/assertLiveResource';
+import { reportBackendObserverFailure } from '#rendering/backendObserverDiagnostics';
 import type { BackendRenderPass } from '#rendering/BackendRenderPass';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
@@ -3238,7 +3239,7 @@ export class WebGl2Backend implements RenderBackend {
     this._gpuTimer?.destroy();
     this._gpuTimer = null;
     publishGpuTiming(this._stats, null);
-    this.onContextLost.dispatch();
+    this.onContextLost.dispatchIsolated(reportBackendObserverFailure);
     this._restoreContext();
   }
 
@@ -3251,7 +3252,7 @@ export class WebGl2Backend implements RenderBackend {
     // INVALID_OPERATION storm.
     this._reinitializeDeviceState();
 
-    this.onContextRestored.dispatch();
+    this.onContextRestored.dispatchIsolated(reportBackendObserverFailure);
   }
 
   /**

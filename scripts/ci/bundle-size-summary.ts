@@ -11,15 +11,9 @@
  */
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-// `size-limit` does not export its bin from `exports`, and the `.bin` shim is a
-// `.cmd` on Windows - spawning either needs a shell. Reading the bin entry out
-// of the manifest keeps this a plain `node <file>` spawn everywhere.
-const require = createRequire(import.meta.url);
-const manifestPath = require.resolve('size-limit/package.json');
-const sizeLimitBin = resolve(dirname(manifestPath), (require(manifestPath) as { bin: string }).bin);
+const sizeLimitBin = resolve(import.meta.dirname, 'bundle-size.ts');
 
 /** One artifact's line in `size-limit --json`. */
 interface SizeLimitEntry {
@@ -48,7 +42,7 @@ const readSizeLimitReport = (): readonly SizeLimitEntry[] => {
 
 const KB = 1000;
 
-const kb = (bytes: number): string => `${(bytes / KB).toFixed(2)} kB`;
+const kb = (bytes: number): string => `${(bytes / KB).toFixed(3)} kB`;
 
 const row = ({ name, size, sizeLimit, passed }: SizeLimitEntry): string => {
   const headroom = sizeLimit - size;

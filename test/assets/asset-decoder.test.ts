@@ -9,7 +9,7 @@ import { AssetCache } from '#assets/cache/AssetCache';
 import type { CacheContext } from '#assets/cache/CachePolicy';
 import { CacheRoute } from '#assets/cache/CacheRoute';
 import { type CanonicalAsset, canonicalizeSource, resourceKey, sourceKey } from '#assets/canonicalKey';
-import { Loader } from '#assets/Loader';
+import type { Loader } from '#assets/Loader';
 import type { LoaderScope } from '#assets/LoaderScope';
 
 import { createCacheStoreDouble, createRecordingPolicy } from './cache-test-doubles';
@@ -53,7 +53,7 @@ const createDecoder = (overrides: { cache?: AssetCache | null; basePath?: string
 };
 
 describe('AssetDecoder', () => {
-  test.each(['network', 'cache', 'failure', 'factory', 'manifest', 'manifest failure'] as const)(
+  test.each(['network', 'cache', 'failure', 'factory'] as const)(
     'fallback signal listeners are released after %s acquisition',
     async mode => {
       const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, 'any')!;
@@ -78,28 +78,23 @@ describe('AssetDecoder', () => {
           },
         }),
       ]);
-      const loader = new Loader({ fetchOptions: { signal: application.signal } });
       const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
         if (mode === 'failure') {
           throw new Error('transport failed');
         }
 
-        return new Response(mode === 'manifest' ? JSON.stringify({ version: 1, packs: {} }) : 'payload');
+        return new Response('payload');
       });
 
       try {
         for (let index = 0; index < 3; index++) {
           const load = new AbortController();
-          const result = mode.startsWith('manifest')
-            ? loader.loadManifest('manifest.json', { signal: load.signal })
-            : decoder._dispatchFetch(canonical(TypeA, `asset-${index}`), undefined, load.signal, fakeScope);
+          const result = decoder._dispatchFetch(canonical(TypeA, `asset-${index}`), undefined, load.signal, fakeScope);
 
           if (mode === 'failure') {
             await expect(result).rejects.toThrow('transport failed');
-          } else if (mode === 'factory' || mode === 'manifest failure') {
-            await expect(result).rejects.toThrow();
-          } else if (mode === 'manifest') {
-            await expect(result).resolves.toBeDefined();
+          } else if (mode === 'factory') {
+            await expect(result).rejects.toThrow('factory failed');
           } else {
             await expect(result).resolves.toBe(mode === 'cache' ? 'resolved' : 'payload');
           }
@@ -114,7 +109,6 @@ describe('AssetDecoder', () => {
         add.mockRestore();
         remove.mockRestore();
         fetch.mockRestore();
-        loader.destroy();
       }
     },
   );
@@ -349,53 +343,6 @@ describe('AssetDecoder', () => {
     await decoder._dispatchFetch(canonical(TypeA, 'hero.png'), undefined, undefined, fakeScope);
 
     expect(contexts).toHaveLength(0);
-  });
-
-  test('_injectSource reads container bytes through the codec and stores the result', async () => {
-    const { decoder, typeRegistry, storeResource, canonical } = createDecoder();
-
-    typeRegistry.installAll([testAssetType<string, string>({ id: 'typeA', token: TypeA, create: async source => `from-bytes:${source}` })]);
-
-    await decoder._injectSource(canonical(TypeA, 'hero.dat'), new TextEncoder().encode('hi').buffer, fakeScope);
-
-    expect(storeResource).toHaveBeenCalledWith(expect.objectContaining({ type: TypeA }), 'from-bytes:hi');
-  });
-
-  test('_injectSource throws when the codec cannot read bytes, and never stores', async () => {
-    const { decoder, typeRegistry, storeResource, canonical } = createDecoder();
-
-    typeRegistry.installAll([
-      testAssetType<string, string>({
-        id: 'typeA',
-        token: TypeA,
-        codec: { fromResponse: response => response.text(), decode: stored => Promise.resolve(stored as string) },
-        create: async source => source,
-      }),
-    ]);
-
-    await expect(decoder._injectSource(canonical(TypeA, 'hero.dat'), new ArrayBuffer(8), fakeScope)).rejects.toThrow(
-      /cannot be built from container bytes/,
-    );
-    expect(storeResource).not.toHaveBeenCalled();
-  });
-
-  test('_injectSource throws when no type is installed for the token, and never stores', async () => {
-    const { decoder, storeResource, canonical } = createDecoder();
-
-    await expect(decoder._injectSource(canonical(TypeA, 'hero.dat'), new ArrayBuffer(4), fakeScope)).rejects.toThrow(
-      /No asset type is installed/,
-    );
-    expect(storeResource).not.toHaveBeenCalled();
-  });
-
-  test('_acquireContainer reads a container under its own namespace', async () => {
-    const { cache, contexts } = createFakeCache(() => new ArrayBuffer(2));
-    const { decoder } = createDecoder({ cache });
-
-    await decoder._acquireContainer('pack.exoa');
-
-    expect(contexts[0]?.namespace).toBe('exoa');
-    expect(contexts[0]?.sourceKey).toBe(canonicalizeSource('', 'pack.exoa'));
   });
 
   test('destroy() destroys every store of a cache it owns', () => {
