@@ -23,8 +23,8 @@ const fixture = () => {
     writeFileSync(join(dir, file), file);
   }
 
-  const target = { id: 10, tag_name: 'v0.23.1', draft: true };
-  const staging = { id: 20, tag_name: 'benchmark-evidence-v0.23.1', draft: true };
+  const target = { id: 10, tag_name: 'v0.23.1', draft: true, prerelease: false };
+  const staging = { id: 20, tag_name: 'benchmark-evidence-v0.23.1', draft: true, prerelease: false };
   const releases = [target, staging];
   const originals = ['tar.gz', 'sha256'].map((suffix, i) => ({
     name: `${staging.tag_name}.${suffix}`,
@@ -205,4 +205,14 @@ it('refuses substituted IDs, wrong private bytes, ambiguous or unsafe drafts bef
   expect(f.qualify).toThrow();
   expect(f.deleted).toEqual([]);
   expect(f.state.uploads).toBe(0);
+});
+
+it('rejects prerelease targets during qualification and before publication', () => {
+  const f = fixture();
+  const receipt = f.qualify();
+  f.target.prerelease = true;
+  expect(f.qualify).toThrow();
+  expect(() => f.publish(receipt)).toThrow();
+  expect(f.state.uploads).toBe(0);
+  expect(f.deleted).toEqual([]);
 });

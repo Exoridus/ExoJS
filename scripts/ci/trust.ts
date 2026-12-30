@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { assertPromotableTree, measuredRevision } from './build-artifact.ts';
@@ -73,6 +73,9 @@ export const measuredDist = (run: ReleaseTrustRun, artifact: RunArtifact | undef
   !artifact.expired &&
   artifact.digest === 'sha256:37977773e0d36677da82bf5cb410ea2593fadf83fea7588be6bf22db9254faaf';
 
+export const measuredTarget = (name: unknown): boolean =>
+  name === undefined || name === '' || name === '@codexo/exojs-build' || name === '@codexo/exojs-cli';
+
 const main = (): void => {
   const [id] = process.argv.slice(2);
   const repository = process.env['GITHUB_REPOSITORY'];
@@ -124,6 +127,22 @@ const main = (): void => {
       )
     ) {
       throw new Error('Publication tooling promotion requires the original measured CI artifact.');
+    }
+
+    if (measured && process.env['GITHUB_ACTIONS'] === 'true') {
+      const event = JSON.parse(readFileSync(process.env['GITHUB_EVENT_PATH']!, 'utf8')) as {
+        inputs?: { ci_run: string; independent_package?: string };
+      };
+
+      if (
+        process.env['GITHUB_WORKFLOW'] !== 'Release' ||
+        process.env['GITHUB_REF'] !== 'refs/heads/main' ||
+        process.env['GITHUB_EVENT_NAME'] !== 'workflow_dispatch' ||
+        event.inputs?.ci_run !== id ||
+        !measuredTarget(event.inputs.independent_package)
+      ) {
+        throw new Error('Unsupported measured publication target.');
+      }
     }
 
     return { run, distId };

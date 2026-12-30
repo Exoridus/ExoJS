@@ -10,6 +10,7 @@ interface Release {
   id: number;
   tag_name: string;
   draft: boolean;
+  prerelease: boolean;
 }
 
 interface Asset {
@@ -112,7 +113,7 @@ export const releaseAssets = (runner: CommandRunner, dir: string, version: strin
     const staging = find(stagingTag);
     const target = find(tag);
 
-    if (!staging.draft || staging.id === target.id) {
+    if (!staging.draft || staging.id === target.id || target.prerelease !== false) {
       throw new Error('Unsafe evidence draft.');
     }
 
@@ -180,6 +181,8 @@ export const releaseAssets = (runner: CommandRunner, dir: string, version: strin
         `${endpoint}/${receipt.target}`,
         '-F',
         'draft=false',
+        '-F',
+        'prerelease=false',
         '-f',
         `name=ExoJS ${tag}`,
         '-F',
