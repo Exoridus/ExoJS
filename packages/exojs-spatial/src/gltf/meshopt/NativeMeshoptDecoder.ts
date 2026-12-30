@@ -23,10 +23,9 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { checkAbort } from '#gltf/gltfData';
-import { type GltfMeshoptDecoder, validateMeshoptBuffer } from '#gltf/gltfMeshopt';
-
+import { checkAbort } from '../gltfChecks';
 import { decodeAttributes } from './meshoptAttributes';
+import { type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 import { filterAttributes } from './meshoptFilters';
 import { decodeIndices, decodeTriangles } from './meshoptIndices';
 

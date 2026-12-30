@@ -1,4 +1,4 @@
-import type { GltfMeshoptBuffer } from '../gltfMeshopt';
+import type { GltfMeshoptBuffer } from './meshoptCodec';
 import { NativeMeshoptDecoder } from './NativeMeshoptDecoder';
 
 const worker = globalThis as unknown as {

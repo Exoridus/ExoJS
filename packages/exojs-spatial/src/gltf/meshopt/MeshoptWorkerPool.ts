@@ -1,5 +1,6 @@
-import { checkAbort, GLTF_LIMITS, integer, requireGltfValue } from '../gltfData';
-import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, MeshoptBatchError, validateMeshoptBuffer } from '../gltfMeshopt';
+import { checkAbort, GLTF_LIMITS, integer, requireGltfValue } from '../gltfChecks';
+import { MeshoptBatchError } from '../gltfMeshopt';
+import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 
 export interface MeshoptWorkerPoolOptions {
   /** Concurrent module workers, from one to four. Defaults to two. */

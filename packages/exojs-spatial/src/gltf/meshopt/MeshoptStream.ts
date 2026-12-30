@@ -1,4 +1,4 @@
-import { checkAbort } from '#gltf/gltfData';
+import { checkAbort } from '../gltfChecks';
 
 /** Only the payload is readable through the cursor. Tail tables and padding are separate. */
 export class MeshoptStream {

@@ -1,5 +1,4 @@
-import { requireGltfValue } from '#gltf/gltfData';
-
+import { requireGltfValue } from '../gltfChecks';
 import { MeshoptStream, unzig, yieldMeshopt } from './MeshoptStream';
 
 const put = (output: DataView, offset: number, stride: number, index: number): void => {
