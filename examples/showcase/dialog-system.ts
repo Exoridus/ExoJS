@@ -1,22 +1,8 @@
-import {
-  ActionMap,
-  Application,
-  Button,
-  ButtonAction,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadButton,
-  Keyboard,
-  Panel,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  Text,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
+import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, Text } from '@codexo/exojs/rendering';
+import { Button, Panel } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 
 const lines = ['Welcome, explorer. The bridge is washed out.', 'We can repair it together, or take the forest trail.'];
@@ -45,14 +31,14 @@ class DialogSystemScene extends Scene {
   private pendingChoice: number | null = null;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    this.sheetData = await this.loader.load(assets.platformerCharactersAtlas);
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    this.sheetData = await this.loader.load(assets.atlases.platformerCharacters);
   }
 
   override init(): void {
     this.ui.theme = siteUITheme();
     this.portrait = this.track(
-      new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.sheetData).getFrameSprite('character_beige_front'),
+      new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.sheetData).getFrameSprite('character_beige_front'),
     );
     this.portrait.setAnchor(0.5);
     this.namePlate = this.track(new Text('Mira', { fillColor: new Color(136, 233, 126), fontWeight: 'bold' }));

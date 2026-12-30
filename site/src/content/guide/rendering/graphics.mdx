@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Graphics
 
-[`Graphics`](/ExoJS/en/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/en/api/mesh/) child. The Graphics group inherits transforms, filters and masks from `Container`; its Mesh children carry their own tint and blend mode.
+[`Graphics`](/ExoJS/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/api/mesh/) child. The Graphics group inherits transforms, filters and masks from `Container`; its Mesh children carry their own tint and blend mode.
 
 Use `Graphics` when you need shapes that are defined in code rather than loaded from an image — UI frames, debug overlays, particle decals, health bars, level-editor annotations, or any geometry you assemble from primitives.
 
@@ -18,7 +18,8 @@ Use `Graphics` when you need shapes that are defined in code rather than loaded 
 `Graphics` holds a `fillColor` and a `lineColor`, both `Color` instances. When you call a fill shape method (`drawRectangle`, `drawCircle`, `drawPolygon`, `drawStar`, `drawEllipse`), the shape is filled with the current `fillColor`. When `lineWidth` is greater than zero, the shape is also outlined with the current `lineColor`.
 
 ```ts
-import { Color, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const g = new Graphics();
 g.fillColor = new Color(0xff6347);
@@ -32,7 +33,8 @@ g.drawCircle(200, 40, 40);
 Each draw call creates a separate `Mesh`. Changing `fillColor` between calls produces multi-colored output without creating a new `Graphics` instance:
 
 ```ts
-import { Color, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const g = new Graphics();
 
@@ -48,7 +50,8 @@ g.drawRectangle(40, -20, 60, 40);
 Set `strokeOptions` for subsequent draws. Assignment copies the options and dash array; changing a caller-owned array later does not change an existing drawing. `clear()` restores the default options as well as the existing pen state.
 
 ```ts
-import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics, GraphicsPath } from '@codexo/exojs/rendering';
 
 const route = new Graphics();
 route.lineColor = Color.cyan;
@@ -81,7 +84,8 @@ On the canvas, a screen pixel is one logical pixel. The active root resolution c
 Use a minimum width when a grid or debug line should remain visible while zooming out:
 
 ```ts
-import { Color, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const grid = new Graphics();
 grid.lineColor = new Color(0x77919a);
@@ -107,7 +111,9 @@ Camera translation reuses stroke geometry. Screen-width geometry depends on the 
 Use `addShape` to retain a borrowed `Rectangle` with a solid fill. The same source can drive different Graphics, each with its own appearance:
 
 ```ts
-import { Color, Graphics, Rectangle } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
+import { Rectangle } from '@codexo/exojs/math';
 
 const bounds = new Rectangle(0, 0, 120, 80);
 const first = new Graphics({ fill: Color.blue });
@@ -157,7 +163,7 @@ Going the other way, `toRgb()` gives back the `0xRRGGBB` the constructor takes, 
 Seven shape methods cover the common cases. All coordinates are in the `Graphics` object's local space and participate in its transform:
 
 ```ts
-import { Graphics } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const g = new Graphics();
 
@@ -177,7 +183,7 @@ g.drawPath([150, 150, 200, 180, 250, 150]);
 `Graphics` tracks a cursor position. Path commands move the cursor and emit stroked line segments:
 
 ```ts
-import { Graphics } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 const g = new Graphics();
 
@@ -203,10 +209,11 @@ Each of these emits a `drawPath` call behind the scenes. The `currentPoint` prop
 
 ## Reusable paths
 
-The pen commands above draw as you call them: each segment becomes its own mesh, which is why a pen-drawn outline cannot be filled and why its segments overlap at the corners instead of joining. [`GraphicsPath`](/ExoJS/en/api/graphics-path/) is the other half of the story — a path you assemble first and draw afterwards, as one shape:
+The pen commands above draw as you call them: each segment becomes its own mesh, which is why a pen-drawn outline cannot be filled and why its segments overlap at the corners instead of joining. [`GraphicsPath`](/ExoJS/api/graphics-path/) is the other half of the story — a path you assemble first and draw afterwards, as one shape:
 
 ```ts
-import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics, GraphicsPath } from '@codexo/exojs/rendering';
 
 const shield = new GraphicsPath()
     .moveTo(0, -40)
@@ -229,7 +236,8 @@ A path is a plain value. It owns no GPU resources, needs no disposal, and one pa
 It stores commands rather than vertices. Ordinary `drawShape` keeps a snapshot of those commands and automatically chooses rendering detail from the projected size, including ancestor transforms, camera zoom, device pixel ratio, and the active render target:
 
 ```ts
-import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Graphics, GraphicsPath } from '@codexo/exojs/rendering';
 
 const path = new GraphicsPath().circle(0, 0, 50);
 const g = new Graphics();
@@ -269,7 +277,7 @@ Because `Graphics` extends `Container`, it inherits position, rotation, scale, a
 
 ## Graphics vs. Mesh
 
-`Graphics` is a convenience builder on top of [`Mesh`](/ExoJS/en/api/mesh/). If you need direct control over vertex indices, UVs, per-vertex colors, textures, or custom shaders, construct a `Mesh` directly. `Graphics` is the right choice when the geometry is simple enough to describe with shape primitives and you want the immediate-mode API.
+`Graphics` is a convenience builder on top of [`Mesh`](/ExoJS/api/mesh/). If you need direct control over vertex indices, UVs, per-vertex colors, textures, or custom shaders, construct a `Mesh` directly. `Graphics` is the right choice when the geometry is simple enough to describe with shape primitives and you want the immediate-mode API.
 
 ## Automatic rendering and quality
 
@@ -291,7 +299,7 @@ Drawings with active `cutShape` cuts retain their authored Boolean geometry acro
 | The entire canvas looks blurry | Check canvas sizing, display pixel ratio, and CSS scaling. |
 | Pixel art has unwanted interpolation | Keep the intended texture sampler and pixel snapping policy. |
 
-Application multisampling is requested through the existing `rendering.webglAttributes.antialias` setting on supported working targets. Its default remains unchanged. See [Render targets](/ExoJS/en/guide/rendering/render-targets/) for offscreen sample counts and format capabilities. Analytic fill coverage does not require a multisampled target.
+Application multisampling is requested through the existing `rendering.webglAttributes.antialias` setting on supported working targets. Its default remains unchanged. See [Render targets](/ExoJS/guide/rendering/render-targets/) for offscreen sample counts and format capabilities. Analytic fill coverage does not require a multisampled target.
 
 ## Performance
 
@@ -311,7 +319,7 @@ The Graphics Stroke Laboratory contains five deterministic scenes: width and zoo
 
 <ExamplePreview chapter="geometry-graphics" slug="graphics-quality-lab" />
 
-The Graphics Quality Laboratory compares automatic rendering, mutable authored arrays, and texture caching. The companion labs cover curves and strokes, zoom and target density, static and dynamic workloads, shared sources, and backend antialiasing. Counters come from the running backend; GPU timings are displayed only when available, and GPU memory is an estimate.
+Move across the compasses or press Space. Both drawings use the same paths. The right compass is cached at one pixel per unit, so magnification reveals the limits of the raster capture.
 
 <a id="graphics-primitives"></a>
 <ExamplePreview chapter="geometry-graphics" slug="graphics-gradient" />
@@ -330,4 +338,4 @@ Animated vertex deformation on a `Mesh` — the lower-level primitive `Graphics`
 
 ## Where to go next
 
-Continue with [Sprites](/ExoJS/en/guide/rendering/sprites/), which covers the primary textured drawable — loading images, positioning, sizing, and the relationship between textures and sprites.
+Continue with [Sprites](/ExoJS/guide/rendering/sprites/), which covers the primary textured drawable — loading images, positioning, sizing, and the relationship between textures and sprites.

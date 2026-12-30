@@ -33,7 +33,6 @@ struct VertexOutput {
 // covers (see `buildShadowRow`). A row index below zero means this light sees
 // no occluder at all.
 @group(2) @binding(1) var u_shadow: texture_2d<f32>;
-@group(2) @binding(2) var u_shadowSampler: sampler;
 // The normal prepass, in screen space at this target's own size. Alpha is
 // coverage: zero means nothing described a surface there.
 @group(2) @binding(3) var u_normal: texture_2d<f32>;
@@ -43,7 +42,6 @@ struct VertexOutput {
 @group(2) @binding(5) var u_cookie: texture_2d<f32>;
 @group(2) @binding(6) var u_cookieSampler: sampler;
 @group(2) @binding(7) var u_transmission: texture_2d<f32>;
-@group(2) @binding(8) var u_transmissionSampler: sampler;
 
 const PI: f32 = 3.14159265359;
 /** Widest kernel, as a half-width in bins, and the fetch budget. See `light-quad.frag`. */
@@ -341,7 +339,8 @@ fn transmissionTerm(input: VertexOutput) -> vec3<f32> {
 
 @fragment
 fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
-    let radial = length(input.local) / (input.half + 1.0);
+    let localLength = length(input.local);
+    let radial = localLength / (input.half + 1.0);
     // How far the radial distance runs across this fragment; see
     // `light-quad.frag`. Taken first, while control flow is still uniform.
     let clearance = uniforms.u_shadowClearance * fwidth(radial);
@@ -395,7 +394,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
 
         shadow /= weights;
     } else if (input.shadowRow >= 0.0) {
-        shadow = shadowTerm(input.local, radial - clearance, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
+        shadow = shadowTerm(input.local, radial - clearance, input.shadowRow, input.softness, pixelSpan / max(localLength, 1e-6));
     }
 
     let surface = surfaceTerm(input.position.xy, toSegment, input.surface);

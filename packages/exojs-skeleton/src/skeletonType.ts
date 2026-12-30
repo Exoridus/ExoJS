@@ -1,5 +1,5 @@
-import type { AssetSourceCodec } from '@codexo/exojs';
-import { jsonSourceCodec } from '@codexo/exojs';
+import type { AssetSourceCodec } from '@codexo/exojs/assets';
+import { jsonSourceCodec } from '@codexo/exojs/assets';
 
 import { SkeletonFormatError } from './SkeletonData';
 import type { SkeletonDefinition } from './SkeletonDefinition';

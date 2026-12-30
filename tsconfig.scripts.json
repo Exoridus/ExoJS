@@ -67,7 +67,7 @@
     "*.config.ts",
     "packages/exojs-config/**/*.js",
     "packages/create-exo-app/bin/*.js",
-    "packages/exojs-demo-assets/bin/*.js"
+    "packages/exojs-assets/bin/*.js"
   ],
   "exclude": [
     // Consumer programs for `verify:declaration-semantics`, not repository code.

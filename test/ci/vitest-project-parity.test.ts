@@ -79,6 +79,17 @@ describe('every vitest project is actually run', () => {
     }
   });
 
+  it('splits the `test` projects into the two hosted unit lanes without a gap or an overlap', () => {
+    const selects = (script: string, project: string): boolean =>
+      projectPatterns(packageJson.scripts[script]!).some(pattern => matchesPattern(pattern, project));
+
+    for (const project of declaredProjects) {
+      const hosted = ['test:unit:core', 'test:unit:packages'].filter(script => selects(script, project));
+
+      expect(hosted).toHaveLength(selects('test', project) ? 1 : 0);
+    }
+  });
+
   it.each(declaredProjects)('project `%s` is selected by a package.json script', project => {
     expect(scriptsRunning(project).length).toBeGreaterThan(0);
   });

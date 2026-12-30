@@ -1,8 +1,10 @@
+import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 
 import viewportClear from './shaders/viewportClear.wgsl';
 import composite from './shaders/wboitComposite.wgsl';
-import { type DrawMode, instanceBytes, sceneUniformBytes } from './spatialRendering';
+import { type DrawMode, instanceBytes, sceneUniformBytes, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilitySelection } from './spatialVisibility';
 
 export interface GpuGeometry {
@@ -20,6 +22,7 @@ export interface GpuMaterialGroup {
   array: GPUTextureView;
   shadow: GPUTextureView;
   depth: GPUTextureView;
+  lights: GPUTextureView;
   sampler: GPUSampler;
 }
 export interface GpuLayer {
@@ -38,6 +41,7 @@ export interface GpuLayer {
   mainGroup: GPUBindGroup | null;
   shadowGroup: GPUBindGroup | null;
   controlWords: Uint32Array;
+  populationVersion: number;
   materialGroups: Array<GpuMaterialGroup | null>;
   tableViews: Array<GPUTextureView | null>;
   tableSamplers: Array<GPUSampler | null>;
@@ -60,7 +64,35 @@ export interface GpuShader {
   defaults: GPUBuffer | null;
 }
 
+export const visibilityViewsBytes = 384;
 const maximumFloat = 3.402823466e38;
+/** DrawControl: eight words followed by the population matrix. */
+export const drawControlBytes = 80;
+
+/** Fill one DrawControl per draw mode, each `stride` words apart. */
+export const writeDrawControls = (
+  words: Uint32Array,
+  stride: number,
+  useArray: number,
+  masks: Uint32Array,
+  population: Float32Array | null,
+): void => {
+  const floats = new Float32Array(words.buffer, words.byteOffset, words.length);
+  words.fill(0);
+
+  for (let mode = 0; mode < 4; mode++) {
+    const offset = mode * stride;
+    words[offset + 1] = mode === 3 ? 1 : 0;
+    words[offset + 2] = mode;
+    words[offset + 3] = useArray;
+    words.set(masks, offset + 4);
+
+    if (population !== null) {
+      words[offset] = 1;
+      floats.set(population, offset + 8);
+    }
+  }
+};
 
 export const spatialSourceOver: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -106,7 +138,7 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
   const sceneLayout = device.createBindGroupLayout({
     entries: [
       { binding: 0, visibility: stages, buffer: { type: 'uniform', minBindingSize: sceneUniformBytes } },
-      { binding: 1, visibility: stages, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: 32 } },
+      { binding: 1, visibility: stages, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: drawControlBytes } },
       { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
       { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
     ],
@@ -117,6 +149,7 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float', viewDimension: '2d-array' } },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
     ],
   });
   const clearLayout = device.createBindGroupLayout({
@@ -140,6 +173,46 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
   return { sceneLayout, materialLayout, clearLayout, clearGroup, clearModule, compositeLayout, compositeModule, linearSampler };
 };
 
+/** Reuse the cached material bind group at `index` while its sampler and every bound view are unchanged. */
+export const resolveWebGpuSpatialMaterialGroup = (
+  device: GPUDevice,
+  layout: GPUBindGroupLayout,
+  groups: Array<GpuMaterialGroup | null>,
+  index: number,
+  sampler: GPUSampler,
+  array: GPUTextureView,
+  shadow: GPUTextureView,
+  depth: GPUTextureView,
+  lights: GPUTextureView,
+): GPUBindGroup => {
+  const current = groups[index];
+
+  if (
+    current?.array === array &&
+    current.sampler === sampler &&
+    current.shadow === shadow &&
+    current.depth === depth &&
+    current.lights === lights
+  ) {
+    return current.group;
+  }
+
+  const group = device.createBindGroup({
+    layout,
+    entries: [
+      { binding: 0, resource: sampler },
+      { binding: 1, resource: array },
+      { binding: 2, resource: shadow },
+      { binding: 3, resource: depth },
+      { binding: 4, resource: lights },
+    ],
+  });
+
+  groups[index] = { group, array, sampler, shadow, depth, lights };
+
+  return group;
+};
+
 /** Create the 12-slot texture/sampler table bind-group layout and pipeline layout for a filterability mask. */
 export const createWebGpuSpatialTableLayout = (
   device: GPUDevice,
@@ -149,16 +222,25 @@ export const createWebGpuSpatialTableLayout = (
 ): { readonly table: GPUBindGroupLayout; readonly pipeline: GPUPipelineLayout } => {
   const entries: GPUBindGroupLayoutEntry[] = [];
 
-  for (let index = 0; index < 12; index++) {
-    const nonfilterable = (mask & (1 << index)) !== 0;
-    entries.push(
-      {
-        binding: index,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
-      },
-      { binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' } },
-    );
+  // The high bit selects three additional vertex-only loads. No extra fragment samplers.
+  const count = mask & 0x1000 ? 15 : 12;
+
+  for (let index = 0; index < count; index++) {
+    const vertex = index >= 12;
+    const nonfilterable = vertex || (mask & (1 << index)) !== 0;
+    entries.push({
+      binding: vertex ? index + 12 : index,
+      visibility: vertex ? GPUShaderStage.VERTEX : GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+      texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
+    });
+
+    if (!vertex) {
+      entries.push({
+        binding: index + 12,
+        visibility: GPUShaderStage.FRAGMENT,
+        sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' },
+      });
+    }
   }
 
   const table = device.createBindGroupLayout({ entries });
@@ -176,8 +258,12 @@ export const createWebGpuSpatialTableBindGroup = (
 ): GPUBindGroup => {
   const entries: GPUBindGroupEntry[] = [];
 
-  for (let index = 0; index < 12; index++) {
-    entries.push({ binding: index, resource: views[index]! }, { binding: index + 12, resource: samplers[index]! });
+  for (let index = 0; index < views.length; index++) {
+    entries.push({ binding: index < 12 ? index : index + 12, resource: views[index]! });
+
+    if (index < 12) {
+      entries.push({ binding: index + 12, resource: samplers[index]! });
+    }
   }
 
   return device.createBindGroup({ layout, entries });
@@ -265,8 +351,8 @@ export const readGpuLimit = (limits: GPUSupportedLimits, key: string, fallback: 
 
 /** Validate the WebGPU device limits required by the native spatial renderer before allocating resources. */
 export const assertWebGpuSpatialLimits = (limits: GPUSupportedLimits): void => {
-  if (limits.maxSampledTexturesPerShaderStage < 15 || limits.maxSamplersPerShaderStage < 13) {
-    throw new Error('Spatial rendering requires fifteen sampled textures and thirteen samplers per stage.');
+  if (limits.maxSampledTexturesPerShaderStage < 16 || limits.maxSamplersPerShaderStage < 13) {
+    throw new Error('Spatial rendering requires sixteen sampled textures and thirteen samplers per stage.');
   }
 
   const vertexStorage = readGpuLimit(limits, 'maxStorageBuffersInVertexStage', limits.maxStorageBuffersPerShaderStage);
@@ -290,6 +376,7 @@ export const supportsWebGpuSpatialVisibility = (device: GPUDevice, source: Insta
   const vertexStorage = readGpuLimit(limits, 'maxStorageBuffersInVertexStage', limits.maxStorageBuffersPerShaderStage);
 
   return (
+    readGpuLimit(limits, 'maxUniformBufferBindingSize', visibilityViewsBytes) >= visibilityViewsBytes &&
     limits.maxStorageBuffersPerShaderStage >= 4 &&
     vertexStorage >= 2 &&
     readGpuLimit(limits, 'maxUniformBuffersPerShaderStage', 2) >= 2 &&
@@ -325,4 +412,50 @@ export const allocateGpuBuffers = (
   }
 
   return { buffers, bytes };
+};
+
+// Ordinary material groups need legal neutral bindings before a snapshot exists.
+export const createSpatialFallbacks = (
+  backend: WebGpuBackend,
+  metrics: SpatialFrameMetrics,
+): { array: GPUTexture; depth: GPUTexture; arrayView: GPUTextureView; depthView: GPUTextureView } => {
+  const device = backend.device;
+  let array: GPUTexture | undefined;
+  let depth: GPUTexture | undefined;
+
+  try {
+    array = device.createTexture({
+      size: [1, 1, 1],
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+
+    const arrayView = array.createView({ dimension: '2d-array' });
+    device.queue.writeTexture({ texture: array }, new Uint8Array([255, 255, 255, 255]), {}, [1, 1, 1]);
+    backend.resourceAccounting.recordTextureUpload(4);
+    metrics.textureUploadedBytes += 4;
+    depth = device.createTexture({
+      size: [1, 1],
+      format: 'depth24plus',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+
+    const depthView = depth.createView();
+    const encoder = device.createCommandEncoder();
+    encoder
+      .beginRenderPass({
+        colorAttachments: [],
+        depthStencilAttachment: { view: depthView, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 1 },
+      })
+      .end();
+    // Clearing the internal 1x1 fallback depth target must not mark an unrelated active target as written.
+    backend.submit(encoder.finish(), false);
+
+    return { array, depth, arrayView, depthView };
+  } catch (error) {
+    array?.destroy();
+    depth?.destroy();
+
+    throw error;
+  }
 };

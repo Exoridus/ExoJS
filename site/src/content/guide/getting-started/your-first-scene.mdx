@@ -4,12 +4,13 @@ description: 'Draw and animate one object, register its scene, and understand th
 ---
 
 import SourceSnippet from '../../../components/SourceSnippet.astro';
+import OrbitLesson from '../../../components/OrbitLesson.astro';
 import NextStep from '../../../components/NextStep.astro';
 import TryIt from '../../../components/TryIt.astro';
 
 # Your first scene
 
-Start with the `minimal` project from [Setup](/ExoJS/en/guide/getting-started/setup/). It draws a rotating square without downloading textures or audio. A visible object gives you a working baseline before you need to reason about loading and network failures.
+Start with the `minimal` project from [Setup](/ExoJS/guide/getting-started/setup/). It draws a rotating square without downloading textures or audio. A visible object gives you a working baseline before you need to reason about loading and network failures.
 
 ## Define the scene
 
@@ -24,15 +25,17 @@ The maintained starter's scene contains one graphics object:
 
 `Graphics` stores the rectangle. The rectangle is centered around the object's local origin, then placed at `(400, 300)` in the starter's 800 by 600 canvas. `addChild` attaches it to the scene's root container.
 
-The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/en/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
+The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
 
-When you add an image later, give a `Sprite` its path and add it the same way: `this.root.addChild(new Sprite('hero.png'))`. The texture loads when the scene first needs it and is released with the scene. [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/) covers preloading with `assets.load()` and the cases that still use the loader.
+For an optional texture, save a small PNG as `public/assets/hero.png`. In `src/scenes/MainScene.ts`, add `Sprite` to the same import as `Graphics`. In the constructor, insert the single line `this.root.addChild(new Sprite('assets/hero.png'));` after `this.addChild(this._box);`.
+
+Look for the image in the upper left while the square keeps spinning. If only the square appears, check the request for `assets/hero.png`. The starter has no loader prefix. The scene releases its claim on unload. Remove that line and the extra import before continuing.
 
 ## Update state, then draw it
 
-`update(delta)` receives elapsed time in **seconds**. The starter rotates the square by `90 * delta`, giving a rate of 90 degrees per second. Changing `90` changes the speed; omitting `delta` makes the motion depend on the number of frames rendered.
+`update(delta)` receives elapsed time in **seconds**. The starter rotates the square by `90 * delta`, giving a rate of 90 degrees per second. Without `delta`, a faster display would spin the square faster.
 
-The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/en/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`; it should use state that already exists.
+The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`; it should use state that already exists.
 
 The application clears its output each frame by default. Persistent-frame effects are a separate rendering workflow, not something this scene needs.
 
@@ -63,10 +66,28 @@ Make one change at a time and predict the result before running it:
 
 This is the basic loop: create state, change it during updates, and let the scene's default draw render the root. If nothing appears, check that the scene is registered and started, its node is attached, and the canvas is mounted. A custom `draw` override replaces the default and must submit the content it wants to show.
 
-The [Hello World playground example](/ExoJS/en/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
+The [First Animated Sprite example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
 
-<NextStep href="/ExoJS/en/guide/runtime/scenes-and-lifecycle/" label="Understand the scene lifecycle">
-Learn where asynchronous loading, scene-bound services, pause, and cleanup belong.
+## From spin to orbit
+
+<OrbitLesson />
+
+Choose **Run scene**, move **Speed** to 0°/s, then toggle **Spin in place**. The local offset changes from 166 to zero. Set the speed to 90°/s. A turn takes four seconds in either case. The arm rotates at the same rate, but a child farther from its origin travels farther in each second.
+
+For a local copy, save [the sky](/ExoJS/guide-art/dusk.svg) in `public/guide-art/` and [Kenney’s CC0 satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/vendor/exojs-assets/media/images/`. Keep the original filenames. Save this module as `src/orbit.ts`. Its `load()` awaits both images, so a missing file rejects startup instead of leaving an empty orbit.
+
+In a single Playground tab, paste the module and append the entry below without its first import. Both files already share the same scope in that tab.
+
+<SourceSnippet source="examples/guides/orbit/orbit.ts" region="orbit" title="src/orbit.ts" />
+
+Replace `src/main.ts` with the following entry point. The page supplies a new canvas. Keep `settings` to change either value during play. When removing this view from a host, await `app.destroy()` before discarding the canvas.
+
+<SourceSnippet source="examples/guides/orbit/main.ts" region="main" title="src/main.ts" />
+
+Try replacing `this.arm.addChild(this.satellite)` with `this.root.addChild(this.satellite)` **after** adding the sky. The sprite now uses the root origin and ignores the arm. Restore the parent before continuing to [scene graphs](/ExoJS/guide/runtime/scene-graph/).
+
+<NextStep href="/ExoJS/guide/getting-started/resize-dpr-and-canvas/" label="Fit the canvas to the window">
+Resize the window and keep the scene in proportion on a smaller screen.
 </NextStep>

@@ -1,18 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Label,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Texture,
-  TextureFormat,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, Text, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   Camera3D,
   createBox3D,
@@ -25,25 +15,15 @@ import {
   type Material3D,
   Mesh3D,
   Node3D,
-  PointLight3D,
-  SpatialEnvironment,
   SpatialView,
   Sprite3D,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
-import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
-import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
+import { startExample } from '@examples/runtime';
 
 export type LightingShowcaseKind = 'interior' | 'hd2d' | 'vfx' | 'outdoor';
 export type LightingShowcaseMotion = 'static' | 'lights' | 'geometry' | 'camera' | 'combined';
-
-const headings = {
-  interior: ['The Chromatic Archive', 'Dynamic interior illumination'],
-  hd2d: ['The Lantern Courtyard', 'Atmospheric HD-2D illumination'],
-  vfx: ['The Ember Observatory', 'Native emissive fields and dynamic light'],
-  outdoor: ['The Sunlit Clearing', 'Stylized outdoor illumination'],
-} as const;
 
 /** Small authored pixel character, rendered by Sprite3D with the native cutout material. */
 const characterTexture = (): Texture => {
@@ -104,6 +84,7 @@ export class AdvancedLightingScene extends Scene {
   private _yaw = 0.32;
   private _pitch = 0.58;
   private _distance = 21;
+  private switching = false;
   private _drag: number | null = null;
   private _lastX = 0;
   private _lastY = 0;
@@ -185,7 +166,7 @@ export class AdvancedLightingScene extends Scene {
       this._buildControls();
       this.view.display.interactive = true;
       this.view.display.onPointerDown.add(event => {
-        if (event.button === 2) {
+        if (event.button === 0 || event.button === 2) {
           this._drag = event.pointer.id;
           this._lastX = event.x;
           this._lastY = event.y;
@@ -431,58 +412,56 @@ export class AdvancedLightingScene extends Scene {
     this._fire = fire;
   }
 
-  private _buildControls(): void {
-    const [heading, subtitle] = headings[this._kind];
-    const title = new Label(heading, { fontFamily: 'Georgia', fontSize: 35, fillColor: new Color(0xffefd7) });
-    title.setPosition(26, 22);
-    const caption = new Label(subtitle, { fontSize: 13, fillColor: new Color(0xb9d7db) });
-    caption.setPosition(29, 66);
-    const rule = new Graphics();
-    rule.fillColor = new Color(0xd9b87a);
-    rule.drawRectangle(29, 89, 84, 2);
-    this.ui.addChild(title, caption, rule);
-    const panel = demoPanel({
-      scene: this,
-      title: 'Illumination',
-      hint: 'Right-drag orbit. Wheel zoom. Space pauses. Screen-space light cannot see hidden emitters.',
-      controls: {
-        indirect: toggle('Indirect light', true),
-        technique: choice('Gather', ['Diffuse rays', 'Visibility bitmask (experimental)'] as const),
-        quality: choice('Quality', ['low', 'balanced', 'high'] as const, 'balanced'),
-        resolution: choice('Lighting scale', ['0.25', '0.5', '1'] as const, '0.5'),
-        occlusion: slider('Ambient occlusion', { min: 0, max: 1, step: 0.1, value: 0.5 }),
-        moving: toggle('Motion', true),
-      },
-      onChange: (_key, _value, values) => {
-        this.illumination.enabled = values.indirect;
-        this.illumination.technique = values.technique === 'Diffuse rays' ? 'ray-march' : 'visibility-bitmask';
-        this.illumination.quality = values.quality;
-        this.illumination.resolutionScale = Number(values.resolution);
-        this.illumination.ambientOcclusion = values.occlusion;
-        this.playing = values.moving;
-      },
-      actions: {
-        'Camera cut': () => {
-          this._yaw += 0.8;
-        },
-      },
-    });
-    this.inputs.onTrigger(Keyboard.Space, () => panel.step('moving'));
-    let nextStatus = 0;
-    this.systems.add({
-      postFrame: () => {
-        if (this.app.frameCount < nextStatus) {
-          return;
-        }
+  private feedback?: Text;
+  private feedbackTime = 0;
 
-        nextStatus = this.app.frameCount + 20;
-        const stats = this.app.backend.stats;
-        panel.status(
-          `${this.app.backend.backendType} | ${this.view.texture.width} x ${this.view.texture.height} output | CPU submit ${this.drawSubmissionMs.toFixed(2)} ms | GPU frame ${stats.gpuFrameTimeMs === null ? 'unavailable' : `${stats.gpuFrameTimeMs.toFixed(2)} ms`}`,
-        );
-      },
+  private _buildControls(): void {
+    const next = this._kind === 'interior' ? 'hd2d' : this._kind === 'hd2d' ? 'vfx' : 'interior';
+
+    const previous = this._kind === 'interior' ? 'vfx' : this._kind === 'hd2d' ? 'interior' : 'hd2d';
+
+    const cue = new Text('‹    Tap to compare light    ›', {
+      fontSize: 32,
+      fillColor: Color.white,
+      outlineColor: Color.black,
+      outlineWidth: 3,
+    })
+      .setAnchor(0.5)
+      .setPosition(this.app.width / 2, this.app.height - 52);
+    this.feedback = cue;
+    this.feedbackTime = 2.5;
+    this.root.addChild(cue);
+
+    const compare = (): void => {
+      this.illumination.enabled = !this.illumination.enabled;
+      cue.text = this.illumination.enabled ? 'Direct + indirect' : 'Direct only';
+      this.feedbackTime = 1.65;
+    };
+
+    this.view.display.onPointerTap.add(event => {
+      if (event.x < this.app.width * 0.12) {
+        this.switchRoom(previous);
+      } else if (event.x > this.app.width * 0.88) {
+        this.switchRoom(next);
+      } else {
+        compare();
+      }
     });
-    this.app.backend.setGpuTimingEnabled(true);
+    this.inputs.onTrigger(Keyboard.Left, () => this.switchRoom(previous));
+    this.inputs.onTrigger(Keyboard.Right, () => this.switchRoom(next));
+    this.inputs.onTrigger(Keyboard.I, compare);
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      this.playing = !this.playing;
+    });
+  }
+
+  private switchRoom(kind: LightingShowcaseKind): void {
+    if (!this.switching) {
+      this.switching = true;
+      void this.app.scenes.change(rooms[kind]).finally(() => {
+        this.switching = false;
+      });
+    }
   }
 
   public setFrame(frame: number): void {
@@ -523,6 +502,11 @@ export class AdvancedLightingScene extends Scene {
   }
 
   public override update(delta: Seconds): void {
+    if (this.feedback) {
+      this.feedbackTime = Math.max(0, this.feedbackTime - delta);
+      this.feedback.visible = this.feedbackTime > 0;
+    }
+
     if (this.deterministic) {
       this.updateMs = 0;
 
@@ -567,22 +551,24 @@ export class AdvancedLightingScene extends Scene {
   }
 }
 
-export const startLightingShowcase = async (kind: LightingShowcaseKind): Promise<Application> => {
-  class Showcase extends AdvancedLightingScene {
+const room = (preset: LightingShowcaseKind) =>
+  class extends AdvancedLightingScene {
     public constructor() {
-      super(kind);
+      super(preset);
     }
-  }
+  };
+const rooms = { interior: room('interior'), hd2d: room('hd2d'), vfx: room('vfx'), outdoor: room('outdoor') };
 
+export const startLightingShowcase = async (kind: LightingShowcaseKind): Promise<Application> => {
   const requested = new URLSearchParams(location.search).get('backend');
   const app = new Application({
-    scenes: { Showcase },
+    scenes: rooms,
     backend: { type: requested === 'webgl2' || requested === 'webgpu' ? requested : 'auto' },
     canvas: { width: 1280, height: 720, pixelRatio: 1, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
     rendering: { color: { workingFormat: 'hdr', toneMapping: 'reinhard' } },
     clearColor: Color.black,
   });
-  await startExample(app, () => app.start(Showcase));
+  await startExample(app, () => app.start(kind));
 
   return app;
 };

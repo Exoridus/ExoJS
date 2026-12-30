@@ -1,13 +1,15 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import type { Frustum } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
+import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
 import { createQuad3D } from '#geometryPrimitives';
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
-import type { Frustum } from '#math/Frustum';
-import { Matrix4 } from '#math/Matrix4';
+import { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 import { PreparedLayer } from '#rendering/spatialRendering';
 import { type GpuSpatialVisibilityState, WebGpuSpatialVisibility } from '#rendering/WebGpuSpatialVisibility';
 import { SpatialEnvironment } from '#SpatialEnvironment';
@@ -15,6 +17,7 @@ import { SpatialRenderer } from '#SpatialRenderer';
 import { InstanceFlag } from '#spatialTypes';
 
 import { createWebGpuTestBackend } from '../../../../test/rendering/browser/_backendSetup';
+import { occlusionPixels } from './_spatialOcclusion';
 
 const snapshot = async (device: GPUDevice, state: GpuSpatialVisibilityState): Promise<{ arguments: number[][]; groups: number[][] }> => {
   const buffer = device.createBuffer({ size: 80 + state.order.size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
@@ -381,6 +384,93 @@ test('GPU shadow selections reuse stable light views and release all visibility 
     geometry.destroy();
     camera.destroy();
     target.destroy();
+    backend.destroy();
+  }
+});
+
+occlusionPixels(createWebGpuTestBackend);
+
+test('two occluders compact only main IDs and recover after an abandoned preparation', async () => {
+  const backend = await createWebGpuTestBackend(32);
+  const renderer = new SpatialRenderer(backend);
+  const visibility = new WebGpuSpatialVisibility(backend, renderer.metrics);
+  const layer = new InstancedMesh3D(createQuad3D(0.1, 0.1, { centeredY: true }));
+  const wall = new InstancedMesh3D(createQuad3D(2, 3, { centeredY: true }));
+  const camera = new Camera3D({ position: { x: 0, y: 0, z: 4 }, fovY: Math.PI / 2 });
+  camera.sync('webgpu', 1);
+  wall.add({ position: { x: -1.5, y: 0, z: 0 } });
+  wall.add({ position: { x: 1.5, y: 0, z: 0 } });
+  const occlusion = new SpatialOcclusion([
+    { layer: wall, slot: 0 },
+    { layer: wall, slot: 1 },
+  ]);
+  const expected: number[][] = [[], [], [], []];
+  const moved: number[][] = [[], [], [], []];
+
+  for (let i = 0; i < 4096; i++) {
+    const x = [-3, 3, 0, 0.98, 1.02, 6, -6, 0][(i >> 1) % 8]!;
+    const z = i % 32 < 16 ? -4 : 1;
+    layer.add({
+      position: { x: z === 1 ? x * 0.25 : x, y: 0, z },
+      scale: { x: i % 2 === 0 ? 1 : -1, y: 1, z: 1 },
+      flags: InstanceFlag.CastShadow,
+    });
+
+    if (z === 1 || Math.abs(x) !== 3) {
+      expected[i % 2]!.push(i);
+    }
+
+    expected[2 + (i % 2)]!.push(i);
+
+    // Sliding the left wall exposes x=-3 and hides x=-6. Counts alone miss the change.
+    if (z === 1 || (x !== 3 && x !== -6)) {
+      moved[i % 2]!.push(i);
+    }
+
+    moved[2 + (i % 2)]!.push(i);
+  }
+
+  const prepared = new PreparedLayer(layer, layer.textureBindings);
+  prepared.gpuMain = prepared.gpuShadow = true;
+  const records = layer.instanceData;
+  const device = backend.device;
+  const instance = device.createBuffer({ size: records.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(instance, 0, records);
+
+  const prepare = () => {
+    const active = occlusion._prepare(camera, 'webgpu', 960, 960, [wall, layer]);
+    prepared.occluderCount = active?._count ?? 0;
+    visibility.beginFrame(camera.frustum, camera.frustum, active);
+
+    return visibility.prepare(prepared, instance, true);
+  };
+
+  try {
+    const state = prepare();
+    visibility.dispatch();
+    const first = await snapshot(device, state);
+    expect(first.groups).toEqual(expected);
+    expect(first.arguments.every(args => args[4] === 0)).toBe(true);
+    wall.setPositionFast(0, -2.8, 0, 0);
+    prepare();
+    prepare();
+    visibility.dispatch();
+    expect(renderer.metrics.gpuVisibilityInstances).toBe(3 * layer.count);
+    const opened = await snapshot(device, state);
+    expect(opened.groups).toEqual(moved);
+    wall.visible = false;
+    prepare();
+    visibility.dispatch();
+    expect((await snapshot(device, state)).groups).toEqual(oracle(layer, [camera.frustum, camera.frustum]));
+  } finally {
+    visibility.destroy();
+    instance.destroy();
+    renderer.destroy();
+    layer.destroy();
+    layer.geometry.destroy();
+    wall.destroy();
+    wall.geometry.destroy();
+    camera.destroy();
     backend.destroy();
   }
 });

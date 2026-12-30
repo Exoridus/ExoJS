@@ -38,6 +38,11 @@ interface Exemption {
 
 const EXEMPTIONS: readonly Exemption[] = [
   {
+    path: 'native/runtime/comparisons/electron/main.cjs',
+    reason:
+      'Electron loads this isolated comparison entry before any TypeScript loader; its private tsconfig checks the entry with checkJs and native CI runs that check',
+  },
+  {
     path: 'src/assets/factories/basis/basis_transcoder.mjs',
     reason: 'pinned official Emscripten Basis Universal glue, executed only by the texture worker',
   },
@@ -45,11 +50,6 @@ const EXEMPTIONS: readonly Exemption[] = [
     path: 'packages/create-exo-app/bin/create-exo-app.js',
     reason:
       'npm/pnpm link this executable before builds; Node cannot strip TypeScript inside installed node_modules, and tsconfig.scripts.json checks it',
-  },
-  {
-    path: 'packages/exojs-demo-assets/bin/copy-media.js',
-    reason:
-      'the media-copy command npm/pnpm link into a host project; Node cannot strip TypeScript inside installed node_modules, and tsconfig.scripts.json checks it',
   },
   {
     path: 'packages/legacy/',

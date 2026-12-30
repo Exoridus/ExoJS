@@ -3,7 +3,13 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { comparePackageSurfaces, extractPackageDeclarations, readPackageSurface } from './ci/package-surface.ts';
+import {
+  comparePackageSurfaces,
+  extractPackageDeclarations,
+  readPackageSurface,
+  recordClockMigration,
+  recordShaderMigration,
+} from './ci/package-surface.ts';
 import { createExecRunner } from './release/command-runner.ts';
 import { LOCKSTEP_PACKAGES } from './release/lockstep-packages.ts';
 
@@ -44,13 +50,16 @@ const reports: Array<{
 const compare = (baseline: string, candidate: string, evidence: { tarballIntegrity?: string; tarballSha256?: string } = {}): void => {
   const previous = readPackageSurface(baseline, candidate);
   const current = readPackageSurface(candidate);
+  const findings = comparePackageSurfaces(previous, current, evidence.tarballSha256);
+  recordClockMigration(evidence.tarballSha256, findings);
+  recordShaderMigration(evidence.tarballSha256, current, findings);
   reports.push({
     package: current.name,
     baselineVersion: previous.version,
     baselineFingerprint: previous.fingerprint,
     candidateFingerprint: current.fingerprint,
     ...evidence,
-    findings: comparePackageSurfaces(previous, current),
+    findings,
   });
 };
 
@@ -106,7 +115,9 @@ try {
         throw new Error(`Cannot read registry baseline ${manifest.name}@${manifest.version}: ${packed.stderr || packed.stdout}`);
       }
 
-      const record = (JSON.parse(packed.stdout) as Array<{ name: string; version: string; filename: string; integrity: string }>)[0];
+      // npm emits either a list or a package-name keyed receipt.
+      const receipts = JSON.parse(packed.stdout) as Record<string, { name: string; version: string; filename: string; integrity: string }>;
+      const record = Object.values(receipts)[0];
 
       if (!record || record.filename.includes('/') || record.filename.includes('\\')) {
         throw new Error('Invalid npm pack receipt.');
@@ -144,8 +155,17 @@ try {
 }
 
 const breaking = reports.flatMap(report => report.findings.filter(finding => finding.classification === 'breaking'));
+const unapproved = breaking.filter(finding => !finding.approvedMigration);
 const review = reports.flatMap(report => report.findings.filter(finding => finding.classification === 'review'));
-const status = failure ? 'unavailable' : breaking.length ? 'breaking' : review.length ? 'review' : 'compatible-observed-surface';
+const status = failure
+  ? 'unavailable'
+  : unapproved.length
+    ? 'breaking'
+    : breaking.length
+      ? 'approved-breaking'
+      : review.length
+        ? 'review'
+        : 'compatible-observed-surface';
 const result = {
   schemaVersion: 1,
   revision: git('rev-parse', 'HEAD'),
@@ -158,7 +178,7 @@ const result = {
   packages: reports,
   limitations: [
     'This is a compiler-resolved surface comparison, not a proof of behavioral or complete TypeScript assignability compatibility.',
-    'Signature, generic-bound and peer-range changes require semantic review and existing consumer tests; only removed public surfaces fail this check.',
+    'Signature, generic-bound and peer-range changes require semantic review and existing consumer tests. Unapproved removals fail this check.',
     'Independent packages require a separately selected published baseline; the automatic release-tag comparison covers lockstep packages.',
   ],
 };
@@ -178,12 +198,14 @@ const markdown = [
   '| Package | Finding | Public path | Explanation |',
   '| --- | --- | --- | --- |',
   ...reports.flatMap(report =>
-    report.findings.map(
-      finding => `| ${report.package} | ${finding.classification} | ${escape(finding.path)} | ${escape(finding.detail)} |`,
-    ),
+    report.findings.map(finding => {
+      const migration = finding.approvedMigration ? ` Approved migration: ${escape(finding.approvedMigration)}` : '';
+
+      return `| ${report.package} | ${finding.classification} | ${escape(finding.path)} | ${escape(finding.detail)}${migration} |`;
+    }),
   ),
   '',
-  `${reports.length} package(s) inspected; ${breaking.length} proven surface removal(s); ${review.length} change(s) require semantic review.`,
+  `${reports.length} package(s) inspected; ${breaking.length} proven surface removal(s) (${unapproved.length} unapproved); ${review.length} change(s) require semantic review.`,
   '',
   ...result.limitations.map(detail => `- ${detail}`),
   '',
@@ -198,6 +220,6 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 
 console.log(markdown);
 
-if (failure || breaking.length > 0) {
+if (failure || unapproved.length > 0) {
   process.exitCode = 1;
 }

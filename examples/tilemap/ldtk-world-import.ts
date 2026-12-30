@@ -1,28 +1,11 @@
-import { Application, Color, Container, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, Text } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { TileMapNode } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { getLdtkIntGridValueAt, LdtkMap } from '@codexo/exojs-ldtk';
 import { choice, demoPanel, toggle } from '@examples/runtime';
 
-// Loading an LDtk world (`.ldtk`) through @codexo/exojs-ldtk.
-//
-//   - `loader.load({ type: LdtkMap, source: url })` fetches the world, loads every referenced
-//     tileset image, and converts *every* level to its own runtime `TileMap`
-//     in one pass - `world.levels` (document order) or
-//     `world.getLevelByName(identifier)`.
-//   - `TileMapNode` renders any one level exactly like a Tiled-sourced map -
-//     same runtime, same renderer.
-//   - LDtk's `IntGrid` layers (collision/terrain grids painted as plain
-//     integers, not tiles) convert to ordinary `TileLayer`s carrying the raw
-//     per-cell values as reserved properties; `getLdtkIntGridValueAt(layer,
-//     x, y)` looks up the named + coloured definition for a cell.
-//   - LDtk `Entities` layers convert to `ObjectLayer`s - the same
-//     `TileMapObject` shape a Tiled object layer produces, with entity
-//     fields (`Int`, `String`, ...) carried as `properties`.
-//
-// harbor-world.ldtk (`assets.harborWorldProject`) defines two levels sharing
-// one tileset: "Level_Harbor" and "Level_Lighthouse", each with a Ground
-// tile layer, a Walls IntGrid layer (Wall / Water), and an Entities layer.
+// Both levels share a tileset. Each has a Walls IntGrid and an Entities layer.
 
 /** Parse an LDtk `"#rrggbb"` colour string into an engine `Color` with the given alpha. */
 const hexToColor = (hex: string, alpha: number): Color => {
@@ -40,7 +23,7 @@ class LdtkWorldImportScene extends Scene {
   override async load(): Promise<void> {
     // The LDtk adapter resolves tileset paths with `new URL(relPath, source)`,
     // so the world needs an absolute source; the demo catalog's URLs are.
-    this.world = await this.loader.load({ type: LdtkMap, source: assets.harborWorldProject.source });
+    this.world = await this.loader.load({ type: LdtkMap, source: assets.tilemaps.harborWorldProject.source });
 
     this.panel = demoPanel({
       scene: this,

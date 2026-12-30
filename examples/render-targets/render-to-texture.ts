@@ -1,19 +1,8 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  RenderTexture,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-  type Texture,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Container, type RenderingContext, RenderTexture, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 class RenderToTextureScene extends Scene {
@@ -33,7 +22,7 @@ class RenderToTextureScene extends Scene {
   private playing = true;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.platformerTilesImage);
+    this.texture = await this.loader.load(assets.textures.platformerTilesImage);
   }
 
   override init(): void {

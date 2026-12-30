@@ -1,5 +1,5 @@
-import { Container } from '@codexo/exojs';
-import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs/particles';
+import { Container } from '@codexo/exojs/rendering';
+import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs-module-particles';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { EffectLayerType } from '../src/composition/EffectLayerType';

@@ -1,24 +1,18 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
 import {
-  Application,
-  Button,
   Camera2D,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Label,
-  Panel,
-  type PointLike,
   type RenderingContext,
   RenderTexture,
   RetainedContainer,
-  Scene,
-  type Seconds,
   Sprite,
   type Texture,
   View,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/rendering';
+import { Button, Label, Panel } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 const WIDTH = 1280;
@@ -70,11 +64,11 @@ class OrbitalSurveyScene extends Scene {
 
   override async load(): Promise<void> {
     const loaded = await Promise.all([
-      this.loader.load(assets.spaceShipBlue),
-      this.loader.load(assets.spaceEnemyRed),
-      this.loader.load(assets.spaceBossRed),
-      this.loader.load(assets.spaceMeteorBrown),
-      this.loader.load(assets.spaceLaserBlue),
+      this.loader.load(assets.textures.spaceShipBlue),
+      this.loader.load(assets.textures.spaceEnemyRed),
+      this.loader.load(assets.textures.spaceBossRed),
+      this.loader.load(assets.textures.spaceMeteorBrown),
+      this.loader.load(assets.textures.spaceLaserBlue),
     ]);
     this.textures.push(loaded[0], loaded[1], loaded[2]);
     this.meteor = loaded[3];

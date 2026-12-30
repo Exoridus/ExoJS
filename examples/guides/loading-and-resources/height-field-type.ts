@@ -1,5 +1,5 @@
-import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
-import { AssetType, textSourceCodec } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
+import { AssetType, textSourceCodec } from '@codexo/exojs/assets';
 
 // #region guide:height-field-type
 // 1. The resource your factory produces.
@@ -8,7 +8,7 @@ export class HeightField {
 }
 
 // 2. Register the type with the type system (declaration merging).
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     heightField: { resource: HeightField; config: { source: string }; isValue: true };
   }

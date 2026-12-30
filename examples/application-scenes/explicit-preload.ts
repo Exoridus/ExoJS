@@ -1,14 +1,16 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type LoadingQueue, Scene, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type LoadingQueue } from '@codexo/exojs/assets';
+import { Graphics, Sprite, Text, Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const sources = [
-  assets.spaceShipBlue.source,
-  assets.spaceEnemyRed.source,
-  assets.spaceBossRed.source,
-  assets.spaceMeteorBrown.source,
-  assets.spaceMeteorGrey.source,
-  assets.spaceLaserBlue.source,
+  assets.textures.spaceShipBlue.source,
+  assets.textures.spaceEnemyRed.source,
+  assets.textures.spaceBossRed.source,
+  assets.textures.spaceMeteorBrown.source,
+  assets.textures.spaceMeteorGrey.source,
+  assets.textures.spaceLaserBlue.source,
 ];
 
 class PreloadScene extends Scene {

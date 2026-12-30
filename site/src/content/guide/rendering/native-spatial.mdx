@@ -13,10 +13,14 @@ Import spatial classes from the optional subpath. Existing `Sprite`, `Container`
 
 ## A spatial world inside an ordinary Scene
 
+Replace `src/main.ts` in the minimal starter with this complete program. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
+
 The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
 
 ```ts
-import { Application, Color, Label, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { Label } from '@codexo/exojs/ui';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 
 class SpatialScene extends Scene {
@@ -51,6 +55,8 @@ const app = new Application({
 await app.start(SpatialScene);
 ```
 
+Save it as `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). You should see a still green box, viewed from above one corner. Change the orbit distance `8` to `4` and the box fills more than twice as much of the view. Set the first angle, `0.65`, to `0` and only its front and top remain visible. The camera moves in both cases; the box stays at the world origin.
+
 `SpatialView.render()` updates its render texture. `view.display` is an ordinary native 2D Sprite that can be positioned, sized, clipped and composed in an existing interface. The normal scene UI renders after the scene draw. Alternatively, add the view as a native render pass: `execute()` renders and, when `present` is true, draws its display through the normal 2D compositor.
 
 Without explicit target dimensions, a view follows the application's screen size and pixel ratio. For an inventory preview, use `{ width: 384, height: 384, present: false, onDemand: true }`, then place its display in the UI. A caller-supplied `RenderTexture` remains caller-owned and must have a depth attachment.
@@ -71,12 +77,13 @@ Destroying a node destroys its owned hierarchy and components. Explicitly suppli
 
 The primitive factories provide boxes, quads, spheres, cylinders, toruses, crystals, terrain grids and arched bridge geometry. Reuse geometry and materials across objects. Scene preparation groups compatible meshes by geometry, shader, pass state and texture table; creating identical geometry separately prevents that reuse.
 
-`LitMaterial3D` provides hemisphere ambient illumination, one directional light, up to eight point lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
+`LitMaterial3D` provides hemisphere ambient illumination, one directional light, point and punctual lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
 
 `Sprite3D` is a spatial quad with its own 3D transform. It shares native `Texture`, `TextureRegion`, `Spritesheet`, frame clips and `RenderTexture` resources with 2D rendering. Width and height are world units, independent of atlas pixel dimensions. Billboard modes are `fixed`, `spherical` and `cylindrical` (Y-axis constrained). Fixed sprites use their spatial quaternion. Camera-facing sprites can additionally use `billboardRoll`; it rotates about the rendered quad center with a 16-bit full-turn representation. Anchor positioning occurs before camera-facing orientation.
 
 ```ts
-import { Rectangle, Texture } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 import { LitMaterial3D, Sprite3D } from '@codexo/exojs/spatial';
 
 const texture = new Texture('characters/traveler.png');
@@ -125,7 +132,7 @@ For native WebGPU compute culling and indexed indirect execution, import the opt
 
 ```ts
 import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
 
 const world = new Node3D();
 const camera = new Camera3D();
@@ -144,6 +151,29 @@ GPU visibility and indirect arguments remain on the device. When `metrics.visibi
 
 Instance records retain the existing 96-byte Float32 record layout. Isolated transform edits transfer only the 48-byte affine portion when appearance is unchanged; dense updates stay contiguous full-record transfers. Removing membership transfers no unchanged instance records. Partial uploads preserve the stored nonuniform scale, reflection, UVs and material attributes.
 
+### Hide dense props behind opaque faces
+
+For a wall or a pair of solid panels, pass a borrowed `SpatialOcclusion` to a view. Keep the props in a separate population. The renderer reads the current triangles from the wall slots each frame. Move or remove a slot to open a doorway. Reusing the slot also changes which geometry supplies coverage.
+
+```ts
+import { Camera3D, createQuad3D, InstancedMesh3D, Node3D, SpatialOcclusion, SpatialView } from '@codexo/exojs/spatial';
+
+const world = new Node3D();
+const walls = new InstancedMesh3D(createQuad3D(3, 4, { centeredY: true }));
+world.addChild(walls);
+const left = walls.add({ position: { x: -2, y: 0, z: -4 } });
+const right = walls.add({ position: { x: 2, y: 0, z: -4 } });
+const view = new SpatialView(world, new Camera3D(), {
+  occlusion: new SpatialOcclusion([{ layer: walls, slot: left }, { layer: walls, slot: right }]),
+});
+```
+
+Each face uses two indexed triangles in the order `a,b,c,a,c,d`. Set `firstIndex` to the first index of the pair. Each projected face must be convex, face the allowed direction and clear the near and far planes. The entire candidate bound must fit behind one inset face. The renderer ignores missing, hidden or uncertain coverage. A slot in a contributing layer always keeps its ordinary visibility policy.
+
+Occlusion is off by default. Set `view.occlusion = null` to turn it off. Only opaque, fixed, world-space populations with the standard shader and automatic bounds participate. Disabling frustum culling also opts that population out of rejection. Camera-facing, deformed, custom-shaded, transparent and locally composed populations keep their existing paths. Shadows, picking and geometry selection stay independent.
+
+WebGL2 uses CPU selection. With `gpuSpatialVisibility`, eligible WebGPU populations perform the same tests during indirect compaction without a depth prepass or readback. Measure with and without occlusion on the target device, including a view where the props are exposed.
+
 <ExamplePreview chapter="spatial" slug="retained-archipelago" />
 <ExamplePreview chapter="spatial" slug="gpu-crystal-dunes" />
 
@@ -156,6 +186,26 @@ Texture tables contain at most twelve ordinary native textures per compatible gr
 Opaque and cutout geometry depth-test and write depth. Cutout is the appropriate mode for character silhouettes, foliage and binary coverage. Sorted transparency is ordered back-to-front across all populations in the view, with depth testing and no depth writes. Sorting whole objects cannot exactly resolve intersecting triangles or cyclic overlap.
 
 `transparency: 'wboit'` selects weighted blended order-independent transparency when the target and backend support it. This is a weighted color/coverage approximation, not exact general transparency. WebGL2 uses independent MRT blending when available and a correct accumulation/revealage two-pass implementation otherwise. WebGPU uses independent attachment blending. Mixing sorted and weighted material populations in one view falls back coherently to global sorting. A missing sampleable depth attachment, unsupported floating-point target or incompatible custom shader also selects a documented sorted fallback. `view.metrics` exposes the actual execution and fallback reason.
+
+### Choosing a light assignment
+
+Start with `new SpatialEnvironment()`. Its default `lightingMode` is `'auto'`. A small room with a handful of lamps uses one list. A street with many local lights can use a grid so each fragment visits only nearby lights. Wide pools of light, frequent camera changes and the cost of rebuilding the grid can favor the full list again. Each camera keeps its own history to avoid switching back and forth near a boundary.
+
+```ts
+import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+
+const environment = new SpatialEnvironment();
+environment.maxPointLights = 64;
+for (let i = 0; i < 32; i++) {
+  environment.pointLights.push(new PointLight3D({ position: { x: i * 3, y: 2, z: 0 }, radius: 4 }));
+}
+```
+
+Pass the environment to a `SpatialView`. Check `view.metrics?.lightAssignmentListViews` and `clusterLightPairs` after rendering. Set `environment.lightingMode = 'fixed'` to evaluate every admitted point and visible punctual light, or `'clustered'` to force the grid. A forced cluster keeps the highest-priority 256 lights on overflow. Auto falls back to the full list to preserve all contributions. Built-in lit materials, PBR and illumination capture share this choice. The legacy scene block of a custom `SpatialShader` contains only the first eight point lights.
+
+All three modes share the same admission limit. `maxPointLights` defaults to 256 and accepts integers from 8 to 4096. Set it to 8 before adding lights to keep the previous budget. Registered punctual lights count even when hidden. VFX layers retry when a slot becomes available. The compatibility helper `enableClusteredLights(environment, { maxPointLights: 64 })` selects auto and restores list sharing unless you pass `shareLists: false`. Calling the helper without a limit still selects 4096.
+
+### Directional shadows
 
 The shadow path is one orthographic directional shadow map with nine-tap depth filtering. Configure `environment.sun.shadowTarget`, `shadowExtent`, `shadowBias` and `shadows`; choose the map size when constructing the view. `shadowExtent` is the lateral half-width/height. `sun.shadowNear`, `sun.shadowFar` and `sun.shadowDistance` separately set light-view clipping and eye distance from the target; their defaults are 1, 68 and 28 world units. Increasing lateral extent alone does not include deeper casters. Cover the receiver region and its off-camera casters explicitly.
 
@@ -177,7 +227,7 @@ An on-demand view redraws after scene, camera, viewport, clear-color, target/sto
 
 ## Existing animation, assets, physics and VFX
 
-Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Quaternion additive composition and skeletal 3D animation are not implemented.
+Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Additive layers cannot blend quaternions. To play skinned clips from a model, continue with [Why is my glTF character standing still?](/ExoJS/guide/rendering/gltf-character/)
 
 `SpatialGeometryAssetType`, `SpatialMaterialAssetType` and `SpatialPrefabAssetType` use native Loader descriptors, dependency scopes, shared residency and disposal. Formats are inert, bounded, versioned JSON. A prefab instance owns its hierarchy and borrows the prefab's shared geometry/materials. Keep its Loader scope alive while instances use them. Texture paths resolve relative to the declaring asset. Custom executable shaders are runtime resources, not code embedded in prefab JSON.
 
@@ -190,6 +240,10 @@ Spatial animation uses the existing `AnimationController`, `AnimationSystem` and
 `SpatialShader` accepts complete GLSL ES3 and WGSL sources. `createSpatialShaderSources()` supplies the production shader text with native color helpers included, suitable as a starting point. Geometry attribute locations and scene/instance/order/texture bindings form the explicit extension contract. Programs and resource compatibility are prepared before draw submission. Custom shadow and weighted-transparency entry points are opt-in capabilities.
 
 `SpatialView.metrics` reports actual draw categories, culling, sorting, dirty upload ranges, world/order/uniform/geometry/texture bytes and native memory. These are execution counters; a short CPU submission time does not establish a short GPU frame. Use the production qualification harness for measured comparisons and inspect the recorded adapter identity. Software-adapter results do not qualify physical RTX performance.
+
+## Check a moving model
+
+A mesh can draw while its animation stays frozen. [Load and schedule a glTF actor](/ExoJS/guide/rendering/gltf-character/) to exercise the two paths separately. Use `view.metrics?.drawCalls` when reading optional diagnostics.
 
 ## Production examples
 

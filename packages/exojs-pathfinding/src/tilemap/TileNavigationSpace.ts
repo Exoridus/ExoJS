@@ -1,4 +1,5 @@
-import { logger, type PointLike, type Vector } from '@codexo/exojs';
+import { logger } from '@codexo/exojs';
+import { type PointLike, type Vector } from '@codexo/exojs/math';
 
 import { type DiagonalPolicy, GridSpace } from '../spaces/GridSpace';
 import type { NavigationSpace, PrunedExpansion } from '../types';
@@ -215,6 +216,11 @@ export class TileNavigationSpace<Tile = unknown> implements NavigationSpace {
     return this._grid.height;
   }
 
+  /** Preserve the authored neighborhood when binding a group view. @internal */
+  public get diagonals(): DiagonalPolicy {
+    return this._grid.diagonals;
+  }
+
   /** Logical size of one cell. */
   public get cellSize(): number {
     return this._grid.cellSize;
@@ -324,6 +330,11 @@ export class TileNavigationSpace<Tile = unknown> implements NavigationSpace {
   /** Current cost of a cell as of the last synchronisation; `0` when blocked or outside the window. */
   public costAt(x: number, y: number): number {
     return this._grid.costAt(x, y);
+  }
+
+  /** Largest square footprint anchored here as of the last synchronisation. */
+  public clearanceAt(x: number, y: number): number {
+    return this._grid.clearanceAt(x, y);
   }
 
   public isWalkable(x: number, y: number): boolean {

@@ -35,9 +35,37 @@ afterEach(() => {
 describe('same-workflow build artifact', () => {
   it('accepts a complete unchanged artifact, including package outputs', () => {
     const root = fixture();
+    const media = 'packages/exojs-assets/media/images/ship.png';
+    mkdirSync(join(root, 'packages/exojs-assets/media/images'), { recursive: true });
+    writeFileSync(join(root, '.git/info/exclude'), '/packages/exojs-assets/media/\n');
+    writeFileSync(join(root, media), 'asset bytes');
     const recorded = createBuildArtifact(root);
     expect(verifyBuildArtifact(root)).toEqual(recorded);
-    expect(recorded.files.map(file => file.path)).toEqual(['dist/esm/index.js', 'packages/tool/dist/index.js']);
+    expect(recorded.files.map(file => file.path)).toEqual(['dist/esm/index.js', media, 'packages/tool/dist/index.js']);
+    writeFileSync(join(root, media), 'changed asset bytes');
+    expect(() => verifyBuildArtifact(root)).toThrow('inventory or SHA-256 differs');
+  });
+
+  it('promotes only an unchanged production tree and still verifies its bytes', () => {
+    const root = fixture();
+    const recorded = createBuildArtifact(root);
+
+    const commit = (): void => {
+      execFileSync('git', ['add', '.'], { cwd: root });
+      execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-qm', 'change'], { cwd: root });
+    };
+
+    mkdirSync(join(root, 'packages/exojs-bench/results'), { recursive: true });
+    writeFileSync(join(root, 'packages/exojs-bench/results/release.json'), '{}');
+    commit();
+
+    expect(() => verifyBuildArtifact(root)).toThrow('revision differs');
+    expect(verifyBuildArtifact(root, recorded.revision)).toEqual(recorded);
+    writeFileSync(join(root, 'dist/esm/index.js'), 'tampered');
+    expect(() => verifyBuildArtifact(root, recorded.revision)).toThrow('inventory or SHA-256 differs');
+    writeFileSync(join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n# changed\n');
+    commit();
+    expect(() => verifyBuildArtifact(root, recorded.revision)).toThrow('Production inputs changed');
   });
 
   it.each(['changed', 'missing', 'extra'])('rejects %s output bytes', failure => {
@@ -79,6 +107,31 @@ describe('same-workflow build artifact', () => {
     const recorded = JSON.parse(readFileSync(join(root, BUILD_ARTIFACT_PATH), 'utf8')) as object;
     writeFileSync(join(root, BUILD_ARTIFACT_PATH), JSON.stringify({ ...recorded, roots: ['../outside'] }));
     expect(() => verifyBuildArtifact(root)).toThrow('output roots');
+  });
+
+  it('pins the CI producer independently of the verification host and still checks output bytes', () => {
+    const root = fixture();
+    const recorded = createBuildArtifact(root);
+    const ci = { ...recorded, platform: 'linux', arch: 'x64' };
+    const manifest = join(root, BUILD_ARTIFACT_PATH);
+    writeFileSync(manifest, JSON.stringify(ci));
+    expect(verifyBuildArtifact(root, undefined, 'ci')).toEqual(ci);
+
+    if (process.platform !== 'linux' || process.arch !== 'x64') {
+      expect(() => verifyBuildArtifact(root)).toThrow(/artifact (platform|arch) differs/);
+    }
+
+    for (const [field, value] of [
+      ['platform', 'win32'],
+      ['arch', 'arm64'],
+    ] as const) {
+      writeFileSync(manifest, JSON.stringify({ ...ci, [field]: value }));
+      expect(() => verifyBuildArtifact(root, undefined, 'ci')).toThrow(`artifact ${field} differs`);
+    }
+
+    writeFileSync(manifest, JSON.stringify(ci));
+    writeFileSync(join(root, 'dist/esm/index.js'), 'tampered');
+    expect(() => verifyBuildArtifact(root, undefined, 'ci')).toThrow('inventory or SHA-256 differs');
   });
 
   it.skipIf(process.platform === 'win32')('rejects symlinks before following them', () => {

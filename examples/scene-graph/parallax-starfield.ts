@@ -1,22 +1,7 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Spritesheet,
-  Text,
-  VectorAction,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, type Pointer, VectorAction } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Sprite, Spritesheet, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, insetAtlasFrame, startExample, toggle } from '@examples/runtime';
 
 const factors = [0.3, 0.6, 1];
@@ -59,13 +44,16 @@ class ParallaxStarfieldScene extends Scene {
 
   override async load(): Promise<void> {
     const backgrounds = new Spritesheet(
-      await this.loader.load(assets.platformerBackgroundsImage),
-      await this.loader.load(assets.platformerBackgroundsAtlas),
+      await this.loader.load(assets.textures.platformerBackgroundsImage),
+      await this.loader.load(assets.atlases.platformerBackgrounds),
     );
-    const tiles = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    const tiles = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
     this.sheets.push(backgrounds, tiles, characters);
   }

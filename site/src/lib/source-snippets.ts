@@ -81,17 +81,35 @@ const repoRoot = (): string => {
  * @throws If the region is not found in the file.
  * @throws If the region contains no non-empty lines after stripping markers.
  */
-export const extractSnippetRegion = (filePath: string, region: string): string => {
+export const extractSnippetRegion = (filePath: string, region: string): string =>
+  extractSnippetRegionFromText(readSnippetSource(filePath), filePath, region);
+
+/** Read a snippet's whole source file. `filePath` is relative to the repo root. */
+export const readSnippetSource = (filePath: string): string => {
   const absolutePath = join(repoRoot(), filePath);
 
-  let source: string;
-
   try {
-    source = readFileSync(absolutePath, 'utf8');
+    return readFileSync(absolutePath, 'utf8');
   } catch {
     throw new Error(`[SourceSnippet] File not found: ${filePath}\n` + `  (resolved to: ${absolutePath})`);
   }
+};
 
+/** Zero-based first and last line of a region's content, without its marker lines. */
+export const snippetRegionLines = (source: string, filePath: string, region: string): { first: number; last: number } => {
+  const lines = source.split('\n');
+  const open = lines.findIndex(line => REGION_OPEN_RE.exec(line)?.[1].trim() === region);
+  const close = lines.findIndex(line => REGION_CLOSE_RE.exec(line)?.[1].trim() === region);
+
+  if (open === -1 || close <= open) {
+    throw new Error(`[SourceSnippet] Region "${region}" not found in ${filePath}.`);
+  }
+
+  return { first: open + 1, last: close - 1 };
+};
+
+/** Resolve a region from the exact selected source revision, without consulting the current checkout. */
+export const extractSnippetRegionFromText = (source: string, filePath: string, region: string): string => {
   const lines = source.split('\n');
 
   // Validate: no duplicate region names.

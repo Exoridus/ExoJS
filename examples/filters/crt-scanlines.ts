@@ -1,32 +1,54 @@
-import {
-  Application,
-  Color,
-  Container,
-  CrtFilter,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { type DemoPanel, demoPanel, slider, type SliderSpec, startExample, toggle, type ToggleSpec } from '@examples/runtime';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, CrtFilter, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
+import { startExample } from '@examples/runtime';
 
 class RetroDisplayScene extends Scene {
   private stage!: Container;
   private background!: Sprite;
   private title!: Text;
   private filter!: CrtFilter;
-  private panel!: DemoPanel<{ crt: ToggleSpec; strength: SliderSpec; split: SliderSpec }>;
+  private dragging = false;
+  private originX = 0;
+  private originY = 0;
+  private changed = false;
+  private readonly toggle = (): void => {
+    this.stage.filters = this.stage.filters.length ? [] : [this.filter];
+  };
+  private readonly down = (_: unknown, x: number, y: number): void => {
+    this.dragging = true;
+    this.changed = false;
+    this.originX = x;
+    this.originY = y;
+  };
+  private readonly move = (_: unknown, x: number, y: number): void => {
+    if (!this.dragging || (!this.changed && Math.hypot(x - this.originX, y - this.originY) < 10)) {
+      return;
+    }
+
+    this.changed = true;
+    this.filter.strength = Math.min(1, Math.max(0, 1 - y / this.app.height));
+    this.filter.rgbSeparation = 0.02 * Math.min(1, Math.max(0, x / this.app.width));
+  };
+  private readonly up = (): void => {
+    if (this.dragging && !this.changed) {
+      this.toggle();
+    }
+
+    this.dragging = false;
+  };
+  private readonly cancel = (): void => {
+    this.dragging = false;
+  };
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.uvGrid256);
+    await this.loader.load(assets.textures.uvGrid256);
   }
 
   override init(): void {
     const { width, height } = this.app;
-    this.background = new Sprite(this.loader.get(assets.uvGrid256)).setAnchor(0.5).setPosition(width / 2, height / 2);
+    this.background = new Sprite(this.loader.get(assets.textures.uvGrid256)).setAnchor(0.5).setPosition(width / 2, height / 2);
     this.background.width = width;
     this.background.height = height;
     this.title = new Text('SIGNAL LOST', { fillColor: Color.white, fontSize: 96, outlineColor: Color.black, outlineWidth: 1 });
@@ -39,41 +61,16 @@ class RetroDisplayScene extends Scene {
     this.stage.filters = [this.filter];
     // #endregion guide:retro-filter
 
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: {
-        crt: toggle('CRT', true),
-        strength: slider('Effect strength', { min: 0, max: 1, value: 0.8, step: 0.05, format: value => `${Math.round(value * 100)}%` }),
-        split: slider('RGB separation', { min: 0, max: 0.02, value: 0.006, step: 0.001, format: value => value.toFixed(3) }),
-      },
-      onChange: (key, _value, values) => {
-        if (key === 'crt') {
-          this.stage.filters = values.crt ? [this.filter] : [];
-        } else if (key === 'strength') {
-          this.filter.strength = values.strength;
-        } else if (key === 'split') {
-          this.filter.rgbSeparation = values.split;
-        }
-      },
-    });
+    this.filter.strength = 0.8;
+    this.filter.rgbSeparation = 0.006;
+    this.inputs.onTrigger(Keyboard.Space, this.toggle);
+    this.app.input.onPointerDown.add(this.down);
+    this.app.input.onPointerMove.add(this.move);
+    this.app.input.onPointerUp.add(this.up);
+    this.app.input.onPointerCancel.add(this.cancel);
   }
 
   override update(delta: Seconds): void {
-    const pageWidth = window.frameElement?.ownerDocument.documentElement.clientWidth ?? window.innerWidth;
-    const height = pageWidth < 600 ? Math.max(1200, Math.ceil((360 * 1280) / pageWidth)) : 720;
-
-    if (this.app.height !== height) {
-      this.app.resize(1280, height);
-    }
-
-    const { width, contentHeight, scale } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    this.stage.setScale(scale);
-    this.background.setPosition(width / 2, contentHeight / 2);
-    this.background.width = width;
-    this.background.height = contentHeight;
-    this.title.setPosition(width / 2, contentHeight / 2);
-    this.title.style.fontSize = Math.min(72, Math.max(18, contentHeight * 0.2));
     this.filter.time += delta;
   }
 
@@ -82,7 +79,10 @@ class RetroDisplayScene extends Scene {
   }
 
   override destroy(): void {
-    this.panel.dispose();
+    this.app.input.onPointerDown.remove(this.down);
+    this.app.input.onPointerMove.remove(this.move);
+    this.app.input.onPointerUp.remove(this.up);
+    this.app.input.onPointerCancel.remove(this.cancel);
     this.filter.destroy();
     super.destroy();
   }

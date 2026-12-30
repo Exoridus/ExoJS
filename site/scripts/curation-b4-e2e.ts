@@ -3,9 +3,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, Container, Graphics, Sprite, View } from '@codexo/exojs';
-import type { GridSpace, PathResult } from '@codexo/exojs/pathfinding';
-import type { CharacterMovementComponent, MouseJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Application } from '@codexo/exojs';
+import type { GridSpace, PathResult } from '@codexo/exojs/navigation/2d';
+import type { CharacterMovementComponent, MouseJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { Container, Graphics, Sprite, View } from '@codexo/exojs/rendering';
 import type { ChunkStreamer, MapObjectDescriptor, TileLayer, TileMap } from '@codexo/exojs/tilemap';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
@@ -79,7 +80,7 @@ const open = async (page: Page, slug: string, width: number, height: number): Pr
       .replace(/await (?:app\.start|startExample)\(/, match => `window.__b4 = { app };\n${match}`);
     await route.fulfill({ response, body: source });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   const frame = await (async () => {
     await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30_000 });
 

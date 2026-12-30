@@ -1,4 +1,4 @@
-import { Circle, Rectangle } from '@codexo/exojs';
+import { Circle, Rectangle } from '@codexo/exojs/math';
 
 // #region guide:collision-response
 const player = new Circle(400, 300, 20);

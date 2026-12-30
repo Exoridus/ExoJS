@@ -14,8 +14,8 @@ vec3 sampleLut3d(vec3 c) {
     float bFrac = scaled - bLow;
     float invN2 = 1.0 / (n * n);
     float invN = 1.0 / n;
-    float halfPx = 0.5 / (n * n);
-    float halfRow = 0.5 / n;
+    float halfPx = 0.5 * invN2;
+    float halfRow = 0.5 * invN;
     float rOff = clamp(c.r, 0.0, 1.0) * (n - 1.0) * invN2;
     float gOff = clamp(c.g, 0.0, 1.0) * (n - 1.0) * invN + halfRow;
     float uLow = bLow * invN + rOff + halfPx;

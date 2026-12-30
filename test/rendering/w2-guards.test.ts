@@ -145,7 +145,7 @@ describe('vector uniforms', () => {
   ] as const)('%s default shorter than its component count is rejected', (type, value) => {
     const shader = new Shader({
       glsl: { vertex: 'v', fragment: 'f' },
-      uniforms: { v: { type, default: [...value] as never } },
+      uniformSchema: { v: { type, default: [...value] as never } },
     });
 
     expect(() => new MeshMaterial({ shader })).toThrow();

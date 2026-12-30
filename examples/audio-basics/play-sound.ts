@@ -1,24 +1,15 @@
-import {
-  Application,
-  AudioBus,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AudioBus, type Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
+import { startExample } from '@examples/runtime';
 
-const PADS = [
-  { name: 'Coin', asset: assets.soundCoin, key: Keyboard.One },
-  { name: 'Jump', asset: assets.soundJump, key: Keyboard.Two },
-  { name: 'Bell', asset: assets.soundImpactBellHeavy, key: Keyboard.Three },
+const instruments = [
+  { asset: assets.sounds.impactGlassHeavy, key: Keyboard.One, color: 0x6acfd3 },
+  { asset: assets.sounds.impactBellHeavy, key: Keyboard.Two, color: 0xf5bd56 },
+  { asset: assets.sounds.impactWoodHeavy, key: Keyboard.Three, color: 0xe37b55 },
 ];
 
 class PlaySoundScene extends Scene {
@@ -28,34 +19,28 @@ class PlaySoundScene extends Scene {
   private analyser!: AudioAnalyser;
   private readonly graphics = this.track(new Graphics());
   private readonly label = this.track(new Text('', { fillColor: Color.white, align: 'center' })).setAnchor(0.5);
-  private panel!: ReturnType<typeof demoPanel<{ volume: ReturnType<typeof slider>; mute: ReturnType<typeof toggle> }>>;
+  private readonly strike = [0, 0, 0];
+  private readonly hit = (_: unknown, x: number, y: number): void => {
+    const i = Math.round((x - 280) / 360);
+
+    if (i >= 0 && i < 3 && Math.abs(x - 280 - i * 360) < 153 && y > 100 && y < 570) {
+      void this.play(i);
+    }
+  };
   private alive = true;
   private playbackEpoch = 0;
-  private last = 'No pad played';
   private failure = '';
-  private peak = 0;
-  private rms = 0;
 
   override init(): void {
-    this.sounds = PADS.map(pad => this.loader.get(pad.asset));
+    this.sounds = instruments.map(pad => this.loader.get(pad.asset));
     this.bus = new AudioBus('sound-pads', { parent: this.app.audio.sound, volume: 0.35 });
     this.app.audio.registerBus(this.bus);
     this.analyser = new AudioAnalyser({ source: this.bus, smoothingTimeConstant: 0 });
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: { volume: slider('Sound volume', { min: 0, max: 1, step: 0.01, value: 0.35 }), mute: toggle('Mute', false) },
-      actions: {
-        '1 Coin': () => void this.play(0),
-        '2 Jump': () => void this.play(1),
-        '3 Bell': () => void this.play(2),
-      },
-      onChange: (_key, _value, values) => {
-        this.bus.volume = values.volume;
-        this.bus.muted = values.mute;
-      },
+    this.app.input.onPointerDown.add(this.hit);
+    this.inputs.onTrigger(Keyboard.M, () => {
+      this.bus.muted = !this.bus.muted;
     });
-    PADS.forEach((pad, index) => this.inputs.onTrigger(pad.key, () => void this.play(index)));
+    instruments.forEach((pad, index) => this.inputs.onTrigger(pad.key, () => void this.play(index)));
   }
 
   private async play(index: number): Promise<void> {
@@ -85,10 +70,10 @@ class PlaySoundScene extends Scene {
 
       this.voices = this.voices.filter(voice => !voice.ended);
       this.voices.push(this.app.audio.play(sound, { bus: this.bus }));
-      this.last = PADS[index]!.name;
+      this.strike[index] = 1;
       this.failure = '';
     } catch {
-      this.failure = 'Sound media failed to load. Try another pad.';
+      this.failure = 'Sound media failed to load. Try another instrument.';
     }
   }
 
@@ -98,46 +83,70 @@ class PlaySoundScene extends Scene {
     this.voices = [];
   }
 
+  override update(dt: Seconds): void {
+    for (let i = 0; i < 3; i++) {
+      this.strike[i] = Math.max(0, this.strike[i]! - dt * 1.35);
+    }
+  }
+
   override draw(context: RenderingContext): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    let sum = 0;
-    this.peak = 0;
-    const samples = this.analyser.getWaveformFloat();
-
-    for (const sample of samples) {
-      sum += sample * sample;
-      this.peak = Math.max(this.peak, Math.abs(sample));
-    }
-
-    this.rms = Math.sqrt(sum / samples.length);
     const g = this.graphics.clear();
-    const center = contentHeight * scale * 0.65;
-    g.lineWidth = 2 * scale;
-    g.lineColor = new Color(101, 210, 210);
+    instruments.forEach(({ color }, i) => {
+      const energy = this.strike[i]!;
+      const x = 280 + i * 360 + Math.sin(energy * 18) * energy * 20;
+      const y = i === 1 ? 334 : 298;
+      g.fillColor = Color.transparent;
+      g.lineWidth = 4;
+      g.lineColor = new Color(0x9e8d77);
+      g.drawLine(280 + i * 360, 0, x, y - 135);
+      g.lineColor = new Color(255, 235, 195, energy);
 
-    for (let i = 1; i < 128; i++) {
-      const previous = samples[Math.floor(((i - 1) * samples.length) / 128)]!;
-      const current = samples[Math.floor((i * samples.length) / 128)]!;
-      g.drawLine(
-        (48 + ((i - 1) / 127) * (width - 96)) * scale,
-        center - previous * contentHeight * scale * 0.45,
-        (48 + (i / 127) * (width - 96)) * scale,
-        center - current * contentHeight * scale * 0.45,
-      );
+      if (energy > 0) {
+        g.drawCircle(x, y, 140 + 48 * (1 - energy));
+      }
+
+      g.lineWidth = 0;
+      g.fillColor = new Color(color);
+
+      if (i === 0) {
+        g.drawPolygon([x, y - 161, x + 117, y - 18, x + 70, y + 114, x - 70, y + 114, x - 117, y - 18]);
+        g.fillColor = new Color(214, 255, 255, 0.54);
+        g.drawPolygon([x, y - 161, x - 24, y - 18, x - 70, y + 114, x - 117, y - 18]);
+      } else if (i === 1) {
+        g.drawCircle(x, y + 94, 34);
+        g.drawCircle(x, y - 48, 97);
+        g.drawPolygon([x - 97, y - 48, x + 97, y - 48, x + 108, y + 57, x + 141, y + 94, x - 141, y + 94, x - 108, y + 57]);
+        g.fillColor = new Color(255, 238, 172);
+        g.drawEllipse(x - 47, y - 82, 16, 30);
+        g.drawRectangle(x - 138, y + 86, 276, 12);
+      } else {
+        for (let j = -1; j <= 1; j++) {
+          const length = 212 - j * 34;
+          g.lineWidth = 3;
+          g.lineColor = new Color(0x9e8d77);
+          g.drawLine(x, y - 135, x + j * 78, y - length / 2 + 24);
+          g.lineWidth = 0;
+          g.fillColor = new Color(color);
+          g.drawRectangle(x + j * 78 - 32, y - length / 2, 64, length);
+          g.fillColor = new Color(120, 49, 32);
+          g.drawCircle(x + j * 78, y - length / 2 + 24, 7);
+        }
+      }
+    });
+    const samples = this.analyser.getWaveformFloat();
+    g.lineWidth = 4;
+    g.lineColor = new Color(0x95eadb);
+    g.moveTo(100, 602);
+
+    for (let i = 0; i < 400; i++) {
+      g.lineTo(100 + (1080 * i) / 399, 602 + samples[Math.floor((i * samples.length) / 400)]! * 290);
     }
 
-    this.label.style.fontSize = 22 * scale;
-    this.label.text = `${this.last}\nClick a sound below or press 1, 2, 3. Each press plays a new voice.`;
-    this.label.layout = { maxWidth: (width - 48) * scale, maxHeight: 100 * scale, overflow: 'ellipsis' };
-    this.label.setPosition((width * scale) / 2, contentHeight * scale * 0.18);
     context.render(g);
+    this.label.text = this.failure || (this.bus.muted ? 'Muted · M' : this.app.audio.locked ? 'Tap to strike   ·   1   2   3' : '');
+    this.label.style.fontSize = 32;
+    this.label.setPosition(640, 660);
     context.render(this.label);
-    const ready = this.sounds.every(sound => sound.ready);
-    this.panel.status(
-      this.failure ||
-        `${this.app.audio.locked ? 'Click to enable audio' : 'AudioContext running'} | ${ready ? '3 sounds ready' : this.sounds.some(sound => sound.state === 'failed') ? 'Media failed' : 'Media loading'} | ${this.bus.muted ? 'Muted' : this.last} | peak ${this.peak.toFixed(3)} / RMS ${this.rms.toFixed(3)}`,
-      this.failure ? 'error' : 'neutral',
-    );
   }
 
   override destroy(): void {
@@ -145,7 +154,7 @@ class PlaySoundScene extends Scene {
     this.stop();
     this.analyser?.destroy();
     this.app.audio.unregisterBus(this.bus);
-    this.panel?.dispose();
+    this.app.input.onPointerDown.remove(this.hit);
     super.destroy();
   }
 }
@@ -153,6 +162,6 @@ class PlaySoundScene extends Scene {
 const app = new Application({
   scenes: { PlaySoundScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
-  clearColor: new Color(11, 16, 20),
+  clearColor: new Color(20, 34, 46),
 });
 await startExample(app, () => app.start(PlaySoundScene));

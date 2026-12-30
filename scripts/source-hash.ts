@@ -54,8 +54,14 @@ export const hashSourceTree = (sourceDirs: string | readonly string[]): string =
   const base = dirs.length === 1 ? dirs[0]! : resolve(dirs[0]!, '..');
   const hash = createHash('sha1');
 
-  for (const file of dirs.flatMap(dir => listFiles(dir, [])).sort()) {
-    hash.update(relative(base, file).replaceAll('\\', '/'));
+  // Native separators sort differently against filenames with a shared prefix.
+  const files = dirs
+    .flatMap(dir => listFiles(dir, []))
+    .map(file => ({ file, key: Buffer.from(relative(base, file).replaceAll('\\', '/')) }))
+    .sort((a, b) => Buffer.compare(a.key, b.key));
+
+  for (const { file, key } of files) {
+    hash.update(key);
     hash.update('\0');
     hash.update(readFileSync(file));
     hash.update('\0');

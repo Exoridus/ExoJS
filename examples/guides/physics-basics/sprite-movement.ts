@@ -1,19 +1,9 @@
 // #region guide:sprite-movement
-import {
-  ActionMap,
-  Application,
-  Color,
-  Graphics,
-  Keyboard,
-  Scene,
-  Sprite,
-  SystemOrder,
-  Text,
-  type Texture,
-  VectorAction,
-} from '@codexo/exojs';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, Scene, SystemOrder } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Graphics, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class SpriteMovementScene extends Scene {
   private readonly controls = new ActionMap({
@@ -23,11 +13,11 @@ class SpriteMovementScene extends Scene {
   private movement!: KinematicMovementComponent;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.physicsWoodBall);
+    this.texture = await this.loader.load(assets.textures.physicsWoodBall);
   }
 
   override init(): void {
-    this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const ball = new Sprite(this.texture).setAnchor(0.5).setPosition(200, 220);
     const radius = this.texture.width / 2;
     ball.addComponent(

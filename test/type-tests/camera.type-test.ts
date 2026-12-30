@@ -1,3 +1,5 @@
+import { type Cancelable, type Completion, type SequenceContext, type SequenceGenerator, Time } from '@codexo/exojs';
+import { Spline2D, Vector } from '@codexo/exojs/math';
 import {
   CameraAutoFrame,
   type CameraBehavior,
@@ -5,15 +7,8 @@ import {
   CameraController,
   CameraDamping,
   CameraRig,
-  type Cancelable,
-  type Completion,
-  type SequenceContext,
-  type SequenceGenerator,
-  Spline2D,
-  Time,
-  Vector,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 const camera = new CameraController(new View(0, 0, 800, 600));
 const destination = new CameraRig({

@@ -1,4 +1,6 @@
 import { Component } from '@codexo/exojs';
+import { Box3 } from '@codexo/exojs/math';
+import { Matrix4 } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
@@ -10,8 +12,6 @@ import { SkeletonPose3D } from '#deformation/SkeletonPose3D';
 import { SkinWeights3D } from '#deformation/SkinWeights3D';
 import { Geometry3D } from '#Geometry3D';
 import { Material3D } from '#Material3D';
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
 import { Node3D } from '#Node3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';
 
@@ -490,6 +490,50 @@ describe('native spatial skeleton and morph resources', () => {
     deformation.destroy();
     weights.destroy();
     geometry.destroy();
+  });
+
+  test('meshes sharing a pose keep their own palettes for equal, different and failing mesh matrices', () => {
+    const geometry = makeGeometry([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const weights = new SkinWeights3D({
+      joints: new Uint16Array(12),
+      weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+      influences: 4,
+      jointCount: 1,
+    });
+    const joint = new Node3D().setPosition(5, 0, 0);
+    const pose = new SkeletonPose3D(new SkeletonDefinition3D({ joints: [0] }), [joint]);
+    const meshes = [0, 1, 2].map(() => new MeshDeformation3D(geometry, { skin: { pose, weights } }));
+    const at = (x: number): Matrix4 => new Node3D().setPosition(x, 0, 0).getWorldMatrix();
+    const translations = (...matrices: Matrix4[]): number[] =>
+      meshes.map((mesh, index) => {
+        mesh.update(matrices[index]!);
+
+        return mesh.palette[12]!;
+      });
+
+    expect(translations(at(1), at(1), at(2))).toEqual([4, 4, 3]);
+    joint.setPosition(7, 0, 0);
+    expect(translations(at(1), at(2), at(1))).toEqual([6, 5, 6]);
+
+    const singular = new Node3D().setScale(0, 1, 1).getWorldMatrix();
+    expect(() => meshes[0]!.update(singular)).toThrow(RangeError);
+    expect(() => meshes[1]!.update(singular)).toThrow(RangeError);
+    expect(meshes[0]!.palette[12]).toBe(6);
+    expect(translations(at(3), at(3), at(3))).toEqual([4, 4, 4]);
+  });
+
+  test('skinned bounds contain positions that a GPU flushes to zero', () => {
+    const geometry = makeGeometry([1e-40, 0, 0, 1e-40, 1, 0, 1e-40, 0, 1]);
+    const weights = new SkinWeights3D({
+      joints: new Uint16Array(12),
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      influences: 4,
+      jointCount: 1,
+    });
+    const pose = new SkeletonPose3D(new SkeletonDefinition3D({ joints: [0] }), [new Node3D().setScale(1e38, 1, 1)]);
+    const bounds = new MeshDeformation3D(geometry, { skin: { pose, weights } }).getWorldBounds(new Matrix4(), new Box3());
+    expect(bounds.min.x).toBeLessThanOrEqual(0);
+    expect(bounds.max.x).toBeGreaterThanOrEqual(0.01);
   });
 
   test('rejects invalid counts, non-affine binds, invalid weights, ambiguous names, and singular mesh palettes', () => {

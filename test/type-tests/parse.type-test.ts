@@ -3,7 +3,7 @@
 // catalog, and the resolved map from `load(catalog)` unwraps to R. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
-import { Assets, type Loader } from '@codexo/exojs';
+import { Assets, type Loader } from '@codexo/exojs/assets';
 
 import type { CatalogValueLeaf } from './helpers/catalog-leaf';
 

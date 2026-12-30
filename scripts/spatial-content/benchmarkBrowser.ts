@@ -1,27 +1,12 @@
-import {
-  type AnimationController,
-  Application,
-  Color,
-  DataTexture,
-  type RenderingContext,
-  Scene,
-  Texture,
-  TextureFormat,
-} from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { type AnimationController } from '@codexo/exojs/animation';
+import { createSpatialAnimationController, DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { Box3 } from '@codexo/exojs/math';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import {
-  Box3,
-  Camera3D,
-  createBox3D,
-  createSphere3D,
-  Material3D,
-  Mesh3D,
-  Node3D,
-  SpatialEnvironment,
-  SpatialView,
-} from '@codexo/exojs/spatial';
-import { createSpatialAnimationController } from '@codexo/exojs/spatial/animation';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
+import { DataTexture, type RenderingContext, Texture, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, createBox3D, createSphere3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 
 import { wayfarerUpperBody } from '../../examples/shared/wayfarer-animation.ts';
@@ -59,6 +44,12 @@ class ContentScene extends Scene {
   private _frame = 0;
   private _animationMs = 0;
   private _submissionMs = 0;
+  private _skeletonMs = 0;
+  private _paletteMs = 0;
+  private _poseBytes = 0;
+  private _changedTextures = 0;
+  private readonly _poseMeshes: DeformedMesh3D[] = [];
+  private readonly _poseVersions = new Map<DataTexture, number>();
 
   public override async load(): Promise<void> {
     if (characterScenario || settings.scenario === 'assets') {
@@ -206,6 +197,42 @@ class ContentScene extends Scene {
       this._controllers.push(controller);
     }
 
+    if (settings.poseMode !== 'off') {
+      const atlases: PoseAtlas3D[] = [];
+
+      for (const actor of this._instances) {
+        for (const [index, mesh] of actor.meshes.entries()) {
+          if (!(mesh instanceof DeformedMesh3D) || mesh.deformation.skin === null) {
+            continue;
+          }
+
+          if (settings.poseMode === 'atlas') {
+            const atlas = (atlases[index] ??= this.track(new PoseAtlas3D(settings.count)));
+
+            if (!atlas.tryAdd(mesh)) {
+              throw new Error(`Unsupported atlas primitive: ${index}`);
+            }
+          }
+
+          this._poseMeshes.push(mesh);
+        }
+      }
+
+      if (!this._poseMeshes.length) {
+        throw new Error('Pose measurement requires skinned primitives.');
+      }
+
+      result.metadata['poseProbe'] = {
+        mode: settings.poseMode,
+        primitives: this._poseMeshes.length,
+        skeletonMs: 'SkeletonPose3D.update after controller evaluation',
+        paletteMs: 'Render material lookup, version check, palette generation, packing and dirty publication before normal preparation',
+        submissionMs: 'Spatial preparation (including second cached lookup), rendering and composite',
+        changedPoseTextures: 'Distinct changed pose textures before visibility, an upper bound on single-view uploads',
+        poseBytes: 'Allocated pose texture bytes, excluding shared skin and morph definitions and CPU backing',
+      };
+    }
+
     result.metadata['animationLayers'] = {
       activeLayers: locomotion === null ? 0 : upperBody === null ? 1 : 2,
       baseClip: locomotion?.name ?? null,
@@ -331,6 +358,47 @@ class ContentScene extends Scene {
     }
 
     this._animationMs = performance.now() - started;
+
+    if (settings.poseMode !== 'off') {
+      const skeleton = performance.now();
+
+      for (const actor of this._instances) {
+        for (const pose of actor.skeletons) {
+          pose.update();
+        }
+      }
+
+      const palette = performance.now();
+      this._skeletonMs = palette - skeleton;
+
+      for (const mesh of this._poseMeshes) {
+        const material = mesh.renderMaterial;
+
+        if (this._frame === 1) {
+          const table = material.textureBindings;
+          const texture = table?.deformationTextures?.[2] ?? table?.textures[11];
+
+          if (!(texture instanceof DataTexture)) {
+            throw new Error('Expected native pose texture.');
+          }
+
+          if (!this._poseVersions.has(texture)) {
+            this._poseBytes += texture.buffer.byteLength;
+            this._poseVersions.set(texture, -1);
+          }
+        }
+      }
+
+      this._paletteMs = performance.now() - palette;
+      this._changedTextures = 0;
+      this._poseVersions.forEach((version, texture) => {
+        if (texture.version !== version) {
+          this._changedTextures++;
+        }
+
+        this._poseVersions.set(texture, texture.version);
+      });
+    }
   }
 
   public override draw(context: RenderingContext): void {
@@ -341,6 +409,64 @@ class ContentScene extends Scene {
     }
 
     this._submissionMs = performance.now() - started;
+  }
+
+  // Count actual native writes by CPU backing buffer for the second warmup
+  // frame only. Remove instrumentation before collecting any timing samples.
+  private _observePoseUploads(): () => void {
+    const buffers = new Set([...this._poseVersions.keys()].map(texture => texture.buffer.buffer));
+    const uploads = { frame: 2, calls: 0, bytes: 0, allocatedTextures: buffers.size };
+    result.metadata['poseWarmupUploads'] = uploads;
+    const backend = this.app.backend;
+
+    if (backend.backendType === 'webgpu') {
+      const queue = (backend as WebGpuBackend).device.queue;
+      const write = queue.writeTexture;
+
+      queue.writeTexture = (destination, data, layout, size) => {
+        if (ArrayBuffer.isView(data) && buffers.has(data.buffer)) {
+          uploads.calls++;
+          uploads.bytes += data.byteLength;
+        }
+
+        Reflect.apply(write, queue, [destination, data, layout, size]);
+      };
+
+      return () => {
+        queue.writeTexture = write;
+      };
+    }
+
+    const gl = (backend as WebGl2Backend).context;
+    const full = gl.texImage2D;
+    const partial = gl.texSubImage2D;
+
+    const observe = (args: unknown[], width: number): void => {
+      const data = args[8];
+
+      if (ArrayBuffer.isView(data) && buffers.has(data.buffer)) {
+        uploads.calls++;
+        uploads.bytes += Number(args[width]) * Number(args[width + 1]) * 16;
+      }
+    };
+
+    gl.texImage2D = new Proxy(full, {
+      apply(target, receiver, args: unknown[]) {
+        observe(args, 3);
+        Reflect.apply(target, receiver, args);
+      },
+    });
+    gl.texSubImage2D = new Proxy(partial, {
+      apply(target, receiver, args: unknown[]) {
+        observe(args, 4);
+        Reflect.apply(target, receiver, args);
+      },
+    });
+
+    return () => {
+      gl.texImage2D = full;
+      gl.texSubImage2D = partial;
+    };
   }
 
   private _installMeasurements(): void {
@@ -375,10 +501,21 @@ class ContentScene extends Scene {
 
     result.gpuTiming = backend.setGpuTimingEnabled(true);
     result.status = 'running';
+    let restore: (() => void) | undefined;
     this.systems.add({
       postFrame: (): void => {
         if (result.status !== 'running') {
           return;
+        }
+
+        if (settings.poseMode !== 'off' && settings.warmup >= 2) {
+          if (this._frame === 1) {
+            restore = this._observePoseUploads();
+          }
+
+          if (this._frame === 2) {
+            restore?.();
+          }
         }
 
         const stats = backend.stats;
@@ -387,6 +524,10 @@ class ContentScene extends Scene {
           cpuFrameMs: stats.frameTimeMs,
           animationMs: this._animationMs,
           submissionMs: this._submissionMs,
+          skeletonMs: this._skeletonMs,
+          paletteMs: this._paletteMs,
+          changedPoseTextures: this._changedTextures,
+          poseBytes: this._poseBytes,
           latestAvailableNativeGpuMs: stats.gpuFrameTimeMs,
           drawCalls: stats.drawCalls,
           bufferUploadBytes: stats.bufferUploadBytes,

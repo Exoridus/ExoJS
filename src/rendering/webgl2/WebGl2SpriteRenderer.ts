@@ -1,6 +1,6 @@
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { packedGroupChanged } from '#rendering/affinePacking';
-import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderAssociateSample, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import { hookMaterialDispose, releaseDisposeHooks, type UniformValue } from '#rendering/material/Material';
 import {
@@ -11,7 +11,14 @@ import {
 } from '#rendering/material/RetainedMaterialState';
 import type { AnySpriteMaterial } from '#rendering/material/SpriteMaterial';
 import type { RenderRootSource } from '#rendering/plan/RenderRootSource';
-import { composeSpriteMaterialFragmentGlsl, spriteMaterialTextureSlots, spriteVertexGlsl } from '#rendering/sprite/materialSources';
+import {
+  buildSpriteMaterialSlotGlsl,
+  composeSpriteMaterialFragmentGlsl,
+  spriteDefaultVertexGlsl,
+  spriteIndexedVertexGlsl,
+  spriteMaterialTextureSlots,
+  spriteVertexGlsl,
+} from '#rendering/sprite/materialSources';
 import {
   fillPersistentSpriteSlotTable,
   rekeyPersistentSpriteSlotTable,
@@ -28,8 +35,6 @@ import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
 import { marshalMaterialUniform } from './materialUniform';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import fragmentSource from './shaders/sprite.frag';
-import vertexSource from './shaders/sprite.vert';
-import indexedVertexSource from './shaders/sprite-indexed.vert';
 import type { WebGl2Backend } from './WebGl2Backend';
 import { WebGl2PersistentSlotStore } from './WebGl2PersistentSlotStore';
 import { uploadBufferRange, uploadBufferStore, WebGl2RenderBuffer, type WebGl2RenderBufferRuntime } from './WebGl2RenderBuffer';
@@ -79,6 +84,11 @@ const identityGroupMat3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 // WebGL2 guarantees MAX_TEXTURE_IMAGE_UNITS >= 16, so a batch can bind up to 16
 // distinct base textures and merge otherwise-unrelated sprites into one draw.
 const maxBatchTextures = 16;
+/** @internal */
+export const spriteFragmentGlsl = spliceGlslPrologue(
+  fragmentSource,
+  `${shaderAssociateSample.glsl}\n${buildSpriteMaterialSlotGlsl(maxBatchTextures, 'highp')}`,
+);
 // Sprite base textures occupy units 0..15; the shared transform buffer texture
 // binds on the next unit (16). That needs 17 combined units, well within the
 // WebGL2 >= 32 MAX_COMBINED_TEXTURE_IMAGE_UNITS guarantee.
@@ -189,10 +199,8 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
 
     this._batchSize = batchSize;
 
-    const composedFragmentSource = spliceGlslPrologue(fragmentSource, colorShaderSourcesGlsl);
-
-    this._shader = new WebGl2Shader(spliceGlslPrologue(vertexSource, colorShaderSourcesGlsl), composedFragmentSource);
-    this._indexedShader = new WebGl2Shader(spliceGlslPrologue(indexedVertexSource, colorShaderSourcesGlsl), composedFragmentSource);
+    this._shader = new WebGl2Shader(spriteDefaultVertexGlsl, spriteFragmentGlsl);
+    this._indexedShader = new WebGl2Shader(spriteIndexedVertexGlsl, spriteFragmentGlsl);
     this._instanceData = new ArrayBuffer(batchSize * instanceStrideBytes);
     this._instanceFloat32 = new Float32Array(this._instanceData);
     this._instanceUint32 = new Uint32Array(this._instanceData);
@@ -940,10 +948,7 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
     // the engine's base-texture slot table spliced in, so `sampleBase` and the
     // `u_texture0..N-1` samplers behind it exist without the author declaring
     // them.
-    const shader = new WebGl2Shader(
-      spliceGlslPrologue(spriteVertexGlsl, colorShaderSourcesGlsl),
-      composeSpriteMaterialFragmentGlsl(glsl.fragment),
-    );
+    const shader = new WebGl2Shader(spriteVertexGlsl, composeSpriteMaterialFragmentGlsl(glsl.fragment));
 
     shader.uniformBlockData = material._blocks;
     shader.connect(createWebGl2ShaderProgram(gl));

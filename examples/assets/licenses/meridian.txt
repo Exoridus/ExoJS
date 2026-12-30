@@ -1,0 +1,24 @@
+Meridian characters and equipment (Runa, Orso, Ixa)
+
+MIT License, ExoJS contributors.
+
+The source models are AI-generated with Tripo Studio under a paid plan and were then
+retopologised, rigged, textured and animated for this project. Section 5.2.2 of the Tripo
+Terms of Service (https://www.tripo3d.ai/terms) covers distribution and licensing of Paid
+Content. The character and equipment models keep their AI-generation identifiers in the
+glTF asset.extras.
+
+The human figures contain motion data that keeps its own license:
+
+- 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, Zenodo record 8127870,
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (retargeted and edited)
+- ACCAD Motion Capture Data, The Ohio State University, CC BY 3.0,
+  https://creativecommons.org/licenses/by/3.0/ (retargeted and edited)
+- Quaternius Universal Animation Library 1 and 2, standard edition, CC0 1.0
+
+Credit line for products that ship the human figures:
+
+Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD
+Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.
+
+The courtyard uses surfaces, models and skies from Poly Haven, CC0 1.0.

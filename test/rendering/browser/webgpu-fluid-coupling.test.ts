@@ -1,6 +1,7 @@
-import { DataTexture, RenderTexture, ShaderFilter, TextureFormat, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { FluidField, FluidParticleCoupling, type GpuField, GpuParticleProgram, ParticleSystem } from '@codexo/exojs/vfx';
-import { afterEach, beforeAll, expect, test } from 'vitest';
+import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 
 import {
   type ExchangeFluid,
@@ -29,10 +30,19 @@ test('destroying a coupling leaves the borrowed particle system usable', async (
     backend.device.pushErrorScope('validation');
     system.prepareParticleBackend(backend);
     coupling.attach(backend);
+    const closeFrame = vi.spyOn(backend, 'flush');
+    backend.resetStats();
+    backend.passCoordinator.acquirePass();
     system.emitGpu(1).update(Time.seconds(1 / 60));
     coupling.destroy();
     system.update(Time.seconds(1 / 60));
 
+    // Simulation submits the first pass, but later draws still belong to this timed frame.
+    expect(backend.passCoordinator.hasActivePass).toBe(false);
+    expect(closeFrame).not.toHaveBeenCalled();
+    backend.passCoordinator.acquirePass();
+    backend.flush();
+    expect(closeFrame).toHaveBeenCalledTimes(1);
     expect((await system.readGpuDiagnostics()).alive).toBe(1);
     expect(await backend.device.popErrorScope()).toBeNull();
     expect(fluid.destroyed).toBe(false);

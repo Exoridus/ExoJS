@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/formats';
+import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
 import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { generateAssetModule, listAssetFiles } from '@codexo/exojs-build';

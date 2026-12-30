@@ -542,7 +542,7 @@ try {
   const previewObservation = observe('playground', page);
   const baseUrl = await serve(site, siteManifest.basePath, siteManifest.files, previewObservation);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseUrl).origin });
-  await page.goto(new URL('en/playground/', baseUrl).href, { waitUntil: 'networkidle', timeout: 60_000 });
+  await page.goto(new URL('playground/', baseUrl).href, { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByRole('radio', { name: /Blank project/ }).check();
   await page.getByRole('button', { name: 'Create project', exact: true }).click();

@@ -1,10 +1,11 @@
 import { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import type { AnyShader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';
-import { createWebGl2ShaderProgram } from '#rendering/webgl2/shaderProgram';
+import { createProgram } from '#rendering/webgl2/shaderProgram';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGl2RenderBuffer } from '#rendering/webgl2/WebGl2RenderBuffer';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
@@ -74,7 +75,12 @@ export class WebGl2ShaderFilterPass {
   private _passInput: RenderTexture | null = null;
   private _passOutput: RenderTexture | null = null;
 
-  public constructor(vertexSource: string, fragmentSource: string, bindings: ShaderFilterBindings) {
+  public constructor(
+    vertexSource: string,
+    fragmentSource: string,
+    bindings: ShaderFilterBindings,
+    private readonly _shaderKey?: AnyShader,
+  ) {
     this._vertexSource = vertexSource;
     this._fragmentSource = fragmentSource;
     this._bindings = bindings;
@@ -219,30 +225,36 @@ export class WebGl2ShaderFilterPass {
     const shader = new WebGl2Shader(this._vertexSource, this._fragmentSource);
 
     shader.uniformBlockData = this._bindings.blocks;
-    shader.connect(createWebGl2ShaderProgram(gl));
+    shader.connect(createProgram(gl, undefined, this._shaderKey));
 
-    // Force shader finalization so attributes are populated before VAO setup.
-    // sync() calls finalize() internally, which blocks until compilation is
-    // done and extracts attribute/uniform reflection data.
-    shader.sync();
+    try {
+      // Force shader finalization so attributes are populated before VAO setup.
+      // sync() calls finalize() internally, which blocks until compilation is
+      // done and extracts attribute/uniform reflection data.
+      shader.sync();
 
-    // Build the fullscreen-quad vertex buffer (static, per-instance)
-    const vaoHandle = gl.createVertexArray();
+      // Build the fullscreen-quad vertex buffer (static, per-instance)
+      const vaoHandle = gl.createVertexArray();
 
-    if (vaoHandle === null) {
-      throw new Error('ShaderFilter: could not create vertex array object.');
+      if (vaoHandle === null) {
+        throw new Error('ShaderFilter: could not create vertex array object.');
+      }
+
+      const vertexBuffer = this._createVertexBuffer(gl);
+      const vao = this._createVao(gl, vaoHandle, shader, vertexBuffer);
+
+      this._shader = shader;
+      this._connection = { gl, vertexBuffer, vao };
+
+      // Backend destruction removes the context-loss listener before requesting terminal loss.
+      this._backend = backend;
+      backend.onContextLost.add(this._disconnect);
+      backend._onDestroy.add(this._disconnect);
+    } catch (error) {
+      shader.destroy();
+
+      throw error;
     }
-
-    const vertexBuffer = this._createVertexBuffer(gl);
-    const vao = this._createVao(gl, vaoHandle, shader, vertexBuffer);
-
-    this._shader = shader;
-    this._connection = { gl, vertexBuffer, vao };
-
-    // Backend destruction removes the context-loss listener before requesting terminal loss.
-    this._backend = backend;
-    backend.onContextLost.add(this._disconnect);
-    backend._onDestroy.add(this._disconnect);
   }
 
   private _createVertexBuffer(gl: WebGL2RenderingContext): WebGl2RenderBuffer {

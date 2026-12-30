@@ -3,6 +3,7 @@ title: 'Worlds and level streaming'
 description: 'Model a multi-level world, load and unload levels on demand with their own asset scopes, and turn the objects authored in a map into game objects with MapObjectSpawner.'
 ---
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
@@ -23,12 +24,18 @@ Nothing here watches a camera or guesses a streaming distance. That belongs to y
 
 Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The LDtk and Tiled extensions re-export it, so importing from either package gives you the same classes.
 
+## Switch rooms without leaking an atlas
+
+<ExamplePreview chapter="tilemap" slug="level-loading-and-ownership" />
+
+Choose **Go to other room**, then **Cancel pending** during the transition. The previous room should still draw. Let the next switch finish, then choose **Unload room**. Compare the live room count with claims on the shared atlas. One level disappearing does not imply a shared texture can be evicted. Check the last owner before diagnosing a leak.
+
 ## The world model
 
-A [`MapWorld`](/ExoJS/en/api/map-world/) is metadata about *where* levels are — never their contents. Each `MapLevel` in it carries a stable id, world-space bounds, whether its payload is stored externally, and the levels the editor recorded as adjacent.
+A [`MapWorld`](/ExoJS/api/map-world/) is metadata about *where* levels are — never their contents. Each `MapLevel` in it carries a stable id, world-space bounds, whether its payload is stored externally, and the levels the editor recorded as adjacent.
 
 ```ts
-import { type LoaderScope } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import type { MapBounds, MapWorld } from '@codexo/exojs/tilemap';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
@@ -57,7 +64,9 @@ LDtk worlds have independent coordinate spaces, so a multi-world project yields 
 `LdtkProject` is the streaming entry point. It loads the document and every tileset atlas, and **no** level payload — external `.ldtkl` files are fetched only when the level they belong to is loaded.
 
 ```ts
-import { type Container, type Destroyable, type LoaderScope } from '@codexo/exojs';
+import { type Container } from '@codexo/exojs/rendering';
+import { type Destroyable } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
 import { LdtkProject } from '@codexo/exojs-ldtk';
 
 export async function enterForest(root: Container, scope: LoaderScope): Promise<Destroyable> {
@@ -84,7 +93,7 @@ export async function enterForest(root: Container, scope: LoaderScope): Promise<
 
 Track the returned lifetime with `scene.track(await enterForest(scene.root, scene.loader))`, or call its `destroy()` when leaving this area. The caller still owns the scope passed into the function.
 
-[`loadLevel`](/ExoJS/en/api/map-world-runtime/) returns a `MapLevelRuntime`: one object that owns everything the load produced. There is no second handle to remember. `destroy()` tears the level down in the order that is always safe — spawned objects first (in reverse spawn order), then the map, then the asset scope last, because everything before it may still be reading a texture the scope keeps resident.
+[`loadLevel`](/ExoJS/api/map-world-runtime/) returns a `MapLevelRuntime`: one object that owns everything the load produced. There is no second handle to remember. `destroy()` tears the level down in the order that is always safe — spawned objects first (in reverse spawn order), then the map, then the asset scope last, because everything before it may still be reading a texture the scope keeps resident.
 
 ### Scopes
 
@@ -113,7 +122,7 @@ scene.loader          given to the runtime — never destroyed by it
 | Everything a spawner creates | Tied to the level's lifetime |
 
 <Callout type="info" title="The eager path is still there">
-Loading a whole project at once with the `ldtkMap` asset type is unchanged and remains the right choice for a game small enough not to need any of this. See [LDtk levels](/ExoJS/en/guide/assets/ldtk/).
+Loading a whole project at once with the `ldtkMap` asset type is unchanged and remains the right choice for a game small enough not to need any of this. See [LDtk levels](/ExoJS/guide/assets/ldtk/).
 </Callout>
 
 ## Deciding what to load
@@ -144,7 +153,7 @@ Cancelling a load through `unloadLevel` leaves the level immediately loadable ag
 
 ## Spawning map objects
 
-Level editors place objects; games need entities. A [`MapObjectSpawner`](/ExoJS/en/api/map-object-spawner/) is the bridge, and it is a plain object you construct — **not** a global registry:
+Level editors place objects; games need entities. A [`MapObjectSpawner`](/ExoJS/api/map-object-spawner/) is the bridge, and it is a plain object you construct — **not** a global registry:
 
 <SourceSnippet
   source="examples/guides/worlds-and-spawning/spawner.ts"
@@ -158,7 +167,7 @@ Because the dispatch table belongs to the instance, several games, tests, editor
 Pass it to a level load, or spawn from a `TileMap` directly:
 
 ```ts
-import type { Container } from '@codexo/exojs';
+import type { Container } from '@codexo/exojs/rendering';
 import type { MapObjectSpawner, MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 interface GameContext {
@@ -269,6 +278,6 @@ To stream several Tiled maps as a world, describe their layout with a `MapWorld`
 
 ## Where to look next
 
-- [LDtk levels](/ExoJS/en/guide/assets/ldtk/) — the eager `ldtkMap` path, entity fields, IntGrid values.
-- [Tiled maps](/ExoJS/en/guide/assets/tiled-maps/) — the Tiled format scope and object layers.
-- [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) — how scopes and claims work.
+- [LDtk levels](/ExoJS/guide/assets/ldtk/) — the eager `ldtkMap` path, entity fields, IntGrid values.
+- [Tiled maps](/ExoJS/guide/assets/tiled-maps/) — the Tiled format scope and object layers.
+- [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) — how scopes and claims work.

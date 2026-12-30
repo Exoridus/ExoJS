@@ -1,5 +1,7 @@
-import { Color, RenderingContext, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Quaternion } from '@codexo/exojs/math';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderingContext, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 import { commands, server } from 'vitest/browser';
 
@@ -11,7 +13,6 @@ import { createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { ScreenSpaceLighting, type ScreenSpaceLightingTechnique } from '#lighting/ScreenSpaceLighting';
 import { Material3D } from '#Material3D';
-import { Quaternion } from '#math/Quaternion';
 import { Node3D } from '#Node3D';
 import { PbrEnvironment } from '#pbr/PbrEnvironment';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';

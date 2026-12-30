@@ -1,4 +1,4 @@
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderSrgbToLinear, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial } from '#rendering/material/Material';
 import { type AnyMeshMaterial, MeshMaterial } from '#rendering/material/MeshMaterial';
@@ -58,8 +58,8 @@ const acquireMaterial = (): SharedMaterial => {
 
   if (shared === null) {
     shader ??= new Shader({
-      glsl: { vertex: analyticVertex, fragment: spliceGlslPrologue(analyticFragment, colorShaderSourcesGlsl) },
-      wgsl: `${colorShaderSourcesWgsl}\n${analyticWgsl}\n${analyticCoverageWgsl}`,
+      glsl: { vertex: analyticVertex, fragment: spliceGlslPrologue(analyticFragment, shaderSrgbToLinear.glsl) },
+      wgsl: `${shaderSrgbToLinear.wgsl}\n${analyticWgsl}\n${analyticCoverageWgsl}`,
     });
 
     shared = {
@@ -135,9 +135,9 @@ export const analyticGraphicsBatchMaterial = (material: AnyMaterial): AnyMeshMat
     batchShader ??= new Shader({
       glsl: {
         vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${analyticBatchVertex}`,
-        fragment: spliceGlslPrologue(analyticFragment, colorShaderSourcesGlsl),
+        fragment: spliceGlslPrologue(analyticFragment, shaderSrgbToLinear.glsl),
       },
-      wgsl: `${colorShaderSourcesWgsl}\n${INSTANCE_TRANSFORM_WGSL}\n${analyticBatchWgsl}\n${analyticCoverageWgsl}`,
+      wgsl: `${shaderSrgbToLinear.wgsl}\n${INSTANCE_TRANSFORM_WGSL}\n${analyticBatchWgsl}\n${analyticCoverageWgsl}`,
     });
     shared.batchMaterial = new MeshMaterial({ shader: batchShader });
     analyticMaterials.set(shared.batchMaterial, shared);

@@ -5,7 +5,13 @@ import { gzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { comparePackageSurfaces, extractPackageDeclarations, readPackageSurface } from '../../scripts/ci/package-surface.ts';
+import {
+  comparePackageSurfaces,
+  extractPackageDeclarations,
+  readPackageSurface,
+  recordClockMigration,
+  recordShaderMigration,
+} from '../../scripts/ci/package-surface.ts';
 
 const roots: string[] = [];
 
@@ -32,6 +38,28 @@ const compare = (before: string, after: string) => comparePackageSurfaces(surfac
 afterEach(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
 
 describe('compiler-resolved public package surface', () => {
+  it('detects an erased class re-export even if its underlying class is unchanged', () => {
+    const before = 'declare class Vector { x: number }; export { Vector }';
+    const after = 'declare class Vector { x: number }; export type { Vector }';
+    expect(compare(before, after)).toContainEqual(
+      expect.objectContaining({ path: '.#Vector', classification: 'breaking', detail: 'Runtime value export became type-only.' }),
+    );
+  });
+
+  it('only credits verified import moves and still checks the moved class members', () => {
+    const archive = '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54';
+    const before = surface('export declare class Vector { x: number; y: number }', { name: '@codexo/exojs' });
+    const after = surface('export declare class Vector { x: number }', {
+      name: '@codexo/exojs',
+      exports: { './math': { types: './dist/index.d.ts', import: './dist/index.js' } },
+    });
+    const removals = (hash: string) => comparePackageSurfaces(before, after, hash).filter(change => change.classification === 'breaking');
+    expect(removals('other').find(change => change.path === '.#Vector')?.approvedMigration).toBeUndefined();
+    const moved = removals(archive);
+    expect(moved.find(change => change.path === '.#Vector')?.approvedMigration).toContain('@codexo/exojs/math');
+    expect(moved.filter(change => !change.approvedMigration).map(change => change.path)).toContain('.#Vector.y');
+  });
+
   it.each([
     ['package/../escape.d.ts', '0'],
     ['package/index.d.ts', '2'],
@@ -71,6 +99,88 @@ describe('compiler-resolved public package surface', () => {
   it('records removed exports and public methods as proven breaking surfaces', () => {
     const results = compare('export interface A { run(): void; } export declare const value: number;', 'export interface A {}');
     expect(results.filter(finding => finding.classification === 'breaking').map(finding => finding.path)).toEqual(['.#A.run', '.#value']);
+  });
+
+  it('limits the clock migration to five members of the published Core archive', () => {
+    const findings = compare(
+      'export interface PhysicsWorldOptions { fixedDelta: number; maxSubSteps: number; frameAlphaSource(): number } export interface PhysicsWorld { timeStepper: object; frameAlphaSource(): number; step(): void }',
+      'export interface PhysicsWorldOptions {} export interface PhysicsWorld {}',
+    ).map(finding => ({ ...finding, path: finding.path.replace('.#', './physics#') }));
+    recordClockMigration('another-archive', findings);
+    expect(findings.some(finding => finding.approvedMigration)).toBe(false);
+    recordClockMigration('6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54', findings);
+    const removals = findings.filter(finding => finding.classification === 'breaking');
+    expect(removals).toHaveLength(6);
+    expect(removals.filter(finding => !finding.approvedMigration).map(finding => finding.path)).toEqual(['./physics#PhysicsWorld.step']);
+  });
+
+  it('keeps the shader migration specific to the released declarations and their replacements', () => {
+    const archive = '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54';
+    const before = surface(`
+      export interface UniformSchemaOptions { uniforms?: object; uniformBlocks?: object }
+      export interface ShaderOptions extends UniformSchemaOptions { glsl?: string; wgsl?: string }
+      export declare class Shader { uniforms: object; uniformBlocks: object; id: number }
+      export type AnyShader = Shader;
+      export interface ShaderFilterSourceOptions { glsl?: string }
+      export interface ShaderFilterOptions { shader?: Shader }
+      export declare class ShaderFilter { static from(shader: Shader): ShaderFilter; uniforms: object }
+      export declare function createFilterShader(): Shader;
+      export declare class UniformBlock {}
+      export declare class UniformArray {}
+    `);
+    const after = surface(`
+      export interface UniformSchemaOptions { uniformSchema?: object; uniformBlockSchema?: object }
+      export interface ShaderOptions extends UniformSchemaOptions { glsl?: string; wgsl?: string; autoUpgrade?: boolean }
+      export declare class Shader { constructor(options: ShaderOptions); uniformSchema: object; uniformBlockSchema: object; uniformLayout: object; id: number }
+      export type AnyShader = Shader;
+      export interface ShaderFilterOptions { shader?: Shader }
+      export declare class ShaderFilter { constructor(options: ShaderFilterOptions) }
+    `);
+    const findings = comparePackageSurfaces(before, after);
+    const candidate = { ...after, name: '@codexo/exojs' };
+    const approved = () => findings.filter(finding => finding.approvedMigration);
+    recordShaderMigration('other', candidate, findings);
+    recordShaderMigration(archive, after, findings);
+    const missingLayout = structuredClone(candidate);
+    delete missingLayout.symbols['.#Shader']!.members.uniformLayout;
+    recordShaderMigration(archive, missingLayout, findings);
+    expect(approved()).toHaveLength(0);
+
+    const protectedMember = {
+      ...findings.find(finding => finding.path === '.#Shader.uniforms')!,
+      detail: 'Public member became protected and is no longer accessible to ordinary consumers.',
+    };
+    recordShaderMigration(archive, candidate, [protectedMember]);
+    expect(protectedMember.approvedMigration).toBeUndefined();
+
+    recordShaderMigration(archive, candidate, findings);
+    expect(approved()).toHaveLength(12);
+    expect(
+      findings
+        .filter(finding => finding.classification === 'breaking' && !finding.approvedMigration)
+        .map(finding => finding.path)
+        .sort(),
+    ).toEqual(['.#ShaderFilter.uniforms', '.#UniformArray']);
+  });
+
+  it('distinguishes declared members from the record prototype', () => {
+    const results = compare('export interface A { toString(): string; valueOf(): number; __proto__: string }', 'export interface A {}');
+    expect(
+      results
+        .filter(finding => finding.classification === 'breaking')
+        .map(finding => finding.path)
+        .sort(),
+    ).toEqual(['.#A.__proto__', '.#A.toString', '.#A.valueOf']);
+  });
+
+  it('compares string enum instances with string aliases and checks runtime enum members', () => {
+    const mode = 'export declare enum Mode { Idle = "idle", Active = "active" }';
+    const results = compare('export type Mode = "idle" | "active";', mode);
+    expect(results.some(finding => finding.classification === 'breaking')).toBe(false);
+    expect(results).toContainEqual(expect.objectContaining({ path: '.#Mode', classification: 'review' }));
+    expect(compare(mode, 'export declare enum Mode { Idle = "idle" }')).toContainEqual(
+      expect.objectContaining({ path: '.#Mode.static Active', classification: 'breaking' }),
+    );
   });
 
   it('retains protected subclass contracts and identifies lost public access', () => {

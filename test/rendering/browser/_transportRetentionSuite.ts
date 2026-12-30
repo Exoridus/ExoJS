@@ -4,7 +4,8 @@ import { expect } from 'vitest';
 import { Color } from '#core/Color';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -12,7 +13,7 @@ import { TransportTextures } from '../../../packages/exojs-lighting/src/backends
 import { PointLight } from '../../../packages/exojs-lighting/src/lights/PointLight';
 import { PROBE_RADIANCE, PROBE_SIZE, probeFragmentSource, probeMask, probeUniforms, probeWgslSource } from './_transportProbe';
 
-const shader = createFilterShader({ glsl: { fragment: probeFragmentSource }, wgsl: probeWgslSource, uniforms: probeUniforms });
+const shader = new Shader({ glsl: { fragment: probeFragmentSource }, wgsl: probeWgslSource, uniformSchema: probeUniforms });
 
 /** Includes fresh-device reuse after the current device has consumed all dirty regions. */
 export const runTransportRetention = async (
@@ -27,7 +28,8 @@ export const runTransportRetention = async (
   const light = new PointLight({ color: new Color(255, 0, 0), radius: 200, softness: 1 });
   const segments = new Float32Array([120, -128, 120, 128]);
   const bounds = new Rectangle(-128, -128, 256, 256);
-  const filter = ShaderFilter.from(shader, {
+  const filter = new ShaderFilter({
+    shader,
     textures: {
       uSegments: retained.segments,
       uEmitters: retained.emitters,

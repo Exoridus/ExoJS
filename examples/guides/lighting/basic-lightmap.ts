@@ -1,6 +1,7 @@
 // #region guide:basic-lightmap
-import { Application, Color, Graphics, Scene } from '@codexo/exojs';
-import { LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting/2d';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class LightingScene extends Scene {
   override init(): void {

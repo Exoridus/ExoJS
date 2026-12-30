@@ -1,31 +1,77 @@
 ---
-import '@fontsource/space-grotesk/400.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/600.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.scss';
 
 import ChannelHead from '../components/ChannelHead.astro';
 import { ExoHeader } from '../components/ExoHeader';
+import VersionStatus from '../components/VersionStatus.astro';
+import { siteBuild } from '../lib/site-build-info';
+import { channelVersionLabel, previewNumber, STABLE_SITE } from '../lib/version-notice';
+import archivo from '../styles/fonts/Archivo.woff2?url';
 
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
+  fillViewport?: boolean;
+  compact?: boolean;
+  /** The page begins with a scene behind the header, and places the version status itself. */
+  scenic?: boolean;
+  editorial?: boolean;
+  cover?: string;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs' } = Astro.props;
+const {
+  title = 'ExoJS',
+  description = 'ExoJS docs',
+  noindex = false,
+  fillViewport = false,
+  compact = false,
+  scenic = false,
+  editorial = false,
+  cover,
+} = Astro.props;
 const currentPath = Astro.url.pathname;
-const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
 ---
 
 <!doctype html>
-<html lang={currentLocale} data-theme="dark">
+<html lang="en" data-theme="dark" data-scene={scenic ? 'top' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <ChannelHead />
+    {cover && (
+      <>
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
+        <meta property="og:image" content={`${STABLE_SITE}blog/${cover}`} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && (
+      <link rel="canonical" href={STABLE_SITE + currentPath.slice(siteBuild.basePath.length)} />
+    )}
+    {editorial && ['/ExoJS/', '/ExoJS/next/'].includes(siteBuild.basePath) && siteBuild.channel === 'stable' && (
+      <meta name="robots" content="noindex, nofollow" />
+    )}
+    {editorial && siteBuild.basePath === '/ExoJS/next/' && <script is:inline>
+      // Next may also be served alone, before the trusted publisher has
+      // gained the blog mount. Preserve a usable standalone article.
+      if (location.pathname.startsWith('/ExoJS/next/blog/') && location.hostname === 'exoridus.github.io') {
+        const root = location.pathname.replace('/ExoJS/next/blog/', '/ExoJS/blog/');
+        void fetch(root, { method: 'HEAD' })
+          .then(response => {
+            if (response.ok) {
+              location.replace(root + location.search + location.hash);
+            }
+          })
+          .catch(() => undefined);
+      }
+    </script>}
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <link rel="icon" type="image/png" sizes="96x96" href={`${import.meta.env.BASE_URL}favicon-96x96.png`} />
     <link rel="shortcut icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
@@ -33,18 +79,30 @@ const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
     <link rel="manifest" href={`${import.meta.env.BASE_URL}site.webmanifest`} />
     <title>{title}</title>
     <script is:inline>
+      // Before the first paint: the choice of the visitor, or else what the system prefers, or else
+      // dark. Without a choice the page goes on following the system. `lib/theme.ts` saves choices.
       (() => {
-        try {
-          const root = document.documentElement;
-          const storedTheme = localStorage.getItem('exo-theme');
-          const routeLocale = root.getAttribute('lang') === 'de' ? 'de' : 'en';
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : prefersDark ? 'dark' : 'light';
-          root.setAttribute('data-theme', theme);
-          localStorage.setItem('exo-language', routeLocale);
-        } catch {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
+        const root = document.documentElement;
+        const light = window.matchMedia?.('(prefers-color-scheme: light)');
+
+        const apply = () => {
+          let chosen = root.dataset.themeChoice;
+
+          try {
+            chosen = localStorage.getItem('exo-theme') ?? chosen;
+          } catch {
+            // Storage can be unavailable. A choice then lasts until the page is left.
+          }
+
+          const system = light?.matches ? 'light' : 'dark';
+          root.dataset.theme = chosen === 'light' || chosen === 'dark' ? chosen : system;
+        };
+
+        apply();
+        light?.addEventListener('change', apply);
+        // Chosen in another tab, or on the page this one was left for.
+        window.addEventListener('storage', apply);
+        window.addEventListener('pageshow', event => event.persisted && apply());
       })();
     </script>
   </head>
@@ -52,8 +110,11 @@ const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
     <a class="skip-link" href="#main-content">
       Skip to main content
     </a>
-    <div class="app-shell">
-      <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} locale={currentLocale} />
+    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport }]}>
+      {!compact && (
+        <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
+      )}
+      {!compact && !scenic && (!editorial || previewNumber(siteBuild.basePath)) && <VersionStatus />}
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

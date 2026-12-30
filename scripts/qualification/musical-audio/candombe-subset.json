@@ -1,0 +1,74 @@
+{
+  "dataset": "doi:10.60895/redata/AY9CGZ",
+  "version": "1.0",
+  "license": "CC BY 4.0",
+  "algorithmFreeze": "26fff5ac",
+  "selection": "First Ansina1 take (1995), first Lobo take (1992), shortest listed 2014 take; selected before running either algorithm. Fixed 30..60 second excerpts.",
+  "startSeconds": 30,
+  "durationSeconds": 30,
+  "sampleRate": 48000,
+  "files": [
+    {
+      "label": "csic.1995_ansina1_01",
+      "flac": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/171",
+        "bytes": 19490222,
+        "md5": "fe9bb8edaa46892e4f094a07583ecfb7",
+        "sha256": "184e620d4f93cd7255004749ea5ee8e62220ca22e824d89df8c546719013e2fa"
+      },
+      "beats": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/181",
+        "bytes": 9156,
+        "md5": "75b920f6cf17c543f2c1018fbafccee3",
+        "sha256": "e18e6796e0107ae7e36209098180c632c045e5bee8d2effb4f12078c8bb69b48"
+      },
+      "pcm": {
+        "bytes": 5760000,
+        "sha256": "e42a2a879a39c6b05204e596ccc0a307894be3cba9b510afedb66f779496f4d7"
+      }
+    },
+    {
+      "label": "proyecto.1992_lobo_01",
+      "flac": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/157",
+        "bytes": 14387788,
+        "md5": "e017f03844575a1cca1225b96f212095",
+        "sha256": "dcfb1f611f36d0ab9875aacc45974e1c9f6ea1e9e185a634ea42b3a464d506ea"
+      },
+      "beats": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/232",
+        "bytes": 7125,
+        "md5": "d44c25023c8c6f56a2bc85be4a1b4fcf",
+        "sha256": "289f722f0ba20778337f3a6960dd3b14235ed93eff347182b266cb3106a21c5f"
+      },
+      "pcm": {
+        "bytes": 5760000,
+        "sha256": "21bcca9df3e0c9714cd639db4eec3bdec0d0fceb6ea6aaa29a0711412d2ae40b"
+      }
+    },
+    {
+      "label": "zavala.muniz.2014_46",
+      "flac": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/250",
+        "bytes": 8533587,
+        "md5": "eae726e7c5e96591e85b409ba5ece495",
+        "sha256": "3820de665c0dadabbecad9eceb3b35d243b32ac636b26723109409837dac5d30"
+      },
+      "beats": {
+        "url": "https://redata.anii.org.uy/api/access/datafile/224",
+        "bytes": 3998,
+        "md5": "72755531e237bdecb79a321d205cb76b",
+        "sha256": "d1f1597e2dc3fc9e9a5808084f524dfd25e4995b166b7b378158486ce592f68d"
+      },
+      "pcm": {
+        "bytes": 5760000,
+        "sha256": "54bf5d2d9a8284d8c741d57b3deb554f63a61eea6a1492936754fc62f8196812"
+      }
+    }
+  ],
+  "citation": "Rocamora, Mart\u00edn; Jure, Luis, 2024, Uruguayan candombe drumming - beat and downbeat tracking data set, https://doi.org/10.60895/redata/AY9CGZ, V1.",
+  "annotationProvenance": "Expert beat/downbeat annotations supplied by the recording dataset authors; source .beats column 2 is pulse position 1..4.",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "preparation": "ffmpeg -ss 30 -i SOURCE.flac -t 30 -ar 48000 -ac 1 -f f32le EXCERPT.f32",
+  "referenceDecoder": "ffmpeg 7.1.6-0+deb13u1"
+}

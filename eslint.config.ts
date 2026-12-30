@@ -58,6 +58,7 @@ export default defineConfig([
       '**/*.min.*',
       'examples/**/*.js',
       'examples/assets/maps/*.tsx',
+      'packages/exojs-assets/src/generated/**',
       // Generated forwarder packages, pinned to their generator by
       // `legacy-shims:check`; no TypeScript program owns them.
       'packages/legacy/**',
@@ -916,11 +917,11 @@ export default defineConfig([
   // indexed within fixed or explicitly maintained loop bounds, like Core math.
   {
     files: [
-      'packages/exojs-spatial/src/math/Matrix4.ts',
-      'packages/exojs-spatial/src/math/Box3.ts',
-      'packages/exojs-spatial/src/math/Sphere3.ts',
-      'packages/exojs-spatial/src/math/Frustum.ts',
-      'packages/exojs-spatial/src/math/Ray3.ts',
+      'src/math/Matrix4.ts',
+      'src/math/Box3.ts',
+      'src/math/Sphere3.ts',
+      'src/math/Frustum.ts',
+      'src/math/Ray3.ts',
       'packages/exojs-spatial/src/Camera3D.ts',
       'packages/exojs-spatial/src/Node3D.ts',
       'packages/exojs-spatial/src/Geometry3D.ts',
@@ -1189,11 +1190,9 @@ export default defineConfig([
       'scripts/**/*.{ts,mts,cts}',
       'scripts/**/*.mjs',
       'packages/create-exo-app/bin/*.js',
-      // The demo-assets generators and archive/copy tooling are Node scripts
-      // that belong to no package TypeScript program (the package tsconfigs
-      // cover src/** only), so typed rules have nothing to serve for them.
-      'packages/exojs-demo-assets/scripts/*.ts',
-      'packages/exojs-demo-assets/bin/*.js',
+      // Asset generators and Vite hooks are Node tooling.
+      'packages/exojs-assets/scripts/*.ts',
+      'packages/exojs-assets/src/vite.ts',
     ],
   }),
 

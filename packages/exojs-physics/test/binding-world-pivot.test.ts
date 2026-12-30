@@ -1,4 +1,5 @@
-import { Container, RetainedContainer, Scene, SceneDirector, Sprite, Texture } from '@codexo/exojs';
+import { Scene, SceneDirector } from '@codexo/exojs';
+import { Container, RetainedContainer, Sprite, Texture } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BoxShape, type PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '../src/index';

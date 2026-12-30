@@ -27,7 +27,7 @@ Replace the starter's `src/main.ts` with this first checkpoint. Click or tab to 
 
 <SourceSnippet source="examples/guides/build-orb-dodge/movement.ts" region="first-movement" language="ts" title="First checkpoint: a player you can steer" />
 
-For the remaining checkpoints, open [Collect & Survive in the Playground](/ExoJS/en/playground/?version=current&example=showcase/collect-survive) and run the example or copy its whole TypeScript source into the same entry file. This is the game the excerpts below come from. It uses only `@codexo/exojs`; the sound experiment at the end adds one optional package.
+For the remaining checkpoints, open [Collect & Survive in the Playground](/ExoJS/playground/?version=current&example=showcase/collect-survive) and run the example or copy its whole TypeScript source into the same entry file. This is the game the excerpts below come from. It uses only `@codexo/exojs`; the sound experiment at the end needs one short recording.
 
 ## Application setup
 
@@ -107,7 +107,7 @@ Each frame, move every orb and check its distance to the player. Use the sum of 
   title="examples/showcase/collect-survive.ts - collision loop"
 />
 
-Orbs that leave the canvas are also removed. After the loop, if `gameEnded` is true, call `change` to switch to the game-over screen. The flag prevents a second score or scene change after the fatal hit. Touch a green orb and stay where it was: the score increases just once because the collected orb leaves both the world and the array. At much higher speeds a single-frame overlap can miss a crossing. The [sweep examples](/ExoJS/en/guide/recipes/gameplay-collision/#swept-continuous-collision-detection) cover that case.
+Orbs that leave the canvas are also removed. After the loop, if `gameEnded` is true, call `change` to switch to the game-over screen. The flag prevents a second score or scene change after the fatal hit. Touch a green orb and stay where it was: the score increases just once because the collected orb leaves both the world and the array. At much higher speeds a single-frame overlap can miss a crossing. The [sweep examples](/ExoJS/guide/recipes/gameplay-collision/#swept-continuous-collision-detection) cover that case.
 
 ## HUD text
 
@@ -172,22 +172,103 @@ The complete source, including the action declarations, imports, and start call,
 
 ## Add a pickup sound and score animation
 
-To give a successful pickup a distinct sound and a short pulse on the score, install `@codexo/exojs-demo-assets` in the local project and save this module as `src/pickup-feedback.ts`. The package supplies the coin recording. Loading it once per scene keeps asset work out of the collision loop.
+To give a successful pickup a distinct sound and a short pulse on the score, place a short Ogg sound at `public/assets/coin.ogg` and save this module as `src/pickup-feedback.ts`. Use a recording you can distribute. Keep the starter’s default loader path. Loading it once per scene keeps asset work out of the collision loop.
 
 <SourceSnippet source="examples/guides/build-orb-dodge/pickup-feedback.ts" region="pickup-feedback" language="ts" title="One sound and one score pulse per pickup" />
 
 In `src/main.ts`, import `loadPickupFeedback` from `'./pickup-feedback'`. Add a field `private pickup!: (label: Text) => void;` to `PlayScene` and a load hook `override async load(): Promise<void> { this.pickup = await loadPickupFeedback(this); }`. Call `this.pickup(this.scoreText)` immediately after assigning the new score text in the green-orb branch.
 
-Click the canvas to allow browser audio, then collect two green orbs in quick succession. Each scores and plays a coin sound. The second pickup cancels the previous `TweenRun` before playing its own pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/en/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
+Click the canvas to allow browser audio, then collect two green orbs in quick succession. Each scores and plays a coin sound. The second pickup cancels the previous `TweenRun` before playing its own pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
+
+## Design the hit response
+
+The following experiments use separate Playground scenes. Try the effects there before adapting them to a game with multiple hit points. In Collect & Survive a single hit ends the round, so an effect owned by the outgoing scene can disappear before its first draw.
+
+Game feel is the layer of feedback that makes actions feel tangible: a flash when the player takes damage, a shake when something explodes, a sound that clicks with each tween step, particles that trail behind a moving object. In ExoJS, these effects are compositions of primitives you already know — tweens, filters, particles, view manipulation, audio — applied at the moment of an event.
+
+### Damage flash
+
+Bind Space to test the same effect that a damage callback would start. In this scene `load()` first awaits the `spaceBossRed` texture from `@codexo/exojs-assets`. The hit flashes the sprite red for a fraction of a second and tweens back to normal. For a single drawable this is a tint, not a filter:
+
+<Callout type="hint" title="A one-drawable flash needs no filter at all">
+`Drawable.tint` multiplies the drawable's own output in the sprite shader — no render target, no extra pass. Reach for `ColorMatrixFilter` when the flash has to cover a whole subtree as one image, or when it is more than a multiply.
+</Callout>
+
+<SourceSnippet
+  source="examples/guides/game-feel/damage-flash.ts"
+  region="damage-flash"
+  language="ts"
+  title="examples/guides/game-feel/damage-flash.ts"
+/>
+
+Tap Space again during recovery. Stopping the previous run and restarting the same tween gives the new hit a full flash. Each tween update calls `setTint` to notify the renderer. The tint multiplies the sprite's rendered output. White (`[255, 255, 255, 1]`) is identity - no tint. Red mutes green and blue. The tween interpolates the `r`, `g`, `b` components of the `Color` object back to 255 over 200ms, producing a smooth recovery.
+
+### Screen shake on explosion
+
+`View.shake(intensity, duration, { frequency, decay })` is the simplest feedback effect in ExoJS. Fire it on any dramatic event:
+
+<SourceSnippet
+  source="examples/guides/game-feel/screen-shake.ts"
+  region="screen-shake"
+  language="ts"
+  title="examples/guides/game-feel/screen-shake.ts"
+/>
+
+Render the particle system with the view you shake. This tap handler converts the pointer to world coordinates, then to coordinates relative to the translated particle system; it assumes no rotated or scaled parent. A HUD on `scene.ui` stays still. Combine the shake with a particle burst for a complete explosion feel - particles provide the visual debris, the shake provides the impact. The shake displaces the view center; the particles render inside that view, so they move with the shake. The effect is coherent: the whole scene rattles.
+
+### Tween-heavy feedback
+
+Tweens are the workhorse of game feel. A few reusable patterns:
+
+<SourceSnippet
+  source="examples/guides/game-feel/damage-flash.ts"
+  region="tween-punch"
+  language="ts"
+  title="examples/guides/game-feel/damage-flash.ts"
+/>
+
+Call `.play()` in an event handler to start a configured tween. If the handler needs to identify or cancel that specific execution, use `.start()` and retain the returned `TweenRun`. Lifetime still matters: use scene-scoped tweens for scene-owned targets, or retain and stop application-level tweens before their targets are destroyed. Repeated triggers also need an explicit interrupt-or-replace policy.
+
+### Continuous feedback: particles + audio
+
+For held actions — thrust, charging, spinning up — continuous feedback creates presence:
+
+<SourceSnippet
+  source="examples/guides/game-feel/thrust.ts"
+  region="thrust-feedback"
+  language="ts"
+  title="examples/guides/game-feel/thrust.ts"
+/>
+
+Give `RateSpawn` a `Constant` and update its `value` as thrust changes. Start one engine voice after [audio unlock](/ExoJS/guide/audio/audio-basics/#audiocontext-auto-unlock) with `this.audio.play(new AudioGenerator({ type: 'sawtooth', frequency: 90 }), { volume: 0, when: SceneAvailability.Active })`. Raising and lowering that voice's volume avoids restarting the oscillator every frame. Releasing thrust stops new particles; the existing trail fades over its lifetime. This excerpt manually updates the particle system. If you register it with `this.systems`, remove that manual update so it advances once.
+
+### Layering timing
+
+The best feedback combines immediate and gradual responses. When an event fires:
+
+1. **Frame 0**: Screen shake starts (instant displacement). Particle burst spawns (instant visual). Tint flash fires (instant colour change).
+2. **Next 200ms**: Tween recovers the tint back to white. Shake decays.
+3. **Next 500ms**: Particles fade out via `AlphaFadeOverLifetime`.
+
+The player experiences a sharp impact followed by a smooth settle — contrast makes the impact feel stronger. Trigger the shake and particle burst, then play the tint tween from the same handler.
+
+### Examples
+
+<ExamplePreview chapter="showcase" slug="screen-shake-on-explosion" />
+
+Click to trigger a red flash on a sprite using `Drawable.tint` and a tween.
+
+The same click also spawns particles and shakes the view.
+
 
 ## Where to go next
 
-The [featured Collect & Survive game](/ExoJS/en/playground/?version=current&example=showcase/orb-dodge) carries the same loop into a larger example with atlas artwork, a pause overlay, and controller restart. Press P to pause with an orb in flight and press P again to resume. The score and orb positions survive a pause. Press R to see a fresh round instead.
+The [featured Collect & Survive game](/ExoJS/playground/?version=current&example=showcase/orb-dodge) carries the same loop into a larger example with atlas artwork, a pause overlay, and controller restart. Press P to pause with an orb in flight and press P again to resume. The score and orb positions survive a pause. Press R to see a fresh round instead.
 
 For individual changes to your local game:
 
-- **Keyboard** - [Keyboard](/ExoJS/en/guide/input/keyboard-and-actions/) - rebindable actions, action mapping
-- **HUD overlay** - [HUD overlay](/ExoJS/en/guide/runtime/ui-and-widgets/) - add screen-fixed UI to the game scene through `scene.ui`
-- **Game feel** - [Game feel](/ExoJS/en/guide/recipes/game-feel/) - start a screen shake on impact if you add a hit-recovery interval before game over
-- **Deployment** - [Deployment](/ExoJS/en/guide/shipping/deployment/) - build and host the finished game
-- **Troubleshooting** - [Troubleshooting](/ExoJS/en/guide/shipping/troubleshooting/) - blank canvas, input not firing, and other common issues
+- [Keyboard & actions](/ExoJS/guide/input/keyboard-and-actions/) - rebindable actions, action mapping
+- [HUDs, menus, and widgets](/ExoJS/guide/runtime/ui-and-widgets/) - add screen-fixed UI to the game scene through `scene.ui`
+- [Design the hit response](/ExoJS/guide/recipes/build-orb-dodge/#design-the-hit-response) - start a screen shake on impact if you add a hit-recovery interval before game over
+- [Build and deploy](/ExoJS/guide/shipping/deployment/) - build and host the finished game
+- [Diagnose a broken scene](/ExoJS/guide/debugging/debugging-and-inspection/#diagnose-a-broken-scene) - blank canvas, input not firing, and other common issues

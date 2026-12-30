@@ -1,5 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Sound, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Sound } from '@codexo/exojs/audio';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 const message = 'ExoJS gives you explicit rendering control with a compact scene and asset workflow.';
 
@@ -14,7 +16,7 @@ class TypewriterTextScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sound = this.loader.get(assets.soundUiClick);
+    this.sound = this.loader.get(assets.sounds.uiClick);
     this.text = new Text('', { fillColor: Color.white, fontSize: 40, lineHeight: 1.4, maxWidth: 900 });
     this.text.setAnchor(0, 0.5).setPosition(width * 0.12, height / 2);
     this.progress = { count: 0 };

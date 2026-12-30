@@ -1,5 +1,6 @@
 /** @jsxImportSource @codexo/exojs */
-import { AnimatedSprite, Rectangle } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { AnimatedSprite } from '@codexo/exojs/rendering';
 
 const frames = [new Rectangle(0, 0, 8, 8), new Rectangle(8, 0, 8, 8)];
 const clips = { idle: { frames, fps: 10 }, attack: { frames, fps: 10, repeat: 1 } } as const;

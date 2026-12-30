@@ -68,12 +68,19 @@ export const exampleSceneOwnershipChecks = async (
           source = source.replace('const lightResolution = 1;', 'const lightResolution = 0.125;');
         }
 
+        const sharedDescriptor =
+          sharedAsset === 'tiledSource'
+            ? '{ type: TiledMap, source: assets.tilemaps.driftFieldsMap.source }'
+            : sharedAsset === null
+              ? 'null'
+              : `assets.textures[${JSON.stringify(sharedAsset)}]`;
+
         await page.evaluate(
-          async ({ source, sceneName }) => {
+          async ({ source, sceneName, sharedDescriptor }) => {
             const url = URL.createObjectURL(
               new Blob(
                 [
-                  `${source}\nglobalThis.__ownership = { app, SceneType: ${sceneName}, Empty: OwnershipEmptyScene, applicationErrors, assets: typeof assets === "undefined" ? null : assets };`,
+                  `${source}\nglobalThis.__ownership = { app, SceneType: ${sceneName}, Empty: OwnershipEmptyScene, applicationErrors, sharedDescriptor: ${sharedDescriptor} };`,
                 ],
                 { type: 'text/javascript' },
               ),
@@ -85,7 +92,7 @@ export const exampleSceneOwnershipChecks = async (
               URL.revokeObjectURL(url);
             }
           },
-          { source, sceneName },
+          { source, sceneName, sharedDescriptor },
         );
         await page.waitForFunction('globalThis.__ownership?.app.scenes.currentScene');
 
@@ -141,6 +148,28 @@ export const exampleSceneOwnershipChecks = async (
             const scene = globalThis.__ownership.app.scenes.currentScene;
             return scene.labels[0].text.includes('spread') && scene.labels[1].text.includes('density');
           })()`);
+        } else if (example === 'lighting/radiance-rooms') {
+          const intersects = await page.evaluate<boolean>(`(() => {
+            const scene = globalThis.__ownership.app.scenes.currentScene;
+            const panel = scene.panel.getBounds();
+            const elapsed = scene.elapsed;
+            try {
+              for (let tick = 0; tick <= 600; tick++) {
+                scene.elapsed = tick / 10;
+                scene.moveLamp();
+                const { x, y } = scene.lamp.position;
+                if (x >= panel.x && x <= panel.x + panel.width && y >= panel.y && y <= panel.y + panel.height) return true;
+              }
+              return false;
+            } finally {
+              scene.elapsed = elapsed;
+              scene.moveLamp();
+            }
+          })()`);
+
+          if (intersects) {
+            throw new Error('Radiance emitter entered the opaque bounce panel.');
+          }
         } else if (example === 'showcase/boss-intro-cinematic') {
           await page.mouse.click(320, 100);
           await page.waitForFunction('globalThis.__ownership.app.scenes.currentScene.started');
@@ -149,15 +178,18 @@ export const exampleSceneOwnershipChecks = async (
         const result = await page.evaluate<OwnershipResult>(`(async () => {
           const fields = ${JSON.stringify(fields)};
           const sharedAsset = ${JSON.stringify(sharedAsset)};
-          const { app, SceneType, Empty, applicationErrors, assets } = globalThis.__ownership;
+          const { app, SceneType, Empty, applicationErrors, sharedDescriptor } = globalThis.__ownership;
           const first = app.scenes.currentScene;
           // Claim an asset the scene genuinely uses, not an unrelated survivor.
           let shared = null;
           if (sharedAsset === 'tiledSource') {
-            await app.loader.load({ type: 'tiledSource', source: assets.driftFieldsMap.source });
-            shared = first.mapNode.map.tilesets[0].texture.texture;
+            const map = await app.loader.load(sharedDescriptor);
+            shared = map.tilesets[0]?.texture;
+            if (!shared || shared !== first.mapNode.map.tilesets[0].texture.texture) {
+              throw new Error('Shared Tiled map claim does not match the scene tileset texture.');
+            }
           } else if (sharedAsset !== null) {
-            shared = await app.loader.load(assets[sharedAsset]);
+            shared = await app.loader.load(sharedDescriptor);
             if (![first.ps?.texture, first.source?.texture, first.boss?.texture].includes(shared)) {
               throw new Error('Shared asset claim does not match a texture used by the scene: ' + sharedAsset);
             }

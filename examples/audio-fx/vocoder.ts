@@ -1,26 +1,16 @@
-import {
-  Application,
-  AudioBus,
-  AudioGenerator,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, VocoderEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioBus, AudioGenerator, type Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser, VocoderEffect } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 // A spoken voice as modulator is what makes a vocoder recognisable as the
 // classic "robot voice" effect.
 const PHRASES = [
-  { key: 'congrats', label: 'Congratulations', asset: assets.voiceCongratulations },
-  { key: 'mission', label: 'Mission complete', asset: assets.voiceMissionComplete },
-  { key: 'objective', label: 'Objective achieved', asset: assets.voiceObjectiveAchieved },
+  { key: 'congrats', label: 'Congratulations', asset: assets.sounds.voiceCongratulations },
+  { key: 'mission', label: 'Mission complete', asset: assets.sounds.voiceMissionComplete },
+  { key: 'objective', label: 'Objective achieved', asset: assets.sounds.voiceObjectiveAchieved },
 ];
 
 class VocoderScene extends Scene {

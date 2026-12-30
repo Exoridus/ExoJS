@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { type GalleryMedia, getGalleryMedia, parseGalleryMediaManifest } from '../../site/src/lib/gallery-media';
-import { buildGalleryExampleHref, filterGalleryExamples } from '../../site/src/lib/playground-gallery';
+import {
+  buildGalleryExampleHref,
+  filterGalleryExamples,
+  type GalleryFilters,
+  getGalleryLabels,
+} from '../../site/src/lib/playground-gallery';
 import type { Example } from '../../site/src/lib/types';
 
 const examples: Example[] = [
@@ -58,45 +63,48 @@ const media: GalleryMedia = {
   renderer: 'webgl2',
 };
 
+const paths = (filters: GalleryFilters): string[] => filterGalleryExamples(examples, filters).map(example => example.path);
+
 describe('gallery discovery', () => {
-  it('combines category, feature and every search term from the selected catalog', () => {
-    const result = filterGalleryExamples(examples, {
-      query: '  POINTER   effects ',
-      category: 'effects-rendering',
-      feature: 'shader',
-      collection: 'all',
-    });
-    expect(result.map(example => example.path)).toEqual(['filters/ripple.js']);
-    expect(filterGalleryExamples(examples, { query: 'pointer absent' })).toEqual([]);
+  it('combines a topic with every search term', () => {
+    expect(paths({ topic: 'effects', query: '  POINTER   distort ' })).toEqual(['filters/ripple.js']);
+    expect(paths({ topic: 'effects' })).toEqual(['filters/ripple.js', 'particles/particles.js']);
+    expect(paths({ topic: 'basics', query: 'shader' })).toEqual([]);
+    expect(paths({ query: 'pointer absent' })).toEqual([]);
+    expect(paths({})).toEqual(examples.map(example => example.path));
   });
 
-  it('matches capabilities and keeps the selected catalog featured flags authoritative', () => {
-    expect(filterGalleryExamples(examples, { feature: 'webgpu' }).map(example => example.path)).toEqual(['particles/particles.js']);
-    expect(filterGalleryExamples(examples, { collection: 'featured' }).map(example => example.path)).toEqual([
-      'filters/ripple.js',
+  it('finds what a developer types: plurals, requirements and two-letter words', () => {
+    expect(paths({ query: 'shaders' })).toEqual(['filters/ripple.js', 'particles/particles.js']);
+    const mesh = { ...examples[0]!, title: 'Mesh inside a box' };
+    expect(filterGalleryExamples([mesh], { query: 'meshes boxes' })).toEqual([mesh]);
+    expect(paths({ query: 'webgpu' })).toEqual(['particles/particles.js']);
+    // Not the "id" inside of "grid" and "field".
+    expect(paths({ query: 'id' })).toEqual([]);
+    expect(paths({ query: 'gr' })).toEqual(['filters/ripple.js']);
+  });
+
+  it('lists titles before other matches and keeps the given order otherwise', () => {
+    expect(paths({ query: 'particle' })).toEqual(['particles/particles.js']);
+    expect(paths({ query: 'moving' })).toEqual(['particles/particles.js']);
+    const mentions = { ...examples[0]!, path: 'filters/mention.js', description: 'Not the hello world.' };
+    expect(filterGalleryExamples([mentions, ...examples], { query: 'hello' }).map(example => example.path)).toEqual([
       'getting-started/hello.js',
+      'filters/mention.js',
     ]);
-    expect(filterGalleryExamples(examples, { collection: 'featured', feature: 'webgpu' })).toEqual([]);
   });
 
-  it('uses recent order without reviving missing paths or duplicating an example', () => {
-    expect(
-      filterGalleryExamples(examples, { collection: 'recent' }, [
-        'missing.js',
-        'getting-started/hello.js',
-        'filters/ripple.js',
-        'filters/ripple.js',
-      ]).map(example => example.path),
-    ).toEqual(['getting-started/hello.js', 'filters/ripple.js']);
+  it('labels a card in the words of the topics and names what the visitor needs', () => {
+    expect(getGalleryLabels(examples[0]!)).toEqual(['Effects']);
+    expect(getGalleryLabels(examples[1]!)).toEqual(['Effects', 'Needs WebGPU']);
+    expect(getGalleryLabels({ ...examples[0]!, tags: ['shader', 'physics', '3d'] })).toEqual(['Effects', '3D']);
   });
 
   it('keeps launch links scoped to the deployment and selected release', () => {
-    expect(buildGalleryExampleHref('filters/ripple.js', '0.19.2', 'de', '/ExoJS/next/')).toBe(
-      '/ExoJS/next/de/playground/#/0.19.2/filters/ripple',
-    );
-    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', 'current', 'en', '/ExoJS/')).toBe('/ExoJS/en/tools/asset-browser/');
-    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', '0.19.2', 'en', '/ExoJS/')).toBe(
-      '/ExoJS/en/playground/#/0.19.2/debug-layer/asset-browser',
+    expect(buildGalleryExampleHref('filters/ripple.js', '0.19.2', '/ExoJS/next/')).toBe('/ExoJS/next/playground/#/0.19.2/filters/ripple');
+    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', 'current', '/ExoJS/')).toBe('/ExoJS/tools/asset-browser/');
+    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', '0.19.2', '/ExoJS/')).toBe(
+      '/ExoJS/playground/#/0.19.2/debug-layer/asset-browser',
     );
   });
 });

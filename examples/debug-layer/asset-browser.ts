@@ -1,38 +1,32 @@
+import { Application, Color, ManualCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { type Music, type Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { type Rectangle } from '@codexo/exojs/math';
 import {
   AnimatedSprite,
-  Application,
   BitmapText,
   type BmFont,
-  Color,
   Graphics,
-  type LoaderScope,
-  ManualCanvasSizing,
-  type Music,
-  type Rectangle,
   type RenderingContext,
   type RenderNode,
   ScaleModes,
-  Scene,
-  type Seconds,
-  type Sound,
   Sprite,
   Spritesheet,
   type SpritesheetData,
   Text,
   Texture,
   View,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/rendering';
 import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
-import { demoAssetCategories, type DemoAssetCategory, type DemoAssetKey, demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 // An asset browser for the standard demo catalog. It is an ordinary scene:
 //
-//   - The list is derived from `demoAssets` and `demoAssetCategories`; nothing
+//   - The list is derived from `assets`; nothing
 //     is fetched until an entry is selected.
 //   - Every selection loads into a child `LoaderScope` of the scene. Selecting
 //     something else destroys that scope, which cancels a load still in flight
@@ -50,7 +44,7 @@ const PREVIEW = { x: SIDEBAR_WIDTH, y: 0, width: STAGE.width - SIDEBAR_WIDTH - I
 const PREVIEW_CENTER = { x: PREVIEW.x + PREVIEW.width / 2, y: PREVIEW.height / 2 };
 const FONT = '"Segoe UI", system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
-const MANIFEST_URL = import.meta.resolve('@codexo/exojs-demo-assets/manifest.json');
+const MANIFEST_URL = import.meta.resolve('@codexo/exojs-assets/manifest.json');
 
 type Group = 'Textures' | 'Spritesheets' | 'Maps' | 'Audio' | 'Video' | 'Fonts' | 'Data';
 type Kind = 'texture' | 'svg' | 'spritesheet' | 'tiled' | 'ldtk' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'data';
@@ -60,15 +54,16 @@ interface BrowserItem {
   readonly name: string;
   readonly group: Group;
   readonly kind: Kind;
-  readonly key: DemoAssetKey;
+  readonly key: string;
   /** The atlas JSON of a spritesheet; `key` is its image. */
-  readonly atlasKey?: DemoAssetKey;
+  readonly atlasKey?: string;
 }
 
 /** The fields of the package's `manifest.json` this browser reads. */
 interface DemoManifest {
   readonly entries: ReadonlyArray<{
     readonly key: string;
+    readonly category: string;
     readonly bytes: number;
     readonly path: string;
     readonly media?: {
@@ -89,25 +84,28 @@ interface DemoManifest {
   }>;
 }
 
-const GROUP_OF: Record<DemoAssetCategory, Group> = {
+type Category = keyof typeof assets;
+type Descriptor = { [C in Category]: (typeof assets)[C][keyof (typeof assets)[C]] }[Category];
+
+const GROUP_OF: Record<Category, Group> = {
   textures: 'Textures',
-  technical: 'Textures',
-  backgrounds: 'Textures',
-  icons: 'Textures',
-  cursors: 'Textures',
-  spritesheets: 'Spritesheets',
-  inputPrompts: 'Spritesheets',
-  maps: 'Maps',
-  sound: 'Audio',
-  soundSprites: 'Audio',
+  atlases: 'Spritesheets',
+  animations: 'Spritesheets',
+  tilemaps: 'Maps',
+  sounds: 'Audio',
   music: 'Audio',
-  voice: 'Audio',
-  impulseResponses: 'Audio',
-  video: 'Video',
+  videos: 'Video',
   fonts: 'Fonts',
   models: 'Data',
-  vfx: 'Data',
+  effects: 'Data',
+  packs: 'Data',
 };
+
+const descriptors = new Map<string, Descriptor>(
+  Object.entries(assets as Readonly<Record<Category, Readonly<Record<string, Descriptor>>>>).flatMap(([category, entries]) =>
+    Object.entries(entries).map(([key, descriptor]) => [`${category}.${key}`, descriptor] as const),
+  ),
+);
 const GROUP_ORDER: readonly Group[] = ['Textures', 'Spritesheets', 'Maps', 'Audio', 'Video', 'Fonts', 'Data'];
 const GROUP_GLYPH: Record<Kind, string> = {
   texture: 'IMG',
@@ -132,9 +130,7 @@ const humanize = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const kindOf = (key: DemoAssetKey): Kind => {
-  const descriptor = assets[key];
-
+const kindOf = (descriptor: Descriptor, category: string): Kind => {
   switch (descriptor.type) {
     case 'texture':
     case 'svg':
@@ -145,7 +141,7 @@ const kindOf = (key: DemoAssetKey): Kind => {
     case 'bmFont':
       return descriptor.type as Kind;
     case 'json':
-      if (demoAssetCategories[key] !== 'maps') {
+      if (category !== 'tilemaps') {
         return 'data';
       }
 
@@ -159,22 +155,23 @@ const kindOf = (key: DemoAssetKey): Kind => {
 const buildItems = (): BrowserItem[] => {
   const items: BrowserItem[] = [];
 
-  for (const key of Object.keys(demoAssetCategories) as DemoAssetKey[]) {
-    const base = key.replace(/(Atlas|Image)$/, '');
-    const image = `${base}Image` as DemoAssetKey;
-    const atlas = `${base}Atlas` as DemoAssetKey;
+  for (const [reference, descriptor] of descriptors) {
+    const [category, key] = reference.split('.') as [Category, string];
+    const base = key.replace(/Image$/, '');
+    const atlas = base === 'cinder' ? 'animations.cinderAtlas' : `atlases.${base}`;
 
-    if (base !== key && image in assets && atlas in assets) {
-      if (key === image) {
-        items.push({ id: base, name: humanize(base), group: 'Spritesheets', kind: 'spritesheet', key: image, atlasKey: atlas });
-      }
-
+    if (category === 'textures' && base !== key && descriptors.has(atlas)) {
+      items.push({ id: base, name: humanize(base), group: 'Spritesheets', kind: 'spritesheet', key: reference, atlasKey: atlas });
       continue;
     }
 
-    const kind = kindOf(key);
+    if ((category === 'atlases' && descriptors.has(`textures.${key}Image`)) || reference === 'animations.cinderAtlas') {
+      continue;
+    }
 
-    items.push({ id: key, name: humanize(key), group: kind === 'data' ? 'Data' : GROUP_OF[demoAssetCategories[key]], kind, key });
+    const kind = kindOf(descriptor, category);
+
+    items.push({ id: reference, name: humanize(key), group: kind === 'data' ? 'Data' : GROUP_OF[category], kind, key: reference });
   }
 
   return items;
@@ -267,9 +264,9 @@ class AssetBrowserScene extends Scene {
     try {
       const manifest = await this.loader.load({ type: 'json', source: MANIFEST_URL, parse: (raw: unknown) => raw as DemoManifest });
 
-      this.manifest = new Map(manifest.entries.map(entry => [entry.key, entry]));
+      this.manifest = new Map(manifest.entries.map(entry => [`${entry.category}.${entry.key}`, entry]));
     } catch (error) {
-      console.warn('The demo asset manifest is unavailable; sizes and media details are hidden.', error);
+      console.warn('The asset manifest is unavailable; sizes and media details are hidden.', error);
     }
   }
 
@@ -851,7 +848,7 @@ class AssetBrowserScene extends Scene {
     const manifest = this.manifest.get(item.key);
     const rows: Array<readonly [string, string]> = [
       ['Asset', `assets.${item.key}`],
-      ['File', fileName(assets[item.key].source)],
+      ['File', fileName(descriptors.get(item.key)!.source)],
       ...(manifest
         ? [['Size', formatBytes(manifest.bytes + (item.atlasKey ? (this.manifest.get(item.atlasKey)?.bytes ?? 0) : 0))] as const]
         : []),
@@ -1058,12 +1055,12 @@ const checkerboard = (width: number, height: number): Graphics => {
 };
 
 const openTexture = async ({ scene, item, scope }: PreviewContext): Promise<Preview> => {
-  const descriptor = assets[item.key];
+  const descriptor = descriptors.get(item.key)!;
   const svg = descriptor.type === 'svg';
   // An SVG loads as an image element; a texture over it is this preview's to destroy.
   const texture = svg
     ? new Texture(await scope.load({ type: 'svg', source: descriptor.source, width: 150, height: 150 }))
-    : await scope.load(descriptor as typeof assets.ship);
+    : await scope.load(descriptor as typeof assets.textures.ship);
   const sprite = new Sprite(texture);
   const backdrop = checkerboard(texture.width, texture.height);
   const state = { zoom: 1, nearest: false, backdrop: 'Checker' as keyof typeof BACKDROPS };
@@ -1122,8 +1119,8 @@ const openTexture = async ({ scene, item, scope }: PreviewContext): Promise<Prev
 
 const openSpritesheet = async ({ scene, item, scope }: PreviewContext): Promise<Preview> => {
   const [texture, data] = await Promise.all([
-    scope.load(assets[item.key] as typeof assets.platformerCharactersImage),
-    scope.load(assets[item.atlasKey!] as typeof assets.platformerCharactersAtlas),
+    scope.load(descriptors.get(item.key)! as typeof assets.textures.platformerCharactersImage),
+    scope.load(descriptors.get(item.atlasKey!)! as typeof assets.atlases.platformerCharacters),
   ]);
   const sheet = new Spritesheet(texture, data as SpritesheetData);
   const names = [...sheet.frames.keys()];
@@ -1300,7 +1297,7 @@ ${frames.length} frames, ${state.fps} fps${state.loop ? ', loop' : ''}`;
 };
 
 const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview> => {
-  const source = assets[item.key].source;
+  const source = descriptors.get(item.key)!.source;
   const ldtk = item.kind === 'ldtk';
   // Tileset images resolve relative to the map file, which is why the map
   // loads from the catalog's absolute URL through the format's own type.
@@ -1363,7 +1360,7 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
       });
     },
     snippet: () => mapSnippet(item, { level: levels[state.level]!.name, zoom: state.zoom, ldtk }),
-    data: async () => scope.load(assets[item.key] as typeof assets.harborPlazaMap),
+    data: async () => scope.load(descriptors.get(item.key)! as typeof assets.tilemaps.harborPlazaMap),
     dispose() {
       node?.destroy();
       objects.destroy();
@@ -1416,12 +1413,12 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
 };
 
 const openAudio = async ({ scene, item, scope, isCurrent }: PreviewContext): Promise<Preview> => {
-  const descriptor = assets[item.key];
+  const descriptor = descriptors.get(item.key)!;
   const music = descriptor.type === 'music';
   // A sound sprite ships its clip table as JSON next to the audio file.
-  const spriteTable = demoAssetCategories[item.key] === 'soundSprites' ? descriptor.source.replace(/\.[a-z0-9]+$/, '.json') : null;
+  const spriteTable = 'sprites' in descriptor ? descriptor.sprites : null;
   const [playable, table] = await Promise.all([
-    music ? scope.load(descriptor as typeof assets.musicAtmosphericSynth) : scope.load(descriptor as typeof assets.soundUiClick),
+    music ? scope.load(descriptor as typeof assets.music.atmosphericSynth) : scope.load(descriptor as typeof assets.sounds.uiClick),
     spriteTable
       ? scope.load({ type: 'json', source: spriteTable, parse: (raw: unknown) => raw as Record<string, { start: number; end: number }> })
       : Promise.resolve(null),
@@ -1733,7 +1730,7 @@ const openAudio = async ({ scene, item, scope, isCurrent }: PreviewContext): Pro
 };
 
 const openVideo = async ({ scene, item, scope, manifest, isCurrent }: PreviewContext): Promise<Preview> => {
-  const video = await scope.load(assets[item.key] as typeof assets.videoHighRes);
+  const video = await scope.load(descriptors.get(item.key)! as typeof assets.videos.highRes);
   const element = video.videoElement;
   const meta = manifest?.media;
   const audio = scene.app.audio;
@@ -1884,10 +1881,10 @@ const measureWidth = (text: string, font: string): number => {
 const SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog';
 
 const openFont = async ({ scene, item, scope }: PreviewContext): Promise<Preview> => {
-  const descriptor = assets[item.key];
+  const descriptor = descriptors.get(item.key)!;
   const bitmap = descriptor.type === 'bmFont';
-  const font: BmFont | null = bitmap ? await scope.load(descriptor as typeof assets.fontKenneyBlocksFnt) : null;
-  const face: FontFace | null = bitmap ? null : await scope.load(descriptor as typeof assets.fontKenneyFuture);
+  const font: BmFont | null = bitmap ? await scope.load(descriptor as typeof assets.fonts.kenneyBlocks) : null;
+  const face: FontFace | null = bitmap ? null : await scope.load(descriptor as typeof assets.fonts.kenneyFuture);
   const family = face ? face.family.replaceAll('"', '') : '';
   const state = { text: SAMPLE_TEXT, size: 40, color: 'White' as 'White' | 'Gold' | 'Ink' };
   const colors = { White: Color.white, Gold: new Color(255, 214, 102), Ink: new Color(28, 32, 44) };
@@ -1984,7 +1981,7 @@ const openFont = async ({ scene, item, scope }: PreviewContext): Promise<Preview
 };
 
 const openData = async ({ scene, item, scope }: PreviewContext): Promise<Preview> => {
-  const data: unknown = await scope.load(assets[item.key] as typeof assets.harborPlazaMap);
+  const data: unknown = await scope.load(descriptors.get(item.key)! as typeof assets.tilemaps.harborPlazaMap);
 
   return {
     world: [],
@@ -2011,7 +2008,7 @@ const openData = async ({ scene, item, scope }: PreviewContext): Promise<Preview
 const round = (value: number, digits = 2): number => Number(value.toFixed(digits));
 
 const program = (imports: string[], body: string): string =>
-  `${[...imports, "import { demoAssets as assets } from '@codexo/exojs-demo-assets';"].sort().join('\n')}
+  `${[...imports, "import { assets } from '@codexo/exojs-assets';"].sort().join('\n')}
 
 class PreviewScene extends Scene {
 ${body}
@@ -2026,9 +2023,9 @@ await app.start(PreviewScene);
 `;
 
 const textureSnippet = (item: BrowserItem, state: { zoom: number; nearest: boolean; width: number; height: number }): string => {
-  const svg = assets[item.key].type === 'svg';
+  const svg = descriptors.get(item.key)!.type === 'svg';
   const scale = round(state.zoom);
-  const names = ['Application', 'Scene', 'Sprite', ...(svg ? ['Texture'] : []), ...(state.nearest ? ['ScaleModes'] : [])].sort();
+  const rendering = [...(state.nearest ? ['ScaleModes'] : []), 'Sprite', ...(svg ? ['Texture'] : [])];
   const load = svg
     ? `    // An SVG loads as an image; the texture over it is yours to destroy.
     const image = await this.loader.load({ ...assets.${item.key}, width: ${state.width}, height: ${state.height} });
@@ -2039,7 +2036,7 @@ const textureSnippet = (item: BrowserItem, state: { zoom: number; nearest: boole
       : `    const texture = await this.loader.load(assets.${item.key});`;
 
   return program(
-    [`import { ${names.join(', ')} } from '@codexo/exojs';`],
+    ["import { Application, Scene } from '@codexo/exojs';", `import { ${rendering.join(', ')} } from '@codexo/exojs/rendering';`],
     `  override async load(): Promise<void> {
 ${load}
     const sprite = new Sprite(texture).setAnchor(0.5).setScale(${scale}).setPosition(640, 360);
@@ -2057,13 +2054,20 @@ const spritesheetSnippet = (
   const frames = named
     ? `sheet.getAnimationFrameNames(${JSON.stringify(state.animation)}).map(name => sheet.getFrame(name))`
     : `[${state.frames.map(name => JSON.stringify(name)).join(', ')}].map(name => sheet.getFrame(name))`;
+  const aseprite = item.atlasKey === 'animations.cinderAtlas';
+  const imports = aseprite
+    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs-aseprite';"]
+    : ["import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"];
+  const load = aseprite
+    ? `    const { spritesheet: sheet } = await this.loader.load({ type: AsepriteSheet, source: assets.${item.atlasKey}.source });`
+    : `    const [texture, data] = await Promise.all([this.loader.load(assets.${item.key}), this.loader.load(assets.${item.atlasKey})]);
+    const sheet = new Spritesheet(texture, data);`;
 
   return program(
-    ["import { AnimatedSprite, Application, Scene, Spritesheet } from '@codexo/exojs';"],
+    ["import { Application, Scene } from '@codexo/exojs';", ...imports],
     `  override async load(): Promise<void> {
-    const [texture, data] = await Promise.all([this.loader.load(assets.${item.key}), this.loader.load(assets.${item.atlasKey})]);
-    const sheet = new Spritesheet(texture, data);
-    const sprite = new AnimatedSprite(texture, {
+${load}
+    const sprite = new AnimatedSprite(sheet.texture, {
       preview: { frames: ${frames}, fps: ${state.fps}, repeat: ${state.loop ? -1 : 1} },
     });
 
@@ -2138,7 +2142,7 @@ ${
 const fontSnippet = (item: BrowserItem, state: { text: string; size: number; bitmap: boolean }): string =>
   state.bitmap
     ? program(
-        ["import { Application, BitmapText, Scene } from '@codexo/exojs';"],
+        ["import { Application, Scene } from '@codexo/exojs';", "import { BitmapText } from '@codexo/exojs/rendering';"],
         `  override async load(): Promise<void> {
     const font = await this.loader.load(assets.${item.key});
 
@@ -2146,7 +2150,7 @@ const fontSnippet = (item: BrowserItem, state: { text: string; size: number; bit
   }`,
       )
     : program(
-        ["import { Application, Color, Scene, Text } from '@codexo/exojs';"],
+        ["import { Application, Color, Scene } from '@codexo/exojs';", "import { Text } from '@codexo/exojs/rendering';"],
         `  override async load(): Promise<void> {
     // Loading a font registers its face with the document.
     const face = await this.loader.load(assets.${item.key});

@@ -1,0 +1,15 @@
+{
+  // The homepage scene uses the engine's types. Lint runs before any build, so it reads them from the workspace sources. The site itself
+  // is checked and built against the published entry points with `tsconfig.json`. ESLint does not follow the link of the config package,
+  // and the mappings are relative to their own file, so they are named by path.
+  "extends": ["./tsconfig.json", "../packages/exojs-config/typescript/workspace-paths.json"],
+  "compilerOptions": {
+    "customConditions": [
+      "@codexo/exojs-source",
+      "@codexo/exojs-spatial-source",
+      "@codexo/exojs-particles-source",
+      "@codexo/exojs-vfx-source"
+    ]
+  },
+  "include": ["src/home", "src/env.d.ts", "../src/typings.d.ts"]
+}

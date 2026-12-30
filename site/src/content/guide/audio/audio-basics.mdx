@@ -10,7 +10,9 @@ import Callout from '../../../components/Callout.astro';
 
 # Audio basics
 
-ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors — [`Sound`](/ExoJS/en/api/sound/) for short, pooled, decoded-buffer clips, [`Music`](/ExoJS/en/api/music/) for long, streamed, seekable tracks, and [`AudioStream`](/ExoJS/en/api/audio-stream/) for live or unbounded sources such as internet radio — and a **`Voice`** is the live, controllable playback instance you get back when you play one. You never call playback methods on the asset itself. Instead you call `app.audio.play(asset, options)`, which returns a `Voice`, and all live control (volume, fade, seek, loop, rate, pause) lives on that `Voice`.
+ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors — [`Sound`](/ExoJS/api/sound/) for short, pooled, decoded-buffer clips, [`Music`](/ExoJS/api/music/) for long, streamed, seekable tracks, and [`AudioStream`](/ExoJS/api/audio-stream/) for live or unbounded sources such as internet radio — and a **`Voice`** is the live, controllable playback instance you get back when you play one. You never call playback methods on the asset itself. Instead you call `app.audio.play(asset, options)`, which returns a `Voice`, and all live control (volume, fade, seek, loop, rate, pause) lives on that `Voice`.
+
+Try the [sound pads](#play-sound) first. Start the preview, then tap a pad to unlock audio and strike it. Watch the pad flash. With the canvas focused, tap **M** to mute the bus and strike again. Tap **M** again to restore sound. If the first tap is silent, check the browser tab and the audio file request before changing the volume.
 
 ## Sound, Music and AudioStream
 
@@ -24,9 +26,11 @@ ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors
 | Concurrent voices | Yes — `poolSize` controls the pool | No — one playhead, one active voice | No — one playhead, one active voice |
 | Default bus | `app.audio.sound` | `app.audio.music` | `app.audio.music` |
 
-Use `Sound` when you need many overlapping instances of the same short clip. Use `Music` for a finite track that the browser should stream rather than decode entirely into memory. Use `AudioStream` for a source that may never end. (A fourth descriptor, [`AudioGenerator`](/ExoJS/en/api/audio-generator/), synthesises tones from an oscillator — covered in the [Audio effects](/ExoJS/en/guide/audio/audio-effects/) chapter.)
+Use `Sound` when you need many overlapping instances of the same short clip. Use `Music` for a finite track that the browser should stream rather than decode entirely into memory. Use `AudioStream` for a source that may never end. (A fourth descriptor, [`AudioGenerator`](/ExoJS/api/audio-generator/), synthesises tones from an oscillator — covered in the [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter.)
 
 ## Loading and playing
+
+The following class is a fragment for `src/scenes/AudioScene.ts`. Use the linked source for imports, export the class and register it in `src/main.ts`. With an empty loader prefix, provide `public/audio/laser.ogg` and `public/audio/theme.ogg`.
 
 Preload both sources with `this.assets.load()`, then start scene-owned playback through `this.audio`. A `.ogg` path alone loads as a `Sound`; name a track `{ type: Music, source }` to stream it instead. Music and streams are ready at `canplay`: playback can start before the whole file has arrived. A path-backed `Sound` still needs an explicit load: neither `app.audio.play` nor `scene.audio.play` acquires its payload. Asset readiness and browser audio unlock are separate prerequisites:
 
@@ -71,7 +75,8 @@ A `Sound` or generator cannot be deferred honestly: a suspended `AudioContext`'s
 So start such playback from the unlock gesture — this is the canonical pattern:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const music: Sound;
@@ -105,7 +110,8 @@ Browsers won't start audio until the user interacts with the page. Trigger the f
 Per-play overrides are passed to `play()`; everything afterwards is controlled on the returned `Voice`:
 
 ```ts
-import { type Application, Sound, Time } from '@codexo/exojs';
+import { type Application, Time } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const sound: Sound;
@@ -122,7 +128,8 @@ voice.stop(Time.seconds(0.8));         // fade out over 0.8s, then stop
 Every `Voice` carries `volume` (get/set), `fade(to, duration)`, `stop(fade?)`, an `ended` flag, an `onEnd` signal, the bus it routes through (`voice.bus`), and an `output` hook for native routing or analysis. A pending scene voice has no output node yet; see [Scene-owned deferred playback](#scene-owned-deferred-playback) below. Beyond that base, a voice mixes in only the capabilities its backing node actually supports, and the type `play()` returns says which. A `Music` or `AudioStream` voice always carries them. A `Sound` voice carries the same set, but a skipped play call (audio locked, sound not loaded) returns an already-ended voice without them, so narrow it with an `'x' in voice` check. An `AudioGenerator` voice is pausable and rate-pitched, never seekable:
 
 ```ts
-import { type Application, Music, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Music, Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const track: Music;
@@ -203,7 +210,8 @@ Voice volume is linear gain in the range `[0, 1]`, where 1 is "as authored". The
 `fade(to, duration)` ramps a voice's volume without stopping it; `stop(fade)` ramps to zero and then releases the voice:
 
 ```ts
-import { type Voice, Time } from '@codexo/exojs';
+import { type Voice } from '@codexo/exojs/audio';
+import { Time } from '@codexo/exojs';
 
 declare const voice: Voice;
 
@@ -236,7 +244,8 @@ Pass `{ toVolume }` to fade the incoming voice to something other than full, and
 For rapid-fire SFX (gunshots, footsteps, UI clicks), set `poolSize` higher and use the default FIFO strategy:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const gunshot: Sound;
@@ -250,7 +259,8 @@ application.audio.play(gunshot); // oldest voice gets evicted when the pool is f
 Pitch variation for a richer sound is one line — randomise `playbackRate` per play:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const sound: Sound;
@@ -266,7 +276,8 @@ The audio system exposes three built-in buses: `app.audio.master`, `app.audio.mu
 Route a play through a specific bus with the `bus` option, or reassign a live voice's `bus`:
 
 ```ts
-import { type Application, AudioBus, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { AudioBus, Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const sound: Sound;
@@ -280,14 +291,15 @@ const line = application.audio.play(sound, { bus: voiceBus });
 line.bus = application.audio.master;
 ```
 
-Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filter chain. The [Audio effects](/ExoJS/en/guide/audio/audio-effects/) chapter covers bus filters in detail.
+Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filter chain. The [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter covers bus filters in detail.
 
 ## Audio sprites
 
 A `Sound` can define named sub-regions ("sprites") on the descriptor — useful when you bake several effects into a single file and want to address them by name rather than by offset:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
 
 declare const application: Application;
 declare const sound: Sound;
@@ -313,7 +325,7 @@ Writing the clip table in code stops scaling once a tool produces it. A `sound` 
 ```
 
 ```ts
-import { Assets } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 const assets = Assets.from({
   sfx: { type: 'sound', source: 'sfx.ogg', sprites: 'sfx.sprites.json' },
@@ -331,7 +343,7 @@ A malformed sheet — not an object, a non-clip entry, a non-finite time, or a w
 <a id="play-sound"></a>
 <ExamplePreview chapter="audio-basics" slug="play-sound" />
 
-Four loaded `Sound` pads, played from on-screen buttons or the keys 1-4, routed through their own `AudioBus` with a volume slider, a mute toggle, and an `AudioAnalyser` peak/RMS readout. Each pad waits for `onUnlock`, so the very first click is heard.
+Strike glass, brass and wood with a tap or keys 1, 2 and 3. Each impact creates a voice on the same bus. The waveform shows their combined signal. M mutes the bus.
 
 <a id="crossfade-tracks"></a>
 <ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
@@ -345,8 +357,8 @@ Start the tracks, then crossfade. Listen to the overlap during the ramp: the out
 
 ## Source effects, emitters and recording
 
-A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
+A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
 
 ## Where to go next
 
-Continue with [Spatial audio](/ExoJS/en/guide/audio/spatial-audio/), which covers 2D positional audio — how to place sounds in world space so they pan and attenuate based on the listener's position.
+Continue with [Spatial audio](/ExoJS/guide/audio/spatial-audio/), which covers 2D positional audio — how to place sounds in world space so they pan and attenuate based on the listener's position.

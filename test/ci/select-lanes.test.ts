@@ -147,6 +147,12 @@ describe('CI lane selection — engine/site areas', () => {
     expect(lanes.siteBuild).toBe(false);
   });
 
+  it.each(['build-api', 'api-cache', 'sort-union-members'])('runs guide consumers when %s changes', script => {
+    const { lanes } = decide(`site/scripts/${script}.ts`);
+    expect(lanes.unit).toBe(true);
+    expect(lanes.siteBuild).toBe(true);
+  });
+
   it('site-only change runs site build but NOT engine/browser/package lanes', () => {
     const { areas, lanes } = decide('site/src/pages/index.astro');
     expect(areas).toMatchObject({ engine: false, site: true, audioFx: false, tilemapWorker: false });
@@ -497,7 +503,7 @@ describe('CI lane selection - prose outside the documentation folders', () => {
   });
 
   it('the code beside that prose keeps every lane it had', () => {
-    expect(decide('scripts/release/cut.ts').lanes.releaseDryRun).toBe(true);
+    expect(decide('scripts/release/run.ts').lanes.releaseDryRun).toBe(true);
     expect(decide('test/perf/rendering/cull-margin-correctness.test.ts').lanes.unit).toBe(true);
     expect(decide('packages/exojs-bench/src/rendering/adapters/exojs.ts').lanes.benchStructural).toBe(true);
     expect(decide('packages/create-exo-app/templates/top-down/src/main.ts').lanes.createExoAppVerify).toBe(true);
@@ -592,7 +598,7 @@ describe('CI lane selection — site data gates the unit lane', () => {
 
   it('runtime package code still runs the example catalog', () => {
     expect(decide('packages/exojs-particles/src/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
-    expect(decide('packages/exojs-demo-assets/package.json').lanes.exampleSmoke).toBe(true);
+    expect(decide('packages/exojs-assets/package.json').lanes.exampleSmoke).toBe(true);
     expect(decide('packages/exojs-bench/src/rendering/adapters/exojs.ts').lanes.exampleSmoke).toBe(true);
   });
 

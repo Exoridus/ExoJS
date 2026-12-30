@@ -1,17 +1,8 @@
-import {
-  Color,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-  type Texture,
-  type Tween,
-  View,
-  type Voice,
-} from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { Color, Scene } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { type Music, type Voice } from '@codexo/exojs/audio';
+import { Graphics, type RenderingContext, Sprite, Text, type Texture, View } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 // #region guide:cinematic-scene
 const TITLE = 'VOID EMPEROR';
@@ -30,8 +21,8 @@ class CinematicScene extends Scene {
 
   override async load(): Promise<void> {
     [this.bossTexture, this.trackStream] = await Promise.all([
-      this.loader.load(demoAssets.spaceBossRed),
-      this.loader.load(demoAssets.musicLoopA),
+      this.loader.load(assets.textures.spaceBossRed),
+      this.loader.load(assets.music.loopA),
     ]);
   }
 

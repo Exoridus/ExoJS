@@ -1,4 +1,5 @@
-import { Label, ProgressBar, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Label, ProgressBar } from '@codexo/exojs/ui';
 
 // #region guide:scene-ui
 class GameScene extends Scene {

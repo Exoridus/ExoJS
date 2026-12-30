@@ -11,8 +11,8 @@ fn sampleLut3d(c: vec3<f32>) -> vec3<f32> {
     let bFrac = scaled - bLow;
     let invN2 = 1.0 / (n * n);
     let invN = 1.0 / n;
-    let halfPx = 0.5 / (n * n);
-    let halfRow = 0.5 / n;
+    let halfPx = 0.5 * invN2;
+    let halfRow = 0.5 * invN;
     let rOff = clamp(c.r, 0.0, 1.0) * (n - 1.0) * invN2;
     let gOff = clamp(c.g, 0.0, 1.0) * (n - 1.0) * invN + halfRow;
     let uLow = bLow * invN + rOff + halfPx;
@@ -27,15 +27,17 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     let src = textureSample(uTexture, uSampler, vUv);
     // The lookup coordinate is the straight colour, not the premultiplied
     // sample - see lut-rgb1d.wgsl for why.
-    let straight = select(vec3<f32>(0.0), src.rgb / src.a, src.a > 0.0);
+    let straight = select(vec3<f32>(0.0), src.rgb / select(1.0, src.a, src.a > 0.0), src.a > 0.0);
 
     // The straight sample is already linear light. uDomain selects which domain
     // the LUT was authored in - convert into it before indexing, then convert
     // the graded result back so the output stays linear.
     let domainSrgb = uniforms.uDomain > 0.5;
-    let domainRgb = select(straight, linearToSrgb(straight), domainSrgb);
+    var domainRgb = straight;
+    if (domainSrgb) { domainRgb = linearToSrgb(straight); }
     let result = sampleLut3d(domainRgb);
-    let graded = select(result, srgbToLinear(result), domainSrgb);
+    var graded = result;
+    if (domainSrgb) { graded = srgbToLinear(result); }
 
     return vec4<f32>(graded * src.a, src.a);
 }

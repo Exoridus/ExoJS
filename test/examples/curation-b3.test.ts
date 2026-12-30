@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+
+import * as Exo from '../support/example-runtime';
 
 const readScene = (file: string, expression: string, additions: Record<string, unknown> = {}): unknown => {
   const source = readFileSync(resolve('examples', `${file}.ts`), 'utf8');

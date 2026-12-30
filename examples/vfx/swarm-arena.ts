@@ -1,16 +1,5 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { BlendModes, Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import {
   GpuField,
   GpuParticleEffectLayerType,
@@ -139,8 +128,6 @@ class SwarmArenaScene extends Scene {
     this.sparks.blendMode = BlendModes.Additive;
     this.dust.blendMode = BlendModes.Additive;
     this.root.addChild(this.dust, this.sparks);
-    this.sparks.prepareParticleBackend(this.app.backend);
-    this.dust.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'SWARM ARENA',

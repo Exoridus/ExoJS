@@ -1,22 +1,8 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  getAudioContext,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sound,
-  type Spatializable,
-  Text,
-  VectorAction,
-  type Voice,
-} from '@codexo/exojs';
-import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { getAudioContext, Sound, type Spatializable, type Voice } from '@codexo/exojs/audio';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { startExample } from '@examples/runtime';
 
 const REF_DISTANCE = 50,
   MAX_DISTANCE = 560,
@@ -80,16 +66,21 @@ class ListenerAndSourceScene extends Scene {
       { x: GamepadAxis.LeftStickX, y: GamepadAxis.LeftStickY },
     ]),
   });
-  private panel!: ReturnType<
-    typeof demoPanel<{
-      orbit: ReturnType<typeof toggle>;
-      falloff: ReturnType<typeof choice<FalloffModel>>;
-      sound: ReturnType<typeof toggle>;
-    }>
-  >;
+  private orbit = false;
+  private enabled = false;
+  private falloff: FalloffModel = 'inverse';
+  private readonly toggle = (): void => {
+    this.enabled = !this.enabled;
+
+    if (this.enabled) {
+      void this.start();
+    } else {
+      this.stop();
+    }
+  };
   private angle = 0;
   private dragging = false;
-  private audioLocked = true;
+
   private alive = true;
   private failure = '';
   private pulse = 0;
@@ -97,33 +88,26 @@ class ListenerAndSourceScene extends Scene {
 
   override init(): void {
     const audio = this.app.audio;
-    this.audioLocked = audio.locked;
+
     this.sound = new Sound(createPulseLoop());
     this.previousTarget = audio.listener.target;
     this.previousPosition = { x: audio.listener.position.x, y: audio.listener.position.y };
     audio.listener.target = this.listener;
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: { orbit: toggle('Orbit', true), falloff: choice('Falloff', MODELS), sound: toggle('Sound', true) },
-      onChange: (key, _value, values) => {
-        if (key === 'orbit') {
-          this.dragging = false;
-          this.angle = Math.atan2(this.source.y - this.listener.y, this.source.x - this.listener.x);
-        }
+    this.inputs.onTrigger(Keyboard.Space, this.toggle);
+    this.inputs.onTrigger(Keyboard.O, () => {
+      this.orbit = !this.orbit;
+      this.angle = Math.atan2(this.source.y - this.listener.y, this.source.x - this.listener.x);
 
-        if (key === 'sound') {
-          if (values.sound) {
-            void this.start();
-          } else {
-            this.stop();
-          }
-        }
+      if (!this.enabled) {
+        this.toggle();
+      }
+    });
+    this.inputs.onTrigger(Keyboard.F, () => {
+      this.falloff = MODELS[(MODELS.indexOf(this.falloff) + 1) % MODELS.length]!;
 
-        if (this.voice) {
-          this.voice.distanceModel = values.falloff;
-        }
-      },
+      if (this.voice) {
+        this.voice.distanceModel = this.falloff;
+      }
     });
     this.inputs.attach(this.actions);
     this.app.input.onPointerDown.add(this.onDown);
@@ -135,13 +119,18 @@ class ListenerAndSourceScene extends Scene {
   }
 
   private readonly onDown = (_pointer: unknown, x: number, y: number): void => {
-    const { scale, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    if (Math.hypot(x - this.listener.x, y - this.listener.y) < 54) {
+      this.toggle();
 
-    if (this.audioLocked || y >= contentHeight * scale || this.app.interaction.nodeAt(x, y)) {
       return;
     }
 
-    this.panel.set('orbit', false);
+    this.orbit = false;
+
+    if (!this.enabled) {
+      this.toggle();
+    }
+
     this.source.x = x;
     this.source.y = y;
     this.clamp();
@@ -163,7 +152,7 @@ class ListenerAndSourceScene extends Scene {
       // Sounds played while locked are skipped, and the unlock this gesture starts settles asynchronously.
       await new Promise<void>(resolve => this.app.audio.onUnlock.add(() => resolve()));
 
-      if (!this.alive || !this.panel.values.sound) {
+      if (!this.alive || !this.enabled) {
         return;
       }
 
@@ -172,14 +161,14 @@ class ListenerAndSourceScene extends Scene {
         loop: true,
         volume: SOURCE_VOLUME,
         position: this.source,
-        distanceModel: this.panel.values.falloff,
+        distanceModel: this.falloff,
         refDistance: REF_DISTANCE,
         maxDistance: MAX_DISTANCE,
         rolloffFactor: ROLLOFF,
       }) as Voice & Spatializable;
       this.failure = '';
     } catch {
-      this.failure = 'Spatial voice could not start. Toggle Sound to retry.';
+      this.failure = 'Spatial voice could not start. Tap the listener to retry.';
     }
   }
 
@@ -190,17 +179,17 @@ class ListenerAndSourceScene extends Scene {
   }
 
   private clamp(): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = 2,
+      width = this.app.width / scale,
+      contentHeight = this.app.height / scale;
     this.source.x = Math.max(24 * scale, Math.min((width - 24) * scale, this.source.x));
     this.source.y = Math.max(48 * scale, Math.min((contentHeight - 24) * scale, this.source.y));
   }
 
   override update(delta: Seconds): void {
-    // Pointer presses arrive before update, after their unlock gesture may already have resumed audio.
-    this.audioLocked = this.app.audio.locked;
     const move = this.actions.move.value;
 
-    if (this.panel.values.orbit) {
+    if (this.orbit) {
       this.angle += delta * 1.1;
       this.source.x = this.listener.x + Math.cos(this.angle) * 220;
       this.source.y = this.listener.y + Math.sin(this.angle) * 140;
@@ -219,7 +208,9 @@ class ListenerAndSourceScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = 2,
+      width = this.app.width / scale,
+      contentHeight = this.app.height / scale;
     const listenerX = (width * scale) / 2,
       listenerY = (contentHeight * scale) / 2;
     this.source.x += listenerX - this.listener.x;
@@ -229,13 +220,22 @@ class ListenerAndSourceScene extends Scene {
     const dx = this.source.x - this.listener.x,
       dy = this.source.y - this.listener.y,
       distance = Math.hypot(dx, dy);
-    const gain = attenuation(this.panel.values.falloff, distance),
+    const gain = attenuation(this.falloff, distance),
       pan = distance ? Math.asin(dx / distance) / (Math.PI / 2) : 0;
     const g = this.graphics.clear();
     g.lineWidth = 2 * scale;
     g.fillColor = Color.transparent;
     g.lineColor = new Color(70, 90, 110);
-    g.drawCircle(this.listener.x, this.listener.y, MAX_DISTANCE);
+
+    for (let radius = 120; radius <= MAX_DISTANCE; radius += 88) {
+      g.drawCircle(this.listener.x, this.listener.y, radius);
+    }
+
+    if (this.voice) {
+      g.lineColor = new Color(101, 210, 210, this.pulse * 0.6);
+      g.drawCircle(this.source.x, this.source.y, 40 + (1 - this.pulse) * 90);
+    }
+
     g.lineColor = new Color(101, 210, 210);
     g.drawCircle(this.listener.x, this.listener.y, REF_DISTANCE);
     g.lineColor = new Color(136, 233, 126);
@@ -248,7 +248,11 @@ class ListenerAndSourceScene extends Scene {
     g.fillColor = new Color(101, 210, 210);
     g.drawCircle(this.source.x, this.source.y, 12 * scale);
     this.labels.style.fontSize = 14 * scale;
-    this.labels.text = `Fixed listener | distance ${distance.toFixed(0)} px | gain ${gain.toFixed(2)} (model) | pan ${pan.toFixed(2)} (model)`;
+    this.labels.text =
+      this.failure ||
+      (!this.enabled
+        ? 'Tap to place the sound'
+        : `${this.falloff}   ·   ${Math.round(gain * 100)}% gain   ·   ${Math.abs(pan) < 0.02 ? 'center' : `${(pan < 0 ? 'L ' : 'R ') + Math.round(Math.abs(pan) * 100)}%`}`);
     this.labels.layout = { maxWidth: (width - 24) * scale, maxHeight: 40 * scale, overflow: 'ellipsis' };
     this.labels.setPosition((width * scale) / 2, 26 * scale);
     this.ears.style.fontSize = 14 * scale;
@@ -256,11 +260,6 @@ class ListenerAndSourceScene extends Scene {
     context.render(g);
     context.render(this.labels);
     context.render(this.ears);
-    this.panel.status(
-      this.failure ||
-        `${this.app.audio.locked ? 'Click to enable audio' : 'AudioContext running'} | coded mono pulse ${this.voice ? 'playing' : 'stopped'} | ref ${REF_DISTANCE} / max ${MAX_DISTANCE} px | Click to place the source; drag or use arrow keys | Headphones reveal left / right`,
-      this.failure ? 'error' : 'neutral',
-    );
   }
 
   override destroy(): void {
@@ -275,7 +274,7 @@ class ListenerAndSourceScene extends Scene {
     window.removeEventListener('blur', this.onUp);
     this.app.audio.listener.target = this.previousTarget;
     this.app.audio.listener.position.set(this.previousPosition.x, this.previousPosition.y);
-    this.panel?.dispose();
+
     super.destroy();
   }
 }

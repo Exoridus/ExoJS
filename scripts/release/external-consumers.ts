@@ -37,8 +37,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { runtimeEntries } from '../lib/runtime-entries.ts';
 import { lineOf } from './legacy-shims.ts';
-import { LEGACY_SHIM_LINE, LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from './lockstep-packages.ts';
+import { LEGACY_SHIM_LINE, LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import { type ReleaseManifest, verifyManifestArtifacts } from './manifest.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,14 +59,9 @@ export interface ConsumerCheck {
 }
 
 /** The Core subpaths a consumer can import, beyond the root entry. */
-export const CORE_SUBPATHS: readonly string[] = [
-  ...RUNTIME_MODULES.map(module => module.subpath),
-  'debug',
-  'renderer-sdk',
-  'jsx',
-  'jsx-runtime',
-  'jsx-dev-runtime',
-];
+export const CORE_SUBPATHS: readonly string[] = runtimeEntries
+  .filter(entry => entry.name !== '@codexo/exojs' && entry.import)
+  .map(entry => entry.name.slice('@codexo/exojs/'.length));
 
 export const run = (command: string, args: string[], cwd: string): { code: number; output: string } => {
   try {
@@ -216,18 +212,23 @@ export const typecheckConsumer = (
 export const subpathConsumerSource = (subpath: string): string =>
   `import * as entry from '@codexo/exojs/${subpath}';\n\nexport type Surface = typeof entry;\nexport const surface: Surface = entry;\n`;
 
-const CONSUMER_TS = `import { ActionMap, Application, ButtonAction, Container, Keyboard, Scene } from '@codexo/exojs';
-import { DebugLayer, DebugOverlay, PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug';
-import { ParticleSystem, particlesExtension } from '@codexo/exojs/particles';
+const CONSUMER_TS = `import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input'; import { Application, Scene } from '@codexo/exojs'; import { Container } from '@codexo/exojs/rendering';
+import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics/2d';
+import { ParticleSystem, particlesExtension } from '@codexo/exojs/vfx';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
 import { TiledMap, tiledExtension } from '@codexo/exojs-tiled';
-import { PhysicsWorld } from '@codexo/exojs/physics';
-import { AudioAnalyser, BeatDetector, ReverbEffect } from '@codexo/exojs/audio-fx';
+import '@codexo/exojs-tiled/xml';
+import '@codexo/exojs-tiled/formats';
+import '@codexo/exojs-aseprite/binary';
+import '@codexo/exojs-aseprite/formats';
+import '@codexo/exojs-ldtk/formats';
+import { PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { AudioAnalyser, ReverbEffect } from '@codexo/exojs/audio/dsp'; import { BeatDetector } from '@codexo/exojs/audio/music';
 import { AsepriteSheet, asepriteExtension } from '@codexo/exojs-aseprite';
 import { LdtkMap, ldtkExtension } from '@codexo/exojs-ldtk';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
-import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting';
-import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/pathfinding';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
+import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting/2d';
+import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/navigation/2d';
 import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
 import { GpuField } from '@codexo/exojs/vfx';
 
@@ -285,15 +286,15 @@ export function bootstrap(): { app: Application; system: typeof ParticleSystem; 
  * Core and every Core subpath in one program, with no adapter: the adapters'
  * own declarations are not part of the Core contract under Node's resolution.
  */
-const namespaceFor = (subpath: string): string => `${subpath.replaceAll('-', '_')}Entry`;
+const namespaceFor = (subpath: string): string => `${subpath.replaceAll(/[-/]/g, '_')}Entry`;
 
-export const CORE_CONSUMER_TS = `import { Application, Container } from '@codexo/exojs';
+export const CORE_CONSUMER_TS = `import { Application } from '@codexo/exojs'; import { Container } from '@codexo/exojs/rendering';
 ${CORE_SUBPATHS.map(subpath => `import * as ${namespaceFor(subpath)} from '@codexo/exojs/${subpath}';`).join('\n')}
 
 export const entries = { ${CORE_SUBPATHS.map(namespaceFor).join(', ')} };
 
-export function physicsLayer(app: Application, world: physicsEntry.PhysicsWorld): debugEntry.DebugLayer {
-    return new debugEntry.PhysicsDebugDraw(app, world);
+export function physicsLayer(app: Application, world: physics_2dEntry.PhysicsWorld): debugEntry.DebugLayer {
+    return new debug_physics_2dEntry.PhysicsDebugDraw(app, world);
 }
 
 export function isNode(value: unknown): value is Container {
@@ -303,16 +304,17 @@ export function isNode(value: unknown): value is Container {
 
 const NODE_SMOKE = `import * as exo from '@codexo/exojs';
 import * as debug from '@codexo/exojs/debug';
-import * as particles from '@codexo/exojs/particles';
+import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
+import * as music from '@codexo/exojs/audio/music';
 import * as tilemap from '@codexo/exojs/tilemap';
 import * as tiled from '@codexo/exojs-tiled';
-import * as physics from '@codexo/exojs/physics';
-import * as audioFx from '@codexo/exojs/audio-fx';
+import * as physics from '@codexo/exojs/physics/2d';
+import * as audioFx from '@codexo/exojs/audio/dsp';
 import * as aseprite from '@codexo/exojs-aseprite';
 import * as ldtk from '@codexo/exojs-ldtk';
-import * as tilemapPhysics from '@codexo/exojs/tilemap-physics';
-import * as lighting from '@codexo/exojs/lighting';
-import * as pathfinding from '@codexo/exojs/pathfinding';
+import * as tilemapPhysics from '@codexo/exojs/tilemap/physics';
+import * as lighting from '@codexo/exojs/lighting/2d';
+import * as pathfinding from '@codexo/exojs/navigation/2d';
 import * as skeleton from '@codexo/exojs/skeleton';
 import * as vfx from '@codexo/exojs/vfx';
 
@@ -320,31 +322,31 @@ const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
   ['@codexo/exojs Scene', typeof exo.Scene === 'function'],
   ['@codexo/exojs/debug DebugOverlay', typeof debug.DebugOverlay === 'function'],
-  ['@codexo/exojs/debug PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(debug.PhysicsDebugDraw) === debug.DebugLayer],
-  ['@codexo/exojs/particles ParticleSystem', typeof particles.ParticleSystem === 'function'],
-  ['@codexo/exojs/particles particlesExtension', particles.particlesExtension != null],
+  ['@codexo/exojs/debug/physics/2d PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(physicsDebug.PhysicsDebugDraw) === debug.DebugLayer],
+  ['@codexo/exojs/vfx ParticleSystem', typeof vfx.ParticleSystem === 'function'],
+  ['@codexo/exojs/vfx particlesExtension', vfx.particlesExtension != null],
   ['@codexo/exojs/tilemap TileMap', typeof tilemap.TileMap === 'function'],
   ['@codexo/exojs/tilemap tilemapExtension', tilemap.tilemapExtension != null],
   ['@codexo/exojs-tiled TiledMap', typeof tiled.TiledMap === 'function'],
   ['@codexo/exojs-tiled tiledExtension', tiled.tiledExtension != null],
   ['facade TileMap identity (tiled === tilemap)', tiled.TileMap === tilemap.TileMap],
-  ['@codexo/exojs/physics PhysicsWorld', typeof physics.PhysicsWorld === 'function'],
-  ['@codexo/exojs/audio-fx AudioAnalyser', typeof audioFx.AudioAnalyser === 'function'],
-  ['@codexo/exojs/audio-fx BeatDetector', typeof audioFx.BeatDetector === 'function'],
-  ['@codexo/exojs/audio-fx ReverbEffect', typeof audioFx.ReverbEffect === 'function'],
+  ['@codexo/exojs/physics/2d PhysicsWorld', typeof physics.PhysicsWorld === 'function'],
+  ['@codexo/exojs/audio/dsp AudioAnalyser', typeof audioFx.AudioAnalyser === 'function'],
+  ['@codexo/exojs/audio/music BeatDetector', typeof music.BeatDetector === 'function'],
+  ['@codexo/exojs/audio/dsp ReverbEffect', typeof audioFx.ReverbEffect === 'function'],
   ['@codexo/exojs-aseprite AsepriteSheet', typeof aseprite.AsepriteSheet === 'function'],
   ['@codexo/exojs-aseprite asepriteExtension', aseprite.asepriteExtension != null],
   ['@codexo/exojs-ldtk LdtkMap', typeof ldtk.LdtkMap === 'function'],
   ['@codexo/exojs-ldtk ldtkExtension', ldtk.ldtkExtension != null],
   ['facade ldtk TileMap identity (ldtk === tilemap)', ldtk.TileMap === tilemap.TileMap],
-  ['@codexo/exojs/tilemap-physics TileColliderStreamer', typeof tilemapPhysics.TileColliderStreamer === 'function'],
-  ['@codexo/exojs/tilemap-physics buildObjectLayerColliders', typeof tilemapPhysics.buildObjectLayerColliders === 'function'],
-  ['@codexo/exojs/lighting Lighting', typeof lighting.Lighting === 'function'],
-  ['@codexo/exojs/lighting LitMaterial', typeof lighting.LitMaterial === 'function'],
-  ['@codexo/exojs/lighting PointLight', typeof lighting.PointLight === 'function'],
-  ['@codexo/exojs/pathfinding Pathfinder', typeof pathfinding.Pathfinder === 'function'],
-  ['@codexo/exojs/pathfinding GridSpace', typeof pathfinding.GridSpace === 'function'],
-  ['@codexo/exojs/pathfinding WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
+  ['@codexo/exojs/tilemap/physics TileColliderStreamer', typeof tilemapPhysics.TileColliderStreamer === 'function'],
+  ['@codexo/exojs/tilemap/physics buildObjectLayerColliders', typeof tilemapPhysics.buildObjectLayerColliders === 'function'],
+  ['@codexo/exojs/lighting/2d Lighting', typeof lighting.Lighting === 'function'],
+  ['@codexo/exojs/lighting/2d LitMaterial', typeof lighting.LitMaterial === 'function'],
+  ['@codexo/exojs/lighting/2d PointLight', typeof lighting.PointLight === 'function'],
+  ['@codexo/exojs/navigation/2d Pathfinder', typeof pathfinding.Pathfinder === 'function'],
+  ['@codexo/exojs/navigation/2d GridSpace', typeof pathfinding.GridSpace === 'function'],
+  ['@codexo/exojs/navigation/2d WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
   ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
   ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
   ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],
@@ -509,7 +511,7 @@ export const legacyShimConsumerSource = (shims: readonly LegacyShim[]): string =
   return lines.join('\n');
 };
 
-const JSX_ELEMENTS = `import { Container } from '@codexo/exojs';
+const JSX_ELEMENTS = `import { Container } from '@codexo/exojs/rendering';
 import type { JSX } from '@codexo/exojs/jsx';
 
 export class Tile extends Container {
@@ -538,7 +540,7 @@ export function Row(props: RowProps): JSX.Element {
 
 /** Element misuse a consumer compiler must reject, on top of {@link JSX_ELEMENTS}. */
 const JSX_TYPE_SOURCE = `${JSX_ELEMENTS}
-import { bindProperty, combineObservables, Dropdown, type DropdownItem, Observable, type ReadonlyObservable } from '@codexo/exojs';
+import { bindProperty, combineObservables, Observable, type ReadonlyObservable } from '@codexo/exojs'; import { Dropdown, type DropdownItem } from '@codexo/exojs/ui';
 
 const equipment = new Observable<ReadonlyArray<DropdownItem<number>>>([{ label: 'Sword', value: 1 }]);
 const dropdown = new Dropdown({ items: equipment.value });
@@ -745,7 +747,7 @@ export const jsxConsumerChecks = (consumerDir: string): ConsumerCheck[] => {
   return checks;
 };
 
-const REACT_COEXISTENCE_EXO = `import { Container, live, Observable } from '@codexo/exojs';
+const REACT_COEXISTENCE_EXO = `import { Container } from '@codexo/exojs/rendering'; import { live, Observable } from '@codexo/exojs';
 
 export const health = new Observable(100);
 export const buildHud = (): Container => (<Container name={live\`HP \${health}\`} x={health} />) as Container;
@@ -897,6 +899,15 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
     checks.push(
       typecheckConsumer(
         consumerDir,
+        'TypeScript NodeNext-resolution type-check (including adapter entries)',
+        'consumer-adapters-node',
+        CONSUMER_TS,
+        'nodenext',
+      ),
+    );
+    checks.push(
+      typecheckConsumer(
+        consumerDir,
         'TypeScript NodeNext-resolution type-check (Core and subpaths)',
         'consumer-core-node',
         CORE_CONSUMER_TS,
@@ -907,7 +918,15 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
     for (const resolution of ['bundler', 'nodenext'] as const) {
       for (const subpath of CORE_SUBPATHS) {
         const name = `TypeScript subpath-entry (${subpath}, ${resolution}) type-check`;
-        checks.push(typecheckConsumer(consumerDir, name, `consumer-${resolution}-${subpath}`, subpathConsumerSource(subpath), resolution));
+        checks.push(
+          typecheckConsumer(
+            consumerDir,
+            name,
+            `consumer-${resolution}-${subpath.replaceAll('/', '-')}`,
+            subpathConsumerSource(subpath),
+            resolution,
+          ),
+        );
       }
     }
 
@@ -921,7 +940,7 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
   }
 };
 
-/** Reuse the exact Core tarball already qualified by release:prepare. */
+/** Reuse the exact Core tarball already qualified by release prepare. */
 export const preparedCoreTarball = (rootDir: string, manifestPath: string): string => {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
   const version = (JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')) as { version: string }).version;
@@ -929,7 +948,7 @@ export const preparedCoreTarball = (rootDir: string, manifestPath: string): stri
   const drift = verifyManifestArtifacts(manifest, file => join(dirname(manifestPath), file));
 
   if (manifest.version !== version || manifest.revision !== revision || drift.length > 0) {
-    throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release:prepare first.');
+    throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release prepare first.');
   }
 
   return join(dirname(manifestPath), manifest.packages.find(pkg => pkg.name === '@codexo/exojs')!.file);

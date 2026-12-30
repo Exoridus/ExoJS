@@ -1,4 +1,5 @@
 import type { GltfAccessorLayout, GltfAccessorType } from './GltfAccessor';
+import type { GltfVariantMaterials } from './gltfSceneExtensions';
 
 /** Source layout and validated bounds, without parser buffers or expanded source arrays. */
 export interface GltfAccessorMetadata {
@@ -14,6 +15,7 @@ export interface GltfAccessorMetadata {
 export interface GltfPrimitiveMetadata {
   readonly attributes: Readonly<Record<string, GltfAccessorMetadata>>;
   readonly indices: GltfAccessorMetadata | undefined;
+  readonly variantMaterials: GltfVariantMaterials;
   readonly material: number | undefined;
   readonly mode: 4 | 5 | 6;
   readonly targets: ReadonlyArray<Readonly<Record<string, GltfAccessorMetadata>>>;

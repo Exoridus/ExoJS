@@ -1,4 +1,7 @@
-import { type Application, AudioStream, type LoadingQueue, Music, type Scene, Sound, Texture, Video } from '@codexo/exojs';
+import { type Application, type Scene } from '@codexo/exojs';
+import { type LoadingQueue } from '@codexo/exojs/assets';
+import { AudioStream, Music, Sound } from '@codexo/exojs/audio';
+import { Texture, Video } from '@codexo/exojs/rendering';
 
 declare const app: Application;
 declare const scene: Scene;

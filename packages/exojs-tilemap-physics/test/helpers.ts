@@ -1,4 +1,4 @@
-import { type Texture, TextureRegion } from '@codexo/exojs';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import {
   ObjectKind,
   ObjectLayer,

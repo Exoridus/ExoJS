@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  LutFilter,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  type Texture,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { LutFilter, type RenderingContext, Sprite, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const LUT_SIZE = 17;
@@ -84,7 +76,7 @@ const LOOKS = [
   { name: 'Identity (off)', transform: (r: number, g: number, b: number): [number, number, number] => [r, g, b] },
 ];
 
-const PRIMARY_RAMP = assets.primaryRamp;
+const PRIMARY_RAMP = assets.textures.primaryRamp;
 
 class ColorGradingScene extends Scene {
   private luts!: Texture[];

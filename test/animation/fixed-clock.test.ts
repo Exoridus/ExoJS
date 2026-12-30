@@ -1,4 +1,4 @@
-import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 import { AnimationClip, AnimationController, AnimationSystem } from '#animation/index';
@@ -38,7 +38,7 @@ const run = async (rate: number, clock: 'frame' | 'fixed') => {
     events: [{ time: 0.025, name: 'hit' }],
   });
   const controller = skeleton.animate({ states: { attack } });
-  const world = new PhysicsWorld({ fixedDelta: step });
+  const world = new PhysicsWorld();
   const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new CircleShape(1), isSensor: true }] }));
   const samples: Array<{ rotation: number; x: number; y: number }> = [];
   const events: Array<{ tick: number; rotation: number }> = [];

@@ -24,6 +24,16 @@ declare module '*.css?inline' {
   export default content;
 }
 
+declare module 'monaco-editor/esm/vs/language/typescript/ts.worker.js' {
+  export const ts: { typescript: typeof import('typescript') };
+  export class TypeScriptWorker {
+    constructor(context: unknown, data: unknown);
+    getLanguageService(): import('typescript').LanguageService;
+    getExtraLibs(): Record<string, { content: string }>;
+  }
+  export function initialize(factory: (context: unknown, data: unknown) => TypeScriptWorker): void;
+}
+
 declare module '*?worker' {
   const WorkerConstructor: new () => Worker;
   export default WorkerConstructor;

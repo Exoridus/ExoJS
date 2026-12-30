@@ -1,6 +1,7 @@
-import { BlendModes, type Seconds, type Texture } from '@codexo/exojs';
-import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs/particles';
+import { type Seconds } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { BlendModes, type Texture } from '@codexo/exojs/rendering';
+import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { PARTICLE_LIFETIME, PARTICLE_PREROLL_STEPS, PARTICLE_STEP, PARTICLE_TINT } from '../particles';
 import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from '../world';

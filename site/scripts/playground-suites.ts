@@ -20,7 +20,10 @@ const GROUPS = [
   { name: 'example-lifecycle', suite: 'lifecycle' },
   { name: 'console', suite: 'shell' },
   { name: 'widget-lab', suite: 'shell' },
+  { name: 'guide', suite: 'shell' },
   { name: 'assets', suite: 'assets' },
+  // Last, because it ends the graphics process of the browser.
+  { name: 'home', suite: 'lifecycle' },
 ] as const satisfies ReadonlyArray<{ name: string; suite: PlaygroundSuite }>;
 
 export type PlaygroundGroup = (typeof GROUPS)[number]['name'];

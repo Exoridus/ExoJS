@@ -1,17 +1,9 @@
-import {
-  Application,
-  Color,
-  DropShadowFilter,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { DropShadowFilter, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, slider, toggle } from '@examples/runtime';
 
-const SHIP = assets.ship;
+const SHIP = assets.textures.ship;
 
 class DropShadowFilterScene extends Scene {
   private shadow!: DropShadowFilter;

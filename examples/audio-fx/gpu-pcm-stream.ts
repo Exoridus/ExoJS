@@ -1,21 +1,18 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
+import { Shader } from '@codexo/exojs/rendering';
 import {
-  Application,
-  Color,
   type ColorTextureFormat,
-  createFilterShader,
-  FixedResolutionCanvasSizing,
-  getAudioContext,
   type PixelRead,
   type PixelReader,
   type RenderingContext,
   RenderTexture,
-  Scene,
   ShaderFilter,
   Text,
   TextureFormat,
   UniformType,
-} from '@codexo/exojs';
-import { PcmStreamSource } from '@codexo/exojs/audio-fx';
+} from '@codexo/exojs/rendering';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 const blockFrames = 1024;
@@ -29,8 +26,8 @@ const FORMATS = {
 
 type FormatName = keyof typeof FORMATS;
 
-const soundShader = createFilterShader({
-  uniforms: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
+const soundShader = new Shader({
+  uniformSchema: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
   glsl: {
     fragment: `#version 300 es
 precision highp float;
@@ -70,7 +67,7 @@ class GpuPcmStreamScene extends Scene {
   private reader: PixelReader<Uint8ClampedArray> | PixelReader<Float32Array> | null = null;
   private target: RenderTexture | null = null;
   private readonly input = new RenderTexture(1, 1);
-  private filter: ShaderFilter<typeof soundShader.uniforms> | null = null;
+  private filter: ShaderFilter<typeof soundShader.uniformSchema> | null = null;
   private readonly left = new Float32Array(blockFrames);
   private readonly right = new Float32Array(blockFrames);
   private readonly channels = [this.left, this.right];
@@ -160,7 +157,7 @@ class GpuPcmStreamScene extends Scene {
     }
 
     try {
-      this.filter = ShaderFilter.from(soundShader);
+      this.filter = new ShaderFilter({ shader: soundShader });
       this.target = new RenderTexture(blockFrames, 1, { format: this.format });
       this.reader =
         this.format === TextureFormat.Rgba8

@@ -167,7 +167,7 @@ Native property readers remain ordinary values. Unchanged reader results do not 
 
 Custom widget `_relayout()` and `_repaint()` preparation hooks are synchronous, like scene lifecycle hooks. Their `Synchronous` return contract rejects async overrides, with a runtime Promise check for JavaScript callers. Prepare native geometry and resources there; ordinary model reactions belong in effects or event handlers. Layout settles before dependent paint preparation, and revisions preserve invalidations raised during preparation.
 
-General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent; use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/).
+General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent; use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/guide/runtime/jsx-construction/).
 
 Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only native property slots that have been bound receive read synchronization. Once tracked, a slot retains its local instrumentation until node destruction so even an unobserved computed can follow local assignments or a replacement binding after unbinding; the old source subscription ends immediately. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding; there is no global getter interception.
 
@@ -177,6 +177,6 @@ Bindings belong to their nodes and end on destruction. Detaching or reparenting 
 
 ## Where to go next
 
-- [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/) covers snapshots, live readers, controls, and structural ranges.
-- [UI & widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) covers layout, focus, and themes.
-- [Scene graph](/ExoJS/en/guide/runtime/scene-graph/) explains persistent nodes and their ownership.
+- [JSX construction](/ExoJS/guide/runtime/jsx-construction/) covers snapshots, live readers, controls, and structural ranges.
+- [UI & widgets](/ExoJS/guide/runtime/ui-and-widgets/) covers layout, focus, and themes.
+- [Scene graph](/ExoJS/guide/runtime/scene-graph/) explains persistent nodes and their ownership.

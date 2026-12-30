@@ -327,7 +327,7 @@ export class SystemRegistry implements Destroyable {
 
   /**
    * Register `system`, returning it unchanged for fluent capture
-   * (`const world = app.systems.add(new PhysicsWorld({ fixedDelta: app.fixedTimeStep }))`).
+   * (`const world = app.systems.add(new PhysicsWorld())`).
    * Adding the same object twice is a no-op. See the class docs for buffering
    * timing.
    *
@@ -547,6 +547,11 @@ export class SystemRegistry implements Destroyable {
   /** Whether `system` is currently registered and eligible to run - `false` for a not-yet-eligible buffered add or an already-removed system. */
   public has(system: System): boolean {
     return this._registrations.get(system)?.active === true;
+  }
+
+  /** Owning application, or null for a standalone registry. */
+  public get app(): Application | null {
+    return this._owner?.app ?? null;
   }
 
   /** Number of systems currently registered and eligible to run. */

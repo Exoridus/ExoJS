@@ -1,4 +1,5 @@
-import { Rectangle, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 
 import { GpuParticleAdaptation } from '../../../packages/exojs-particles/src/GpuParticleAdaptation';
 import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';

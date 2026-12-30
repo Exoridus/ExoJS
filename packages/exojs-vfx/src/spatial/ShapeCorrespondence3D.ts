@@ -1,4 +1,4 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 
 import { ParticleShape3D } from './ParticleShape3D';
 import { createSpatialRandom, readSpatialNumber, spatialMortonBits, validateSpatialSampleCount } from './spatialSampling';

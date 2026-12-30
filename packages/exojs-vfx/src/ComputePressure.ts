@@ -1,7 +1,8 @@
 /// <reference types="@webgpu/types" />
 
 import { Color } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 
 import wgsl from '#shaders/vfx-fluid-pressure.wgsl';
 
@@ -161,8 +162,7 @@ export class ComputePressure implements FluidPressureSolver {
       4,
     );
 
-    gpu.flush();
-    gpu.passCoordinator.endPass();
+    gpu.flushPending();
     device.queue.writeBuffer(uniform, 0, data);
 
     const divergence = gpu.getTextureBinding(field.diagnosticsField.texture).view;

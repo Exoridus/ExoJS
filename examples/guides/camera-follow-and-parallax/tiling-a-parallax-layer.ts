@@ -1,4 +1,4 @@
-import { Graphics } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:tiling-a-parallax-layer
 const viewW = 800;

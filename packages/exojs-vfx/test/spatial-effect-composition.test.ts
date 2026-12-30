@@ -1,10 +1,16 @@
-import { Color, Container, type Texture, Time } from '@codexo/exojs';
-import { Matrix4, Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { Color, Time } from '@codexo/exojs';
+import { PointLight3D, PunctualLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { Matrix4, Vector3 } from '@codexo/exojs/math';
+import { Container, type Texture } from '@codexo/exojs/rendering';
+import { Node3D } from '@codexo/exojs/spatial';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import type { CustomEffectLayer } from '../src/composition/EffectDefinition';
+import type { LightEffectLayer3D } from '../src/composition/EffectDefinition3D';
 import type { EffectLayerType3D } from '../src/composition/EffectLayerType3D';
 import { EffectTimeline3D } from '../src/composition/EffectTimeline3D';
+import { LightEffectLayerType3D } from '../src/composition/LightEffectLayerType3D';
 import { ParticleEffectLayerType3D } from '../src/composition/ParticleEffectLayerType3D';
 import { VisualEffect } from '../src/composition/VisualEffect';
 import { VisualEffect3D } from '../src/composition/VisualEffect3D';
@@ -456,6 +462,155 @@ describe('native spatial particle effect adapter', () => {
       type.validate({ type: 'particles3d', capacity: 4, eventCapacity: 0, subEmission: { trigger: 'death', count: 0, maxDepth: 0 } }),
     ).not.toThrow();
     expect(() => new VisualEffectInstance3D(new VisualEffect({ id: 'wrong', timeline: [] }) as never)).toThrow('explicitly spatial');
+  });
+});
+
+describe('native spatial light effect adapter', () => {
+  const lightEffect = (
+    layer: Partial<Record<keyof LightEffectLayer3D, unknown>> = {},
+    resources: Record<string, { type: 'external' }> = { scene: { type: 'external' } },
+  ) =>
+    new VisualEffect3D({
+      id: 'lantern',
+      parameters: { active: { type: 'boolean', default: true }, glow: { type: 'number', default: 1, min: 0, max: 1 } },
+      resources,
+      layerTypes: [new LightEffectLayerType3D()],
+      timeline: [
+        {
+          id: 'flash',
+          at: 0,
+          duration: 0.5,
+          position: { x: 1, y: 2, z: 3 },
+          layer: { type: 'light3d', environment: 'scene', tint: '#ff0000', intensity: 4, radius: 3, ...layer } as LightEffectLayer3D,
+          bindings: [
+            { parameter: 'active', property: 'enabled' },
+            { parameter: 'glow', property: 'opacity' },
+          ],
+        },
+      ],
+    });
+
+  test('admits concurrent effect lights up to each environment limit', () => {
+    const plain = new SpatialEnvironment();
+    const clustered = new SpatialEnvironment();
+    plain.maxPointLights = 8;
+    enableClusteredLights(clustered, { maxPointLights: 16 });
+    const automatic = new SpatialEnvironment();
+    const instances = [plain, clustered, automatic].flatMap(environment =>
+      Array.from(
+        { length: 12 },
+        (_, index) => new VisualEffectInstance3D(lightEffect(), { position: { x: index, y: 0, z: 0 }, resources: { scene: environment } }),
+      ),
+    );
+
+    for (const instance of instances) {
+      instance.update(0.1);
+    }
+
+    expect([plain.pointLights.length, clustered.pointLights.length, automatic.pointLights.length]).toEqual([8, 12, 12]);
+    expect(() => plain.validate()).not.toThrow();
+    expect(() => clustered.validate()).not.toThrow();
+
+    for (const instance of instances) {
+      instance.destroy();
+    }
+
+    expect([plain.pointLights.length, clustered.pointLights.length, automatic.pointLights.length]).toEqual([0, 0, 0]);
+  });
+
+  test.each([7, 8])('preserves %i application point lights in a fixed environment', count => {
+    const scene = new SpatialEnvironment();
+    scene.lightingMode = 'fixed';
+    scene.maxPointLights = 8;
+    const owned = Array.from({ length: count }, () => new PointLight3D());
+    scene.pointLights.push(...owned);
+    const effect = new VisualEffectInstance3D(lightEffect(), { resources: { scene } });
+    effect.update(0.1);
+    expect(scene.pointLights).toHaveLength(8);
+    scene.validate();
+    effect.destroy();
+    expect(scene.pointLights).toEqual(owned);
+  });
+
+  test.each([8, 12])('shares %i slots with punctual lights and retries in update order', limit => {
+    const scene = new SpatialEnvironment();
+
+    scene.maxPointLights = limit;
+    scene.lightingMode = limit === 8 ? 'auto' : 'clustered';
+
+    const owned = Array.from({ length: limit - 2 }, () => new PointLight3D());
+    const punctual = new PunctualLight3D('point', new Node3D());
+    scene.pointLights.push(...owned);
+    scene.punctualLights.push(punctual);
+    const first = new VisualEffectInstance3D(lightEffect(), { resources: { scene } });
+    const second = new VisualEffectInstance3D(lightEffect(), { resources: { scene } });
+    first.update(0.05);
+    const light = scene.pointLights.at(-1);
+    second.update(0.05);
+    expect(scene.pointLights).toHaveLength(limit - 1);
+    expect(scene.pointLights.at(-1)).toBe(light);
+    scene.validate();
+
+    first.setParameters({ active: false });
+    first.update(0.05);
+    expect(scene.pointLights).toEqual(owned);
+    second.update(0.05);
+    expect(scene.pointLights).toHaveLength(limit - 1);
+    expect(scene.pointLights.at(-1)).not.toBe(light);
+    first.setParameters({ active: true });
+    first.update(0.05);
+    scene.validate();
+    second.destroy();
+    expect(scene.pointLights).toEqual(owned);
+    first.update(0.05);
+    expect(scene.pointLights.at(-1)).toBe(light);
+    first.destroy();
+    expect(scene.pointLights).toEqual(owned);
+    expect(scene.punctualLights).toEqual([punctual]);
+    scene.validate();
+  });
+
+  test('shines in the borrowed environment at the layer world position only while its window is open', () => {
+    const environment = new SpatialEnvironment();
+    const instance = new VisualEffectInstance3D(lightEffect(), { position: { x: 10, y: 0, z: 0 }, resources: { scene: environment } });
+    expect(environment.pointLights).toHaveLength(0);
+    instance.update(0.1);
+    expect(environment.pointLights).toHaveLength(1);
+    const light = environment.pointLights[0]!;
+    expect([light.position.x, light.position.y, light.position.z]).toEqual([11, 2, 3]);
+    expect(light.color).toEqual([1, 0, 0]);
+    expect([light.intensity, light.radius]).toEqual([4, 3]);
+    instance.setParameters({ glow: 0.5 });
+    instance.update(0.1);
+    expect(light.intensity).toBe(2);
+    instance.update(0.5);
+    expect(environment.pointLights).toHaveLength(0);
+    instance.destroy();
+    expect(environment.pointLights).toHaveLength(0);
+  });
+
+  test('destroying a shining instance removes only its own light', () => {
+    const environment = new SpatialEnvironment();
+    const other = new PointLight3D();
+    environment.pointLights.push(other);
+    const instance = new VisualEffectInstance3D(lightEffect(), { resources: { scene: environment } });
+    instance.update(0.1);
+    expect(environment.pointLights).toHaveLength(2);
+    instance.destroy();
+    expect(environment.pointLights).toEqual([other]);
+  });
+
+  test('rejects invalid data, undeclared environments and a borrowed resource of another kind', () => {
+    expect(() => lightEffect({ radius: 0 })).toThrow('radius');
+    expect(() => lightEffect({ intensity: -1 })).toThrow('intensity');
+    expect(() => lightEffect({ cone: 1 } as never)).toThrow();
+    expect(() => lightEffect({ radius: -5, data: { type: 'light3d', environment: 'scene' } } as never)).toThrow();
+    expect(() => lightEffect({}, {})).toThrow('external');
+    const instance = new VisualEffectInstance3D(lightEffect(), { resources: { scene: {} } });
+    instance.update(0.1);
+    expect(instance.outcome).toMatchObject({ status: 'failed' });
+    expect(String((instance.outcome as { error?: unknown }).error)).toContain('SpatialEnvironment');
+    instance.destroy();
   });
 });
 

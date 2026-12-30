@@ -99,6 +99,11 @@ for (const original of scenes) {
         rays: quality.name === 'high' ? 64 : quality.settings.rays,
         steps: quality.name === 'low' ? 32 : quality.name === 'balanced' ? 64 : 128,
       };
+      const bitmaskSettings = {
+        ...quality.settings,
+        slices: quality.name === 'low' ? 4 : quality.name === 'balanced' ? 6 : 8,
+        steps: quality.name === 'low' ? 64 : quality.name === 'balanced' ? 128 : 256,
+      };
       const candidates = {
         'ray-march-initial-depth-window': {
           estimate: referenceRayMarchModel(snapshot, x, y, quality.settings, 'initial-depth-window'),
@@ -110,7 +115,7 @@ for (const original of scenes) {
         },
         'ray-march-local-plane': { estimate: referenceRayMarchModel(snapshot, x, y, quality.settings), settings: quality.settings },
         'ray-march': { estimate: referenceProjectedRayModel(snapshot, x, y, projectedSettings), settings: projectedSettings },
-        'visibility-bitmask': { estimate: referenceBitmaskModel(snapshot, x, y, quality.settings), settings: quality.settings },
+        'visibility-bitmask': { estimate: referenceBitmaskModel(snapshot, x, y, bitmaskSettings), settings: bitmaskSettings },
       };
 
       for (const [technique, { estimate, settings }] of Object.entries(candidates)) {

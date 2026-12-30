@@ -4,11 +4,10 @@ import { compressedLevelByteLength, CompressedTextureFormat as Format } from '#r
 import type { Rgba8TextureLevel } from '#rendering/texture/pixelPayload';
 import type { TextureAlphaMode, TextureColorSpace } from '#rendering/texture/TextureOptions';
 
-import { type Ktx2Descriptor, parseKtx2Descriptor } from './ktx2Descriptor';
+import { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './ktx2Descriptor';
 import { formatByVkFormat, ktx2LevelAlignment, vkFormatRgba8Srgb, vkFormatRgba8Unorm } from './ktx2Profile';
 
-/** `«KTX 20»\r\n\x1A\n` - the 12-byte KTX2 file identifier. */
-const identifier = Object.freeze([0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a]);
+export { isKtx2 } from './ktx2Descriptor';
 
 /** Supercompression schemes, by their KTX2 numeric id. */
 const supercompressionNames = new Map<number, string>([
@@ -50,16 +49,6 @@ export interface Ktx2UncompressedPayload {
 
 /** What {@link parseKtx2} produces. */
 export type Ktx2Payload = Ktx2CompressedPayload | Ktx2UncompressedPayload;
-
-/**
- * Whether `bytes` begin with the KTX2 identifier.
- *
- * Sniffed from the payload rather than trusted from the file suffix: the
- * `texture` type accepts both container and image bytes under one identity, and
- * a variant rule may hand it either.
- */
-export const isKtx2 = (bytes: Uint8Array): boolean =>
-  bytes.length >= identifier.length && identifier.every((expected, index) => bytes[index] === expected);
 
 const fail = (source: string, message: string): never => {
   throw new AssetDecodeError({ message: `KTX2 file "${source}": ${message}`, assetType: 'ktx2' });

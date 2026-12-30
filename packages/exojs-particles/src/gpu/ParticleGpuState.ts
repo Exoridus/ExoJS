@@ -1,9 +1,9 @@
 /// <reference types="@webgpu/types" />
 
-import type { Rectangle } from '@codexo/exojs';
-import type { Texture } from '@codexo/exojs';
+import type { Rectangle } from '@codexo/exojs/math';
 import type { ComputeBindGroupEntry } from '@codexo/exojs/renderer-sdk';
 import { reflectComputeBindings, WebGpuComputePipeline, WebGpuStorageBuffer, WebGpuUniformBuffer } from '@codexo/exojs/renderer-sdk';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import { lookupSize, uploadParticleLookup } from '#modules/particleLookup';
 import type { ParticleTextureBinding } from '#modules/ParticleShaderContribution';

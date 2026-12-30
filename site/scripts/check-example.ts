@@ -148,7 +148,7 @@ const main = async (): Promise<void> => {
       servedBuild = await manifest.json();
     }
 
-    await page.goto(`${host}${SITE_BASE}/en/playground/?version=current&example=${encodeURIComponent(example)}`, {
+    await page.goto(`${host}${SITE_BASE}/playground/?version=current&example=${encodeURIComponent(example)}`, {
       waitUntil: 'domcontentloaded',
     });
 

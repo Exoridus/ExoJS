@@ -1,4 +1,6 @@
-import { Color, Rectangle, RenderPipeline, RenderTexture, Signal, Sprite, Texture, TextureFormat, View } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { RenderPipeline, RenderTexture, Sprite, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { NormalBatches } from '../src/backends/normalBatches';

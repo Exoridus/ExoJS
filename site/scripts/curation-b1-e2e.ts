@@ -3,7 +3,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application, BitmapText, Color, Graphics, Sprite, Text, Tween, View } from '@codexo/exojs';
+import type { Application, Color } from '@codexo/exojs';
+import type { Tween } from '@codexo/exojs/animation';
+import type { BitmapText, Graphics, Sprite, Text, View } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 const { values } = parseArgs({
@@ -95,7 +97,7 @@ const openExample = async (page: Page, slug: string, width: number, height: numb
 
     await route.fulfill({ response, body });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30_000 });
   await page.frameLocator('iframe[src*="preview.html"]').locator('.exo-demo-bar').waitFor({ timeout: 30_000 });
   const frame = page.frames().find(candidate => candidate.url().includes('preview.html'))!;

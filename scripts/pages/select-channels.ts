@@ -130,8 +130,18 @@ const isTrustedRelease = (run: WorkflowRunMeta, policy: SelectionPolicy): boolea
   completedSuccessfully(run) &&
   run.workflowId === policy.releaseWorkflowId &&
   run.workflowPath === RELEASE_WORKFLOW_PATH &&
-  run.event === 'push' &&
-  STABLE_RELEASE_TAG.test(run.headBranch ?? '');
+  ((run.event === 'push' && STABLE_RELEASE_TAG.test(run.headBranch ?? '')) ||
+    (run.event === 'workflow_dispatch' && run.headBranch === 'main'));
+
+const publishedByRelease = ({ run, artifacts }: CandidateRun): boolean =>
+  artifacts.some(
+    artifact =>
+      artifact.name === `published-${run.headSha}` &&
+      artifact.runId === run.id &&
+      !artifact.expired &&
+      artifact.digest !== null &&
+      DIGEST.test(artifact.digest),
+  );
 
 interface Qualified {
   kind: 'ci' | 'release';
@@ -148,6 +158,10 @@ interface Qualified {
 const candidateOf = (entry: CandidateRun, channel: SiteChannel): { artifact: ArtifactMeta; attempt: number } | { note: string } | null => {
   const { run } = entry;
   let best: { artifact: ArtifactMeta; attempt: number } | null = null;
+
+  if (run.event === 'workflow_dispatch' && !publishedByRelease(entry)) {
+    return null;
+  }
 
   for (const artifact of entry.artifacts) {
     const parsed = parseCandidateArtifactName(artifact.name);
@@ -310,10 +324,14 @@ export const selectChannels = (input: SelectionInput): Selection => {
   const notes: string[] = [];
   const trigger = input.trigger;
 
-  if (!isTrustedCiPush(trigger, input.policy) && !isTrustedRelease(trigger, input.policy)) {
+  const publishedRelease =
+    isTrustedRelease(trigger, input.policy) &&
+    (trigger.event === 'push' || input.releaseRuns.some(entry => entry.run.id === trigger.id && publishedByRelease(entry)));
+
+  if (!isTrustedCiPush(trigger, input.policy) && !publishedRelease) {
     return {
       deploy: false,
-      reason: `untrusted trigger: run ${trigger.id} (${trigger.event} on ${String(trigger.headBranch)}, ${String(trigger.conclusion)}) is not a successful same-repository CI push to a channel branch or a stable Release tag`,
+      reason: `untrusted trigger: run ${trigger.id} (${trigger.event} on ${String(trigger.headBranch)}, ${String(trigger.conclusion)}) is not a successful same-repository CI push to a channel branch or a published stable release`,
       problems: [],
       notes,
       channels: {
@@ -545,7 +563,7 @@ const main = async (): Promise<void> => {
     ciRuns.push(...(await withArtifacts(client, runs)));
   }
 
-  const releaseRuns = await withArtifacts(client, await listRuns(client, release.id, 'event=push&status=success&per_page=10'));
+  const releaseRuns = await withArtifacts(client, await listRuns(client, release.id, 'status=success&per_page=20'));
   const previous = await findPrevious(client, current.workflow_id, currentId);
   const history = { stable: {}, next: {} } as Record<SiteChannel, Record<string, number | null>>;
 

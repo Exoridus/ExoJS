@@ -175,7 +175,11 @@ export const planLocalLanes = (effective: EffectiveLanes, options: LocalLaneOpti
     ...(selectedEffective.exampleSmoke ? [SMOKE_LANE] : []),
   ]
     .filter(
-      lane => lane.stage !== 'test' || lane.id === 'unit' || policy.browser.includes(lane.id) || (lane.id === 'bench' && policy.bench),
+      lane =>
+        lane.stage !== 'test' ||
+        lane.id === 'unit' ||
+        policy.browser.includes(lane.id === 'webgpu-workloads' ? 'webgpu' : lane.id) ||
+        (lane.id === 'bench' && policy.bench),
     )
     .filter(lane => lane.id !== 'smoke' || policy.smoke)
     .filter(lane => lane.id !== 'unit' || policy.fullUnit || unitCommand !== '')
@@ -196,7 +200,7 @@ export const planLocalLanes = (effective: EffectiveLanes, options: LocalLaneOpti
                 projects: [project],
                 name: `${lane.id}-${index}`,
                 full,
-                serial: lane.id === 'webgpu' && index === 0,
+                serial: lane.when === 'browserWebgpu' && index === 0,
                 committed: options.prePush && options.head !== undefined,
               }),
             )

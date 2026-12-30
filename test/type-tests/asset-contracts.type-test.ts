@@ -14,10 +14,10 @@ import {
   type KindByPath,
   type Loader,
   musicType,
-  Texture,
   textureType,
   videoType,
-} from '@codexo/exojs';
+} from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogValueLeaf } from './helpers/catalog-leaf';
 

@@ -30,8 +30,6 @@ const colourFragmentStages = [
   'src/rendering/filters/shaders/lut-3d.frag',
   'src/rendering/filters/shaders/lut-rgb1d.frag',
   'packages/exojs-particles/src/renderers/shaders/particle.frag',
-  'packages/exojs-particles/src/renderModes/shaders/trail.frag',
-  'packages/exojs-particles/src/renderModes/shaders/ribbon.frag',
   'packages/exojs-tilemap/src/webgl2/shaders/tile-chunk.frag',
   'packages/exojs-lighting/src/shaders/lit-sprite.frag',
 ];

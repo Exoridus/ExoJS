@@ -1,4 +1,6 @@
-import { Color, DataTexture, Matrix, Rectangle, RenderPipeline, RenderTexture, Signal, Texture, TextureFormat } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { Matrix, Rectangle } from '@codexo/exojs/math';
+import { DataTexture, RenderPipeline, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { FrameLightingBackend } from '../src/backends/FrameLightingBackend';
@@ -58,6 +60,78 @@ afterEach(() => {
 });
 
 describe('lightmap shadow row cache', () => {
+  test('only rebuilds rows in reach of the old or new wall, including consecutive edits', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    let wallX = 12;
+
+    for (const x of [8, 24, 56]) {
+      lighting.add(new PointLight({ radius: 10 })).setPosition(x, 32);
+    }
+
+    addWall(lighting, () => wallX);
+    lighting.update();
+    const maps = mapsOf(lighting);
+    const clear = polarRow(maps._shadowMap, 2).slice();
+
+    for (const x of [20, 12]) {
+      wallX = x;
+      lighting.update();
+      expect(maps.shadowRowsRebuilt).toBe(2);
+      expect(maps.shadowBytesUploaded).toBe(2 * clear.byteLength);
+      expect(polarRow(maps._shadowMap, x === 20 ? 0 : 1)).toEqual(clear);
+      expect(polarRow(maps._shadowMap, x === 20 ? 1 : 0)).not.toEqual(clear);
+    }
+
+    wallX = 52;
+    lighting.update();
+    expect(polarRow(maps._shadowMap, 2)).not.toEqual(clear);
+    lighting.destroy();
+  });
+
+  test('retries every uncommitted row after an interrupted geometry update', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    let wallX = 40;
+
+    lighting.add(new PointLight({ radius: 48 })).setPosition(16, 32);
+    const second = lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
+
+    addWall(lighting, () => wallX);
+    lighting.update();
+
+    const maps = mapsOf(lighting);
+    const before = polarRow(maps._shadowMap, 1).slice();
+
+    wallX = 44;
+    vi.spyOn(second, 'getWorldDirection').mockImplementationOnce(() => {
+      throw new Error('interrupted');
+    });
+    expect(() => lighting.update()).toThrow('interrupted');
+
+    lighting.update();
+    expect(polarRow(maps._shadowMap, 1)).not.toEqual(before);
+    expect(maps.shadowBytesUploaded).toBe(2 * before.byteLength);
+    lighting.destroy();
+  });
+
+  test('resolves the shared plain batch once per publish across cookie changes', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    const cookie = Texture.fromColor(Color.white, 1);
+    const backend = lighting.backend as unknown as { _lightBatch(cookie: Texture): unknown };
+    const batch = vi.spyOn(backend, '_lightBatch');
+
+    lighting.add(new PointLight());
+    const middle = lighting.add(new PointLight({ cookie }));
+    lighting.add(new PointLight());
+    lighting.update();
+    expect(batch).toHaveBeenCalledTimes(2);
+    batch.mockClear();
+    middle.cookie = null;
+    lighting.update();
+    expect(batch).toHaveBeenCalledTimes(1);
+    lighting.destroy();
+    cookie.destroy();
+  });
+
   test('reuses a point row when only its shading properties change', () => {
     const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
     const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
@@ -129,6 +203,30 @@ describe('lightmap shadow row cache', () => {
       expect(mapsOf(lighting).shadowBytesUploaded).toBe(shadowMap.width * 4 * Float32Array.BYTES_PER_ELEMENT);
     }
 
+    lighting.destroy();
+  });
+
+  test('reuses the moving light row view until its atlas grows', () => {
+    const lighting = new LightmapLighting(fakeApp());
+    const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
+
+    addWall(lighting);
+    lighting.update();
+
+    const original = mapsOf(lighting)._shadowMap;
+    const slice = vi.spyOn(original.buffer, 'subarray');
+
+    light.x++;
+    lighting.update();
+    expect(slice).not.toHaveBeenCalled();
+
+    lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
+    lighting.update();
+
+    const grown = mapsOf(lighting)._shadowMap;
+
+    expect(grown).not.toBe(original);
+    expect(polarRow(grown, 0).some(value => value > 0 && value < 1)).toBe(true);
     lighting.destroy();
   });
 

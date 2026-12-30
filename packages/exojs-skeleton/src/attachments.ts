@@ -1,4 +1,5 @@
-import { type Rectangle, type Texture, triangulate } from '@codexo/exojs';
+import { type Rectangle, triangulate } from '@codexo/exojs/math';
+import { type Texture } from '@codexo/exojs/rendering';
 
 /** A texture and the frame of it an attachment shows. */
 export interface SkeletonRegion {

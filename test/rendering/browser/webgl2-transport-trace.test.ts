@@ -3,12 +3,12 @@
  *
  * Run via:  pnpm test:browser:webgl
  */
-
 import { describe, test } from 'vitest';
 
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -31,7 +31,7 @@ import {
 } from './_transportProbe';
 import { sweepMask, sweepRays } from './_transportSweep';
 
-const probeShader = createFilterShader({ glsl: { fragment: probeFragmentSource }, uniforms: probeUniforms });
+const probeShader = new Shader({ glsl: { fragment: probeFragmentSource }, uniformSchema: probeUniforms });
 
 /** A `PROBE_SIZE`-square white texture, so the filter covers the whole frame. */
 const coverTexture = (): Texture => {
@@ -56,7 +56,8 @@ const runCase = async (scenario: Case): Promise<void> => {
   const backend = await createWebGl2TestBackend(PROBE_SIZE);
   const tables = probeTables(scenario.segments, scenario.lights, scenario.region, scenario.cell);
   const mask = probeMask(scenario.mask);
-  const filter = ShaderFilter.from(probeShader, {
+  const filter = new ShaderFilter({
+    shader: probeShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,
@@ -186,7 +187,7 @@ const runCase = async (scenario: Case): Promise<void> => {
   }
 };
 
-const starvedShader = createFilterShader({ glsl: { fragment: starvedSource(probeFragmentSource, 4) }, uniforms: probeUniforms });
+const starvedShader = new Shader({ glsl: { fragment: starvedSource(probeFragmentSource, 4) }, uniformSchema: probeUniforms });
 
 /**
  * One trace over a chunk with four steps to spend, which every stretch here
@@ -197,7 +198,8 @@ const runStarved = async (mask: MaskSpec | undefined, stretch: readonly [number,
   const backend = await createWebGl2TestBackend(PROBE_SIZE);
   const tables = probeTables([], [], new Rectangle(0, 0, 64, 64), 1);
   const bound = probeMask(mask);
-  const filter = ShaderFilter.from(starvedShader, {
+  const filter = new ShaderFilter({
+    shader: starvedShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,
@@ -253,7 +255,8 @@ describe('the block level against the flat walk (WebGL2)', () => {
     const backend = await createWebGl2TestBackend(PROBE_SIZE);
     const tables = probeTables([], []);
     const mask = probeMask(sweepMask());
-    const filter = ShaderFilter.from(probeShader, {
+    const filter = new ShaderFilter({
+      shader: probeShader,
       textures: {
         uSegments: tables.segments,
         uEmitters: tables.emitters,

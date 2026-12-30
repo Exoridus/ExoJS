@@ -1,4 +1,4 @@
-﻿import type { MockInstance } from 'vitest';
+import type { MockInstance } from 'vitest';
 
 import { Color } from '#core/Color';
 /// <reference types="@webgpu/types" />
@@ -16,6 +16,7 @@ import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { createRenderStats, resetRenderStats } from '#rendering/RenderStats';
 import { RenderTarget } from '#rendering/RenderTarget';
+import { Shader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { View } from '#rendering/View';
@@ -399,6 +400,36 @@ const wgslPassOf = (filter: ShaderFilter): Record<string, unknown> | null =>
 // ---------------------------------------------------------------------------
 
 describe('ShaderFilter on WebGPU', () => {
+  test('shares immutable programs by device and shader, never the filter bindings', () => {
+    const backend = makeWebGpuBackend(env);
+    const shader = new Shader({ wgsl: minimalFragSrc });
+    const a = new ShaderFilter({ shader });
+    const b = new ShaderFilter({ shader });
+    const input = new RenderTexture(16, 16);
+    const output = new RenderTexture(16, 16);
+
+    try {
+      a.apply(backend, input, output);
+      b.apply(backend, input, output);
+      expect(env.createShaderModule).toHaveBeenCalledTimes(1);
+      expect(env.createRenderPipeline).toHaveBeenCalledTimes(1);
+      expect(env.createBindGroupLayout).toHaveBeenCalledTimes(2);
+      expect(env.createBindGroup).toHaveBeenCalledTimes(4);
+      a.destroy();
+      b.apply(backend, input, output);
+      expect(env.createRenderPipeline).toHaveBeenCalledTimes(1);
+      const other = createMockWebGpuEnv();
+      b.apply(makeWebGpuBackend(other), input, output);
+      expect(other.createShaderModule).toHaveBeenCalledTimes(1);
+      expect(other.createRenderPipeline).toHaveBeenCalledTimes(1);
+    } finally {
+      a.destroy();
+      b.destroy();
+      input.destroy();
+      output.destroy();
+    }
+  });
+
   test('texture binding count and sample type changes rebuild the cached layout', () => {
     const backend = makeWebGpuBackend(env);
     const first = new Texture(document.createElement('canvas'));
@@ -455,13 +486,13 @@ describe('ShaderFilter on WebGPU', () => {
 
   // 2. Construction without any source - throws
   test('throws when constructed without any shader source', () => {
-    expect(() => new ShaderFilter()).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
+    expect(() => new ShaderFilter({})).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
   });
 
   // 3. The default vertex stage is prepended to a fragment-only module
   test('prepends the default vertex stage when the module declares none', () => {
     const filter = new ShaderFilter({ wgsl: minimalFragSrc });
-    const wgsl = filter.shader.wgsl!;
+    const wgsl = filter.shader._resolveWgsl(1)!;
 
     expect(wgsl).toContain('@vertex');
     expect(wgsl).toContain('fn vertexMain');
@@ -477,7 +508,7 @@ describe('ShaderFilter on WebGPU', () => {
   test('uses a module that declares its own @vertex stage verbatim', () => {
     const filter = new ShaderFilter({ wgsl: completeModuleSrc });
 
-    expect(filter.shader.wgsl).toBe(completeModuleSrc);
+    expect(filter.shader._resolveWgsl(1)).toBe(completeModuleSrc);
 
     filter.destroy();
   });
@@ -674,6 +705,28 @@ describe('ShaderFilter on WebGPU', () => {
 
     expect(Array.from(new Int32Array(data.buffer, data.byteOffset, 4))).toEqual([7, -2, 0, 0]);
 
+    filter.destroy();
+    input.destroy();
+    output.destroy();
+  });
+
+  test('raw integer changes and cache hits compare bit patterns, including signed zero and NaN encodings', () => {
+    const backend = makeWebGpuBackend(env);
+    const value = new Int32Array([0]);
+    const filter = new ShaderFilter({ wgsl: minimalFragSrc, uniforms: { uCount: value } });
+    const input = new RenderTexture(16, 16);
+    const output = new RenderTexture(64, 64);
+    filter.apply(backend, input, output);
+    env.queue.writeBuffer.mockClear();
+
+    value[0] = -2147483648;
+    filter.apply(backend, input, output);
+    expect(env.queue.writeBuffer).toHaveBeenCalledTimes(1);
+
+    value[0] = -1;
+    filter.apply(backend, input, output);
+    filter.apply(backend, input, output);
+    expect(env.queue.writeBuffer).toHaveBeenCalledTimes(2);
     filter.destroy();
     input.destroy();
     output.destroy();

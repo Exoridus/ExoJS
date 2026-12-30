@@ -1,7 +1,8 @@
 /// <reference types="@webgpu/types" />
 
-import type { Matrix, ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { Matrix, ReadonlyRectangle } from '@codexo/exojs/math';
 import type { RenderBackend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { GpuParticleAdaptation } from '#GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
@@ -160,8 +161,9 @@ export class ParticleGpuDriver {
     const maxY = (frame.y + frame.height) / height;
 
     population.setUv(frame.x / width, texture.flipY ? maxY : minY, (frame.x + frame.width) / width, texture.flipY ? minY : maxY);
-    population.setFields(backend as WebGpuBackend | null, this._fields, surfaceTransform);
-    backend?.flush();
+    const gpu = backend as WebGpuBackend | null;
+    population.setFields(gpu, this._fields, surfaceTransform);
+    gpu?.flushPending();
 
     for (const command of this._emissions) {
       population.emit(command.count, command.options);

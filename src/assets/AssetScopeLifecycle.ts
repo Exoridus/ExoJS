@@ -5,6 +5,8 @@ import type { LoaderScope } from './LoaderScope';
 export interface ClaimParticipation {
   readonly key: ResourceKey;
   readonly scope: LoaderScope;
+  /** Keep an adopted leaf reachable until its readiness promise settles, even when only the awaiter remains. */
+  pendingHandle?: object | undefined;
 }
 
 /** Settled ownership and open load operations holding one resource. @internal */
@@ -44,6 +46,7 @@ export class AssetScopeLifecycle {
   }
 
   public takeParticipation(participation: ClaimParticipation): ClaimEntry | undefined {
+    participation.pendingHandle = undefined;
     const entry = this._claims.get(participation.key);
     const open = entry?.pending.get(participation.scope);
 

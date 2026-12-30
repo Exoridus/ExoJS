@@ -174,7 +174,8 @@ export const validateProject: (value: unknown, overrides?: Partial<ProjectLimits
     (project.origin !== undefined &&
       (!record(project.origin) ||
         typeof project.origin.examplePath !== 'string' ||
-        (project.origin.draftKey !== undefined && typeof project.origin.draftKey !== 'string')))
+        (project.origin.draftKey !== undefined && typeof project.origin.draftKey !== 'string') ||
+        (project.origin.digest !== undefined && typeof project.origin.digest !== 'string')))
   ) {
     invalid('The project settings are invalid.');
   }
@@ -237,6 +238,20 @@ export const duplicateProject = (project: PlaygroundProject, name = `${project.n
   validateProject(copy);
 
   return copy;
+};
+
+const hexDigest = async (bytes: BufferSource): Promise<string> =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+
+/** Identifies the content of a project: its name, entry, folders and files, but none of its editor state. */
+export const projectDigest = async (project: PlaygroundProject): Promise<string> => {
+  const files = await Promise.all(
+    Object.entries(project.files)
+      .sort(([left], [right]) => (left < right ? -1 : 1))
+      .map(async ([path, file]) => [path, file.kind === 'text' ? file.content : await hexDigest(await file.blob.arrayBuffer()), file.kind]),
+  );
+
+  return hexDigest(new TextEncoder().encode(JSON.stringify([project.name, project.entryPath, [...project.folders].sort(), files])));
 };
 
 const assertEditable = (project: PlaygroundProject, path: string): void => {

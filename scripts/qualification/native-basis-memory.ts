@@ -14,6 +14,7 @@ import {
   memoryHash,
   type MemoryOutput,
 } from './native-basis-memory-common.ts';
+import { nodeBasisWorkerUrl } from './native-basis-node-build.ts';
 
 const { values } = parseArgs({
   options: {
@@ -105,7 +106,12 @@ const qualify = async (): Promise<void> => {
     build({ ...options, entryPoints: ['src/assets/factories/basis/ktx2.worker.ts'], outfile: artifacts.reference }),
     build({ ...options, entryPoints: ['scripts/qualification/native-basis-node-worker.ts'], outfile: artifacts.bootstrap }),
     build({ ...options, entryPoints: ['scripts/qualification/native-basis-memory-worker.ts'], outfile: artifacts.wrapper }),
-    build({ ...options, entryPoints: ['scripts/qualification/native-basis-memory-child.ts'], outfile: artifacts.child }),
+    build({
+      ...options,
+      plugins: [nodeBasisWorkerUrl],
+      entryPoints: ['scripts/qualification/native-basis-memory-child.ts'],
+      outfile: artifacts.child,
+    }),
   ]);
 
   const fileHash = (file: string): string => memoryHash(readFileSync(file));

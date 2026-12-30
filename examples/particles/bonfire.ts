@@ -1,15 +1,6 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 import {
   ApplyForce,
   ColorGradient,
@@ -23,9 +14,8 @@ import {
   ScaleOverLifetime,
   Turbulence,
   VectorRange,
-} from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
+} from '@codexo/exojs/vfx';
+import { assets } from '@codexo/exojs-assets';
 
 class BonfireScene extends Scene {
   // Back to front: smoke behind the flames, embers in front.
@@ -43,22 +33,46 @@ class BonfireScene extends Scene {
   private elapsed = 0;
   private fireX = 0;
   private fireY = 0;
-  private panel!: DemoPanel<{ intensity: SliderSpec; wind: SliderSpec }>;
+  private stoking = false;
+  private readonly down = (_: unknown, x: number, y: number): void => {
+    this.stoking = true;
+    this.blow(_, x, y);
+  };
+  private readonly up = (): void => {
+    this.stoking = false;
+  };
+  private readonly blow = (_: unknown, x: number, y: number): void => {
+    if (!this.stoking) {
+      return;
+    }
+
+    const wind = Math.max(-180, Math.min(180, (x - this.fireX) * 0.36));
+    const intensity = Math.max(0.3, Math.min(1.6, 1.8 - (y / this.app.height) * 1.6));
+    this.intensity = intensity;
+    this.flameRate.value = 42 * intensity;
+    this.coreRate.value = 28 * intensity;
+    this.emberRate.value = 5 * intensity * intensity;
+    this.winds[0].accelerationX = wind * 0.8;
+    this.winds[1].accelerationX = wind * 0.5;
+    this.winds[2].accelerationX = wind * 0.3;
+    this.winds[3].accelerationX = wind;
+  };
 
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const flame = this.loader.get(assets.particleFlame);
-    const smoke = this.loader.get(assets.particleSmoke);
-    const star = this.loader.get(assets.particleStar);
+    const flame = this.loader.get(assets.textures.particleFlame);
+    const smoke = this.loader.get(assets.textures.particleSmoke);
+    const star = this.loader.get(assets.textures.particleStar);
 
+    this.app.rendering.view.setCenter(width / 2, height * 0.59).setZoom(1.75);
     this.fireX = width / 2;
     this.fireY = height * 0.74;
     this.drawGround(width, height);
 
     // Firelight on the ground: the soft light texture squashed into an
     // ellipse, so it has no hard edge.
-    this.glow = new Sprite(this.loader.get(assets.particleLight))
+    this.glow = new Sprite(this.loader.get(assets.textures.particleLight))
       .setAnchor(0.5)
       .setBlendMode(BlendModes.Additive)
       .setPosition(this.fireX, this.fireY + 30);
@@ -187,29 +201,18 @@ class BonfireScene extends Scene {
 
       system.addUpdateModule(wind);
       this.winds.push(wind);
+
+      for (let i = 0; i < 100; i++) {
+        system.update(Time.seconds(1 / 60));
+      }
+
       this.systems.add(system);
     }
 
-    this.panel = demoPanel({
-      scene: this,
-      controls: {
-        intensity: slider('Intensity', { min: 0.3, max: 1.6, value: 1, step: 0.05, format: value => value.toFixed(2) }),
-        wind: slider('Wind', { min: -180, max: 180, value: 0, step: 5, format: value => `${value}` }),
-      },
-      onChange: (_key, _value, values) => {
-        const { intensity, wind } = values;
-
-        this.intensity = intensity;
-        this.flameRate.value = 42 * intensity;
-        this.coreRate.value = 28 * intensity;
-        this.emberRate.value = 5 * intensity * intensity;
-        // Light particles drift further than the dense flame body.
-        this.winds[0].accelerationX = wind * 0.8;
-        this.winds[1].accelerationX = wind * 0.5;
-        this.winds[2].accelerationX = wind * 0.3;
-        this.winds[3].accelerationX = wind;
-      },
-    });
+    this.app.input.onPointerDown.add(this.down);
+    this.app.input.onPointerMove.add(this.blow);
+    this.app.input.onPointerUp.add(this.up);
+    this.app.input.onPointerCancel.add(this.up);
   }
 
   private drawGround(width: number, height: number): void {
@@ -252,7 +255,10 @@ class BonfireScene extends Scene {
   }
 
   override destroy(): void {
-    this.panel?.dispose();
+    this.app.input.onPointerDown.remove(this.down);
+    this.app.input.onPointerMove.remove(this.blow);
+    this.app.input.onPointerUp.remove(this.up);
+    this.app.input.onPointerCancel.remove(this.up);
     this.ground.destroy();
     this.glow.destroy();
     super.destroy();

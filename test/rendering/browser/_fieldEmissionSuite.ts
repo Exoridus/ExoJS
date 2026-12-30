@@ -1,5 +1,7 @@
-import { Color, Rectangle, ShaderFilter, Sprite, Texture, TextureFormat } from '@codexo/exojs';
-import { type Lighting, LightmapLighting, NormalMap, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
+import { Color } from '@codexo/exojs';
+import { type Lighting, LightmapLighting, NormalMap, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting/2d';
+import { Rectangle } from '@codexo/exojs/math';
+import { ShaderFilter, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 
@@ -298,6 +300,56 @@ export const testFieldEmission = (kind: ContactBackend): void => {
       surface.destroy();
       albedo.destroy();
       flat.destroy();
+      fill.destroy();
+      field.destroy();
+      host.destroy();
+    }
+  });
+
+  test('emits the RGB channels of a field as colored light in both gathers', async () => {
+    const host = await createContactHost(kind, 160);
+    const field = new GpuField({ width: texels, height: texels, bounds: domain, channels: ['red', 'green', 'blue', 'unused'] });
+    const rgb = [0.9, 0.5, 0.2] as const;
+    const emission = new FieldEmission(field, { intensity: 0.5, radius: 32, samples: 32, channel: 'rgb' });
+    const fill = new ShaderFilter({
+      glsl: { fragment: fragment.replace('vec4(uDensity.x + top * uDensity.y, 0.0, 0.0, 1.0)', 'vec4(uDensity.xyz, top)') },
+      wgsl: wgsl.replace('vec4<f32>(density.x + top * density.y, 0.0, 0.0, 1.0)', 'vec4<f32>(density.xyz, top)'),
+      uniforms: { uDensity: new Float32Array([...rgb, 0]) },
+    });
+    const lightmap = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1, fieldEmission: emission });
+    const radiance = new RadianceLighting(host.app, {
+      ambient: Color.black,
+      lightResolution: 1,
+      probeSpacing: 2,
+      bounce: 0,
+      fieldEmission: emission,
+    });
+
+    const read = async (lighting: Lighting): Promise<number[]> => {
+      expect(await host.submit(lighting)).toBe(true);
+      const texture = (lighting.backend as LightmapBackend).lightTexture;
+      const result = await host.context.readPixels(texture, { region: new Rectangle(96, 96, 1, 1), dataType: 'float32' });
+
+      return Array.from(result.data.slice(0, 3));
+    };
+
+    try {
+      field.prepare(host.context.backend);
+      fill.apply(host.context.backend, field.texture, field.writeTexture);
+      field.swap();
+
+      // A disc wholly inside the uniform patch gathers exactly the stored color.
+      const gathered = await read(lightmap);
+      const propagated = await read(radiance);
+      const expected = referenceRadiance(96.5, 96.5, 32);
+
+      for (let channel = 0; channel < 3; channel++) {
+        expect(gathered[channel]).toBeCloseTo(0.5 * rgb[channel]!, 2);
+        expect(Math.abs(propagated[channel]! / (0.5 * rgb[channel]! * expected) - 1)).toBeLessThan(0.08);
+      }
+    } finally {
+      lightmap.destroy();
+      radiance.destroy();
       fill.destroy();
       field.destroy();
       host.destroy();

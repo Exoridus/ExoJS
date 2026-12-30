@@ -3,7 +3,7 @@
  * application and scene from the registry it is added to, and lights and
  * occluder components join it through scene membership.
  */
-import { LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting/2d';
 
 import type { Application } from '#core/Application';
 import { Scene } from '#core/scene/Scene';

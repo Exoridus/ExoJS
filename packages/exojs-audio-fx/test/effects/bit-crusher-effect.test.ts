@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 import type { MockInstance } from 'vitest';
 
 import { BitCrusherEffect } from '../../src/effects/BitCrusherEffect';

@@ -1,20 +1,8 @@
-import {
-  Application,
-  type AudioBus,
-  type AudioEffect,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, CompressorEffect, EqualizerEffect, LimiterEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type AudioBus, type AudioEffect, type Music, type Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser, CompressorEffect, EqualizerEffect, LimiterEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControlPanel as mountDomControlPanel } from '@examples/runtime';
 
 type NodeKind = 'source' | 'effect' | 'bus' | 'output';
@@ -98,8 +86,8 @@ class SignalGraphScene extends Scene {
   private hint!: Text;
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load(assets.musicArcadeChiptune);
-    this.impact = this.loader.get(assets.soundImpactLight);
+    this.music = await this.loader.load(assets.music.arcadeChiptune);
+    this.impact = this.loader.get(assets.sounds.impactLight);
   }
 
   override init(): void {

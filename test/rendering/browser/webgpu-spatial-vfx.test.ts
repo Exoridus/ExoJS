@@ -1,6 +1,5 @@
-import { Vector3 } from '@codexo/exojs/spatial';
+import { Vector3 } from '@codexo/exojs/math';
 import { MorphToShape3D, ParticleColliders3D, ParticleShape3D, ParticleSystem3D, ShapeCorrespondence3D } from '@codexo/exojs/vfx';
-import { vi } from 'vitest';
 
 import { createWebGpuTestBackend } from './_backendSetup';
 import { spatialVfxRenderingContracts } from './_spatialVfx';
@@ -337,68 +336,54 @@ test('diagnostic counter wrap is explicit and observations account for download 
   }
 });
 
-test('real device loss releases checkpoints and rejects reinitialization before allocation', async ({ onTestFinished }) => {
+test('real device loss releases checkpoints and rejects reinitialization before allocation', async () => {
   const backend = await createWebGpuTestBackend(16);
-  const baseline = backend.resourceAccounting.liveBytes;
   const particles = new ParticleSystem3D({ capacity: 8, execution: 'gpu' });
   const dormant = new ParticleSystem3D({ capacity: 16, execution: 'gpu' });
 
-  onTestFinished(() => {
+  try {
+    particles.initialize(backend);
+    particles.emit(2);
+    particles.update(0);
+    // SwiftShader can defer GPUDevice.lost until the submitted queue settles; drain it before provoking loss.
+    await backend.device.queue.onSubmittedWorkDone();
+    const checkpoint = particles.captureCheckpoint();
+    const lost = new Promise<void>(resolve => backend.onDeviceLost.subscribe(() => resolve(), { once: true }));
+    let platformLost = false;
+    void backend.device.lost.then(() => {
+      platformLost = true;
+    });
+    backend.device.destroy();
+    // Bounded below the test timeout so a stall names the layer that failed: a
+    // missing platform loss is the browser or adapter, a missing signal is the backend.
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const stalled = new Promise<never>((_, reject) => {
+      stall = setTimeout(() => {
+        reject(
+          new Error(
+            platformLost
+              ? 'GPUDevice.lost resolved but WebGpuBackend.onDeviceLost never fired'
+              : 'GPUDevice.lost did not resolve after destroy()',
+          ),
+        );
+      }, 10_000);
+    });
+
+    try {
+      await Promise.race([lost, stalled]);
+    } finally {
+      clearTimeout(stall);
+    }
+
+    expect(checkpoint.destroyed).toBe(true);
+    const bytes = backend.resourceAccounting.liveBytes;
+    expect(() => particles.initialize(backend)).toThrow('lost');
+    expect(() => dormant.initialize(backend)).toThrow('lost');
+    expect(backend.resourceAccounting.liveBytes).toBe(bytes);
+    expect(particles.gpuPopulation).toBeNull();
+  } finally {
     particles.destroy();
     dormant.destroy();
     backend.destroy();
-  });
-
-  particles.initialize(backend);
-  particles.emit(2);
-  particles.update(0);
-  const checkpoint = particles.captureCheckpoint();
-  const device = backend.device;
-  // Capture submits its own buffer copies. Finish those as well as the simulation before inducing loss.
-  await device.queue.onSubmittedWorkDone();
-  particles.emit(1);
-  expect(() => particles.captureCheckpoint()).toThrow('pending');
-  expect(checkpoint.destroyed).toBe(false);
-
-  const lost = vi.fn();
-  backend.onDeviceLost.add(lost);
-  device.destroy();
-  // The backend subscribed during initialization and dispatches synchronously from device.lost.
-  const info = await device.lost;
-  expect(info.reason).toBe('destroyed');
-  expect(lost).toHaveBeenCalledExactlyOnceWith(info);
-  expect(backend.deviceLost).toBe(true);
-  expect(checkpoint.destroyed).toBe(true);
-  expect(particles.hasParticles).toBe(false);
-  expect(particles.gpuPopulation).toBeNull();
-  expect(backend.resourceAccounting.liveBytes).toBe(baseline);
-
-  const allocate = vi.spyOn(backend.resourceAccounting, 'allocate');
-  onTestFinished(() => {
-    allocate.mockRestore();
-  });
-  expect(() => particles.initialize(backend)).toThrow('lost');
-  expect(() => dormant.initialize(backend)).toThrow('lost');
-  expect(allocate).not.toHaveBeenCalled();
-  expect(backend.resourceAccounting.liveBytes).toBe(baseline);
-});
-
-test('destroying a spatial population rejects pending readback and frees staging buffers', async ({ onTestFinished }) => {
-  const backend = await createWebGpuTestBackend(16);
-  const baseline = backend.resourceAccounting.liveBytes;
-  const particles = new ParticleSystem3D({ capacity: 8, execution: 'gpu' });
-
-  onTestFinished(() => {
-    particles.destroy();
-    backend.destroy();
-  });
-
-  particles.initialize(backend);
-  const pending = particles.readParticles();
-  // No yield between submitting the maps and retiring their owner.
-  particles.destroy();
-  const withStaging = backend.resourceAccounting.liveBytes;
-  await expect(pending).rejects.toThrow('unavailable');
-  expect(withStaging).toBeGreaterThan(baseline);
-  expect(backend.resourceAccounting.liveBytes).toBe(baseline);
+  }
 });

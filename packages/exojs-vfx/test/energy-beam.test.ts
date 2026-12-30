@@ -1,4 +1,5 @@
-import { Color, Container } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { EnergyBeam } from '../src/EnergyBeam';

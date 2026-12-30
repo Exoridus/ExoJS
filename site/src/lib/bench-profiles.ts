@@ -348,9 +348,10 @@ export interface BenchProfileDocument {
   readonly signature: ProfileSignature;
 }
 
-const documents = import.meta.glob('../../../packages/exojs-bench/results/*.json', { eager: true, import: 'default' }) as Readonly<
-  Record<string, BenchProfileDocument>
->;
+const documents = import.meta.glob(
+  ['../../../packages/exojs-bench/results/*.json', '!../../../packages/exojs-bench/results/release.json'],
+  { eager: true, import: 'default' },
+) as Readonly<Record<string, BenchProfileDocument>>;
 
 /** Compare two dotted version strings, newest first. */
 const byVersionDescending = (a: string, b: string): number => {

@@ -8,7 +8,7 @@ vec2 fieldClipAxis(float origin, float direction, float low, float high, vec2 sp
     vec2 cuts = (vec2(low, high) - origin) / direction;
     return vec2(max(span.x, min(cuts.x, cuts.y)), min(span.y, max(cuts.x, cuts.y)));
 }
-float fieldAt(highp sampler2D field, vec4 domain, vec4 controls, vec2 world) {
+vec4 fieldSample(highp sampler2D field, vec4 domain, vec4 controls, vec2 world) {
     vec2 uv = (world - domain.xy) / domain.zw;
     uv.y = 0.5 + (uv.y - 0.5) * controls.y;
     ivec2 size = textureSize(field, 0);
@@ -18,7 +18,10 @@ float fieldAt(highp sampler2D field, vec4 domain, vec4 controls, vec2 world) {
     vec2 f = fract(p);
     vec4 value = mix(mix(texelFetch(field, a, 0), texelFetch(field, ivec2(b.x, a.y), 0), f.x),
                      mix(texelFetch(field, ivec2(a.x, b.y), 0), texelFetch(field, b, 0), f.x), f.y);
-    return clamp(value[int(controls.z)] - controls.w, 0.0, 65504.0);
+    return value;
+}
+float fieldAt(highp sampler2D field, vec4 domain, vec4 controls, vec2 world) {
+    return clamp(fieldSample(field, domain, controls, world)[int(controls.z)] - controls.w, 0.0, 65504.0);
 }
 vec4 fieldIntegral(highp sampler2D field, vec4 domain, vec4 controls, vec2 a, vec2 b) {
     vec2 ray = b - a;

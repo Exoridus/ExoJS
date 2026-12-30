@@ -1,5 +1,5 @@
-import { View } from '@codexo/exojs';
-import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { View } from '@codexo/exojs/rendering';
 import {
   type ChunkPayload,
   type ChunkSource,

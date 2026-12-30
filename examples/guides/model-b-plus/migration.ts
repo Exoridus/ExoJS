@@ -1,4 +1,5 @@
-import { Application, Scene, Sprite, type Texture } from '@codexo/exojs';
+import { Application, Scene } from '@codexo/exojs';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 
 // #region guide:before-lazy
 class LegacyScene extends Scene {

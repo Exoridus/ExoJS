@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "status": "unqualified-packaging-experiments",
+  "purpose": "Determine whether ordinary compilation, whitespace/syntax minification, or shared public-entry bundles can meet the unchanged 102400-byte @codexo/exojs-build tarball ceiling while retaining identifiers, declarations/JSDoc, source maps with embedded original sources, all public runtime entries, and a standalone browser assetReload module.",
+  "sourceRevision": "318f0f050eb6a7e20f5ab1a2bb36f68dea316754",
+  "environment": {
+    "node": "v24.24.0",
+    "esbuild": "0.28.2",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "method": {
+    "packer": "npm pack --ignore-scripts --json",
+    "budgetBytes": 102400,
+    "package": "@codexo/exojs-build",
+    "version": "0.2.0",
+    "comparison": "All candidates copy the same package manifest, README, LICENSE, client declaration and all existing emitted declarations. The baseline uses existing canonical tsc JavaScript/maps. Experimental esbuild emissions use es2022 ESM, no identifier minification, and no external dependency bundling. Bundled candidates retain independent assetReload, decoratorPlugin and shaderPlugin modules and share remaining public-entry implementation chunks.",
+    "warning": "These candidates were not qualified as production artifacts. Package exports, bundler consumers, runtime behavior and exact source-map stack locations were not requalified for the experimental emissions. The current tsc build remains unchanged.",
+    "categoryGzipMeaning": "Individual-file gzip byte counts are diagnostic sums, not additive contributions to the actual compressed tarball.",
+    "baselineMeaning": "The row originally named baseline-tsc in the raw harness output is the current feature-branch package emitted by its unchanged tsc build, not a tarball from commit 647838f4 or the released v0.22 baseline. No historical base-commit tarball was measured in this experiment."
+  },
+  "candidates": [
+    {
+      "name": "current-tsc",
+      "size": 211136,
+      "unpackedSize": 858534,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 34,
+          "bytes": 217809,
+          "individualGzipBytes": 61269
+        },
+        "maps": {
+          "files": 34,
+          "bytes": 539097,
+          "individualGzipBytes": 143580
+        }
+      },
+      "originalExperimentalName": "baseline-tsc"
+    },
+    {
+      "name": "modules-plain",
+      "size": 198788,
+      "unpackedSize": 738328,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 34,
+          "bytes": 201052,
+          "individualGzipBytes": 61761
+        },
+        "maps": {
+          "files": 34,
+          "bytes": 435648,
+          "individualGzipBytes": 132660
+        }
+      }
+    },
+    {
+      "name": "modules-whitespace",
+      "size": 193890,
+      "unpackedSize": 687482,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 34,
+          "bytes": 160034,
+          "individualGzipBytes": 55588
+        },
+        "maps": {
+          "files": 34,
+          "bytes": 425820,
+          "individualGzipBytes": 133172
+        }
+      }
+    },
+    {
+      "name": "modules-syntax",
+      "size": 192675,
+      "unpackedSize": 672514,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 34,
+          "bytes": 154519,
+          "individualGzipBytes": 54816
+        },
+        "maps": {
+          "files": 34,
+          "bytes": 416367,
+          "individualGzipBytes": 132632
+        }
+      }
+    },
+    {
+      "name": "bundle-plain",
+      "size": 194746,
+      "unpackedSize": 733042,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 20,
+          "bytes": 198540,
+          "individualGzipBytes": 55911
+        },
+        "maps": {
+          "files": 20,
+          "bytes": 432874,
+          "individualGzipBytes": 118828
+        }
+      }
+    },
+    {
+      "name": "bundle-whitespace",
+      "size": 189616,
+      "unpackedSize": 681567,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 20,
+          "bytes": 156756,
+          "individualGzipBytes": 50157
+        },
+        "maps": {
+          "files": 20,
+          "bytes": 423183,
+          "individualGzipBytes": 119275
+        }
+      }
+    },
+    {
+      "name": "bundle-syntax",
+      "size": 188142,
+      "unpackedSize": 665433,
+      "categories": {
+        "other": {
+          "files": 3,
+          "bytes": 21129,
+          "individualGzipBytes": 8091
+        },
+        "declarations": {
+          "files": 35,
+          "bytes": 80499,
+          "individualGzipBytes": 31094
+        },
+        "js": {
+          "files": 20,
+          "bytes": 150397,
+          "individualGzipBytes": 49259
+        },
+        "maps": {
+          "files": 20,
+          "bytes": 413408,
+          "individualGzipBytes": 118994
+        }
+      }
+    }
+  ],
+  "sourceMapAnalysis": {
+    "modulesPlain": {
+      "sourcesContent": {
+        "rawBytes": 295718,
+        "gzipBytes": 75253
+      },
+      "mappings": {
+        "rawBytes": 135795,
+        "gzipBytes": 29923
+      }
+    },
+    "bundleSyntax": {
+      "sourcesContent": {
+        "rawBytes": 295695,
+        "gzipBytes": 75147
+      },
+      "mappings": {
+        "rawBytes": 114645,
+        "gzipBytes": 29844
+      }
+    },
+    "measurement": "For each field, JSON.stringify(all maps.map(map => map[field])) is compressed with node:zlib gzipSync at level 9. These measurements do not model cross-field tarball compression.",
+    "fieldOrderExperiment": [
+      {
+        "base": "modules-plain",
+        "originalBytes": 198788,
+        "sourcesFirstBytes": 198792
+      },
+      {
+        "base": "modules-syntax",
+        "originalBytes": 192675,
+        "sourcesFirstBytes": 192641
+      }
+    ],
+    "fieldOrderMethod": "Parse every emitted map and write compact JSON fields in version, sourcesContent, sources, names, mappings order, then rerun the same npm pack command.",
+    "packOrderingObservation": "tar -tzf shows all .js entries precede .js.map entries; reordering map properties alone did not materially reduce compressed archive size.",
+    "discardedDiagnostic": {
+      "name": "modules-plain-lines-diagnostic",
+      "tarballBytes": 167792,
+      "qualified": false,
+      "reason": "A size-only diagnostic removed all but the first mapping segment on each generated line. Dropping relative VLQ segments without recomputing coordinates invalidates map positions, so this is not a valid source map or acceptable packaging candidate. Even the invalid size-only diagnostic exceeded the unchanged budget."
+    },
+    "currentTsc": {
+      "sourcesContent": {
+        "rawBytes": 303697,
+        "gzipBytes": 77686
+      },
+      "mappings": {
+        "rawBytes": 231172,
+        "gzipBytes": 37339
+      }
+    }
+  },
+  "decision": "Keep canonical tsc emission. The best identifier-preserving shared-bundle experiment reduced 211136 bytes to 188142 bytes (10.89%), still 85742 bytes above the existing ceiling. Normal minification/bundling does not satisfy the gate and does not justify compiler complexity. No package budget, source-map contract, export, dependency, or production build command was changed.",
+  "reproduction": {
+    "prerequisites": "Node >=24, the repository locked dependencies installed, and a canonical pnpm --filter @codexo/exojs-build build. Commands run at repository root; the harness only creates ignored/temp artifacts.",
+    "commands": [
+      "pnpm --filter @codexo/exojs-build build",
+      "node --input-type=module -e \"import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'; const r=JSON.parse(readFileSync('scripts/qualification/results/exopack/build-footprint.json','utf8')); mkdirSync('.workspace/exopack',{recursive:true}); writeFileSync('.workspace/exopack/build-footprint-prototype.mjs',r.reproduction.harnessSource);\"",
+      "node .workspace/exopack/build-footprint-prototype.mjs"
+    ],
+    "harnessSha256": "ffeeea3350ab7ca74e12d72669623ccba6b52166faa8f0e1ef7d4c8a5d114ead",
+    "harnessSource": "import { execFileSync } from 'node:child_process';\nimport { cp, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';\nimport { createRequire } from 'node:module';\nimport { tmpdir } from 'node:os';\nimport { basename, dirname, join, relative, resolve } from 'node:path';\nimport { pathToFileURL } from 'node:url';\nimport { gzipSync } from 'node:zlib';\n\nconst root = resolve(import.meta.dirname, '..', '..');\nconst packageRoot = join(root, 'packages/exojs-build');\nconst requireTooling = createRequire(join(packageRoot, 'package.json'));\nconst esbuild = requireTooling('esbuild');\nconst temp = await mkdtemp(join(tmpdir(), 'exopack-build-footprint-'));\nconst sources = (await readdir(join(packageRoot, 'src'), { recursive: true }))\n  .filter(path => path.endsWith('.ts'))\n  .sort();\nconst entries = ['index', 'assetContainer', 'assetManifest', 'shaderStrip', 'assetPack', 'assetPackTools', 'AssetPipeline', 'assetConfig', 'FileNonceSequence'];\nconst standalone = ['assetReload', 'decoratorPlugin', 'shaderPlugin'];\nconst report = { environment: { node: process.version, esbuild: esbuild.version }, temp, candidates: [] };\n\nasync function prepare(name) {\n  const stage = join(temp, name);\n  await mkdir(join(stage, 'dist/esm'), { recursive: true });\n  for (const file of ['package.json', 'README.md', 'LICENSE', 'client.d.ts']) await cp(join(packageRoot, file), join(stage, file));\n  for (const file of await readdir(join(packageRoot, 'dist/esm'), { recursive: true })) {\n    if (!file.endsWith('.d.ts')) continue;\n    await mkdir(dirname(join(stage, 'dist/esm', file)), { recursive: true });\n    await cp(join(packageRoot, 'dist/esm', file), join(stage, 'dist/esm', file));\n  }\n  return stage;\n}\n\nasync function transform(stage, file, minifyWhitespace, minifySyntax) {\n  const destination = join(stage, 'dist/esm', file.replace(/\\.ts$/, '.js'));\n  const source = await readFile(join(packageRoot, 'src', file), 'utf8');\n  const result = await esbuild.transform(source, {\n    loader: 'ts', target: 'es2022', format: 'esm', sourcemap: 'external', sourcesContent: true,\n    sourcefile: relative(dirname(destination), join(stage, 'src', file)).replaceAll('\\\\', '/'),\n    minifyIdentifiers: false, minifyWhitespace, minifySyntax, legalComments: 'none',\n    tsconfigRaw: { compilerOptions: { useDefineForClassFields: true, verbatimModuleSyntax: true } },\n  });\n  await mkdir(dirname(destination), { recursive: true });\n  await writeFile(destination, `${result.code}\\n//# sourceMappingURL=${basename(destination)}.map\\n`);\n  await writeFile(`${destination}.map`, result.map);\n}\n\nasync function measure(name, stage) {\n  const output = join(temp, `${name}-archive`);\n  await mkdir(output);\n  const packed = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', output], { cwd: stage, encoding: 'utf8', stdio: 'pipe' }))[0];\n  const categories = {};\n  for (const file of packed.files) {\n    const category = file.path.endsWith('.js.map') ? 'maps' : file.path.endsWith('.js') ? 'js' : file.path.endsWith('.d.ts') ? 'declarations' : 'other';\n    const row = categories[category] ??= { files: 0, bytes: 0, individualGzipBytes: 0 };\n    const content = await readFile(join(stage, file.path));\n    row.files++;\n    row.bytes += content.byteLength;\n    row.individualGzipBytes += gzipSync(content, { level: 9 }).byteLength;\n  }\n  const row = { name, stage, tarball: join(output, packed.filename), size: packed.size, unpackedSize: packed.unpackedSize, categories };\n  report.candidates.push(row);\n  await writeFile(join(temp, 'report.json'), `${JSON.stringify(report, null, 2)}\\n`);\n  console.log(JSON.stringify(row));\n}\n\nconst base = await prepare('baseline-tsc');\nawait cp(join(packageRoot, 'dist/esm'), join(base, 'dist/esm'), { recursive: true });\nawait measure('baseline-tsc', base);\n\nfor (const [name, whitespace, syntax] of [['modules-plain', false, false], ['modules-whitespace', true, false], ['modules-syntax', true, true]]) {\n  const stage = await prepare(name);\n  for (const file of sources) await transform(stage, file, whitespace, syntax);\n  await measure(name, stage);\n}\n\nfor (const [name, whitespace, syntax] of [['bundle-plain', false, false], ['bundle-whitespace', true, false], ['bundle-syntax', true, true]]) {\n  const stage = await prepare(name);\n  const outdir = join(stage, 'dist/esm');\n  await esbuild.build({\n    absWorkingDir: packageRoot,\n    entryPoints: Object.fromEntries(entries.map(name => [name, join(packageRoot, 'src', `${name}.ts`)])),\n    outdir, bundle: true, splitting: true, platform: 'node', format: 'esm', target: 'es2022', packages: 'external',\n    sourcemap: 'linked', sourcesContent: true, minifyIdentifiers: false, minifyWhitespace: whitespace, minifySyntax: syntax,\n    legalComments: 'none', chunkNames: 'chunk-[hash]', metafile: true,\n    plugins: [{ name: 'retain-standalone-entrypoints', setup(build) {\n      build.onResolve({ filter: /(?:assetReload|decoratorPlugin|shaderPlugin)\\.js$/ }, args => {\n        const name = basename(args.path, '.js');\n        return standalone.includes(name) ? { path: `./${name}.js`, external: true } : undefined;\n      });\n    } }],\n  });\n  for (const name of standalone) await transform(stage, `${name}.ts`, whitespace, syntax);\n  for (const file of await readdir(outdir)) {\n    if (!file.endsWith('.js.map') || standalone.some(name => file === `${name}.js.map`)) continue;\n    const path = join(outdir, file);\n    const map = JSON.parse(await readFile(path, 'utf8'));\n    map.sources = map.sources.map(source => relative(dirname(path), join(stage, 'src', relative(join(packageRoot, 'src'), resolve(dirname(path), source)))).replaceAll('\\\\', '/'));\n    await writeFile(path, `${JSON.stringify(map)}\\n`);\n  }\n  await measure(name, stage);\n}\nconsole.log(`REPORT ${join(temp, 'report.json')}`);\n"
+  }
+}

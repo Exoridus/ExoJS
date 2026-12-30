@@ -11,10 +11,12 @@
  */
 const CONTENT_TYPES = new Map<string, string>([
   ['.avif', 'image/avif'],
+  ['.jxl', 'image/jxl'],
   ['.bin', 'application/octet-stream'],
   ['.css', 'text/css; charset=utf-8'],
   ['.csv', 'text/csv; charset=utf-8'],
   ['.exoa', 'application/vnd.exojs.container'],
+  ['.exopack', 'application/vnd.exojs.pack'],
   ['.frag', 'text/plain; charset=utf-8'],
   ['.gif', 'image/gif'],
   ['.glsl', 'text/plain; charset=utf-8'],

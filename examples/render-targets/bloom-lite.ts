@@ -1,19 +1,15 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   BlendModes,
   BlurFilter,
   CallbackRenderPass,
-  Color,
-  FixedResolutionCanvasSizing,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class BloomLiteScene extends Scene {
   private baseRt!: RenderTexture;
@@ -33,7 +29,7 @@ class BloomLiteScene extends Scene {
     this.baseRt = new RenderTexture(width, height);
     this.glowRt = new RenderTexture(width, height);
     this.blurredRt = new RenderTexture(width, height);
-    this.bunny = new Sprite(this.loader.get(assets.ship)).setAnchor(0.5).setScale(1.9);
+    this.bunny = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5).setScale(1.9);
     this.baseSprite = new Sprite(this.baseRt);
     this.glowSprite = new Sprite(this.blurredRt).setTint(new Color(255, 255, 255, 0.8)).setBlendMode(BlendModes.Additive);
     this.blur = new BlurFilter({ strength: 5 });

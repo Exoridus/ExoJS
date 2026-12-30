@@ -1,15 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type Gamepad,
-  GamepadAxis,
-  GamepadButton,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type Gamepad, GamepadAxis, GamepadButton } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 const AXES = [
   { name: 'Left X', channel: GamepadAxis.LeftStickX },

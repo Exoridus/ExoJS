@@ -2,7 +2,7 @@
  * Runtime smoke test for the playground example catalog.
  *
  * For every entry in `examples/examples.json` this drives the real playground
- * route (`/en/playground/?example=...`) and checks that the example boots
+ * route (`/playground/?example=...`) and checks that the example boots
  * without an uncaught error in EITHER realm - the playground shell or the
  * preview iframe - and actually paints something to its canvas.
  *
@@ -51,17 +51,21 @@
  * not fail the run.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContext, chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
-import { selectSmokeShard } from './smoke-shard.ts';
+import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
+import { changedExamples } from './gallery-capture-recipes.ts';
+import { serveBuiltSite } from './serve-built-site.ts';
+import { formatHarnessDiagnostics, type HarnessFacts } from './smoke-diagnostics.ts';
+import { captureDiagnostics } from './smoke-page-init.ts';
+import { scheduleSmokeShard, selectSmokeShard } from './smoke-shard.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, '..'); // site/
@@ -159,32 +163,6 @@ const HELD_INPUT: Readonly<Record<string, (frame: Frame) => Promise<number>>> = 
     ]),
 };
 
-const MIME: Record<string, string> = {
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.html': 'text/html; charset=utf-8',
-  '.json': 'application/json',
-  '.map': 'application/json',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.txt': 'text/plain',
-  '.xml': 'application/xml',
-  '.csv': 'text/csv',
-};
-
 // Mirrors EditorPreview._isRecoverablePreviewError: backend-unsupported
 // failures are environment limits, not example bugs - they are skipped.
 const RECOVERABLE = [
@@ -267,92 +245,6 @@ const summariseBlank = (diagnostics: BlankDiagnostics): string => {
   );
 };
 
-interface ServedFile {
-  body: Buffer;
-  type: string;
-}
-
-const startServer = (root: string): Promise<{ port: number; server: Server }> => {
-  // Every playground page pulls the editor shell, Monaco and the vendored
-  // engine typings - upwards of a thousand files - and the run asks for the same
-  // ones again for each example. `dist` cannot change while the run is in
-  // flight, so each file is read once and answered from memory afterwards, and
-  // never with a blocking read: one thread serves every concurrent page, and a
-  // synchronous read stalls all of them for the duration of the slowest one.
-  const files = new Map<string, Promise<ServedFile | null>>();
-
-  const load = async (urlPath: string): Promise<ServedFile | null> => {
-    let filePath = resolve(join(root, urlPath));
-    const stats = await stat(filePath).catch(() => null);
-
-    if (stats?.isDirectory()) {
-      filePath = join(filePath, 'index.html');
-    }
-
-    const body = await readFile(filePath).catch(() => null);
-
-    return body && { body, type: MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' };
-  };
-
-  const server = createServer((req, res) => {
-    let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
-
-    // The site is built with a configured `base`, so every URL the emitted
-    // HTML references carries that prefix while `dist` itself is flat.
-    if (urlPath !== SITE_BASE && !urlPath.startsWith(`${SITE_BASE}/`)) {
-      res.writeHead(404);
-      res.end('Outside the site base');
-
-      return;
-    }
-
-    urlPath = urlPath.slice(SITE_BASE.length) || '/';
-
-    if (!resolve(join(root, urlPath)).startsWith(root)) {
-      res.writeHead(403);
-      res.end('Forbidden');
-
-      return;
-    }
-
-    let pending = files.get(urlPath);
-
-    if (!pending) {
-      pending = load(urlPath);
-      files.set(urlPath, pending);
-    }
-
-    pending
-      .then(file => {
-        if (!file) {
-          res.writeHead(404);
-          res.end('Not found');
-
-          return;
-        }
-
-        // Cacheable on purpose, matching what a static host serves: a browser
-        // cache is part of what the shell has to survive, and serving
-        // `no-store` here would hide any regression that only shows up once
-        // responses can be cached.
-        res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' });
-        res.end(file.body);
-      })
-      .catch((error: unknown) => {
-        res.writeHead(500);
-        res.end(error instanceof Error ? error.message : String(error));
-      });
-  });
-
-  return new Promise(resolvePromise => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      const port = typeof address === 'object' && address ? address.port : 0;
-      resolvePromise({ port, server });
-    });
-  });
-};
-
 // Runs in every frame before any page script. Overriding the prototype rather
 // than leaving out `--enable-unsafe-webgpu`: current Chromium exposes the
 // adapter without that flag, so only the page-level property is a reliable way
@@ -377,103 +269,6 @@ interface FrameDiagnostics {
   /** Whether the first canvas's WebGL2 context reports itself lost at read time. */
   contextLost: boolean | null;
 }
-
-// Installed per frame before any page script: records uncaught errors, counts
-// executed animation frames and watches the GL context. Capture-phase listeners
-// on `window` see `webglcontextlost` even though it does not bubble, so the
-// engine's own canvas listener stays untouched.
-const captureDiagnostics = (stepPreview: boolean): void => {
-  interface SmokeWindow {
-    __SMOKE_ERRORS__?: Array<{ message: string }>;
-    __SMOKE_FRAMES__?: { animationFrames: number; contextEvents: Array<{ type: string; atMs: number }> };
-    __SMOKE_NEXT_FRAME__?: () => void;
-  }
-  const w = window as unknown as SmokeWindow;
-  w.__SMOKE_ERRORS__ = [];
-  w.__SMOKE_FRAMES__ = { animationFrames: 0, contextEvents: [] };
-  window.addEventListener('error', event => {
-    const message = event.error?.message ?? event.message ?? String(event);
-    w.__SMOKE_ERRORS__!.push({ message });
-  });
-  window.addEventListener('unhandledrejection', event => {
-    const reason = event.reason as { message?: string } | undefined;
-    w.__SMOKE_ERRORS__!.push({ message: reason?.message ?? String(event.reason) });
-  });
-
-  for (const type of ['webglcontextlost', 'webglcontextrestored']) {
-    window.addEventListener(type, () => w.__SMOKE_FRAMES__!.contextEvents.push({ type, atMs: Math.round(performance.now()) }), true);
-  }
-
-  const requestFrame = window.requestAnimationFrame.bind(window);
-
-  if (!stepPreview || window === window.top || !location.pathname.endsWith('/preview.html')) {
-    window.requestAnimationFrame = (callback): number =>
-      requestFrame(time => {
-        w.__SMOKE_FRAMES__!.animationFrames += 1;
-        callback(time);
-      });
-
-    return;
-  }
-
-  // Hold animation requests while the software compositor is sampled. A wall-clock
-  // throttle cannot create a gap when a single frame already exceeds its interval.
-  const cancelFrame = window.cancelAnimationFrame.bind(window);
-  const callbacks = new Map<number, FrameRequestCallback>();
-  let nextId = 0;
-  let scheduledFrame: number | null = null;
-  let frameRequested = true;
-
-  // Playwright serializes this initializer. A named function binding would
-  // make tsx emit a helper reference from outside that serialized body.
-  const pacer = {
-    dispatch(time: number): void {
-      scheduledFrame = null;
-      frameRequested = false;
-
-      for (const id of [...callbacks.keys()]) {
-        const callback = callbacks.get(id);
-        callbacks.delete(id);
-
-        if (callback) {
-          try {
-            w.__SMOKE_FRAMES__!.animationFrames += 1;
-            callback(time);
-          } catch (error) {
-            window.reportError(error);
-          }
-        }
-      }
-    },
-    schedule(): void {
-      if (frameRequested && callbacks.size > 0) {
-        scheduledFrame ??= requestFrame(pacer.dispatch);
-      }
-    },
-  };
-
-  w.__SMOKE_NEXT_FRAME__ = (): void => {
-    frameRequested = true;
-    pacer.schedule();
-  };
-
-  window.requestAnimationFrame = (callback): number => {
-    const id = ++nextId;
-    callbacks.set(id, callback);
-    pacer.schedule();
-
-    return id;
-  };
-
-  window.cancelAnimationFrame = (id): void => {
-    callbacks.delete(id);
-
-    if (callbacks.size === 0 && scheduledFrame !== null) {
-      cancelFrame(scheduledFrame);
-      scheduledFrame = null;
-    }
-  };
-};
 
 /** The preview frame's {@link FrameDiagnostics}, or nulls when the realm is unreachable. */
 const readFrameDiagnostics = async (frame: Frame): Promise<FrameDiagnostics> =>
@@ -531,11 +326,11 @@ const readFrameDiagnostics = async (frame: Frame): Promise<FrameDiagnostics> =>
  * to be either too short for the slowest example or wasted on every other one,
  * and picking it wrong turns a working example into a failure.
  */
-const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number, stepPreview: boolean): Promise<boolean> => {
+const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number): Promise<boolean> => {
   const deadline = Date.now() + timeoutMs;
 
   do {
-    if (!(await isCanvasBlank(page, previewFrame, stepPreview))) {
+    if (!(await isCanvasBlank(page, previewFrame))) {
       return false;
     }
 
@@ -545,29 +340,73 @@ const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number, st
   return true;
 };
 
+/** Animation frames the preview has run so far. */
+const presentedFrames = (previewFrame: Frame): Promise<number> =>
+  previewFrame.evaluate(
+    () => (window as unknown as { __SMOKE_FRAMES__?: { animationFrames: number } }).__SMOKE_FRAMES__?.animationFrames ?? 0,
+  );
+
+/** Frames an example must run before it is judged, so an error in a later frame still surfaces on a slow rasteriser. */
+const SETTLE_FRAMES = 8;
+
 /**
  * Observe the canvas throughout the settle window so a short-lived animation
  * still proves that the example rendered, while preserving the full delay in
- * which deferred errors are allowed to surface.
+ * which deferred errors are allowed to surface. Only time in which the example
+ * was free to run counts: a capture on a software rasteriser can outlast the
+ * window. An example that stops requesting frames ends it at `timeoutMs`.
  */
-const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number, stepPreview: boolean): Promise<boolean> => {
-  const deadline = Date.now() + durationMs;
+const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number, timeoutMs: number): Promise<boolean> => {
+  const intervalMs = 400;
+  let ranMs = 0;
   let rendered = false;
+  let frames = await presentedFrames(previewFrame);
 
-  do {
-    rendered ||= !(await isCanvasBlank(page, previewFrame, stepPreview));
-
-    const remaining = deadline - Date.now();
-
-    if (remaining > 0) {
-      await page.waitForTimeout(Math.min(400, remaining));
+  while (ranMs < durationMs || (frames < SETTLE_FRAMES && ranMs < timeoutMs)) {
+    // Before its first frame the preview can only show markup, never output.
+    if (!rendered && frames > 0) {
+      rendered = !(await isCanvasBlank(page, previewFrame));
     }
-  } while (Date.now() < deadline);
+
+    await page.waitForTimeout(intervalMs);
+    ranMs += intervalMs;
+    frames = await presentedFrames(previewFrame);
+  }
 
   return rendered;
 };
 
-const isCanvasBlank = async (page: Page, previewFrame: Frame, stepPreview: boolean): Promise<boolean> => {
+/** Holds or resumes the preview's animation frames; without a frame gate in the page it does nothing. */
+const holdFrames = async (previewFrame: Frame, hold: boolean): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    await Promise.race([
+      previewFrame.evaluate(
+        value => (window as unknown as { __SMOKE_HOLD_FRAMES__?: (hold: boolean) => void }).__SMOKE_HOLD_FRAMES__?.(value),
+        hold,
+      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`the preview did not ${hold ? 'hold' : 'resume'} its frames within 30000 ms`)), 30_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Samples the preview with its frames held, so the capture never competes with the example for the CPU. */
+const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> => {
+  await holdFrames(previewFrame, true);
+
+  try {
+    return await captureIsBlank(page, previewFrame);
+  } finally {
+    await holdFrames(previewFrame, false);
+  }
+};
+
+const captureIsBlank = async (page: Page, previewFrame: Frame): Promise<boolean> => {
   // Measured on the preview IFRAME in the host document, never on the canvas
   // inside it: the playground scales the preview with a CSS transform, under
   // which the inner canvas reports a rect in its own untransformed space -
@@ -626,10 +465,6 @@ const isCanvasBlank = async (page: Page, previewFrame: Frame, stepPreview: boole
 
     return true;
   }, dataUrl);
-
-  if (blank && stepPreview) {
-    await previewFrame.evaluate(() => (window as unknown as { __SMOKE_NEXT_FRAME__?: () => void }).__SMOKE_NEXT_FRAME__?.());
-  }
 
   return blank;
 };
@@ -836,6 +671,103 @@ const createContextPool = (browser: Browser, colorScheme: 'light' | 'dark', forc
   };
 };
 
+let activeExamples = 0;
+
+/** Resolves to `fallback` instead of waiting when a probe hangs, so diagnostics never stall a failed run. */
+const bounded = async <T>(probe: Promise<T>, fallback: T, ms = 1500): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([probe, new Promise<T>(resolveTimeout => (timer = setTimeout(() => resolveTimeout(fallback), ms)))]);
+  } catch {
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+interface RealmProbe {
+  responsive: boolean;
+  frames: number | null;
+  readyState: string | null;
+  exists: boolean | null;
+}
+
+/** Counts animation frames the realm presents over 500 ms; a blocked main thread never answers. */
+const probeRealm = async (realm: Page | Frame, selector: string): Promise<RealmProbe> => {
+  const unresponsive: RealmProbe = { responsive: false, frames: null, readyState: null, exists: null };
+
+  return bounded(
+    realm
+      .evaluate(async (target): Promise<{ frames: number; readyState: string; exists: boolean }> => {
+        let frames = 0;
+        const end = performance.now() + 500;
+
+        await new Promise<void>(done => {
+          const tick = (): void => {
+            frames += 1;
+
+            if (performance.now() < end) {
+              requestAnimationFrame(tick);
+            } else {
+              done();
+            }
+          };
+
+          requestAnimationFrame(tick);
+        });
+
+        return { frames, readyState: document.readyState, exists: document.querySelector(target) !== null };
+      }, selector)
+      .then(
+        value => ({ responsive: true, ...value }),
+        () => unresponsive,
+      ),
+    unresponsive,
+    2000,
+  );
+};
+
+const collectHarnessFacts = async (
+  page: Page,
+  phase: string,
+  phaseElapsedMs: number,
+  crashed: boolean,
+  consoleMessages: readonly string[],
+  pageErrors: readonly string[],
+): Promise<HarnessFacts> => {
+  const closed = page.isClosed();
+  const previewFrame = closed
+    ? undefined
+    : page.frames().find(frame => frame !== page.mainFrame() && frame.url().includes('/preview.html'));
+  const [shell, preview] = closed
+    ? [null, null]
+    : await Promise.all([probeRealm(page, 'iframe'), previewFrame ? probeRealm(previewFrame, 'canvas') : null]);
+
+  return {
+    phase,
+    phaseElapsedMs,
+    activeExamples,
+    pageCrashed: crashed,
+    pageClosed: closed,
+    shell: {
+      responsive: shell?.responsive ?? false,
+      frames: shell?.frames ?? null,
+      readyState: shell?.readyState ?? null,
+      iframeExists: shell?.exists ?? null,
+    },
+    preview: {
+      reachable: previewFrame !== undefined,
+      responsive: preview?.responsive ?? false,
+      frames: preview?.frames ?? null,
+      readyState: preview?.readyState ?? null,
+      canvasExists: preview?.exists ?? null,
+    },
+    console: consoleMessages.slice(-5),
+    pageErrors: pageErrors.slice(-5),
+  };
+};
+
 const runExample = async (
   pool: ContextPool,
   baseUrl: string,
@@ -884,9 +816,35 @@ const runExample = async (
 
   const context = await pool.acquire(entry.capabilities?.includes('touch') ?? false);
   const page = await context.newPage();
+  activeExamples += 1;
+  let phase = 'navigate';
+  let phaseStartedAt = performance.now();
+  let crashed = false;
+
+  const enterPhase = (name: string): void => {
+    phase = name;
+    phaseStartedAt = performance.now();
+  };
+
   const pageErrors: string[] = [];
   const consoleMessages: string[] = [];
   const failedRequests: string[] = [];
+
+  const recordFailure = async (): Promise<void> => {
+    const facts = await collectHarnessFacts(page, phase, performance.now() - phaseStartedAt, crashed, consoleMessages, pageErrors);
+
+    result.note = oneLine(`${result.note} || ${formatHarnessDiagnostics(facts)}`);
+    await mkdir(artifactDir, { recursive: true }).catch(() => undefined);
+    await writeFile(
+      join(artifactDir, `${entry.path.replaceAll('/', '__')}${attempt === 'retry' ? '.retry' : ''}.harness.json`),
+      `${JSON.stringify({ ...facts, console: consoleMessages.slice(-20), requests: failedRequests.slice(-20) }, null, 2)}\n`,
+      'utf8',
+    ).catch(() => undefined);
+  };
+
+  page.on('crash', () => {
+    crashed = true;
+  });
   page.on('pageerror', error => pageErrors.push(error.message));
   // Warnings and errors from every realm, including the iframe: the engine
   // reports a silent asset failure through the console, never as a throw.
@@ -913,32 +871,30 @@ const runExample = async (
 
   try {
     // Timed captures observe continuous animation rather than the startup smoke frame.
-    const stepPreview =
-      graphics.softwareRasteriser &&
-      !graphics.webgpu &&
-      context.browser()?.browserType().name() === 'chromium' &&
-      shotTimes.length === 0 &&
-      entry.path === 'lighting/radiance-rooms-next.js';
-    await page.addInitScript(captureDiagnostics, stepPreview);
-
-    if (stepPreview) {
-      console.log(`[smoke] STEP    ${entry.path} - software preview renders on demand`);
-    }
+    const gateFrames =
+      graphics.softwareRasteriser && !graphics.webgpu && context.browser()?.browserType().name() === 'chromium' && shotTimes.length === 0;
+    await page.addInitScript(captureDiagnostics, gateFrames);
 
     // The real playground route, not preview.html on its own: this exercises
     // the editor shell, the TypeScript transpile that feeds the iframe, the
     // capability gate and the iframe embedding - everything a visitor hits.
     const slug = entry.path.replace(/\.js$/, '');
-    const url = `${baseUrl}${SITE_BASE}/en/playground/?example=${encodeURIComponent(slug)}&no-cache=${index}`;
+    const url = `${baseUrl}${SITE_BASE}/playground/?example=${encodeURIComponent(slug)}&no-cache=${index}`;
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
+    enterPhase('mount');
     const previewFrame = await waitForPreviewCanvas(page, timeoutMs);
+
+    if (previewFrame) {
+      enterPhase('settle');
+    }
+
     const mountedAt = performance.now();
 
     // Let async load()/init() settle so deferred rejections surface too. Keep
     // observing during that window: transient examples may intentionally draw
     // their only automatic effect before the settling delay has elapsed.
-    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500, stepPreview) : false;
+    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500, timeoutMs) : false;
 
     // After the settle, never before it: the example subscribes to its pointer
     // events in `init()`, and an input pressed while that is still pending is
@@ -949,10 +905,14 @@ const runExample = async (
       await holdInput(previewFrame);
     }
 
+    if (previewFrame) {
+      enterPhase('verdict');
+    }
+
     const { shell, preview } = await collectErrors(page, pageErrors);
     result.shellErrors = shell.map(oneLine);
 
-    const recoverable = preview.find(isRecoverable);
+    const recoverable = preview.every(isRecoverable) ? preview[0] : undefined;
 
     if (recoverable) {
       result.status = 'skipped';
@@ -973,8 +933,9 @@ const runExample = async (
       } else {
         result.status = 'failed';
         result.note = 'the preview iframe never mounted a canvas (no error thrown)';
+        await recordFailure();
       }
-    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs, stepPreview))) {
+    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs))) {
       const reason = BLANK_ALLOWLIST[entry.path];
 
       if (reason) {
@@ -1097,10 +1058,34 @@ const runExample = async (
         );
       }
     }
+
+    // Waiting for pixels and timed captures can run more frames after the initial error check.
+    if (result.status === 'passed' || result.blank) {
+      const final = await collectErrors(page, pageErrors);
+      result.shellErrors = final.shell.map(oneLine);
+
+      if (crashed || final.preview.length > 0) {
+        result.status = 'failed';
+        result.blank = false;
+        result.note = crashed ? 'preview crashed' : oneLine(final.preview[0]);
+      } else if (previewFrame) {
+        const frames = await presentedFrames(previewFrame);
+
+        if (frames < SETTLE_FRAMES) {
+          result.status = 'failed';
+          result.blank = false;
+          result.note = `preview executed only ${frames} of ${SETTLE_FRAMES} required animation frames`;
+        }
+      }
+    }
   } catch (error) {
     result.status = 'failed';
+    result.blank = false;
     result.note = oneLine(`harness error: ${error instanceof Error ? error.message : String(error)}`);
+
+    await recordFailure();
   } finally {
+    activeExamples -= 1;
     // The page, never the context: the context is pooled and its warm caches are
     // what the next example in this worker starts from.
     await page.close();
@@ -1191,10 +1176,13 @@ const main = async (): Promise<void> => {
   const headless = values.headed ? false : browserName !== 'firefox';
 
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as Record<string, CatalogEntry[]>;
-  let entries = Object.entries(catalog).flatMap(([category, list]) => list.map(entry => ({ ...entry, category })));
+  let entries = [
+    ...Object.entries(catalog).flatMap(([category, list]) => list.map(entry => ({ ...entry, category }))),
+    ...PRESERVED_EXAMPLES.map(({ chapter, ...entry }) => ({ ...entry, category: chapter })),
+  ];
 
-  if (values.only) {
-    entries = entries.filter(entry => entry.path.includes(values.only!));
+  if (values.only !== undefined) {
+    entries = entries.filter(entry => values.only!.length > 0 && entry.path.includes(values.only!));
   }
 
   if (values.sample || values.canary) {
@@ -1211,7 +1199,8 @@ const main = async (): Promise<void> => {
     const canaries = new Set(COLOR_CANARY_PATHS);
     const sampled = values.canary ? new Set<string>() : new Set(sampleByCategory(entries).map(entry => entry.path));
 
-    entries = entries.filter(entry => canaries.has(entry.path) || sampled.has(entry.path));
+    const edited = new Set(values.sample ? changedExamples() : []);
+    entries = entries.filter(entry => canaries.has(entry.path) || sampled.has(entry.path) || edited.has(entry.path));
   }
 
   const selectedCount = entries.length;
@@ -1234,7 +1223,7 @@ const main = async (): Promise<void> => {
     .filter(value => Number.isFinite(value) && value > 0)
     .sort((a, b) => a - b);
 
-  const { port, server } = await startServer(distDir);
+  const { port, server } = await serveBuiltSite(distDir, SITE_BASE);
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const launchBrowser = (): Promise<Browser> => {
@@ -1282,39 +1271,36 @@ const main = async (): Promise<void> => {
   );
 
   const results: Result[] = new Array(entries.length);
-  let cursor = 0;
+  const batches = scheduleSmokeShard(entries);
+  const pools = Array.from({ length: Math.min(concurrency, entries.length) }, () => createContextPool(browser, colorScheme, forceWebGl2));
 
-  const worker = async (): Promise<void> => {
-    const pool = createContextPool(browser, colorScheme, forceWebGl2);
+  try {
+    for (const batch of batches) {
+      let cursor = 0;
 
-    try {
-      while (true) {
-        const index = cursor;
-        cursor += 1;
+      const worker = async (pool: ContextPool): Promise<void> => {
+        while (cursor < batch.length) {
+          const index = batch[cursor++]!;
+          const entry = entries[index]!;
+          const result = await runExample(pool, baseUrl, entry, index, graphics, timeoutMs, 'first', shotDir, shotTimes);
+          results[index] = result;
 
-        if (index >= entries.length) {
-          return;
+          const tag = result.status.toUpperCase().padEnd(7);
+          const line = `[smoke] ${tag} ${entry.path}${result.note ? ` \u2014 ${result.note}` : ''}`;
+
+          if (result.status === 'failed') {
+            console.error(line);
+          } else {
+            console.log(line);
+          }
         }
+      };
 
-        const entry = entries[index];
-        const result = await runExample(pool, baseUrl, entry, index, graphics, timeoutMs, 'first', shotDir, shotTimes);
-        results[index] = result;
-
-        const tag = result.status.toUpperCase().padEnd(7);
-        const line = `[smoke] ${tag} ${entry.path}${result.note ? ` — ${result.note}` : ''}`;
-
-        if (result.status === 'failed') {
-          console.error(line);
-        } else {
-          console.log(line);
-        }
-      }
-    } finally {
-      await pool.close();
+      await Promise.all(pools.map(worker));
     }
-  };
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, () => worker()));
+  } finally {
+    await Promise.all(pools.map(pool => pool.close()));
+  }
 
   // A blank canvas with nothing thrown is the one verdict the environment can
   // produce on its own: the compositor has returned only the clear colour while
@@ -1325,7 +1311,7 @@ const main = async (): Promise<void> => {
   // repeats is a failure; one that clears is reported as a warning with the
   // first attempt's diagnostics, never silently promoted to a pass. Thrown
   // errors and missing canvases are never softened by this retry.
-  const blankFailureIndexes = results.flatMap((result, index) => (result.status === 'failed' && result.blank === true ? [index] : []));
+  const blankFailureIndexes = batches.flat().filter(index => results[index]!.status === 'failed' && results[index]!.blank === true);
 
   await browser.close();
 

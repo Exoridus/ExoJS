@@ -1,4 +1,5 @@
-import { type RenderingContext, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 
 // The application's own overlay: the counter is the engine's, the widget is not.
 declare const hud: { setStatus: (text: string) => void };

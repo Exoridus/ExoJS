@@ -1,4 +1,5 @@
 import { Signal } from '@codexo/exojs';
+import { resolveShaderIncludes } from '@codexo/exojs/renderer-sdk';
 
 import { dispatchResourceSignal } from './resourceSignals';
 
@@ -30,6 +31,7 @@ export interface SpatialShaderOptions {
 /**
  * Immutable, caller-owned spatial shader sources. Materials borrow this resource.
  * Destroy it after its final use to release each renderer's cached native programs and pipelines.
+ * Shaders see at most the first eight point lights of the environment, through the scene uniform block.
  */
 export class SpatialShader {
   public readonly id = nextShaderId++;
@@ -41,19 +43,21 @@ export class SpatialShader {
   public readonly weighted: boolean;
   public readonly label: string;
   public readonly attributes: readonly SpatialShaderAttribute[];
+  /**
+   * @internal Whether both vertex stages apply the parent of locally stored instance records. Authored sources
+   * that do not know this mode must keep receiving world records.
+   */
+  public readonly _composesPopulation: boolean;
   private readonly _lifetime = { destroyed: false };
 
   public constructor(options: SpatialShaderOptions) {
-    if ([options.vertex, options.fragment, options.gpu].some(source => typeof source !== 'string' || source.trim() === '')) {
-      throw new TypeError('SpatialShader requires authored sources for both native backends.');
-    }
-
-    this.vertexSource = options.vertex;
-    this.fragmentSource = options.fragment;
-    this.gpuSource = options.gpu;
+    this.vertexSource = nativeSource('glsl', options.vertex);
+    this.fragmentSource = nativeSource('glsl', options.fragment);
+    this.gpuSource = nativeSource('wgsl', options.gpu);
     this.castShadow = options.castShadow ?? false;
     this.weighted = options.weighted ?? false;
     this.label = options.label ?? 'spatial-custom';
+    this._composesPopulation = options.vertex.includes('u_localRecords') && options.gpu.includes('localRecords');
     const locations = new Set<number>();
     this.attributes = Object.freeze(
       (options.attributes ?? []).map(attribute => {
@@ -66,7 +70,7 @@ export class SpatialShader {
           (attribute.defaultValue?.length ?? 0) > attribute.components ||
           attribute.defaultValue?.some(value => !Number.isFinite(Math.fround(value))) === true
         ) {
-          throw new RangeError('SpatialShader optional attributes require unique locations 5..15 and finite matching defaults.');
+          throw new RangeError('SpatialShader attributes need unique locations 5..15 and finite matching defaults.');
         }
 
         locations.add(attribute.location);
@@ -96,3 +100,11 @@ export class SpatialShader {
     }
   }
 }
+
+const nativeSource = (language: 'glsl' | 'wgsl', source: string): string => {
+  if (typeof source !== 'string' || !source.trim()) {
+    throw new TypeError('SpatialShader requires vertex, fragment and gpu sources.');
+  }
+
+  return resolveShaderIncludes(language, source);
+};

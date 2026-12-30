@@ -1,4 +1,6 @@
-import { Application, Color, Container, Graphics, Keyboard, ResponsiveCanvasSizing, Scene, type Seconds, Text } from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, Text } from '@codexo/exojs/rendering';
 import { demoPanel, startExample } from '@examples/runtime';
 
 class NestedTransformsScene extends Scene {

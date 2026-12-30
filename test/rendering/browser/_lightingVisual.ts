@@ -13,11 +13,14 @@ import type {
   LightingVisualPhaseTiming,
   LightingVisualScene,
 } from './lightingVisualCommand';
+import { lightingMotionFrames } from './lightingVisualFrames';
+
+declare const __EXOJS_LIGHTING_FULL_MOTION__: boolean;
 
 const width = 480;
 const height = 270;
 const warmup = 16;
-const motionFrames = 24;
+const motionFrames = lightingMotionFrames(__EXOJS_LIGHTING_FULL_MOTION__);
 const phaseBudgetMs = 120000;
 const foreground = {
   left: Math.floor(width * 0.28),
@@ -63,6 +66,7 @@ const captureRun = async (
   checkpoint: () => Promise<void>,
 ): Promise<void> => {
   let frame = 0;
+  let simulationFrame = 0;
   let finished = false;
   let phase: LightingVisualPhaseTiming['phase'] = 'warmup-and-still';
   let phaseStarted: number | null = null;
@@ -161,10 +165,12 @@ const captureRun = async (
     }
   };
 
-  const pose = (scene: Showcase): void => {
-    const index = frame - warmup - 2;
+  const motionIndexForFrame = (): number | undefined => motionFrames[frame - warmup - 2];
 
-    if (index < 0) {
+  const pose = (scene: Showcase): void => {
+    const index = motionIndexForFrame();
+
+    if (index === undefined) {
       return;
     }
 
@@ -206,7 +212,15 @@ const captureRun = async (
         }
 
         scene.motion = frame <= warmup + 1 ? 'static' : 'combined';
-        scene.setFrame(frame <= warmup ? frame : frame - 1);
+        const motionIndex = motionIndexForFrame();
+        const target = motionIndex === undefined ? Math.min(frame, warmup) : warmup + 1 + motionIndex;
+
+        // Preserve the fluid's fixed steps between poses without submitting an image for each step.
+        for (let step = Math.min(simulationFrame + 1, target); step <= target; step++) {
+          scene.setFrame(step);
+        }
+
+        simulationFrame = target;
       },
       postFrame(): void {
         if (finished || frame <= warmup) {
@@ -223,7 +237,8 @@ const captureRun = async (
           const canvas = scene.app.canvas as HTMLCanvasElement;
           // The original native PNG is captured after Application.flush.
           // No screenshot depends on the compositor retaining a destroyed scene's image.
-          const readback = beginObservation('native-png-readback', frame - 1);
+          const motionIndex = motionIndexForFrame() ?? null;
+          const readback = beginObservation('native-png-readback', simulationFrame);
           let png: string;
 
           try {
@@ -235,10 +250,9 @@ const captureRun = async (
             throw error;
           }
 
-          const motionIndex = frame > warmup + 1 ? frame - warmup - 2 : null;
           frames.push({
             phase: motionIndex === null ? (indirect ? 'indirect' : 'direct') : 'motion',
-            simulationFrame: frame - 1,
+            simulationFrame,
             motionIndex,
             event:
               motionIndex === 12
@@ -259,7 +273,7 @@ const captureRun = async (
             }
           }
 
-          if (!indirect || frame === warmup + 1 + motionFrames) {
+          if (!indirect || frame === warmup + 1 + motionFrames.length) {
             recordPhase('completed');
             finished = true;
             resolveFrames();
@@ -389,7 +403,7 @@ const captureRun = async (
       }
     };
 
-    // Bounded to one checkpoint per direct/indirect run (at most 26 PNGs).
+    // Bounded to one checkpoint per direct/indirect run.
     // It is explicitly incomplete and never encodes a clip. A slow native
     // validation/destroy cannot erase the already captured failed evidence.
     await cleanup('checkpoint', checkpoint);
@@ -439,6 +453,7 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
       settings: {
         source: scene === 'radiance-rooms' ? 'examples/shared/radiance-showcase.ts' : 'examples/shared/advanced-lighting.ts',
         warmupFrames: warmup,
+        motionSampling: __EXOJS_LIGHTING_FULL_MOTION__ ? 'consecutive rendering' : 'selected poses with intermediate simulation steps',
         capturePhaseBudgetsMs: { warmupAndStill: phaseBudgetMs, motion: phaseBudgetMs },
         phaseTimingScope: 'Wall-clock artifact execution including startup/warmup and synchronous native capture, not GPU performance.',
         directComparison: scene === 'radiance-rooms' ? 'Radiance with bounce disabled' : 'Native spatial direct lighting and shadows',
@@ -470,6 +485,7 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
       phaseTimings,
       observations,
       errors,
+      fullMotion: __EXOJS_LIGHTING_FULL_MOTION__,
       completed: checkpoint ? false : completed,
       checkpoint,
     });
@@ -479,11 +495,11 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
     await captureRun(scene, backend, false, frames, errors, phaseTimings, observations, adapter, () => save(true));
     await captureRun(scene, backend, true, frames, errors, phaseTimings, observations, adapter, () => save(true));
     expect(errors).toEqual([]);
-    expect(frames).toHaveLength(26);
+    expect(frames).toHaveLength(2 + motionFrames.length);
     expect(phaseTimings.map(({ comparison, phase, renderedFrames, outcome }) => ({ comparison, phase, renderedFrames, outcome }))).toEqual([
       { comparison: 'direct', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
       { comparison: 'indirect', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
-      { comparison: 'indirect', phase: 'motion', renderedFrames: motionFrames, outcome: 'completed' },
+      { comparison: 'indirect', phase: 'motion', renderedFrames: motionFrames.length, outcome: 'completed' },
     ]);
 
     for (const timing of phaseTimings) {

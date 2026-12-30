@@ -1,7 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-// @codexo/exojs application-facing rendering surface. Re-exported by the root
-// barrel (`src/index.ts`). Backend/renderer-author internals (abstract renderers,
+// @codexo/exojs application-facing rendering surface. Backend/renderer-author internals (abstract renderers,
 // concrete backend renderers, VAOs, shader programs, glyph/text layout helpers)
 // are intentionally NOT here - they live in their own modules under
 // `#rendering/**` and, for the curated public author surface, in
@@ -35,7 +34,7 @@ export {
 export { CameraTransition } from './camera/CameraTransition';
 export { CameraZoomLimits } from './camera/CameraZoomLimits';
 export { Camera2D, type CameraFollowOptions, type CameraFollowTarget, type CameraOptions2D, type CameraShakeOptions } from './Camera2D';
-export { Container, type FindNodeOptions, Container as Node2D } from './Container';
+export { Container, type FindNodeOptions } from './Container';
 export { Drawable } from './Drawable';
 export type { DrawContext, RenderToOptions } from './DrawContext';
 export type { FilterPassOptions } from './FilterPass';
@@ -72,7 +71,7 @@ export { RenderPipeline } from './RenderPipeline';
 export type { RenderStats } from './RenderStats';
 export { createRenderStats, resetRenderStats } from './RenderStats';
 export { RenderTarget } from './RenderTarget';
-export { RetainedContainer, RetainedContainer as RetainedGroup } from './RetainedContainer';
+export { RetainedContainer } from './RetainedContainer';
 export type { TextureAlphaMode, TextureColorSpace } from './texture/TextureOptions';
 export type { ColorTextureFormat } from './types';
 export {
@@ -108,12 +107,11 @@ export type {
   ShaderFilterLanguage,
   ShaderFilterOptions,
   ShaderFilterRawUniformName,
-  ShaderFilterSourceOptions,
   ShaderFilterUniformsView,
   ShaderFilterUniformValue,
   ShaderFilterUniformValues,
 } from '#rendering/filters/ShaderFilter';
-export { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+export { ShaderFilter } from '#rendering/filters/ShaderFilter';
 export { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
 export { Geometry } from '#rendering/geometry/Geometry';
 export type { AttributeType, GeometryAttribute, GeometryOptions, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';
@@ -262,7 +260,7 @@ export type {
   UniformVec3Input,
   UniformVec4Input,
 } from '#rendering/uniforms/uniformDeclarations';
-export { UniformArray, UniformBlock, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
+export { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 export type {
   UniformArrayLayout,
   UniformBlockLayout,

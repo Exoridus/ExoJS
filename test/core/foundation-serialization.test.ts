@@ -5,15 +5,13 @@ import { SerializationRegistry } from '#core/serialization/SerializationRegistry
 import { deserializeTree, serializeTree } from '#core/serialization/serialize';
 import { jsx } from '#jsx/jsx';
 import { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
-import { Container, Node2D, RetainedContainer, RetainedGroup } from '#rendering/public';
+import { Container } from '#rendering/public';
 import { Sprite } from '#rendering/sprite/Sprite';
 
 import { createRenderBackendDouble } from '../support/render-backend-double';
 
-test('dimensional and retained names preserve exact constructor and serializer identity', () => {
-  expect(Node2D).toBe(Container);
-  expect(RetainedGroup).toBe(RetainedContainer);
-  const node = new Node2D();
+test('the container keeps its serialized name', () => {
+  const node = new Container();
   expect(serializeTree(node).type).toBe('Container');
   node.destroy();
 });

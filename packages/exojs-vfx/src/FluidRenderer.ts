@@ -1,5 +1,6 @@
+import { DestroyScope } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
-  DestroyScope,
   type Filter,
   type RenderingContext,
   RenderPass,
@@ -8,14 +9,16 @@ import {
   ShaderFilter,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-fluid-display.frag';
 import wgsl from '#shaders/vfx-fluid-display.wgsl';
 
 import { isVfxBackendAvailable } from './backendAvailability';
 import type { FluidField } from './FluidField';
+import { createGrainShader } from './grainNoise';
+
+export const fluidDisplayShader = /* @__PURE__ */ createGrainShader(fragment, wgsl);
 
 /** Presentation modes; diagnostic colors never alter the simulated fields. */
 export type FluidDisplayMode = 'smoke' | 'fire' | 'fog' | 'density' | 'temperature' | 'velocity';
@@ -101,8 +104,7 @@ export class FluidRenderer extends RenderPass {
     this._sprite = this._resources.track(new Sprite(this._target));
     this._filter = this._resources.track(
       new ShaderFilter({
-        glsl: { fragment },
-        wgsl,
+        shader: fluidDisplayShader,
         uniforms: {
           uStyle: this._style,
           uDomain: this._domain,

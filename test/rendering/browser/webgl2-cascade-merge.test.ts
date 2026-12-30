@@ -50,7 +50,8 @@ const runCase = async (scenario: MergeCase): Promise<void> => {
   const backend = await createWebGl2TestBackend(size);
   const tables = probeTables(scenario.segments, scenario.lights, MERGE_WORLD, MERGE_CELL);
   const mask = probeMask();
-  const filter = ShaderFilter.from(mergeShader, {
+  const filter = new ShaderFilter({
+    shader: mergeShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,

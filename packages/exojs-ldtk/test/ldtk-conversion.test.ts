@@ -1,4 +1,4 @@
-import { type Texture, TextureRegion } from '@codexo/exojs';
+import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type { TileProperties } from '@codexo/exojs/tilemap';
 import { TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, it, vi } from 'vitest';

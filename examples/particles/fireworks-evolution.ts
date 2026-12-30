@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Random,
-  Scene,
-  type Seconds,
-  Text,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random, Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -24,14 +15,9 @@ import {
   Range,
   SpawnOnEvent,
   TrailParticles,
-} from '@codexo/exojs/particles';
-import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
+} from '@codexo/exojs/vfx';
+import { startExample } from '@examples/runtime';
 
-const controls = {
-  rate: slider('Shells / second', { min: 0.3, max: 3, step: 0.1, value: 1.1 }),
-  fragments: slider('Primary fragments', { min: 12, max: 90, step: 6, value: 54 }),
-  automatic: toggle('Automatic', true),
-};
 const palette = [0xff9a9aff, 0xffffc890, 0xffa4ffd0, 0xffffa4df, 0xff8cdbff];
 
 /** Three bounded stages: shells -> fragments -> embers, with authored parent tint inheritance. */
@@ -41,17 +27,20 @@ class FireworksEvolutionScene extends Scene {
     capacity: 32,
     eventCapacity: 64,
     maxEventDepth: 3,
-    render: new TrailParticles({ width: 3, points: 24, distance: 6, duration: 0.25, fade: 0 }),
+    render: new TrailParticles({ width: 7, points: 24, distance: 6, duration: 0.25, fade: 0 }),
   });
   private readonly fragments = new ParticleSystem({ capacity: 1800, eventCapacity: 128, maxEventDepth: 3 });
   private readonly embers = new ParticleSystem({ capacity: 7200 });
   private readonly launchBurst = new BurstSpawn({
     schedule: [{ time: 0, count: 54 }],
-    lifetime: new Range(0.48, 0.95),
-    velocity: ConeDirection.omni(75, 190),
-    scale: new Constant(new Vector(3, 3)),
+    lifetime: new Range(0.65, 1.15),
+    velocity: ConeDirection.omni(125, 265),
+    scale: new Constant(new Vector(7, 7)),
   });
-  private panel!: ReturnType<typeof demoPanel<typeof controls>>;
+  private readonly aim = (_: unknown, x: number, y: number): void => {
+    this.launch(x, y);
+    this.timer = 3;
+  };
   private timer = 0;
   private colorIndex = 0;
 
@@ -103,7 +92,7 @@ class FireworksEvolutionScene extends Scene {
           schedule: [{ time: 0, count: 4 }],
           lifetime: new Range(0.6, 1.25),
           velocity: ConeDirection.omni(16, 55),
-          scale: new Constant(new Vector(1.8, 1.8)),
+          scale: new Constant(new Vector(4, 4)),
         }),
         { trigger: { type: 'death' }, maxParticles: 4, inherit: { velocity: 0.55, color: 'replace' } },
       ),
@@ -114,80 +103,56 @@ class FireworksEvolutionScene extends Scene {
         new BurstSpawn({
           schedule: [{ time: 0, count: 1 }],
           lifetime: new Constant(0.35),
-          scale: new Constant(new Vector(1, 1)),
+          scale: new Constant(new Vector(2.5, 2.5)),
           tint: new Constant(new Color(255, 255, 255, 0.65)),
         }),
         { trigger: { type: 'periodic', interval: 0.12 }, maxParticles: 1, inherit: { color: 'multiply' } },
       ),
     );
     this.root.addChild(backdrop, this.embers, this.fragments, this.shells);
-    const title = new Text('FIREWORKS EVOLUTION', {
-      fontFamily: 'system-ui',
-      fontSize: 26,
-      fontWeight: '700',
-      fillColor: new Color(231, 240, 255),
-    });
-    title.setPosition(42, 30);
-    const caption = new Text('Shell -> inherited fragment burst -> drifting ember clusters', {
-      fontFamily: 'system-ui',
-      fontSize: 15,
-      fillColor: new Color(148, 166, 198),
-    });
-    caption.setPosition(42, 70);
-    this.root.addChild(title, caption);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      title: 'Fireworks Evolution',
-      hint: 'Space launches. Event stages are synchronous CPU; final visual embers use the eligible backend.',
-      controls,
-      actions: {
-        Launch: () => {
-          this.launch();
-        },
-        Clear: () => {
-          this.shells.clearParticles();
-          this.fragments.clearParticles();
-          this.embers.clearParticles();
-        },
-      },
-    });
+    this.app.input.onPointerDown.add(this.aim);
     this.inputs.onTrigger(Keyboard.Space, () => {
       this.launch();
     });
-    this.launch();
+    this.launch(450, 245);
+    this.launch(880, 170);
+
+    for (let i = 0; i < 60; i++) {
+      this.step(Time.seconds(1 / 60));
+    }
+  }
+
+  private step(seconds: Seconds): void {
+    this.embers.update(seconds);
+    this.fragments.update(seconds);
+    this.shells.update(seconds);
   }
 
   override update(dt: Seconds): void {
     this.timer -= dt;
-    this.launchBurst.config.schedule[0]!.count = this.panel.values.fragments;
 
-    if (this.panel.values.automatic && this.timer <= 0) {
+    if (this.timer <= 0) {
       this.launch();
     }
 
-    this.embers.update(dt);
-    this.fragments.update(dt);
-    this.shells.update(dt);
-    this.panel.status(
-      `Shells ${this.shells.aliveCount} / ${this.shells.simulationBackend}, fragments ${this.fragments.aliveCount} / ${this.fragments.simulationBackend}, embers ${this.embers.aliveCount} / ${this.embers.simulationBackend} | Bounded CPU events, drops ${this.shells.droppedEvents + this.fragments.droppedEvents}`,
-    );
+    this.step(dt);
   }
 
-  private launch(): void {
-    this.timer = 1 / this.panel.values.rate;
+  private launch(x = 230 + this.random.next() * 820, y = 95 + this.random.next() * 210): void {
+    this.timer = 0.86;
     const particle = this.shells.emit();
 
     if (particle !== null) {
-      particle.position.set(230 + this.random.next() * 820, 560);
-      particle.velocity.set(-35 + this.random.next() * 70, -330 - this.random.next() * 110);
-      particle.lifetime = 0.8 + this.random.next() * 0.35;
+      const drift = -35 + this.random.next() * 70;
+      particle.lifetime = 0.75;
+      particle.position.set(x - drift * particle.lifetime, 560);
+      particle.velocity.set(drift, (Math.min(470, y) - 560) / particle.lifetime - 80 * particle.lifetime);
       particle.color = palette[this.colorIndex++ % palette.length]!;
     }
   }
 
   override destroy(): void {
-    this.panel.dispose();
+    this.app.input.onPointerDown.remove(this.aim);
     super.destroy();
   }
 }

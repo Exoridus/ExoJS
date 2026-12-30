@@ -1,27 +1,16 @@
-import {
-  Application,
-  Assets,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  type Music,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-  type Texture,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { type Music } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 // #region guide:catalog-declare
-// A catalog is a named, typed group of assets. Its entries are descriptors -
-// here from the demo catalog; in your own project usually a bare path, whose
-// file extension infers the type, or an explicit a `{ type, source }` descriptor.
 const SharedAssets = Assets.from({
-  logo: assets.uvGrid256,
-  click: assets.soundUiClick,
-  atlas: assets.platformerCharactersAtlas,
+  logo: assets.textures.uvGrid256,
+  click: assets.sounds.uiClick,
+  atlas: assets.atlases.platformerCharacters,
 });
 // #endregion guide:catalog-declare
 
@@ -30,8 +19,8 @@ const SharedAssets = Assets.from({
 // its inputs' handles instead of copying them, so `LevelAssets.logo` is the very
 // same Texture object as `SharedAssets.logo`.
 const LevelLocalAssets = Assets.from({
-  ship: assets.ship,
-  ground: assets.hueRamp,
+  ship: assets.textures.ship,
+  ground: assets.textures.hueRamp,
 });
 
 const LevelAssets = Assets.compose(SharedAssets, LevelLocalAssets);
@@ -42,8 +31,8 @@ const LevelAssets = Assets.compose(SharedAssets, LevelLocalAssets);
 // ones are added. The base is never mutated - `LevelLocalAssets.ground` keeps
 // pointing at its own texture.
 const NightAssets = Assets.extend(LevelLocalAssets, {
-  ground: assets.particleLight, // deliberate override
-  star: assets.particleStar, // new key
+  ground: assets.textures.particleLight, // deliberate override
+  star: assets.textures.particleStar, // new key
 });
 // #endregion guide:catalog-extend
 
@@ -89,7 +78,7 @@ class AssetCatalogsScene extends Scene {
     // Non-leaf types (`music`, `video`, `bmFont`, `font`, ...) have no
     // bare-path form and no placeholder to hand back, even for a literal
     // path - they are always loaded by reference and awaited.
-    this.theme = await this.loader.load(assets.musicJingleSuccess);
+    this.theme = await this.loader.load(assets.music.jingleSuccess);
     // #endregion guide:non-leaf-load
 
     // #region guide:catalog-failure
@@ -142,7 +131,7 @@ class AssetCatalogsScene extends Scene {
     });
 
     this.inputs.onTrigger(Keyboard.G, () => {
-      void this.useVariant(assets.hueRamp.source);
+      void this.useVariant(assets.textures.hueRamp.source);
     });
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "@codexo/exojs-build",
   "version": "0.2.0",
-  "description": "Build-time tooling for ExoJS: Vite/Rollup plugins that load shader files and inline typed AudioWorklet and Web Worker TypeScript modules as source strings, plus the writer for the .exoa asset container.",
+  "description": "Build-time tooling for ExoJS: ExoPack asset discovery, cooking, packaging and inspection; typed asset definitions and imports; and Vite/Rollup shader, AudioWorklet and Web Worker plugins.",
   "keywords": [
     "audioworklet",
     "glsl",
@@ -53,10 +53,40 @@
       "import": "./dist/esm/shaderStrip.js",
       "default": "./dist/esm/shaderStrip.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./asset-pack": {
+      "types": "./dist/esm/assetPack.d.ts",
+      "import": "./dist/esm/assetPack.js",
+      "default": "./dist/esm/assetPack.js"
+    },
+    "./asset-pack-tools": {
+      "types": "./dist/esm/assetPackTools.d.ts",
+      "import": "./dist/esm/assetPackTools.js",
+      "default": "./dist/esm/assetPackTools.js"
+    },
+    "./asset-pipeline": {
+      "types": "./dist/esm/AssetPipeline.d.ts",
+      "import": "./dist/esm/AssetPipeline.js",
+      "default": "./dist/esm/AssetPipeline.js"
+    },
+    "./asset-config": {
+      "types": "./dist/esm/assetConfig.d.ts",
+      "import": "./dist/esm/assetConfig.js",
+      "default": "./dist/esm/assetConfig.js"
+    },
+    "./asset-pack-security": {
+      "types": "./dist/esm/FileNonceSequence.d.ts",
+      "import": "./dist/esm/FileNonceSequence.js",
+      "default": "./dist/esm/FileNonceSequence.js"
+    }
   },
   "files": [
     "dist/esm/",
+    "!dist/esm/gltfCooking.d.ts",
+    "!dist/esm/gltfSceneValidation.d.ts",
+    "!dist/esm/inlineModule.d.ts",
+    "!dist/esm/assetImports/descriptorText.d.ts",
+    "!dist/esm/assetImports/schemaText.d.ts",
     "client.d.ts",
     "README.md",
     "LICENSE"
@@ -65,13 +95,15 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json --removeComments && exo-tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "exo-tsc -p tsconfig.build.json --emitDeclarationOnly && esbuild \"src/**/*.ts\" --platform=node --format=esm --target=es2022 --outdir=dist/esm --sourcemap --legal-comments=none",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"
   },
   "dependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.1.1"
   },
   "devDependencies": {
     "rollup": "^4.63.4",

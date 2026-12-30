@@ -1,24 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneAvailability, type Seconds } from '@codexo/exojs';
 import {
-  Application,
   AudioBus,
   AudioEmitterComponent,
   BiquadEffect,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
   type PlayOptions,
   type PreparedPlayback,
-  type RenderingContext,
-  Scene,
-  SceneAvailability,
-  type Seconds,
   type Sound,
-  Text,
   type Voice,
-} from '@codexo/exojs';
-import { BitCrusherEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/audio';
+import { BitCrusherEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
+import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type DemoPanel, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const INK = new Color(232, 237, 241);
@@ -64,7 +56,7 @@ class SourceEffectsAndEmittersScene extends Scene {
   private message = 'Click a control to enable audio, then Play. Every voice loops until stopped.';
 
   override async load(): Promise<void> {
-    const borrowed = await this.loader.load(assets.voiceMissionComplete);
+    const borrowed = await this.loader.load(assets.sounds.voiceMissionComplete);
 
     // Own a playback descriptor while the loader keeps the decoded asset alive.
     this.sound = this.track(borrowed.clip(0, borrowed.duration));

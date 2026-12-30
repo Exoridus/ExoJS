@@ -1,4 +1,5 @@
-import { Matrix, type SceneNode } from '@codexo/exojs';
+import { type SceneNode } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 
 import type { ParticleEmitter } from '#ParticleStorage';
 

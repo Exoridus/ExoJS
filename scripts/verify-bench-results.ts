@@ -35,6 +35,7 @@ import {
 } from '../packages/exojs-bench/src/profile/schema.ts';
 import { computeProfileSignature, PROFILE_SIGNATURE_ALGORITHM } from '../packages/exojs-bench/src/profile/signature.ts';
 import { scenariosFor } from '../packages/exojs-bench/src/suite/catalog.ts';
+import { readReleaseBenchmark } from '../packages/exojs-bench/src/unified/release-result.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 
@@ -46,10 +47,10 @@ const NOT_INSTALLED = 'not-installed';
 
 /**
  * Packages released in lockstep with the engine, whose arm version must equal the
- * profile's. Physics is measured as the `@codexo/exojs/physics` subpath of Core;
+ * profile's. Physics is measured as the `@codexo/exojs/physics/2d` subpath of Core;
  * profiles recorded before it moved into Core name the retired package.
  */
-const LOCKSTEP_ARMS = new Set(['@codexo/exojs', '@codexo/exojs/physics', '@codexo/exojs-physics']);
+const LOCKSTEP_ARMS = new Set(['@codexo/exojs', '@codexo/exojs/physics', '@codexo/exojs/physics/2d', '@codexo/exojs-physics']);
 
 /**
  * Separate harness runs a published profile must pool.
@@ -669,7 +670,19 @@ const main = (): void => {
   let failed = 0;
 
   for (const name of entries) {
-    const problems = checkProfile(join(directory, name));
+    const path = join(directory, name);
+    let problems: readonly string[];
+
+    if (name === 'release.json') {
+      try {
+        readReleaseBenchmark(JSON.parse(readFileSync(path, 'utf8')) as unknown);
+        problems = [];
+      } catch (error) {
+        problems = [String(error)];
+      }
+    } else {
+      problems = checkProfile(path);
+    }
 
     if (problems.length === 0) {
       console.log(`verify-bench-results: ${name} OK`);

@@ -1,10 +1,11 @@
-import { Color, Graphics, Scene, SystemOrder } from '@codexo/exojs';
-import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { Color, Scene, SystemOrder } from '@codexo/exojs';
+import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:body-component
 class ArenaScene extends Scene {
   public override init(): void {
-    this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 980 } }), {
+    this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 980 } }), {
       order: SystemOrder.Physics,
     });
 

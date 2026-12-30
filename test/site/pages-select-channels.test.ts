@@ -237,7 +237,7 @@ describe('untrusted runs (W06)', () => {
     expect(result.channels.stable).toMatchObject({ action: 'update', sourceSha: sha('a') });
   });
 
-  it('accepts a Release run only for a version tag push on main history', () => {
+  it('accepts a tag push and a dispatch with a published release marker on main history', () => {
     const release = candidate({
       workflowId: RELEASE_ID,
       workflowPath: '.github/workflows/release.yml',
@@ -259,6 +259,15 @@ describe('untrusted runs (W06)', () => {
     });
     expect(selectChannels(input).channels.stable).toMatchObject({ action: 'update', sourceSha: sha('b'), source: { kind: 'release' } });
     expect(selectChannels({ ...input, trigger: dispatched.run }).deploy).toBe(false);
+    const published = {
+      ...dispatched,
+      artifacts: [...dispatched.artifacts, { ...dispatched.artifacts[0]!, id: 901, name: `published-${dispatched.run.headSha}` }],
+    };
+    expect(selectChannels({ ...input, trigger: published.run, releaseRuns: [published, release] }).channels.stable).toMatchObject({
+      action: 'update',
+      sourceSha: sha('c'),
+      source: { kind: 'release' },
+    });
   });
 });
 

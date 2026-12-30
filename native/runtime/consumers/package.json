@@ -1,0 +1,7 @@
+{
+  "name": "@codexo/exojs-desktop-consumers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Native runtime qualification consumers; not an engine package or game framework."
+}

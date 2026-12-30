@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
 import {
   CORE_CONSUMER_TS,
+  CORE_SUBPATHS,
   jsxConsumerChecks,
   runNodeCheck,
   subpathConsumerSource,
@@ -33,7 +34,7 @@ const RUNTIME_SUBPATHS = [
   'skeleton',
   'vfx',
 ] as const;
-const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
+const ENTRY_SUBPATHS = CORE_SUBPATHS;
 const RETIRED_PACKAGES = RETIRED_RUNTIME_MODULES.map(module => module.legacyName);
 
 const listFiles = (dir: string): string[] =>
@@ -49,23 +50,24 @@ const collectTargets = (value: unknown): string[] => {
   return value !== null && typeof value === 'object' ? Object.values(value as Record<string, unknown>).flatMap(collectTargets) : [];
 };
 
-const ENTRY_IMPORTS = `const entries = ['@codexo/exojs', ${[...ENTRY_SUBPATHS, 'debug', 'renderer-sdk'].map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];`;
+const ENTRY_IMPORTS = `const entries = ['@codexo/exojs', ${ENTRY_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];`;
 
 const importOrderScript = (physicsDebugFirst: boolean): string => `${ENTRY_IMPORTS}
 const physicsDebugUrl = new URL('./node_modules/@codexo/exojs/dist/esm/physics/debug/index.js', import.meta.url);
 ${physicsDebugFirst ? 'const physicsDebug = await import(physicsDebugUrl.href);' : ''}
 const debug = await import('@codexo/exojs/debug');
 ${physicsDebugFirst ? '' : 'const physicsDebug = await import(physicsDebugUrl.href);'}
+const draw = await import('@codexo/exojs/debug/physics/2d');
 const empty = [];
 for (const entry of entries) {
   if (Object.keys(await import(entry)).length === 0) empty.push(entry);
 }
 const ok =
-  empty.length === 0 &&
-  typeof debug.PhysicsDebugDraw === 'function' &&
-  debug.PhysicsDebugDraw === physicsDebug.PhysicsDebugDraw &&
-  Object.getPrototypeOf(debug.PhysicsDebugDraw) === debug.DebugLayer;
-console.log(ok ? 'ENTRIES_OK' : 'ENTRIES_BAD ' + JSON.stringify({ empty, draw: typeof debug.PhysicsDebugDraw }));
+  empty.length === 0 && !('PhysicsDebugDraw' in debug) &&
+  typeof draw.PhysicsDebugDraw === 'function' &&
+  draw.PhysicsDebugDraw === physicsDebug.PhysicsDebugDraw &&
+  Object.getPrototypeOf(draw.PhysicsDebugDraw) === debug.DebugLayer;
+console.log(ok ? 'ENTRIES_OK' : 'ENTRIES_BAD ' + JSON.stringify({ empty, draw: typeof draw.PhysicsDebugDraw }));
 `;
 
 const SIDE_EFFECT_PROBE = `${ENTRY_IMPORTS}
@@ -122,14 +124,14 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     const exports = (JSON.parse(readFileSync(join(consumer.coreDir, 'package.json'), 'utf8')) as { exports: Record<string, unknown> })
       .exports;
 
-    const expected = Object.fromEntries(
-      RUNTIME_SUBPATHS.map(subpath => [
-        `./${subpath}`,
-        { types: `./dist/esm/${subpath}/index.d.ts`, import: `./dist/esm/${subpath}/index.js`, default: `./dist/esm/${subpath}/index.js` },
-      ]),
-    );
+    for (const subpath of ENTRY_SUBPATHS) {
+      const entry = exports[`./${subpath}`] as { types: string; import: string; default: string };
+      expect(entry.import).toMatch(/^\.\/dist\/esm\/.+\.js$/);
+      expect(entry).toEqual({ types: entry.import.replace(/\.js$/, '.d.ts'), import: entry.import, default: entry.import });
+    }
 
-    expect(Object.fromEntries(RUNTIME_SUBPATHS.map(subpath => [`./${subpath}`, exports[`./${subpath}`]]))).toEqual(expected);
+    expect(exports['./extensions']).toEqual({ types: './dist/esm/extensions/index.d.ts' });
+    expect(exports['./particles']).toBeUndefined();
     expect(exports['./skeleton/spine']).toEqual({
       types: './dist/esm/skeleton/spine.d.ts',
       import: './dist/esm/skeleton/spine.js',
@@ -160,7 +162,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
 
   it('ships runtime module declarations that name no package and no # import', () => {
     // Core's own declarations keep resolving `#` through the Core imports map;
-    // the debug entry is checked because it is where Core reaches into physics.
+    // Runtime modules resolve every specifier to the shared shipped tree.
     const moduleDeclarations = RUNTIME_SUBPATHS.flatMap(subpath => listFiles(join(consumer.coreDir, 'dist', 'esm', subpath))).filter(path =>
       path.endsWith('.d.ts'),
     );
@@ -185,7 +187,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     'type-checks a strict %s consumer of every subpath without paths or skipLibCheck',
     resolution => {
       const combined = typecheckConsumer(consumer.dir, 'combined', `combined-${resolution}`, CORE_CONSUMER_TS, resolution);
-      const isolated = [...ENTRY_SUBPATHS, 'debug'].map(subpath =>
+      const isolated = ENTRY_SUBPATHS.map(subpath =>
         typecheckConsumer(
           consumer.dir,
           subpath,
@@ -270,7 +272,7 @@ console.log('SCOPED_SUBSCRIPTIONS_OK');
   );
 
   it('joins native operations from the installed runtime while preserving borrowed race losers', () => {
-    const source = `import { Sequencer, Time, Tween } from '@codexo/exojs';
+    const source = `import { Sequencer, Time } from '@codexo/exojs'; import { Tween } from '@codexo/exojs/animation';
 const sequencer = new Sequencer();
 const target = { x: 0 };
 const tween = new Tween(target).to({ x: 10 }, 1);
@@ -325,7 +327,7 @@ console.log('SEQUENCE_OPERATIONS_OK');
       consumer.dir,
       'button lifetime',
       'button-lifetime.mjs',
-      `import { Button, Container } from '@codexo/exojs';
+      `import { Button } from '@codexo/exojs/ui'; import { Container } from '@codexo/exojs/rendering';
 const owner = new Container();
 const button = new Button();
 const clicks = button.onClick;

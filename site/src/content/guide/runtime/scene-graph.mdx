@@ -13,12 +13,12 @@ A scene's drawables form a tree: every renderable node has zero or one parent an
 
 ## Containers and nodes
 
-[`Node2D`](/ExoJS/en/api/container/) supplies ordinary 2D structural parenting. It is the exact same class as `Container`, so existing names, `instanceof` checks and serialized container types remain valid. [`Drawable`](/ExoJS/en/api/drawable/) inherits that structure and adds its own geometry: sprites, text and meshes can directly own children. [`RenderNode`](/ExoJS/en/api/render-node/) remains the advanced base for native rendering, effects and interaction.
+[`Node2D`](/ExoJS/api/container/) supplies ordinary 2D structural parenting. It is the exact same class as `Container`, so existing names, `instanceof` checks and serialized container types remain valid. [`Drawable`](/ExoJS/api/drawable/) inherits that structure and adds its own geometry: sprites, text and meshes can directly own children. [`RenderNode`](/ExoJS/api/render-node/) remains the advanced base for native rendering, effects and interaction.
 
 A character can own its equipment directly:
 
 ```ts
-import { Sprite, type Texture } from '@codexo/exojs';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 
 declare const playerTexture: Texture;
 declare const weaponTexture: Texture;
@@ -79,7 +79,7 @@ Shear changes the directions of the local basis axes. ExoJS preserves its existi
 Both are in degrees, consistent with `rotation`. Use the compound setter when setting both at once:
 
 ```ts
-import { Sprite } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const hero: Sprite;
 
@@ -120,7 +120,7 @@ Children paint in the order you add them — last added sits on top. For depth t
 The container API covers the common cases:
 
 ```ts
-import { Container } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 declare const parent: Container;
 declare const child: Container;
@@ -150,7 +150,7 @@ The reverse direction needs no bookkeeping: `destroy()` unlinks the node from it
 Keep a reference to the nodes your code drives — that is the cheapest lookup there is. For a subtree you did not build yourself, such as an instantiated prefab, `find` returns the first descendant of a class and `findAll` returns every one:
 
 ```ts
-import { Container, Sprite } from '@codexo/exojs';
+import { Container, Sprite } from '@codexo/exojs/rendering';
 
 declare const level: Container;
 declare const isAwake: (sprite: Sprite) => boolean;
@@ -159,7 +159,7 @@ const player = level.find(Sprite, { name: 'player' });   // Sprite | null
 const sleepers = level.findAll(Sprite, { name: 'enemy', where: sprite => !isAwake(sprite) });
 ```
 
-Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/en/guide/runtime/components/) instead — it is index-driven.
+Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/guide/runtime/components/) instead — it is index-driven.
 
 ## Why this stays composable
 
@@ -174,7 +174,8 @@ Each level is independent: rotating the player rotates everything inside it with
 `groupOpacity` fades the completed subtree once, after its internal blending and filters. It creates an offscreen composition boundary when below one. Two overlapping children at `alpha = 0.5` accumulate coverage; two opaque children composed first and then faded with `groupOpacity = 0.5` retain their internal occlusion. Simple inherited tint and alpha do not require an offscreen capture.
 
 ```ts
-import { Color, Node2D } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Container as Node2D } from '@codexo/exojs/rendering';
 
 const party = new Node2D();
 party.modulate = new Color(180, 230, 255);
@@ -193,7 +194,8 @@ Filters, clipping, masks and texture caching remain independent effects. A deep 
 Each render node has a `mask` property that clips its rendering to a shape. The mask source can be a `Rectangle`, a `Texture`, another `RenderNode`, or `null` (no mask). Masks are applied during render, not during transform — children of a masked container are still positioned normally, but only the visible region is drawn.
 
 ```ts
-import { Container, Rectangle } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
+import { Rectangle } from '@codexo/exojs/math';
 
 declare const sceneRoot: Container;
 declare const world: Container;
@@ -230,8 +232,8 @@ Press 1, 2, or 3 to bring a draggable sprite to the front and inspect its `zInde
 
 <ExamplePreview chapter="scene-graph" slug="masks" />
 
-A `Rectangle` mask animates across a sprite to reveal it progressively.
+Move the pointer to carry the mask across the picture. Tap or press Space to switch between a circle, rectangle, ellipse and polygon. Only the rectangle uses a `Rectangle` mask. The others are drawn with `Graphics`.
 
 ## Where to go next
 
-Continue with [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/), which covers world and screen coordinates, `Camera2D`, independent Views, and canvas sizing.
+Continue with [Components](/ExoJS/guide/runtime/components/), which attaches state and per-frame behaviour to the nodes in this tree. For cameras and screen coordinates, go to [Coordinates, cameras, and split views](/ExoJS/guide/runtime/coordinates-and-views/).

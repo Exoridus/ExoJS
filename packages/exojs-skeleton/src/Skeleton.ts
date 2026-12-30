@@ -1,3 +1,4 @@
+import { Component, Signal } from '@codexo/exojs';
 import {
   type AnimationChannel,
   AnimationController,
@@ -8,21 +9,15 @@ import {
   AnimationPhase,
   type AnimationSystem,
   type AnimationTarget,
-  Component,
-  Container,
-  Geometry,
-  Mesh,
-  type Rectangle,
-  type RenderNode,
-  Signal,
-  Sprite,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { type Rectangle } from '@codexo/exojs/math';
+import { Container, Geometry, Mesh, type RenderNode, Sprite } from '@codexo/exojs/rendering';
 
 import type { Attachment, ClipAttachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
 import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
-import { apply, applyInverse, composeBone, degrees, inheritedBasis, multiply, writeLocal } from './math';
+import { apply, applyInverse, composeBone, degrees, inheritedBasis, multiply, rotationOf, writeLocal } from './math';
 import type { SkeletonData, SkeletonSchema } from './SkeletonData';
 import { Slot } from './Slot';
 
@@ -83,7 +78,6 @@ const regionTransform = (attachment: RegionAttachment, width: number, height: nu
   // Attachment dimensions and pivot describe the original untrimmed image.
   writeLocal(
     local,
-    0,
     attachment.x,
     attachment.y,
     attachment.rotation,
@@ -101,7 +95,7 @@ const regionTransform = (attachment: RegionAttachment, width: number, height: nu
   writePackedTransform(region.frame!, atlas, resolution);
   packedLocal[4] = packedLocal[4]! - attachment.pivotX * sourceWidth;
   packedLocal[5] = packedLocal[5]! - attachment.pivotY * sourceHeight;
-  multiply(atlasLocal, 0, local, 0, packedLocal, 0);
+  multiply(atlasLocal, local, 0, packedLocal, 0);
 
   return atlasLocal;
 };
@@ -115,12 +109,12 @@ const sameTransform = (cache: Float64Array, o: number, m: Float64Array, mo = 0):
   cache[o + 5] === m[mo + 5];
 
 /** Write an affine pose as rotation, scale and X-basis shear toward the positive Y axis. */
-const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number): void => {
-  const a = m[o]!;
-  const b = m[o + 1]!;
-  const c = m[o + 2]!;
-  const d = m[o + 3]!;
-  const scaleY = Math.sqrt(b * b + d * d);
+const placeNode = (node: Container | Sprite | Mesh): void => {
+  const a = combined[0]!;
+  const b = combined[1]!;
+  const c = combined[2]!;
+  const d = combined[3]!;
+  const scaleY = Math.hypot(b, d);
   let rotation = 0;
   let scaleX = a;
   let shear = c;
@@ -134,7 +128,7 @@ const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number):
     shear = a * sin + c * cos;
   }
 
-  node.position.set(m[o + 4], m[o + 5]);
+  node.position.set(combined[4], combined[5]);
   node.rotation = rotation;
   node.scale.set(scaleX, scaleY);
   node.setShear(Math.atan(shear) * degrees, 0);
@@ -319,7 +313,7 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
       local: localPose,
       world,
       parentOf: bone => data.bones[bone]!.parent,
-      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
+      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out),
       inheritOf: bone => data.bones[bone]!.inherit,
       updateBone: bone => this._updateBone(bone),
       updateFrom: bone => {
@@ -996,12 +990,12 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
       this._placed[o] = Number.NaN;
     }
 
-    multiply(combined, 0, this._world, slot.bone.index * 6, this._regionLocal, o);
+    multiply(combined, this._world, slot.bone.index * 6, this._regionLocal, o);
 
     // A static bone keeps its sprite's transform; the node setters and their dirty propagation are not free.
     if (!sameTransform(this._placed, o, combined)) {
       this._placed.set(combined, o);
-      placeNode(sprite, combined, 0);
+      placeNode(sprite);
     }
 
     sprite.visible = true;
@@ -1089,18 +1083,18 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
   }
 
   private _placeSocket(socket: BoneSocket): void {
-    writeLocal(local, 0, socket.offsetX, socket.offsetY, socket.offsetRotation, 1, 1);
-    multiply(combined, 0, this._world, socket.bone.index * 6, local, 0);
+    writeLocal(local, socket.offsetX, socket.offsetY, socket.offsetRotation, 1, 1);
+    multiply(combined, this._world, socket.bone.index * 6, local, 0);
 
     if (!socket.inheritScale || !socket.inheritRotation) {
-      const rotation = socket.inheritRotation ? Math.atan2(-combined[2]!, combined[0]!) * degrees : socket.offsetRotation;
-      const scaleX = socket.inheritScale ? Math.sqrt(combined[0]! * combined[0]! + combined[2]! * combined[2]!) : 1;
-      const scaleY = socket.inheritScale ? Math.sqrt(combined[1]! * combined[1]! + combined[3]! * combined[3]!) : 1;
+      const rotation = socket.inheritRotation ? rotationOf(combined, 0) : socket.offsetRotation;
+      const scaleX = socket.inheritScale ? Math.hypot(combined[0]!, combined[2]!) : 1;
+      const scaleY = socket.inheritScale ? Math.hypot(combined[1]!, combined[3]!) : 1;
 
-      writeLocal(combined, 0, combined[4]!, combined[5]!, rotation, scaleX, scaleY);
+      writeLocal(combined, combined[4]!, combined[5]!, rotation, scaleX, scaleY);
     }
 
-    placeNode(socket, combined, 0);
+    placeNode(socket);
   }
 }
 

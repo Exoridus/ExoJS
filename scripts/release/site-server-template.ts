@@ -39,6 +39,7 @@ const MIME: Readonly<Record<string, string>> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.jxl': 'image/jxl',
   '.gif': 'image/gif',
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
@@ -66,7 +67,11 @@ const server = createServer((request, response) => {
       urlPath = urlPath.slice(BASE.length) || '/';
     }
 
-    let filePath = resolve(join(ROOT, urlPath));
+    // Stable stages the blog outside the public path for the Pages composer.
+    // The standalone archive has no composer. Keep existing blog trees intact.
+    const publication = (urlPath === '/blog' || urlPath.startsWith('/blog/')) && !existsSync(join(ROOT, 'blog'));
+    const path = publication ? `/_publication${urlPath.slice('/blog'.length)}` : urlPath;
+    let filePath = resolve(join(ROOT, path));
 
     if (!filePath.startsWith(ROOT)) {
       response.writeHead(403);
@@ -99,6 +104,6 @@ const server = createServer((request, response) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`ExoJS site: http://127.0.0.1:${PORT}${BASE}/`);
-  console.log(`Playground: http://127.0.0.1:${PORT}${BASE}/en/playground/`);
+  console.log(`Playground: http://127.0.0.1:${PORT}${BASE}/playground/`);
   console.log('Press Ctrl+C to stop.');
 });

@@ -1,16 +1,5 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { BlendModes, Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { FluidField, FluidRenderer, FluidSource, GpuParticleProgram, ParticleFieldContribution, ParticleSystem } from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
@@ -99,7 +88,6 @@ class ParticleFluidCouplingScene extends Scene {
     this.marker.drawCircle(0, 0, 16);
     this.particles.blendMode = BlendModes.Additive;
     this.root.addChild(this.particles, this.marker, title, caption);
-    this.particles.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'BIDIRECTIONAL GPU COUPLING',
@@ -127,7 +115,7 @@ class ParticleFluidCouplingScene extends Scene {
     this.fluid.update(dt);
     this.display.time = this.clock;
     this.panel.status(
-      `WebGPU compute | 2048 bounded particle slots | ${this.fluid.width} x ${this.fluid.height} fields | ${this.fluid.stats.lastPasses} solver passes | ${((this.fluid.stats.memoryBytes + (this.particles.gpuPopulation?.byteLength ?? 0)) / 1048576).toFixed(2)} MiB simulation | no duplicate field`,
+      `${this.particles.capacity} particle slots | ${this.fluid.width} x ${this.fluid.height} fields | ${this.fluid.stats.lastPasses} solver passes`,
     );
   }
 

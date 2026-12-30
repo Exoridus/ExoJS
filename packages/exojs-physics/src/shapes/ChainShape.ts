@@ -1,4 +1,4 @@
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 import { ChainEdgeShape } from './ChainEdgeShape';
 import { Shape } from './Shape';

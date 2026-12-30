@@ -8,7 +8,8 @@ chain constraints, and a native JSON format. Animation playback uses the Core
 Ships inside `@codexo/exojs`; import it from the `/skeleton` subpath.
 
 ```ts
-import { AnimationClip, Container, Texture } from '@codexo/exojs';
+import { AnimationClip } from '@codexo/exojs/animation';
+import { Container, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 declare const parts: Texture;
@@ -49,7 +50,8 @@ anim.play('wave');
 Declare the rig's complete marker union on `SkeletonDefinition<Event>` or `SkeletonData<Event>`. The compiled `animations` map and `animation(name)` retain `AnimationClip<Event>`, and `skeleton.animate({ states })` infers the shared event type for `onEvent`. Narrow `event.name` before reading its payload. If one marker name has both payload-bearing and payload-free forms, check `event.data` in that branch as well.
 
 ```ts
-import type { AnimationController, AnimationStateOptions, Scene } from '@codexo/exojs';
+import type { AnimationController, AnimationStateOptions } from '@codexo/exojs/animation';
+import type { Scene } from '@codexo/exojs';
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
 
 type RigEvent =

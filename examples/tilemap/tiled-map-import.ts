@@ -1,21 +1,10 @@
-import {
-  type AnimatedSprite,
-  Application,
-  type AssetLoadHandle,
-  Color,
-  Graphics,
-  type RenderingContext,
-  ResponsiveCanvasSizing,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Text,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type AssetLoadHandle } from '@codexo/exojs/assets';
+import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text, View } from '@codexo/exojs/rendering';
 import { ObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
 import { AsepriteAssetType, type AsepriteSheet } from '@codexo/exojs-aseprite';
 import { AsepriteBinaryAssetType } from '@codexo/exojs-aseprite/binary';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
 import { choice, type DemoPanel, demoPanel, toggle } from '@examples/runtime';
@@ -64,10 +53,10 @@ class TiledMapImportScene extends Scene {
 
   private async loadRoom(): Promise<void> {
     try {
-      const tmx = this.loader.get({ type: TiledXmlTileMapAssetType, source: assets.tinyDungeonXml.source });
-      const tmj = this.loader.get({ type: TiledTileMapAssetType, source: assets.tinyDungeonMap.source });
-      const binary = this.loader.get({ type: AsepriteBinaryAssetType, source: assets.cinder.source });
-      const json = this.loader.get({ type: AsepriteAssetType, source: assets.cinderSheet.source });
+      const tmx = this.loader.get({ type: TiledXmlTileMapAssetType, source: assets.tilemaps.tinyDungeonXml.source });
+      const tmj = this.loader.get({ type: TiledTileMapAssetType, source: assets.tilemaps.tinyDungeon.source });
+      const binary = this.loader.get({ type: AsepriteBinaryAssetType, source: assets.animations.cinder.source });
+      const json = this.loader.get({ type: AsepriteAssetType, source: assets.animations.cinderAtlas.source });
       const roomAssets = { tmx, tmj, binary, json };
       const handles: AssetLoadHandle[] = Object.values(roomAssets);
 

@@ -8,11 +8,7 @@
     // listing that destructured only the half it goes on to use would document
     // the hook worse. The same relaxation the repository's guide sources carry.
     "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "paths": {
-      "@codexo/exojs": ["../../src/index.ts"],
-      "@codexo/exojs-react": ["./src/index.ts"]
-    }
+    "noUnusedParameters": false
   },
   "include": ["examples/**/*", "../../src/typings.d.ts"],
   "exclude": ["dist", "node_modules"]

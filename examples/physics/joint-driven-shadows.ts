@@ -1,6 +1,7 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, SystemOrder } from '@codexo/exojs';
-import { LightmapLighting, PhysicsOccluder, PointLight } from '@codexo/exojs/lighting';
-import { BoxShape, CircleShape, type PhysicsBody, PhysicsWorld, RevoluteJoint } from '@codexo/exojs/physics';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
+import { LightmapLighting, PhysicsOccluder, PointLight } from '@codexo/exojs/lighting/2d';
+import { BoxShape, CircleShape, type PhysicsBody, PhysicsWorld, RevoluteJoint } from '@codexo/exojs/physics/2d';
+import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 
 const makeBar = (width: number, color: Color): Graphics => {
   const bar = new Graphics();
@@ -38,7 +39,7 @@ class JointShadowsScene extends Scene {
       this.backdrop.drawLine(0, y, 1280, y);
     }
 
-    this.world = new PhysicsWorld({ gravity: { x: 0, y: 560 }, fixedDelta: this.app.fixedTimeStep });
+    this.world = new PhysicsWorld({ gravity: { x: 0, y: 560 } });
     this.systems.add(this.world, { order: SystemOrder.Physics });
     this.lighting = new LightmapLighting(this.app, { ambient: new Color(42, 46, 66), lightResolution: 0.5, shadowResolution: 256 });
     this.systems.add(this.lighting);

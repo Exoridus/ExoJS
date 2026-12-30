@@ -29,8 +29,9 @@ export class Etc1sLevelTranscoder {
     rgb: Uint8Array,
     alpha: Uint8Array | undefined,
     private readonly books: Etc1sCodebooks,
+    private readonly greenSlice = false,
   ) {
-    if (![0, 1, 2, 3, 6, 10, 13].includes(target)) {
+    if (![0, 1, 2, 3, 4, 5, 6, 10, 13].includes(target)) {
       throw new Error(`Native ETC1S target ${target} is not implemented.`);
     }
 
@@ -41,7 +42,7 @@ export class Etc1sLevelTranscoder {
     const blockWidth = Math.ceil(width / 4);
     const blockHeight = Math.ceil(height / 4);
     this.blockCount = blockWidth * blockHeight;
-    const outputLength = target === 13 ? width * height * 4 : this.blockCount * (target === 0 || target === 2 ? 8 : 16);
+    const outputLength = target === 13 ? width * height * 4 : this.blockCount * (target === 0 || target === 2 || target === 4 ? 8 : 16);
 
     if (!Number.isSafeInteger(outputLength) || outputLength < 1 || outputLength > 256 * 1024 * 1024) {
       throw new Error('ETC1S output exceeds the decoding budget.');
@@ -68,7 +69,7 @@ export class Etc1sLevelTranscoder {
       const alpha = this.alpha?.next();
 
       if (this.target === 13) {
-        writeRgbaBlock(this.data, this.width, this.height, this.position, rgb, alpha, this.books, this.rgbaPalette);
+        writeRgbaBlock(this.data, this.width, this.height, this.position, rgb, alpha, this.books, this.rgbaPalette, this.greenSlice);
       } else if (this.target === 0) {
         writeEtc1Block(this.data, this.position * 8, rgb, this.books);
       } else if (this.target === 1) {
@@ -79,6 +80,12 @@ export class Etc1sLevelTranscoder {
       } else if (this.target === 3) {
         writeBc3Alpha(this.data, this.position * 16, alpha, this.books);
         writeBc1Block(this.data, this.position * 16 + 8, rgb, this.books, false);
+      } else if (this.target === 4) {
+        writeBc3Alpha(this.data, this.position * 8, rgb, this.books);
+      } else if (this.target === 5) {
+        // BC4 uses the same block encoding as the alpha portion of BC3.
+        writeBc3Alpha(this.data, this.position * 16, rgb, this.books);
+        writeBc3Alpha(this.data, this.position * 16 + 8, alpha, this.books);
       } else if (this.target === 6) {
         checkedValue(this.bc7Endpoints)[this.position] = rgb & 0xffff;
         writeBc7Block(this.data, this.position * 16, rgb, alpha, this.books);

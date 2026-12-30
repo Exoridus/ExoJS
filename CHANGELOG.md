@@ -6,6 +6,76 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-29
+
+### Changed
+
+- **BREAKING: Adapt light assignment per camera by default.** `SpatialEnvironment` now uses `lightingMode = 'auto'` and admits up to 256 combined point and punctual lights, including effects. Set `maxPointLights = 8` before adding lights to restore the former limit. Choose `fixed` or `clustered` to select a strategy explicitly. ([#1412](https://github.com/Exoridus/ExoJS/pull/1412))
+- **BREAKING: Organize public runtime imports by domain.** Import runtime modules from subpaths such as `@codexo/exojs/lighting/2d` and `@codexo/exojs/lighting/3d`. The updated guides, Playground auto-imports and interactive blog use the same public entries. ([#1402](https://github.com/Exoridus/ExoJS/pull/1402))
+- **BREAKING: Compose native shader includes and share typed filter programs.** ([#1367](https://github.com/Exoridus/ExoJS/pull/1367))
+- **BREAKING: Integrate native articulations and move registered worlds to the host clock.** ([#1329](https://github.com/Exoridus/ExoJS/pull/1329))
+
+### Added
+
+- **Introduce native musical timelines, expressive instruments and beat intelligence.** ([#1306](https://github.com/Exoridus/ExoJS/pull/1306))
+- **Replicate typed gameplay objects and validate player intents.** ([#1395](https://github.com/Exoridus/ExoJS/pull/1395))
+- **Inspect sounding intervals, shape phrases and align Studio attacks.** ([#1392](https://github.com/Exoridus/ExoJS/pull/1392))
+- **Budget texture and geometry refinements and expose fresh GPU samples.** ([#1373](https://github.com/Exoridus/ExoJS/pull/1373))
+- **Compose and audition Studio phrases in a scoped agent session.** ([#1389](https://github.com/Exoridus/ExoJS/pull/1389))
+- **Sundial homepage, brand and curated Playground gallery.** ([#1388](https://github.com/Exoridus/ExoJS/pull/1388))
+- **Add opt-in native agent audition to Music Studio.** ([#1385](https://github.com/Exoridus/ExoJS/pull/1385))
+- **Reconcile client predictions and compare both pilot views in Undertow.** ([#1384](https://github.com/Exoridus/ExoJS/pull/1384))
+- **Add transport-neutral co-op sessions and the Undertow WebSocket lab.** ([#1383](https://github.com/Exoridus/ExoJS/pull/1383))
+- **Anchor clip contacts and warp root motion through character traversal.** ([#1382](https://github.com/Exoridus/ExoJS/pull/1382))
+- **Drive collision-checked character traversal and solve hand and foot contacts.** ([#1379](https://github.com/Exoridus/ExoJS/pull/1379))
+- **Curate discovery and put interaction in the scene.** ([#1369](https://github.com/Exoridus/ExoJS/pull/1369))
+- **Render glTF transmission and volume with depth-aware refraction.** ([#1381](https://github.com/Exoridus/ExoJS/pull/1381))
+- **Instance independently animated characters with a shared pose atlas.** ([#1376](https://github.com/Exoridus/ExoJS/pull/1376))
+- **Render glTF instance batches, punctual lights and material variants.** ([#1377](https://github.com/Exoridus/ExoJS/pull/1377))
+- **Add opt-in conservative occlusion to CPU and WebGPU visibility.** ([#1378](https://github.com/Exoridus/ExoJS/pull/1378))
+- **Share crowd orders and clearance-aware routes with bounded dense steering.** ([#1380](https://github.com/Exoridus/ExoJS/pull/1380))
+- **Add advanced PBR layers and glTF material contracts.** ([#1370](https://github.com/Exoridus/ExoJS/pull/1370))
+- **Add multi-level 3D navigation, profiles and traversal actions.** ([#1375](https://github.com/Exoridus/ExoJS/pull/1375))
+- **Share weighted 2D flow fields and steer crowds through movement adapters.** ([#1372](https://github.com/Exoridus/ExoJS/pull/1372))
+- **Add fixed-step cloth and convex fracture in 2D and 3D.** ([#1366](https://github.com/Exoridus/ExoJS/pull/1366))
+- **Add native Music Studio authoring and project export.** ([#1357](https://github.com/Exoridus/ExoJS/pull/1357))
+- **Establish optional native Windows desktop host.** ([#1311](https://github.com/Exoridus/ExoJS/pull/1311))
+- **Add the Meridian playable-character showcase.** ([#1365](https://github.com/Exoridus/ExoJS/pull/1365))
+- **Integrate adaptive geometry and coarse-first ExoPack.** ([#1360](https://github.com/Exoridus/ExoJS/pull/1360))
+- **Add clustered lights and speed up populations, culling, skinning and picking.** ([#1351](https://github.com/Exoridus/ExoJS/pull/1351))
+- **Add an optional light3d effect layer for spatial effects.** ([#1336](https://github.com/Exoridus/ExoJS/pull/1336))
+- **Cook semantic textures and validated meshopt models with project budgets.** ([#1326](https://github.com/Exoridus/ExoJS/pull/1326))
+- **Complete the Asset Foundation.** ([#1325](https://github.com/Exoridus/ExoJS/pull/1325))
+- **Integrate native 3D physics foundation, I.5 optimizations and Phase II.** ([#1323](https://github.com/Exoridus/ExoJS/pull/1323))
+- **Native ExoPack, asset cooking and production content tooling.** ([#1313](https://github.com/Exoridus/ExoJS/pull/1313))
+- **Versioned web platform, compact API navigation and preview foundations.** ([#1314](https://github.com/Exoridus/ExoJS/pull/1314))
+- **Publish versioned ExoJS developer skills and API data.** ([#1322](https://github.com/Exoridus/ExoJS/pull/1322))
+- **Unify the ExoJS example asset library.** ([#1318](https://github.com/Exoridus/ExoJS/pull/1318))
+
+### Fixed
+
+- **Retry every child after a failed Spatial preparation.** ([#1344](https://github.com/Exoridus/ExoJS/pull/1344))
+- **Reuse shadow blocks and inline single Radiance candidates.** ([#1398](https://github.com/Exoridus/ExoJS/pull/1398))
+- **Preserve skeletal stretch through small and collapsed parent scales.** Weighted meshes, poses and sockets keep the rotation-free inheritance rules even when one axis collapses. ([#1397](https://github.com/Exoridus/ExoJS/pull/1397))
+- **Validate benchmark leases and defer excess spatial effect lights.** ([#1406](https://github.com/Exoridus/ExoJS/pull/1406))
+- **Silence sampled voices before their attack ramps.** ([#1394](https://github.com/Exoridus/ExoJS/pull/1394))
+- **Share clustered light lists and bound texture uploads.** ([#1374](https://github.com/Exoridus/ExoJS/pull/1374))
+- **Separate full polar bins from endpoint coverage.** ([#1387](https://github.com/Exoridus/ExoJS/pull/1387))
+- **Address radiance transport tables with shifts and masks.** ([#1386](https://github.com/Exoridus/ExoJS/pull/1386))
+- **Preserve glTF fallback animation and resolve escaped dependencies across ExoPack.** ([#1368](https://github.com/Exoridus/ExoJS/pull/1368))
+- **Release direct symbol identities.** ([#1364](https://github.com/Exoridus/ExoJS/pull/1364))
+- **Integrate CPU lightmap profiling and optimization.** ([#1362](https://github.com/Exoridus/ExoJS/pull/1362))
+- **Integrate v0.23 correctness changes.** ([#1361](https://github.com/Exoridus/ExoJS/pull/1361))
+- **Qualify island-local solver profiles.** ([#1359](https://github.com/Exoridus/ExoJS/pull/1359))
+- **Normalize and interpolate quaternions.** ([#1358](https://github.com/Exoridus/ExoJS/pull/1358))
+- **Retain pending adopted load handles.** ([#1356](https://github.com/Exoridus/ExoJS/pull/1356))
+- **Track native Aseprite and Tiled XML asset dependencies.** ([#1334](https://github.com/Exoridus/ExoJS/pull/1334))
+- **Snapshot process trees without WMI in the supervisor.** ([#1333](https://github.com/Exoridus/ExoJS/pull/1333))
+
+### Documentation
+
+- **Generate the API reference from TypeScript.** The versioned site shares verified assets across channels. The downloadable site serves the blog and its assets at their public paths. ([#1411](https://github.com/Exoridus/ExoJS/pull/1411))
+
 ## [0.22.0] - 2026-12-15
 
 ### Documentation

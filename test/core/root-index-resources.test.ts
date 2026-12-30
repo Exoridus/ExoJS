@@ -1,6 +1,6 @@
-import * as exo from '#index';
+import * as exo from '@codexo/exojs/assets';
 
-describe('root index resources exports', () => {
+describe('assets exports', () => {
   test('re-exports resource tokens, stores, and the built-in asset types', () => {
     expect(exo.Json).toBeDefined();
     expect(exo.TextAsset).toBeDefined();

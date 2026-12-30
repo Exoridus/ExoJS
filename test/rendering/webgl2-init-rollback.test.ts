@@ -286,7 +286,7 @@ describe('WebGl2TextRenderer connection rollback', () => {
     expect(log.leaked('texture')).toHaveLength(0);
     spy.mockRestore();
     renderer.connect(backend);
-    expect(log.leaked('program')).toHaveLength(3);
+    expect(log.leaked('program')).toHaveLength(2);
     renderer.disconnect();
     expect(log.leaked('program')).toHaveLength(0);
     expect(log.leaked('buffer')).toHaveLength(0);

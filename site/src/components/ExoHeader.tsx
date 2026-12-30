@@ -2,30 +2,38 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react';
 
 import { appInfo } from '../lib/app-info';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
+import { siteTools } from '../lib/site-tools';
+import { publicationHref } from '../lib/version-notice';
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
-import { LanguagePicker } from './LanguagePicker';
-import { css, cx } from './react-utils';
+import { Glyph } from './Glyph';
+import { css, cx, useClientValue } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
+import { ToolsMenu } from './ToolsMenu';
+import { VersionPicker } from './VersionPicker';
+import { Wordmark } from './Wordmark';
 
 export interface ExoHeaderProps {
   baseUrl: string;
   currentPath: string;
-  locale: 'en' | 'de';
+  versionLabel: string;
 }
 
-export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX.Element => {
+export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps): JSX.Element => {
   const [menuOpen, setMenuOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
-  const normalizedLocale = locale === 'de' ? 'de' : 'en';
-  const homeHref = `${baseUrl}${normalizedLocale}/`;
-  const guideHref = `${baseUrl}${normalizedLocale}/guide/`;
-  const playgroundHref = `${baseUrl}${normalizedLocale}/playground/`;
-  const apiHref = `${baseUrl}${normalizedLocale}/api/`;
-  const benchmarksHref = `${baseUrl}${normalizedLocale}/benchmarks/`;
+  // Stable 0.22 uses localized routes. Later builds redirect these bookmarks.
+  const navigationBase = useClientValue(() => (location.pathname.startsWith('/ExoJS/blog/') ? '/ExoJS/' : baseUrl), baseUrl);
+  const homeHref = navigationBase;
+  const docsBase = navigationBase === '/ExoJS/' && currentPath.startsWith(`${baseUrl}blog/`) ? '/ExoJS/en/' : navigationBase;
+  const guideHref = `${docsBase}guide/`;
+  const playgroundHref = `${docsBase}playground/`;
+  const apiHref = `${docsBase}api/`;
+  const benchmarksHref = `${docsBase}benchmarks/`;
+  const blogHref = useClientValue(() => publicationHref(baseUrl, location.pathname, `${baseUrl}blog/`), `${baseUrl}blog/`);
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -78,32 +86,12 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           aria-expanded={menuOpen}
           onClick={openMenu}
         >
-          <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <rect x="2" y="4" width="16" height="2" rx="1" />
-            <rect x="2" y="9" width="16" height="2" rx="1" />
-            <rect x="2" y="14" width="16" height="2" rx="1" />
-          </svg>
+          <Glyph name="menu" size={20} />
         </button>
-        <a className={css(styles, 'brand')} href={homeHref} aria-label="exo.js home">
-          <span className={css(styles, 'brand-name')}>
-            <svg viewBox="0 -15 283.4 108" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M11.1 38.1q0-7.6 3.15-13.5t8.8-9.15T35.9 12.2q7.1 0 12.5 3.1t8.4 8.8 3 13.2v4.5H22.4q.3 5.7 4.25 9.4t9.85 3.7q5.1 0 8.15-2.3t4.85-6.1l9.1 4.9q-3 5.4-8.15 9.2T36.3 64.4q-7.4 0-13.15-3.35t-8.9-9.3T11.1 38.1m37.5-4.8q-.5-5.3-3.9-8.45t-8.9-3.15q-5.6 0-9.1 3.15t-4.2 8.45zm13.3-19.6h12.9l12.7 17.7h1l12.7-17.7h12.9L96.2 38.1 114.4 63h-13.1L88.5 44.8h-1L74.7 63H61.6l18.2-24.9zm54.7 24.6q0-7.8 3.3-13.7t9.15-9.1 13.25-3.2 13.2 3.2 9.1 9.1 3.3 13.7q0 7.9-3.3 13.8t-9.1 9.1-13.2 3.2-13.25-3.2-9.15-9.15-3.3-13.75m11 0q0 7.6 4.05 12.05t10.65 4.45q6.5 0 10.55-4.45t4.05-12.05-4.05-12-10.55-4.4q-6.6 0-10.65 4.45T127.6 38.3"
-              />
-              <circle cx="188.75" cy="51.76" r="10.25" fill="var(--accent)" />
-              <path
-                fill="var(--accent)"
-                d="M225.09 72.8q0 4.6-2.75 7.4t-7.25 2.8h-12.7v-9h8.9q2.8 0 2.8-3V13.7h11zM211.49-1q0-3.5 2.3-5.7t5.8-2.2 5.8 2.2 2.3 5.7q0 3.4-2.3 5.6t-5.8 2.2-5.8-2.2-2.3-5.6m22.1 28.2q0-7 5.2-10.95t14-3.95q8.2 0 13.5 3.65t7 10.05l-10 3q-1.7-8.3-10.5-8.3-4 0-6.3 1.55t-2.3 4.25 2.15 4.15 6.55 2.25l3.4.6q9.4 1.7 14.15 4.85t4.75 10.15q0 7.5-5.5 11.7t-14.9 4.2q-9.7 0-15.8-4.3t-7.4-12.4l10.2-2.5q1.8 10.7 13 10.7 4.6 0 7.2-1.85t2.6-4.75q0-2.7-2.35-4.2t-7.45-2.4l-3.4-.6q-8.4-1.5-13.1-4.9t-4.7-10"
-              />
-            </svg>
-          </span>
+        <a className={css(styles, 'brand')} href={homeHref} aria-label="ExoJS home">
+          <Wordmark decorative />
         </a>
         <nav className={css(styles, 'nav')} aria-label="Primary">
-          {/* Exact match, never a prefix: every other destination sits under the home path and would keep it lit. */}
-          <a href={homeHref} data-active={currentPath === homeHref ? 'true' : 'false'}>
-            Home
-          </a>
           <a href={playgroundHref} data-active={currentPath.startsWith(playgroundHref) ? 'true' : 'false'}>
             Playground
           </a>
@@ -116,14 +104,18 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           <a href={benchmarksHref} data-active={currentPath.startsWith(benchmarksHref) ? 'true' : 'false'}>
             Benchmarks
           </a>
+          <ToolsMenu baseUrl={navigationBase} currentPath={currentPath} />
+          <a href={blogHref} data-active={currentPath.startsWith(`${baseUrl}blog/`) ? 'true' : 'false'}>
+            Blog
+          </a>
         </nav>
         <div className={css(styles, 'spacer')} />
         <div className={css(styles, 'tools')}>
           <div className={css(styles, 'search-slot')}>
-            <GlobalSearch baseUrl={baseUrl} locale={normalizedLocale} />
+            <GlobalSearch baseUrl={baseUrl} />
           </div>
+          <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
           <ThemeToggle />
-          <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
         </div>
         <div className={css(styles, 'mobile-tools')}>
           <button
@@ -136,22 +128,20 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
             aria-expanded={searchOpen}
             onClick={openSearch}
           >
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="5.2" stroke="currentColor" strokeWidth="1.6" />
-              <path d="M12.8 12.8L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
+            <Glyph name="search" size={20} />
           </button>
         </div>
       </header>
       <BottomSheet open={searchOpen} title="Search" opener={sheetOpener} onOpenChange={setSearchOpen}>
         <div id="global-search-sheet" className={css(styles, 'sheet-block')}>
-          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} locale={normalizedLocale} onNavigate={dismissSheets} />}
+          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} onNavigate={dismissSheets} />}
         </div>
       </BottomSheet>
       <BottomSheet open={menuOpen} title="Menu" opener={sheetOpener} onOpenChange={setMenuOpen}>
         <div id="global-menu-sheet" className={css(styles, 'sheet-grid')}>
           <section className={css(styles, 'sheet-block')}>
             <h3>NAVIGATE</h3>
+            <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
             <div className={css(styles, 'sheet-links')}>
               <a href={homeHref} onClick={dismissSheets}>
                 Home
@@ -168,15 +158,24 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
               <a href={benchmarksHref} onClick={dismissSheets}>
                 Benchmarks
               </a>
+              <a href={blogHref} onClick={dismissSheets}>
+                Blog
+              </a>
+            </div>
+          </section>
+          <section className={css(styles, 'sheet-block')}>
+            <h3>TOOLS</h3>
+            <div className={css(styles, 'sheet-links')}>
+              {siteTools(navigationBase).map(({ href, title }) => (
+                <a key={href} href={href} onClick={dismissSheets}>
+                  {title}
+                </a>
+              ))}
             </div>
           </section>
           <section className={css(styles, 'sheet-block')}>
             <h3>THEME</h3>
             <ThemeToggle />
-          </section>
-          <section className={css(styles, 'sheet-block')}>
-            <h3>LANGUAGE</h3>
-            <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
           </section>
           <section className={css(styles, 'sheet-block')}>
             <h3>PROJECT</h3>

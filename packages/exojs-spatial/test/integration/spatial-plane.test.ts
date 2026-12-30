@@ -1,11 +1,11 @@
-import { Vector } from '@codexo/exojs';
-import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Vector } from '@codexo/exojs/math';
+import { Quaternion } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
+import { PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { describe, expect, test } from 'vitest';
 
 import { PlanarPhysicsBinding } from '#integration/PlanarPhysicsBinding';
 import { SpatialPlane, type SpatialPlaneAxes } from '#integration/SpatialPlane';
-import { Quaternion } from '#math/Quaternion';
-import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
 
 describe('explicit spatial plane conversion', () => {

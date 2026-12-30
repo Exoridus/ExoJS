@@ -76,7 +76,6 @@ const hasPrerequisites = prerequisites.length > 0;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    border-radius: var(--r-pill);
     border: 1px solid var(--line-soft);
     background: var(--bg-elevated);
     padding: 0.18rem 0.6rem;
@@ -90,20 +89,19 @@ const hasPrerequisites = prerequisites.length > 0;
   .guide-meta__badge-dot {
     width: 7px;
     height: 7px;
-    border-radius: var(--r-pill);
     background: var(--fg-faint);
   }
 
   .guide-meta__badge[data-level='intro'] .guide-meta__badge-dot {
-    background: oklch(80% 0.14 142);
+    background: var(--mint);
   }
 
   .guide-meta__badge[data-level='intermediate'] .guide-meta__badge-dot {
-    background: oklch(80% 0.13 85);
+    background: var(--amber);
   }
 
   .guide-meta__badge[data-level='advanced'] .guide-meta__badge-dot {
-    background: oklch(72% 0.16 25);
+    background: var(--rose);
   }
 
   .guide-meta__read {
@@ -116,7 +114,6 @@ const hasPrerequisites = prerequisites.length > 0;
     margin-top: var(--s-4);
     padding: var(--s-3) var(--s-4);
     border: 1px solid var(--line-soft);
-    border-radius: var(--r-3);
     background: color-mix(in oklab, var(--bg-elevated), transparent 35%);
   }
 

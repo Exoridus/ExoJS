@@ -1,3 +1,4 @@
+import { AssetResidency } from '#assets/AssetResidency';
 import { Assets } from '#assets/Assets';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
@@ -63,6 +64,82 @@ describe('load(target, { priority: LoadPriority.Background })', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     global.fetch = originalFetch;
+  });
+
+  test('an open participation pins its own generated leaf only until settlement or cancellation', async () => {
+    mockFetchImage();
+    const loader = createCoreLoader();
+    const owner = loader.createScope();
+    const spy = vi.spyOn(AssetResidency.prototype, '_participate');
+
+    try {
+      loader.setConcurrency(0);
+      const first = owner.load('weak.png', { priority: LoadPriority.Background });
+      const second = owner.load('weak.png', { priority: LoadPriority.Background });
+      const [a, b] = spy.mock.results.map(result => result.value);
+
+      expect(a.pendingHandle).toBeInstanceOf(Texture);
+      expect(b.pendingHandle).toBeInstanceOf(Texture);
+      expect(a.pendingHandle).not.toBe(b.pendingHandle);
+      second.cancel();
+      await expect(Promise.resolve(second)).rejects.toMatchObject({ name: 'AbortError' });
+      expect(b.pendingHandle).toBeUndefined();
+      expect(a.pendingHandle).toBeInstanceOf(Texture);
+      loader.setConcurrency(1);
+      await loader.awaitBackground();
+      expect((await first).width).toBe(4);
+      expect(a.pendingHandle).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+      loader.destroy();
+    }
+  });
+
+  test('a failed or cancelled background participation releases its pin without affecting another key', async () => {
+    mockFetchImage();
+    const fetch = vi.mocked(global.fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+    const loader = createCoreLoader().setConcurrency(0);
+    const owner = loader.createScope();
+    const spy = vi.spyOn(AssetResidency.prototype, '_participate');
+
+    try {
+      const options = { priority: LoadPriority.Background };
+      const failed = owner.load('failed.png', options);
+      const first = owner.load('cancel.png', options);
+      const second = owner.load('cancel.png', options);
+      const unrelated = owner.load('unrelated.png', options);
+      const [a, b, c, d] = spy.mock.results.map(result => result.value);
+      expect(a.pendingHandle).toBeInstanceOf(Texture);
+      expect(b.pendingHandle).toBeInstanceOf(Texture);
+      expect(c.pendingHandle).toBeInstanceOf(Texture);
+      expect(d.pendingHandle).toBeInstanceOf(Texture);
+
+      first.cancel();
+      await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+      expect(b.pendingHandle).toBeUndefined();
+      expect(c.pendingHandle).toBeInstanceOf(Texture);
+      expect(isQueued(loader, 'cancel.png')).toBe(true);
+      second.cancel();
+      await expect(second).rejects.toMatchObject({ name: 'AbortError' });
+      expect(c.pendingHandle).toBeUndefined();
+      expect(isQueued(loader, 'cancel.png')).toBe(false);
+      expect(loader.inspect().some(row => row.locator.endsWith('cancel.png'))).toBe(false);
+      expect(d.pendingHandle).toBeInstanceOf(Texture);
+
+      loader.setConcurrency(1);
+      const drained = loader.awaitBackground();
+      await expect(failed).rejects.toThrow();
+      expect(a.pendingHandle).toBeUndefined();
+      await expect(unrelated).resolves.toMatchObject({ width: 4 });
+      expect(d.pendingHandle).toBeUndefined();
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await drained;
+      owner.destroy();
+      expect(loader.inspect()).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+      loader.destroy();
+    }
   });
 
   test('claims + queues each catalog leaf instead of fetching immediately, then heals in place on drain', async () => {

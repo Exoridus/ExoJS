@@ -10,6 +10,7 @@
 precision highp float;
 
 uniform highp sampler2D u_nodeData;  // RGBA32F per-node data (see WebGl2TextRenderer)
+uniform bool u_msdf;
 uniform vec2      u_pageSize;  // atlas page size in px (for shadow UV conversion)
 
 flat in int   v_nodeIndex;
@@ -37,37 +38,35 @@ vec4 decodeAuthoredColor(vec4 raw) {
 
 float gradientStopOffset(int ni, int index) {
   vec4 packed = texelFetch(u_nodeData, ivec2(18 + (index >> 2), ni), 0);
-  int lane = index & 3;
+  return packed[index & 3];
+}
 
-  if (lane == 0) return packed.x;
-  if (lane == 1) return packed.y;
-  if (lane == 2) return packed.z;
-  return packed.w;
+vec4 gradientColor(int ni, int index) {
+  return decodeAuthoredColor(texelFetch(u_nodeData, ivec2(10 + index, ni), 0));
 }
 
 vec4 evalTextGradient(int ni, int stopCount, float t) {
   float position   = clamp(t, 0.0, 1.0);
   float prevOffset = gradientStopOffset(ni, 0);
-  vec4  prevColor  = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(10, ni), 0));
+  int previous = 0;
 
   for (int i = 1; i < 8; i++) {
     if (i >= stopCount) break;
 
     float offset = gradientStopOffset(ni, i);
-    vec4  color  = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(10 + i, ni), 0));
 
     if (position <= offset) {
       // Coincident stops are a hard colour break, not a division by zero.
       float span = max(offset - prevOffset, 1e-6);
 
-      return mix(prevColor, color, clamp((position - prevOffset) / span, 0.0, 1.0));
+      return mix(gradientColor(ni, previous), gradientColor(ni, i), clamp((position - prevOffset) / span, 0.0, 1.0));
     }
 
     prevOffset = offset;
-    prevColor  = color;
+    previous = i;
   }
 
-  return prevColor;
+  return gradientColor(ni, previous);
 }
 
 // Keep bilinear taps on this tile, including shifted shadows and normal estimates.
@@ -78,7 +77,9 @@ vec2 tileSampleUv(vec2 uv) {
 }
 
 float sampleField(vec2 uv) {
-  return sampleBase(v_textureSlot, tileSampleUv(uv)).r;
+  vec3 field = sampleBase(v_textureSlot, tileSampleUv(uv)).rgb;
+  // MSDF encodes distance as the median of the three channels.
+  return u_msdf ? max(min(field.r, field.g), min(max(field.r, field.g), field.b)) : field.r;
 }
 
 void main(void) {
@@ -92,10 +93,7 @@ void main(void) {
   // texel 6: (shadowOffX_texels, shadowOffY_texels, decorationOverride, fieldScale)
   // texel 7: (gradAxisX, gradAxisY, gradBias, fieldZero)
   // texels 10-19: gradient stop colours and offsets
-  vec4 tFill    = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(2, ni), 0));
-  vec4 tOutline = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(3, ni), 0));
   vec4 tParams  = texelFetch(u_nodeData, ivec2(4, ni), 0);
-  vec4 tShadow  = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(5, ni), 0));
   vec4 tShadow2 = texelFetch(u_nodeData, ivec2(6, ni), 0);
   vec4 tGradAxis = texelFetch(u_nodeData, ivec2(7, ni), 0);
 
@@ -184,22 +182,19 @@ void main(void) {
                      * shadowAlpha * (1.0 - fill) * (1.0 - outline);
 
   vec4 fillColor;
-  if (gradStops > 0) {
-    // gradUV runs 0..1 across the ink box; the packed axis and bias turn that
-    // into the ramp position for whatever angle the style asked for.
-    fillColor = evalTextGradient(ni, gradStops, dot(v_gradUV, tGradAxis.xy) + tGradAxis.z);
-  } else {
-    fillColor = tFill;
-  }
-
-  // A rule samples solid ink, so it would otherwise be coloured exactly like a
-  // glyph interior - which is the default, and the reason an underline picks up
-  // the gradient for free. An explicit decoration colour overrides it here.
   if (v_decoration == 1u && tShadow2.z > 0.5) {
     fillColor = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(8, ni), 0));
+  } else if (gradStops > 0) {
+    fillColor = evalTextGradient(ni, gradStops, dot(v_gradUV, tGradAxis.xy) + tGradAxis.z);
+  } else {
+    fillColor = decodeAuthoredColor(texelFetch(u_nodeData, ivec2(2, ni), 0));
   }
 
-  fragColor = fillColor * fill
-            + tOutline  * outline
-            + tShadow   * shadow;
+  fragColor = fillColor * fill;
+  if (outline > 0.0) {
+    fragColor += decodeAuthoredColor(texelFetch(u_nodeData, ivec2(3, ni), 0)) * outline;
+  }
+  if (shadow > 0.0) {
+    fragColor += decodeAuthoredColor(texelFetch(u_nodeData, ivec2(5, ni), 0)) * shadow;
+  }
 }

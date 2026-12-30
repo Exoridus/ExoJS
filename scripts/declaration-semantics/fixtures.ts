@@ -9,7 +9,9 @@
  * contracts: leaf-policy branding, required option bags and required sources. The components pin
  * exact-class lookup, the host constraint and typed query rows.
  */
-import { type AssetFactory, AssetType, BehaviorComponent, Component, Scene, type Seconds, type Sprite } from '@codexo/exojs';
+import { BehaviorComponent, Component, Scene, type Seconds } from '@codexo/exojs';
+import { type AssetFactory, AssetType } from '@codexo/exojs/assets';
+import { type Sprite } from '@codexo/exojs/rendering';
 
 export interface PlayerData {
   readonly hp: number;

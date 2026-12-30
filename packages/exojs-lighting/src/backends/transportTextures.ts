@@ -1,4 +1,5 @@
-import { DataTexture, type ReadonlyRectangle, TextureFormat } from '@codexo/exojs';
+import { type ReadonlyRectangle } from '@codexo/exojs/math';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import type { Light } from '../lights/Light';
 import { TransportGeometry, transportTableWidth } from './transportGeometry';
@@ -61,7 +62,7 @@ export class TransportTextures {
     return this._emitters;
   }
 
-  /** Per grid cell, where its ids begin and how many there are. */
+  /** Per grid cell, the start and count for each range, with a lone id stored directly. */
   public get cells(): DataTexture<TextureFormat.Rgba32F> {
     return this._cells;
   }

@@ -9,15 +9,20 @@ import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const declarations = `
-import { Loader, type AnimationController } from '@codexo/exojs';
+import { Loader, type AssetFactoryContext, type Ktx2Descriptor, parseKtx2Descriptor } from '@codexo/exojs/assets'; import { type AnimationController } from '@codexo/exojs/animation';
 import { Node3D, createQuad3D } from '@codexo/exojs/spatial';
-import { GltfAccessor, GltfAssetType, readGltfBufferViews, type GltfModel, type GltfInstance } from '@codexo/exojs/spatial/gltf';
-import { gltfImport, gltfFormat } from '@codexo/exojs/spatial/gltf/formats';
+import { GltfAccessor, GltfAssetType, readGltfBufferViews, type GltfModel, type GltfInstance, type GltfMeshoptDecoder } from '@codexo/exojs/gltf';
+import { gltfImport, gltfFormat } from '@codexo/exojs/gltf/formats';
 import { PbrMaterial3D, PbrEnvironment } from '@codexo/exojs/spatial/pbr';
-import { DeformedMesh3D, MorphTargets3D, MorphWeights3D, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
+import { DeformedMesh3D, MorphTargets3D, MorphWeights3D, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
 const loader = new Loader();
 const model: GltfModel = await loader.load({ type: GltfAssetType, source: 'character.glb' });
 const character: GltfInstance = model.instantiate({ loop: true });
+declare const decoder: GltfMeshoptDecoder;
+declare const context: AssetFactoryContext;
+const configured: GltfAssetType = new GltfAssetType(decoder);
+const descriptor: Ktx2Descriptor = parseKtx2Descriptor(new ArrayBuffer(0), 'test.ktx2');
+const release: () => void = context.retain(model);
 const accessor = new GltfAccessor({ componentType: 5126, count: 1, type: 'VEC3' }, readGltfBufferViews([], []));
 const component: number = accessor.get(0, 0);
 const controller: AnimationController | undefined = character.animator;
@@ -40,7 +45,7 @@ typed.instantiate().setMorphWeight('Face', 'Smile', 0.5);
 typed.instantiate().playAnimation('Missing');
 // @ts-expect-error Unknown imported node name must not widen to string.
 typed.instantiate().getNode('Missing');
-void [controller, mesh, local, component, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip];
+void [controller, mesh, local, component, configured, descriptor, release, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip];
 `;
 
 describe.runIf(
@@ -68,23 +73,25 @@ describe.runIf(
   );
 
   test('loads an independently authored Khronos asset through installed ESM and preserves shared ownership', () => {
-    const fixture = new URL('../../packages/exojs-spatial/test/gltf/fixtures/Triangle/', import.meta.url);
+    const fixture = new URL('../../examples/assets/models/', import.meta.url);
     const json = JSON.parse(readFileSync(new URL('Triangle.gltf', fixture), 'utf8')) as { buffers: Array<{ uri: string }> };
     const bytes = readFileSync(new URL(json.buffers[0]!.uri, fixture));
     const runtime = `
 import assert from 'node:assert/strict';
-import { Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs/assets';
 import { Node3D } from '@codexo/exojs/spatial';
-import { GltfAssetType, GltfModel } from '@codexo/exojs/spatial/gltf';
+import { GltfAssetType, GltfModel } from '@codexo/exojs/gltf';
 import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { DeformedMesh3D } from '@codexo/exojs/spatial/animation';
-import { gltfImport } from '@codexo/exojs/spatial/gltf/formats';
+import { DeformedMesh3D } from '@codexo/exojs/animation/3d';
+import { gltfImport } from '@codexo/exojs/gltf/formats';
 assert.equal(gltfImport.id, 'spatial-gltf');
 assert.equal(typeof DeformedMesh3D, 'function');
 const loader = new Loader();
-const model = await loader.load({type:GltfAssetType,source:{json:${JSON.stringify(json)},buffers:[Uint8Array.from(${JSON.stringify([...bytes])}).buffer]}});
+const scope = loader.createScope();
+const model = await scope.load({type:GltfAssetType,source:{json:${JSON.stringify(json)},buffers:[Uint8Array.from(${JSON.stringify([...bytes])}).buffer]}});
 assert(model instanceof GltfModel);
 const a = model.instantiate(), b = model.instantiate();
+scope.destroy();
 assert(a instanceof Node3D);
 assert(a.meshes[0].material instanceof PbrMaterial3D);
 assert.equal(a.meshes[0].geometry, b.meshes[0].geometry);
@@ -102,8 +109,9 @@ a.destroy(); assert.equal(geometry.destroyed,false);
 assert.equal(localMaterial.destroyed,false);
 localMaterial.destroy(); assert.equal(sharedMaterial.destroyed,false);
 assert.equal(sharedMaterial.shader.destroyed,false);
-b.destroy(); assert.equal(geometry.destroyed,false);
-loader.destroy(); assert.equal(geometry.destroyed,true);
+b.destroy(); assert.equal(geometry.destroyed,true);
+assert.equal(loader.inspect().length,0);
+loader.destroy();
 console.log('installed-spatial-content: passed');`;
     const check = runNodeCheck(
       consumer.dir,
@@ -117,7 +125,11 @@ console.log('installed-spatial-content: passed');`;
   });
 
   test.each([
-    ['core', "import {Application,Sprite} from '@codexo/exojs';globalThis.api={Application,Sprite};", /\/spatial\//],
+    [
+      'core',
+      "import { Application } from '@codexo/exojs'; import { Sprite } from '@codexo/exojs/rendering';globalThis.api={Application,Sprite};",
+      /\/spatial\//,
+    ],
     [
       'spatial',
       "import {SpatialView,Mesh3D,Material3D} from '@codexo/exojs/spatial';globalThis.api={SpatialView,Mesh3D,Material3D};",

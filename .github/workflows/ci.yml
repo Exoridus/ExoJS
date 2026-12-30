@@ -1,11 +1,10 @@
 name: CI
 
 # One workflow, five stages. Which lanes run is decided once, in `plan`, from
-# the lane table in scripts/ci/lanes.ts - the same table the pre-push hook
-# runs locally. A lane is added there, never here.
+# the lane table in scripts/ci/lanes.ts.
 #
 #   plan ─┬─► gates (matrix)
-#         ├─► test (matrix) ──┬─► skip-budget
+#         ├─► test (matrix) ──┬─► skip-budget, coverage
 #         └─► build ─┬────────┘
 #                    ├─► verify (matrix)
 #                    └─► site ─► smoke
@@ -13,14 +12,16 @@ name: CI
 #
 # A pull request runs the lanes its changed files require; a branch push to
 # main/next narrows the same way from its before..after diff. An unresolved
-# push diff, a tag or a manual dispatch runs every lane. Coverage is
-# collected on pushes to the long-lived branches only, so a pull request's
-# unit lane runs uninstrumented.
+# push diff, a tag or a manual dispatch runs every lane. Coverage runs on
+# long-lived branch pushes and explicit full qualifications.
 
 on:
   push:
     branches: [main, next]
   pull_request: # A stacked pull request can target a feature branch.
+  merge_group:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       full_qualification:
@@ -39,7 +40,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CI: true
@@ -49,6 +50,10 @@ env:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -61,9 +66,12 @@ jobs:
       site: ${{ steps.plan.outputs.site }}
       smoke: ${{ steps.plan.outputs.smoke }}
       smokeSample: ${{ steps.plan.outputs.smokeSample }}
+      produceGallery: ${{ steps.plan.outputs.produceGallery }}
+      changedExamples: ${{ steps.plan.outputs.changedExamples }}
       smokeMatrix: ${{ steps.plan.outputs.smokeMatrix }}
       skipBudget: ${{ steps.plan.outputs.skipBudget }}
       coverage: ${{ steps.plan.outputs.coverage }}
+      unitCoverage: ${{ steps.plan.outputs.unitCoverage }}
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
       guideMotion: ${{ steps.changed.outputs.guide_motion }}
     steps:
@@ -119,11 +127,21 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - id: promotion
+        if: github.event_name == 'push' && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git fetch --no-tags --depth=32 origin refs/heads/next; then
+            node scripts/ci/trust.ts --find-next || echo '::warning::Could not confirm prior qualification; using the regular plan.'
+          fi
+
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
           CHANGED_FILES_FILE: ${{ runner.temp }}/changed-files
           REF_NAME: ${{ github.ref_name }}
+          REUSED_QUALIFICATION: ${{ steps.promotion.outputs.reused }}
           FULL_QUALIFICATION: ${{ inputs.full_qualification || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           AFFECTED_SHADOW: ${{ contains(github.event.pull_request.labels.*.name, 'ci:affected-shadow') || contains(github.event.pull_request.labels.*.name, 'ci:affected-probe') }}
         run: node scripts/ci/lanes.ts >> "$GITHUB_OUTPUT"
@@ -141,9 +159,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
       - name: Fetch source hygiene base
-        if: matrix.id == 'lint' && github.event_name != 'workflow_dispatch'
+        if: matrix.id == 'lint' && github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         env:
-          SOURCE_HYGIENE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SOURCE_HYGIENE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         shell: bash
         run: |
           if [ "$SOURCE_HYGIENE_BASE" = "0000000000000000000000000000000000000000" ]; then
@@ -160,7 +178,7 @@ jobs:
       - name: Fetch document history base
         if: matrix.id == 'sync'
         env:
-          HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || '' }}
         run: |
           if [ -z "$HISTORY_BASE" ] || [ "$HISTORY_BASE" = "0000000000000000000000000000000000000000" ]; then
             git fetch --no-tags --depth=1 origin refs/heads/next
@@ -257,7 +275,7 @@ jobs:
           # their sources or capture setup changed; never the entire suite.
           EXOJS_GUIDE_MOTION: ${{ matrix.id == 'webgl' && needs.plan.outputs.guideMotion == 'true' && '1' || '0' }}
           # Explicitly opt in to finite-line reference captures on review PRs only.
-          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.browser == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
+          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'webgpu-workloads' || matrix.browser == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
           EXOJS_VISUAL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Optional probes require complete successful shadow evidence for the
@@ -269,9 +287,10 @@ jobs:
           success() && github.event_name == 'pull_request' &&
           contains(github.event.pull_request.labels.*.name, 'ci:affected-probe') &&
           matrix.affectedMode == 'shadow' &&
-          (matrix.id == 'unit' || matrix.id == 'webgpu')
+          (matrix.id == 'unit' || matrix.id == 'unit-packages' || matrix.id == 'webgpu')
         env:
           AFFECTED_LANE: ${{ matrix.id }}
+          AFFECTED_PROJECTS: ${{ join(matrix.affectedProjects, ',') }}
         shell: bash
         run: |
           probe=".workspace/affected-tests/probe-${AFFECTED_LANE}.json"
@@ -279,8 +298,9 @@ jobs:
           export EXOJS_AFFECTED_PLAN="$probe"
           export EXOJS_AFFECTED_MODE=enforce
           export EXOJS_AFFECTED_EXECUTION_DIR=.workspace/affected-tests/probe-execution
-          if [ "$AFFECTED_LANE" = unit ]; then
-            time EXOJS_REQUIRE_NAGA=1 node scripts/run-tests.ts --project='exojs*' --project=rendering-perf --reporter=minimal --reporter=junit --outputFile.junit=.workspace/affected-tests/probe-unit.junit.xml
+          if [[ "$AFFECTED_LANE" == unit* ]]; then
+            IFS=',' read -ra projects <<< "$AFFECTED_PROJECTS"
+            time EXOJS_REQUIRE_NAGA=1 node scripts/run-tests.ts "${projects[@]/#/--project=}" --reporter=minimal --reporter=junit --outputFile.junit=".workspace/affected-tests/probe-$AFFECTED_LANE.junit.xml"
           else
             time EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row 'Diagnostic / AnimatedSprite WebGPU Media' --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-webgpu-media --reporter=minimal --reporter=junit --outputFile.junit=.workspace/affected-tests/probe-webgpu-media.junit.xml
           fi
@@ -302,7 +322,7 @@ jobs:
           name: junit-${{ matrix.id }}
           path: test-results/*.junit.xml
           retention-days: 1
-          if-no-files-found: warn
+          if-no-files-found: error
 
       # `.workspace` and its logs are hidden paths, which the upload skips
       # unless it is told otherwise. The supervisor writes one unique log per
@@ -322,7 +342,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Keep focused visual review evidence
-        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'lighting-visual' || matrix.browser == 'firefox') }}
+        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'webgpu-workloads' || matrix.id == 'lighting-visual' || matrix.browser == 'firefox') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-review-${{ matrix.id }}
@@ -340,11 +360,61 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
-      - if: ${{ matrix.coverage }}
+      # The unit lanes each hold a part of the coverage; the `coverage` job merges
+      # the blobs, checks the thresholds and uploads the result.
+      - name: Keep the unit coverage part
+        if: ${{ matrix.coverage && startsWith(matrix.id, 'unit') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-blob-${{ matrix.id }}
+          path: test-results/blob/
+          retention-days: 1
+          if-no-files-found: error
+
+      - if: ${{ matrix.coverage && !startsWith(matrix.id, 'unit') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-${{ matrix.id }}
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+      - if: ${{ matrix.coverage && !startsWith(matrix.id, 'unit') }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: ./coverage/lcov.info
           flags: ${{ matrix.id }}
+          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+          token: ${{ secrets.CODECOV_TOKEN }}
+          slug: Exoridus/ExoJS
+
+  # Both unit lanes together must meet the coverage thresholds in `vitest.config.ts`.
+  coverage:
+    needs: [plan, test]
+    if: ${{ !cancelled() && needs.plan.outputs.unitCoverage == 'true' && needs.test.result == 'success' }}
+    # The same image as the unit lanes: the merge resolves the paths they recorded.
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: coverage-blob-*
+          path: coverage-blobs
+          merge-multiple: true
+      - name: Require the part of every unit lane
+        run: test -s coverage-blobs/unit.json && test -s coverage-blobs/unit-packages.json
+      - run: pnpm exec vitest --merge-reports=coverage-blobs --coverage --reporter=dot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-unit
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        with:
+          files: ./coverage/lcov.info
+          flags: unit
           fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: Exoridus/ExoJS
@@ -369,17 +439,17 @@ jobs:
           merge-multiple: true
       - run: node scripts/check-skipped-tests.ts
 
-  # Built once; everything downstream consumes the artifact.
+  # Package, browser import-map, site, and release consumers use these outputs.
   build:
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
-          browser: chromium
+          tooling: 'false'
 
       - name: Build core
         env:
@@ -410,23 +480,32 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-      - name: Verify the built ESM tree through a browser import map
-        run: pnpm test:esm-importmap
-
       - name: Record exact build identity and output hashes
         run: node scripts/ci/build-artifact.ts create
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
-          # The demo-assets build copies its standard media into media/, which
+          # The asset library build copies its canonical media into media/, which
           # the package exports and packs; the verify jobs pack from this tree.
           path: |
             dist/
             packages/*/dist/
-            packages/exojs-demo-assets/media/
-          retention-days: 1
+            packages/exojs-assets/media/
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
           if-no-files-found: error
+
+  import-map:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          dist: 'true'
+      - run: pnpm test:esm-importmap
 
   verify:
     name: verify (${{ matrix.id }})
@@ -467,24 +546,27 @@ jobs:
     needs: [plan, build]
     if: ${{ !cancelled() && needs.plan.outputs.site == 'true' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     outputs:
       # A re-run of failed jobs keeps this job's earlier attempt, so the smoke
       # and the publisher find the candidate by this name, not by recomputing it.
-      candidate: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
+      candidate: ${{ steps.candidate.outputs.name }}
+      channel: ${{ steps.channel.outputs.channel }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           dist: 'true'
+          browser: ${{ needs.plan.outputs.smoke == 'true' && 'chromium' || '' }}
+          apt: ${{ needs.plan.outputs.smoke == 'true' && 'ffmpeg' || '' }}
 
       # main builds Stable at /ExoJS/, next builds Next at /ExoJS/next/ (a pull
       # request builds the channel of the branch it targets); any other ref
       # builds Stable. The table lives in scripts/pages/site-channel.ts.
       - id: channel
         env:
-          SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
-        run: node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"
+          SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+        run: SITE_REF="${SITE_REF#refs/heads/}" node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"
 
       # Typechecks the site against the published entry points, so it needs
       # the dist the build job produced.
@@ -496,6 +578,18 @@ jobs:
           EXOJS_SITE_BASE: ${{ steps.channel.outputs.base }}
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: pnpm site:build
+
+      - name: Produce Next deployment media
+        if: needs.plan.outputs.produceGallery == 'true'
+        uses: ./.github/actions/gallery
+        with:
+          channel: next
+
+      - name: Qualify changed examples, real motion and WebGPU readback
+        if: needs.plan.outputs.smoke == 'true' && needs.plan.outputs.produceGallery == 'false'
+        env:
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
+        run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe smoke
 
       # The tree must match its own site-build.json, carry this commit, channel
       # and base, contain no links or special files and fit the site budget.
@@ -509,17 +603,30 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tooling-logs-site
-          path: .workspace/logs/
+          path: |
+            .workspace/logs/
+            .workspace/visual-review/current/gallery-capture/report.json
+            .workspace/visual-review/current/gallery-capture/*.png
           retention-days: 1
           include-hidden-files: true
           if-no-files-found: warn
 
-      # Deploy Pages ships exactly this artifact; it builds nothing itself. A
-      # push to main or next is a publishable channel candidate and is kept for
-      # 90 days, so the publisher never depends on a short-lived download.
+      # Stable builds here qualify the change. Publishing Stable requires Release.
+      - id: candidate
+        env:
+          CHANNEL: ${{ steps.channel.outputs.channel }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
+            test "${{ needs.plan.outputs.produceGallery }}" = true
+            test "$CHANNEL" = next
+            node site/scripts/verify-gallery.ts gallery
+          fi
+          prefix=site
+          if [ "${{ needs.plan.outputs.produceGallery }}" != true ]; then prefix=ci-site; fi
+          printf 'name=%s-%s-%s-%s\n' "$prefix" "$CHANNEL" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ steps.candidate.outputs.name }}
           path: site/dist/
           retention-days: ${{ github.event_name == 'push' && 90 || 1 }}
           if-no-files-found: error
@@ -553,9 +660,33 @@ jobs:
           name: ${{ needs.site.outputs.candidate }}
           path: site/dist
 
+      - name: Check the downloaded candidate before running it
+        env:
+          CHANNEL: ${{ needs.site.outputs.channel }}
+        run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel "$CHANNEL" --sha "$GITHUB_SHA"
+
+      - name: Require the planned gallery receipt
+        if: matrix.id == 'playground-shell'
+        env:
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
+          MODE: ${{ needs.plan.outputs.produceGallery == 'true' && 'gallery' || 'smoke' }}
+        run: node site/scripts/verify-gallery.ts "$MODE"
+
       # Each row executes its complete assigned inventory. GPU/page concurrency
       # within a runner stays unchanged; independent rows share only the candidate.
-      - run: ${{ matrix.run }}
+      - env:
+          EXOJS_REQUIRE_GALLERY_CAPTURES: ${{ needs.plan.outputs.produceGallery == 'true' && '1' || 'smoke' }}
+          EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}
+        run: ${{ matrix.run }}
+
+      - name: Verify fixed-frame capture and encode a sample preview
+        if: matrix.id == 'playground-shell'
+        run: |
+          out="$GITHUB_WORKSPACE/.workspace/reports/playground-e2e/capture"
+          pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --out "$out/still"
+          pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --frames 45 --video --out "$out/clip"
+          cmp "$out/still/poster.png" "$out/clip/poster.png"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate "$out/clip/preview.webm"
 
       - name: Keep the example smoke report
         if: ${{ matrix.suite == 'examples' && !cancelled() }}
@@ -583,7 +714,7 @@ jobs:
   # did not succeed - a skipped one included.
   verdict:
     if: always()
-    needs: [plan, gates, test, skip-budget, build, verify, site, smoke]
+    needs: [plan, gates, test, skip-budget, coverage, build, import-map, verify, site, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -595,3 +726,12 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           PLAN: ${{ toJSON(needs.plan.outputs) }}
         run: node scripts/ci/verdict.ts
+      - if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.fullQualification == 'true'
+        run: printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/full-qualification"
+      - if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.fullQualification == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: full-qualification
+          path: ${{ runner.temp }}/full-qualification
+          retention-days: 90
+          if-no-files-found: error

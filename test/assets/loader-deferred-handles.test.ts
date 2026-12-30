@@ -1,5 +1,5 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
-import { Loader } from '#assets/Loader';
+import { Loader, LoadPriority } from '#assets/Loader';
 import { WeakHandleSet } from '#assets/WeakHandleSet';
 import { materializeAssetTypes } from '#extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
@@ -72,6 +72,49 @@ describe('deferred handle bookkeeping (audit A4 / A5)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     global.fetch = originalFetch;
+  });
+
+  test('a background load survives GC after another participant cancels during the fetch', async () => {
+    const loader = createCoreLoader();
+    const owner = loader.createScope();
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => {
+      markStarted = resolve;
+    });
+    let respond!: (response: Response) => void;
+    const response = new Promise<Response>(resolve => {
+      respond = resolve;
+    });
+    const fetch = vi.fn((_input: unknown, _init?: RequestInit) => {
+      markStarted();
+
+      return response;
+    });
+    global.fetch = fetch;
+    const options = { priority: LoadPriority.Background };
+    const cancelled = owner.load('shared.png', options);
+    const result = vi.fn<(width: number) => void>();
+    const failure = vi.fn<(error: unknown) => void>();
+    void Promise.resolve(owner.load('shared.png', options)).then(texture => result(texture.width), failure);
+
+    try {
+      await started;
+      cancelled.cancel();
+      await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+      await forceGc();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+      respond({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) } as Response);
+      await loader.awaitBackground();
+      expect(loader.peek('shared.png')?.width).toBe(4);
+      await vi.waitFor(() => expect(result).toHaveBeenCalledExactlyOnceWith(4));
+      expect(failure).not.toHaveBeenCalled();
+      owner.release('shared.png');
+      expect(loader.inspect()).toHaveLength(0);
+    } finally {
+      respond(new Response(null, { status: 404 }));
+      loader.destroy();
+    }
   });
 
   // ── A4: evicted handles are held WEAKLY, not pinned for the loader's lifetime ──

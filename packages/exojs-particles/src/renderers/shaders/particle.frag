@@ -18,9 +18,5 @@ layout(location = 0) out vec4 fragColor;
 void main(void) {
     vec4 texel = texture(u_texture, v_texcoord);
 
-    if (u_associateSample > 0.5) {
-        texel = vec4(texel.rgb * texel.a, texel.a);
-    }
-
-    fragColor = texel * v_color;
+    fragColor = associateSampledColor(texel, u_associateSample > 0.5) * v_color;
 }

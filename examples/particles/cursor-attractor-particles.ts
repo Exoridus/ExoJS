@@ -1,15 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Texture,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Vector } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, type Texture } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   AttractToPoint,
@@ -18,8 +10,8 @@ import {
   ParticleSystem,
   RateSpawn,
   RepelFromPoint,
-} from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/vfx';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample } from '@examples/runtime';
 
 const controls = {
@@ -42,7 +34,7 @@ class CursorAttractorParticlesScene extends Scene {
   private height = 600;
 
   override async load(): Promise<void> {
-    this.particleTexture = await this.loader.load(assets.particleLight);
+    this.particleTexture = await this.loader.load(assets.textures.particleLight);
   }
 
   override init(): void {

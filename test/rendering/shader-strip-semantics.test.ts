@@ -53,7 +53,7 @@ const consumers = (path: string, source: string): unknown => {
 
 describe('stripped shader semantics', () => {
   test.each(shaders)('%s answers every source consumer identically', (path, source) => {
-    const stripped = stripShaderSource(source);
+    const stripped = stripShaderSource(source, path.endsWith('.wgsl') ? 'wgsl' : 'glsl');
 
     expect(consumers(path, stripped)).toEqual(consumers(path, source));
     expect(placeholders(stripped)).toEqual(placeholders(source));

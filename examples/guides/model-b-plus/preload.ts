@@ -1,14 +1,8 @@
-import {
-  type Application,
-  Keyboard,
-  LoadPriority,
-  Scene,
-  SceneAvailability,
-  type Sound,
-  Sprite,
-  type Texture,
-  type Voice,
-} from '@codexo/exojs';
+import { type Application, Scene, SceneAvailability } from '@codexo/exojs';
+import { LoadPriority } from '@codexo/exojs/assets';
+import { type Sound, type Voice } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Sprite, type Texture } from '@codexo/exojs/rendering';
 
 // #region guide:preload
 class GameScene extends Scene {

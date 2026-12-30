@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Random,
-  Scene,
-  type Seconds,
-  Text,
-  Vector,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random, Vector } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Text } from '@codexo/exojs/rendering';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -26,7 +17,7 @@ import {
   Range,
   SpawnOnEvent,
   TrailParticles,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const ground = 490;
@@ -135,27 +126,12 @@ class MagicProjectileScene extends Scene {
       ),
     );
     this.root.addChild(floor, portal, this.motes, this.projectiles, this.impacts);
-    const title = new Text('MAGIC PROJECTILE', {
-      fontFamily: 'system-ui',
-      fontSize: 26,
-      fontWeight: '700',
-      fillColor: new Color(222, 243, 255),
-    });
-    title.setPosition(42, 30);
-    const caption = new Text('Distance events seed the wake. Plane contacts emit the impact.', {
-      fontFamily: 'system-ui',
-      fontSize: 15,
-      fillColor: new Color(138, 167, 193),
-    });
-    caption.setPosition(42, 70);
     const planeLabel = new Text('VISUAL COLLISION PLANE', { fontFamily: 'system-ui', fontSize: 12, fillColor: new Color(93, 143, 174) });
     planeLabel.setPosition(940, ground + 18);
-    this.root.addChild(title, caption, planeLabel);
+    this.root.addChild(planeLabel);
     this.panel = demoPanel({
       scene: this,
       layout: 'bar',
-      title: 'Magic Projectile',
-      hint: 'Space launches. Synchronous particle events run on CPU; child effects can use the attached GPU backend.',
       controls,
       actions: {
         Launch: () => {
@@ -175,6 +151,10 @@ class MagicProjectileScene extends Scene {
   }
 
   override update(dt: Seconds): void {
+    const { contentHeight, scale } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const zoom = (contentHeight * scale) / this.app.height;
+    this.root.setScale(zoom).setPosition((this.app.width * (1 - zoom)) / 2, 0);
+
     this.timer -= dt;
     this.plane.restitution = this.panel.values.bounce;
 

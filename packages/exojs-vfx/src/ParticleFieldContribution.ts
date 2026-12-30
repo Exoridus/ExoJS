@@ -1,8 +1,11 @@
 /// <reference types="@webgpu/types" />
 
-import { Color, type Matrix, ShaderFilter } from '@codexo/exojs';
-import type { ParticleSystem } from '@codexo/exojs/particles';
-import { type RenderBackend, RenderBackendType, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { Color } from '@codexo/exojs';
+import { type Matrix } from '@codexo/exojs/math';
+import { type RenderBackend, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { ShaderFilter } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
+import type { ParticleSystem } from '@codexo/exojs-module-particles';
 
 import copyFragment from '#shaders/vfx-field-copy.frag';
 import copyWgsl from '#shaders/vfx-field-copy.wgsl';
@@ -178,8 +181,7 @@ export class ParticleFieldContribution {
     const uniforms = this._writeUniforms(transform, relativeX, relativeY, delta, population.instanceIndirectOffset / 4 + 1);
 
     // End and submit any prior draw before rewriting this reusable uniform buffer.
-    gpu.flush();
-    gpu.passCoordinator.endPass();
+    gpu.flushPending();
     gpu.device.queue.writeBuffer(uniformBuffer, 0, uniforms);
     const target = this.field.writeTexture;
 

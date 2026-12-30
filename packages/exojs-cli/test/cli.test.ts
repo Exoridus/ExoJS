@@ -100,7 +100,9 @@ describe('exo command dispatch', () => {
     const { out } = captureOutput();
 
     await expect(runCli(['--help'])).resolves.toBe(0);
-    expect(out.join('\n')).toContain('assets pack <pack-description>');
+    expect(out.join('\n')).toContain('assets pack');
+    expect(out.join('\n')).toContain('ExoPacks');
+    expect(out.join('\n')).toContain('assets init');
   });
 
   test('--version prints this package version', async () => {
@@ -130,14 +132,14 @@ describe('exo command dispatch', () => {
     await expect(runCli(['assets'])).resolves.toBe(1);
     expect(err).toEqual([
       'exo: assets needs a subcommand',
-      'Use `exo assets pack <pack-description>` or `exo assets types <asset-root> --out <file>`.',
+      'Use `exo assets init`, `exo assets types`, `exo assets pack`, or `exo assets --help`.',
     ]);
   });
 
   test('an unknown assets subcommand names it', async () => {
     const { err } = captureOutput();
 
-    await expect(runCli(['assets', 'unpack'])).resolves.toBe(1);
-    expect(err[0]).toBe('exo: unknown assets subcommand "unpack"');
+    await expect(runCli(['assets', 'unzip'])).resolves.toBe(1);
+    expect(err[0]).toBe('exo: unknown assets subcommand "unzip"');
   });
 });

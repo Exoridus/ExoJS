@@ -1,4 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Vector } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import {
   Constant,
   type GlslContribution,
@@ -6,9 +8,10 @@ import {
   ParticleSystem,
   RateSpawn,
   UpdateModule,
+  VectorRange,
   type WgslContribution,
-} from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/vfx';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 /** Adds horizontal sway after integration, using the same operation on every backend. */
@@ -63,14 +66,16 @@ class CustomWgslModuleScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.system = new ParticleSystem(this.loader.get(assets.particleLight), { capacity: 26000 });
+    this.system = new ParticleSystem(this.loader.get(assets.textures.particleLight), { capacity: 26000 });
     this.systems.add(this.system);
     this.system.setPosition(width / 2, height - 60);
     this.system.addSpawnModule(
       new RateSpawn({
         rate: new Constant(1800),
         lifetime: new Constant(2),
-        velocity: new Constant(new Vector(0, -130)),
+        // Different launch speeds keep the plume visibly moving. Identical particles
+        // would all trace the same curve and look like a still image.
+        velocity: new VectorRange(-25, 25, -190, -90),
         scale: new Constant(new Vector(0.2, 0.2)),
       }),
     );

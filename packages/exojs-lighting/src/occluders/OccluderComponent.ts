@@ -1,4 +1,5 @@
-import { Component, type PointLike, type ReadonlyRectangle, type SceneNode } from '@codexo/exojs';
+import { Component, type SceneNode } from '@codexo/exojs';
+import { type PointLike, type ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { Lighting } from '../Lighting';
 import { provideOccluderComponent, sceneLighting } from '../sceneLighting';

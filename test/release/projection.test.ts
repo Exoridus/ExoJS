@@ -61,8 +61,8 @@ const fixture = (
         dependencies: { '@codexo/exojs-build': 'workspace:*', 'create-exo-app': 'workspace:*' },
       },
       {
-        name: '@codexo/exojs-demo-assets',
-        dir: 'packages/exojs-demo-assets',
+        name: '@fixture/content',
+        dir: 'packages/content',
         role: 'content',
         version: '0.1.0',
         peerDependencies: { '@codexo/exojs': options.demoPeer ?? `${line}.x` },
@@ -101,7 +101,7 @@ describe('projectRelease - the v0.20 to v0.21 transition', () => {
     const blockers = blockingFindings(projection.findings);
 
     expect(codes(blockers)).toEqual(['independent-peer-excludes-release']);
-    expect(blockers[0]?.package).toBe('@codexo/exojs-demo-assets');
+    expect(blockers[0]?.package).toBe('@fixture/content');
     expect(blockers[0]?.action).toContain('"0.20.x || 0.21.x"');
   });
 

@@ -1,26 +1,15 @@
-import type { PointLike, RenderingContext, Seconds, SpritesheetData } from '@codexo/exojs';
-import {
-  ActionMap,
-  BehaviorComponent,
-  ButtonAction,
-  Color,
-  Container,
-  Graphics,
-  Keyboard,
-  Label,
-  Rectangle,
-  Scene,
-  SceneState,
-  Spritesheet,
-  SystemOrder,
-  Texture,
-  VectorAction,
-  View,
-} from '@codexo/exojs';
-import { type NavigationStatus, TileNavigationSpace } from '@codexo/exojs/pathfinding';
-import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Seconds } from '@codexo/exojs';
+import { BehaviorComponent, Color, Scene, SceneState, SystemOrder } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard, VectorAction } from '@codexo/exojs/input';
+import type { PointLike } from '@codexo/exojs/math';
+import { Rectangle } from '@codexo/exojs/math';
+import { type NavigationStatus, TileNavigationSpace } from '@codexo/exojs/navigation/2d';
+import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { RenderingContext, SpritesheetData } from '@codexo/exojs/rendering';
+import { Container, Graphics, Spritesheet, Texture, View } from '@codexo/exojs/rendering';
 import { type ResolvedTile, type TileLayer, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
-import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
+import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
+import { Label } from '@codexo/exojs/ui';
 
 import { type Actor, type ActorOptions, spawnActor } from '../actor';
 
@@ -184,7 +173,7 @@ export abstract class TopDownScene extends Scene {
 
     this._walls = walls;
     // The host clock steps the world, so the world has to step at the host's rate.
-    this._world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, fixedDelta: this.app.fixedTimeStep });
+    this._world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
     this.systems.add(this._world, { order: SystemOrder.Physics });
 
     // Registered after the world, so it is destroyed first and removes its bodies from a live world.

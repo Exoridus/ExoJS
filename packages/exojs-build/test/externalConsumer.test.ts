@@ -19,8 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  * `files` allowlist, the shipped declarations and the dependency list get
  * judged the way a consumer judges them.
  *
- * The consumer's peer tooling (Vite, Rollup, and this package's own `esbuild`
- * dependency) is linked in from the repository's store rather than installed
+ * The consumer's peer tooling (Vite, Rollup and the declared build dependencies) is linked in from the repository's store rather than installed
  * from a registry, so the spec is offline and deterministic. What that link
  * cannot prove - that the manifest declares those dependencies at all - is
  * asserted directly against the packed `package.json`.
@@ -153,7 +152,7 @@ beforeAll(() => {
 
   manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')) as PackedManifest;
 
-  for (const dependency of ['esbuild', 'vite', 'rollup']) {
+  for (const dependency of ['esbuild', 'gltf-validator', 'meshoptimizer', 'vite', 'rollup']) {
     link(dependency);
   }
 
@@ -380,8 +379,12 @@ describe('packed manifest', () => {
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+/);
   });
 
-  it('declares esbuild and nothing else', () => {
-    expect(Object.keys(manifest.dependencies ?? {})).toStrictEqual(['esbuild']);
+  it('declares only esbuild and the pinned model tools', () => {
+    expect(manifest.dependencies).toStrictEqual({
+      esbuild: expect.any(String),
+      'gltf-validator': '2.0.0-dev.3.10',
+      meshoptimizer: '1.1.1',
+    });
     expect(manifest.peerDependencies).toBeUndefined();
   });
 
@@ -532,10 +535,24 @@ describe('external consumer', () => {
     }
   });
 
-  it('stays a small tarball', () => {
+  it('validates and compresses a model from the installed package', () => {
+    const models = join(consumer, 'models');
+    mkdirSync(models);
+    cpSync(join(repoRoot, 'examples/assets/models/wayfarer.glb'), join(models, 'hero.glb'));
+    const script = [
+      "import { AssetPipeline } from '@codexo/exojs-build';",
+      "const pipeline = new AssetPipeline({assets:{root:'models',rules:[{include:'*.glb',processor:'gltf',options:{meshopt:true}}]}});",
+      'const result = await pipeline.cook();',
+      'console.log(result.assets[0].details.analysis.cooked.extensions);',
+      'await pipeline.close();',
+    ].join('\n');
+    expect(succeeds(process.execPath, ['--input-type=module', '-e', script], consumer)).toContain('EXT_meshopt_compression');
+  });
+
+  it('stays within the build-tools tarball budget', () => {
     // Guard the files allowlist against shipping src/, test/, or stray build
     // artifacts. API comments remain in declarations and embedded original
     // sources, while emitted JavaScript omits the redundant comment copy.
-    expect(tarballBytes).toBeLessThan(100 * 1024);
+    expect(tarballBytes).toBeLessThan(240 * 1024);
   });
 });

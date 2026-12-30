@@ -1,24 +1,24 @@
+import { Color, type Signal } from '@codexo/exojs';
+import { Ray3 } from '@codexo/exojs/math';
+import { type Vector3, type Vector3Like } from '@codexo/exojs/math';
+import { type RenderBackend, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import {
-  Color,
   type ColorTextureFormat,
   type RenderingContext,
   RenderPass,
   type RenderPassOptions,
   RenderTexture,
-  type Signal,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
-import { type RenderBackend, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
-import { Ray3 } from '#math/Ray3';
-import { type Vector3, type Vector3Like } from '#math/Vector3';
 import { writeSpatialPixelViewport } from '#rendering/spatialViewport';
 import type { SpatialVisibilityProvider } from '#rendering/spatialVisibility';
 import { SpatialPreparation, type SpatialPreparationMetrics } from '#scene/SpatialPreparation';
 
 import { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
+import type { SpatialOcclusion } from './rendering/SpatialOcclusion';
 import { SpatialEnvironment } from './SpatialEnvironment';
 import type { SpatialIllumination } from './SpatialIllumination';
 import { type SpatialPickOptions, type SpatialPickResult, SpatialRaycaster } from './SpatialRaycaster';
@@ -26,6 +26,8 @@ import { type SpatialFrameMetrics, SpatialRenderer } from './SpatialRenderer';
 import type { SpatialRenderView } from './spatialTypes';
 
 export interface SpatialViewOptions extends RenderPassOptions {
+  /** Optional main-view occlusion from submitted opaque faces. */
+  readonly occlusion?: SpatialOcclusion | null;
   readonly target?: RenderTexture;
   readonly width?: number;
   readonly height?: number;
@@ -40,7 +42,7 @@ export interface SpatialViewOptions extends RenderPassOptions {
   /** Redraw only on scene/camera changes or requestRender. Live textures/lights need explicit requests. */
   readonly onDemand?: boolean;
   readonly shadowMapSize?: number;
-  /** Optional GPU visibility provider from @codexo/exojs/spatial/gpu. WebGL2 keeps CPU execution. */
+  /** Optional GPU visibility provider from @codexo/exojs/spatial. WebGL2 keeps CPU execution. */
   readonly gpuVisibility?: SpatialVisibilityProvider;
   /** Minimum active population for automatic GPU visibility. Defaults to 4096. */
   readonly gpuVisibilityThreshold?: number;
@@ -108,6 +110,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   public clear: Color | null;
   public present: boolean;
   public onDemand: boolean;
+  public occlusion: SpatialOcclusion | null;
   public illumination: SpatialIllumination | null;
 
   private readonly _prepared: SpatialPreparation;
@@ -125,6 +128,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private _snapshotRequest = -1;
   private _snapshotContent = -1;
   private _snapshotCamera = -1;
+  private _snapshotOcclusion: SpatialOcclusion | null = null;
   private _snapshotIllumination: SpatialIllumination | null = null;
   private _snapshotIlluminationVersion = -1;
   private readonly _surface = new Float64Array(14);
@@ -159,6 +163,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this.onDemand = options.onDemand ?? false;
     this.illumination = options.illumination ?? null;
     this._shadowMapSize = options.shadowMapSize ?? 1024;
+    this.occlusion = options.occlusion ?? null;
     this._gpuVisibility = options.gpuVisibility;
     this._gpuVisibilityThreshold = options.gpuVisibilityThreshold;
     this._prepared = SpatialPreparation.acquire(root);
@@ -221,6 +226,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       this._snapshotRequest === this._request &&
       this._snapshotContent === content &&
       this._snapshotCamera === cameraVersion &&
+      this._snapshotOcclusion === this.occlusion &&
       this._snapshotIllumination === this.illumination &&
       this._snapshotIlluminationVersion === (this.illumination?.version ?? 0) &&
       this._surfaceUnchanged()
@@ -248,6 +254,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this._snapshotRequest = this._request;
     this._snapshotContent = content;
     this._snapshotCamera = cameraVersion;
+    this._snapshotOcclusion = this.occlusion;
     this._snapshotIllumination = this.illumination;
     this._snapshotIlluminationVersion = this.illumination?.version ?? 0;
     this._snapshotSurface.set(this._surface);

@@ -2,7 +2,7 @@ import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { describe, expect, test } from 'vitest';
 
 import { createQuad3D } from '#geometryPrimitives';
-import { gpuSpatialVisibility } from '#gpu';
+import { gpuSpatialVisibility } from '#gpuSpatialVisibility';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
 import { Node3D } from '#Node3D';
@@ -113,6 +113,7 @@ describe('native GPU spatial visibility admission', () => {
         { maxStorageBuffersPerShaderStage: 3 },
         { maxComputeInvocationsPerWorkgroup: 32 },
         { maxComputeWorkgroupSizeX: 32 },
+        { maxUniformBufferBindingSize: 256 },
         { maxComputeWorkgroupsPerDimension: 0 },
         { maxStorageBufferBindingSize: 16384 },
         { maxBufferSize: 16384 },

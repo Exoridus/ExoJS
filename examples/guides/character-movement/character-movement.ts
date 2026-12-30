@@ -1,4 +1,5 @@
-import { type AxisAction, BehaviorComponent, type ButtonAction, Container, type Scene } from '@codexo/exojs';
+import { BehaviorComponent, type Scene } from '@codexo/exojs';
+import { type AxisAction, type ButtonAction } from '@codexo/exojs/input';
 import {
   BoxShape,
   CapsuleShape,
@@ -9,7 +10,8 @@ import {
   PhysicsBody,
   PhysicsBodyComponent,
   type PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
+import { Container } from '@codexo/exojs/rendering';
 
 declare const world: PhysicsWorld;
 declare const scene: Scene;

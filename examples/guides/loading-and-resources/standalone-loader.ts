@@ -1,4 +1,4 @@
-import { IndexedDbStore, Loader } from '@codexo/exojs';
+import { IndexedDbStore, Loader } from '@codexo/exojs/assets';
 
 // #region guide:standalone-loader
 const loader = new Loader({

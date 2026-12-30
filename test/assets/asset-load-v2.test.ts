@@ -58,6 +58,18 @@ class Notes {
   public constructor(public readonly text: string) {}
 }
 
+class SymbolAsset {
+  public constructor(public readonly source: symbol) {}
+}
+
+const installSymbolAsset = (loader: Loader) => {
+  const decode = vi.fn((source: ArrayBuffer) => new SymbolAsset(source as unknown as symbol));
+
+  loader._assetTypes.define(SymbolAsset, { type: 'symbol-asset', decode });
+
+  return decode;
+};
+
 const createLoader = (): Loader => {
   const loader = new Loader({ basePath: '/' });
   materializeAssetTypes(loader, coreAssetTypes);
@@ -308,6 +320,79 @@ describe('asset owners', () => {
     scope.release(request);
     scope.destroy();
     loader.destroy();
+  });
+
+  test('direct symbol identities stay stable without retaining identify-only sources on a weak-key runtime', async () => {
+    const loader = createLoader();
+    const decode = installSymbolAsset(loader);
+    const first = { type: SymbolAsset, source: Symbol('shared-description') };
+    const repeated = { ...first };
+    const distinct = { type: SymbolAsset, source: Symbol('shared-description') };
+    const firstKey = loader.identify(first).resourceKey;
+
+    expect(loader.identify(repeated).resourceKey).toBe(firstKey);
+    expect(loader.identify(distinct).resourceKey).not.toBe(firstKey);
+
+    for (let i = 0; i < 32; i++) {
+      loader.identify({ type: SymbolAsset, source: Symbol() });
+    }
+
+    expect(loader.inspect()).toEqual([]);
+    expect(decode).not.toHaveBeenCalled();
+    expect(loader['_directIds']['_symbols']).toBeInstanceOf(WeakMap);
+    expect(loader['_directIds']['_registeredSymbols'].size).toBe(0);
+
+    const scope = loader.createScope();
+    const [a, b, c] = await Promise.all([scope.load(first), scope.load(repeated), scope.load(distinct)]);
+
+    expect(a.source).toBe(first.source);
+    expect(b).toBe(a);
+    expect(c).not.toBe(a);
+    expect(decode).toHaveBeenCalledTimes(2);
+    expect(loader.inspect().find(row => row.canonicalKey === firstKey)?.claims).toBe(1);
+    scope.release(repeated);
+    expect(loader.inspect().find(row => row.canonicalKey === firstKey)?.claims ?? 0).toBe(0);
+    expect(loader.identify(first).resourceKey).toBe(firstKey);
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    const registered = loader.identify({ type: SymbolAsset, source: Symbol.for('') });
+
+    expect(loader.identify({ type: SymbolAsset, source: Symbol.for('') }).resourceKey).toBe(registered.resourceKey);
+    expect(loader.identify({ type: SymbolAsset, source: Symbol('') }).resourceKey).not.toBe(registered.resourceKey);
+    expect(loader['_directIds']['_registeredSymbols'].size).toBe(1);
+
+    loader.destroy();
+
+    expect(loader['_directIds']['_symbols']).toBeUndefined();
+    expect(loader['_directIds']['_registeredSymbols'].size).toBe(0);
+  });
+
+  test('direct symbol identity remains stable when weak symbol keys are unsupported', () => {
+    const loader = createLoader();
+    installSymbolAsset(loader);
+    const set = WeakMap.prototype.set;
+    const spy = vi.spyOn(WeakMap.prototype, 'set').mockImplementation(function (this: WeakMap<WeakKey, unknown>, key, value) {
+      if (typeof key === 'symbol') {
+        throw new TypeError('Invalid weak key');
+      }
+
+      return set.call(this, key, value);
+    });
+
+    try {
+      const first = { type: SymbolAsset, source: Symbol('same') };
+      const firstKey = loader.identify(first).resourceKey;
+
+      expect(loader.identify({ ...first }).resourceKey).toBe(firstKey);
+      expect(loader.identify({ type: SymbolAsset, source: Symbol('same') }).resourceKey).not.toBe(firstKey);
+      expect(loader['_directIds']['_symbols']).toBeInstanceOf(Map);
+      expect(loader.inspect()).toEqual([]);
+    } finally {
+      spy.mockRestore();
+      loader.destroy();
+    }
+
+    expect(loader['_directIds']['_symbols']).toBeUndefined();
   });
 
   test('a source-free request reaches a registered custom factory as undefined', async () => {

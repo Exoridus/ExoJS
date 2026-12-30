@@ -104,7 +104,7 @@ describe('playground presentation', () => {
   });
 
   it('links the APIs explicitly taught by this example before chapter-wide suggestions', () => {
-    expect(render()).toContain('/en/api/shader-filter/');
+    expect(render()).toContain('/api/shader-filter/');
   });
 });
 

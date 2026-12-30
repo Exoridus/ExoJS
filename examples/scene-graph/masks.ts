@@ -1,42 +1,52 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Rectangle, Scene, Sprite, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { choice, demoPanel, startExample } from '@examples/runtime';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Graphics, Sprite, Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
+import { startExample } from '@examples/runtime';
 
-const controls = { shape: choice('Shape', ['Rectangle', 'Circle', 'Ellipse', 'Polygon']) };
+const shapes = ['Circle', 'Rectangle', 'Ellipse', 'Polygon'];
 
 class MasksScene extends Scene {
   private sprite!: Sprite;
   private readonly rectMask = new Rectangle();
   private readonly shapeMask = this.track(new Graphics());
-  private panel!: ReturnType<typeof demoPanel<typeof controls>>;
+  private shape = 0;
+  private x = 640;
+  private y = 360;
+  private readonly cycle = (): void => {
+    this.shape = (this.shape + 1) % shapes.length;
+  };
+  private readonly move = (_: unknown, x: number, y: number): void => {
+    this.x = x;
+    this.y = y;
+  };
 
   override async load(): Promise<void> {
-    const hills = new Texture(assets.backgroundPlatformerHills.source);
+    const hills = new Texture(assets.textures.backgroundPlatformerHills.source);
 
     await this.assets.load(hills);
     this.sprite = new Sprite(hills).setAnchor(0.5);
   }
 
   override init(): void {
-    this.sprite.interactive = true;
-    this.sprite.onPointerTap.add(() => this.panel.step('shape'));
     this.root.addChild(this.sprite);
-    this.panel = demoPanel({ scene: this, layout: 'bar', controls });
+    this.sprite.setPosition(640, 360);
+    this.sprite.width = 1280;
+    this.sprite.height = 720;
+    this.inputs.onTrigger(Keyboard.Space, this.cycle);
+    this.app.input.onPointerTap.add(this.cycle);
+    this.app.input.onPointerMove.add(this.move);
+    this.app.input.onPointerDown.add(this.move);
   }
 
   override update(): void {
-    const { scale: k, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const x = (width / 2) * k;
-    const y = (contentHeight / 2) * k;
-    const radius = Math.min(width * 0.32, contentHeight * 0.4, 200) * k;
-
-    this.sprite.setPosition(x, y);
-    this.sprite.width = radius * 2.8;
-    this.sprite.height = radius * 2.1;
+    const { x, y } = this;
+    const radius = 216;
     this.shapeMask.clear();
     this.shapeMask.fillColor = Color.white;
 
-    switch (this.panel.values.shape) {
+    switch (shapes[this.shape]) {
       case 'Rectangle':
         this.rectMask.set(x - radius, y - radius * 0.72, radius * 2, radius * 1.44);
         this.sprite.mask = this.rectMask;
@@ -67,12 +77,12 @@ class MasksScene extends Scene {
         this.sprite.mask = this.shapeMask;
         break;
     }
-
-    this.panel.status('Click the image to change its mask');
   }
 
   override destroy(): void {
-    this.panel?.dispose();
+    this.app.input.onPointerTap.remove(this.cycle);
+    this.app.input.onPointerMove.remove(this.move);
+    this.app.input.onPointerDown.remove(this.move);
     super.destroy();
   }
 }

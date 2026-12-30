@@ -23,6 +23,7 @@ export type ContentScenario = (typeof CONTENT_SCENARIOS)[number];
 export interface ContentSettings {
   backend: 'webgl2' | 'webgpu';
   scenario: ContentScenario;
+  poseMode: 'off' | 'individual' | 'atlas';
   count: number;
   width: number;
   height: number;
@@ -35,6 +36,10 @@ export interface ContentSample {
   frame: number;
   cpuFrameMs: number;
   animationMs: number;
+  skeletonMs: number;
+  paletteMs: number;
+  changedPoseTextures: number;
+  poseBytes: number;
   submissionMs: number;
   latestAvailableNativeGpuMs: number | null;
   drawCalls: number;

@@ -1,0 +1,18 @@
+---
+import GuideChapterPage from '../../../../components/pages/GuideChapterPage.astro';
+import GuideChapterRedirect from '../../../../components/pages/GuideChapterRedirect.astro';
+import { GUIDE_PARTS, GUIDE_REDIRECTS } from '../../../../lib/guide-structure';
+
+export const getStaticPaths = () =>
+  [...GUIDE_PARTS.flatMap(part => part.chapters.map(chapter => chapter.path)), ...Object.keys(GUIDE_REDIRECTS)].map(path => {
+    const [part, chapter] = path.split('/');
+
+    return { params: { part, chapter } };
+  });
+
+const partSlug = (Astro.params as Record<string, string | undefined>).part ?? '';
+const chapterSlug = (Astro.params as Record<string, string | undefined>).chapter ?? '';
+const redirect = GUIDE_REDIRECTS[`${partSlug}/${chapterSlug}`];
+---
+
+{redirect ? <GuideChapterRedirect chapterPath={redirect} /> : <GuideChapterPage partSlug={partSlug} chapterSlug={chapterSlug} />}

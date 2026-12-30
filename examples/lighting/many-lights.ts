@@ -1,32 +1,11 @@
-import {
-  Application,
-  Color,
-  Container,
-  DataTexture,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-  TextureFormat,
-} from '@codexo/exojs';
-import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting';
-import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
+import { Container, DataTexture, type RenderingContext, ScaleModes, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
-// The FORWARD renderer under load: the light list is a data texture, not a
-// uniform array, so the light count is a shader loop bound rather than a
-// compiled-in constant, and the slider below walks from 1 to 48 lights without
-// recompiling anything and without adding a draw call. The floor is one batch
-// of sprites sharing one LitMaterial.
-//
-// It is a demo of that one property and not a benchmark of the package. Every
-// lit fragment walks every light here, there are no occluders and no shadows,
-// and the other two renderers reach the same scene by entirely different work -
-// numbers taken here say nothing about either of them.
+// Forward lighting stores the light list in a data texture.
 
-const MAX_LIGHTS = 48;
+const MAX_LIGHTS = 18;
 const TILE_SIZE = 128;
 const HUE_STEP = 360 / 7;
 
@@ -125,18 +104,14 @@ class ManyLightsScene extends Scene {
   private markerLayer!: Container;
   private lighting!: Lighting;
   private orbits!: Orbit[];
-  private visibleLights = 24;
+  private readonly visibleLights = MAX_LIGHTS;
   private draggingFirst = false;
   private manualFirst = true;
   private elapsed = 0;
-  private panel!: DemoPanel<{ lights: SliderSpec; elevation: SliderSpec }>;
   private readonly onPointerDown = (_pointer: unknown, x: number, y: number): void => {
-    const marker = this.orbits[0]?.marker;
-    this.draggingFirst = !!marker && Math.hypot(x - marker.x, y - marker.y) < 36;
-
-    if (this.draggingFirst) {
-      this.manualFirst = true;
-    }
+    this.draggingFirst = true;
+    this.manualFirst = true;
+    this.onPointerMove(_pointer, x, y);
   };
   private readonly onPointerMove = (_pointer: unknown, x: number, y: number): void => {
     if (!this.draggingFirst) {
@@ -175,6 +150,7 @@ class ManyLightsScene extends Scene {
       const marker = new Sprite(Texture.fromColor(color, index === 0 ? 32 : 6)).setAnchor(0.5);
 
       this.markerLayer.addChild(marker);
+      this.lighting.add(light);
 
       return {
         light,
@@ -188,43 +164,14 @@ class ManyLightsScene extends Scene {
 
     this.orbits[0]!.light.setPosition(width * 0.25, height / 2);
     this.orbits[0]!.marker.setPosition(width * 0.25, height / 2);
-    this.panel = demoPanel({
-      scene: this,
-      corner: 'top-right',
-      controls: {
-        lights: slider('Active lights', { min: 1, max: MAX_LIGHTS, value: this.visibleLights, step: 1, format: value => `${value}` }),
-        elevation: slider('Receiver elevation', { min: -46, max: 92, value: 0, step: 1 }),
-      },
-      actions: { 'Resume first orbit': () => (this.manualFirst = false) },
-      onChange: (key, value) => {
-        if (key === 'lights') {
-          this.setVisibleLights(value);
-        } else {
-          material.receiverElevation = value;
-        }
-      },
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      this.manualFirst = false;
     });
 
     this.app.input.onPointerDown.add(this.onPointerDown);
     this.app.input.onPointerMove.add(this.onPointerMove);
     this.app.input.onPointerUp.add(this.onPointerEnd);
     this.app.input.onPointerCancel.add(this.onPointerEnd);
-  }
-
-  private setVisibleLights(count: number): void {
-    this.visibleLights = count;
-    this.lighting.clear();
-
-    for (let index = 0; index < this.orbits.length; index++) {
-      const orbit = this.orbits[index]!;
-      const active = index < count;
-
-      orbit.marker.visible = active;
-
-      if (active) {
-        this.lighting.add(orbit.light);
-      }
-    }
   }
 
   override update(delta: Seconds): void {
@@ -249,7 +196,6 @@ class ManyLightsScene extends Scene {
   override draw(context: RenderingContext): void {
     context.render(this.floor);
     context.render(this.markerLayer);
-    this.panel.status(`${this.lighting.activeLightCount} lights - draw calls ${context.stats.drawCalls}`);
   }
 
   override destroy(): void {
@@ -257,7 +203,7 @@ class ManyLightsScene extends Scene {
     this.app.input.onPointerMove.remove(this.onPointerMove);
     this.app.input.onPointerUp.remove(this.onPointerEnd);
     this.app.input.onPointerCancel.remove(this.onPointerEnd);
-    this.panel.dispose();
+
     super.destroy();
   }
 }

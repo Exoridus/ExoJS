@@ -52,29 +52,8 @@ export class CurlNoise extends UpdateModule {
   public override glsl(): GlslContribution {
     return {
       ...this.wgsl(),
-      prelude: `
-float exojs_curl_hash21(float x, float y) {
-    uint n = uint(int(x)) * 0x1f123bb5u ^ uint(int(y)) * 0x5f356495u;
-    n = (n ^ (n >> 16u)) * 0x7feb352du;
-    n = (n ^ (n >> 15u)) * 0x846ca68bu;
-    n = n ^ (n >> 16u);
-    return float(n >> 8u) / 16777216.0;
-}
-vec2 exojs_curl_gradient(float x, float y) {
-    float xi = floor(x);
-    float yi = floor(y);
-    float xf = x - xi;
-    float yf = y - yi;
-    float u = xf * xf * (3.0 - 2.0 * xf);
-    float v = yf * yf * (3.0 - 2.0 * yf);
-    float a = exojs_curl_hash21(xi, yi);
-    float b = exojs_curl_hash21(xi + 1.0, yi);
-    float c = exojs_curl_hash21(xi, yi + 1.0);
-    float d = exojs_curl_hash21(xi + 1.0, yi + 1.0);
-    return vec2(((b - a) + ((d - c) - (b - a)) * v) * 6.0 * xf * (1.0 - xf), ((c + (d - c) * u) - (a + (b - a) * u)) * 6.0 * yf * (1.0 - yf));
-}`,
       body: `
-vec2 curlGradient = exojs_curl_gradient(position.x * u_CurlNoise.frequency + u_CurlNoise.time, position.y * u_CurlNoise.frequency);
+vec2 curlGradient = exo_noiseGradient(vec2(position.x * u_CurlNoise.frequency + u_CurlNoise.time, position.y * u_CurlNoise.frequency));
 velocity += vec2(curlGradient.y, -curlGradient.x) * (u_CurlNoise.strength * dt / 1.5);
 `,
     };
@@ -83,38 +62,16 @@ velocity += vec2(curlGradient.y, -curlGradient.x) * (u_CurlNoise.strength * dt /
   public override wgsl(): WgslContribution {
     return {
       key: 'CurlNoise',
+      prelude: '#include "exo/noiseGradient"',
       uniforms: [
         { name: 'strength', type: 'f32' },
         { name: 'frequency', type: 'f32' },
         { name: 'time', type: 'f32' },
         { name: '_pad0', type: 'f32' },
       ],
-      prelude: `
-fn exojs_curl_hash21(x: f32, y: f32) -> f32 {
-    var n = (bitcast<u32>(i32(x)) * 0x1f123bb5u) ^ (bitcast<u32>(i32(y)) * 0x5f356495u);
-    n = (n ^ (n >> 16u)) * 0x7feb352du;
-    n = (n ^ (n >> 15u)) * 0x846ca68bu;
-    n = n ^ (n >> 16u);
-    return f32(n >> 8u) / 16777216.0;
-}
-
-fn exojs_curl_gradient(x: f32, y: f32) -> vec2<f32> {
-    let xi = floor(x);
-    let yi = floor(y);
-    let xf = x - xi;
-    let yf = y - yi;
-    let u = xf * xf * (3.0 - 2.0 * xf);
-    let v = yf * yf * (3.0 - 2.0 * yf);
-    let a = exojs_curl_hash21(xi, yi);
-    let b = exojs_curl_hash21(xi + 1.0, yi);
-    let c = exojs_curl_hash21(xi, yi + 1.0);
-    let d = exojs_curl_hash21(xi + 1.0, yi + 1.0);
-    return vec2<f32>(((b - a) + ((d - c) - (b - a)) * v) * 6.0 * xf * (1.0 - xf), ((c + (d - c) * u) - (a + (b - a) * u)) * 6.0 * yf * (1.0 - yf));
-}
-            `,
       body: `
                 let curlF = modules.u_CurlNoise.frequency;
-                let curlGradient = exojs_curl_gradient(positions[idx].x * curlF + modules.u_CurlNoise.time, positions[idx].y * curlF);
+                let curlGradient = exo_noiseGradient(vec2(positions[idx].x * curlF + modules.u_CurlNoise.time, positions[idx].y * curlF));
                 velocities[idx] = velocities[idx] + vec2<f32>(curlGradient.y, -curlGradient.x) * (modules.u_CurlNoise.strength * dt / 1.5);
             `,
     };

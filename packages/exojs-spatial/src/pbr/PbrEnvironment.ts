@@ -1,10 +1,11 @@
-import { DataTexture, Signal, TextureFormat } from '@codexo/exojs';
+import { Signal } from '@codexo/exojs';
+import { DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 
 import { dispatchResourceSignal } from '#resourceSignals';
 
 import { bakePbrEnvironment } from './pbrEnvironmentBake';
 import { registerPbrEnvironment } from './pbrEnvironmentIdentity';
-import { integratePbrBrdf } from './pbrMath';
+import { createPbrBrdfLookup, defaultPbrBrdfSamples, defaultPbrBrdfSize } from './pbrMath';
 
 /** Top-left equirectangular radiance. RGB is already linear; an optional alpha channel is ignored. */
 export interface PbrEnvironmentSource {
@@ -48,7 +49,8 @@ export class PbrEnvironment {
   public readonly specularSize: number;
   public readonly specularLevels: number;
   public readonly sampleCount: number;
-  private readonly _brdfKey: string;
+  private readonly _releaseBrdf: () => void;
+  private _atlas: DataTexture<TextureFormat.Rgba32F> | null = null;
   private _intensity: number;
   private _rotation: number;
   private _destroyed = false;
@@ -62,30 +64,35 @@ export class PbrEnvironment {
     this.sampleCount = baked.sampleCount;
     this.irradianceTexture = linearTexture(baked.irradianceSize * 2, baked.irradianceSize, baked.irradiance);
     this.specularTexture = linearTexture(baked.specularSize * 2, baked.specularSize * 2 - 1, baked.specular);
-    this._brdfKey = `${baked.brdfSize}/${baked.sampleCount}`;
-    let brdf = brdfResources.get(this._brdfKey);
+    const brdf = acquirePbrBrdfLookup(baked.brdfSize, baked.sampleCount);
+    this.brdfTexture = brdf.texture;
+    this._releaseBrdf = brdf.release;
+    registerPbrEnvironment(this);
+  }
 
-    if (brdf === undefined) {
-      const size = baked.brdfSize;
-      const data = new Float32Array(size * size * 4);
+  /** @internal Dense materials share a lossless stack of the three immutable lighting tables. */
+  public get lightingAtlas(): DataTexture<TextureFormat.Rgba32F> {
+    this._assertAlive();
 
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const coefficients = integratePbrBrdf((x + 0.5) / size, (y + 0.5) / size, baked.sampleCount);
-          const offset = (y * size + x) * 4;
-          data[offset] = coefficients[0];
-          data[offset + 1] = coefficients[1];
-          data[offset + 3] = 1;
+    if (this._atlas === null) {
+      const maps = [this.specularTexture, this.irradianceTexture, this.brdfTexture];
+      const width = Math.max(...maps.map(map => map.width));
+      const height = maps.reduce((rows, map) => rows + map.height, 0);
+      const data = new Float32Array(width * height * 4);
+      let row = 0;
+
+      for (const map of maps) {
+        const stride = map.width * 4;
+
+        for (let y = 0; y < map.height; y++) {
+          data.set(map.buffer.subarray(y * stride, (y + 1) * stride), row++ * width * 4);
         }
       }
 
-      brdf = { texture: linearTexture(size, size, data), references: 0 };
-      brdfResources.set(this._brdfKey, brdf);
+      this._atlas = linearTexture(width, height, data);
     }
 
-    brdf.references++;
-    this.brdfTexture = brdf.texture;
-    registerPbrEnvironment(this);
+    return this._atlas;
   }
 
   public get destroyed(): boolean {
@@ -127,17 +134,14 @@ export class PbrEnvironment {
       errors.push(error);
     }
 
-    const textures = [this.irradianceTexture, this.specularTexture];
-    const brdf = brdfResources.get(this._brdfKey);
-
-    if (brdf !== undefined && --brdf.references === 0) {
-      brdfResources.delete(this._brdfKey);
-      textures.push(brdf.texture);
-    }
-
-    for (const texture of textures) {
+    for (const release of [
+      () => this._atlas?.destroy(),
+      () => this.irradianceTexture.destroy(),
+      () => this.specularTexture.destroy(),
+      this._releaseBrdf,
+    ]) {
       try {
-        texture.destroy();
+        release();
       } catch (error) {
         errors.push(error);
       }
@@ -157,6 +161,46 @@ export class PbrEnvironment {
     }
   }
 }
+
+/**
+ * Borrows the shared split-sum lookup for one size and sample count; the last release destroys it.
+ * @internal
+ */
+export const acquirePbrBrdfLookup = (
+  size = defaultPbrBrdfSize,
+  sampleCount = defaultPbrBrdfSamples,
+): { texture: DataTexture<TextureFormat.Rgba32F>; release: () => void } => {
+  const key = `${size}/${sampleCount}`;
+  let resource = brdfResources.get(key);
+
+  if (resource === undefined || resource.texture.destroyed) {
+    resource = { texture: linearTexture(size, size, createPbrBrdfLookup(size, sampleCount)), references: 0 };
+    brdfResources.set(key, resource);
+  }
+
+  const shared = resource;
+  shared.references++;
+  let released = false;
+
+  return {
+    texture: shared.texture,
+    release: () => {
+      if (released) {
+        return;
+      }
+
+      released = true;
+
+      if (--shared.references === 0) {
+        if (brdfResources.get(key) === shared) {
+          brdfResources.delete(key);
+        }
+
+        shared.texture.destroy();
+      }
+    },
+  };
+};
 
 const linearTexture = (width: number, height: number, data: Float32Array): DataTexture<TextureFormat.Rgba32F> =>
   new DataTexture({ width, height, format: TextureFormat.Rgba32F, data, textureOptions: { colorSpace: 'linear-srgb' } });

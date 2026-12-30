@@ -2,21 +2,35 @@ import type { Scene, SystemContext } from '@codexo/exojs';
 
 import type { PhysicsBodyComponent } from '../PhysicsBodyComponent';
 import type { PhysicsWorld } from '../PhysicsWorld';
+import { watchClockReset } from '../TimeStepper';
 
 /** Automatically resolved components belong to one registration of a world. @internal */
 export class SceneWorldMembership {
   public readonly components = new Set<PhysicsBodyComponent>();
 
+  private readonly _stopWatching: () => void;
+
   public constructor(
     private readonly _context: SystemContext,
     private readonly _world: PhysicsWorld,
-  ) {}
+  ) {
+    this._stopWatching = watchClockReset(_context, () => {
+      if (!_world.destroyed) {
+        _world.resetInterpolation();
+      }
+    });
+  }
+
+  public get frameAlpha(): number {
+    return this._context.systems.app?.frameAlpha ?? 1;
+  }
 
   public belongsTo(scene: Scene): boolean {
     return !this._world.destroyed && this._context.scene === scene && this._context.systems.has(this._world);
   }
 
   public detach(): void {
+    this._stopWatching();
     let failed = false;
     let failure: unknown;
 

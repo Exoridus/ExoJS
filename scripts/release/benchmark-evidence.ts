@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { readBenchmarkSession } from '../../packages/exojs-bench/src/unified/evidence.ts';
+import { canonicalJson } from '../../packages/exojs-bench/src/unified/plan.ts';
+import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { extractReleaseArchive, MAX_RELEASE_ARCHIVE_BYTES } from './archive.ts';
 import type { CommandRunner } from './command-runner.ts';
 import { type ReleaseManifest, serializeManifest, verifyManifestArtifacts } from './manifest.ts';
@@ -112,26 +115,22 @@ export const readBenchmarkEvidence = async (options: BenchmarkEvidenceOptions, v
             }).trim()
           : undefined;
 
-      if (runtimeRevision !== options.revision) {
-        if (!requested) {
-          continue;
-        }
-
-        blockers.push(`The measured executable revision ${measured ?? 'unknown'} does not match ${options.revision}.`);
+      if (runtimeRevision === undefined) {
+        blockers.push('The measured executable revision is missing or malformed.');
       }
 
       if (session.engineVersion !== options.version) {
         blockers.push(`The measured engine version ${session.engineVersion} does not match ${options.version}.`);
       }
 
-      const tree = execFileSync('git', ['rev-parse', `${options.revision}^{tree}`], {
+      const tree = execFileSync('git', ['rev-parse', `${runtimeRevision ?? options.revision}^{tree}`], {
         cwd: options.rootDir,
         encoding: 'utf8',
         stdio: 'pipe',
       }).trim();
 
       if (session.execution.runtime.tree !== tree) {
-        blockers.push('The measured executable Git tree does not match the selected release revision.');
+        blockers.push('The measured executable Git tree does not match its recorded revision.');
       }
 
       if (qualification.status !== 'qualified' && blockers.length === 0) {
@@ -247,6 +246,7 @@ export const downloadApprovedBenchmarkEvidence = (
 export interface PublicationBenchmark {
   readonly status: 'qualified' | 'blocked';
   readonly manifestSha256: string;
+  readonly releaseRevision: string;
   readonly evidence: BenchmarkEvidence;
   readonly blockers: readonly string[];
 }
@@ -255,15 +255,13 @@ export const manifestFingerprint = (manifest: ReleaseManifest): string =>
   createHash('sha256').update(serializeManifest(manifest)).digest('hex');
 
 export const qualifyPublicationBenchmark = async (
-  options: { rootDir: string; stagingDir: string; manifest: ReleaseManifest; path?: string },
+  options: { rootDir: string; stagingDir: string; manifest: ReleaseManifest; path: string },
   validator?: EvidenceReader,
   fingerprintExecutable?: (root: string) => string,
+  renderResult = (path: string, digest: string): string => renderReleaseBenchmark(readBenchmarkSession(path), digest),
 ): Promise<PublicationBenchmark> => {
-  const { rootDir, manifest, stagingDir } = options;
-  const evidence = await readBenchmarkEvidence(
-    { rootDir, revision: manifest.revision, version: manifest.version, path: options.path },
-    validator,
-  );
+  const { rootDir, manifest, stagingDir, path } = options;
+  const evidence = await readBenchmarkEvidence({ rootDir, revision: manifest.revision, version: manifest.version, path }, validator);
   const blockers = [...evidence.blockers];
   const drift = verifyManifestArtifacts(manifest, file => join(stagingDir, file));
 
@@ -271,18 +269,45 @@ export const qualifyPublicationBenchmark = async (
     blockers.push('Prepared npm artifacts are missing, malformed or differ from the release manifest.');
   }
 
-  try {
-    const tagged = execFileSync('git', ['rev-parse', '--verify', `refs/tags/${manifest.tag}^{commit}`], {
-      cwd: rootDir,
-      encoding: 'utf8',
-      stdio: 'pipe',
-    }).trim();
+  if (evidence.status === 'qualified' && evidence.harnessRevision && evidence.documentSha256) {
+    try {
+      if (!/^[a-f0-9]{40}$/.test(evidence.harnessRevision)) {
+        throw new Error('Invalid harness revision.');
+      }
 
-    if (tagged !== manifest.revision) {
-      blockers.push('The release tag does not identify the prepared and measured runtime revision.');
+      const inputChanges = execFileSync(
+        'git',
+        [
+          'diff',
+          '--name-only',
+          '--no-renames',
+          evidence.harnessRevision,
+          manifest.revision,
+          '--',
+          'packages/exojs-bench/src',
+          'packages/exojs-bench/package.json',
+          'packages/exojs-bench/tsconfig.json',
+          'scripts/source-hash.ts',
+          'pnpm-lock.yaml',
+          'pnpm-workspace.yaml',
+          '.nvmrc',
+        ],
+        { cwd: rootDir, encoding: 'utf8' },
+      ).trim();
+
+      if (inputChanges) {
+        blockers.push(`Benchmark harness or dependencies changed after measurement: ${inputChanges.split('\n').join(', ')}.`);
+      }
+
+      const canonical: unknown = JSON.parse(renderResult(path, evidence.documentSha256));
+      const checkedIn: unknown = JSON.parse(readFileSync(join(rootDir, RELEASE_BENCHMARK_RESULT), 'utf8'));
+
+      if (canonicalJson(checkedIn) !== canonicalJson(canonical)) {
+        blockers.push('The committed benchmark results differ from the approved raw evidence.');
+      }
+    } catch (error) {
+      blockers.push(`Cannot verify the versioned benchmark results: ${String(error)}`);
     }
-  } catch {
-    blockers.push('The final release tag is absent; a package projection is not a tagged executable.');
   }
 
   if (evidence.status === 'qualified' && drift.length === 0) {
@@ -315,5 +340,11 @@ export const qualifyPublicationBenchmark = async (
     blockers.push('The final-runtime benchmark evidence did not qualify.');
   }
 
-  return { status: blockers.length === 0 ? 'qualified' : 'blocked', manifestSha256: manifestFingerprint(manifest), evidence, blockers };
+  return {
+    status: blockers.length === 0 ? 'qualified' : 'blocked',
+    manifestSha256: manifestFingerprint(manifest),
+    releaseRevision: manifest.revision,
+    evidence,
+    blockers,
+  };
 };

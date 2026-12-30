@@ -1,20 +1,15 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type AudioEffect, HighpassFilter, LowpassFilter, type Music, type Sound, type Voice } from '@codexo/exojs/audio';
 import {
-  Application,
-  type AudioEffect,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  HighpassFilter,
-  LowpassFilter,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, BitCrusherEffect, ChorusEffect, DistortionEffect, PingPongDelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+  AudioAnalyser,
+  BitCrusherEffect,
+  ChorusEffect,
+  DistortionEffect,
+  PingPongDelayEffect,
+  ReverbEffect,
+} from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 interface Chain {
@@ -84,8 +79,8 @@ class EffectChainsScene extends Scene {
   private panel!: DemoPanel<{ chain: ChoiceSpec<string>; bypass: ToggleSpec }>;
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load({ type: 'music', source: assets.voiceCongratulations.source });
-    this.impact = this.loader.get(assets.soundImpactLight);
+    this.music = await this.loader.load({ type: 'music', source: assets.sounds.voiceCongratulations.source });
+    this.impact = this.loader.get(assets.sounds.impactLight);
   }
 
   override init(): void {

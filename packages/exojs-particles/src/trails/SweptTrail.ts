@@ -1,4 +1,6 @@
-import { Mesh, type MeshOptions, type PointLike, type Seconds } from '@codexo/exojs';
+import { type Seconds } from '@codexo/exojs';
+import { type PointLike } from '@codexo/exojs/math';
+import { Mesh, type MeshOptions } from '@codexo/exojs/rendering';
 
 import type { ColorGradient } from '#distributions/ColorGradient';
 import type { LifetimeFunction } from '#distributions/Distribution';

@@ -44,7 +44,7 @@ interface Harness {
 
 const createHarness = (): Harness => {
   const events: GestureJournalEvent[] = [];
-  const recognizer = new GestureRecognizer(distanceThreshold, event => events.push(event));
+  const recognizer = new GestureRecognizer(event => events.push(event));
 
   return { recognizer, events };
 };
@@ -115,12 +115,12 @@ describe('GestureRecognizer — long press', () => {
     recognizer.destroy();
   });
 
-  test('onPointerUp cancels the pending long-press', () => {
+  test('Ending a touch cancels the pending long-press', () => {
     const { recognizer, events } = createHarness();
     const pointer = asPointer({ id: 1, x: 0, y: 0, type: 'touch' });
 
     recognizer.onPointerDown(pointer);
-    recognizer.onPointerUp(pointer);
+    recognizer.onPointerEnd(pointer);
     advanceEngineTime(recognizer, 600);
 
     expect(longPresses(events)).toHaveLength(0);
@@ -128,7 +128,7 @@ describe('GestureRecognizer — long press', () => {
     recognizer.destroy();
   });
 
-  test("onPointerLeave cancels that pointer's pending long-press and (for touch) drops two-touch tracking", () => {
+  test("onPointerEnd cancels that pointer's pending long-press and (for touch) drops two-touch tracking", () => {
     const { recognizer, events } = createHarness();
 
     const pA = { id: 1, x: 0, y: 0, type: 'touch' };
@@ -136,7 +136,7 @@ describe('GestureRecognizer — long press', () => {
 
     recognizer.onPointerDown(asPointer(pA));
     recognizer.onPointerDown(asPointer(pB));
-    recognizer.onPointerLeave(asPointer(pA));
+    recognizer.onPointerEnd(asPointer(pA));
     advanceEngineTime(recognizer, 600);
 
     // pA's own long-press was cancelled; pB (never left) still fires its own.
@@ -153,28 +153,15 @@ describe('GestureRecognizer — long press', () => {
     recognizer.destroy();
   });
 
-  test('onPointerCancel cancels the pending long-press and (for touch) drops two-touch tracking', () => {
-    const { recognizer, events } = createHarness();
-    const pointer = asPointer({ id: 1, x: 0, y: 0, type: 'touch' });
-
-    recognizer.onPointerDown(pointer);
-    recognizer.onPointerCancel(pointer);
-    advanceEngineTime(recognizer, 600);
-
-    expect(longPresses(events)).toHaveLength(0);
-
-    recognizer.destroy();
-  });
-
-  test('onPointerLeave/onPointerCancel for a non-touch pointer does not touch two-touch tracking', () => {
+  test('Repeated onPointerEnd for a non-touch pointer does not touch two-touch tracking', () => {
     const { recognizer } = createHarness();
     const pointer = asPointer({ id: 1, x: 0, y: 0, type: 'mouse' });
 
     // Must not throw even though this pointer was never added to touchPointers.
     expect(() => {
       recognizer.onPointerDown(pointer);
-      recognizer.onPointerLeave(pointer);
-      recognizer.onPointerCancel(pointer);
+      recognizer.onPointerEnd(pointer);
+      recognizer.onPointerEnd(pointer);
     }).not.toThrow();
 
     recognizer.destroy();
@@ -391,7 +378,7 @@ describe('GestureRecognizer — two-touch gestures', () => {
     recognizer.destroy();
   });
 
-  test('onPointerUp removes that touch from the active two-touch set so a later move from the remaining touch cannot synthesize a pinch', () => {
+  test('onPointerEnd removes that touch from the active two-touch set so a later move from the remaining touch cannot synthesize a pinch', () => {
     const { recognizer, events } = createHarness();
 
     const pA = { id: 1, x: 0, y: 0, type: 'touch' };
@@ -400,7 +387,7 @@ describe('GestureRecognizer — two-touch gestures', () => {
     recognizer.onPointerDown(asPointer(pA));
     recognizer.onPointerDown(asPointer(pB));
     recognizer.onPointerMove(asPointer(pB), distanceThreshold); // baseline
-    recognizer.onPointerUp(asPointer(pA));
+    recognizer.onPointerEnd(asPointer(pA));
 
     // Only pB remains tracked - a lone touch moving must not attempt
     // two-touch processing (size < 2 now that pA was lifted).
@@ -608,8 +595,8 @@ describe('GestureRecognizer — three or more touches', () => {
     recognizer.onPointerMove(asPointer(pD), distanceThreshold);
 
     // First hand lifts: again a set change, again only a re-seed.
-    recognizer.onPointerUp(asPointer(pA));
-    recognizer.onPointerUp(asPointer(pB));
+    recognizer.onPointerEnd(asPointer(pA));
+    recognizer.onPointerEnd(asPointer(pB));
     recognizer.onPointerMove(asPointer(pD), distanceThreshold);
 
     // Nothing was emitted while the set was changing - no jump from the

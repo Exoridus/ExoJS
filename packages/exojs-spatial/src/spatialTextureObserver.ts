@@ -1,5 +1,5 @@
-import { type RenderTexture, Texture } from '@codexo/exojs';
 import { observeTextureChanges, type TextureChangeObserver } from '@codexo/exojs/renderer-sdk';
+import { type RenderTexture, Texture } from '@codexo/exojs/rendering';
 
 /** A borrowed sampler becomes unavailable before native destruction callbacks can render again. */
 export interface SpatialTextureObservation {

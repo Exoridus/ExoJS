@@ -4,6 +4,7 @@ import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { drawDrawableDirect } from '#rendering/plan/drawDrawableDirect';
 import { resolveTargetResolution } from '#rendering/plan/targetResolution';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { BlendModes } from '#rendering/types';
@@ -11,7 +12,7 @@ import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { BlurFilter } from './BlurFilter';
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragment from './shaders/bloom-threshold.frag';
 import wgslFragment from './shaders/bloom-threshold.wgsl';
 
@@ -36,10 +37,10 @@ const KNEE_SOFTNESS = 0.5;
  * runs rather than a copy of it.
  * @internal
  */
-export const bloomThresholdShader = createFilterShader({
+export const bloomThresholdShader = new Shader({
   glsl: { fragment: glslFragment },
   wgsl: wgslFragment,
-  uniforms: { uThreshold: UniformType.Float, uKnee: UniformType.Float, uIntensity: UniformType.Float },
+  uniformSchema: { uThreshold: UniformType.Float, uKnee: UniformType.Float, uIntensity: UniformType.Float },
 });
 
 /** Construction-time options for a {@link BloomFilter}. */
@@ -119,7 +120,7 @@ export interface BloomFilterOptions {
  */
 export class BloomFilter extends Filter {
   /** `uThreshold`/`uKnee` shape the extraction, `uIntensity` scales what it emits. */
-  private readonly _extraction = ShaderFilter.from(bloomThresholdShader);
+  private readonly _extraction = new ShaderFilter({ shader: bloomThresholdShader });
   private readonly _blur: BlurFilter;
   /**
    * One sprite per draw in the composite: both are batched and resolved at

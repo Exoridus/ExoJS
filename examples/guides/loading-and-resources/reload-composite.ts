@@ -1,4 +1,5 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, type LoaderScope, Texture } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, type LoaderScope } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export interface CharacterLookDefinition {
   readonly name: string;

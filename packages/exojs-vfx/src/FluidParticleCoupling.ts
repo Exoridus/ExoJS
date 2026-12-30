@@ -1,8 +1,9 @@
 /// <reference types="@webgpu/types" />
 
 import { Color } from '@codexo/exojs';
-import type { GpuParticleFieldBindings, ParticleSystem } from '@codexo/exojs/particles';
-import { type RenderBackend, RenderBackendType, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderBackendType } from '@codexo/exojs/rendering';
+import type { GpuParticleFieldBindings, ParticleSystem } from '@codexo/exojs-module-particles';
 
 import exchangeWgsl from '#shaders/vfx-fluid-exchange.wgsl';
 
@@ -176,8 +177,7 @@ export class FluidParticleCoupling {
     this.particles.gpuPopulation?.publish();
     const [velocity, scalars] = this._pipelines(gpu.device);
 
-    gpu.flush();
-    gpu.passCoordinator.endPass();
+    gpu.flushPending();
     this._pass(gpu, velocity, this._groups, this.fluid.velocity);
     this._pass(gpu, scalars, this._scalarGroups, this.fluid.scalars);
 
@@ -269,7 +269,7 @@ export class FluidParticleCoupling {
 
     // Both the particle step and the fluid publication can have recorded work using this buffer.
     this.particles.gpuPopulation?.publish();
-    this._backend?.flush();
+    this._backend?.flushPending();
     this._accumulator.destroy();
     this._accumulator = null;
   }

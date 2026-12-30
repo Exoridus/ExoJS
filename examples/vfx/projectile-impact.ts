@@ -1,16 +1,5 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { BlendModes, Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import {
   DistortionField,
   DistortionPass,
@@ -144,7 +133,6 @@ class ProjectileImpactScene extends Scene {
     this.orb.drawCircle(0, 0, 9);
     this.particles.blendMode = BlendModes.Additive;
     this.root.addChild(this.particles, this.orb);
-    this.particles.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'PROJECTILE IMPACT',

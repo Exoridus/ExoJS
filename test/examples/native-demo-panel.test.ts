@@ -1,4 +1,5 @@
-import { Button, Container, Dropdown, Label, Panel, ScrollContainer, Slider, Toggle } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
+import { Button, Dropdown, Label, Panel, ScrollContainer, Slider, Toggle } from '@codexo/exojs/ui';
 import { expect, it, vi } from 'vitest';
 
 import { choice, demoPanel, slider, toggle } from '../../examples/shared/runtime.ts';
@@ -73,7 +74,7 @@ it('uses touch-sized controls and shows the three-parameter bar without clipping
   try {
     const { scene } = createUIApp();
     const canvas = scene.app.canvas as HTMLCanvasElement;
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ height: 365 } as DOMRect);
+    const bounds = vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ height: 365 } as DOMRect);
     const panel = demoPanel({
       scene,
       layout: 'bar',
@@ -90,6 +91,11 @@ it('uses touch-sized controls and shows the three-parameter bar without clipping
     expect(controls.every(control => control.uiHeight >= 44)).toBe(true);
     expect(viewport.contentHeight).toBeGreaterThan(120);
     expect(descendants(panel.element).find(node => node instanceof ScrollContainer)?.clip).toBe(false);
+    bounds.mockReturnValue({ height: 220 } as DOMRect);
+    const short = panel.fit({ width: 1280, height: 720 }, canvas);
+    expect(short.contentHeight).toBeGreaterThanOrEqual(110);
+    expect(descendants(panel.element).find(node => node instanceof ScrollContainer)?.clip).toBe(true);
+    expect(controls.every(control => control.uiHeight >= 44)).toBe(true);
     panel.dispose();
   } finally {
     vi.unstubAllGlobals();

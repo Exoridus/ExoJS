@@ -14,7 +14,7 @@
 //   uSegments  - occluder segments, `(ax, ay, bx, by)` per texel
 //   uEmitters  - three texels each: `(cx, cy, radius, halfLength)`,
 //                `(axisX, axisY, cosOuter, cosInner)`, `(density.rgb, directional)`
-//   uCells     - per grid cell `(segmentOffset, segmentCount, emitterOffset, emitterCount)`
+//   uCells     - per grid cell `(segmentOffset, segmentCount, emitterOffset, emitterCount), lone ids replace offsets`
 //   uIndices   - the primitive ids those ranges point into, in the red channel
 //   uMask      - rasterised occluders, coverage in alpha, on a grid of its own
 //   uMaskCoarse - one texel per block of the mask, holding what that block holds
@@ -89,9 +89,10 @@ const int MAX_CELL_STEPS = 1024;
 const float TRANSPORT_EPSILON = 1e-6;
 
 vec4 transportTexel(sampler2D table, int index) {
-    int width = int(uniforms.uTableWidth);
+    // TransportGeometry packs 256 texels per row. Avoid integer division on each dependent fetch.
+    const int rowBits = 8;
 
-    return texelFetch(table, ivec2(index - (index / width) * width, index / width), 0);
+    return texelFetch(table, ivec2(index & ((1 << rowBits) - 1), index >> rowBits), 0);
 }
 
 /**
@@ -345,7 +346,8 @@ bool maskBlocks(ivec2 texel, vec2 cells) {
  * alone would let that stretch through.
  */
 bool blockHolds(ivec2 block, vec2 blocks) {
-    if (block.x < 0 || block.y < 0 || float(block.x) >= blocks.x || float(block.y) >= blocks.y) {
+    // Negative block coordinates convert above the unsigned extent at both coarse levels.
+    if (any(greaterThanEqual(uvec2(block), uvec2(blocks)))) {
         return false;
     }
 
@@ -354,7 +356,7 @@ bool blockHolds(ivec2 block, vec2 blocks) {
 
 /** Whether a superblock holds any conservative coarse block. */
 bool superblockHolds(ivec2 block, vec2 blocks) {
-    if (block.x < 0 || block.y < 0 || float(block.x) >= blocks.x || float(block.y) >= blocks.y) {
+    if (any(greaterThanEqual(uvec2(block), uvec2(blocks)))) {
         return false;
     }
 
@@ -666,7 +668,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
 
         float leaving = min(min(next.x, next.y), leave);
 
-        if (cell.x >= 0 && cell.y >= 0 && float(cell.x) < cells.x && float(cell.y) < cells.y) {
+        if (cell.x >= 0 && cell.y >= 0 && cell.x < int(cells.x) && cell.y < int(cells.y)) {
             vec4 listing = texelFetch(uCells, ivec2(cell.x, cell.y), 0);
             int segmentOffset = int(listing.x);
             int segmentCount = int(listing.y);
@@ -675,7 +677,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
             float blocked = leaving;
 
             for (int index = 0; index < segmentCount; index++) {
-                int id = int(transportTexel(uIndices, segmentOffset + index).x);
+                int id = segmentCount == 1 ? segmentOffset : int(transportTexel(uIndices, segmentOffset + index).x);
                 vec4 ends = transportTexel(uSegments, id);
                 float hit = segmentHit(a, direction, delta, span, blocked, ends.xy, ends.zw);
 
@@ -685,7 +687,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
             }
 
             for (int index = 0; index < emitterCount; index++) {
-                int id = int(transportTexel(uIndices, emitterOffset + index).x);
+                int id = emitterCount == 1 ? emitterOffset : int(transportTexel(uIndices, emitterOffset + index).x);
                 vec4 shape = transportTexel(uEmitters, id * 3);
                 vec4 cone = transportTexel(uEmitters, id * 3 + 1);
                 vec4 emission = transportTexel(uEmitters, id * 3 + 2);

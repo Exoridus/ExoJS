@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "review": "independent read-only package-budget comparison; one baseline npm pack, no rebuild or production change",
+  "date": "2026-12-15",
+  "baselineRevision": "647838f4ade3628ca14c1d5e41c55bd73b2aed2b",
+  "candidateRevision": "318f0f050eb6a7e20f5ab1a2bb36f68dea316754",
+  "baseline": {
+    "bytes": 82482,
+    "sha256": "b7fc8f2c114e2278df89345799ecff46414c6d4a0b82feda395ce7ea17338326",
+    "unpackedBytes": 292557,
+    "files": 70,
+    "sourceMaps": 22,
+    "embeddedSourceMismatches": [],
+    "declarationDocumentationContractFailures": [],
+    "unexpectedFiles": []
+  },
+  "candidate": {
+    "bytes": 211136,
+    "sha256": "e6784a5d2f702a8e564fe60f645f13045b14fd7982db62fe4bc91d38335f0f21",
+    "unpackedBytes": 858534,
+    "files": 106,
+    "sourceMaps": 34,
+    "embeddedSourceMismatches": [],
+    "declarationDocumentationContractFailures": [],
+    "unexpectedFiles": []
+  },
+  "compressedGrowthBytes": 128654,
+  "compressedGrowthPercent": 155.978274047671,
+  "existingBudgetBytes": 102400,
+  "overshootBytes": 108736,
+  "proposedBudgetBytes": 225280,
+  "proposedHeadroomBytes": 14144,
+  "proposedHeadroomPercent": 6.698999696877839,
+  "baselineHeadroomBytes": 19918,
+  "baselineHeadroomPercent": 24.1482990228171,
+  "newModules": [
+    "AssetPackFile",
+    "AssetPipeline",
+    "FileNonceSequence",
+    "assetConfig",
+    "assetDiscovery",
+    "assetImports/assetSourceMiddleware",
+    "assetImports/projectAssetDefinitions",
+    "assetPack",
+    "assetPackFormat",
+    "assetPackTools",
+    "assetProcessors",
+    "packCrypto"
+  ],
+  "deletedFiles": [],
+  "unpackedAttribution": {
+    "nativeFormatSecurityAndTools": {
+      "modules": ["AssetPackFile", "FileNonceSequence", "assetPack", "assetPackFormat", "assetPackTools", "packCrypto"],
+      "newFiles": 18,
+      "addedUnpackedBytes": 285499
+    },
+    "pipelineConfigDiscoveryCooking": {
+      "modules": ["AssetPipeline", "assetConfig", "assetDiscovery", "assetProcessors"],
+      "newFiles": 12,
+      "addedUnpackedBytes": 210044
+    },
+    "generatedDefinitionsAndDevServing": {
+      "modules": ["assetImports/assetSourceMiddleware", "assetImports/projectAssetDefinitions"],
+      "newFiles": 6,
+      "addedUnpackedBytes": 43882
+    },
+    "existingModulesAndMetadataChanges": {
+      "changedFiles": 11,
+      "addedUnpackedBytes": 26552,
+      "files": [
+        "package/README.md",
+        "package/dist/esm/assetImports/assetImportPlugin.d.ts",
+        "package/dist/esm/assetImports/assetImportPlugin.js",
+        "package/dist/esm/assetImports/assetImportPlugin.js.map",
+        "package/dist/esm/exojs.d.ts",
+        "package/dist/esm/exojs.js",
+        "package/dist/esm/exojs.js.map",
+        "package/dist/esm/index.d.ts",
+        "package/dist/esm/index.js",
+        "package/dist/esm/index.js.map",
+        "package/package.json"
+      ]
+    }
+  },
+  "attributionNote": "Unpacked bytes are additive. Compressed tarball bytes are not additive by module or field. Candidate uses the unchanged canonical tsc emit; the existing prototype report contains experimental alternative emissions.",
+  "scope": "Independent build-tools package inventory and size review. No budget changes or alternative compiler output qualified.",
+  "maintainerDecision": {
+    "date": "2026-12-15",
+    "approvedBudgetBytes": 225280,
+    "scope": "Only the compressed @codexo/exojs-build npm archive; runtime limits and dependencies unchanged."
+  }
+}

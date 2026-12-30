@@ -454,13 +454,13 @@ describe('ShaderFilter on WebGL2', () => {
 
   // 2. Construction without any source - throws
   test('throws when constructed without any shader source', () => {
-    expect(() => new ShaderFilter()).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
+    expect(() => new ShaderFilter({})).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
   });
 
   // 3. Default vertex shader is used when none provided
   test('uses the default vertex shader when glsl.vertex is omitted', () => {
     const filter = new ShaderFilter({ glsl: { fragment: minimalFragSrc } });
-    const vertex = filter.shader.glsl!.vertex;
+    const vertex = filter.shader._resolveGlsl(true)!.vertex;
 
     expect(vertex).toContain('gl_Position');
     expect(vertex).toContain('aPosition');
@@ -475,7 +475,7 @@ describe('ShaderFilter on WebGL2', () => {
       glsl: { fragment: minimalFragSrc, vertex: customVertSrc },
     });
 
-    expect(filter.shader.glsl!.vertex).toBe(customVertSrc);
+    expect(filter.shader._resolveGlsl(true)!.vertex).toBe(customVertSrc);
 
     filter.destroy();
   });
@@ -781,7 +781,7 @@ describe('ShaderFilter on WebGL2', () => {
   test('default autoUpgrade upgrades legacy gl_FragColor source', () => {
     const legacyFrag = `void main() { gl_FragColor = vec4(1.0); }`;
     const filter = new ShaderFilter({ glsl: { fragment: legacyFrag } });
-    const stored = filter.shader.glsl!.fragment;
+    const stored = filter.shader._resolveGlsl(true)!.fragment;
 
     expect(stored).toMatch(/^#version 300 es/);
     expect(stored).toContain('fragColor');
@@ -795,7 +795,7 @@ describe('ShaderFilter on WebGL2', () => {
     const legacyFrag = `void main() { gl_FragColor = vec4(1.0); }`;
     const filter = new ShaderFilter({ glsl: { fragment: legacyFrag }, autoUpgrade: false });
 
-    expect(filter.shader.glsl!.fragment).toBe(legacyFrag);
+    expect(filter.shader._resolveGlsl(true)!.fragment).toBe(legacyFrag);
 
     filter.destroy();
   });

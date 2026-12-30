@@ -3,16 +3,16 @@
  *
  * Run via:  pnpm test:browser:webgl
  */
-
 import { describe, expect, test } from 'vitest';
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { Signal } from '#core/Signal';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { RenderingContext } from '#rendering/RenderingContext';
 import { RenderPipeline } from '#rendering/RenderPipeline';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -26,7 +26,7 @@ import { PROBE_CLEAR, PROBE_EXHAUSTED, PROBE_MASK_HIT, PROBE_TRANSMITTANCE, prob
 
 const canvasSize = 128;
 
-const probeShader = createFilterShader({ glsl: { fragment: probeFragmentSource }, uniforms: probeUniforms });
+const probeShader = new Shader({ glsl: { fragment: probeFragmentSource }, uniformSchema: probeUniforms });
 
 interface Host {
   readonly backend: WebGl2Backend;
@@ -100,7 +100,7 @@ describe('the transport walk over what a frame built (WebGL2)', () => {
       expect(bindings.superblocks[0], 'the superblock level follows it').toBeGreaterThan(1);
       expect(bindings.gridCells[0], 'the tables were built').toBeGreaterThan(1);
 
-      filter = ShaderFilter.from(probeShader, { textures: scene.textures() });
+      filter = new ShaderFilter({ shader: probeShader, textures: scene.textures() });
       sprite.filters = [filter];
 
       filter.uniforms.uGridOrigin.set(bindings.gridOrigin[0], bindings.gridOrigin[1]);

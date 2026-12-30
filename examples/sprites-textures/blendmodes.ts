@@ -1,18 +1,8 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Graphics, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const BLEND_MODES: Array<{ mode: BlendModes; name: string }> = [
@@ -55,11 +45,11 @@ class BlendmodesScene extends Scene {
   private elapsed = 0;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerTilesImage);
+    await this.loader.load(assets.textures.platformerTilesImage);
   }
 
   override init(): void {
-    const texture = this.loader.get(assets.platformerTilesImage);
+    const texture = this.loader.get(assets.textures.platformerTilesImage);
 
     for (let i = 0; i < 2; i++) {
       const destination = new Sprite(texture)

@@ -1,31 +1,8 @@
 # Spatial VFX decisions and reused evidence
 
-## Inspected production baseline
+## Runtime boundaries
 
-The implementation starts from qualified `next`
-`6db6dd3ad6f3ea59c5edcd585642ba5b7c51a173`, not an old VFX branch. The
-[baseline and ownership contract](spatial-integration.md)
-records the native scene/renderer dependencies and CI provenance.
-
-The existing `GpuParticleProgram`/`ParticleGpuPopulation` implementation already
-contains bounded GPU allocation, active/free lists, copied event records,
-indirect dispatch arguments, checkpoint copies, shared outputs, adaptive
-execution and GPU trail history. Its
-[device population contract](../../exojs-particles/docs/gpu-populations.md),
-[unified qualification](qualification.md) and
-[historical engineering report](unified-engineering-report.md) are retained.
-Raw historical repeated population samples live in
-`scripts/qualification/results/vfx/unified-v022/performance-samples/`.
-They retain their original source and adapter identities; none is relabelled as
-a measurement of the new spatial implementation.
-
-`Character Transport`, `Combined Explosion`, `Swarm Arena`, `Inferno`,
-`Living Fog` and `Black Hole` remain existing native examples. Their source,
-field-sharing, optical capture and particle/fluid integration are reused as
-product references rather than rewritten. Existing fused compute pressure,
-MacCormack transport, multigrid pressure, `FieldEmission`, `DensityMedium` and
-scene transitions remain optional 2D features. Their old results do not prove
-3D gas simulation or new spatial throughput.
+The [spatial integration contract](spatial-integration.md) defines scene and renderer ownership. The [GPU population contract](../../exojs-particles/docs/gpu-populations.md) describes the device allocation model. See [VFX qualification](qualification.md) for the current measurement procedures.
 
 | Baseline mechanism                                             | Decision                                                                                                                                                                            |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

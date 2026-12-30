@@ -1,21 +1,17 @@
 import {
   Color,
-  createFilterShader,
-  Ease,
-  Graphics,
-  type RenderingContext,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionFrame,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
-  ShaderFilter,
-  Sprite,
-  UniformType,
 } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Shader } from '@codexo/exojs/rendering';
+import { Graphics, type RenderingContext, ShaderFilter, Sprite, UniformType } from '@codexo/exojs/rendering';
 
-export const galleryDissolveShader = createFilterShader({
+export const galleryDissolveShader = new Shader({
   glsl: {
     fragment: `#version 300 es
 precision highp float;
@@ -42,7 +38,7 @@ void main() {
   let coverage = 1.0 - smoothstep(noise - 0.04, noise + 0.04, uniforms.uProgress * 1.08 - 0.04);
   return textureSample(uTexture, uSampler, vUv) * coverage;
 }`,
-  uniforms: { uProgress: UniformType.Float },
+  uniformSchema: { uProgress: UniformType.Float },
 });
 
 type GalleryEffect = 'iris' | 'dissolve' | 'snapshot';
@@ -52,14 +48,14 @@ class GalleryTransitionSession implements SceneTransitionSession {
   private elapsed = 0;
   private readonly sprite = new Sprite(null);
   private readonly circle: Graphics | null;
-  private readonly filter: ShaderFilter<typeof galleryDissolveShader.uniforms> | null;
+  private readonly filter: ShaderFilter<typeof galleryDissolveShader.uniformSchema> | null;
 
   public constructor(
     private readonly effect: GalleryEffect,
     private readonly environment: SceneTransitionEnvironment,
   ) {
     this.circle = effect === 'iris' ? new Graphics() : null;
-    this.filter = effect === 'dissolve' ? ShaderFilter.from(galleryDissolveShader) : null;
+    this.filter = effect === 'dissolve' ? new ShaderFilter({ shader: galleryDissolveShader }) : null;
 
     if (this.circle) {
       this.circle.fillColor = Color.white;

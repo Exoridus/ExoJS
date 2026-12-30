@@ -20,7 +20,7 @@ import {
   reloadAsset,
 } from './assetReloadOperations';
 import { type AssetReferenceLookup, AssetRequestLog } from './AssetRequestLog';
-import { disposeAssetResource, prepareDirectTextureRetirement, retireAssetHandles } from './assetRetirement';
+import { disposeAssetResource, disposeDirectAssetResource, retireAssetHandles } from './assetRetirement';
 import { AssetScopeLifecycle, type ClaimEntry, type ClaimParticipation } from './AssetScopeLifecycle';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
@@ -276,6 +276,19 @@ export class AssetResidency {
     this._refetchIfEvicted(asset);
   }
 
+  /** @internal */
+  public _retainResource(key: ResourceKey, resource: object, scope: LoaderScope): () => void {
+    const stored = this._resources.get(key);
+
+    if (this._destroyed || stored?.value !== resource) {
+      throw new Error('Can only retain the current resident asset result.');
+    }
+
+    this._claim(stored.asset, scope);
+
+    return () => scope.destroy();
+  }
+
   /**
    * Register an open load operation's stake in a key under `claimer`. The
    * scope holds the key while the participation is open; {@link _settleParticipation}
@@ -283,14 +296,13 @@ export class AssetResidency {
    * withdraws only this operation's stake.
    * @internal
    */
-  public _participate(asset: CanonicalAsset, claimer: LoaderScope): ClaimParticipation {
+  public _participate(asset: CanonicalAsset, claimer: LoaderScope, pendingHandle?: object): ClaimParticipation {
     this._assertDependency(asset, claimer);
     const entry = this._claimEntry(asset);
-    const participation: ClaimParticipation = { key: asset.key, scope: claimer };
-    let open = entry.pending.get(claimer);
+    const participation: ClaimParticipation = { key: asset.key, scope: claimer, pendingHandle };
+    const open = entry.pending.get(claimer) ?? new Set<ClaimParticipation>();
 
-    if (open === undefined) {
-      open = new Set<ClaimParticipation>();
+    if (open.size === 0) {
       entry.pending.set(claimer, open);
     }
 
@@ -471,7 +483,7 @@ export class AssetResidency {
       }
 
       this._dropQueuedBackground(key);
-      this._disposeResource(asset, stored, handles);
+      disposeAssetResource(asset, stored, this._typeRegistry, this._destroyed, handles);
 
       // Snapshot membership above: handles adopted during disposal already
       // belong to the replacement and must not be torn down by this eviction.
@@ -529,7 +541,6 @@ export class AssetResidency {
    */
   private _evictValueKey(asset: CanonicalAsset, stored: unknown): void {
     const dependencies = this._dependencyScopes.get(asset.key);
-    const retireTexture = prepareDirectTextureRetirement(stored, this._typeRegistry.getInstalled(asset.type)?.factory);
 
     this._resources.delete(asset.key);
     this._dependencyScopes.delete(asset.key);
@@ -547,12 +558,10 @@ export class AssetResidency {
     // branch above for the full reasoning; it applies verbatim here.
     this._inFlight.delete(asset.key);
 
-    this._disposeResource(asset, stored);
+    disposeDirectAssetResource(asset, stored, this._typeRegistry, this._destroyed);
 
     if (this._destroyed) {
       const error = new DOMException('Asset loader was destroyed.', 'AbortError');
-
-      retireTexture?.(error);
 
       for (const ref of this._refs.get(asset.key)?.refs ?? []) {
         ref._fail(error);
@@ -563,11 +572,6 @@ export class AssetResidency {
     if (dependencies !== undefined) {
       dependencies.destroy();
     }
-  }
-
-  /** Dispose a payload; final shutdown first releases GPU storage for every surviving texture handle. */
-  private _disposeResource(asset: CanonicalAsset, resource: unknown, handles?: Iterable<object>): void {
-    disposeAssetResource(asset, resource, this._typeRegistry, this._destroyed, handles);
   }
 
   /** Delay destructive reentry until a synchronous replacement has committed or rolled back. @internal */
@@ -672,6 +676,7 @@ export class AssetResidency {
     }
 
     const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts, claimer._sourceBasePath);
+    const options = asset.options;
     const key = asset.key;
 
     this._assertDependency(asset, claimer);
@@ -697,7 +702,7 @@ export class AssetResidency {
       const hasStored = this._resources.has(key);
 
       if (existingRef === undefined) {
-        this._registerRef(asset, handle, meta.opts);
+        this._registerRef(asset, handle, options);
 
         // Mirrors _getRef's stored-fast-path: a value already sitting in the
         // resource map (stored elsewhere before this leaf was adopted) fills
@@ -705,15 +710,15 @@ export class AssetResidency {
         if (hasStored) {
           handle._fill(stored);
         } else if (background && !lazy) {
-          this._enqueueBackgroundFetch(asset, meta.opts);
+          this._enqueueBackgroundFetch(asset, options);
         } else if (!lazy) {
-          this._startFetch(asset, meta.opts);
+          this._startFetch(asset, options);
         }
       } else if (!existingRef.refs.has(handle)) {
         // A distinct ref for a key already in flight (or already stored): join
         // the key's ref set so the single fetch fills it too (multi-handle
         // fill). If the value already converged, fill immediately.
-        this._registerRef(asset, handle, meta.opts);
+        this._registerRef(asset, handle, options);
 
         // A retry re-fills the key's whole ref set (this one included) below.
         if (hasStored && !retryingFailedLeaf) {
@@ -775,7 +780,7 @@ export class AssetResidency {
         }
       }
 
-      this._claimFor(asset, claimer, participations, lazy, background);
+      this._claimFor(asset, claimer, participations, lazy, background, handle);
 
       return;
     }
@@ -785,13 +790,13 @@ export class AssetResidency {
     const adapter = this._typeRegistry.getSeamlessAdapter(ctor);
 
     if (deferredEntry === undefined && stored === undefined) {
-      this._createDeferredEntry(asset, handle, meta.opts);
-      this._claimFor(asset, claimer, participations, lazy, background);
+      this._createDeferredEntry(asset, handle, options);
+      this._claimFor(asset, claimer, participations, lazy, background, handle);
 
       if (background && !lazy) {
-        this._enqueueBackgroundFetch(asset, meta.opts);
+        this._enqueueBackgroundFetch(asset, options);
       } else if (!lazy) {
-        this._startFetch(asset, meta.opts);
+        this._startFetch(asset, options);
       }
 
       return;
@@ -812,7 +817,7 @@ export class AssetResidency {
       // joins, never displaces it.
       adapter?.fill(handle, stored);
 
-      const entry = deferredEntry ?? this._createDeferredEntry(asset, stored as object, meta.opts);
+      const entry = deferredEntry ?? this._createDeferredEntry(asset, stored as object, options);
 
       this._addDeferredHandle(key, entry, handle);
     } else if (deferredEntry !== undefined && stored === undefined && !deferredEntry.handles.has(handle)) {
@@ -866,7 +871,7 @@ export class AssetResidency {
       }
     }
 
-    this._claimFor(asset, claimer, participations, lazy, background);
+    this._claimFor(asset, claimer, participations, lazy, background, handle);
   }
 
   /** Claim for `claimer`, or - when the caller collects participations - open one for the load in progress. */
@@ -876,6 +881,7 @@ export class AssetResidency {
     participations: ClaimParticipation[] | undefined,
     lazy: boolean,
     background: boolean,
+    handle: object,
   ): void {
     if (lazy) {
       // A later explicit claim follows the same fetch path as an evicted handle.
@@ -894,7 +900,7 @@ export class AssetResidency {
     if (participations === undefined) {
       this._claim(asset, claimer);
     } else {
-      participations.push(this._participate(asset, claimer));
+      participations.push(this._participate(asset, claimer, handle));
     }
 
     if (demandInBackground) {
@@ -935,7 +941,7 @@ export class AssetResidency {
       }
     }
 
-    options = this._optionsFor(asset.key, options);
+    options = this._optionsFor(asset.key, asset.options ?? options);
     const handle = adapter.createPlaceholder(options);
 
     this._createDeferredEntry(asset, handle as object, options);
@@ -973,7 +979,7 @@ export class AssetResidency {
     let ref = entry?.refs.first();
 
     if (ref === undefined) {
-      options = this._optionsFor(asset.key, options);
+      options = this._optionsFor(asset.key, asset.options ?? options);
       ref = new AssetRef<unknown>();
       this._registerRef(asset, ref, options);
     } else if (ref.loadState === 'failed') {
@@ -1127,6 +1133,8 @@ export class AssetResidency {
    * never released and the queue wedges.
    */
   private _dispatchTracked(asset: CanonicalAsset, options: unknown): Promise<unknown> {
+    options = asset.options ?? options;
+
     // Only locator-backed handles can reuse acquisition options after eviction.
     if (!Object.hasOwn(asset, 'directSource') && !this._acquisitionOptions.has(asset.key)) {
       this._acquisitionOptions.set(asset.key, options);

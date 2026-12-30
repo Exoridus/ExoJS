@@ -2,7 +2,6 @@
 // No registration is performed on import.
 
 export { tilemapExtension } from './tilemapExtension';
-export type { Extension } from '@codexo/exojs/extensions';
 // Chunk streaming: provider contract for chunk-streaming controllers (advanced).
 export type { ChunkPayload, ChunkSource } from './ChunkSource';
 // Image layers: data-only background/foreground images from Tiled image layers.
@@ -20,10 +19,10 @@ export type {
   PolylineObject,
   RectangleObject,
   TextObject,
-  TextStyle,
   TileMapObject,
   TileMapObjectKind,
   TileObject,
+  TextStyle as TileTextStyle,
   TypedObject,
 } from './ObjectLayer';
 export { ObjectKind, ObjectLayer } from './ObjectLayer';

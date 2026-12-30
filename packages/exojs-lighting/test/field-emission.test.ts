@@ -1,5 +1,6 @@
-import { type PassContext, RenderTexture, Shader, ShaderFilter, TextureFormat, View } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type PassContext, RenderTexture, Shader, ShaderFilter, TextureFormat, View } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -56,8 +57,8 @@ describe('borrowed field emission', () => {
     const base = transportCascadeShader(cascadeUniforms);
     const cascade = emission._composeCascade(
       new Shader({
-        uniforms: base.uniforms,
-        glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
+        uniformSchema: base.uniformSchema,
+        glsl: stripShaderSource(base.glsl!.fragment),
         wgsl: stripShaderSource(base.wgsl!),
       }),
       19,
@@ -68,11 +69,11 @@ describe('borrowed field emission', () => {
     expect(cascade.wgsl).toContain('@group(1) @binding(19) var uEmissionField');
     expect(cascade.wgsl).toContain('@group(1) @binding(20) var uEmissionFieldSampler');
     expect(emission._composeCascade(base, 23).wgsl).toContain('@group(1) @binding(24) var uEmissionFieldSampler');
-    expect(() => emission._composeCascade({ uniforms: {}, glsl: { fragment: 'void main() {}' }, wgsl: null }, 19)).toThrow(
+    expect(() => emission._composeCascade({ uniformSchema: {}, glsl: { fragment: 'void main() {}' }, wgsl: null }, 19)).toThrow(
       'field emission composition boundary',
     );
 
-    const filter = ShaderFilter.from(cascade);
+    const filter = new ShaderFilter({ shader: cascade });
     const backend = {} as RenderBackend;
 
     expect(emission._writeCascade(filter.uniforms, backend)).toBe(first);

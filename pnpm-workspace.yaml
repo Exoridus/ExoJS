@@ -20,7 +20,7 @@ packages:
   - packages/exojs-spatial
   - packages/create-exo-app
   - packages/eslint-plugin-exojs
-  - packages/exojs-demo-assets
+  - packages/exojs-assets
   # Generated forwarders for the retired runtime package names; see
   # scripts/release/legacy-shims.ts.
   - packages/legacy/*

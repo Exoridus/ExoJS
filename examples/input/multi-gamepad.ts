@@ -1,16 +1,7 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type Gamepad,
-  GamepadAxis,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Gamepad, GamepadAxis } from '@codexo/exojs/input';
+import { type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const tints = [new Color(255, 140, 140), new Color(140, 255, 170), new Color(150, 180, 255), new Color(255, 230, 140)];
@@ -36,7 +27,7 @@ class MultiGamepadScene extends Scene {
     const { width, height } = app;
 
     this.players = app.input.gamepads.map((pad, index) => {
-      const sprite = new Sprite(this.loader.get(assets.ship))
+      const sprite = new Sprite(this.loader.get(assets.textures.ship))
         .setAnchor(0.5)
         .setScale(0.6)
         .setPosition(width * (0.2 + index * 0.2), height / 2)

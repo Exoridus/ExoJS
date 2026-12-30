@@ -1,4 +1,4 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, SingleEntryLayout } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, SingleEntryLayout } from '@codexo/exojs/assets';
 
 // #region guide:custom-asset-type
 interface WorldData {

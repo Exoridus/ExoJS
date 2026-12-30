@@ -1,43 +1,21 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  ActionMap,
-  Application,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Keyboard,
   PixelSnapMode,
-  Rectangle,
   type RenderingContext,
-  Scene,
-  type Seconds,
   type Sprite,
   Spritesheet,
   type SpritesheetData,
   TextureRegion,
-  VectorAction,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
-// Core @codexo/exojs-tilemap API, with no on-disk map format involved: a
-// procedural TileMap built entirely from code.
-//
-//   - Chunked rendering: the map is much bigger than the viewport (48x32
-//     tiles == 3072x2048px). TileLayer stores tiles in 16x16-tile chunks;
-//     TileLayerNode renders one instanced draw call per non-empty *visible*
-//     chunk, culling the rest by their local bounds every frame - nothing in
-//     this example does that culling manually.
-//   - TileMapView + bands: `map.createView({ bands })` groups the map's
-//     layers into named TileMapBands. Placing `actorLayer` between the
-//     'ground' and 'canopy' bands makes the explorer sprite render under the
-//     canopy tiles and over the ground tiles, without either layer knowing
-//     the actor exists.
-//   - PixelSnapMode: cycle through None / Position / Geometry on the
-//     view - it cascades to every TileLayerNode and chunk (see the "Pixel
-//     snapping" guide for what each mode does).
+// Build a procedural map directly from chunks and render bands.
 
 const TILE = 64;
 const COLUMNS = 48;
@@ -75,7 +53,7 @@ class TileChunksAndBandsScene extends Scene {
     // Tileset + two layers, built entirely in code
     // Await the atlas load: TileSet needs a TextureRegion with real
     // dimensions, so a not-yet-hydrated `loader.get()` handle is not enough.
-    const tilesTexture = await this.loader.load(assets.mapPackTilesheet);
+    const tilesTexture = await this.loader.load(assets.textures.mapPackTilesheet);
     const tileset = new TileSet({
       name: 'map',
       texture: new TextureRegion(tilesTexture, { x: 0, y: 0, width: tilesTexture.width, height: tilesTexture.height }),
@@ -136,8 +114,8 @@ class TileChunksAndBandsScene extends Scene {
     this.mapView = map.createView({ bands: { ground: ['ground'], canopy: ['canopy'] } });
 
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData,
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData,
     );
 
     this.explorer = characters.getFrameSprite('character_green_front').setAnchor(0.5);

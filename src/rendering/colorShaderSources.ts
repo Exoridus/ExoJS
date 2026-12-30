@@ -34,63 +34,35 @@
  * of that surface.
  */
 
-import colorShaderSourcesGlslModule from './shaders/color-transfer.frag';
-import colorShaderSourcesWgslModule from './shaders/color-transfer.wgsl';
+import associateGlsl from './shaders/associate-sample.frag';
+import associateWgsl from './shaders/associate-sample.wgsl';
+import opaqueGlsl from './shaders/opaque-sample.frag';
+import opaqueWgsl from './shaders/opaque-sample.wgsl';
+import decodeGlsl from './shaders/srgb-decode.frag';
+import decodeWgsl from './shaders/srgb-decode.wgsl';
+import encodeGlsl from './shaders/srgb-encode.frag';
+import encodeWgsl from './shaders/srgb-encode.wgsl';
 
-/**
- * WGSL colour helpers: `srgbToLinear`, `linearToSrgb`, `associateSampledColor`
- * and `forceOpaqueSampleAlpha`.
- *
- * Compose this ahead of any WGSL that calls one of them, in both the vertex and
- * the fragment stage. Helpers are functions, so a stage only needs the ones it
- * calls; composing the whole source keeps every stage's colour contract
- * identical.
- */
-export const colorShaderSourcesWgsl = colorShaderSourcesWgslModule;
+/** Decode authored RGB with `srgbToLinear(vec3)`. Never decode an sRGB texture view twice. */
+export const shaderSrgbToLinear = { glsl: decodeGlsl, wgsl: decodeWgsl };
+/** Encode linear RGB with `linearToSrgb(vec3)`. Negative channels clamp to zero. */
+export const shaderLinearToSrgb = { glsl: encodeGlsl, wgsl: encodeWgsl };
+/** `associateSampledColor(vec4, bool)` premultiplies a straight sample when requested. */
+export const shaderAssociateSample = { glsl: associateGlsl, wgsl: associateWgsl };
+/** `forceOpaqueSampleAlpha(vec4, bool)` supplies alpha one for RGB-only formats. */
+export const shaderOpaqueSample = { glsl: opaqueGlsl, wgsl: opaqueWgsl };
 
-/**
- * GLSL ES 3.00 colour helpers with the same names and signatures as
- * {@link colorShaderSourcesWgsl}.
- *
- * A chunk rather than a stage: it carries no `#version` and no `main`, because
- * the shader it is spliced into owns both.
- */
-export const colorShaderSourcesGlsl = colorShaderSourcesGlslModule;
+/** @internal */
+export const tintSampleWgsl = `${decodeWgsl}\n${associateWgsl}`;
+/** @internal */
+export const transferGlsl = `${decodeGlsl}\n${encodeGlsl}`;
+/** @internal */
+export const transferWgsl = `${decodeWgsl}\n${encodeWgsl}`;
 
-/**
- * Splice `prologue` into a GLSL ES 3.00 source, after the run of leading
- * `#version`/`#extension`/`#pragma`/`#line` directives and `precision`
- * statements (plus blank lines and line comments) and before the first
- * declaration.
- *
- * A GLSL ES 3.00 unit starts with its own `#version` directive, which must be
- * the first token in the unit, so the prologue cannot simply be prepended.
- */
-export const spliceGlslPrologue = (source: string, prologue: string): string => {
-  const lines = source.split('\n');
-  let insertAt = 0;
+/** Full WGSL colour contract for renderer SDK and custom sprite fragments. */
+export const colorShaderSourcesWgsl = `${transferWgsl}\n${associateWgsl}\n${opaqueWgsl}`;
 
-  for (let index = 0; index < lines.length; index++) {
-    // In-bounds: index < lines.length via the loop guard.
-    const line = lines[index]!.trim();
+/** GLSL ES 3.00 counterpart of {@link colorShaderSourcesWgsl}. */
+export const colorShaderSourcesGlsl = `${transferGlsl}\n${associateGlsl}\n${opaqueGlsl}`;
 
-    if (line === '' || line.startsWith('//')) {
-      continue;
-    }
-
-    if (
-      line.startsWith('#version') ||
-      line.startsWith('#extension') ||
-      line.startsWith('#pragma') ||
-      line.startsWith('#line') ||
-      line.startsWith('precision ')
-    ) {
-      insertAt = index + 1;
-      continue;
-    }
-
-    break;
-  }
-
-  return [...lines.slice(0, insertAt), prologue, ...lines.slice(insertAt)].join('\n');
-};
+export { spliceGlslPrologue } from './uniforms/uniformSource';

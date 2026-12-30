@@ -9,13 +9,13 @@ struct SpatialSceneUniforms {
   skyAmbient: vec4<f32>,     // rgb = sky, w = fogStart
   groundAmbient: vec4<f32>,  // rgb = ground, w = fogEnd
   fogColor: vec4<f32>,       // rgb = fog color, w = fogDensity
-  screenParams: vec4<f32>,   // xy = invScreenSize, z = numPointLights, w = useTextureArray
+  screenParams: vec4<f32>,   // xy = invScreenSize, z = min(pointLights, 8), w = useTextureArray
   pointLightPos: array<vec4<f32>, 8>,
   pointLightCol: array<vec4<f32>, 8>,
 };
 
 struct DrawControl {
-  useOrderIndex: u32,
+  localRecords: u32, // 1 = compose records with population
   shadowPass: u32,
   renderMode: u32,  // 0 = opaque/cutout, 1 = sorted transparent, 2 = WBOIT MRT, 3 = shadow depth
   textureArray: u32,
@@ -23,6 +23,7 @@ struct DrawControl {
   straightMask: u32,
   opaqueMask: u32,
   flipYMask: u32,
+  population: array<vec4<f32>, 3>, // xyz = linear column, w = translation component
 };
 
 struct SpatialInstance {
@@ -43,31 +44,9 @@ struct SpatialInstance {
 @group(1) @binding(1) var texArray: texture_2d_array<f32>;
 @group(1) @binding(2) var shadowMap: texture_depth_2d;
 @group(1) @binding(3) var opaqueDepth: texture_depth_2d;
+@group(1) @binding(4) var spatialLights: texture_2d<u32>;
 
-@group(2) @binding(0) var tex0: texture_2d<f32>;
-@group(2) @binding(12) var sampler0: sampler;
-@group(2) @binding(1) var tex1: texture_2d<f32>;
-@group(2) @binding(13) var sampler1: sampler;
-@group(2) @binding(2) var tex2: texture_2d<f32>;
-@group(2) @binding(14) var sampler2: sampler;
-@group(2) @binding(3) var tex3: texture_2d<f32>;
-@group(2) @binding(15) var sampler3: sampler;
-@group(2) @binding(4) var tex4: texture_2d<f32>;
-@group(2) @binding(16) var sampler4: sampler;
-@group(2) @binding(5) var tex5: texture_2d<f32>;
-@group(2) @binding(17) var sampler5: sampler;
-@group(2) @binding(6) var tex6: texture_2d<f32>;
-@group(2) @binding(18) var sampler6: sampler;
-@group(2) @binding(7) var tex7: texture_2d<f32>;
-@group(2) @binding(19) var sampler7: sampler;
-@group(2) @binding(8) var tex8: texture_2d<f32>;
-@group(2) @binding(20) var sampler8: sampler;
-@group(2) @binding(9) var tex9: texture_2d<f32>;
-@group(2) @binding(21) var sampler9: sampler;
-@group(2) @binding(10) var tex10: texture_2d<f32>;
-@group(2) @binding(22) var sampler10: sampler;
-@group(2) @binding(11) var tex11: texture_2d<f32>;
-@group(2) @binding(23) var sampler11: sampler;
+// #exo-spatial-table
 
 struct VertexInput {
   @location(0) position: vec3<f32>,
@@ -143,7 +122,14 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   var vertexNormal = in.normal;
   // #exo-spatial-vertex-deformation
   let slot = orderIndices[in.instanceIndex];
-  let inst = instances[slot];
+  var inst = instances[slot];
+  if (ctrl.localRecords != 0u) {
+    let population = mat3x3<f32>(ctrl.population[0].xyz, ctrl.population[1].xyz, ctrl.population[2].xyz);
+    let origin = population * vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w) + vec3<f32>(ctrl.population[0].w, ctrl.population[1].w, ctrl.population[2].w);
+    inst.r0 = vec4<f32>(population * inst.r0.xyz, origin.x);
+    inst.r1 = vec4<f32>(population * inst.r1.xyz, origin.y);
+    inst.r2 = vec4<f32>(population * inst.r2.xyz, origin.z);
+  }
   let flags = i32(inst.materialMeta.y + 0.5);
   let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
   let orientation = select(1.0, -1.0, dot(spatialColumn(inst.r0.xyz), cross(spatialColumn(inst.r1.xyz), spatialColumn(inst.r2.xyz))) < 0.0);
@@ -195,18 +181,7 @@ fn sampleMaterialTexture(slot: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32
     return textureSampleGrad(texArray, texSampler, uv, slot, ddx, ddy);
   }
   switch (slot) {
-    case 0: { return textureSampleGrad(tex0, sampler0, uv, ddx, ddy); }
-    case 1: { return textureSampleGrad(tex1, sampler1, uv, ddx, ddy); }
-    case 2: { return textureSampleGrad(tex2, sampler2, uv, ddx, ddy); }
-    case 3: { return textureSampleGrad(tex3, sampler3, uv, ddx, ddy); }
-    case 4: { return textureSampleGrad(tex4, sampler4, uv, ddx, ddy); }
-    case 5: { return textureSampleGrad(tex5, sampler5, uv, ddx, ddy); }
-    case 6: { return textureSampleGrad(tex6, sampler6, uv, ddx, ddy); }
-    case 7: { return textureSampleGrad(tex7, sampler7, uv, ddx, ddy); }
-    case 8: { return textureSampleGrad(tex8, sampler8, uv, ddx, ddy); }
-    case 9: { return textureSampleGrad(tex9, sampler9, uv, ddx, ddy); }
-    case 10: { return textureSampleGrad(tex10, sampler10, uv, ddx, ddy); }
-    default: { return textureSampleGrad(tex11, sampler11, uv, ddx, ddy); }
+    // #exo-spatial-samples
   }
 }
 
@@ -233,6 +208,30 @@ fn computeShadow(shadowCoord: vec4<f32>, normal: vec3<f32>) -> f32 {
     }
   }
   return mix(0.32, 1.0, lit / 9.0);
+}
+
+fn spatialPointLight(lightIndex: u32, worldPos: vec3<f32>, N: vec3<f32>) -> vec3<f32> {
+  let lp = spatialLightPosition(lightIndex);
+  let lc = spatialLightColor(lightIndex);
+  let incoming = spatialLightSample(lp, worldPos, 1e-4);
+  let cosine = max(dot(N, incoming.xyz), select(0.18, 0.0, lp.w < 0.0));
+  return lc.rgb * (lc.w * incoming.w * cosine);
+}
+
+fn spatialIrradiance(in: VertexOutput, N: vec3<f32>) -> vec3<f32> {
+  let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
+  var pointContrib = vec3<f32>(0.0);
+  // List mode walks the light records directly, so the per-light loop carries no mode branch.
+  if (lightCluster.x == spatialLightListMode) {
+    for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex = lightIndex + 1u) {
+      pointContrib = pointContrib + spatialPointLight(lightIndex, in.worldPos, N);
+    }
+  } else {
+    for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
+      pointContrib = pointContrib + spatialPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, N);
+    }
+  }
+  return pointContrib;
 }
 
 fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f32> {
@@ -266,23 +265,7 @@ fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f3
     let spec = pow(max(dot(N, H), 0.0), 32.0) * specPower * shadow * step(0.01, ndl);
     let specular = scene.sunColor.rgb * spec;
 
-    let lightCount = i32(scene.screenParams.z + 0.5);
-    var pointContrib = vec3<f32>(0.0);
-    for (var i = 0; i < 8; i = i + 1) {
-      if (i >= lightCount) {
-        break;
-      }
-      let lp = scene.pointLightPos[i];
-      let lc = scene.pointLightCol[i];
-      let toL = lp.xyz - in.worldPos;
-      let dist = length(toL);
-      var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-      atten = atten * atten;
-      let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-      pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
-    }
-
-    finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;
+    finalRgb = albedo * (ambient + diffuse + spatialIrradiance(in, N)) + specular + albedo * emissive;
   }
 
   if (scene.fogColor.w > 0.0001) {

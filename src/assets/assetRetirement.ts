@@ -7,29 +7,34 @@ import type { CanonicalAsset } from './canonicalKey';
 import type { SeamlessAdapter } from './seamless';
 
 /** Internal decoder capability; custom factories do not acquire ownership by returning a decoded texture. */
-interface DecodedBitmapOwner {
+interface TexturePayloadOwner {
   _ownsDecodedBitmap?(source: ImageBitmap): boolean;
+  _ownsTexture?(resource: Texture): boolean;
 }
 
 /** Snapshot direct-source ownership before its factory disposes the resource. @internal */
-export const prepareDirectTextureRetirement = (resource: unknown, factory: unknown): ((error: Error) => void) | undefined => {
+const prepareDirectTextureRetirement = (
+  resource: unknown,
+  factory: unknown,
+  shuttingDown: boolean,
+): ((error: Error) => void) | undefined => {
   if (!(resource instanceof Texture)) {
     return undefined;
   }
 
   const decodedBitmap = resource._decodedAssetBitmap;
-  const owner = factory as DecodedBitmapOwner | undefined;
+  const owner = factory as TexturePayloadOwner | undefined;
+  const ownsTexture = owner?._ownsTexture?.(resource) === true;
   const ownsBitmap = decodedBitmap !== null && owner?._ownsDecodedBitmap?.(decodedBitmap) === true;
   const frames = resource._getFrameSource();
 
-  if (!ownsBitmap && frames === null) {
+  if (!ownsTexture && !ownsBitmap && (!shuttingDown || frames === null)) {
     return undefined;
   }
 
   return error => {
-    // Direct encoded inputs have no seamless leaf. Only retire storage the
-    // installed factory owned or a frame provider it detached during disposal.
-    if (ownsBitmap || resource._getFrameSource() === null) {
+    // A custom factory may have borrowed the texture from another owner.
+    if (ownsTexture || ownsBitmap || resource._getFrameSource() === null) {
       try {
         resource._retireAssetPayload(error);
       } catch (observerError) {
@@ -52,15 +57,15 @@ const releaseAssetTextureStorage = (handles: Iterable<unknown>): void => {
   }
 };
 
-/** Dispose a payload, releasing surviving texture allocations first during final shutdown. @internal */
+/** Dispose a payload, releasing texture allocations first at their lifetime boundary. @internal */
 export const disposeAssetResource = (
   asset: CanonicalAsset,
   resource: unknown,
   typeRegistry: AssetTypeRegistry,
-  destroyed: boolean,
+  releaseGpu: boolean,
   handles?: Iterable<object>,
 ): void => {
-  if (destroyed) {
+  if (releaseGpu) {
     releaseAssetTextureStorage(handles ?? [resource]);
   }
 
@@ -72,6 +77,18 @@ export const disposeAssetResource = (
       error: error instanceof Error ? error : new Error(String(error)),
     });
   }
+};
+
+/** Dispose a direct result and retire its owned texture payload because no leaf adapter will. @internal */
+export const disposeDirectAssetResource = (
+  asset: CanonicalAsset,
+  resource: unknown,
+  typeRegistry: AssetTypeRegistry,
+  shuttingDown: boolean,
+): void => {
+  const retire = prepareDirectTextureRetirement(resource, typeRegistry.getInstalled(asset.type)?.factory, shuttingDown);
+  disposeAssetResource(asset, resource, typeRegistry, shuttingDown || retire !== undefined);
+  retire?.(new DOMException(shuttingDown ? 'Asset loader was destroyed.' : 'Asset was released.', 'AbortError'));
 };
 
 /** Retire every surviving managed handle before releasing the payload's dependencies. @internal */

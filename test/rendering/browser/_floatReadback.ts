@@ -1,16 +1,17 @@
 import { expect } from 'vitest';
 
 import { Rectangle } from '#math/Rectangle';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { RenderingContext } from '#rendering/RenderingContext';
+import { Shader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
 import { driveUntilSettled } from './_pixelReaderDrive';
 
-const shader = createFilterShader({
+const shader = new Shader({
   glsl: {
     fragment: `#version 300 es
 precision highp float;
@@ -28,7 +29,7 @@ export const checkFloatReadback = async (backend: RenderBackend, format: ColorTe
   const context = new RenderingContext(backend);
   const target = new RenderTexture(19, 3, { format });
   const input = new RenderTexture(1, 1);
-  const filter = ShaderFilter.from(shader);
+  const filter = new ShaderFilter({ shader });
   const reader = context.createPixelReader(target, { dataType: 'float32', region: new Rectangle(1, 1, 17, 2), slots: 1 });
   const transferBytes = backend.backendType === RenderBackendType.WebGl2 || format === TextureFormat.Rgba32F ? 16 : 8;
 

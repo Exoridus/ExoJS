@@ -1,5 +1,5 @@
-import { Random } from '@codexo/exojs';
-import type { Matrix4 } from '@codexo/exojs/spatial';
+import type { Matrix4 } from '@codexo/exojs/math';
+import { Random } from '@codexo/exojs/math';
 
 /** Index access after layout validation; absent values use zero for deterministic empty-table behavior. */
 export const readSpatialNumber = (values: ArrayLike<number>, index: number): number => values[index] ?? 0;

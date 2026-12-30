@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 
-import { type Application, Container, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { type Application, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Container } from '@codexo/exojs/rendering';
 
 import { measureAllocationRate } from './allocationSampler';
 
@@ -30,7 +31,7 @@ const sample = async (measureAllocations = false) => {
   );
   await director.change(BenchScene);
   const scene = director.currentScene!;
-  const world = scene.systems.add(new PhysicsWorld({ interpolation: true, frameAlphaSource: () => 0.5 }));
+  const world = scene.systems.add(new PhysicsWorld({ interpolation: true }));
   const parent = scene.root;
 
   if (rotated) {

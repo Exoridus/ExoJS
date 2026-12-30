@@ -1,12 +1,13 @@
+import type { Frustum } from '@codexo/exojs/math';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { InstancedMesh3D } from '#InstancedMesh3D';
-import type { Frustum } from '#math/Frustum';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 import visibilitySource from './shaders/spatialVisibility.wgsl';
 import { type PreparedLayer, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilityExecutor, SpatialVisibilitySelection } from './spatialVisibility';
-import { allocateGpuBuffers, supportsWebGpuSpatialVisibility } from './webGpuSpatialBuffers';
+import { allocateGpuBuffers, supportsWebGpuSpatialVisibility, visibilityViewsBytes as viewsBytes } from './webGpuSpatialBuffers';
 
 /** Four retained selections: main regular/reflected, then shadow regular/reflected. */
 export interface GpuSpatialVisibilityState extends SpatialVisibilitySelection {
@@ -23,8 +24,8 @@ export interface GpuSpatialVisibilityState extends SpatialVisibilitySelection {
   revision: number;
 }
 
-const viewsBytes = 192;
-const parametersBytes = 32;
+const frustumBytes = 192;
+const parametersBytes = 80;
 const indirectBytes = 80;
 const maximumFloat = 3.402823466e38;
 
@@ -36,6 +37,7 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
   private readonly _plane = new Float32Array(4);
   private readonly _viewVersions = new Float64Array(2);
   private _viewsDirty = false;
+  private _occlusionVersion = 0;
   private readonly _viewBuffer: GPUBuffer;
   private readonly _layout: GPUBindGroupLayout;
   private readonly _resetPipeline: GPUComputePipeline;
@@ -96,7 +98,7 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
   }
 
   /** One packed upload covers the two views, independent of the population count. */
-  public beginFrame(main: Frustum, shadow: Frustum): void {
+  public beginFrame(main: Frustum, shadow: Frustum, occlusion: SpatialOcclusion | null = null): void {
     this._pending.length = 0;
 
     for (let view = 0; view < 2; view++) {
@@ -133,8 +135,20 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
       }
     }
 
+    const version = occlusion?._version ?? 0;
+
+    if (version !== this._occlusionVersion) {
+      this._occlusionVersion = version;
+      this._viewVersions[0]!++;
+
+      if (occlusion !== null) {
+        this._views.set(occlusion._planes, frustumBytes / 4);
+        this._viewsDirty = true;
+      }
+    }
+
     if (this._viewsDirty) {
-      this._upload(this._viewBuffer, this._views, viewsBytes);
+      this._upload(this._viewBuffer, this._views, occlusion === null ? frustumBytes : viewsBytes);
       this._viewsDirty = false;
     }
   }
@@ -183,10 +197,24 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
       state.revision++;
     }
 
+    // Coverage affects only the main order. Invalidate before preparing so
+    // switching the contributing layer cannot reuse an old compacted result.
+    if (words[7] !== prepared.occluderCount) {
+      words[7] = prepared.occluderCount;
+      state.versions[0] = -1;
+    }
+
     const mask = this._updateViews(state, prepared, renderShadow);
 
     if (mask !== 0) {
       words[3] = mask;
+      const population = source._population;
+      words[6] = population === null ? 0 : 1;
+
+      if (population !== null) {
+        state.floats.set(population, 8);
+      }
+
       this._upload(state.parameters, words, parametersBytes);
 
       if (state.group === null) {

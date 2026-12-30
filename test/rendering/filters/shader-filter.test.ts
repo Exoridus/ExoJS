@@ -124,10 +124,10 @@ describe('ShaderFilter — source selection', () => {
   });
 });
 
-describe('ShaderFilter.from', () => {
+describe('ShaderFilter with a reusable Shader', () => {
   test('runs a ready-made Shader verbatim', () => {
     const source = new Shader({ glsl: { vertex: '#version 300 es\nvoid main() {}\n', fragment: glslFragment }, wgsl: wgslFragment });
-    const filter = ShaderFilter.from(source, { uniforms: { uTime: 1 } });
+    const filter = new ShaderFilter({ shader: source, uniforms: { uTime: 1 } });
 
     expect(filter.shader).toBe(source);
     expect(filter.uniforms['uTime']).toBe(1);
@@ -137,8 +137,8 @@ describe('ShaderFilter.from', () => {
 
   test('two filters can share one source', () => {
     const source = new Shader({ glsl: { vertex: '#version 300 es\nvoid main() {}\n', fragment: glslFragment } });
-    const first = ShaderFilter.from(source);
-    const second = ShaderFilter.from(source);
+    const first = new ShaderFilter({ shader: source });
+    const second = new ShaderFilter({ shader: source });
 
     expect(first.shader).toBe(second.shader);
     expect(first).not.toBe(second);

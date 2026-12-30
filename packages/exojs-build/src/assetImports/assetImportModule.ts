@@ -25,6 +25,10 @@ export const assetPathForDeclaration = (path: string): string | undefined => {
   return match === null ? undefined : `${match[1] ?? ''}${match[2] ?? ''}`;
 };
 
+// Windows reports the staging writes before the atomic declaration rename.
+export const isDeclarationOutput = (path: string): boolean =>
+  assetPathForDeclaration(path.replace(/\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/, '')) !== undefined;
+
 const exportSchemaName = (exportName: string | undefined): string =>
   exportName === undefined ? 'Schema' : `${exportName.charAt(0).toUpperCase()}${exportName.slice(1)}Schema`;
 

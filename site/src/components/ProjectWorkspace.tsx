@@ -148,11 +148,13 @@ const LoadedWorkspace = ({
 }: ProjectWorkspaceProps & { initial: PlaygroundProject; session: ProjectSession; onReload(): void }): JSX.Element => {
   const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [operationError, setOperationError] = useState<string | null>(null);
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const workspaceActiveRef = useRef(true);
-  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en';
-  const galleryUrl = buildPublicUrl(`${locale}/playground/`);
+  const galleryUrl = buildPublicUrl(`playground/`);
+  // Without an edit nothing is at stake, so the message can be put away.
+  const sessionError = status === 'pristine' && error === dismissedError ? null : error;
   useEffect(() => {
     workspaceActiveRef.current = true;
 
@@ -348,27 +350,33 @@ const LoadedWorkspace = ({
       <button type="button" role="menuitem" tabIndex={-1} onClick={() => void exportArchive(true)}>
         Download recovery archive
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        tabIndex={-1}
-        onClick={() => {
-          if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
-            void session
-              .flush()
-              .then(async saved => {
-                if (saved) {
-                  await playgroundProjects.remove(project.id, session.getSnapshot().project.revision);
+      {status !== 'pristine' && (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          onClick={() => {
+            if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
+              void session
+                .flush()
+                .then(async () => {
+                  const { revision } = session.getSnapshot().project;
+
+                  // A project whose saving failed from the start has nothing in storage.
+                  if (revision > 0) {
+                    await playgroundProjects.remove(project.id, revision);
+                  }
+
                   await discardProjectSession(project.id);
                   props.onBack?.();
-                }
-              })
-              .catch(failure => setOperationError(String(failure)));
-          }
-        }}
-      >
-        Delete project...
-      </button>
+                })
+                .catch(failure => setOperationError(String(failure)));
+            }
+          }}
+        >
+          Delete project...
+        </button>
+      )}
     </>
   );
 
@@ -417,12 +425,24 @@ const LoadedWorkspace = ({
           className={css(styles, 'save')}
           role="status"
           data-status={status}
-          title={{ saving: 'Saving...', saved: 'Saved in this browser', unsaved: 'Not saved', conflict: 'Changed in another tab' }[status]}
+          title={
+            {
+              pristine: undefined,
+              saving: 'Saving...',
+              saved: 'Saved in this browser',
+              unsaved: 'Not saved',
+              conflict: 'Changed in another tab',
+            }[status]
+          }
         >
-          <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
-          <span className={css(styles, 'save-label')}>
-            {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
-          </span>
+          {status !== 'pristine' && (
+            <>
+              <span aria-hidden="true">{{ saved: '✓', saving: '○', unsaved: '!', conflict: '!' }[status]}</span>
+              <span className={css(styles, 'save-label')}>
+                {{ saving: 'Saving...', saved: 'Saved', unsaved: 'Not saved', conflict: 'Conflict' }[status]}
+              </span>
+            </>
+          )}
         </span>
       </header>
       {incompatible && (
@@ -442,10 +462,10 @@ const LoadedWorkspace = ({
           {project.engine.versionId !== 'current' && <a href={releaseArtifactHref(project.engine.versionId)}>Matching release</a>}
         </div>
       )}
-      {(error ?? operationError) && (
+      {(sessionError ?? operationError) && (
         <div className={css(styles, 'recovery')} role="alert">
-          <p>{operationError ?? error}</p>
-          {status === 'conflict' ? (
+          <p>{operationError ?? sessionError}</p>
+          {status === 'conflict' && (
             <>
               <button type="button" onClick={() => void saveCopy()}>
                 Save my edits as a copy
@@ -461,16 +481,30 @@ const LoadedWorkspace = ({
                 Reload saved version
               </button>
             </>
-          ) : (
+          )}
+          {status === 'pristine' && sessionError && (
+            <button type="button" onClick={() => void discardProjectSession(project.id).then(onReload)}>
+              Try again
+            </button>
+          )}
+          {status !== 'conflict' && status !== 'pristine' && (
             <button type="button" onClick={() => void session.flush()}>
               Retry save
             </button>
           )}
-          <button type="button" onClick={() => void exportArchive(true)}>
-            Download recovery archive
-          </button>
-          {operationError && (
-            <button type="button" onClick={() => setOperationError(null)}>
+          {status !== 'pristine' && (
+            <button type="button" onClick={() => void exportArchive(true)}>
+              Download recovery archive
+            </button>
+          )}
+          {(operationError !== null || status === 'pristine') && (
+            <button
+              type="button"
+              onClick={() => {
+                setOperationError(null);
+                setDismissedError(error);
+              }}
+            >
               Dismiss
             </button>
           )}

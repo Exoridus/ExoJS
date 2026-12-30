@@ -1,0 +1,325 @@
+---
+import { blogRoot } from '../../lib/blog';
+import { Glyph } from '../Glyph';
+
+interface Props {
+  scene: 'fox' | 'pulse' | 'orbit' | 'flare';
+  alt: string;
+  actions: string[];
+  version: string;
+  pressed?: Array<boolean | null>;
+  breakdown?: boolean;
+}
+const { scene, alt, actions, version, pressed = [], breakdown = false } = Astro.props;
+---
+
+<figure class="live" data-scene-name={scene} data-breakdown={breakdown || undefined}>
+  <div class="stage">
+    <img src={`${blogRoot}${breakdown ? 'moon' : scene}.webp`} alt={alt} width="960" height="540" />
+    <div data-mount aria-hidden="true"></div>
+    {scene === 'flare' && (
+      <div class="halves">
+        <span>Scaled sRGB</span>
+        <span>ExoJS 0.19</span>
+      </div>
+    )}
+    <button type="button" data-start hidden>
+      <span>
+        <Glyph name="play" />
+        {scene === 'pulse' ? 'Play duel' : 'Run scene'}
+      </span>
+    </button>
+  </div>
+  <figcaption>
+    <div class="actions" hidden>
+      {actions.map((label, index) => (
+        <button type="button" data-change aria-pressed={pressed[index] ?? undefined} disabled>
+          {label}
+        </button>
+      ))}
+      <button type="button" data-stop disabled>
+        Stop
+      </button>
+      <span role="status">Select the picture to start.</span>
+    </div>
+    <slot />
+    <div class="source">
+      ExoJS {version} · <a href={`${blogRoot}source/${scene}.txt`}>Full source</a>
+    </div>
+  </figcaption>
+</figure>
+<script>
+  interface Program {
+    stage: (
+      mount: HTMLElement,
+      signal: AbortSignal,
+      breakdown: boolean,
+    ) => Promise<{ backend: string; action: (i: number) => string | Promise<string> }>;
+  }
+  const programs = import.meta.glob<Program>('../../../historical/*.{ts,tsx}');
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-scene-name]')) {
+    const name = figure.dataset.sceneName!;
+    const mount = figure.querySelector<HTMLElement>('[data-mount]')!;
+    const start = figure.querySelector<HTMLButtonElement>('[data-start]')!;
+    const halt = figure.querySelector<HTMLButtonElement>('[data-stop]')!;
+    const changes = [...figure.querySelectorAll<HTMLButtonElement>('[data-change]')];
+    const initial = changes.map(button => button.getAttribute('aria-pressed'));
+    const status = figure.querySelector<HTMLElement>('[role=status]')!;
+    let active: AbortController | undefined;
+    let timer = 0;
+    const stop = (message = '') => {
+      active?.abort();
+      active = undefined;
+      figure.removeAttribute('aria-busy');
+      clearTimeout(timer);
+      mount.replaceChildren();
+      const restore = figure.contains(document.activeElement);
+      start.hidden = false;
+      halt.disabled = true;
+      if (restore) {
+        start.focus({ preventScroll: true });
+      }
+      for (const button of changes) {
+        button.disabled = true;
+      }
+      changes.forEach((button, i) => {
+        if (initial[i] != null) {
+          button.setAttribute('aria-pressed', initial[i]);
+        }
+      });
+      status.textContent = message || 'Select the picture to start.';
+    };
+    figure.querySelector<HTMLElement>('.actions')!.hidden = false;
+    start.hidden = false;
+    halt.addEventListener('click', () => stop());
+    start.addEventListener('click', async () => {
+      if (active) {
+        return;
+      }
+      active = new AbortController();
+      const { signal } = active;
+      halt.disabled = false;
+      halt.focus({ preventScroll: true });
+      start.hidden = true;
+      status.textContent = 'Loading…';
+
+      try {
+        const { stage } = await programs[`../../../historical/${name}.${name === 'pulse' ? 'tsx' : 'ts'}`]!();
+        if (signal.aborted) {
+          return;
+        }
+        const scene = await stage(mount, signal, figure.hasAttribute('data-breakdown'));
+        if (signal.aborted) {
+          return;
+        }
+        const keepAlive = () => {
+          clearTimeout(timer);
+          timer = window.setTimeout(() => stop('Scene closed after inactivity. Start again to replay.'), 180_000);
+        };
+        for (const event of ['pointerdown', 'keydown', 'click', 'input']) {
+          figure.addEventListener(event, keepAlive, { signal });
+        }
+        keepAlive();
+        status.textContent = 'Scene running.';
+
+        changes.forEach((button, i) => {
+          button.disabled = false;
+          button.addEventListener(
+            'click',
+            async () => {
+              if (figure.hasAttribute('aria-busy')) {
+                return;
+              }
+              figure.setAttribute('aria-busy', 'true');
+              try {
+                const result = await scene.action(i);
+                if (!signal.aborted) {
+                  if (name === 'flare') {
+                    changes.forEach((item, index) => item.setAttribute('aria-pressed', String(index === i)));
+                  } else if (button.hasAttribute('aria-pressed')) {
+                    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+                  }
+                  status.textContent = result;
+                  figure.removeAttribute('aria-busy');
+                }
+              } catch {
+                if (!signal.aborted) {
+                  stop('Scene interrupted. Try again.');
+                }
+              }
+            },
+            { signal },
+          );
+        });
+        if (document.activeElement === halt) {
+          changes[0]?.focus({ preventScroll: true });
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          console.warn('Blog preview unavailable', error);
+          stop('Live view unavailable. Showing the captured frame.');
+        }
+      }
+    });
+    new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting && active) {
+        stop('Scene closed when it left view. Start again to replay.');
+      }
+    }).observe(figure);
+    window.addEventListener('pagehide', () => stop());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && active) {
+        stop('Scene closed when the tab was hidden. Start again to replay.');
+      }
+    });
+  }
+</script>
+<style>
+  .stage {
+    position: relative;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  [data-mount] {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage :global(canvas) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .live {
+    scroll-margin-top: 6rem;
+  }
+
+  .halves {
+    position: absolute;
+    inset: auto 0 4%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    font: 600 clamp(0.75rem, 2vw, 1rem) var(--f-mono);
+    color: white;
+    pointer-events: none;
+  }
+
+  .halves span {
+    background: #10152a;
+    padding: 3px 9px;
+  }
+
+  button {
+    background: var(--color-surface-2);
+    color: var(--fg);
+    font: inherit;
+    font-weight: 650;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    padding: 6px 12px;
+  }
+
+  [data-start] {
+    position: absolute;
+    inset: 0;
+    border: none;
+    padding: 0;
+    background: linear-gradient(90deg, #0003, transparent 50%);
+  }
+
+  [data-start] span {
+    position: absolute;
+    left: 4%;
+    top: 36%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--color-sun);
+    color: var(--color-ink);
+    padding: 10px 16px;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    box-shadow: 0 3px 16px #0005;
+  }
+
+  [data-scene-name='pulse'] [data-start] span {
+    left: 50%;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+
+  .actions:not([hidden]) {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 0.96rem;
+  }
+
+  [data-stop] {
+    margin-left: auto;
+    background: transparent;
+  }
+
+  [role='status'] {
+    flex-basis: 100%;
+    min-height: 1.5em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:disabled {
+    color: var(--fg-muted);
+    cursor: default;
+  }
+
+  button[aria-pressed='true']:enabled,
+  [data-change]:first-child:enabled:not([aria-pressed]) {
+    color: var(--color-ink);
+    background: var(--color-sun);
+  }
+
+  button:focus-visible,
+  button:enabled:hover {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  [data-start]:focus-visible,
+  [data-start]:hover {
+    outline-offset: -4px;
+  }
+
+  .source {
+    margin-top: 0.6em;
+    font-family: var(--f-mono);
+    font-size: var(--text-sm);
+  }
+
+  @media (width <= 760px) {
+    .actions:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [role='status'] {
+      grid-column: 1 / -1;
+      min-height: 3em;
+    }
+
+    [data-stop] {
+      margin: 0;
+    }
+  }
+</style>

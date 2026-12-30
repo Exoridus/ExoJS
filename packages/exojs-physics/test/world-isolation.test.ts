@@ -38,7 +38,7 @@ describe('multi-world isolation', () => {
     world.remove(body);
     other.add(body);
 
-    expect(() => world.step(0)).toThrow(/world/);
+    expect(() => world.step(DT)).toThrow(/world/);
     expect(body.destroyed).toBe(false);
     expect(collider.destroyed).toBe(false);
     expect(other.queryPoint({ x: 0, y: 0 })).toContain(collider);

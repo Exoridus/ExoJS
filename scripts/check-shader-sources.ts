@@ -53,6 +53,12 @@ const GLSL_VERSION_DIRECTIVE = '#version 300 es';
 /** Engine-owned `//`-prefixed directives, expanded at shader-build time. */
 const KNOWN_EXO_DIRECTIVES = new Set([
   '#exo-include',
+  '#exo-pbr-layer-reads',
+  '#exo-pbr-volume',
+  '#exo-pbr-transmit',
+  '#exo-pbr-coat-normal',
+  '#exo-spatial-table',
+  '#exo-spatial-samples',
   '#exo-spatial-vertex-declarations',
   '#exo-spatial-vertex-deformation',
   '#exo-spatial-fragment-declarations',
@@ -269,7 +275,7 @@ const checkSubstitutions = (file: string, text: string): Problem[] => {
  * that only works in development.
  */
 const checkStripped = (file: string, text: string): Problem[] => {
-  const stripped = stripShaderSource(text);
+  const stripped = stripShaderSource(text, file.endsWith('.wgsl') ? 'wgsl' : 'glsl');
 
   if (stripped.trim() === '') {
     return [{ file, line: null, message: 'strips to nothing; the production build would ship an empty shader' }];

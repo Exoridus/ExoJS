@@ -13,6 +13,7 @@ const BENCH_IMPORTER = resolve(ROOT, 'packages/exojs-bench/src/rendering/adapter
 const ENGINE_IMPORTER = resolve(ROOT, 'src/index.ts');
 type HashResolver = (source: string, importer: string | undefined) => string | null;
 interface ResolvedServer extends ViteDevServer {
+  config: { cacheDir: string };
   environments: {
     client: {
       pluginContainer: { resolveId(source: string, importer: string): Promise<{ id: string } | null> };
@@ -49,6 +50,20 @@ const resolvedId = async (source: string, importer: string): Promise<string | un
 const vitePath = (path: string): string => path.replaceAll('\\', '/');
 
 describe('competitor module resolution', () => {
+  test('keeps different dependency sets from replacing each other on a live server', async () => {
+    const phaser = (await startViteServer({
+      pageDir: resolve(ROOT, 'packages/exojs-bench/src/rendering/page'),
+      version: 'test',
+      libraryArms: ['phaser'],
+    })) as ResolvedServer;
+
+    try {
+      expect(phaser.config.cacheDir).not.toBe(server.config.cacheDir);
+    } finally {
+      await phaser.close();
+    }
+  });
+
   test.each(['pixi.js', 'phaser', '@pixi/layout', '@pixi/tilemap'])('resolves the installed %s from a benchmark adapter', async name => {
     expect(await resolvedId(name, BENCH_IMPORTER)).toMatch(/node_modules/);
   });
@@ -59,9 +74,11 @@ describe('benchmark engine source resolution', () => {
     expect(await resolvedId('#core/Clock', BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, 'src/core/Clock.ts')));
   });
 
-  test('leaves named package imports to the engine imports map', async () => {
+  test('resolves physics overlays through their public entry', async () => {
     expect(resolveEngineImport('#physics-debug', ENGINE_IMPORTER)).toBeNull();
-    expect(await resolvedId('#physics-debug', ENGINE_IMPORTER)).toBe(vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')));
+    expect(await resolvedId('@codexo/exojs/debug/physics/2d', ENGINE_IMPORTER)).toBe(
+      vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')),
+    );
   });
 
   test.each(['#core/Loop', '#missing-benchmark-module'])('does not invent TypeScript files for unknown imports: %s', source => {
@@ -91,23 +108,28 @@ describe('benchmark engine source resolution', () => {
     );
   });
 
-  test.each(['rendering/webgl2/shaders/sprite.vert', 'rendering/shaders/output.frag', 'rendering/shaders/output.wgsl'])(
-    'keeps the real shader source for %s',
-    async source => {
-      expect(resolveEngineImport(`#${source}`, ENGINE_IMPORTER)).toBeNull();
-      const path = resolve(ROOT, 'src', source);
-      expect(await resolvedId(`#${source}`, ENGINE_IMPORTER)).toBe(vitePath(path));
-      const transformed = await server.environments.client.transformRequest(`/@fs/${vitePath(path)}`);
-      expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
-    },
-  );
+  test.each([
+    ['src', 'rendering/webgl2/shaders/sprite.vert'],
+    ['src', 'rendering/shaders/output.frag'],
+    ['src', 'rendering/shaders/output.wgsl'],
+    ['packages/exojs-vfx/src', 'shaders/vfx-refraction.frag'],
+    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.vert'],
+    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.wgsl'],
+  ] as const)('keeps the real shader source in its owning package: %s/%s', async (directory, source) => {
+    const importer = resolve(ROOT, directory, 'index.ts');
+    const path = resolve(ROOT, directory, source);
+    expect(resolveEngineImport(`#${source}`, importer)).toBeNull();
+    expect(await resolvedId(`#${source}`, importer)).toBe(vitePath(path));
+    const transformed = await server.environments.client.transformRequest(`/@fs/${vitePath(path)}`);
+    expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
+  });
 
-  test.each(['lighting', 'particles', 'tilemap', 'physics'])(
-    'resolves the official %s package entry to the same source checkout',
-    async name => {
-      expect(await resolvedId(`@codexo/exojs/${name}`, BENCH_IMPORTER)).toBe(
-        vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)),
-      );
-    },
-  );
+  test.each([
+    ['lighting/2d', 'lighting'],
+    ['vfx', 'vfx'],
+    ['tilemap', 'tilemap'],
+    ['physics/2d', 'physics'],
+  ])('resolves the official %s package entry to the same source checkout', async (entry, name) => {
+    expect(await resolvedId(`@codexo/exojs/${entry}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));
+  });
 });

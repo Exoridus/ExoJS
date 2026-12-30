@@ -7,10 +7,10 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Pixel snapping
 
-When a drawable lands between device pixels — a camera at a fractional offset, a tween easing to rest, a 1.25× zoom on a high-DPR display — texel edges fall across pixel boundaries and crisp art starts to shimmer and blur. Every [`Drawable`](/ExoJS/en/api/drawable/) carries a `pixelSnapMode` property that fixes this at render time:
+When a drawable lands between device pixels — a camera at a fractional offset, a tween easing to rest, a 1.25× zoom on a high-DPR display — texel edges fall across pixel boundaries and crisp art starts to shimmer and blur. Every [`Drawable`](/ExoJS/api/drawable/) carries a `pixelSnapMode` property that fixes this at render time:
 
 ```ts
-import { type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs';
+import { type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs/rendering';
 import type { TileMapNode } from '@codexo/exojs/tilemap';
 
 declare const sprite: Sprite;
@@ -22,7 +22,7 @@ panel.pixelSnapMode = PixelSnapMode.Geometry;  // panel is a NineSliceSprite —
 mapNode.pixelSnapMode = PixelSnapMode.Geometry; // mapNode is a TileMapNode (or TileMapView) — cascades to chunks
 ```
 
-The value is the numeric `PixelSnapMode` enum exported from `@codexo/exojs` — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behaviour). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
+The value is a member of the numeric `PixelSnapMode` enum imported above — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behaviour). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
 
 ## Render-only, by contract
 
@@ -41,7 +41,7 @@ A tween moving a snapped sprite still animates its logical position smoothly —
 `PixelSnapMode.Geometry` does that and additionally snaps the drawable's shared boundary plan: nine-slice edges, repeat-segment boundaries, the sprite quad, tilemap chunk and layer origins. Every boundary is rounded to the device grid in the vertex shader by the same pure function, so two neighbours that share a boundary value snap to the same result — seams cannot open between adjacent slices, segments, or chunks.
 
 ```ts
-import { NineSliceSprite, PixelSnapMode, RepeatingSprite, Texture } from '@codexo/exojs';
+import { NineSliceSprite, PixelSnapMode, RepeatingSprite, Texture } from '@codexo/exojs/rendering';
 
 declare const uiTexture: Texture;
 
@@ -54,7 +54,7 @@ backdrop.pixelSnapMode = PixelSnapMode.Geometry; // repeat boundaries stay seam-
 
 ## Device pixels, not world units
 
-Snapping targets the **device-pixel grid of the active render target** — world position × [`View`](/ExoJS/en/api/view/) scale × pixel ratio — not integer world units. One world unit only equals one device pixel when the camera zoom and `pixelRatio` are both 1; under zoom or a high-DPR backbuffer the engine projects into device space, rounds there, and projects back. The result is camera- and DPR-aware by construction, and stays correct inside `RenderTexture` targets and split-screen viewport rectangles. See [Resize, DPR, and canvas](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/) and [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/) for the underlying mapping.
+Snapping targets the **device-pixel grid of the active render target** — world position × [`View`](/ExoJS/api/view/) scale × pixel ratio — not integer world units. One world unit only equals one device pixel when the camera zoom and `pixelRatio` are both 1; under zoom or a high-DPR backbuffer the engine projects into device space, rounds there, and projects back. The result is camera- and DPR-aware by construction, and stays correct inside `RenderTexture` targets and split-screen viewport rectangles. See [Resize, DPR, and canvas](/ExoJS/guide/getting-started/resize-dpr-and-canvas/) and [Coordinates and views](/ExoJS/guide/runtime/coordinates-and-views/) for the underlying mapping.
 
 ## Rotation downgrades `geometry` — no errors
 
@@ -76,7 +76,7 @@ Both modes are resolved in the vertex shaders against the composed device grid, 
 `@codexo/exojs/tilemap` exposes the same property on its scene nodes — `TileMapNode`, `TileMapView`, and `TileLayerNode`. Setting it cascades to every chunk node, current and rebuilt:
 
 ```ts
-import { PixelSnapMode } from '@codexo/exojs';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 import { TileLayerNode, TileMap, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
 
 declare const map: TileMap;
@@ -105,4 +105,4 @@ Chunk origins snap on the shared device grid, and a chunk's internal tile geomet
 
 Enable motion in the sampling example. Hold magnification constant and switch Pixel snap from None to Position: the sprite origins now move in device-pixel steps on both rows. Compare Nearest and Linear in that same mode. Snapping changes where geometry lands, while the sampler still decides which texels contribute to each pixel.
 
-The next section, [Effects](/ExoJS/en/guide/effects/filters/), builds directly on the rendering chapters — filters, particles, and post-processing chains that layer mood and motion onto a scene.
+Continue with [Render targets](/ExoJS/guide/rendering/render-targets/), which draws a scene into a texture you can reuse.

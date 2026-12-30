@@ -8,9 +8,9 @@ import {
   type AnimationSource,
   type AnimationStateOptions,
   type FrameAnimationOptions,
-  Rectangle,
-  type Spritesheet,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { Rectangle } from '@codexo/exojs/math';
+import { type Spritesheet } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton } from '@codexo/exojs/skeleton/spine';
 

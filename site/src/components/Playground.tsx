@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getExamplesList, getLoadErrorFor, hasExamplesFor, loadExamples, onExamplesLoaded } from '../lib/example-store';
+import { continueGalleryView } from '../lib/gallery-view';
 import { playgroundDrafts } from '../lib/playground-drafts';
-import type { GalleryRecentExample } from '../lib/playground-gallery';
 import { isDeployedRuntime, releaseArtifactHref } from '../lib/playground-runtime-policy';
 import { importProjectArchive } from '../lib/project-archive';
 import { duplicateProject } from '../lib/project-files';
+import { listSavedWork } from '../lib/project-library';
 import {
   acquireProjectSession,
   discardProjectSession,
@@ -18,7 +19,6 @@ import {
 import { playgroundProjects } from '../lib/project-store';
 import { createTemplateProject } from '../lib/project-templates';
 import type { ProjectSummary } from '../lib/project-types';
-import { channelStorageKey } from '../lib/site-build-info';
 import type { Example } from '../lib/types';
 import { configureUrlsFromLocation } from '../lib/url-builder';
 import { readUrlState, writeUrlState } from '../lib/url-state';
@@ -26,7 +26,6 @@ import { ExampleBrowser } from './ExampleBrowser';
 import { PlaygroundGallery } from './PlaygroundGallery';
 
 type Route = { kind: 'gallery' | 'example'; version: string } | { kind: 'project'; version: string; projectId: string; run: boolean };
-const RECENTS_KEY = channelStorageKey('playground-recents');
 const summaryOf = ({ id, name, updatedAt, engine }: ProjectSummary): ProjectSummary => ({
   id,
   name,
@@ -47,77 +46,66 @@ const readRoute = (): Route => {
   return { kind: state.example ? 'example' : 'gallery', version };
 };
 
-const readRecents = (): GalleryRecentExample[] => {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? '[]');
-
-    return Array.isArray(value)
-      ? value
-          .filter(
-            (entry): entry is GalleryRecentExample =>
-              typeof entry?.path === 'string' && typeof entry?.version === 'string' && typeof entry?.lastOpenedAt === 'number',
-          )
-          .slice(0, 40)
-      : [];
-  } catch {
-    return [];
-  }
-};
-
-export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale?: 'en' | 'de' }): JSX.Element => {
+export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
   const [route, setRoute] = useState<Route>({ kind: 'gallery', version: 'current' });
   const [examples, setExamples] = useState<readonly Example[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [projects, setProjects] = useState<readonly ProjectSummary[]>([]);
-  const [recents, setRecents] = useState<GalleryRecentExample[]>([]);
+  const [savedWorkReady, setSavedWorkReady] = useState(false);
+  const [unsaved, setUnsaved] = useState<readonly ProjectSummary[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
   }, [route]);
-  const rememberExample = useCallback((path: string, version: string): void => {
-    const next = [
-      { path, version, lastOpenedAt: Date.now() },
-      ...readRecents().filter(entry => entry.path !== path || entry.version !== version),
-    ].slice(0, 40);
-    setRecents(next);
-
-    try {
-      localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-    } catch {
-      /* Recent history is optional; projects remain independently durable. */
-    }
-  }, []);
+  const listingRef = useRef(0);
   const reloadProjects = useCallback(async (): Promise<void> => {
-    try {
-      const result = await playgroundProjects.list();
-      setProjects(
-        [...new Map([...result.projects, ...getRetainedProjects()].map(project => [project.id, summaryOf(project)])).values()].sort(
-          (a, b) => b.updatedAt - a.updatedAt,
-        ),
-      );
+    const listing = ++listingRef.current;
+    setSavedWorkReady(false);
+    // An edit made just before leaving the workspace is still on its way to storage.
+    await flushProjectSessions();
+    let saved: readonly ProjectSummary[] = [];
+    let problem: string | null = null;
 
-      if (result.issues.length) {
-        setNotice(
-          `${result.issues.length} stored project record(s) could not be read. Their data has been preserved. ${result.issues[0].message}`,
-        );
+    try {
+      const { projects: own, issues } = await listSavedWork();
+      saved = own;
+
+      if (issues.length) {
+        problem = `${issues.length} stored project record(s) could not be read. Their data has been preserved. ${issues[0].message}`;
       }
     } catch (error) {
-      setProjects(getRetainedProjects().map(summaryOf));
-      setNotice(error instanceof Error ? error.message : String(error));
+      problem = error instanceof Error ? error.message : String(error);
+    }
+
+    // A later request knows more than this one.
+    if (listing !== listingRef.current) {
+      return;
+    }
+
+    setProjects(saved);
+    setUnsaved(getRetainedProjects().map(summaryOf));
+    setSavedWorkReady(problem === null);
+
+    if (problem) {
+      setNotice(problem);
     }
   }, []);
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
     // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Read browser-owned URL state after hydration; hashes are unavailable to the server.
     setRoute(readRoute());
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Synchronize browser-owned recent history after hydration.
-    setRecents(readRecents());
 
     const syncRoute = (): void => {
-      setRoute(readRoute());
+      const next = readRoute();
+      setRoute(next);
+
+      // A project created since the gallery was last shown belongs in it.
+      if (next.kind === 'gallery') {
+        void reloadProjects();
+      }
     };
 
     const beforeUnload = (event: BeforeUnloadEvent): void => {
@@ -148,7 +136,8 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
           setNotice('Some session drafts could not be migrated. The original drafts were preserved.');
         }
 
-        return reloadProjects();
+        // Other routes list them when the visitor comes to the gallery.
+        return readRoute().kind === 'gallery' ? reloadProjects() : undefined;
       })
       .catch(error => setNotice(error instanceof Error ? error.message : String(error)));
 
@@ -188,15 +177,15 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
 
   const gallery = useCallback((): void => {
     const version = 'current';
-    const url = new URL(`${baseUrl}${locale}/playground/`, window.location.origin);
+    const url = new URL(`${baseUrl}playground/`, window.location.origin);
     url.hash = `/${version}`;
-    window.history.pushState(null, '', url);
+    window.history.pushState(continueGalleryView(), '', url);
     setRoute({ kind: 'gallery', version });
     void reloadProjects();
-  }, [baseUrl, locale, reloadProjects]);
+  }, [baseUrl, reloadProjects]);
 
   const openProject = (id: string, run = false): void => {
-    const url = new URL(`${baseUrl}${locale}/playground/`, window.location.origin);
+    const url = new URL(`${baseUrl}playground/`, window.location.origin);
     url.searchParams.set('project', id);
     window.history.pushState(null, '', url);
     setRoute({ kind: 'project', version: route.version, projectId: id, run });
@@ -204,18 +193,6 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
 
   const selectExample = (path: string): void => {
     writeUrlState({ version: route.version, example: path });
-    const next = [
-      { path, version: route.version, lastOpenedAt: Date.now() },
-      ...recents.filter(entry => entry.path !== path || entry.version !== route.version),
-    ].slice(0, 40);
-    setRecents(next);
-
-    try {
-      localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-    } catch {
-      /* Recent history is optional. */
-    }
-
     setRoute({ kind: 'example', version: route.version });
   };
 
@@ -247,6 +224,7 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
             const path = readUrlState().example;
             writeUrlState({ version: 'current', example: path });
             setRoute({ kind: path ? 'example' : 'gallery', version: 'current' });
+            void reloadProjects();
           }}
         >
           Open this deployment instead
@@ -265,7 +243,6 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
             color: 'var(--fg)',
             background: 'var(--bg-elevated)',
             border: '1px solid var(--line)',
-            borderRadius: 'var(--r-2)',
             ...(route.kind === 'gallery'
               ? {}
               : {
@@ -288,15 +265,15 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
         <>
           <PlaygroundGallery
             baseUrl={baseUrl}
-            locale={locale}
             examples={examples}
             selectedVersion={null}
             loaded={loaded}
             loadError={loadError}
             projects={projects}
-            recentExamples={recents}
+            savedWorkReady={savedWorkReady}
+            unsavedProjects={unsaved}
             onSelectExample={selectExample}
-            onRetryCatalog={() => void loadExamples(route.version)}
+            onRetryCatalog={() => void loadExamples(route.version).then(reloadProjects)}
             onNewProject={template => void create(template)}
             onImportProject={() => inputRef.current?.click()}
             onOpenProject={openProject}
@@ -312,21 +289,21 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
             }}
             onDeleteProject={id => {
               const item = projects.find(project => project.id === id);
+              const confirmed = window.confirm(`Delete "${item?.name ?? 'this project'}" from this browser?`);
 
-              if (window.confirm(`Delete "${item?.name ?? 'this project'}" from this browser?`)) {
+              if (confirmed) {
                 void Promise.resolve(getRetainedProject(id) ?? playgroundProjects.load(id))
                   .then(async project => {
                     if (project) {
-                      if (project.revision > 0) {
-                        await playgroundProjects.remove(id, project.revision);
-                      }
-
+                      await playgroundProjects.remove(id, project.revision);
                       await discardProjectSession(id);
                       await reloadProjects();
                     }
                   })
                   .catch(error => setNotice(String(error)));
               }
+
+              return confirmed;
             }}
           />
         </>
@@ -334,25 +311,21 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
       {route.kind === 'example' && (
         <ExampleBrowser
           baseUrl={baseUrl}
-          locale={locale}
           onBackToGallery={gallery}
           externalNotice={notice}
           onImportProject={() => inputRef.current?.click()}
           onOpenProject={openProject}
-          onExampleOpened={rememberExample}
         />
       )}
       {route.kind === 'project' && (
         <ExampleBrowser
           baseUrl={baseUrl}
-          locale={locale}
           projectId={route.projectId}
           runOnMount={route.run}
           onBackToGallery={gallery}
           externalNotice={notice}
           onImportProject={() => inputRef.current?.click()}
           onOpenProject={openProject}
-          onExampleOpened={rememberExample}
         />
       )}
       <input

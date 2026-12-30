@@ -1,18 +1,9 @@
 /** @jsxImportSource @codexo/exojs */
-import {
-  Conditional,
-  Container,
-  createState,
-  ForEach,
-  Label,
-  Observable,
-  Panel,
-  ProgressBar,
-  TextInput,
-  Toggle,
-  Widget,
-} from '@codexo/exojs';
+import { createState, Observable } from '@codexo/exojs';
+import { Conditional, ForEach } from '@codexo/exojs/jsx';
 import { jsxFunctionProps } from '@codexo/exojs/jsx';
+import { Container } from '@codexo/exojs/rendering';
+import { Label, Panel, ProgressBar, TextInput, Toggle, Widget } from '@codexo/exojs/ui';
 
 const model = Observable.struct({ health: 75, maxHealth: 100 });
 const [enabled, setEnabled] = createState(false);

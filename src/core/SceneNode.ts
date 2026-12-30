@@ -936,9 +936,7 @@ export class SceneNode implements Collidable {
 
     switch (target.collisionType) {
       case CollisionType.SceneNode:
-        return intersectionSat(this, target);
       case CollisionType.Rectangle:
-        return intersectionSat(this, target);
       case CollisionType.Polygon:
         return intersectionSat(this, target);
       case CollisionType.Circle:
@@ -961,11 +959,8 @@ export class SceneNode implements Collidable {
 
     switch (target.collisionType) {
       case CollisionType.SceneNode:
-        return getCollisionSat(this, target);
       case CollisionType.Rectangle:
-        return getCollisionSat(this, target);
       case CollisionType.Polygon:
-        return getCollisionSat(this, target);
       case CollisionType.Circle:
         return getCollisionSat(this, target);
       default:

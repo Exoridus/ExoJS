@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Random,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Random } from '@codexo/exojs/math';
+import { BlendModes, Graphics, Text } from '@codexo/exojs/rendering';
 import { GpuParticleProgram, GpuTrailParticles, ParticleRenderOutput, ParticleSystem, QuadParticles } from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
@@ -97,7 +88,6 @@ class GpuNativeFireworksScene extends Scene {
     this.population.blendMode = BlendModes.Additive;
     this.points.blendMode = BlendModes.Additive;
     this.root.addChild(backdrop, this.population, this.points, title, caption);
-    this.population.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'DEVICE-OWNED FIREWORKS',
@@ -126,16 +116,15 @@ class GpuNativeFireworksScene extends Scene {
     this.population.update(Time.seconds(Math.min(delta, 1 / 15)));
     this.statusTime += delta;
 
-    if (this.statusTime >= 0.5 && !this.inspectionPending && this.population.gpuPopulation !== null) {
+    if (this.statusTime >= 0.5 && !this.inspectionPending && this.population.simulationBackend === 'webgpu') {
       this.statusTime = 0;
       this.inspectionPending = true;
       void this.population
         .readGpuDiagnostics()
         .then(stats => {
           if (!this.disposed) {
-            const bytes = this.population.gpuPopulation?.byteLength ?? 0;
             this.panel.status(
-              `WebGPU compute | ${stats.alive} alive / 8192 | ${stats.free} free | ${stats.events} GPU events | dropped ${stats.droppedEvents + stats.droppedAllocations} | ${(bytes / 1048576).toFixed(2)} MiB population | 2 render outputs / 1 simulation`,
+              `WebGPU compute | ${stats.alive} alive / 8192 | ${stats.free} free | ${stats.events} GPU events | dropped ${stats.droppedEvents + stats.droppedAllocations}`,
             );
           }
         })

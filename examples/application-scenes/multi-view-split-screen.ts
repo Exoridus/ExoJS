@@ -1,22 +1,8 @@
-import {
-  ActionMap,
-  Application,
-  clamp,
-  Color,
-  FixedResolutionCanvasSizing,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  Spritesheet,
-  Text,
-  VectorAction,
-  View,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { clamp } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, Sprite, Spritesheet, Text, View } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 class SplitScreenScene extends Scene {
@@ -35,8 +21,8 @@ class SplitScreenScene extends Scene {
 
   override async load(): Promise<void> {
     this.characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
   }
 

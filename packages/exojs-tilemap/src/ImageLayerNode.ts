@@ -1,5 +1,6 @@
-import { Container, RepeatingSprite } from '@codexo/exojs';
-import { PixelSnapMode, type RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
+import { type RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
+import { Container, RepeatingSprite } from '@codexo/exojs/rendering';
+import { PixelSnapMode } from '@codexo/exojs/rendering';
 
 import type { ImageLayer } from './ImageLayer';
 import { assertPixelSnapMode } from './pixelSnap';

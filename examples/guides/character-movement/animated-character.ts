@@ -1,20 +1,6 @@
 // #region guide:animated-character
-import {
-  ActionMap,
-  AnimatedSprite,
-  Application,
-  AxisAction,
-  ButtonAction,
-  Color,
-  GamepadButton,
-  Graphics,
-  Keyboard,
-  Scene,
-  SceneAvailability,
-  Spritesheet,
-  SystemOrder,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, Scene, SceneAvailability, SystemOrder } from '@codexo/exojs';
+import { ActionMap, AxisAction, ButtonAction, GamepadButton, Keyboard } from '@codexo/exojs/input';
 import {
   BoxShape,
   CapsuleShape,
@@ -22,8 +8,9 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/physics/2d';
+import { AnimatedSprite, Graphics, Spritesheet, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 type Locomotion = 'idle' | 'walk' | 'jump';
 
@@ -37,8 +24,8 @@ class AnimatedCharacterScene extends Scene {
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
     const sheet = new Spritesheet(texture, data);
 
@@ -56,7 +43,7 @@ class AnimatedCharacterScene extends Scene {
   }
 
   override init(): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const floor = new Graphics();
 
     floor.fillColor = new Color(90, 130, 165);

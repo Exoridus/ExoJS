@@ -1,4 +1,4 @@
-import { createFilterShader, type Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs/rendering';
 
 import angularAverageFragment from './shaders/angular-average.frag';
 import angularAverageWgsl from './shaders/angular-average.wgsl';
@@ -53,10 +53,10 @@ const GATHER_NORMAL_TEXTURES = [...WALK_TEXTURES, 'uNormal'] as const;
 export const angularAverageUniforms = { uTile: UniformType.Float } as const;
 
 /** Four consecutive angular directions reduced to one compact texel. @internal */
-export const angularAverageShader = createFilterShader({
+export const angularAverageShader = new Shader({
   glsl: { fragment: angularAverageFragment },
   wgsl: angularAverageWgsl,
-  uniforms: angularAverageUniforms,
+  uniformSchema: angularAverageUniforms,
 });
 
 /**
@@ -114,7 +114,7 @@ export const transportGatherShader = <U extends Record<string, UniformType>>(
   uniforms: U,
   normals = false,
 ): Shader<U & typeof transportUniforms> =>
-  createFilterShader({
+  new Shader({
     glsl: {
       fragment: glsl(
         normals ? GATHER_NORMAL_TEXTURES : WALK_TEXTURES,
@@ -122,8 +122,12 @@ export const transportGatherShader = <U extends Record<string, UniformType>>(
       ),
     },
     wgsl: wgsl(normals ? GATHER_NORMAL_TEXTURES : WALK_TEXTURES, normals ? cascadeGatherTransportNormalsWgsl : cascadeGatherTransportWgsl),
-    uniforms: { ...uniforms, ...transportUniforms },
+    uniformSchema: { ...uniforms, ...transportUniforms },
   });
+
+// A uniform early return still leaves the entire mask traversal live in vector-only cascades.
+const cascadeWalk = (chunk: string, masked: boolean): string =>
+  masked ? chunk : chunk.replace(/maskHit\(a,\s*b\)/, 'MaskHit(1.0,0.0,false)');
 
 /**
  * One cascade level, walked over this frame's geometry and occluder mask.
@@ -134,9 +138,10 @@ export const transportGatherShader = <U extends Record<string, UniformType>>(
  */
 export const transportCascadeShader = <U extends Record<string, UniformType>>(
   uniforms: U,
+  masked = true,
 ): Shader<U & typeof transportUniforms & typeof transportBounceUniforms> =>
-  createFilterShader({
-    glsl: { fragment: glsl(CASCADE_TEXTURES, cascadeTransportFragment) },
-    wgsl: wgsl(CASCADE_TEXTURES, cascadeTransportWgsl),
-    uniforms: { ...uniforms, ...transportUniforms, ...transportBounceUniforms },
+  new Shader({
+    glsl: { fragment: cascadeWalk(glsl(CASCADE_TEXTURES, cascadeTransportFragment), masked) },
+    wgsl: cascadeWalk(wgsl(CASCADE_TEXTURES, cascadeTransportWgsl), masked),
+    uniformSchema: { ...uniforms, ...transportUniforms, ...transportBounceUniforms },
   });

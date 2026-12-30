@@ -1,5 +1,5 @@
+import { DestroyScope } from '@codexo/exojs';
 import {
-  DestroyScope,
   type Filter,
   type RenderingContext,
   RenderPass,
@@ -8,7 +8,7 @@ import {
   ShaderFilter,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import fragment from '#shaders/vfx-density-surface.frag';
 import wgsl from '#shaders/vfx-density-surface.wgsl';

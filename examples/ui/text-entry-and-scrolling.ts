@@ -1,17 +1,7 @@
-import {
-  Application,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  Panel,
-  Scene,
-  ScrollContainer,
-  Text,
-  TextArea,
-  TextInput,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Text } from '@codexo/exojs/rendering';
+import { Button, Label, Panel, ScrollContainer, TextArea, TextInput } from '@codexo/exojs/ui';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 
 class TextEntryScene extends Scene {
@@ -30,7 +20,7 @@ class TextEntryScene extends Scene {
     this.caption = mountControls({
       theme: 'site',
     });
-    this.caption.setStatus('Write a note; adding it scrolls to the new row.');
+
     this.form = new Panel({ width: 240, height: 198, color: new Color(25, 31, 36), cornerRadius: 8 });
     const nameLabel = new Label('Name', { fontSize: 14, fillColor: Color.white }).setPosition(10, 10);
     this.name = new TextInput({
@@ -80,7 +70,7 @@ class TextEntryScene extends Scene {
       this.name.value = '';
       this.note.value = '';
       this.scrollPending = true;
-      this.caption.setStatus(`Note ${this.count} added; list scrolled to the new row.`);
+      this.caption.setStatus(`Note ${this.count} added.`);
     });
     this.inputs.onTrigger(Keyboard.Tab);
   }
@@ -98,9 +88,12 @@ class TextEntryScene extends Scene {
   }
 
   override update(): void {
-    const { scale: k, width, height, contentHeight } = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const top = height - contentHeight;
-    this.ui.uiScale = k;
+    const fit = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = Math.max(0.1, Math.min(1, fit.width / 504, fit.contentHeight / 206));
+    const top = (fit.height - fit.contentHeight) / scale;
+    const width = fit.width / scale;
+    const contentHeight = fit.contentHeight / scale;
+    this.ui.uiScale = fit.scale * scale;
     this.form.setPosition(12, top);
     this.title.setPosition(266, top);
     this.list.setPosition(266, top + 26);

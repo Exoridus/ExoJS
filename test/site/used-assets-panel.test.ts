@@ -14,7 +14,9 @@ const { UsedAssets } = await vi.importActual<{ UsedAssets(props: { sources: read
 );
 
 it('waits for loaded assets before using the parent URL configuration', async () => {
-  const fetch = vi.fn(async () => new Response(JSON.stringify({ entries: [{ key: 'ship', path: 'images/ship.png' }] })));
+  const fetch = vi.fn(
+    async () => new Response(JSON.stringify({ entries: [{ category: 'textures', key: 'ship', path: 'images/ship.png' }] })),
+  );
   vi.stubGlobal('fetch', fetch);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
@@ -26,7 +28,7 @@ it('waits for loaded assets before using the parent URL configuration', async ()
     expect(fetch).not.toHaveBeenCalled();
     configureUrls({ baseUrl: 'https://example.test/ExoJS/' });
     await act(async () =>
-      root.render(createElement(UsedAssets, { sources: ['https://example.test/ExoJS/vendor/exojs-demo-assets/media/images/ship.png'] })),
+      root.render(createElement(UsedAssets, { sources: ['https://example.test/ExoJS/vendor/exojs-assets/media/images/ship.png'] })),
     );
     expect(host.querySelector('img, audio, video')).toBeNull();
     const details = host.querySelector('details')!;
@@ -42,10 +44,10 @@ it('waits for loaded assets before using the parent URL configuration', async ()
     expect(host.querySelector('[aria-label="Asset preview"] img')).toBeNull();
     await act(async () => card!.click());
     expect(host.querySelector<HTMLImageElement>('[aria-label="Asset preview"] img')?.src).toBe(
-      'https://example.test/ExoJS/vendor/exojs-demo-assets/media/images/ship.png',
+      'https://example.test/ExoJS/vendor/exojs-assets/media/images/ship.png',
     );
     const link = host.querySelector('a');
-    expect(link?.href).toBe('https://example.test/ExoJS/en/tools/asset-browser/?asset=ship');
+    expect(link?.href).toBe('https://example.test/ExoJS/tools/asset-browser/?asset=textures.ship');
     expect(link?.target).toBe('_blank');
     expect(fetch).toHaveBeenCalledOnce();
   } finally {

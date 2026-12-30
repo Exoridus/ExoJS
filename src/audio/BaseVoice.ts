@@ -10,8 +10,10 @@ import type { AudioEffect, AudioEffectDefinition } from './AudioEffect';
 import { AudioEffectChain } from './AudioEffectChain';
 import { AudioSend } from './AudioSend';
 import type { AudioSystem } from './AudioSystem';
-import type { DistanceModel, Spatializable, SpatialPoint, Voice } from './Playable';
+import type { DistanceModel, PlayOptions, Spatializable, SpatialPoint, Voice } from './Playable';
+import { installVoiceEffects } from './playbackEffects';
 import { rampGain } from './rampGain';
+import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 import {
   createVelocitySample,
   deriveVelocity,
@@ -83,6 +85,19 @@ export interface SpatialVoice extends Voice {
  * {@link BaseVoice._teardownSource}.
  */
 export abstract class BaseVoice implements Voice {
+  /** Initialize an optional native source with the same routing order as built-in voices. */
+  protected _initializeOptions(options: PlayOptions): void {
+    try {
+      installVoiceEffects(this, options);
+      seedVoiceFromPlayOptions(this, options);
+      seedVoiceSends(this, options);
+    } catch (error) {
+      this._cancelImmediately();
+
+      throw error;
+    }
+  }
+
   protected readonly _audioContext: AudioContext;
   protected readonly _output: GainNode;
   protected readonly _system: AudioSystem;

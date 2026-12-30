@@ -1,5 +1,7 @@
-import { Color, RenderTexture, Signal, Texture, TextureRegion } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { RenderTexture, Texture, TextureRegion } from '@codexo/exojs/rendering';
 
+import type { SceneColorPass } from './rendering/sceneColor';
 import { dispatchResourceSignal } from './resourceSignals';
 import { SpatialShader } from './SpatialShader';
 import { observeSpatialTexture, type SpatialTextureObservation } from './spatialTextureObserver';
@@ -62,6 +64,9 @@ export class Material3D {
     this.texture = options.texture ?? null;
     this.shader = options.shader ?? null;
   }
+
+  /** Original shader for native materials using custom bindings. @internal */
+  declare public readonly _nativeShader?: SpatialShader;
 
   public get shader(): SpatialShader | null {
     return this._shader;
@@ -194,6 +199,17 @@ export class Material3D {
 
   public get region(): TextureRegion | null {
     return this._region;
+  }
+
+  /** Requests an immutable opaque color snapshot before this material draws. */
+  public get needsSceneColor(): boolean {
+    return this._sceneColorPass !== null;
+  }
+
+  /** @internal Optional native snapshot implementation for the current material state. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Specialized materials compute this from live factors.
+  public get _sceneColorPass(): SceneColorPass | null {
+    return null;
   }
 
   public get transparency(): TransparencyMode {

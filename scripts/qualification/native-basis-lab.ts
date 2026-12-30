@@ -6,6 +6,8 @@ import { parseArgs } from 'node:util';
 
 import { build } from 'esbuild';
 
+import { runtimeEntries } from '../lib/runtime-entries.ts';
+
 const { values } = parseArgs({
   options: {
     port: { type: 'string', default: '34157' },
@@ -20,7 +22,7 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
   throw new Error('Use an unprivileged TCP port from 1024..65535.');
 }
 
-if (!existsSync('dist/exo.esm.js') || !existsSync('dist/basis/ktx2.worker.js')) {
+if (!existsSync('dist/esm/index.js') || !existsSync('dist/basis/ktx2.worker.js')) {
   throw new Error('Build the engine first: pnpm build.');
 }
 
@@ -51,7 +53,19 @@ await build({
     {
       name: 'built-exojs',
       setup(builder) {
-        builder.onResolve({ filter: /^@codexo\/exojs$/ }, () => ({ path: '/engine/exo.esm.js', external: true }));
+        builder.onResolve({ filter: /^@codexo\/exojs(?:\/|$)/ }, ({ path }) => {
+          const entry = runtimeEntries.find(item => item.name === path)?.import;
+
+          if (!entry) {
+            throw new Error(`Unknown runtime import ${path}`);
+          }
+
+          return { path: entry.replace('./dist/', '/engine/'), external: true };
+        });
+        builder.onResolve({ filter: /^#assets\/factories\/BasisKtx2Runtime$/ }, () => ({
+          path: '/engine/esm/assets/factories/BasisKtx2Runtime.js',
+          external: true,
+        }));
       },
     },
   ],

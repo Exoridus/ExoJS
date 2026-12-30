@@ -1,13 +1,7 @@
 import {
-  ActionMap,
   Application,
-  ButtonAction,
   Color,
   FixedResolutionCanvasSizing,
-  Graphics,
-  InputScope,
-  Keyboard,
-  type RenderingContext,
   Scene,
   SceneAvailability,
   type Seconds,
@@ -15,14 +9,12 @@ import {
   type SequenceGenerator,
   type SequenceHandle,
   Sequencer,
-  type Sound,
-  Sprite,
-  Text,
   Time,
-  VectorAction,
-  View,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { type Sound } from '@codexo/exojs/audio';
+import { ActionMap, ButtonAction, InputScope, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text, View } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 const bossLine = 'VOID EMPEROR: You came all this way to be erased?';
@@ -131,7 +123,7 @@ class BossIntroSequenceScene extends Scene {
   // #endregion guide:boss-intro-sequence
 
   override async load(): Promise<void> {
-    this.roar = await this.loader.load(assets.soundImpactMetalHeavy);
+    this.roar = await this.loader.load(assets.sounds.impactMetalHeavy);
   }
 
   override init(): void {
@@ -150,11 +142,11 @@ class BossIntroSequenceScene extends Scene {
 
     this.player.fillColor = new Color(240, 217, 138);
     this.player.drawPolygon([28, 0, -20, -20, -10, 0, -20, 20]).setPosition(320, height / 2);
-    this.boss = new Sprite(this.loader.get(assets.spaceBossRed))
+    this.boss = new Sprite(this.loader.get(assets.textures.spaceBossRed))
       .setAnchor(0.5)
       .setScale(1.4)
       .setPosition(worldWidth - 420, height / 2);
-    this.escorts = [0, 1, 2].map(() => new Sprite(this.loader.get(assets.spaceEnemyRed)).setAnchor(0.5).setScale(0.7));
+    this.escorts = [0, 1, 2].map(() => new Sprite(this.loader.get(assets.textures.spaceEnemyRed)).setAnchor(0.5).setScale(0.7));
     this.root.addChild(this.world);
 
     for (const node of [...this.escorts, this.boss, this.player]) {

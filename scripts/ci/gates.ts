@@ -40,11 +40,11 @@ if (!requested) {
   process.exit(2);
 }
 
-const AFFECTED_MODES = ['affected', 'affected-fast', 'affected-rest'];
+const AFFECTED_MODES = ['affected', 'affected-fast'];
 const isAffected = AFFECTED_MODES.includes(requested);
 
 if (requested !== 'all' && !isAffected && !groupNames.includes(requested as GateGroup)) {
-  console.error(`Unknown gate group '${requested}'. Known groups: all, affected, affected-fast, affected-rest, ${groupNames.join(', ')}`);
+  console.error(`Unknown gate group '${requested}'. Known groups: all, affected, affected-fast, ${groupNames.join(', ')}`);
   process.exit(2);
 }
 
@@ -79,13 +79,9 @@ if (isAffected) {
     scripts = orderGates(groupNames.flatMap(group => GATE_GROUPS[group]));
   }
 
-  // The pre-push hook runs `affected-fast`, rebuilds dist only if needed, then
-  // `affected-rest`; together they equal `affected`.
   if (requested === 'affected-fast') {
     scripts = scripts.filter(script => FAST_GATES.includes(script));
     packageTypechecks = [];
-  } else if (requested === 'affected-rest') {
-    scripts = scripts.filter(script => !FAST_GATES.includes(script));
   }
 }
 

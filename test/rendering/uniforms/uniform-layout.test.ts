@@ -15,7 +15,7 @@
 
 import { describe, expect, test } from 'vitest';
 
-import { UniformArray, UniformBlock, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
+import { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 import type { UniformNodeLayout } from '#rendering/uniforms/uniformLayout';
 import { buildUniformSchemaLayout } from '#rendering/uniforms/uniformSchema';
 import { generateGlslUniformDeclarations, generateWgslUniformDeclarations } from '#rendering/uniforms/uniformSource';
@@ -189,8 +189,8 @@ describe('uniform block layout', () => {
 
   test('named blocks take consecutive bindings in declaration order', () => {
     const explicit = buildUniformSchemaLayout(undefined, {
-      camera: new UniformBlock({ projection: UniformType.Mat4 }),
-      material: new UniformBlock({ tint: UniformType.Vec4, opacity: UniformType.Float }),
+      camera: { projection: UniformType.Mat4 },
+      material: { tint: UniformType.Vec4, opacity: UniformType.Float },
     })!;
 
     expect(explicit.implicit).toBe(false);
@@ -201,12 +201,10 @@ describe('uniform block layout', () => {
   });
 
   test.each(['my-block', '1block', 'gl_block', 'a__b', ''])('a block key %j that is not a shader identifier is rejected', key => {
-    expect(() => buildUniformSchemaLayout(undefined, { [key]: new UniformBlock({ tint: UniformType.Vec4 }) })).toThrow(
-      /valid shader identifier/,
-    );
+    expect(() => buildUniformSchemaLayout(undefined, { [key]: { tint: UniformType.Vec4 } })).toThrow(/valid shader identifier/);
   });
 
-  test('`uniforms` and `uniformBlocks` cannot both be declared', () => {
-    expect(() => buildUniformSchemaLayout(everyVariant, { camera: new UniformBlock({ tint: UniformType.Vec4 }) })).toThrow(/not both/);
+  test('`uniformSchema` and `uniformBlockSchema` cannot both be declared', () => {
+    expect(() => buildUniformSchemaLayout(everyVariant, { camera: { tint: UniformType.Vec4 } })).toThrow(/not both/);
   });
 });

@@ -1,13 +1,7 @@
-import {
-  type AssetFactory,
-  type AssetSourceCodec,
-  AssetType,
-  binarySourceCodec,
-  Codec,
-  type Rgba8TextureLevel,
-  Texture,
-} from '@codexo/exojs';
+import { Codec } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, binarySourceCodec } from '@codexo/exojs/assets';
 import type { Extension } from '@codexo/exojs/extensions';
+import { type Rgba8TextureLevel, Texture } from '@codexo/exojs/rendering';
 
 import type { AsepriteFrameData, AsepriteMeta } from './AsepriteData';
 import { asepriteBinaryFormat } from './asepriteFormat';
@@ -189,7 +183,7 @@ export const asepriteBinaryExtension: Extension = Object.freeze({
   assets: [asepriteBinaryType],
 });
 
-declare module '@codexo/exojs' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     asepriteBinary: {
       resource: AsepriteSheet;

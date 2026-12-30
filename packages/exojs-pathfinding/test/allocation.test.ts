@@ -38,10 +38,9 @@ const WARMUP = 50;
  */
 const BUDGET_PER_NODE = 300;
 
-// Istanbul rewrites every statement, which defeats escape analysis and inflates
-// these numbers by orders of magnitude. The suite refuses to assert rather than
-// report figures that describe instrumented code.
-const INSTRUMENTED = /\bcov_[0-9a-z]+\b/u.test(String(Pathfinder.prototype.findPath));
+if (/\bcov_[0-9a-z]+\b/u.test(String(Pathfinder.prototype.findPath))) {
+  throw new Error('Pathfinding allocation requires uninstrumented source. Run pnpm test:alloc without coverage.');
+}
 
 const sumSelfSize = (node: import('node:inspector').HeapProfiler.SamplingHeapProfileNode): number =>
   node.selfSize + node.children.reduce((total, child) => total + sumSelfSize(child), 0);
@@ -125,7 +124,7 @@ const measure = async (options: FindPathOptions): Promise<Measurement> => {
 };
 
 describe('search allocation', () => {
-  it.skipIf(INSTRUMENTED)('stays within the result budget while expanding far more nodes than it returns', async () => {
+  it('stays within the result budget while expanding far more nodes than it returns', async () => {
     const plain = await measure({ pruning: false });
 
     // Without this the budget below would prove nothing: it only bites because
@@ -134,14 +133,30 @@ describe('search allocation', () => {
     expect(plain.bytesPerQuery).toBeLessThan(plain.pathLength * BUDGET_PER_NODE);
   });
 
-  it.skipIf(INSTRUMENTED)('costs no more with jump-point pruning, which returns the same path', async () => {
+  it('costs no more with jump-point pruning, which returns the same path', async () => {
     const pruned = await measure({});
 
     expect(pruned.expandedNodes).toBeGreaterThan(pruned.pathLength * 10);
     expect(pruned.bytesPerQuery).toBeLessThan(pruned.pathLength * BUDGET_PER_NODE);
   });
 
-  it.skipIf(INSTRUMENTED)('does not keep growing its buffers across queries', async () => {
+  it('detects an extra allocation per expanded node', async () => {
+    const grid = buildGrid();
+    const result = new Pathfinder().findPath(grid, grid.nodeAt(0, 0), grid.nodeAt(SIZE - 1, SIZE - 1), { pruning: false });
+    let count = 0;
+    const bytes = await sampleBytes(() => {
+      for (let index = 0; index < 10; index++) {
+        const records = Array.from({ length: result.expandedNodes }, (_, id) => ({ id, parent: id - 1 }));
+
+        count += records.length;
+      }
+    });
+
+    expect(count).toBe(10 * result.expandedNodes);
+    expect(bytes / 10).toBeGreaterThan(result.nodes.length * BUDGET_PER_NODE);
+  });
+
+  it('does not keep growing its buffers across queries', async () => {
     const grid = buildGrid();
     const pathfinder = new Pathfinder();
     const start = grid.nodeAt(0, 0);

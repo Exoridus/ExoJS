@@ -320,6 +320,51 @@ describe('joints', () => {
     expect(Math.abs(slider.x)).toBeLessThan(1); // perpendicular locked
   });
 
+  it('wakes a resting slider for a slow motor and lets it sleep after release', () => {
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
+    const anchor = world.add(new PhysicsBody({ type: 'static' }));
+    const slider = world.add(new PhysicsBody({ type: 'dynamic', colliders: [{ shape: new CircleShape(1) }] }));
+    const joint = new PrismaticJoint({
+      bodyA: anchor,
+      bodyB: slider,
+      anchor: { x: 0, y: 0 },
+      axis: { x: 1, y: 0 },
+      motorSpeed: 1,
+      maxMotorForce: 1e4,
+    });
+    world.addJoint(joint);
+    advance(world, 1);
+    expect(slider.isSleeping).toBe(true);
+    joint.enableMotor = true;
+    advance(world, 2);
+    expect(slider.x).toBeCloseTo(2);
+    joint.motorSpeed = 0;
+    advance(world, 1);
+    expect(slider.isSleeping).toBe(true);
+  });
+
+  it.each([true, false])('keeps low gravity travel awake until the stop with dynamic A = %s', dynamicA => {
+    const world = new PhysicsWorld({ gravity: { x: 1, y: 0 } });
+    const anchor = world.add(new PhysicsBody({ type: 'static' }));
+    const slider = world.add(new PhysicsBody({ type: 'dynamic', colliders: [{ shape: new CircleShape(1) }] }));
+    world.addJoint(
+      new PrismaticJoint({
+        bodyA: dynamicA ? slider : anchor,
+        bodyB: dynamicA ? anchor : slider,
+        anchor: { x: 0, y: 0 },
+        axis: { x: 1, y: 0 },
+        enableLimit: true,
+        lowerTranslation: dynamicA ? -2 : 0,
+        upperTranslation: dynamicA ? 0 : 2,
+      }),
+    );
+    advance(world, 1);
+    expect(slider.isSleeping).toBe(false);
+    advance(world, 2);
+    expect(slider.x).toBeCloseTo(2);
+    expect(slider.isSleeping).toBe(true);
+  });
+
   it('a prismatic motor drives the body along its axis', () => {
     const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
     const anchor = world.add(new PhysicsBody({ type: 'static', position: { x: 0, y: 0 } }));

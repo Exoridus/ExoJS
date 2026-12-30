@@ -1,4 +1,4 @@
-﻿import { Vector } from '@codexo/exojs';
+﻿import { Vector } from '@codexo/exojs/math';
 
 import type { Distribution } from './Distribution';
 

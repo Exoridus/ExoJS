@@ -3,21 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { installSiteBaseLinks, rewriteSiteHref, siteBaseLinksPlugin } from '../../site/scripts/site-base-links';
 
 /**
- * Guide sources link pages as `/ExoJS/<locale>/...`, the Stable base. A Next
+ * Guide sources link pages as `/ExoJS/...`, the Stable base. A Next
  * build rewrites those links in the Markdown syntax tree during the build, so
  * its pages stay under `/ExoJS/next/` without touching the finished output.
  */
 
 describe('rewriteSiteHref', () => {
   it('moves a source-base link onto the build base', () => {
-    expect(rewriteSiteHref('/ExoJS/en/guide/', '/ExoJS/next/')).toBe('/ExoJS/next/en/guide/');
+    expect(rewriteSiteHref('/ExoJS/guide/', '/ExoJS/next/')).toBe('/ExoJS/next/guide/');
     expect(rewriteSiteHref('/ExoJS/', '/ExoJS/next/')).toBe('/ExoJS/next/');
-    expect(rewriteSiteHref('/ExoJS/en/api/sprite/#methods', '/ExoJS/next/')).toBe('/ExoJS/next/en/api/sprite/#methods');
+    expect(rewriteSiteHref('/ExoJS/api/sprite/#methods', '/ExoJS/next/')).toBe('/ExoJS/next/api/sprite/#methods');
   });
 
   it('leaves Stable links, external links and lookalikes alone', () => {
-    expect(rewriteSiteHref('/ExoJS/en/guide/', '/ExoJS/')).toBe('/ExoJS/en/guide/');
-    expect(rewriteSiteHref('https://exoridus.github.io/ExoJS/en/', '/ExoJS/next/')).toBe('https://exoridus.github.io/ExoJS/en/');
+    expect(rewriteSiteHref('/ExoJS/guide/', '/ExoJS/')).toBe('/ExoJS/guide/');
+    expect(rewriteSiteHref('https://exoridus.github.io/ExoJS/', '/ExoJS/next/')).toBe('https://exoridus.github.io/ExoJS/');
     expect(rewriteSiteHref('/ExoJSX/en/', '/ExoJS/next/')).toBe('/ExoJSX/en/');
     expect(rewriteSiteHref('#anchor', '/ExoJS/next/')).toBe('#anchor');
     expect(rewriteSiteHref('../relative/', '/ExoJS/next/')).toBe('../relative/');
@@ -36,8 +36,8 @@ describe('siteBaseLinksPlugin', () => {
 
   it('rewrites links, definitions and images', () => {
     const plugin = siteBaseLinksPlugin('/ExoJS/next/')!;
-    expect(run(plugin, { type: 'link', url: '/ExoJS/en/guide/setup/' })).toEqual({ url: '/ExoJS/next/en/guide/setup/' });
-    expect(run(plugin, { type: 'definition', url: '/ExoJS/de/api/' })).toEqual({ url: '/ExoJS/next/de/api/' });
+    expect(run(plugin, { type: 'link', url: '/ExoJS/guide/setup/' })).toEqual({ url: '/ExoJS/next/guide/setup/' });
+    expect(run(plugin, { type: 'definition', url: '/ExoJS/api/' })).toEqual({ url: '/ExoJS/next/api/' });
     expect(run(plugin, { type: 'image', url: '/ExoJS/brand/logo.svg' })).toEqual({ url: '/ExoJS/next/brand/logo.svg' });
   });
 

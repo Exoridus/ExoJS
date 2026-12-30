@@ -1,4 +1,4 @@
-import type { Application } from '../../src/index';
+import type { Application } from '@codexo/exojs';
 
 declare const app: Application;
 

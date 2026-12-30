@@ -2,7 +2,7 @@
   "name": "@codexo/exojs-module-lighting",
   "version": "0.0.0",
   "private": true,
-  "description": "Forward 2D normal-mapped point lighting for ExoJS sprites. Source of the @codexo/exojs/lighting subpath; built into and shipped with the Core package, never published on its own.",
+  "description": "Forward 2D normal-mapped point lighting for ExoJS sprites. Source of the @codexo/exojs/lighting/2d subpath; built into and shipped with the Core package, never published on its own.",
   "type": "module",
   "sideEffects": false,
   "scripts": {

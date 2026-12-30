@@ -80,7 +80,7 @@ describe('physics matrix resource cleanup', () => {
         .fn()
         .mockResolvedValueOnce({ resolutionMs: 1, crossOriginIsolated: true })
         .mockResolvedValueOnce([
-          { engine: 'exojs-physics', config: 'native', library: '@codexo/exojs/physics', available: true, reason: '' },
+          { engine: 'exojs-physics', config: 'native', library: '@codexo/exojs/physics/2d', available: true, reason: '' },
         ])
         .mockImplementationOnce(() => new Promise(() => undefined)),
     };

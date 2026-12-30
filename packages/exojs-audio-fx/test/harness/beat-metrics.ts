@@ -534,12 +534,12 @@ export interface MirMetrics {
   tempo: { sampleCount: number; accuracy: number | null; octaveTolerantAccuracy: number | null };
 }
 
-const matchMirEvents = (
-  beats: BeatMessage[],
+export const matchMirEvents = <T extends { audioTime: number }>(
+  beats: T[],
   reference: number[],
   toleranceSec: number,
   contextStartSec: number,
-): Array<{ beat: BeatMessage; time: number }> => {
+): Array<{ beat: T; time: number }> => {
   const columns = reference.length + 1;
   const size = (beats.length + 1) * columns;
   const counts = new Uint32Array(size);
@@ -578,7 +578,7 @@ const matchMirEvents = (
     }
   }
 
-  const matches: Array<{ beat: BeatMessage; time: number }> = [];
+  const matches: Array<{ beat: T; time: number }> = [];
   let i = 0;
   let j = 0;
 

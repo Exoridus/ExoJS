@@ -1,13 +1,10 @@
 import {
   PhasedSceneTransition,
   type PhasedSceneTransitionOptions,
-  RenderTexture,
-  ScaleModes,
   type SceneTransitionPhaseContext,
   type SceneTransitionPhaseRequirements,
-  ShaderFilter,
-  Sprite,
 } from '@codexo/exojs';
+import { RenderTexture, ScaleModes, ShaderFilter, Sprite } from '@codexo/exojs/rendering';
 
 import { isVfxBackendAvailable } from '#backendAvailability';
 import fragment from '#shaders/vfx-transition.frag';

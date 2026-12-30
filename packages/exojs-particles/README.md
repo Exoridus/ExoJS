@@ -1,7 +1,5 @@
 # @codexo/exojs/vfx
 
-> In v0.22, native particles are part of `@codexo/exojs/vfx`. The deprecated `/particles` subpath remains an identity-preserving compatibility entry until v0.23.
-
 Particle emitters, modular simulation, and instanced rendering for ExoJS. Use the package for bounded visual effects rather than treating every particle as an independent gameplay object.
 
 ## Install
@@ -15,7 +13,8 @@ This module ships inside Core. `ParticleSystem` brings its own renderer, so a pl
 ## Minimal working example
 
 ```ts
-import { Application, Color, type RenderingContext, Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
+import { type RenderingContext } from '@codexo/exojs/rendering';
 import { ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/vfx';
 
 class ParticleScene extends Scene {

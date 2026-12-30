@@ -1,5 +1,5 @@
 /**
- * Runs validated native rules, then ESLint in two memory-isolated passes.
+ * Runs validated native rules, then ESLint in memory-isolated passes.
  *
  * The rule set is type-aware, so a pass holds a TypeScript program for every
  * file it lints plus ESLint's own AST for each. Linting the engine, its tests,
@@ -30,7 +30,8 @@ interface LintPass {
 }
 
 export const LINT_PASSES: readonly LintPass[] = [
-  { name: 'engine', globs: ['src/**/*.ts', 'test/**/*.ts', 'examples/**/*.ts', 'scripts/**/*.{ts,mts,cts,mjs}', '*.config.ts'] },
+  { name: 'engine', globs: ['src/**/*.ts', 'examples/**/*.ts', 'scripts/**/*.{ts,mts,cts,mjs}', '*.config.ts'] },
+  { name: 'tests', globs: ['test/**/*.ts'] },
   {
     name: 'packages',
     globs: [

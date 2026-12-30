@@ -308,7 +308,7 @@ write('public/quests/act1.quests.json', { quests: [{ id: 'rescue-smith' }, { id:
 
 write(
   'src/quests.ts',
-  `import { AssetType, type AssetFactory, jsonSourceCodec, type AssetSourceCodec } from '@codexo/exojs';
+  `import { AssetType, type AssetFactory, jsonSourceCodec, type AssetSourceCodec } from '@codexo/exojs/assets';
 
 export interface QuestSchema { readonly quests: string }
 
@@ -335,7 +335,7 @@ export const questsType = new QuestsType();
 );
 write(
   'asset-formats.ts',
-  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/formats';
+  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
 import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
@@ -372,7 +372,7 @@ export default defineConfig({ base: '/game/', plugins: exojs({ assetTypes }) });
 );
 write(
   'src/main.ts',
-  `import { Application, Texture } from '@codexo/exojs';
+  `import { Application } from '@codexo/exojs'; import { Texture } from '@codexo/exojs/rendering';
 
 import ui from '../public/audio/digital.sprites.json';
 import plain from '../public/data/plain.json';

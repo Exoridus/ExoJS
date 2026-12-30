@@ -59,6 +59,9 @@ importers:
       '@types/node':
         specifier: ^26.6.2
         version: 26.6.12
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
       '@vitest/browser':
         specifier: ^5.1.2
         version: 5.1.2(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
@@ -110,6 +113,9 @@ importers:
       lint-staged:
         specifier: ^17.5.1
         version: 17.5.1
+      meshoptimizer:
+        specifier: 1.1.1
+        version: 1.1.1
       oxfmt:
         specifier: 0.79.0
         version: 0.79.0(@astrojs/compiler-rs@0.5.3)
@@ -158,6 +164,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      ws:
+        specifier: ^8.23.0
+        version: 8.23.0
 
   packages/create-exo-app:
     devDependencies:
@@ -199,6 +208,15 @@ importers:
         specifier: workspace:*
         version: link:../exojs-config
 
+  packages/exojs-assets:
+    devDependencies:
+      '@codexo/exojs':
+        specifier: workspace:*
+        version: link:../..
+      '@codexo/exojs-config':
+        specifier: workspace:*
+        version: link:../exojs-config
+
   packages/exojs-audio-fx:
     devDependencies:
       '@codexo/exojs':
@@ -222,6 +240,9 @@ importers:
       '@dimforge/rapier2d-compat':
         specifier: 0.19.3
         version: 0.19.3
+      '@dimforge/rapier3d-compat':
+        specifier: 0.21.0
+        version: 0.21.0
       '@newkrok/nape-js':
         specifier: 3.42.4
         version: 3.42.4
@@ -243,9 +264,15 @@ importers:
       '@webgpu/types':
         specifier: ^0.1.74
         version: 0.1.74
+      crashcat:
+        specifier: 0.0.5
+        version: 0.0.5(three@0.187.0)
       excalibur:
         specifier: 0.32.0
         version: 0.32.0
+      jolt-physics:
+        specifier: 1.1.2
+        version: 1.1.2
       matter-js:
         specifier: 0.20.0
         version: 0.20.0
@@ -282,6 +309,12 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      gltf-validator:
+        specifier: 2.0.0-dev.3.10
+        version: 2.0.0-dev.3.10
+      meshoptimizer:
+        specifier: 1.1.1
+        version: 1.1.1
     devDependencies:
       rollup:
         specifier: ^4.63.4
@@ -362,15 +395,6 @@ importers:
       typescript-eslint:
         specifier: ~8.70.1
         version: 8.70.1(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
-
-  packages/exojs-demo-assets:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
 
   packages/exojs-ldtk:
     devDependencies:
@@ -465,6 +489,9 @@ importers:
       '@codexo/exojs-config':
         specifier: workspace:*
         version: link:../exojs-config
+      meshoptimizer:
+        specifier: 1.1.1
+        version: 1.1.1
 
   packages/exojs-tiled:
     devDependencies:
@@ -576,9 +603,15 @@ importers:
       es-module-lexer:
         specifier: 2.2.0
         version: 2.2.0
+      exojs-022:
+        specifier: npm:@codexo/exojs@0.22.0
+        version: '@codexo/exojs@0.22.0'
       fflate:
         specifier: 0.8.4
         version: 0.8.4
+      meshoptimizer:
+        specifier: 1.1.1
+        version: 1.1.1
       monaco-editor:
         specifier: 0.55.1
         version: 0.55.1(patch_hash=7f23d0617717d3af88bc425627536b09b76fe883a9f3e43dc1341dcb4026018f)
@@ -628,6 +661,15 @@ importers:
       eslint-plugin-jsx-a11y-x:
         specifier: ^0.2.0
         version: 0.2.1(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
+      exojs-019:
+        specifier: npm:@codexo/exojs@0.19.0
+        version: '@codexo/exojs@0.19.0'
+      exojs-020:
+        specifier: npm:@codexo/exojs@0.20.0
+        version: '@codexo/exojs@0.20.0'
+      exojs-021:
+        specifier: npm:@codexo/exojs@0.21.0
+        version: '@codexo/exojs@0.21.0'
       pagefind:
         specifier: ^1.5.2
         version: 1.5.2
@@ -649,9 +691,6 @@ importers:
       stylelint-value-no-unknown-custom-properties:
         specifier: ^6.1.1
         version: 6.1.1(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
-      svgo:
-        specifier: ^4.1.0
-        version: 4.1.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -1014,6 +1053,18 @@ packages:
     peerDependencies:
       vite: 4.x || 5.x || 6.x
 
+  '@codexo/exojs@0.19.0':
+    resolution: {integrity: sha512-U0R4QM3TVEfOpwkuJRzAV0ekfW/NzMXG7xyVQIck6Inx5xWPBGS64MqDuDP6C/kTlfAaUomvZ+LXMDiFcBsJPg==}
+
+  '@codexo/exojs@0.20.0':
+    resolution: {integrity: sha512-cIDsRv6txIPAnmUjV9yVCUU+glVeIQKg27vpuP935HjLONaFYqj+MbQF1AfxjzMQZcmcUp3DWBlFDT5bIJRHMA==}
+
+  '@codexo/exojs@0.21.0':
+    resolution: {integrity: sha512-BGwjCcEYkvS17Myu5qeKcpl5ZxmzYyxjo6u7fVfizxTZPR48bgBamQpFHN/B/M8ntAiTu8eesJIOquhHDBYMOA==}
+
+  '@codexo/exojs@0.22.0':
+    resolution: {integrity: sha512-XmVTR97jp3FhwG0whXr8zf+drJv5id+0F/PIyxf7QpkiOuZRZsEUYVOXNe8LnYCs9hwZs3n17HNbFxOaD/jsGA==}
+
   '@csstools/color-helpers@6.1.1':
     resolution: {integrity: sha512-gLNsunvwf3mCi5u5o46/Z/JcJMnhbHSaZ69rkgPzNM3J4s8hWwpPUQB6/tt0EDFyCiWzxANlx+2LJwpYj4zS1w==}
     engines: {node: '>=20.19.0'}
@@ -1074,6 +1125,9 @@ packages:
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
+
+  '@dimforge/rapier3d-compat@0.21.0':
+    resolution: {integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==}
 
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
@@ -3682,6 +3736,14 @@ packages:
       typescript:
         optional: true
 
+  crashcat@0.0.5:
+    resolution: {integrity: sha512-8BcoWz5sfUxUTCzFlBImHNsWei4Wso18MOHkjeZjgEGCq+SPlbYr65USCCeVsEOTq1GM6Aai/HHvmgfpKw61dQ==}
+    peerDependencies:
+      three: '>=0.182.0'
+    peerDependenciesMeta:
+      three:
+        optional: true
+
   crc-32@1.2.2:
     resolution: {integrity: sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ==}
     engines: {node: '>=0.8'}
@@ -4311,6 +4373,9 @@ packages:
   globjoin@0.1.4:
     resolution: {integrity: sha512-xYfnw62CKG8nLkZBfWbhWwDw02CHty86jfPcc2cr3ZfeuK9ysoVPPEUxf21bAD/rWAgk52SuBrLJlefNy8mvFg==}
 
+  gltf-validator@2.0.0-dev.3.10:
+    resolution: {integrity: sha512-odJ4k0tRkGXiDGn78yDBg+fBbAIvBnXxh3RwAta0emSxGtyagFE8B4xELB1oYe3S5RD8Ci3uZAsZaascH2LAEQ==}
+
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
@@ -4531,6 +4596,9 @@ packages:
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
+
+  jolt-physics@1.1.2:
+    resolution: {integrity: sha512-rkwIYyagu1O7Kl4LbeUcfoYDKAHXcBl6KuJEXjGLcPWTrWO81sCB5IOMnMkiIjpgr+HnVqcAySAKnYlVW5mKXg==}
 
   js-binary-schema-parser@2.0.3:
     resolution: {integrity: sha512-xezGJmOb4lk/M1ZZLTR/jaBHQ4gG/lqQnJqdIv4721DMggsa1bDVlHXNeHYogaIEHD9vCRv0fcL4hMA+Coarkg==}
@@ -4777,6 +4845,9 @@ packages:
     resolution: {integrity: sha512-uIj4+faQ+MgHgwUW1l2PsPglZLOLOT1uErt06dAPtx2kjteLAkbsd/0FiYg/MGS+i7ZKLb7w2WClxHkzOOuryQ==}
     engines: {node: '>= 18'}
     hasBin: true
+
+  mathcat@0.0.13:
+    resolution: {integrity: sha512-d5KhlEP3p6/ACSGpgwSBPCiiubdVXYb95mkK/rfQd5DirqHjMTYpvX5AP3vZXiQGO4y9DomRgSjOYwXW3dhA+w==}
 
   mathml-tag-names@4.0.0:
     resolution: {integrity: sha512-aa6AU2Pcx0VP/XWnh8IGL0SYSgQHDT6Ucror2j2mXeFAlN3ahaNs8EZtG1YiticMkSLj3Gt6VPFfZogt7G5iFQ==}
@@ -6179,22 +6250,16 @@ packages:
     resolution: {integrity: sha512-9K2k72s4n7rV9s4bX0MyjbX9iBribvKZbBJKuEmTCZfeWJXs6Yh7bGpY4eoc7UufAjvpheBqwyZCOIPBvxCv0A==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
-      typescript: '*'
     peerDependenciesMeta:
       '@volar/language-service':
-        optional: true
-      typescript:
         optional: true
 
   volar-service-typescript@0.0.71:
     resolution: {integrity: sha512-yTtM/BVT6hoyEYnDtaCyAtNhdNeS/mhTTABlBOdw3NNiRBUin3IznFJpgfjer4c6RYopiPjjQjc9VFhxVl1mLw==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
-      typescript: '*'
     peerDependenciesMeta:
       '@volar/language-service':
-        optional: true
-      typescript:
         optional: true
 
   volar-service-yaml@0.0.71:
@@ -6581,8 +6646,8 @@ snapshots:
       volar-service-emmet: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       volar-service-html: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       volar-service-prettier: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(prettier@3.9.10)
-      volar-service-typescript: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3)
-      volar-service-typescript-twoslash-queries: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3)
+      volar-service-typescript: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
+      volar-service-typescript-twoslash-queries: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       volar-service-yaml: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       vscode-html-languageservice: 5.6.2
       vscode-uri: 3.2.0
@@ -6865,6 +6930,14 @@ snapshots:
       unplugin: 1.16.1
       vite: 8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
+  '@codexo/exojs@0.19.0': {}
+
+  '@codexo/exojs@0.20.0': {}
+
+  '@codexo/exojs@0.21.0': {}
+
+  '@codexo/exojs@0.22.0': {}
+
   '@csstools/color-helpers@6.1.1': {}
 
   '@csstools/css-calc@3.4.0(@csstools/css-parser-algorithms@4.0.0(@csstools/css-tokenizer@4.0.1))(@csstools/css-tokenizer@4.0.1)':
@@ -6905,6 +6978,8 @@ snapshots:
   '@dimforge/rapier2d-compat@0.19.3': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
+
+  '@dimforge/rapier3d-compat@0.21.0': {}
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
@@ -8534,7 +8609,7 @@ snapshots:
       '@vitest/mocker': 5.1.2(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       playwright: 1.63.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -8556,7 +8631,7 @@ snapshots:
   '@vitest/browser-webdriverio@5.0.0(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)(webdriverio@9.30.0(supports-color@10.2.2))':
     dependencies:
       '@vitest/browser': 5.1.2(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       webdriverio: 9.30.0(supports-color@10.2.2)
     transitivePeerDependencies:
       - bufferutil
@@ -8593,7 +8668,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
@@ -8621,7 +8696,7 @@ snapshots:
     optionalDependencies:
       '@typescript-eslint/eslint-plugin': 8.70.1(@typescript-eslint/parser@8.70.1(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       typescript: 6.0.3
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -9223,6 +9298,12 @@ snapshots:
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 6.0.3
+
+  crashcat@0.0.5(three@0.187.0):
+    dependencies:
+      mathcat: 0.0.13
+    optionalDependencies:
+      three: 0.187.0
 
   crc-32@1.2.2: {}
 
@@ -9965,6 +10046,8 @@ snapshots:
 
   globjoin@0.1.4: {}
 
+  gltf-validator@2.0.0-dev.3.10: {}
+
   graceful-fs@4.2.11: {}
 
   grapheme-splitter@1.0.4: {}
@@ -10167,6 +10250,8 @@ snapshots:
       '@pkgjs/parseargs': 0.11.0
 
   jiti@2.7.0: {}
+
+  jolt-physics@1.1.2: {}
 
   js-binary-schema-parser@2.0.3: {}
 
@@ -10385,6 +10470,8 @@ snapshots:
       uc.micro: 2.1.0
 
   marked@14.0.0: {}
+
+  mathcat@0.0.13: {}
 
   mathml-tag-names@4.0.0: {}
 
@@ -11878,14 +11965,13 @@ snapshots:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
       prettier: 3.9.10
 
-  volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3):
+  volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
     dependencies:
       vscode-uri: 3.2.0
     optionalDependencies:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
-      typescript: 6.0.3
 
-  volar-service-typescript@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3):
+  volar-service-typescript@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
     dependencies:
       path-browserify: 1.0.1
       semver: 7.8.6
@@ -11895,7 +11981,6 @@ snapshots:
       vscode-uri: 3.2.0
     optionalDependencies:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
-      typescript: 6.0.3
 
   volar-service-yaml@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
     dependencies:

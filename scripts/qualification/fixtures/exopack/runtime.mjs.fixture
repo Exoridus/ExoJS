@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { randomBytes, webcrypto } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { AssetPack } from '@codexo/exojs/exopack';
+import { startStaticServer } from '@codexo/exojs-cli';
+import {
+  AssetPipeline, FileNonceSequence, writeAssetPack,
+  verifyAssetPack, inspectAssetPack, extractAssetPack,
+  diffAssetPacks, reconstructAssetPack, compactAssetPack,
+} from '@codexo/exojs-build';
+
+const root = process.cwd();
+const checks = [];
+const record = (name, detail) => { checks.push({ name, ok: true, detail }); };
+const text = value => new TextEncoder().encode(value);
+const write = async (path, data) => {
+  const file = join(root, path);
+  await mkdir(join(file, '..'), { recursive: true });
+  await writeFile(file, data);
+};
+await write('assets/shared/data.json', '{ "answer": 42 }');
+await write('assets/levels/room.json', '{ "name": "first room" }');
+const large = new Uint8Array(4 * 1024 * 1024);
+let state = 0x9e3779b9;
+for (let i = 0; i < large.length; i++) {
+  state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+  large[i] = state & 255;
+}
+await write('assets/large.bin', large);
+for (let i = 0; i < 8; i++) await write(`assets/characters/${i}.json`, JSON.stringify({ id: i, health: 100 }));
+
+const config = {
+  assets: {
+    root: './assets', output: './public/content',
+    pack: { compression: 'auto', blockSize: 64 * 1024 },
+    types: { strict: true },
+    rules: [
+      { include: '**/*.json', processor: 'json' },
+      { include: 'levels/room.json', dependencies: ['../shared/data.json', '../textures/player.png'] },
+    ],
+  },
+};
+await write('exo.config.json', JSON.stringify(config));
+const pipeline = new AssetPipeline(config, { projectRoot: root });
+const cold = await pipeline.cook();
+const warm = await pipeline.cook();
+assert.equal(cold.cacheMisses, cold.assets.length);
+assert.equal(warm.cacheHits, cold.assets.length);
+await write('assets/characters/3.json', JSON.stringify({ id: 3, health: 80 }));
+const incremental = await pipeline.cook();
+assert.equal(incremental.cacheMisses, 1);
+assert.equal(incremental.cacheHits, cold.assets.length - 1);
+const production = await pipeline.pack();
+assert.equal(production.packs.length, 1);
+const definitions = pipeline.generateTypes({ check: true });
+assert.equal(definitions.stale, false);
+const single = production.packs[0];
+assert.equal((await verifyAssetPack(single.path)).assets, cold.assets.length);
+const pack = new AssetPack(Uint8Array.from(await readFile(single.path)));
+await pack.open();
+assert.equal(pack.stats.fetchedBlocks, 0);
+const range = await pack.read('large.bin', { offset: 1_000_000, length: 120 });
+assert.equal(range.length, 120);
+assert.equal(pack.stats.fetchedBlocks, 1);
+assert.deepEqual(JSON.parse(new TextDecoder().decode(await pack.read('characters/3.json'))), { id: 3, health: 80 });
+await pack.close();
+record('C: installed pipeline, source cooking, lazy partial read', { assets: cold.assets.length, coldMisses: cold.cacheMisses, warmHits: warm.cacheHits, incrementalMisses: incremental.cacheMisses });
+
+const multi = new AssetPipeline({ assets: { ...config.assets, output: './public/multi', groups: [
+  { name: 'shared', include: ['shared/**', 'textures/**'] },
+  { name: 'region', include: 'levels/**' },
+] } }, { projectRoot: root });
+const grouped = await multi.pack();
+assert.deepEqual(grouped.manifest.packs.find(item => item.name === 'region').dependencies, ['shared']);
+record('D: independently installed content groups', { groups: grouped.manifest.packs.map(item => item.name) });
+
+const keyBytes = randomBytes(32);
+const nonces = new FileNonceSequence(join(root, '.private-nonces'), keyBytes);
+await nonces.initialize();
+const encryption = { keyId: 'fixture-content', key: keyBytes, nonces };
+const signingPair = await webcrypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+const signing = { keyId: 'fixture-signing', key: signingPair.privateKey };
+const decryptionKey = await webcrypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+const trustedKeys = new Map([[signing.keyId, signingPair.publicKey]]);
+const verification = { requireSignature: true, trustedKeys, keyProvider: async () => decryptionKey };
+const protectedInputs = [
+  { key: 'secret.bin', type: 'binary', bytes: new Uint8Array(180_000).fill(57) },
+  { key: 'notice.txt', type: 'text', bytes: text('Public information'), encrypt: false },
+];
+const protectedPath = join(root, 'public/protected.exopack');
+const protectedBuild = await writeAssetPack(protectedPath, protectedInputs, { encryption, signing, verification, domain: 'qualification', blockSize: 64 * 1024 });
+const sealed = new AssetPack(Uint8Array.from(await readFile(protectedPath)), verification);
+await sealed.open();
+assert.equal((await sealed.read('secret.bin')).length, 180_000);
+assert.equal(new TextDecoder().decode(await sealed.read('notice.txt')), 'Public information');
+const wrongKey = await webcrypto.subtle.importKey('raw', randomBytes(32), 'AES-GCM', false, ['decrypt']);
+const denied = new AssetPack(Uint8Array.from(await readFile(protectedPath)), { ...verification, keyProvider: async () => wrongKey });
+await assert.rejects(denied.read('secret.bin'));
+const untrusted = new AssetPack(Uint8Array.from(await readFile(protectedPath)));
+await assert.rejects(untrusted.open());
+await Promise.all([sealed.close(), denied.close(), untrusted.close()]);
+const protectedUpdated = await writeAssetPack(join(root, 'protected-update.exopack'), [
+  protectedInputs[0], { ...protectedInputs[1], bytes: text('Updated public information') },
+], { previous: protectedPath, layout: 'patch', alignment: 8, encryption, signing, verification, domain: 'qualification', blockSize: 64 * 1024 });
+const encryptedHashes = protectedBuild.manifest.blocks.filter(block => block.keyId !== undefined).map(block => block.hash);
+assert.deepEqual(protectedUpdated.manifest.blocks.filter(block => block.keyId !== undefined).map(block => block.hash), encryptedHashes);
+await verifyAssetPack(protectedUpdated.path, verification);
+await write('.private-content-key.bin', keyBytes);
+await write('.public-signing-key.bin', new Uint8Array(await webcrypto.subtle.exportKey('raw', signingPair.publicKey)));
+keyBytes.fill(0);
+record('E: signed index, authenticated blocks, denial and byte-preserving encrypted reuse', { reusedEncryptedBlocks: encryptedHashes.length });
+
+const initialInputs = Array.from({ length: 24 }, (_, i) => ({ key: `regions/${String(i).padStart(3, '0')}.bin`, type: 'binary', bytes: new Uint8Array(64 * 1024).fill(i) }));
+const before = await writeAssetPack(join(root, 'before.exopack'), initialInputs, { layout: 'patch', alignment: 1024 * 1024, compression: 'none', blockSize: 64 * 1024 });
+const changed = initialInputs.map((entry, i) => i === 9 ? { ...entry, bytes: new Uint8Array(64 * 1024).fill(234) } : entry);
+const updateStarted = performance.now();
+const after = await writeAssetPack(join(root, 'after.exopack'), changed, { previous: before.path, layout: 'patch', alignment: 1024 * 1024, compression: 'none', blockSize: 64 * 1024 });
+const updateMs = performance.now() - updateStarted;
+const difference = await diffAssetPacks(before.path, after.path);
+assert.equal(difference.changed.length, 1);
+assert.equal(difference.missingBytes, 64 * 1024);
+assert.equal(difference.movedBlocks, 0);
+assert.equal(after.reusedBlocks, 23);
+const oldBytes = await readFile(before.path);
+const newBytes = await readFile(after.path);
+assert.deepEqual(newBytes.subarray(160, oldBytes.length), oldBytes.subarray(160));
+const reconstruction = await reconstructAssetPack(before.path, after.path, join(root, 'rebuilt.exopack'));
+assert.equal(reconstruction.acquiredBytes, 64 * 1024);
+assert.equal(reconstruction.reusedBlocks, 23);
+assert.equal((await verifyAssetPack(reconstruction.path)).indexHash, after.indexHash);
+const compacted = await compactAssetPack(after.path, join(root, 'compact.exopack'));
+assert.ok(compacted.byteLength < after.byteLength / 8);
+assert.equal((await verifyAssetPack(compacted.path)).assets, initialInputs.length);
+const extracted = await extractAssetPack(single.path, join(root, 'extracted'), { keys: ['characters/3.json'] });
+assert.deepEqual(JSON.parse(await readFile(join(extracted.directory, 'characters/3.json'), 'utf8')), { id: 3, health: 80 });
+record('F: stable placement, missing-block reconstruction, compaction and extraction', { updateMs, unchangedBlocks: after.reusedBlocks, acquiredBytes: reconstruction.acquiredBytes, initialBytes: before.byteLength, updatedBytes: after.byteLength, compactedBytes: compacted.byteLength });
+
+const info = {
+  single: `content/${single.path.split(/[\\/]/).at(-1)}`,
+  multi: grouped.manifest.packs.map(item => ({ ...item, url: `multi/${item.path}` })),
+  entries: (await inspectAssetPack(single.path)).summary.assets,
+};
+const served = await startStaticServer({ root: join(root, 'public'), port: 0, host: '127.0.0.1', spaFallback: false });
+const servedPack = new AssetPack(new URL(info.single, served.url).href);
+try {
+  await servedPack.open();
+  assert.equal(servedPack.stats.fetchedBlocks, 0);
+  assert.deepEqual(await servedPack.read('large.bin', { offset: 131072, length: 64 }), large.subarray(131072, 131136));
+  assert.equal(servedPack.stats.fetchedBlocks, 1);
+  record('C: installed exo serve supports default strong-version ExoPack ranges', servedPack.stats);
+} finally {
+  await servedPack.close();
+  await served.close();
+}
+try {
+  await access(join(root, 'cooked-player.ktx2'));
+  await writeAssetPack(join(root, 'public/cooked.exopack'), [
+    { key: 'textures/player.png', type: 'texture', format: 'ktx2', file: join(root, 'cooked-player.ktx2') },
+  ], { compression: 'none' });
+  info.cooked = 'cooked.exopack';
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+await write('public/runtime-info.json', JSON.stringify(info));
+await write('node-results.json', JSON.stringify({ checks, info }, null, 2));
+await Promise.all([pipeline.close(), multi.close()]);
+console.log(JSON.stringify({ passed: checks.length, checks }));

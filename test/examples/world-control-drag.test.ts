@@ -2,9 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
+
+import * as Exo from '../support/example-runtime';
 
 interface DragScene extends Exo.Scene {
   emitterX: number;

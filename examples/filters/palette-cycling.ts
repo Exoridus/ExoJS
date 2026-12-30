@@ -1,18 +1,9 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  LutFilter,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-  type Texture,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { LutFilter, type RenderingContext, Sprite, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
-const PRIMARY_RAMP = assets.primaryRamp;
+const PRIMARY_RAMP = assets.textures.primaryRamp;
 
 const RAMP_SIZE = 256;
 

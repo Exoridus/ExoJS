@@ -21,7 +21,7 @@ describe('Playground project compiler', () => {
       {
         path: 'src/Tree.tsx',
         source:
-          'import { Container } from "@codexo/exojs"; import { size } from "./config.js"; export const Tree = () => <Container width={size} />;',
+          'import { Container } from "@codexo/exojs/rendering"; import { size } from "./config.js"; export const Tree = () => <Container width={size} />;',
       },
       { path: 'src/config.ts', source: 'export const size: number = 240;' },
     ];

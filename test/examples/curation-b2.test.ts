@@ -45,9 +45,11 @@ const sceneClass = (path: string, name: string): new () => object => {
     GamepadButton: { South: 2 },
     Asset: { type: (_type: string, source: string) => ({ source }) },
     assets: {
-      platformerTilesImage: { source: '/tiles.png' },
-      backgroundForest: { source: '/forest.png' },
-      spaceShipBlue: { source: '/ship.png' },
+      textures: {
+        platformerTilesImage: { source: '/tiles.png' },
+        backgroundForest: { source: '/forest.png' },
+        spaceShipBlue: { source: '/ship.png' },
+      },
     },
   }) as new () => object;
 };

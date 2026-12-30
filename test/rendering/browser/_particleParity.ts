@@ -17,7 +17,7 @@ import {
   Turbulence,
   type UpdateModule,
   VelocityOverLifetime,
-} from '@codexo/exojs/particles';
+} from '@codexo/exojs/vfx';
 
 const curve = (): Curve =>
   new Curve([

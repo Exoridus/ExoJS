@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PointLight3D } from '#PointLight3D';
+import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 
 describe('spatial environment color admission', () => {
@@ -26,6 +27,51 @@ describe('spatial environment color admission', () => {
     expect(() => environment.validate()).not.toThrow();
     light.color[1] = NaN;
     expect(() => environment.validate()).toThrow(RangeError);
+  });
+
+  it.each(['ambientIntensity', 'sunIntensity'] as const)('rejects unrepresentable %s', property => {
+    const environment = new SpatialEnvironment();
+    environment[property] = 1e100;
+    expect(() => environment.validate()).toThrow(RangeError);
+  });
+
+  it.each([{ intensity: 1e100 }, { radius: 1e100 }, { position: { x: 0, y: -1e100, z: 0 } }])(
+    'rejects values outside float32 in assignment-only point lights: %j',
+    options => {
+      const environment = new SpatialEnvironment();
+      environment.pointLights.push(...Array.from({ length: 8 }, () => new PointLight3D()), new PointLight3D(options));
+      expect(() => environment.validate()).toThrow(RangeError);
+    },
+  );
+
+  it('validates the shared public capacity independently of the strategy', () => {
+    const environment = new SpatialEnvironment();
+    const light = new PointLight3D();
+
+    for (let index = 0; index < 9; index++) {
+      environment.pointLights.push(light);
+    }
+
+    expect(environment.maxPointLights).toBe(256);
+    expect(() => {
+      environment.maxPointLights = 8;
+    }).toThrow('more than 8');
+    expect(() => environment.validate()).not.toThrow();
+    environment.pointLights.length = 257;
+    environment.pointLights.fill(light);
+    expect(() => environment.validate()).toThrow(RangeError);
+    environment.maxPointLights = spatialLightAssignmentCapacity;
+    expect(() => environment.validate()).not.toThrow();
+    environment.pointLights.length = spatialLightAssignmentCapacity + 1;
+    environment.pointLights.fill(light);
+    expect(() => environment.validate()).toThrow(RangeError);
+    expect(() => {
+      environment.maxPointLights = spatialLightAssignmentCapacity + 1;
+    }).toThrow(RangeError);
+    expect(() => {
+      environment.lightingMode = 'invalid' as never;
+    }).toThrow(RangeError);
+    expect(environment.lightingMode).toBe('auto');
   });
 
   it('rejects malformed, sparse, negative and unrepresentable RGB before GPU submission', () => {

@@ -1,12 +1,12 @@
-import type { AttributeType, GeometryUsage, Material, Topology } from '@codexo/exojs';
-import type { View } from '@codexo/exojs/renderer-sdk';
 import type { WebGl2Backend } from '@codexo/exojs/renderer-sdk';
-import { BufferTypes, BufferUsage, RenderingPrimitives } from '@codexo/exojs/renderer-sdk';
 import { WebGl2Shader } from '@codexo/exojs/renderer-sdk';
 import { AbstractWebGl2Renderer } from '@codexo/exojs/renderer-sdk';
 import { uploadBufferRange, uploadBufferStore, WebGl2RenderBuffer, type WebGl2RenderBufferRuntime } from '@codexo/exojs/renderer-sdk';
 import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk';
 import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from '@codexo/exojs/renderer-sdk';
+import type { AttributeType, GeometryUsage, Material, Topology } from '@codexo/exojs/rendering';
+import type { View } from '@codexo/exojs/rendering';
+import { BufferTypes, BufferUsage, RenderingPrimitives } from '@codexo/exojs/rendering';
 
 import type { ParticleGlState } from '#gpu/ParticleGlState';
 import type { ParticleRenderOutput } from '#ParticleRenderOutput';

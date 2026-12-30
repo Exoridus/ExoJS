@@ -1,23 +1,10 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Pointer,
-  Rectangle,
-  type RenderingContext,
-  Scene,
-  SceneState,
-  Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  SystemOrder,
-  Text,
-} from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug';
-import { BoxShape, MouseJoint, type PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, SystemOrder } from '@codexo/exojs';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { BoxShape, MouseJoint, type PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics/2d';
+import { Graphics, type RenderingContext, Sprite, Spritesheet, type SpritesheetData, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 class SpriteFollowsBodyScene extends Scene {
@@ -30,10 +17,6 @@ class SpriteFollowsBodyScene extends Scene {
   private readonly dragLine = new Graphics();
   private grabPoint = { x: 0, y: 0 };
   private releasing = false;
-  private readonly hint = new Text('Grab a crate. Drag, then release to throw.', { fillColor: Color.white, fontSize: 15 }).setAnchor(
-    0.5,
-    1,
-  );
   private characters!: SpritesheetData;
   private tiles!: SpritesheetData;
   private dragJoint: MouseJoint | null = null;
@@ -43,24 +26,22 @@ class SpriteFollowsBodyScene extends Scene {
   private showColliders = false;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    await this.loader.load(assets.platformerTilesImage);
-    this.characters = (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData;
-    this.tiles = (await this.loader.load(assets.platformerTilesAtlas)) as SpritesheetData;
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    await this.loader.load(assets.textures.platformerTilesImage);
+    this.characters = (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData;
+    this.tiles = (await this.loader.load(assets.atlases.platformerTiles)) as SpritesheetData;
   }
 
   override init(): void {
     this.world = this.systems.add(
       new PhysicsWorld({
         gravity: { x: 0, y: 1400 },
-        fixedDelta: this.app.fixedTimeStep,
         interpolation: true,
-        frameAlphaSource: () => this.app.frameAlpha,
       }),
       { order: SystemOrder.Physics },
     );
-    const tiles = new Spritesheet(this.loader.get(assets.platformerTilesImage), this.tiles);
-    const characters = new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.characters);
+    const tiles = new Spritesheet(this.loader.get(assets.textures.platformerTilesImage), this.tiles);
+    const characters = new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.characters);
     this.sheets.push(tiles, characters);
 
     for (let x = 112; x <= 1200; x += 64) {
@@ -223,7 +204,6 @@ class SpriteFollowsBodyScene extends Scene {
     }
 
     const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
-    this.hint.setScale(Math.min(scale, this.app.width / 340)).setPosition(this.app.width / 2, this.app.height - 8 * scale);
     const crate = this.objects[1]!;
     this.grabHint.setScale(scale).setPosition(crate.position.x, crate.getBounds().top - 12 * scale);
   }
@@ -249,7 +229,6 @@ class SpriteFollowsBodyScene extends Scene {
 
     if (!this.interacted) {
       context.render(this.grabHint);
-      context.render(this.hint, { view: context.screenView });
     }
   }
 
@@ -264,7 +243,6 @@ class SpriteFollowsBodyScene extends Scene {
     this.debug?.destroy();
     this.sprites.forEach(sprite => sprite.destroy());
     this.sheets.forEach(sheet => sheet.clear());
-    this.hint.destroy();
     this.dragLine.destroy();
   }
 }

@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Spritesheet,
-  type SpritesheetData,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, Spritesheet, type SpritesheetData } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, slider, toggle } from '@examples/runtime';
 
 const CHARACTERS = ['beige', 'green', 'pink', 'purple', 'yellow'];
@@ -25,8 +17,8 @@ class SpritesheetFramesScene extends Scene {
   override async load(): Promise<void> {
     const app = this.app;
     const { width, height } = app;
-    const texture = this.loader.get(assets.platformerCharactersImage);
-    const data = (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData;
+    const texture = this.loader.get(assets.textures.platformerCharactersImage);
+    const data = (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData;
 
     this.spritesheet = new Spritesheet(texture, data);
 

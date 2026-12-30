@@ -1,4 +1,4 @@
-import { Assets } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
 
 // #region guide:title-catalog
 export const TitleAssets = Assets.from({

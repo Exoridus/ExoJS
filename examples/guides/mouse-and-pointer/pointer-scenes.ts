@@ -1,4 +1,6 @@
-import { Pointer, Scene, Sprite } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Pointer } from '@codexo/exojs/input';
+import { Sprite } from '@codexo/exojs/rendering';
 
 interface PointerPosition {
   x: number;

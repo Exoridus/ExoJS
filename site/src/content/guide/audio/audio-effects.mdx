@@ -9,9 +9,9 @@ import Callout from '../../../components/Callout.astro';
 
 # Audio effects
 
-Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
+Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
 
-Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/en/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
+Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
 
 ## The filter chain
 
@@ -19,7 +19,7 @@ A bus's filter chain is `inputNode → [filter₁ → filter₂ → ...] → pan
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { CompressorEffect, DelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
+import { CompressorEffect, DelayEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -36,7 +36,7 @@ Remove a filter to take it out of the chain without destroying it:
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { ReverbEffect } from '@codexo/exojs/audio-fx';
+import { ReverbEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 declare const reverb: ReverbEffect;
@@ -60,7 +60,7 @@ A dynamics compressor that clamps the dynamic range of audio passing through it.
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { CompressorEffect } from '@codexo/exojs/audio-fx';
+import { CompressorEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -89,7 +89,7 @@ With a track playing on the music bus, this meter grows while the compressor att
 `ReverbEffect` simulates acoustic space by convolving audio through a procedurally-generated impulse response:
 
 ```ts
-import { ReverbEffect } from '@codexo/exojs/audio-fx';
+import { ReverbEffect } from '@codexo/exojs/audio/dsp';
 
 const reverb = new ReverbEffect({
     durationSeconds: 2,   // IR length — longer = bigger space
@@ -105,7 +105,7 @@ Changing `durationSeconds` or `decay` on a live `ReverbEffect` rebuilds its impu
 `DelayEffect` creates an echo with configurable feedback:
 
 ```ts
-import { DelayEffect } from '@codexo/exojs/audio-fx';
+import { DelayEffect } from '@codexo/exojs/audio/dsp';
 
 const delay = new DelayEffect({
     delaySeconds: 0.3,    // echo interval
@@ -121,8 +121,9 @@ Both effects expose a live `wet` mix. Adjust `delaySeconds` and `feedback` on th
 A sidechain compressor — when the sidechain bus exceeds a threshold, the main signal is attenuated. Common use case: automatically lower music volume when voice-over plays:
 
 ```ts
-import { type Application, AudioBus } from '@codexo/exojs';
-import { DuckingEffect } from '@codexo/exojs/audio-fx';
+import { type Application } from '@codexo/exojs';
+import { AudioBus } from '@codexo/exojs/audio';
+import { DuckingEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -147,8 +148,8 @@ application.audio.music.addEffect(ducker);
 Several filters cover tone shaping and modulation effects:
 
 ```ts
-import { HighpassFilter, LowpassFilter } from '@codexo/exojs';
-import { ChorusEffect, EqualizerEffect } from '@codexo/exojs/audio-fx';
+import { HighpassFilter, LowpassFilter } from '@codexo/exojs/audio';
+import { ChorusEffect, EqualizerEffect } from '@codexo/exojs/audio/dsp';
 
 // Three-band equalizer — low shelf, peaking mid, high shelf
 const eq = new EqualizerEffect({ low: 3, mid: -2, high: 4 });
@@ -161,7 +162,7 @@ const hp = new HighpassFilter({ frequency: 200, resonance: 1 });
 const chorus = new ChorusEffect({ rateHz: 1.5, depthMs: 5, wet: 0.5 });
 ```
 
-All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/en/api/equalizer-effect/) documents individual band frequencies; the [`ChorusEffect`](/ExoJS/en/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/en/api/lowpass-filter/) references cover constructor options in detail.
+All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/api/equalizer-effect/) documents individual band frequencies; the [`ChorusEffect`](/ExoJS/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/api/lowpass-filter/) references cover constructor options in detail.
 
 ## Distortion and modulation effects
 
@@ -173,7 +174,7 @@ Soft-clip saturation through a tanh-based `WaveShaperNode` curve, followed by a 
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { DistortionEffect } from '@codexo/exojs/audio-fx';
+import { DistortionEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -187,7 +188,7 @@ Sweeps a cascade of allpass filters with a sine LFO, producing moving notches in
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { PhaserEffect } from '@codexo/exojs/audio-fx';
+import { PhaserEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -201,7 +202,7 @@ A short (0.5–20 ms) LFO-modulated delay with a feedback loop, producing the cl
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { FlangerEffect } from '@codexo/exojs/audio-fx';
+import { FlangerEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -215,7 +216,7 @@ Amplitude-modulates the signal with a sine LFO for classic volume pulsing: the g
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { TremoloEffect } from '@codexo/exojs/audio-fx';
+import { TremoloEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -229,7 +230,7 @@ Multiplies the input by a carrier oscillator, producing sum/difference sidebands
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { RingModulatorEffect } from '@codexo/exojs/audio-fx';
+import { RingModulatorEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -243,7 +244,7 @@ An envelope-driven wah: a rectifier and smoothing filter track input loudness an
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { AutoWahEffect } from '@codexo/exojs/audio-fx';
+import { AutoWahEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -259,7 +260,7 @@ A stereo delay whose taps cross-feed between channels, bouncing echoes hard-left
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { PingPongDelayEffect } from '@codexo/exojs/audio-fx';
+import { PingPongDelayEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -273,7 +274,7 @@ A limiter-style compressor — a `DynamicsCompressorNode` at its highest ratio w
 
 ```ts
 import type { Application } from '@codexo/exojs';
-import { LimiterEffect } from '@codexo/exojs/audio-fx';
+import { LimiterEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 
@@ -288,8 +289,9 @@ Convolves the signal with a real impulse response instead of `ReverbEffect`'s pr
 An impulse response is just an audio file, so it loads like any other sound — there is no separate asset type for it. Load it with `{ type: 'sound', source: 'ir/concert-hall.wav' }` (or as a catalog leaf) and hand the result straight to the effect:
 
 ```ts
-import { type Application, Sound } from '@codexo/exojs';
-import { ConvolutionEffect } from '@codexo/exojs/audio-fx';
+import { type Application } from '@codexo/exojs';
+import { Sound } from '@codexo/exojs/audio';
+import { ConvolutionEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 declare const hall: Sound;
@@ -311,8 +313,8 @@ A `WorkletEffect` loads its processor asynchronously — the bus rewires itself 
 </Callout>
 
 ```ts
-import type { AudioBus } from '@codexo/exojs';
-import { BitCrusherEffect, GranularEffect, PitchShiftEffect, VocoderEffect } from '@codexo/exojs/audio-fx';
+import type { AudioBus } from '@codexo/exojs/audio';
+import { BitCrusherEffect, GranularEffect, PitchShiftEffect, VocoderEffect } from '@codexo/exojs/audio/dsp';
 
 declare const modulatorBus: AudioBus;
 
@@ -336,8 +338,9 @@ All four have live `wet` controls. `PitchShiftEffect` exposes `pitch`; `Granular
 Bus-level filters affect everything on that bus. Create isolated chains for specific sound categories:
 
 ```ts
-import { type Application, AudioBus, LowpassFilter, Sound } from '@codexo/exojs';
-import { ReverbEffect } from '@codexo/exojs/audio-fx';
+import { type Application } from '@codexo/exojs';
+import { AudioBus, LowpassFilter, Sound } from '@codexo/exojs/audio';
+import { ReverbEffect } from '@codexo/exojs/audio/dsp';
 
 declare const application: Application;
 declare const wind: Sound;
@@ -373,4 +376,4 @@ The whole routing as a graph: a music and an effects lane, each with its own bus
 
 ## Where to go next
 
-Continue with [Beat detection](/ExoJS/en/guide/audio/beat-detection/), which covers tempo tracking and beat analysis — how to sync game logic to the rhythm of your music.
+Continue with [Audio composition and recording](/ExoJS/guide/audio/audio-composition/), which reuses sources and effects across scenes. To drive visuals from music, go to [Make a scene react to music](/ExoJS/guide/audio/beat-detection/).

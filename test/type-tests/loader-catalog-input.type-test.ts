@@ -15,7 +15,9 @@
 // and `tsconfig.type-tests.json` again with `--strictNullChecks false` on the
 // command line. Every assertion below must hold identically in all three.
 
-import { Assets, type Loader, type Scene, type Texture } from '@codexo/exojs';
+import { type Scene } from '@codexo/exojs';
+import { Assets, type Loader } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import { LoadPriority } from '#assets/Loader';
 

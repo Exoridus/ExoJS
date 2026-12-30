@@ -4,19 +4,24 @@ import {
   type AnimationPlayback,
   type AnimationPlayOptions,
   type AnimationStateOptions,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { Quaternion } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
 
 import { createSpatialAnimationController } from '#animation/createSpatialAnimationController';
 import { SpatialModelAnimationTarget } from '#animation/SpatialModelAnimationTarget';
 import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
 import { MorphWeights3D } from '#deformation/MorphWeights3D';
 import { SkeletonPose3D } from '#deformation/SkeletonPose3D';
+import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import type { PbrMaterial3D } from '#pbr/PbrMaterial3D';
+import type { SpatialEnvironment } from '#SpatialEnvironment';
 
 import { fail, requireGltfValue } from './gltfData';
-import type { GltfModel } from './GltfModel';
+import { bindGltfLights, createGltfLights, type GltfLightInstance } from './gltfLights';
+import type { GltfModel, GltfPrimitive } from './GltfModel';
 import type { GltfSchema } from './gltfSchema';
 
 export interface GltfInstantiateOptions<Schema extends GltfSchema = GltfSchema> {
@@ -26,7 +31,21 @@ export interface GltfInstantiateOptions<Schema extends GltfSchema = GltfSchema> 
   readonly clock?: 'frame' | 'fixed';
   /** Loop all default controller states through the native state options. Default false, because glTF declares no looping policy. */
   readonly loop?: boolean;
+  /** Attach selected scene lights for this instance's lifetime. Omit for manual lighting. */
+  readonly environment?: SpatialEnvironment;
 }
+
+const readTransform = (data: Float32Array, index: number, target: { position: Vector3; rotation: Quaternion; scale: Vector3 }): void => {
+  const offset = index * 10;
+  target.position.set(requireGltfValue(data[offset]), requireGltfValue(data[offset + 1]), requireGltfValue(data[offset + 2]));
+  target.rotation.set(
+    requireGltfValue(data[offset + 3]),
+    requireGltfValue(data[offset + 4]),
+    requireGltfValue(data[offset + 5]),
+    requireGltfValue(data[offset + 6]),
+  );
+  target.scale.set(requireGltfValue(data[offset + 7]), requireGltfValue(data[offset + 8]), requireGltfValue(data[offset + 9]));
+};
 
 const sceneIndex = (model: GltfModel, requested: number | string | undefined): number | undefined => {
   if (requested === undefined) {
@@ -58,10 +77,14 @@ const attachAnimator = (host: Node3D, controller: AnimationController): void => 
  * One model instance, itself an ordinary native Node3D. Its controller is an
  * attached native component, advanced by the existing scene animation lifecycle.
  * Destroying the instance releases its controller, poses and primitive nodes,
- * including nodes detached by the caller, while shared model resources survive.
+ * including nodes detached by the caller, and releases its model ownership.
  */
 export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D {
   public readonly nodes: readonly Node3D[];
+  /** One native batch per rigid instanced primitive. */
+  public readonly instancedMeshes: readonly InstancedMesh3D[];
+  public readonly lights: readonly GltfLightInstance[];
+  /** Ordinary and deformed meshes, including individual morph fallback copies. */
   public readonly meshes: readonly Mesh3D[];
   public readonly skeletons: readonly SkeletonPose3D[];
   public readonly morphWeights: ReadonlyMap<number, MorphWeights3D>;
@@ -70,6 +93,9 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
   public readonly sceneIndex: number | undefined;
   private readonly _owned: Array<{ destroy(): void }> = [];
   private readonly _primitiveNodes = new Map<number, readonly Mesh3D[]>();
+  private readonly _batches = new Map<number, InstancedMesh3D[]>();
+  private readonly _bindings: Array<{ primitive: GltfPrimitive; target: Mesh3D | InstancedMesh3D }> = [];
+  private _variant: number | null = null;
   private _released = false;
 
   /** Prefer model.instantiate(). @internal */
@@ -85,13 +111,13 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
     const morphWeights = new Map<number, MorphWeights3D>();
     this.nodes = nodes;
     this.meshes = meshes;
+    const batches: InstancedMesh3D[] = [];
+    this.instancedMeshes = batches;
     this.skeletons = skeletons;
     this.morphWeights = morphWeights;
 
     try {
-      if (model.destroyed) {
-        throw new Error('Cannot instantiate a destroyed glTF model.');
-      }
+      model._trackInstance(this);
 
       for (const definition of model.nodes) {
         const node = new Node3D(definition.name || null);
@@ -120,7 +146,14 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
         this._owned.push(pose);
       }
 
-      this._createMeshNodes(nodes, meshes, skeletons, morphWeights);
+      this.lights = createGltfLights(this, nodes, model.nodes, model.lights);
+
+      if (options.environment !== undefined && this.lights.length > 0) {
+        this._owned.push(bindGltfLights(options.environment, this.lights));
+      }
+
+      this._createMeshNodes(nodes, meshes, skeletons, morphWeights, batches);
+      Object.freeze(batches);
 
       this.animationTarget = new SpatialModelAnimationTarget(nodes, morphWeights, options.clock ?? 'frame');
       this._owned.push(this.animationTarget);
@@ -157,11 +190,42 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
     }
   }
 
+  private _createBatches(
+    nodeIndex: number,
+    parent: Node3D,
+    label: string | null,
+    primitives: readonly GltfPrimitive[],
+    transforms: Float32Array,
+    batches: InstancedMesh3D[],
+  ): void {
+    const nodeBatches: InstancedMesh3D[] = [];
+    this._batches.set(nodeIndex, nodeBatches);
+    const init = { position: new Vector3(), rotation: new Quaternion(), scale: new Vector3() };
+    const count = transforms.length / 10;
+
+    for (const primitive of primitives) {
+      const batch = new InstancedMesh3D(primitive.geometry, primitive.material, { initialCapacity: count });
+      this._owned.push(batch);
+      batch.name = label;
+
+      for (let index = 0; index < count; index++) {
+        readTransform(transforms, index, init);
+        batch.add(init);
+      }
+
+      this._bindPrimitive(primitive, batch);
+      nodeBatches.push(batch);
+      batches.push(batch);
+      parent.addChild(batch);
+    }
+  }
+
   private _createMeshNodes(
     nodes: readonly Node3D[],
     meshes: Mesh3D[],
     skeletons: readonly SkeletonPose3D[],
     morphWeights: Map<number, MorphWeights3D>,
+    batches: InstancedMesh3D[],
   ): void {
     const model = this.model;
 
@@ -171,26 +235,54 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
       }
 
       const mesh = requireGltfValue(model.meshes[definition.mesh]);
-      const primitiveNodes: Mesh3D[] = [];
-      this._primitiveNodes.set(nodeIndex, primitiveNodes);
-      let weights: MorphWeights3D | undefined;
+      const transforms = model._instanceTransforms.get(nodeIndex);
+      const parent = requireGltfValue(nodes[nodeIndex]);
+      const label = mesh.name || definition.name || null;
 
-      if (mesh.weights.length > 0) {
-        weights = new MorphWeights3D(mesh.weights.length, definition.weights ?? mesh.weights);
-        morphWeights.set(nodeIndex, weights);
-        this._owned.push(weights);
+      if (transforms !== undefined && mesh.weights.length === 0) {
+        this._createBatches(nodeIndex, parent, label, mesh.primitives, transforms, batches);
+        continue;
       }
 
-      for (const primitive of mesh.primitives) {
-        const skin =
-          definition.skin === undefined
-            ? undefined
-            : {
-                pose: requireGltfValue(skeletons[definition.skin]),
-                weights: requireGltfValue(primitive.skinWeights.get(definition.skin)),
-              };
-        const morph =
-          primitive.morphTargets === undefined || weights === undefined ? undefined : { targets: primitive.morphTargets, weights };
+      this._createIndividualMeshes(nodeIndex, parent, label, meshes, skeletons, morphWeights);
+    }
+  }
+
+  private _createIndividualMeshes(
+    nodeIndex: number,
+    parent: Node3D,
+    label: string | null,
+    meshes: Mesh3D[],
+    skeletons: readonly SkeletonPose3D[],
+    morphWeights: Map<number, MorphWeights3D>,
+  ): void {
+    const definition = requireGltfValue(this.model.nodes[nodeIndex]);
+    const mesh = requireGltfValue(this.model.meshes[requireGltfValue(definition.mesh)]);
+    const transforms = this.model._instanceTransforms.get(nodeIndex);
+    const primitiveNodes: Mesh3D[] = [];
+    this._primitiveNodes.set(nodeIndex, primitiveNodes);
+    let weights: MorphWeights3D | undefined;
+
+    if (mesh.weights.length > 0) {
+      weights = new MorphWeights3D(mesh.weights.length, definition.weights ?? mesh.weights);
+      morphWeights.set(nodeIndex, weights);
+      this._owned.push(weights);
+    }
+
+    for (const primitive of mesh.primitives) {
+      const skin =
+        definition.skin === undefined
+          ? undefined
+          : {
+              pose: requireGltfValue(skeletons[definition.skin]),
+              weights: requireGltfValue(primitive.skinWeights.get(definition.skin)),
+            };
+      const morph =
+        primitive.morphTargets === undefined || weights === undefined ? undefined : { targets: primitive.morphTargets, weights };
+
+      const count = definition.instanceCount ?? 1;
+
+      for (let copy = 0; copy < count; copy++) {
         const renderable =
           skin === undefined && morph === undefined
             ? new Mesh3D(primitive.geometry, primitive.material)
@@ -198,15 +290,90 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
                 ...(skin === undefined ? {} : { skin }),
                 ...(morph === undefined ? {} : { morph }),
               });
-        renderable.name = mesh.name || definition.name || null;
+        renderable.name = label;
         this._owned.push(renderable);
         meshes.push(renderable);
-        primitiveNodes.push(renderable);
-        requireGltfValue(nodes[nodeIndex]).addChild(renderable);
+        this._bindPrimitive(primitive, renderable);
+
+        if (transforms !== undefined) {
+          readTransform(transforms, copy, renderable);
+        }
+
+        if (copy === 0) {
+          primitiveNodes.push(renderable);
+        }
+
+        parent.addChild(renderable);
+      }
+    }
+
+    Object.freeze(primitiveNodes);
+  }
+
+  private _bindPrimitive(primitive: GltfPrimitive, target: Mesh3D | InstancedMesh3D): void {
+    if (Object.keys(primitive.source.variantMaterials).length > 0) {
+      this._bindings.push({ primitive, target });
+    }
+  }
+
+  /** Source variant index, or null for the authored defaults. */
+  public get selectedVariant(): number | null {
+    return this._variant;
+  }
+
+  /** Select by source index or unique name. Unmapped choices restore the authored material. */
+  public selectVariant(variant: number | string): this {
+    const names = this.model.variants;
+    const index = typeof variant === 'number' ? variant : names.indexOf(variant);
+
+    if (!Number.isInteger(index) || index < 0 || index >= names.length) {
+      return fail('variants', 'unknown material variant.');
+    }
+
+    if (typeof variant === 'string' && names.lastIndexOf(variant) !== index) {
+      return fail('variants', 'ambiguous variant name; use its index.');
+    }
+
+    return this._applyVariant(index);
+  }
+
+  /** Restore authored defaults without altering shared materials or other model instances. */
+  public resetVariant(): this {
+    return this._applyVariant(null);
+  }
+
+  private _applyVariant(index: number | null): this {
+    if (this.destroyed || this.model.destroyed) {
+      throw new Error('Cannot change variants of a destroyed instance.');
+    }
+
+    // Validate all affected resources before changing any visible binding.
+    const materials = this._bindings.map(({ primitive, target }) => {
+      const mapped = index === null ? undefined : primitive.source.variantMaterials[index];
+      const material = mapped === undefined ? primitive.material : this.model.getMaterial(mapped);
+
+      if (target.destroyed || material.destroyed) {
+        throw new Error('Cannot bind a destroyed primitive or material.');
       }
 
-      Object.freeze(primitiveNodes);
+      return material;
+    });
+
+    for (const [i, binding] of this._bindings.entries()) {
+      binding.target.material = requireGltfValue(materials[i]);
     }
+
+    this._variant = index;
+
+    return this;
+  }
+
+  /** Return the native rigid population for a node and primitive. Slots follow source accessor order. */
+  public getInstancedMesh(node: number | Schema['nodes'], primitive = 0): InstancedMesh3D {
+    const index = this.nodes.indexOf(this.getNode(node));
+    const batch = Number.isInteger(primitive) && primitive >= 0 ? this._batches.get(index)?.[primitive] : undefined;
+
+    return batch ?? fail(`nodes[${index}].mesh`, 'node has no instanced primitive at the requested index.');
   }
 
   /** Play an authored clip by index or unique name through the native controller. Clips do not auto-start. */
@@ -317,9 +484,17 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
 
     this._owned.length = 0;
     this._primitiveNodes.clear();
+    this._batches.clear();
+    this._bindings.length = 0;
 
     try {
       super.destroy();
+    } catch (error) {
+      first ??= error;
+    }
+
+    try {
+      this.model._releaseInstance(this);
     } catch (error) {
       first ??= error;
     }

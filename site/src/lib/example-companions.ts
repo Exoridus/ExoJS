@@ -1,12 +1,6 @@
 const withExtension = (path: string): string => (/\.[a-z]+$/.test(path) ? path : `${path}.ts`);
 
-/**
- * Source files an example imports besides its own entry file, as paths below
- * `examples/`. The playground runs and exports only the entry file; these are
- * the files a copy of it needs next to it: sibling modules (a worker entry
- * included, whatever bundler suffix it carries) and the shared `@examples/*`
- * helpers.
- */
+/** Direct imports to copy into the editable project and its export. */
 export const findExampleCompanions = (source: string, entryPath: string): string[] => {
   const slash = entryPath.lastIndexOf('/');
   const directory = slash === -1 ? '' : entryPath.slice(0, slash + 1);
@@ -16,11 +10,28 @@ export const findExampleCompanions = (source: string, entryPath: string): string
     const specifier = match[1].replace(/\?.*$/, '');
 
     if (specifier.startsWith('./')) {
-      companions.add(directory + withExtension(specifier.slice(2)));
+      // A TypeScript source names its sibling by the emitted .js; the file behind it is the .ts.
+      const sibling = /\.tsx?$/.test(entryPath) ? specifier.slice(2).replace(/\.js$/, '.ts') : specifier.slice(2);
+      companions.add(directory + withExtension(sibling));
     } else if (specifier.startsWith('@examples/')) {
       companions.add(`shared/${withExtension(specifier.slice('@examples/'.length))}`);
     }
   }
 
   return [...companions];
+};
+
+const showcaseModules = new Set([
+  'shared/vfx-scene.ts',
+  'shared/advanced-lighting.ts',
+  'shared/graphics-lab.ts',
+  'shared/radiance-showcase.ts',
+]);
+
+/** Open the implementation beside a thin launcher. Execution still starts at the entry. */
+export const exampleSourceTabs = (entryPath: string, source: string): string[] => {
+  const companions = findExampleCompanions(source, entryPath).filter(path => path !== 'shared/runtime.ts' && path !== entryPath);
+  const implementation = companions.find(path => showcaseModules.has(path));
+
+  return implementation ? [implementation, entryPath, ...companions.filter(path => path !== implementation)] : [entryPath, ...companions];
 };

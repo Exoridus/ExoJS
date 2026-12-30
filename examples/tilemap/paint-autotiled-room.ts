@@ -1,32 +1,14 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Spritesheet,
-  Text,
-  TextureRegion,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Sprite, Spritesheet, Text, TextureRegion } from '@codexo/exojs/rendering';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet, WangSet } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { demoPanel, startExample, toggle, trackPressButtons } from '@examples/runtime';
+import { assets } from '@codexo/exojs-assets';
+import { startExample, trackPressButtons, unitsPerCssPixel } from '@examples/runtime';
 
 const TILE = 64;
 const WIDTH = 16;
 const HEIGHT = 9;
 const MASK_TILES = Array.from({ length: 16 }, (_, mask) => mask);
-const DIRECTIONS = [
-  [0, -1, 1],
-  [1, 0, 2],
-  [0, 1, 4],
-  [-1, 0, 8],
-] as const;
-
 const TILE_FRAMES = [
   'block',
   'vertical_bottom',
@@ -59,7 +41,7 @@ class AutoTiledRoomScene extends Scene {
   private readonly numbers: Text[] = [];
   private sheet!: Spritesheet;
   private pressButtons!: ReturnType<typeof trackPressButtons>;
-  private panel!: ReturnType<typeof demoPanel>;
+
   private readonly wang = new WangSet({ tilesetIndex: 0, type: 'edge', blobMap: Object.fromEntries(MASK_TILES.map(mask => [mask, mask])) });
   private erase = false;
   private painting = false;
@@ -67,7 +49,10 @@ class AutoTiledRoomScene extends Scene {
   private selected = { x: 0, y: 0 };
 
   override async load(): Promise<void> {
-    this.sheet = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    this.sheet = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
     this.tileset = new TileSet({
       name: 'stone-room',
       tileWidth: TILE,
@@ -115,14 +100,10 @@ class AutoTiledRoomScene extends Scene {
       this.legend.addChild(sample, label);
     }
 
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: { masks: toggle('Show masks', false) },
-      onChange: (_key, _value, values) => {
-        this.showMasks = values.masks;
-      },
+    this.inputs.onTrigger(Keyboard.M, () => {
+      this.showMasks = !this.showMasks;
     });
+    this.inputs.onTrigger(Keyboard.R, () => this.reset());
     this.app.input.onPointerDown.add(this.onDown);
     this.app.input.onPointerMove.add(this.onMove);
     this.app.input.onPointerUp.add(this.onEnd);
@@ -176,7 +157,14 @@ class AutoTiledRoomScene extends Scene {
       return;
     }
 
-    this.erase = button === 2;
+    const x = Math.floor((pointer.x - this.worldRoot.x) / this.worldRoot.scale.x / TILE);
+    const y = Math.floor((pointer.y - this.worldRoot.y) / this.worldRoot.scale.y / TILE);
+
+    if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) {
+      return;
+    }
+
+    this.erase = button === 2 || this.layer.getTileAt(x, y) != null;
     this.painting = true;
     this.paint(pointer);
   };
@@ -190,7 +178,10 @@ class AutoTiledRoomScene extends Scene {
   };
 
   override update(): void {
-    const { scale: k, width, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const k = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const width = this.app.width / k,
+      contentHeight = this.app.height / k,
+      compact = width < 560;
     const legendHeight = this.showMasks ? (compact ? 92 : 60) : 0;
     const scale = Math.min(this.app.width / (WIDTH * TILE), (Math.max(1, contentHeight - legendHeight - 8) * k) / (HEIGHT * TILE));
 
@@ -212,11 +203,6 @@ class AutoTiledRoomScene extends Scene {
       this.numbers[mask]!.setPosition((x + 14) * k, (y + 28) * k);
       this.numbers[mask]!.style.fontSize = 14 * k;
     });
-    const mask = this.layer.getTileAt(this.selected.x, this.selected.y)?.localTileId;
-
-    this.panel.status(
-      `Cell ${this.selected.x},${this.selected.y} | ${mask === undefined ? 'empty' : `mask ${mask} | NESW ${DIRECTIONS.map(([, , bit]) => (mask & bit ? '1' : '0')).join('')}`} | ${this.painting ? 'painting' : 'ready'}`,
-    );
   }
 
   override draw(context: RenderingContext): void {
@@ -231,7 +217,7 @@ class AutoTiledRoomScene extends Scene {
     this.app.input.onPointerCancel.remove(this.onEnd);
     window.removeEventListener('pointerup', this.onEnd);
     window.removeEventListener('blur', this.onEnd);
-    this.panel?.dispose();
+
     this.worldRoot.destroy();
     this.legend.destroy();
     this.pressButtons?.dispose();

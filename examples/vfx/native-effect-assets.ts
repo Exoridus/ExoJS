@@ -1,17 +1,9 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type LoaderScope,
-  Scene,
-  type Seconds,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, Graphics, Text } from '@codexo/exojs/rendering';
 import { ParticleSystem, VisualEffect, type VisualEffectDocument, type VisualEffectInstance, VisualEffectSystem } from '@codexo/exojs/vfx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const width = 1200;
@@ -24,7 +16,7 @@ const controls = {
 };
 type Selection = 'Campfire' | 'Explosion' | 'Shockwave';
 const colors = { Amber: new Color(0xffb44c), Azure: new Color(0x55ceff), Violet: new Color(0xce7dff) };
-const descriptors = { Campfire: assets.vfxCampfire, Explosion: assets.vfxExplosion, Shockwave: assets.vfxShockwave };
+const descriptors = { Campfire: assets.effects.campfire, Explosion: assets.effects.explosion, Shockwave: assets.effects.shockwave };
 
 const label = (text: string, x: number, y: number, size = 14, color = 0x92a6bc): Text =>
   new Text(text, { fontSize: size, fillColor: new Color(color), fontFamily: 'sans-serif' }).setPosition(x, y);

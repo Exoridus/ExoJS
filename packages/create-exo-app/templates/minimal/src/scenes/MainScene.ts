@@ -1,6 +1,7 @@
 // #region guide:minimal-scene
 import type { Seconds } from '@codexo/exojs';
-import { Color, Graphics, Scene } from '@codexo/exojs';
+import { Color, Scene } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 export class MainScene extends Scene {
   private readonly _box = new Graphics();

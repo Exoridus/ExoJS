@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "attribution": "None required",
+  "samples": [
+    {
+      "name": "Upright",
+      "file": "Upright0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C2_f_RR1.wav",
+      "sourceHash": "03cb58c95040d16a4b5b8cb018372e55f80ca1e44c122df165af1cdf524a6e59",
+      "sha256": "34a392c28fccaff1607619188beb6087bcb457a805546f1beb4cef0443c1f25e",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Upright",
+      "file": "Upright1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C3_f_RR1.wav",
+      "sourceHash": "385249d5d2e5c2696cc29d0bc2f35f072ad88939545bc3b38793be98a324a7af",
+      "sha256": "da5fbb0a5fa369e8be63a0d35288eefbfdb74b3ba4c7f5ab54859c9f59d1eb17",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Upright",
+      "file": "Upright2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C4_f_RR1.wav",
+      "sourceHash": "c804b8af3109aee316a8e0551ed66e2fdc7861369aebafaa9b872f104f11b8fd",
+      "sha256": "a12be7905cb6e3afd8d9e7d78bcfb47a44a767ef41a0ef83a2273ce2643f29c1",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Upright",
+      "file": "Upright3.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C5_f_RR1.wav",
+      "sourceHash": "ee5a4568c4be267904908fc7e67ddf284980a8025667d0aee09f3ef39ce8efb6",
+      "sha256": "8661c33bd7cfec905c9cede11a63f98e28abf6c0a161682eb41f9c7d3f3000f2",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Pizzicato",
+      "file": "Pizzicato0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Violin/Pizz/LLVln_Pizz_A3_f_RR1.wav",
+      "sourceHash": "8f400b390219271d04eb9fc0247493d92089f2ca982b9a23be682bec18b7972d",
+      "sha256": "63a5cdd966cfefcb8548d4c562b94f9e6aef23229979514af2e6869f84ce9adc",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Pizzicato",
+      "file": "Pizzicato1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Violin/Pizz/LLVln_Pizz_A4_f_RR1.wav",
+      "sourceHash": "bf68ed22022538e70f6b04098a03a224dc0acb7b35334bce3af0b3196bc24455",
+      "sha256": "4c05ecb865687731f7974039ba4e23016fa44fe8a36b72b21ebd343eb63e997a",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Flute",
+      "file": "Flute0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A3_v3_1.wav",
+      "sourceHash": "8a24758e25e1b6036fc8ca55cdff129d18d70b0719cdb63f6eb6dc756b41cfc7",
+      "sha256": "ced3ee87e4f3db5e6af937b93331fe84d5efb9793f8bffc828a5b7bad9637a85",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Flute",
+      "file": "Flute1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A4_v3_1.wav",
+      "sourceHash": "9958014f58a16b5b28b8a8b3afe2e28a9f5af5b68c9bc9057ea2cbdfcadbf4df",
+      "sha256": "a16c952b6f96abaa8fb27b5b99619cb6dc65d7a3222604039f14ab37095ddc01",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Flute",
+      "file": "Flute2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A5_v3_1.wav",
+      "sourceHash": "36f09bd6d712c9c55d4e32e15bca12966f0dc96206973c8aa25088036f662513",
+      "sha256": "14d65ba75048ce608d26bbfea012b7f262eb9604bf9064b75654faa009b069d5",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Violin",
+      "file": "Violin0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_D3_v2.wav",
+      "sourceHash": "77893dbf1ea1be8c40ad756d16b916298e6b1b0742495e9853e020375592357c",
+      "sha256": "0bae1930a5227157e28887867b07575468f18ccbea57bdedc537971690291697",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Violin",
+      "file": "Violin1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_C4_v2.wav",
+      "sourceHash": "5857387b40c412f756ef281c1171247664432a4e5078c98142d595d15cd92ef9",
+      "sha256": "9b8580b2b4a8a93b918138c807f22350b35ed09bb4768c04b7d844f602faa23a",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Violin",
+      "file": "Violin2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_G4_v2.wav",
+      "sourceHash": "a1d6d5a0397541692e2f88a0cd9820eabe90407784ee631aa3bfa74772637a65",
+      "sha256": "d6c7077bc128cba85353fb0a2465c5cf491176ac270dd689ecdb1c4924905144",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Bass",
+      "file": "Bass0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav",
+      "sourceHash": "5591160a867b21ba193d601390c9e1f35ec8d5deb0de686a410d25a98a103b06",
+      "sha256": "c855ce7fd65ef7b57a47f35bc4ba5cd591e24718e68581444b37411b4a433f5f",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Bass",
+      "file": "Bass1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C%232_v1_rr1.wav",
+      "sourceHash": "41804fc70cf82bd1c475611e315b14b1adf5effbd3369028302a681b54064b3f",
+      "sha256": "50ee39ccaa99cabfcca1c787f5ce1e0c12828099b0e3f248fcacf5efa0beed27",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Percussion",
+      "file": "Percussion0.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/VSCO%201%20Percussion/drums/bass/bdrum_f_1.wav",
+      "sourceHash": "e9a83b08229d395aacd76d8d2d7796d08c449a27be86aea0e9e6829f96611eec",
+      "sha256": "41fd0b150bd84ef5ecb6cedc268626c3d7846ffe20c52d331cf68f36b005737a",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Percussion",
+      "file": "Percussion1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/VSCO%201%20Percussion/drums/snare/drum1/snare1_f_1.wav",
+      "sourceHash": "a2b30cc19bd5688ee6d11629b53d24192c5dcc2033f41332cea9a789bc87b744",
+      "sha256": "0500d8bd118fab2f01702cf5d3ac91d8d768e01bbfd9ea2e6f34fef04430476c",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Percussion",
+      "file": "Percussion2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/VSCO%201%20Percussion/drums/snare/drum1/snare1_click.wav",
+      "sourceHash": "3f6aaba722d83629c2bc5dbbba3815eca496658cef3f6a48ae6972c74ba5b5e2",
+      "sha256": "774a255bcd67131df7e757cfd7e7cc702ff6b22187a5d1864870c394fcab35ce",
+      "author": "Versilian Studios and VSCO 2 CE contributors",
+      "terms": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "Synth",
+      "file": "Synth0.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/bass/bass_hard_c.flac",
+      "author": "ani_music",
+      "original": "https://freesound.org/s/165309/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "53a702cd607ae57e70376af668ce31b7d154a29f9c52dd990d2f8991dcf0b51e",
+      "sha256": "25aaf0600be49fdd778c65b5a9c972d3adfbdcb8252953cb69eb41f189f59c64"
+    },
+    {
+      "name": "Synth",
+      "file": "Synth1.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/bass/bass_dnb_f.flac",
+      "author": "Exsomniel",
+      "original": "https://freesound.org/s/206134/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "56a75b06105131ea5a81ca2c1f3a0e73b90e6cb88f7aabe3a55bcb07a8b3e0d6",
+      "sha256": "8eab40fba0b79d5128610698b14ac8434edf1d1699473040818304d0f8397e7e"
+    },
+    {
+      "name": "Circuit",
+      "file": "Circuit0.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/drums/one-shots/kick/bd_haus.flac",
+      "author": "Rodrigo The Mad",
+      "original": "https://freesound.org/s/137722/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "b9aa2aa81a8ccabc1a93763e689587447860497a661ed03ba3f9bd6c06e99346",
+      "sha256": "abc0b1d8ee598748126fb23c96d2f6adbb109655ca7214ab53217a64550b5ac4"
+    },
+    {
+      "name": "Circuit",
+      "file": "Circuit1.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/drums/one-shots/snare/sn_dub.flac",
+      "author": "Adriak909",
+      "original": "https://freesound.org/s/173142/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "165ddba961a14430ae6bbc0fad465d975c9b0b28a454c89076ab4d21b0f4613b",
+      "sha256": "74abc6e46b382678c786b88a7e130f5048f3756baab78d057e925eff73ebb657"
+    },
+    {
+      "name": "Circuit",
+      "file": "Circuit2.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/drums/one-shots/electric/elec_blip.flac",
+      "author": "looppool",
+      "original": "https://freesound.org/s/13121/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "6d082528d45fe31a07104a430ed229f8782e322bf985f9299099c000755214b5",
+      "sha256": "82a49a354a7da7cf06922fc96657187717e5bfa808e13de9032207a210d4a6cf"
+    },
+    {
+      "name": "Bell",
+      "file": "Bell0.wav",
+      "url": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/drums/one-shots/electric/elec_bell.flac",
+      "author": "looppool",
+      "original": "https://freesound.org/s/13116/",
+      "terms": "https://raw.githubusercontent.com/alex-esc/sample-pi/f14596be37abf227bf77d198c9b0b60d9eb4dca9/README.md",
+      "sourceHash": "3e94a475dd4fd588f6547d1e0bf4bb22d9f39858498fdf72751b60a008f6164d",
+      "sha256": "c7726693a1674a3c479a30b245c64a37fd0bc7910e331060380abc4a6577dca3"
+    }
+  ],
+  "transform": "FFmpeg 7.1.1, mono PCM16 at 24000 Hz, truncate at 2.5 seconds, linear fade from 2.15 to 2.5 seconds"
+}

@@ -78,6 +78,24 @@ describe('KTX2 decode dispatch', () => {
     ]);
   });
 
+  test.each([
+    ['etc1s-r', [Format.Bc7RgbaUnorm, Format.Bc4RUnorm], Format.Bc4RUnorm, 4],
+    ['etc1s-rg', [Format.Astc4x4Unorm, Format.Bc5RgUnorm], Format.Bc5RgUnorm, 5],
+    ['etc1s-rg', [Format.EacRg11Unorm, Format.Bc7RgbaUnorm], undefined, 13],
+    ['uastc-rg', [Format.Etc2Rgb8Unorm, Format.Astc4x4Unorm], Format.Astc4x4Unorm, 10],
+    ['uastc-rg', [Format.Bc7RgbaUnormSrgb, Format.Bc1RgbUnorm], undefined, 13],
+    ['uastc-rgb-data', [Format.Etc2Rgb8Unorm], undefined, 13],
+  ] as const)('selects %s using the logical layout and available targets', async (name, formats, expected, targetId) => {
+    const transcode = vi.fn(async (_buffer, _descriptor, target) => {
+      expect(target.id).toBe(targetId);
+
+      return [new Uint8Array(expected === undefined ? 8 * 4 * 4 : compressedLevelByteLength(expected, 8, 4))];
+    });
+    const payload = await decodeKtx2(fixture(`basis-channels/${name}`), name, formats, transcode);
+    expect(payload.kind === 'compressed' ? payload.format : undefined).toBe(expected);
+    expect(transcode).toHaveBeenCalledOnce();
+  });
+
   test('preserves premultiplied alpha and rejects truncated worker output', async () => {
     const buffer = fixture('basis/uastc-alpha-linear');
     const view = new DataView(buffer);

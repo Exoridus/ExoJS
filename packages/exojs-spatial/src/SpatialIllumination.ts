@@ -1,5 +1,5 @@
-import type { MultiRenderTarget, RenderTexture } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { MultiRenderTarget, RenderTexture } from '@codexo/exojs/rendering';
 
 import type { SpatialEnvironment } from './SpatialEnvironment';
 import type { SpatialShader } from './SpatialShader';

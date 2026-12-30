@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
 
 import { TremoloEffect } from '../../src/effects/TremoloEffect';
 
@@ -174,7 +174,7 @@ describe('TremoloEffect', () => {
       // construction defers node setup instead of creating it synchronously.
       vi.resetModules();
       const { TremoloEffect: FreshTremoloEffect } = await import('../../src/effects/TremoloEffect');
-      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs');
+      const { onAudioContextReady: freshAudioContextReady } = await import('@codexo/exojs/audio');
       const effect = new FreshTremoloEffect();
       expect(() => effect.inputNode).toThrow('TremoloEffect not yet initialized.');
 

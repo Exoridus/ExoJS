@@ -10,7 +10,16 @@ import Callout from '../../../components/Callout.astro';
 
 # Keyboard & actions
 
-ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/en/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
+ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
+
+## Move something first
+
+<a id="action-mapping"></a>
+<ExamplePreview chapter="input" slug="action-mapping" />
+
+Click the preview, then use WASD and Space, or a controller's left stick and South button. Hold D and add W: the diagonal is no faster than a straight line. Both devices drive the same two named actions.
+
+Use [named actions](#named-actions) for gameplay controls. The single-key bindings in the next sections suit shortcuts, menus and rebinding screens.
 
 ## Scene-scoped bindings
 
@@ -23,6 +32,8 @@ The scene's `this.inputs` registry creates bindings that are automatically dispo
 | `onActive(channel, callback)` | Every frame while the key is held down |
 | `onStop(channel, callback)` | Once when the key transitions from active to inactive |
 
+The next two blocks are alternative method fragments for a scene such as `src/scenes/MainScene.ts`. Merge the bindings into a single `init()` if you combine them. The first assumes your own `player.jump()` and `togglePause()`. The second uses the movement fields in its linked source. Import `Keyboard` as shown there.
+
 Each returns an `InputBinding` you can call `.unbind()` on to detach early. The `threshold` option (in ms) overrides the 300 ms default for `onTrigger`:
 
 <SourceSnippet
@@ -32,7 +43,7 @@ Each returns an `InputBinding` you can call `.unbind()` on to detach early. The 
   title="examples/guides/keyboard-and-actions/trigger-threshold.ts"
 />
 
-For held-key patterns — movement, continuous actions — use `onActive`/`onStop` to track a boolean flag, then consume it in `update`:
+If you handle a held key without an action map, track it with `onActive`/`onStop` and consume the flag in `update`:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/movement.ts"
@@ -180,7 +191,8 @@ Keyboard and pointer platform events accept optional `timeStamp` and `timeOrigin
 A frame runs zero, one or several fixed steps, so the frame API does not fit fixed-step code: `jump.pressed` is `true` in every fixed step of the frame the press happened in, and in none when that frame runs no step. Read a button's `tick` view there instead. It hands each press and release to exactly one fixed step — a frame without a step keeps them for the next one, and a frame with several delivers them to the first — and counts them, so two taps before a step arrive as `pressCount` 2 rather than one lost `true`. `tick.active` and `tick.value` give the held state for every step:
 
 ```ts
-import { ActionMap, ButtonAction, Keyboard, Scene } from '@codexo/exojs';
+import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Scene } from '@codexo/exojs';
 
 class Game extends Scene {
     private readonly controls = new ActionMap({ jump: new ButtonAction(Keyboard.Space) });
@@ -233,7 +245,7 @@ Give the player one movement action with two bindings. Read the vector once per 
   title="examples/guides/keyboard-and-actions/player-scene.ts"
 />
 
-Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/en/guide/recipes/build-orb-dodge/#what-you-need).
+Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/guide/recipes/build-orb-dodge/#what-you-need).
 
 ### Structuring input in production scenes
 
@@ -285,7 +297,7 @@ The rule of thumb: gameplay is `this.inputs`; system input is `app.input`.
 - **`ButtonAction`** — `value` (0..1), `active`, `pressed`, `released`. Sources may be digital or analog; the strongest one wins. `pressed` and `released` both fire on the same frame for a tap that started and ended between two frames, so a fast press is never missed.
 - **`AxisAction`** — a signed `value` in -1..1, from a stick axis or from two opposing button groups (`{ negative, positive }`). Either side may be omitted for a one-sided axis.
 - **`VectorAction`** — a 2D `value`, from `{ x, y }` stick axes or from `{ up, down, left, right }` buttons. The result is clamped to unit length, so a digital diagonal is no faster than a cardinal direction.
-- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. Covered in their own chapter, [Chords and sequences](/ExoJS/en/guide/input/chords-and-sequences/).
+- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. See [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences).
 
 Pass one binding directly or several as an array; options are always a separate second argument (`new ButtonAction(GamepadButton.RightTrigger, { threshold: 0.5 })`).
 
@@ -304,17 +316,11 @@ Choose a listener when an edge should call a handler during the input phase, bef
 <a id="keyboard"></a>
 <ExamplePreview chapter="input" slug="keyboard" />
 
-WASD movement with `onActive`/`onStop` — the standard held-key pattern.
+WASD movement with `onActive`/`onStop`.
 
-<a id="key-rebinding"></a>
 <ExamplePreview chapter="input" slug="key-rebinding" />
 
-Press J to enter rebind mode, then press any key to reassign the jump action.
-
-<a id="action-mapping"></a>
-<ExamplePreview chapter="input" slug="action-mapping" />
-
-A single sprite controlled by both keyboard (WASD + Space) and gamepad (left stick + South button), demonstrating the "best input wins" pattern.
+Press J to enter rebind mode, then press the key that should jump from now on. Escape cancels. J and R are reserved.
 
 <TryIt
   examples={['input/keyboard', 'input/key-rebinding', 'input/action-mapping']}
@@ -368,6 +374,50 @@ A scope is not a `preventDefault()`: it decides which of your actions sees a con
 
 `when` still answers a different question. It says whether a map is active at all given the scene's state (`'active'`, `'paused'`, `'always'`); a scope says which of the currently active contexts gets an overlapping control.
 
+## Chords and sequences
+
+`ChordAction` and `SequenceAction` extend the named action layer for controls that need more than one button. They consume the same ordered input batches as `ButtonAction`, so several steps that happen between two frame boundaries are still observed in their real source-event order.
+
+<SourceSnippet
+  source="examples/guides/chords-and-sequences/combo-scene.ts"
+  region="chords-and-sequences"
+  language="ts"
+  title="examples/guides/chords-and-sequences/combo-scene.ts"
+/>
+
+`+` means simultaneous channels in one step; `>` advances to the next step; `|` alternates between whole alternatives within one step — see "Alternation" below. A single atomic platform batch never invents ordering: `A` and `B` entering together does not satisfy `A>B` — see below.
+
+`SequenceAction` also exposes `progress` — `completedSteps / totalSteps`, handy for rendering a partial-combo hint. It never reaches `1`: the same update that completes the final step sets `triggered` and snaps `progress` straight back to `0`, so the real range is `[0, (n-1)/n]` for `n` steps. It resets to `0` on a mismatch, or whenever the map itself is reset (a scene suspend, or losing availability under a `when` policy — see [pause menu](/ExoJS/guide/recipes/pause-menu/)). A `maxGap`/`timeout` expiry resets it too, but only once the NEXT relevant input event arrives (see "Tuning restart behavior" below) — a half-completed pattern can hold a stale, non-zero `progress` for an arbitrarily long real gap if nothing else touches a bound channel in the meantime; there is no timer ticking it down on its own.
+
+The example consumes `triggered` in its frame update. If the special move launches a physics character, check `special.tick.triggered` in `fixedUpdate` instead. That prevents a frame with several physics steps from launching the move several times. Use `special.tick.triggerCount` when two completions before the next step should count twice.
+
+### Not text or IME input
+
+String patterns resolve case-insensitive `Keyboard` enum names only (`'Control+S'`, `'control+s'`), plus a handful of shorthand aliases (`Ctrl` for `Control`, `Cmd`/`Command`/`Super` for `Meta`, `Opt` for `Alt`, `Esc` for `Escape`) — see [Modifier sides](/ExoJS/guide/input/keyboard-and-actions/#modifier-sides). They are not a text or IME API: they never decode typed characters, dead keys, or composed input, and reject any token that is not a known `Keyboard` member or alias. Use DOM text input outside the game channel system for localized characters, composition, and editable text.
+
+Array patterns accept keyboard, pointer, gamepad-button, and gamepad-axis channels directly — mix a chord step of several channels as a nested array: `new SequenceAction([Keyboard.J, Keyboard.J, [Keyboard.Control, Keyboard.K]])`. A repeated single-channel step like the two `Keyboard.J` entries above requires a genuine release between them: holding `J` down after the first step is accepted does not also satisfy the second, since a step only advances on a fresh press (an inactive-to-active transition), never merely because a channel already reads as held. Gamepad channels are resolved against the pad the owning `ActionMap` was given, so a chord or sequence bound to `GamepadButton.South` follows its player's controller without naming a slot.
+
+### Alternation: `|`
+
+`|` separates alternatives within one step — the step is satisfied if ANY ONE of them is. Precedence, loosest to tightest: `>` separates steps, `|` separates alternatives, `+` joins channels within one alternative — `'Control+S|Meta+S'` is "`Control` and `S`, or `Meta` and `S`", and `'A+B|C>D'` is "(`A` and `B`) or `C`, then `D`".
+
+This composes with the same strongest/weakest reduction `ButtonAction`/`ChordAction` already use for analog sources: an alternation reports the strongest of its alternatives, and each alternative (like any chord) reports the weakest of its own members — so `new ChordAction([GamepadButton.LeftTrigger])` alternating with a `South+RightTrigger` chord still reports each alternative's own least-engaged member, not a collapsed boolean.
+
+In array form, wrap every alternative in its own array, even a single-channel one, so it is never ambiguous with a plain chord: `[[Keyboard.Control, Keyboard.K], [Keyboard.Meta, Keyboard.K]]` is the array form of `'Control+K|Meta+K'`. A step written as `[Keyboard.A, Keyboard.B]` still means "`A` and `B` required together" (a chord), exactly as before — mixing a bare channel and a nested alternative within the same step is rejected.
+
+Switching from one alternative to another within the same `SequenceAction` step is never treated as an unrelated, mismatching entry — only a channel belonging to NONE of the step's alternatives resets progress (see "Tuning restart behavior" below).
+
+### Same-batch entries never invent an order
+
+A `ChannelEventBatch` is one atomic platform event — every channel it wrote arrives together, in one indivisible group (see [action mapping](/ExoJS/guide/input/keyboard-and-actions/#action-mapping-one-intent-many-devices)). `SequenceAction` only advances a step when the step's own channels transition from inactive to active on their own, without an unrelated tracked channel entering in that same batch. So if `A` and `B` both go from released to held within one batch, a `'A>B'` pattern reports no progress at all rather than guessing which one "came first" — the platform never told it. Two channels changing together CAN satisfy a single chord step, though: `'Control+K'` accepts `Control` and `K` arriving in the same batch, because that is exactly what the step itself requires.
+
+### Tuning restart behavior
+
+`maxGap` (default `600`ms) bounds the time between two consecutive accepted steps; `timeout` (default `3000`ms) bounds the whole pattern from its first accepted step to its last. Both are checked against the source events' monotonic timestamps when the next relevant input event arrives — they do not schedule timers and do not wake an otherwise idle frame.
+
+By default (`resetOnMismatch: true`), an unrelated tracked channel entering resets progress to the start; the very same batch can still restart the pattern on its first step if that step's own channels are the only thing it touched. Set `resetOnMismatch: false` to ignore an out-of-order channel instead of discarding progress — the pattern simply keeps waiting for its actual next step.
+
+
 ## Where to go next
 
-Continue with [Mouse and pointer](/ExoJS/en/guide/input/mouse-and-pointer/), which covers the unified pointer system — mouse, touch, and pen input with multi-touch slot management and gesture recognition.
+Continue with [Mouse and pointer](/ExoJS/guide/input/mouse-and-pointer/), which covers the unified pointer system — mouse, touch, and pen input with multi-touch slot management and gesture recognition.

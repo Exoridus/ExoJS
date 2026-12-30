@@ -1,4 +1,6 @@
-import { Color, Rectangle, type Seconds, Spritesheet, Texture, Time } from '@codexo/exojs';
+import { Color, type Seconds, Time } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Spritesheet, Texture } from '@codexo/exojs/rendering';
 
 import { Constant } from '../src/distributions/Constant';
 import { Range } from '../src/distributions/Range';

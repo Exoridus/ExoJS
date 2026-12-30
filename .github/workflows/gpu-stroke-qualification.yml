@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           if [ "$BACKEND" = 'webgpu' ]; then
-            xvfb-run -a pnpm exec vitest run --project=browser-webgpu test/rendering/browser/webgpu-graphics-stroke.test.ts
+            xvfb-run -a pnpm exec vitest run --project=browser-webgpu-workloads test/rendering/browser/webgpu-graphics-stroke.test.ts
           else
             pnpm exec vitest run --project=browser-webgl-chromium test/rendering/browser/webgl2-graphics-stroke.test.ts
           fi

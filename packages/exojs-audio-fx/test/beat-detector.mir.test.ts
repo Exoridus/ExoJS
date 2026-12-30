@@ -43,7 +43,7 @@ describe('synthetic MIR evaluation', () => {
       }
 
       const f1Floors: Record<string, number> = {
-        tempoRamp_120_to_150bpm: 0.45,
+        tempoRamp_120_to_150bpm: 0.9,
         swing_120bpm_67pct: 0.9,
         'missing-beats': 0.9,
       };

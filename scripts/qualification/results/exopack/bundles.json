@@ -1,0 +1,2933 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-15T04:42:17.124Z",
+  "scope": "Deterministic production-artifact byte sizes and module inclusion; not runtime throughput or zero mandatory integration cost.",
+  "environment": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "platform": "linux",
+    "architecture": "x64",
+    "esbuildVersion": "0.28.2"
+  },
+  "command": "node scripts/qualification/exopack-bundle.ts <baseline-root> <current-root> [output.json]",
+  "buildCommands": ["pnpm install --frozen-lockfile --offline --ignore-scripts", "pnpm build"],
+  "buildInputs": {
+    "dependencyLocksIdentical": true,
+    "sourceStampsCurrentBeforeAndAfter": true
+  },
+  "method": {
+    "platform": "browser",
+    "format": "esm",
+    "target": "es2022",
+    "minify": true,
+    "treeShaking": true,
+    "gzipLevel": 9
+  },
+  "harness": {
+    "file": "scripts/qualification/exopack-bundle.ts",
+    "sha256": "dcc7b3eccb751d24fd4a4ac7e98212abfa69757c25500122a4df5ba972495680"
+  },
+  "baseline": {
+    "commit": "647838f4ade3628ca14c1d5e41c55bd73b2aed2b",
+    "version": "0.21.0",
+    "buildSourceHash": "c46d645cda2e5f5474b142f1ab39395cce24622c",
+    "lockHash": "9a9d91466d46de5d0ec6087bf6fdc61595d7c9e4b4aa8932ec8be2efd9580ebc",
+    "buildScriptHash": "3d36c7c9ac7c39622c6b0e41f8843e48b72e164f5743640c9e3634c27ab6ff2b",
+    "packageHash": "b388ba0d671b1986edaafa6ef157a0f7d100dde7b174793991c9fbb62c17ae87",
+    "fullCore": {
+      "bytes": 1872828,
+      "gzipBytes": 502254,
+      "sha256": "d96447a88b933d34063061eb1d373d29083fac7b179789ffb88ec22e18034944"
+    },
+    "fullCoreBudget": "700 KB",
+    "fullCoreMap": {
+      "sha256": "256d3ad9c3ac8cd3d073fe8abf0f4f2212981cd94796f7e15354c67e42e88cb2",
+      "sources": 704,
+      "packSources": []
+    }
+  },
+  "current": {
+    "commit": "2ac4b142e190a6edb409cc5f94c8458c5025f570",
+    "version": "0.21.0",
+    "buildSourceHash": "844e2ca900e67784a3f52a6fcf6c72f85f9e6694",
+    "lockHash": "9a9d91466d46de5d0ec6087bf6fdc61595d7c9e4b4aa8932ec8be2efd9580ebc",
+    "buildScriptHash": "c1e96623096ff81a5dce523a992d43e68acc50a0fea1cf7c22fe4af9e1686f82",
+    "packageHash": "b4233a67ebded44ef2b7359fddb0b32937be62182cc024aa24874f025827bfb2",
+    "fullCore": {
+      "bytes": 1878263,
+      "gzipBytes": 503921,
+      "sha256": "657a90fd4b0b4e24c82ca2c6aedf407b25554713593e6cfda1b8a5ebd0c34ca7"
+    },
+    "fullCoreBudget": "700 KB",
+    "fullCoreMap": {
+      "sha256": "f33c2a8c42074bde0a7d115caf586e1b113359059d0720ac2b460ca779e0296f",
+      "sources": 707,
+      "packSources": []
+    }
+  },
+  "comparisons": {
+    "mandatoryLoaderDelta": {
+      "bytes": 5399,
+      "gzipBytes": 1614
+    },
+    "optionalAssetPackDelta": {
+      "bytes": 28030,
+      "gzipBytes": 8896
+    },
+    "fullCoreDelta": {
+      "bytes": 5435,
+      "gzipBytes": 1667
+    }
+  },
+  "bundles": [
+    {
+      "name": "baseline-loader",
+      "bytes": 474474,
+      "gzipBytes": 135835,
+      "sha256": "4ca2f6a0c448e477f98974d0e4c22f886f6fd3df576bcb2fb803a792ce1f9966",
+      "entries": [["{ Loader }", "dist/esm/index.js"]],
+      "inputCount": 210,
+      "inputManifestHash": "4b64e92a5e719d89ee1df1f64a854db437988bee888d61081cf28ed15c5d9e36",
+      "packModules": [],
+      "integrationModules": [
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 6762
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 18289
+        }
+      ],
+      "contributions": [
+        {
+          "file": "dist/esm/assets/ApplicationAssets.js",
+          "bytesInOutput": 208
+        },
+        {
+          "file": "dist/esm/assets/AssetDecodeError.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 6762
+        },
+        {
+          "file": "dist/esm/assets/AssetDescriptor.js",
+          "bytesInOutput": 471
+        },
+        {
+          "file": "dist/esm/assets/assetDiagnostics.js",
+          "bytesInOutput": 464
+        },
+        {
+          "file": "dist/esm/assets/assetHandleRetry.js",
+          "bytesInOutput": 277
+        },
+        {
+          "file": "dist/esm/assets/assetLoadGroup.js",
+          "bytesInOutput": 757
+        },
+        {
+          "file": "dist/esm/assets/assetLoadingQueue.js",
+          "bytesInOutput": 776
+        },
+        {
+          "file": "dist/esm/assets/assetMeta.js",
+          "bytesInOutput": 180
+        },
+        {
+          "file": "dist/esm/assets/AssetNetworkError.js",
+          "bytesInOutput": 306
+        },
+        {
+          "file": "dist/esm/assets/AssetRef.js",
+          "bytesInOutput": 1924
+        },
+        {
+          "file": "dist/esm/assets/assetReloadOperations.js",
+          "bytesInOutput": 7170
+        },
+        {
+          "file": "dist/esm/assets/AssetRequestLog.js",
+          "bytesInOutput": 2999
+        },
+        {
+          "file": "dist/esm/assets/AssetResidency.js",
+          "bytesInOutput": 20032
+        },
+        {
+          "file": "dist/esm/assets/assetRetirement.js",
+          "bytesInOutput": 798
+        },
+        {
+          "file": "dist/esm/assets/Assets.js",
+          "bytesInOutput": 3546
+        },
+        {
+          "file": "dist/esm/assets/AssetScopeLifecycle.js",
+          "bytesInOutput": 1855
+        },
+        {
+          "file": "dist/esm/assets/AssetSourceCodec.js",
+          "bytesInOutput": 451
+        },
+        {
+          "file": "dist/esm/assets/AssetType.js",
+          "bytesInOutput": 301
+        },
+        {
+          "file": "dist/esm/assets/AssetTypeRegistry.js",
+          "bytesInOutput": 7944
+        },
+        {
+          "file": "dist/esm/assets/AssetTypes.js",
+          "bytesInOutput": 2472
+        },
+        {
+          "file": "dist/esm/assets/assetVariantCapabilities.js",
+          "bytesInOutput": 49
+        },
+        {
+          "file": "dist/esm/assets/AssetVariantSet.js",
+          "bytesInOutput": 1006
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCache.js",
+          "bytesInOutput": 3902
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheError.js",
+          "bytesInOutput": 298
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheMissError.js",
+          "bytesInOutput": 197
+        },
+        {
+          "file": "dist/esm/assets/cache/cachePolicies.js",
+          "bytesInOutput": 168
+        },
+        {
+          "file": "dist/esm/assets/cache/CachePolicyResolver.js",
+          "bytesInOutput": 41
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheReadResult.js",
+          "bytesInOutput": 31
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRecordKey.js",
+          "bytesInOutput": 159
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRoute.js",
+          "bytesInOutput": 467
+        },
+        {
+          "file": "dist/esm/assets/cache/SingleEntryLayout.js",
+          "bytesInOutput": 339
+        },
+        {
+          "file": "dist/esm/assets/canonicalKey.js",
+          "bytesInOutput": 1268
+        },
+        {
+          "file": "dist/esm/assets/catalogLeaf.js",
+          "bytesInOutput": 1252
+        },
+        {
+          "file": "dist/esm/assets/container/assetContainer.js",
+          "bytesInOutput": 4368
+        },
+        {
+          "file": "dist/esm/assets/container/AssetManifest.js",
+          "bytesInOutput": 2324
+        },
+        {
+          "file": "dist/esm/assets/container/containerIntegrity.js",
+          "bytesInOutput": 499
+        },
+        {
+          "file": "dist/esm/assets/container/ContainerReader.js",
+          "bytesInOutput": 3245
+        },
+        {
+          "file": "dist/esm/assets/container/containerSource.js",
+          "bytesInOutput": 1658
+        },
+        {
+          "file": "dist/esm/assets/coreAssetTypes.js",
+          "bytesInOutput": 468
+        },
+        {
+          "file": "dist/esm/assets/DocumentCodec.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/expandVariantPattern.js",
+          "bytesInOutput": 1346
+        },
+        {
+          "file": "dist/esm/assets/extensions.js",
+          "bytesInOutput": 45
+        },
+        {
+          "file": "dist/esm/assets/factories/BasisKtx2Runtime.js",
+          "bytesInOutput": 3071
+        },
+        {
+          "file": "dist/esm/assets/factories/basisTargets.js",
+          "bytesInOutput": 527
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeImageBlob.js",
+          "bytesInOutput": 925
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeKtx2.js",
+          "bytesInOutput": 1652
+        },
+        {
+          "file": "dist/esm/assets/factories/FontFactory.js",
+          "bytesInOutput": 711
+        },
+        {
+          "file": "dist/esm/assets/factories/ImageFactory.js",
+          "bytesInOutput": 359
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2.js",
+          "bytesInOutput": 4065
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Descriptor.js",
+          "bytesInOutput": 9061
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Profile.js",
+          "bytesInOutput": 1953
+        },
+        {
+          "file": "dist/esm/assets/factories/mediaSource.js",
+          "bytesInOutput": 1014
+        },
+        {
+          "file": "dist/esm/assets/factories/MusicFactory.js",
+          "bytesInOutput": 1166
+        },
+        {
+          "file": "dist/esm/assets/factories/ObjectUrlPool.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/assets/factories/parseBmFont.js",
+          "bytesInOutput": 4222
+        },
+        {
+          "file": "dist/esm/assets/factories/parseCsv.js",
+          "bytesInOutput": 332
+        },
+        {
+          "file": "dist/esm/assets/factories/parseSubtitles.js",
+          "bytesInOutput": 2065
+        },
+        {
+          "file": "dist/esm/assets/factories/parseXml.js",
+          "bytesInOutput": 870
+        },
+        {
+          "file": "dist/esm/assets/factories/SoundFactory.js",
+          "bytesInOutput": 721
+        },
+        {
+          "file": "dist/esm/assets/factories/soundSprites.js",
+          "bytesInOutput": 761
+        },
+        {
+          "file": "dist/esm/assets/factories/SvgFactory.js",
+          "bytesInOutput": 1152
+        },
+        {
+          "file": "dist/esm/assets/factories/TextureFactory.js",
+          "bytesInOutput": 2846
+        },
+        {
+          "file": "dist/esm/assets/factories/VideoFactory.js",
+          "bytesInOutput": 1094
+        },
+        {
+          "file": "dist/esm/assets/failPendingAssets.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/fetchAsset.js",
+          "bytesInOutput": 312
+        },
+        {
+          "file": "dist/esm/assets/formats/soundFormat.js",
+          "bytesInOutput": 63
+        },
+        {
+          "file": "dist/esm/assets/inspectAssetState.js",
+          "bytesInOutput": 1009
+        },
+        {
+          "file": "dist/esm/assets/LoadBatch.js",
+          "bytesInOutput": 687
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 18289
+        },
+        {
+          "file": "dist/esm/assets/LoaderScope.js",
+          "bytesInOutput": 1943
+        },
+        {
+          "file": "dist/esm/assets/LoadingQueue.js",
+          "bytesInOutput": 671
+        },
+        {
+          "file": "dist/esm/assets/parseAssetValue.js",
+          "bytesInOutput": 248
+        },
+        {
+          "file": "dist/esm/assets/portableData.js",
+          "bytesInOutput": 624
+        },
+        {
+          "file": "dist/esm/assets/residentBytes.js",
+          "bytesInOutput": 498
+        },
+        {
+          "file": "dist/esm/assets/seamless.js",
+          "bytesInOutput": 1097
+        },
+        {
+          "file": "dist/esm/assets/SharedAbort.js",
+          "bytesInOutput": 679
+        },
+        {
+          "file": "dist/esm/assets/tokens.js",
+          "bytesInOutput": 114
+        },
+        {
+          "file": "dist/esm/assets/types/data.js",
+          "bytesInOutput": 1300
+        },
+        {
+          "file": "dist/esm/assets/types/font.js",
+          "bytesInOutput": 1235
+        },
+        {
+          "file": "dist/esm/assets/types/image.js",
+          "bytesInOutput": 1294
+        },
+        {
+          "file": "dist/esm/assets/types/media.js",
+          "bytesInOutput": 1744
+        },
+        {
+          "file": "dist/esm/assets/utils.js",
+          "bytesInOutput": 2811
+        },
+        {
+          "file": "dist/esm/assets/ValueRefAcquisitions.js",
+          "bytesInOutput": 1479
+        },
+        {
+          "file": "dist/esm/assets/WeakHandleSet.js",
+          "bytesInOutput": 826
+        },
+        {
+          "file": "dist/esm/audio/audioContext.js",
+          "bytesInOutput": 1462
+        },
+        {
+          "file": "dist/esm/audio/AudioEffectChain.js",
+          "bytesInOutput": 3237
+        },
+        {
+          "file": "dist/esm/audio/AudioSend.js",
+          "bytesInOutput": 1465
+        },
+        {
+          "file": "dist/esm/audio/AudioStream.js",
+          "bytesInOutput": 2695
+        },
+        {
+          "file": "dist/esm/audio/AudioStreamVoice.js",
+          "bytesInOutput": 2730
+        },
+        {
+          "file": "dist/esm/audio/AudioUnsupportedError.js",
+          "bytesInOutput": 167
+        },
+        {
+          "file": "dist/esm/audio/BaseVoice.js",
+          "bytesInOutput": 13240
+        },
+        {
+          "file": "dist/esm/audio/MediaAudio.js",
+          "bytesInOutput": 2646
+        },
+        {
+          "file": "dist/esm/audio/Music.js",
+          "bytesInOutput": 50
+        },
+        {
+          "file": "dist/esm/audio/NoopVoice.js",
+          "bytesInOutput": 1449
+        },
+        {
+          "file": "dist/esm/audio/playbackEffects.js",
+          "bytesInOutput": 850
+        },
+        {
+          "file": "dist/esm/audio/rampGain.js",
+          "bytesInOutput": 215
+        },
+        {
+          "file": "dist/esm/audio/Sound.js",
+          "bytesInOutput": 8094
+        },
+        {
+          "file": "dist/esm/audio/SoundVoice.js",
+          "bytesInOutput": 6879
+        },
+        {
+          "file": "dist/esm/audio/spatialOptions.js",
+          "bytesInOutput": 879
+        },
+        {
+          "file": "dist/esm/audio/spatialSmoothing.js",
+          "bytesInOutput": 783
+        },
+        {
+          "file": "dist/esm/core/Color.js",
+          "bytesInOutput": 2757
+        },
+        {
+          "file": "dist/esm/core/colorTransfer.js",
+          "bytesInOutput": 160
+        },
+        {
+          "file": "dist/esm/core/Connectivity.js",
+          "bytesInOutput": 69
+        },
+        {
+          "file": "dist/esm/core/cssColor.js",
+          "bytesInOutput": 1208
+        },
+        {
+          "file": "dist/esm/core/dev.js",
+          "bytesInOutput": 93
+        },
+        {
+          "file": "dist/esm/core/document/documentErrors.js",
+          "bytesInOutput": 897
+        },
+        {
+          "file": "dist/esm/core/document/DocumentHistory.js",
+          "bytesInOutput": 2643
+        },
+        {
+          "file": "dist/esm/core/LoadState.js",
+          "bytesInOutput": 1251
+        },
+        {
+          "file": "dist/esm/core/Logger.js",
+          "bytesInOutput": 599
+        },
+        {
+          "file": "dist/esm/core/mediaError.js",
+          "bytesInOutput": 116
+        },
+        {
+          "file": "dist/esm/core/nodeDemand.js",
+          "bytesInOutput": 2882
+        },
+        {
+          "file": "dist/esm/core/nodeDirtyIndex.js",
+          "bytesInOutput": 2840
+        },
+        {
+          "file": "dist/esm/core/nodeRanges.js",
+          "bytesInOutput": 678
+        },
+        {
+          "file": "dist/esm/core/NodeRevision.js",
+          "bytesInOutput": 302
+        },
+        {
+          "file": "dist/esm/core/nodeTeardown.js",
+          "bytesInOutput": 143
+        },
+        {
+          "file": "dist/esm/core/Observable.js",
+          "bytesInOutput": 4939
+        },
+        {
+          "file": "dist/esm/core/reactivity.js",
+          "bytesInOutput": 2508
+        },
+        {
+          "file": "dist/esm/core/SceneNode.js",
+          "bytesInOutput": 14174
+        },
+        {
+          "file": "dist/esm/core/serialization/deserializeOwnership.js",
+          "bytesInOutput": 226
+        },
+        {
+          "file": "dist/esm/core/Signal.js",
+          "bytesInOutput": 2866
+        },
+        {
+          "file": "dist/esm/core/syncHooks.js",
+          "bytesInOutput": 230
+        },
+        {
+          "file": "dist/esm/core/Transform2D.js",
+          "bytesInOutput": 2598
+        },
+        {
+          "file": "dist/esm/core/utils.js",
+          "bytesInOutput": 705
+        },
+        {
+          "file": "dist/esm/jsx/jsxConstruct.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/math/AbstractVector.js",
+          "bytesInOutput": 1352
+        },
+        {
+          "file": "dist/esm/math/Bounds.js",
+          "bytesInOutput": 820
+        },
+        {
+          "file": "dist/esm/math/Collision.js",
+          "bytesInOutput": 6126
+        },
+        {
+          "file": "dist/esm/math/collisionPrimitives.js",
+          "bytesInOutput": 1843
+        },
+        {
+          "file": "dist/esm/math/Flags.js",
+          "bytesInOutput": 543
+        },
+        {
+          "file": "dist/esm/math/Interval.js",
+          "bytesInOutput": 504
+        },
+        {
+          "file": "dist/esm/math/Matrix.js",
+          "bytesInOutput": 2650
+        },
+        {
+          "file": "dist/esm/math/ObservableSize.js",
+          "bytesInOutput": 1780
+        },
+        {
+          "file": "dist/esm/math/ObservableVector.js",
+          "bytesInOutput": 2087
+        },
+        {
+          "file": "dist/esm/math/Polygon.js",
+          "bytesInOutput": 3661
+        },
+        {
+          "file": "dist/esm/math/Rectangle.js",
+          "bytesInOutput": 3299
+        },
+        {
+          "file": "dist/esm/math/ShapeRevision.js",
+          "bytesInOutput": 618
+        },
+        {
+          "file": "dist/esm/math/ShapeVector.js",
+          "bytesInOutput": 763
+        },
+        {
+          "file": "dist/esm/math/Size.js",
+          "bytesInOutput": 849
+        },
+        {
+          "file": "dist/esm/math/utils.js",
+          "bytesInOutput": 290
+        },
+        {
+          "file": "dist/esm/math/Vector.js",
+          "bytesInOutput": 947
+        },
+        {
+          "file": "dist/esm/platform/RenderSurface.js",
+          "bytesInOutput": 161
+        },
+        {
+          "file": "dist/esm/rendering/BackendTargetPass.js",
+          "bytesInOutput": 968
+        },
+        {
+          "file": "dist/esm/rendering/Camera2D.js",
+          "bytesInOutput": 8854
+        },
+        {
+          "file": "dist/esm/rendering/Container.js",
+          "bytesInOutput": 18227
+        },
+        {
+          "file": "dist/esm/rendering/Drawable.js",
+          "bytesInOutput": 2275
+        },
+        {
+          "file": "dist/esm/rendering/material/MaterialKey.js",
+          "bytesInOutput": 1452
+        },
+        {
+          "file": "dist/esm/rendering/pixelSnap.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/rendering/plan/CaptureThrashSuppressor.js",
+          "bytesInOutput": 510
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedRootProduct.js",
+          "bytesInOutput": 3084
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedSelectionState.js",
+          "bytesInOutput": 4640
+        },
+        {
+          "file": "dist/esm/rendering/plan/drawDrawableDirect.js",
+          "bytesInOutput": 88
+        },
+        {
+          "file": "dist/esm/rendering/plan/EffectBoundsResolver.js",
+          "bytesInOutput": 768
+        },
+        {
+          "file": "dist/esm/rendering/plan/entryPlacement.js",
+          "bytesInOutput": 151
+        },
+        {
+          "file": "dist/esm/rendering/plan/FlatScanVisibility.js",
+          "bytesInOutput": 287
+        },
+        {
+          "file": "dist/esm/rendering/plan/GridVisibility.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/rendering/plan/liveEntryChange.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/plan/PackedSourceItems.js",
+          "bytesInOutput": 2416
+        },
+        {
+          "file": "dist/esm/rendering/plan/persistentSlotDraw.js",
+          "bytesInOutput": 321
+        },
+        {
+          "file": "dist/esm/rendering/plan/playRenderTree.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderCommand.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderEffectExecutor.js",
+          "bytesInOutput": 5334
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlan.js",
+          "bytesInOutput": 348
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanBuilder.js",
+          "bytesInOutput": 23499
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanOptimizer.js",
+          "bytesInOutput": 2229
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanPlayer.js",
+          "bytesInOutput": 5008
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderRootSource.js",
+          "bytesInOutput": 3240
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderSourceItem.js",
+          "bytesInOutput": 632
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedCaptureSlot.js",
+          "bytesInOutput": 3981
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedGroupFragment.js",
+          "bytesInOutput": 4583
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedInstructionSet.js",
+          "bytesInOutput": 1351
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedPlanCache.js",
+          "bytesInOutput": 973
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRecordPool.js",
+          "bytesInOutput": 600
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRootRepresentation.js",
+          "bytesInOutput": 5325
+        },
+        {
+          "file": "dist/esm/rendering/plan/retainedTransformRowPatch.js",
+          "bytesInOutput": 1495
+        },
+        {
+          "file": "dist/esm/rendering/plan/screenProjection.js",
+          "bytesInOutput": 108
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceRederivation.js",
+          "bytesInOutput": 1077
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceStructureDelta.js",
+          "bytesInOutput": 2736
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceVisibilityIndex.js",
+          "bytesInOutput": 4781
+        },
+        {
+          "file": "dist/esm/rendering/plan/targetResolution.js",
+          "bytesInOutput": 367
+        },
+        {
+          "file": "dist/esm/rendering/rendererLookup.js",
+          "bytesInOutput": 175
+        },
+        {
+          "file": "dist/esm/rendering/RenderNode.js",
+          "bytesInOutput": 13155
+        },
+        {
+          "file": "dist/esm/rendering/RenderTarget.js",
+          "bytesInOutput": 2486
+        },
+        {
+          "file": "dist/esm/rendering/sprite/Sprite.js",
+          "bytesInOutput": 7493
+        },
+        {
+          "file": "dist/esm/rendering/text/BmFont.js",
+          "bytesInOutput": 137
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageDemux.js",
+          "bytesInOutput": 4941
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageMime.js",
+          "bytesInOutput": 1414
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompositingSequenceDecoder.js",
+          "bytesInOutput": 2630
+        },
+        {
+          "file": "dist/esm/rendering/texture/compressedPayload.js",
+          "bytesInOutput": 1275
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTexture.js",
+          "bytesInOutput": 260
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTextureFormat.js",
+          "bytesInOutput": 4438
+        },
+        {
+          "file": "dist/esm/rendering/texture/deferredTexture.js",
+          "bytesInOutput": 261
+        },
+        {
+          "file": "dist/esm/rendering/texture/DepthTexture.js",
+          "bytesInOutput": 263
+        },
+        {
+          "file": "dist/esm/rendering/texture/FrameTexture.js",
+          "bytesInOutput": 772
+        },
+        {
+          "file": "dist/esm/rendering/texture/ImageSequenceSource.js",
+          "bytesInOutput": 4903
+        },
+        {
+          "file": "dist/esm/rendering/texture/nativeDecoderProbe.js",
+          "bytesInOutput": 1579
+        },
+        {
+          "file": "dist/esm/rendering/texture/pixelPayload.js",
+          "bytesInOutput": 970
+        },
+        {
+          "file": "dist/esm/rendering/texture/RenderTexture.js",
+          "bytesInOutput": 2143
+        },
+        {
+          "file": "dist/esm/rendering/texture/Texture.js",
+          "bytesInOutput": 14858
+        },
+        {
+          "file": "dist/esm/rendering/texture/textureFormatInfo.js",
+          "bytesInOutput": 1430
+        },
+        {
+          "file": "dist/esm/rendering/texture/typedArrayBrand.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/texture/VideoFrameSource.js",
+          "bytesInOutput": 2008
+        },
+        {
+          "file": "dist/esm/rendering/TransformBuffer.js",
+          "bytesInOutput": 257
+        },
+        {
+          "file": "dist/esm/rendering/types.js",
+          "bytesInOutput": 42
+        },
+        {
+          "file": "dist/esm/rendering/utils.js",
+          "bytesInOutput": 614
+        },
+        {
+          "file": "dist/esm/rendering/video/Video.js",
+          "bytesInOutput": 4878
+        },
+        {
+          "file": "dist/esm/rendering/video/VideoTexture.js",
+          "bytesInOutput": 173
+        },
+        {
+          "file": "dist/esm/rendering/View.js",
+          "bytesInOutput": 5866
+        },
+        {
+          "file": "dist/esm/rendering/visualModulation.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/ui/theme.js",
+          "bytesInOutput": 2574
+        }
+      ]
+    },
+    {
+      "name": "current-loader",
+      "bytes": 479873,
+      "gzipBytes": 137449,
+      "sha256": "f9687adb771006dde7a96b079cc04fdc90fed79335f1afa28325073db2b52851",
+      "entries": [["{ Loader }", "dist/esm/index.js"]],
+      "inputCount": 213,
+      "inputManifestHash": "8b0aa89054048c8a1f0d649e52fee928dedab95dd00a3b650fd8c70391eb8902",
+      "packModules": [],
+      "integrationModules": [
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 7593
+        },
+        {
+          "file": "dist/esm/assets/assetPackMounts.js",
+          "bytesInOutput": 2571
+        },
+        {
+          "file": "dist/esm/assets/assetSourceRequest.js",
+          "bytesInOutput": 1467
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 17998
+        }
+      ],
+      "contributions": [
+        {
+          "file": "dist/esm/assets/ApplicationAssets.js",
+          "bytesInOutput": 208
+        },
+        {
+          "file": "dist/esm/assets/AssetDecodeError.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 7593
+        },
+        {
+          "file": "dist/esm/assets/AssetDescriptor.js",
+          "bytesInOutput": 471
+        },
+        {
+          "file": "dist/esm/assets/assetDiagnostics.js",
+          "bytesInOutput": 464
+        },
+        {
+          "file": "dist/esm/assets/assetHandleRetry.js",
+          "bytesInOutput": 277
+        },
+        {
+          "file": "dist/esm/assets/assetLoadGroup.js",
+          "bytesInOutput": 757
+        },
+        {
+          "file": "dist/esm/assets/assetLoadingQueue.js",
+          "bytesInOutput": 776
+        },
+        {
+          "file": "dist/esm/assets/assetMeta.js",
+          "bytesInOutput": 180
+        },
+        {
+          "file": "dist/esm/assets/AssetNetworkError.js",
+          "bytesInOutput": 306
+        },
+        {
+          "file": "dist/esm/assets/assetPackMounts.js",
+          "bytesInOutput": 2571
+        },
+        {
+          "file": "dist/esm/assets/AssetRef.js",
+          "bytesInOutput": 1924
+        },
+        {
+          "file": "dist/esm/assets/assetReloadOperations.js",
+          "bytesInOutput": 7178
+        },
+        {
+          "file": "dist/esm/assets/AssetRequestLog.js",
+          "bytesInOutput": 2999
+        },
+        {
+          "file": "dist/esm/assets/AssetResidency.js",
+          "bytesInOutput": 20041
+        },
+        {
+          "file": "dist/esm/assets/assetRetirement.js",
+          "bytesInOutput": 798
+        },
+        {
+          "file": "dist/esm/assets/Assets.js",
+          "bytesInOutput": 3546
+        },
+        {
+          "file": "dist/esm/assets/AssetScopeLifecycle.js",
+          "bytesInOutput": 1855
+        },
+        {
+          "file": "dist/esm/assets/assetSourceCache.js",
+          "bytesInOutput": 804
+        },
+        {
+          "file": "dist/esm/assets/AssetSourceCodec.js",
+          "bytesInOutput": 451
+        },
+        {
+          "file": "dist/esm/assets/assetSourceRequest.js",
+          "bytesInOutput": 1467
+        },
+        {
+          "file": "dist/esm/assets/AssetType.js",
+          "bytesInOutput": 301
+        },
+        {
+          "file": "dist/esm/assets/AssetTypeRegistry.js",
+          "bytesInOutput": 7944
+        },
+        {
+          "file": "dist/esm/assets/AssetTypes.js",
+          "bytesInOutput": 2472
+        },
+        {
+          "file": "dist/esm/assets/assetVariantCapabilities.js",
+          "bytesInOutput": 49
+        },
+        {
+          "file": "dist/esm/assets/AssetVariantSet.js",
+          "bytesInOutput": 1006
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCache.js",
+          "bytesInOutput": 3902
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheError.js",
+          "bytesInOutput": 298
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheMissError.js",
+          "bytesInOutput": 197
+        },
+        {
+          "file": "dist/esm/assets/cache/cachePolicies.js",
+          "bytesInOutput": 168
+        },
+        {
+          "file": "dist/esm/assets/cache/CachePolicyResolver.js",
+          "bytesInOutput": 41
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheReadResult.js",
+          "bytesInOutput": 31
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRecordKey.js",
+          "bytesInOutput": 159
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRoute.js",
+          "bytesInOutput": 467
+        },
+        {
+          "file": "dist/esm/assets/cache/SingleEntryLayout.js",
+          "bytesInOutput": 339
+        },
+        {
+          "file": "dist/esm/assets/canonicalKey.js",
+          "bytesInOutput": 1268
+        },
+        {
+          "file": "dist/esm/assets/catalogLeaf.js",
+          "bytesInOutput": 1252
+        },
+        {
+          "file": "dist/esm/assets/container/assetContainer.js",
+          "bytesInOutput": 4368
+        },
+        {
+          "file": "dist/esm/assets/container/AssetManifest.js",
+          "bytesInOutput": 2324
+        },
+        {
+          "file": "dist/esm/assets/container/containerIntegrity.js",
+          "bytesInOutput": 499
+        },
+        {
+          "file": "dist/esm/assets/container/ContainerReader.js",
+          "bytesInOutput": 3245
+        },
+        {
+          "file": "dist/esm/assets/container/containerSource.js",
+          "bytesInOutput": 1658
+        },
+        {
+          "file": "dist/esm/assets/coreAssetTypes.js",
+          "bytesInOutput": 468
+        },
+        {
+          "file": "dist/esm/assets/DocumentCodec.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/expandVariantPattern.js",
+          "bytesInOutput": 1346
+        },
+        {
+          "file": "dist/esm/assets/extensions.js",
+          "bytesInOutput": 45
+        },
+        {
+          "file": "dist/esm/assets/factories/BasisKtx2Runtime.js",
+          "bytesInOutput": 3071
+        },
+        {
+          "file": "dist/esm/assets/factories/basisTargets.js",
+          "bytesInOutput": 527
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeImageBlob.js",
+          "bytesInOutput": 925
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeKtx2.js",
+          "bytesInOutput": 1652
+        },
+        {
+          "file": "dist/esm/assets/factories/FontFactory.js",
+          "bytesInOutput": 711
+        },
+        {
+          "file": "dist/esm/assets/factories/ImageFactory.js",
+          "bytesInOutput": 359
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2.js",
+          "bytesInOutput": 4065
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Descriptor.js",
+          "bytesInOutput": 9061
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Profile.js",
+          "bytesInOutput": 1953
+        },
+        {
+          "file": "dist/esm/assets/factories/mediaSource.js",
+          "bytesInOutput": 1014
+        },
+        {
+          "file": "dist/esm/assets/factories/MusicFactory.js",
+          "bytesInOutput": 1166
+        },
+        {
+          "file": "dist/esm/assets/factories/ObjectUrlPool.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/assets/factories/parseBmFont.js",
+          "bytesInOutput": 4222
+        },
+        {
+          "file": "dist/esm/assets/factories/parseCsv.js",
+          "bytesInOutput": 332
+        },
+        {
+          "file": "dist/esm/assets/factories/parseSubtitles.js",
+          "bytesInOutput": 2065
+        },
+        {
+          "file": "dist/esm/assets/factories/parseXml.js",
+          "bytesInOutput": 870
+        },
+        {
+          "file": "dist/esm/assets/factories/SoundFactory.js",
+          "bytesInOutput": 721
+        },
+        {
+          "file": "dist/esm/assets/factories/soundSprites.js",
+          "bytesInOutput": 761
+        },
+        {
+          "file": "dist/esm/assets/factories/SvgFactory.js",
+          "bytesInOutput": 1152
+        },
+        {
+          "file": "dist/esm/assets/factories/TextureFactory.js",
+          "bytesInOutput": 2846
+        },
+        {
+          "file": "dist/esm/assets/factories/VideoFactory.js",
+          "bytesInOutput": 1094
+        },
+        {
+          "file": "dist/esm/assets/failPendingAssets.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/fetchAsset.js",
+          "bytesInOutput": 312
+        },
+        {
+          "file": "dist/esm/assets/formats/soundFormat.js",
+          "bytesInOutput": 63
+        },
+        {
+          "file": "dist/esm/assets/inspectAssetState.js",
+          "bytesInOutput": 1009
+        },
+        {
+          "file": "dist/esm/assets/LoadBatch.js",
+          "bytesInOutput": 687
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 17998
+        },
+        {
+          "file": "dist/esm/assets/LoaderScope.js",
+          "bytesInOutput": 1943
+        },
+        {
+          "file": "dist/esm/assets/LoadingQueue.js",
+          "bytesInOutput": 671
+        },
+        {
+          "file": "dist/esm/assets/parseAssetValue.js",
+          "bytesInOutput": 248
+        },
+        {
+          "file": "dist/esm/assets/portableData.js",
+          "bytesInOutput": 624
+        },
+        {
+          "file": "dist/esm/assets/residentBytes.js",
+          "bytesInOutput": 498
+        },
+        {
+          "file": "dist/esm/assets/seamless.js",
+          "bytesInOutput": 1097
+        },
+        {
+          "file": "dist/esm/assets/SharedAbort.js",
+          "bytesInOutput": 679
+        },
+        {
+          "file": "dist/esm/assets/tokens.js",
+          "bytesInOutput": 114
+        },
+        {
+          "file": "dist/esm/assets/types/data.js",
+          "bytesInOutput": 1300
+        },
+        {
+          "file": "dist/esm/assets/types/font.js",
+          "bytesInOutput": 1235
+        },
+        {
+          "file": "dist/esm/assets/types/image.js",
+          "bytesInOutput": 1294
+        },
+        {
+          "file": "dist/esm/assets/types/media.js",
+          "bytesInOutput": 1744
+        },
+        {
+          "file": "dist/esm/assets/utils.js",
+          "bytesInOutput": 2811
+        },
+        {
+          "file": "dist/esm/assets/ValueRefAcquisitions.js",
+          "bytesInOutput": 1479
+        },
+        {
+          "file": "dist/esm/assets/WeakHandleSet.js",
+          "bytesInOutput": 826
+        },
+        {
+          "file": "dist/esm/audio/audioContext.js",
+          "bytesInOutput": 1462
+        },
+        {
+          "file": "dist/esm/audio/AudioEffectChain.js",
+          "bytesInOutput": 3237
+        },
+        {
+          "file": "dist/esm/audio/AudioSend.js",
+          "bytesInOutput": 1465
+        },
+        {
+          "file": "dist/esm/audio/AudioStream.js",
+          "bytesInOutput": 2695
+        },
+        {
+          "file": "dist/esm/audio/AudioStreamVoice.js",
+          "bytesInOutput": 2730
+        },
+        {
+          "file": "dist/esm/audio/AudioUnsupportedError.js",
+          "bytesInOutput": 167
+        },
+        {
+          "file": "dist/esm/audio/BaseVoice.js",
+          "bytesInOutput": 13240
+        },
+        {
+          "file": "dist/esm/audio/MediaAudio.js",
+          "bytesInOutput": 2646
+        },
+        {
+          "file": "dist/esm/audio/Music.js",
+          "bytesInOutput": 50
+        },
+        {
+          "file": "dist/esm/audio/NoopVoice.js",
+          "bytesInOutput": 1449
+        },
+        {
+          "file": "dist/esm/audio/playbackEffects.js",
+          "bytesInOutput": 850
+        },
+        {
+          "file": "dist/esm/audio/rampGain.js",
+          "bytesInOutput": 215
+        },
+        {
+          "file": "dist/esm/audio/Sound.js",
+          "bytesInOutput": 8094
+        },
+        {
+          "file": "dist/esm/audio/SoundVoice.js",
+          "bytesInOutput": 6879
+        },
+        {
+          "file": "dist/esm/audio/spatialOptions.js",
+          "bytesInOutput": 879
+        },
+        {
+          "file": "dist/esm/audio/spatialSmoothing.js",
+          "bytesInOutput": 783
+        },
+        {
+          "file": "dist/esm/core/Color.js",
+          "bytesInOutput": 2757
+        },
+        {
+          "file": "dist/esm/core/colorTransfer.js",
+          "bytesInOutput": 160
+        },
+        {
+          "file": "dist/esm/core/Connectivity.js",
+          "bytesInOutput": 69
+        },
+        {
+          "file": "dist/esm/core/cssColor.js",
+          "bytesInOutput": 1208
+        },
+        {
+          "file": "dist/esm/core/dev.js",
+          "bytesInOutput": 93
+        },
+        {
+          "file": "dist/esm/core/document/documentErrors.js",
+          "bytesInOutput": 897
+        },
+        {
+          "file": "dist/esm/core/document/DocumentHistory.js",
+          "bytesInOutput": 2643
+        },
+        {
+          "file": "dist/esm/core/LoadState.js",
+          "bytesInOutput": 1251
+        },
+        {
+          "file": "dist/esm/core/Logger.js",
+          "bytesInOutput": 599
+        },
+        {
+          "file": "dist/esm/core/mediaError.js",
+          "bytesInOutput": 116
+        },
+        {
+          "file": "dist/esm/core/nodeDemand.js",
+          "bytesInOutput": 2882
+        },
+        {
+          "file": "dist/esm/core/nodeDirtyIndex.js",
+          "bytesInOutput": 2840
+        },
+        {
+          "file": "dist/esm/core/nodeRanges.js",
+          "bytesInOutput": 678
+        },
+        {
+          "file": "dist/esm/core/NodeRevision.js",
+          "bytesInOutput": 302
+        },
+        {
+          "file": "dist/esm/core/nodeTeardown.js",
+          "bytesInOutput": 143
+        },
+        {
+          "file": "dist/esm/core/Observable.js",
+          "bytesInOutput": 4939
+        },
+        {
+          "file": "dist/esm/core/reactivity.js",
+          "bytesInOutput": 2508
+        },
+        {
+          "file": "dist/esm/core/SceneNode.js",
+          "bytesInOutput": 14174
+        },
+        {
+          "file": "dist/esm/core/serialization/deserializeOwnership.js",
+          "bytesInOutput": 226
+        },
+        {
+          "file": "dist/esm/core/Signal.js",
+          "bytesInOutput": 2866
+        },
+        {
+          "file": "dist/esm/core/syncHooks.js",
+          "bytesInOutput": 230
+        },
+        {
+          "file": "dist/esm/core/Transform2D.js",
+          "bytesInOutput": 2598
+        },
+        {
+          "file": "dist/esm/core/utils.js",
+          "bytesInOutput": 705
+        },
+        {
+          "file": "dist/esm/jsx/jsxConstruct.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/math/AbstractVector.js",
+          "bytesInOutput": 1352
+        },
+        {
+          "file": "dist/esm/math/Bounds.js",
+          "bytesInOutput": 820
+        },
+        {
+          "file": "dist/esm/math/Collision.js",
+          "bytesInOutput": 6126
+        },
+        {
+          "file": "dist/esm/math/collisionPrimitives.js",
+          "bytesInOutput": 1843
+        },
+        {
+          "file": "dist/esm/math/Flags.js",
+          "bytesInOutput": 543
+        },
+        {
+          "file": "dist/esm/math/Interval.js",
+          "bytesInOutput": 504
+        },
+        {
+          "file": "dist/esm/math/Matrix.js",
+          "bytesInOutput": 2650
+        },
+        {
+          "file": "dist/esm/math/ObservableSize.js",
+          "bytesInOutput": 1780
+        },
+        {
+          "file": "dist/esm/math/ObservableVector.js",
+          "bytesInOutput": 2087
+        },
+        {
+          "file": "dist/esm/math/Polygon.js",
+          "bytesInOutput": 3661
+        },
+        {
+          "file": "dist/esm/math/Rectangle.js",
+          "bytesInOutput": 3299
+        },
+        {
+          "file": "dist/esm/math/ShapeRevision.js",
+          "bytesInOutput": 618
+        },
+        {
+          "file": "dist/esm/math/ShapeVector.js",
+          "bytesInOutput": 763
+        },
+        {
+          "file": "dist/esm/math/Size.js",
+          "bytesInOutput": 849
+        },
+        {
+          "file": "dist/esm/math/utils.js",
+          "bytesInOutput": 290
+        },
+        {
+          "file": "dist/esm/math/Vector.js",
+          "bytesInOutput": 947
+        },
+        {
+          "file": "dist/esm/platform/RenderSurface.js",
+          "bytesInOutput": 161
+        },
+        {
+          "file": "dist/esm/rendering/BackendTargetPass.js",
+          "bytesInOutput": 968
+        },
+        {
+          "file": "dist/esm/rendering/Camera2D.js",
+          "bytesInOutput": 8854
+        },
+        {
+          "file": "dist/esm/rendering/Container.js",
+          "bytesInOutput": 18227
+        },
+        {
+          "file": "dist/esm/rendering/Drawable.js",
+          "bytesInOutput": 2275
+        },
+        {
+          "file": "dist/esm/rendering/material/MaterialKey.js",
+          "bytesInOutput": 1452
+        },
+        {
+          "file": "dist/esm/rendering/pixelSnap.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/rendering/plan/CaptureThrashSuppressor.js",
+          "bytesInOutput": 510
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedRootProduct.js",
+          "bytesInOutput": 3084
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedSelectionState.js",
+          "bytesInOutput": 4640
+        },
+        {
+          "file": "dist/esm/rendering/plan/drawDrawableDirect.js",
+          "bytesInOutput": 88
+        },
+        {
+          "file": "dist/esm/rendering/plan/EffectBoundsResolver.js",
+          "bytesInOutput": 768
+        },
+        {
+          "file": "dist/esm/rendering/plan/entryPlacement.js",
+          "bytesInOutput": 151
+        },
+        {
+          "file": "dist/esm/rendering/plan/FlatScanVisibility.js",
+          "bytesInOutput": 287
+        },
+        {
+          "file": "dist/esm/rendering/plan/GridVisibility.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/rendering/plan/liveEntryChange.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/plan/PackedSourceItems.js",
+          "bytesInOutput": 2416
+        },
+        {
+          "file": "dist/esm/rendering/plan/persistentSlotDraw.js",
+          "bytesInOutput": 321
+        },
+        {
+          "file": "dist/esm/rendering/plan/playRenderTree.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderCommand.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderEffectExecutor.js",
+          "bytesInOutput": 5334
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlan.js",
+          "bytesInOutput": 348
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanBuilder.js",
+          "bytesInOutput": 23499
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanOptimizer.js",
+          "bytesInOutput": 2229
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanPlayer.js",
+          "bytesInOutput": 5008
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderRootSource.js",
+          "bytesInOutput": 3240
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderSourceItem.js",
+          "bytesInOutput": 632
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedCaptureSlot.js",
+          "bytesInOutput": 3981
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedGroupFragment.js",
+          "bytesInOutput": 4583
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedInstructionSet.js",
+          "bytesInOutput": 1351
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedPlanCache.js",
+          "bytesInOutput": 973
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRecordPool.js",
+          "bytesInOutput": 600
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRootRepresentation.js",
+          "bytesInOutput": 5325
+        },
+        {
+          "file": "dist/esm/rendering/plan/retainedTransformRowPatch.js",
+          "bytesInOutput": 1495
+        },
+        {
+          "file": "dist/esm/rendering/plan/screenProjection.js",
+          "bytesInOutput": 108
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceRederivation.js",
+          "bytesInOutput": 1077
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceStructureDelta.js",
+          "bytesInOutput": 2736
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceVisibilityIndex.js",
+          "bytesInOutput": 4781
+        },
+        {
+          "file": "dist/esm/rendering/plan/targetResolution.js",
+          "bytesInOutput": 367
+        },
+        {
+          "file": "dist/esm/rendering/rendererLookup.js",
+          "bytesInOutput": 175
+        },
+        {
+          "file": "dist/esm/rendering/RenderNode.js",
+          "bytesInOutput": 13155
+        },
+        {
+          "file": "dist/esm/rendering/RenderTarget.js",
+          "bytesInOutput": 2486
+        },
+        {
+          "file": "dist/esm/rendering/sprite/Sprite.js",
+          "bytesInOutput": 7493
+        },
+        {
+          "file": "dist/esm/rendering/text/BmFont.js",
+          "bytesInOutput": 137
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageDemux.js",
+          "bytesInOutput": 4941
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageMime.js",
+          "bytesInOutput": 1414
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompositingSequenceDecoder.js",
+          "bytesInOutput": 2630
+        },
+        {
+          "file": "dist/esm/rendering/texture/compressedPayload.js",
+          "bytesInOutput": 1275
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTexture.js",
+          "bytesInOutput": 260
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTextureFormat.js",
+          "bytesInOutput": 4438
+        },
+        {
+          "file": "dist/esm/rendering/texture/deferredTexture.js",
+          "bytesInOutput": 261
+        },
+        {
+          "file": "dist/esm/rendering/texture/DepthTexture.js",
+          "bytesInOutput": 263
+        },
+        {
+          "file": "dist/esm/rendering/texture/FrameTexture.js",
+          "bytesInOutput": 772
+        },
+        {
+          "file": "dist/esm/rendering/texture/ImageSequenceSource.js",
+          "bytesInOutput": 4903
+        },
+        {
+          "file": "dist/esm/rendering/texture/nativeDecoderProbe.js",
+          "bytesInOutput": 1579
+        },
+        {
+          "file": "dist/esm/rendering/texture/pixelPayload.js",
+          "bytesInOutput": 970
+        },
+        {
+          "file": "dist/esm/rendering/texture/RenderTexture.js",
+          "bytesInOutput": 2143
+        },
+        {
+          "file": "dist/esm/rendering/texture/Texture.js",
+          "bytesInOutput": 14858
+        },
+        {
+          "file": "dist/esm/rendering/texture/textureFormatInfo.js",
+          "bytesInOutput": 1430
+        },
+        {
+          "file": "dist/esm/rendering/texture/typedArrayBrand.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/texture/VideoFrameSource.js",
+          "bytesInOutput": 2008
+        },
+        {
+          "file": "dist/esm/rendering/TransformBuffer.js",
+          "bytesInOutput": 257
+        },
+        {
+          "file": "dist/esm/rendering/types.js",
+          "bytesInOutput": 42
+        },
+        {
+          "file": "dist/esm/rendering/utils.js",
+          "bytesInOutput": 614
+        },
+        {
+          "file": "dist/esm/rendering/video/Video.js",
+          "bytesInOutput": 4878
+        },
+        {
+          "file": "dist/esm/rendering/video/VideoTexture.js",
+          "bytesInOutput": 173
+        },
+        {
+          "file": "dist/esm/rendering/View.js",
+          "bytesInOutput": 5866
+        },
+        {
+          "file": "dist/esm/rendering/visualModulation.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/ui/theme.js",
+          "bytesInOutput": 2574
+        }
+      ]
+    },
+    {
+      "name": "current-asset-pack",
+      "bytes": 28348,
+      "gzipBytes": 9405,
+      "sha256": "5500c33428f12e70419aa2a4b01fa43242e20515c41f7383dc73cdf25299b701",
+      "entries": [["{ AssetPack }", "dist/esm/exopack.js"]],
+      "inputCount": 9,
+      "inputManifestHash": "dc070f22af98222fb9068781005b599cd2c9795161e262e4c240a8638846f657",
+      "packModules": [
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8739
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7088
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 551
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5179
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2768
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3372
+        }
+      ],
+      "integrationModules": [],
+      "contributions": [
+        {
+          "file": "dist/esm/assets/AssetDecodeError.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/assets/AssetNetworkError.js",
+          "bytesInOutput": 303
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8739
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7088
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 551
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5179
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2768
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3372
+        }
+      ]
+    },
+    {
+      "name": "current-loader-and-asset-pack",
+      "bytes": 507903,
+      "gzipBytes": 146345,
+      "sha256": "cc9c13ae2b32879986009e5cad0688c870fac1e468828fd2509007e578ebf24e",
+      "entries": [
+        ["{ Loader }", "dist/esm/index.js"],
+        ["{ AssetPack }", "dist/esm/exopack.js"]
+      ],
+      "inputCount": 220,
+      "inputManifestHash": "d36a404917cc414741f9586b2b659519b8b9b087ba9e378a46dda77d4e8cb07b",
+      "packModules": [
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8770
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7118
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 552
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5206
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2796
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3385
+        }
+      ],
+      "integrationModules": [
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 7593
+        },
+        {
+          "file": "dist/esm/assets/assetPackMounts.js",
+          "bytesInOutput": 2571
+        },
+        {
+          "file": "dist/esm/assets/assetSourceRequest.js",
+          "bytesInOutput": 1467
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 17998
+        }
+      ],
+      "contributions": [
+        {
+          "file": "dist/esm/assets/ApplicationAssets.js",
+          "bytesInOutput": 208
+        },
+        {
+          "file": "dist/esm/assets/AssetDecodeError.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/assets/AssetDecoder.js",
+          "bytesInOutput": 7593
+        },
+        {
+          "file": "dist/esm/assets/AssetDescriptor.js",
+          "bytesInOutput": 471
+        },
+        {
+          "file": "dist/esm/assets/assetDiagnostics.js",
+          "bytesInOutput": 464
+        },
+        {
+          "file": "dist/esm/assets/assetHandleRetry.js",
+          "bytesInOutput": 277
+        },
+        {
+          "file": "dist/esm/assets/assetLoadGroup.js",
+          "bytesInOutput": 757
+        },
+        {
+          "file": "dist/esm/assets/assetLoadingQueue.js",
+          "bytesInOutput": 776
+        },
+        {
+          "file": "dist/esm/assets/assetMeta.js",
+          "bytesInOutput": 180
+        },
+        {
+          "file": "dist/esm/assets/AssetNetworkError.js",
+          "bytesInOutput": 306
+        },
+        {
+          "file": "dist/esm/assets/assetPackMounts.js",
+          "bytesInOutput": 2571
+        },
+        {
+          "file": "dist/esm/assets/AssetRef.js",
+          "bytesInOutput": 1924
+        },
+        {
+          "file": "dist/esm/assets/assetReloadOperations.js",
+          "bytesInOutput": 7178
+        },
+        {
+          "file": "dist/esm/assets/AssetRequestLog.js",
+          "bytesInOutput": 2999
+        },
+        {
+          "file": "dist/esm/assets/AssetResidency.js",
+          "bytesInOutput": 20041
+        },
+        {
+          "file": "dist/esm/assets/assetRetirement.js",
+          "bytesInOutput": 798
+        },
+        {
+          "file": "dist/esm/assets/Assets.js",
+          "bytesInOutput": 3546
+        },
+        {
+          "file": "dist/esm/assets/AssetScopeLifecycle.js",
+          "bytesInOutput": 1855
+        },
+        {
+          "file": "dist/esm/assets/assetSourceCache.js",
+          "bytesInOutput": 804
+        },
+        {
+          "file": "dist/esm/assets/AssetSourceCodec.js",
+          "bytesInOutput": 451
+        },
+        {
+          "file": "dist/esm/assets/assetSourceRequest.js",
+          "bytesInOutput": 1467
+        },
+        {
+          "file": "dist/esm/assets/AssetType.js",
+          "bytesInOutput": 301
+        },
+        {
+          "file": "dist/esm/assets/AssetTypeRegistry.js",
+          "bytesInOutput": 7944
+        },
+        {
+          "file": "dist/esm/assets/AssetTypes.js",
+          "bytesInOutput": 2472
+        },
+        {
+          "file": "dist/esm/assets/assetVariantCapabilities.js",
+          "bytesInOutput": 49
+        },
+        {
+          "file": "dist/esm/assets/AssetVariantSet.js",
+          "bytesInOutput": 1006
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCache.js",
+          "bytesInOutput": 3902
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheError.js",
+          "bytesInOutput": 298
+        },
+        {
+          "file": "dist/esm/assets/cache/AssetCacheMissError.js",
+          "bytesInOutput": 197
+        },
+        {
+          "file": "dist/esm/assets/cache/cachePolicies.js",
+          "bytesInOutput": 168
+        },
+        {
+          "file": "dist/esm/assets/cache/CachePolicyResolver.js",
+          "bytesInOutput": 41
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheReadResult.js",
+          "bytesInOutput": 31
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRecordKey.js",
+          "bytesInOutput": 159
+        },
+        {
+          "file": "dist/esm/assets/cache/CacheRoute.js",
+          "bytesInOutput": 467
+        },
+        {
+          "file": "dist/esm/assets/cache/SingleEntryLayout.js",
+          "bytesInOutput": 339
+        },
+        {
+          "file": "dist/esm/assets/canonicalKey.js",
+          "bytesInOutput": 1268
+        },
+        {
+          "file": "dist/esm/assets/catalogLeaf.js",
+          "bytesInOutput": 1252
+        },
+        {
+          "file": "dist/esm/assets/container/assetContainer.js",
+          "bytesInOutput": 4368
+        },
+        {
+          "file": "dist/esm/assets/container/AssetManifest.js",
+          "bytesInOutput": 2324
+        },
+        {
+          "file": "dist/esm/assets/container/containerIntegrity.js",
+          "bytesInOutput": 499
+        },
+        {
+          "file": "dist/esm/assets/container/ContainerReader.js",
+          "bytesInOutput": 3245
+        },
+        {
+          "file": "dist/esm/assets/container/containerSource.js",
+          "bytesInOutput": 1658
+        },
+        {
+          "file": "dist/esm/assets/coreAssetTypes.js",
+          "bytesInOutput": 468
+        },
+        {
+          "file": "dist/esm/assets/DocumentCodec.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/expandVariantPattern.js",
+          "bytesInOutput": 1346
+        },
+        {
+          "file": "dist/esm/assets/extensions.js",
+          "bytesInOutput": 45
+        },
+        {
+          "file": "dist/esm/assets/factories/BasisKtx2Runtime.js",
+          "bytesInOutput": 3071
+        },
+        {
+          "file": "dist/esm/assets/factories/basisTargets.js",
+          "bytesInOutput": 527
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeImageBlob.js",
+          "bytesInOutput": 925
+        },
+        {
+          "file": "dist/esm/assets/factories/decodeKtx2.js",
+          "bytesInOutput": 1652
+        },
+        {
+          "file": "dist/esm/assets/factories/FontFactory.js",
+          "bytesInOutput": 711
+        },
+        {
+          "file": "dist/esm/assets/factories/ImageFactory.js",
+          "bytesInOutput": 359
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2.js",
+          "bytesInOutput": 4083
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Descriptor.js",
+          "bytesInOutput": 9061
+        },
+        {
+          "file": "dist/esm/assets/factories/ktx2Profile.js",
+          "bytesInOutput": 1953
+        },
+        {
+          "file": "dist/esm/assets/factories/mediaSource.js",
+          "bytesInOutput": 1014
+        },
+        {
+          "file": "dist/esm/assets/factories/MusicFactory.js",
+          "bytesInOutput": 1166
+        },
+        {
+          "file": "dist/esm/assets/factories/ObjectUrlPool.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/assets/factories/parseBmFont.js",
+          "bytesInOutput": 4222
+        },
+        {
+          "file": "dist/esm/assets/factories/parseCsv.js",
+          "bytesInOutput": 332
+        },
+        {
+          "file": "dist/esm/assets/factories/parseSubtitles.js",
+          "bytesInOutput": 2065
+        },
+        {
+          "file": "dist/esm/assets/factories/parseXml.js",
+          "bytesInOutput": 870
+        },
+        {
+          "file": "dist/esm/assets/factories/SoundFactory.js",
+          "bytesInOutput": 721
+        },
+        {
+          "file": "dist/esm/assets/factories/soundSprites.js",
+          "bytesInOutput": 761
+        },
+        {
+          "file": "dist/esm/assets/factories/SvgFactory.js",
+          "bytesInOutput": 1152
+        },
+        {
+          "file": "dist/esm/assets/factories/TextureFactory.js",
+          "bytesInOutput": 2846
+        },
+        {
+          "file": "dist/esm/assets/factories/VideoFactory.js",
+          "bytesInOutput": 1094
+        },
+        {
+          "file": "dist/esm/assets/failPendingAssets.js",
+          "bytesInOutput": 453
+        },
+        {
+          "file": "dist/esm/assets/fetchAsset.js",
+          "bytesInOutput": 312
+        },
+        {
+          "file": "dist/esm/assets/formats/soundFormat.js",
+          "bytesInOutput": 63
+        },
+        {
+          "file": "dist/esm/assets/inspectAssetState.js",
+          "bytesInOutput": 1009
+        },
+        {
+          "file": "dist/esm/assets/LoadBatch.js",
+          "bytesInOutput": 687
+        },
+        {
+          "file": "dist/esm/assets/Loader.js",
+          "bytesInOutput": 17998
+        },
+        {
+          "file": "dist/esm/assets/LoaderScope.js",
+          "bytesInOutput": 1943
+        },
+        {
+          "file": "dist/esm/assets/LoadingQueue.js",
+          "bytesInOutput": 671
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8770
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7118
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 552
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5206
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2796
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3385
+        },
+        {
+          "file": "dist/esm/assets/parseAssetValue.js",
+          "bytesInOutput": 248
+        },
+        {
+          "file": "dist/esm/assets/portableData.js",
+          "bytesInOutput": 624
+        },
+        {
+          "file": "dist/esm/assets/residentBytes.js",
+          "bytesInOutput": 498
+        },
+        {
+          "file": "dist/esm/assets/seamless.js",
+          "bytesInOutput": 1097
+        },
+        {
+          "file": "dist/esm/assets/SharedAbort.js",
+          "bytesInOutput": 679
+        },
+        {
+          "file": "dist/esm/assets/tokens.js",
+          "bytesInOutput": 114
+        },
+        {
+          "file": "dist/esm/assets/types/data.js",
+          "bytesInOutput": 1300
+        },
+        {
+          "file": "dist/esm/assets/types/font.js",
+          "bytesInOutput": 1235
+        },
+        {
+          "file": "dist/esm/assets/types/image.js",
+          "bytesInOutput": 1294
+        },
+        {
+          "file": "dist/esm/assets/types/media.js",
+          "bytesInOutput": 1744
+        },
+        {
+          "file": "dist/esm/assets/utils.js",
+          "bytesInOutput": 2811
+        },
+        {
+          "file": "dist/esm/assets/ValueRefAcquisitions.js",
+          "bytesInOutput": 1479
+        },
+        {
+          "file": "dist/esm/assets/WeakHandleSet.js",
+          "bytesInOutput": 826
+        },
+        {
+          "file": "dist/esm/audio/audioContext.js",
+          "bytesInOutput": 1462
+        },
+        {
+          "file": "dist/esm/audio/AudioEffectChain.js",
+          "bytesInOutput": 3237
+        },
+        {
+          "file": "dist/esm/audio/AudioSend.js",
+          "bytesInOutput": 1465
+        },
+        {
+          "file": "dist/esm/audio/AudioStream.js",
+          "bytesInOutput": 2695
+        },
+        {
+          "file": "dist/esm/audio/AudioStreamVoice.js",
+          "bytesInOutput": 2730
+        },
+        {
+          "file": "dist/esm/audio/AudioUnsupportedError.js",
+          "bytesInOutput": 167
+        },
+        {
+          "file": "dist/esm/audio/BaseVoice.js",
+          "bytesInOutput": 13240
+        },
+        {
+          "file": "dist/esm/audio/MediaAudio.js",
+          "bytesInOutput": 2646
+        },
+        {
+          "file": "dist/esm/audio/Music.js",
+          "bytesInOutput": 50
+        },
+        {
+          "file": "dist/esm/audio/NoopVoice.js",
+          "bytesInOutput": 1449
+        },
+        {
+          "file": "dist/esm/audio/playbackEffects.js",
+          "bytesInOutput": 850
+        },
+        {
+          "file": "dist/esm/audio/rampGain.js",
+          "bytesInOutput": 215
+        },
+        {
+          "file": "dist/esm/audio/Sound.js",
+          "bytesInOutput": 8094
+        },
+        {
+          "file": "dist/esm/audio/SoundVoice.js",
+          "bytesInOutput": 6879
+        },
+        {
+          "file": "dist/esm/audio/spatialOptions.js",
+          "bytesInOutput": 879
+        },
+        {
+          "file": "dist/esm/audio/spatialSmoothing.js",
+          "bytesInOutput": 783
+        },
+        {
+          "file": "dist/esm/core/Color.js",
+          "bytesInOutput": 2757
+        },
+        {
+          "file": "dist/esm/core/colorTransfer.js",
+          "bytesInOutput": 160
+        },
+        {
+          "file": "dist/esm/core/Connectivity.js",
+          "bytesInOutput": 69
+        },
+        {
+          "file": "dist/esm/core/cssColor.js",
+          "bytesInOutput": 1208
+        },
+        {
+          "file": "dist/esm/core/dev.js",
+          "bytesInOutput": 93
+        },
+        {
+          "file": "dist/esm/core/document/documentErrors.js",
+          "bytesInOutput": 897
+        },
+        {
+          "file": "dist/esm/core/document/DocumentHistory.js",
+          "bytesInOutput": 2643
+        },
+        {
+          "file": "dist/esm/core/LoadState.js",
+          "bytesInOutput": 1251
+        },
+        {
+          "file": "dist/esm/core/Logger.js",
+          "bytesInOutput": 599
+        },
+        {
+          "file": "dist/esm/core/mediaError.js",
+          "bytesInOutput": 116
+        },
+        {
+          "file": "dist/esm/core/nodeDemand.js",
+          "bytesInOutput": 2899
+        },
+        {
+          "file": "dist/esm/core/nodeDirtyIndex.js",
+          "bytesInOutput": 2840
+        },
+        {
+          "file": "dist/esm/core/nodeRanges.js",
+          "bytesInOutput": 678
+        },
+        {
+          "file": "dist/esm/core/NodeRevision.js",
+          "bytesInOutput": 302
+        },
+        {
+          "file": "dist/esm/core/nodeTeardown.js",
+          "bytesInOutput": 143
+        },
+        {
+          "file": "dist/esm/core/Observable.js",
+          "bytesInOutput": 4939
+        },
+        {
+          "file": "dist/esm/core/reactivity.js",
+          "bytesInOutput": 2508
+        },
+        {
+          "file": "dist/esm/core/SceneNode.js",
+          "bytesInOutput": 14174
+        },
+        {
+          "file": "dist/esm/core/serialization/deserializeOwnership.js",
+          "bytesInOutput": 226
+        },
+        {
+          "file": "dist/esm/core/Signal.js",
+          "bytesInOutput": 2866
+        },
+        {
+          "file": "dist/esm/core/syncHooks.js",
+          "bytesInOutput": 230
+        },
+        {
+          "file": "dist/esm/core/Transform2D.js",
+          "bytesInOutput": 2598
+        },
+        {
+          "file": "dist/esm/core/utils.js",
+          "bytesInOutput": 705
+        },
+        {
+          "file": "dist/esm/jsx/jsxConstruct.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/math/AbstractVector.js",
+          "bytesInOutput": 1352
+        },
+        {
+          "file": "dist/esm/math/Bounds.js",
+          "bytesInOutput": 820
+        },
+        {
+          "file": "dist/esm/math/Collision.js",
+          "bytesInOutput": 6126
+        },
+        {
+          "file": "dist/esm/math/collisionPrimitives.js",
+          "bytesInOutput": 1843
+        },
+        {
+          "file": "dist/esm/math/Flags.js",
+          "bytesInOutput": 543
+        },
+        {
+          "file": "dist/esm/math/Interval.js",
+          "bytesInOutput": 504
+        },
+        {
+          "file": "dist/esm/math/Matrix.js",
+          "bytesInOutput": 2650
+        },
+        {
+          "file": "dist/esm/math/ObservableSize.js",
+          "bytesInOutput": 1780
+        },
+        {
+          "file": "dist/esm/math/ObservableVector.js",
+          "bytesInOutput": 2087
+        },
+        {
+          "file": "dist/esm/math/Polygon.js",
+          "bytesInOutput": 3661
+        },
+        {
+          "file": "dist/esm/math/Rectangle.js",
+          "bytesInOutput": 3299
+        },
+        {
+          "file": "dist/esm/math/ShapeRevision.js",
+          "bytesInOutput": 618
+        },
+        {
+          "file": "dist/esm/math/ShapeVector.js",
+          "bytesInOutput": 763
+        },
+        {
+          "file": "dist/esm/math/Size.js",
+          "bytesInOutput": 849
+        },
+        {
+          "file": "dist/esm/math/utils.js",
+          "bytesInOutput": 290
+        },
+        {
+          "file": "dist/esm/math/Vector.js",
+          "bytesInOutput": 947
+        },
+        {
+          "file": "dist/esm/platform/RenderSurface.js",
+          "bytesInOutput": 161
+        },
+        {
+          "file": "dist/esm/rendering/BackendTargetPass.js",
+          "bytesInOutput": 968
+        },
+        {
+          "file": "dist/esm/rendering/Camera2D.js",
+          "bytesInOutput": 8854
+        },
+        {
+          "file": "dist/esm/rendering/Container.js",
+          "bytesInOutput": 18227
+        },
+        {
+          "file": "dist/esm/rendering/Drawable.js",
+          "bytesInOutput": 2275
+        },
+        {
+          "file": "dist/esm/rendering/material/MaterialKey.js",
+          "bytesInOutput": 1452
+        },
+        {
+          "file": "dist/esm/rendering/pixelSnap.js",
+          "bytesInOutput": 30
+        },
+        {
+          "file": "dist/esm/rendering/plan/CaptureThrashSuppressor.js",
+          "bytesInOutput": 510
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedRootProduct.js",
+          "bytesInOutput": 3084
+        },
+        {
+          "file": "dist/esm/rendering/plan/DerivedSelectionState.js",
+          "bytesInOutput": 4640
+        },
+        {
+          "file": "dist/esm/rendering/plan/drawDrawableDirect.js",
+          "bytesInOutput": 88
+        },
+        {
+          "file": "dist/esm/rendering/plan/EffectBoundsResolver.js",
+          "bytesInOutput": 768
+        },
+        {
+          "file": "dist/esm/rendering/plan/entryPlacement.js",
+          "bytesInOutput": 151
+        },
+        {
+          "file": "dist/esm/rendering/plan/FlatScanVisibility.js",
+          "bytesInOutput": 287
+        },
+        {
+          "file": "dist/esm/rendering/plan/GridVisibility.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/rendering/plan/liveEntryChange.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/plan/PackedSourceItems.js",
+          "bytesInOutput": 2416
+        },
+        {
+          "file": "dist/esm/rendering/plan/persistentSlotDraw.js",
+          "bytesInOutput": 321
+        },
+        {
+          "file": "dist/esm/rendering/plan/playRenderTree.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderCommand.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderEffectExecutor.js",
+          "bytesInOutput": 5334
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlan.js",
+          "bytesInOutput": 348
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanBuilder.js",
+          "bytesInOutput": 23499
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanOptimizer.js",
+          "bytesInOutput": 2229
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderPlanPlayer.js",
+          "bytesInOutput": 5008
+        },
+        {
+          "file": "dist/esm/rendering/plan/RenderRootSource.js",
+          "bytesInOutput": 3240
+        },
+        {
+          "file": "dist/esm/rendering/plan/renderSourceItem.js",
+          "bytesInOutput": 632
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedCaptureSlot.js",
+          "bytesInOutput": 3981
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedGroupFragment.js",
+          "bytesInOutput": 4583
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedInstructionSet.js",
+          "bytesInOutput": 1351
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedPlanCache.js",
+          "bytesInOutput": 973
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRecordPool.js",
+          "bytesInOutput": 600
+        },
+        {
+          "file": "dist/esm/rendering/plan/RetainedRootRepresentation.js",
+          "bytesInOutput": 5325
+        },
+        {
+          "file": "dist/esm/rendering/plan/retainedTransformRowPatch.js",
+          "bytesInOutput": 1495
+        },
+        {
+          "file": "dist/esm/rendering/plan/screenProjection.js",
+          "bytesInOutput": 108
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceRederivation.js",
+          "bytesInOutput": 1077
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceStructureDelta.js",
+          "bytesInOutput": 2736
+        },
+        {
+          "file": "dist/esm/rendering/plan/SourceVisibilityIndex.js",
+          "bytesInOutput": 4781
+        },
+        {
+          "file": "dist/esm/rendering/plan/targetResolution.js",
+          "bytesInOutput": 367
+        },
+        {
+          "file": "dist/esm/rendering/rendererLookup.js",
+          "bytesInOutput": 175
+        },
+        {
+          "file": "dist/esm/rendering/RenderNode.js",
+          "bytesInOutput": 13155
+        },
+        {
+          "file": "dist/esm/rendering/RenderTarget.js",
+          "bytesInOutput": 2486
+        },
+        {
+          "file": "dist/esm/rendering/sprite/Sprite.js",
+          "bytesInOutput": 7493
+        },
+        {
+          "file": "dist/esm/rendering/text/BmFont.js",
+          "bytesInOutput": 137
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageDemux.js",
+          "bytesInOutput": 4941
+        },
+        {
+          "file": "dist/esm/rendering/texture/animatedImageMime.js",
+          "bytesInOutput": 1414
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompositingSequenceDecoder.js",
+          "bytesInOutput": 2630
+        },
+        {
+          "file": "dist/esm/rendering/texture/compressedPayload.js",
+          "bytesInOutput": 1275
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTexture.js",
+          "bytesInOutput": 260
+        },
+        {
+          "file": "dist/esm/rendering/texture/CompressedTextureFormat.js",
+          "bytesInOutput": 4438
+        },
+        {
+          "file": "dist/esm/rendering/texture/deferredTexture.js",
+          "bytesInOutput": 261
+        },
+        {
+          "file": "dist/esm/rendering/texture/DepthTexture.js",
+          "bytesInOutput": 263
+        },
+        {
+          "file": "dist/esm/rendering/texture/FrameTexture.js",
+          "bytesInOutput": 772
+        },
+        {
+          "file": "dist/esm/rendering/texture/ImageSequenceSource.js",
+          "bytesInOutput": 4903
+        },
+        {
+          "file": "dist/esm/rendering/texture/nativeDecoderProbe.js",
+          "bytesInOutput": 1579
+        },
+        {
+          "file": "dist/esm/rendering/texture/pixelPayload.js",
+          "bytesInOutput": 970
+        },
+        {
+          "file": "dist/esm/rendering/texture/RenderTexture.js",
+          "bytesInOutput": 2143
+        },
+        {
+          "file": "dist/esm/rendering/texture/Texture.js",
+          "bytesInOutput": 14858
+        },
+        {
+          "file": "dist/esm/rendering/texture/textureFormatInfo.js",
+          "bytesInOutput": 1430
+        },
+        {
+          "file": "dist/esm/rendering/texture/typedArrayBrand.js",
+          "bytesInOutput": 228
+        },
+        {
+          "file": "dist/esm/rendering/texture/VideoFrameSource.js",
+          "bytesInOutput": 2008
+        },
+        {
+          "file": "dist/esm/rendering/TransformBuffer.js",
+          "bytesInOutput": 257
+        },
+        {
+          "file": "dist/esm/rendering/types.js",
+          "bytesInOutput": 42
+        },
+        {
+          "file": "dist/esm/rendering/utils.js",
+          "bytesInOutput": 614
+        },
+        {
+          "file": "dist/esm/rendering/video/Video.js",
+          "bytesInOutput": 4878
+        },
+        {
+          "file": "dist/esm/rendering/video/VideoTexture.js",
+          "bytesInOutput": 173
+        },
+        {
+          "file": "dist/esm/rendering/View.js",
+          "bytesInOutput": 5866
+        },
+        {
+          "file": "dist/esm/rendering/visualModulation.js",
+          "bytesInOutput": 136
+        },
+        {
+          "file": "dist/esm/ui/theme.js",
+          "bytesInOutput": 2574
+        }
+      ]
+    },
+    {
+      "name": "current-all-exopack-exports",
+      "bytes": 28450,
+      "gzipBytes": 9457,
+      "sha256": "ed6bcc2d30e130bafa7471fcedbcf7ab778da8daeb1cf20c0e93f3e09f91db2c",
+      "entries": [["*", "dist/esm/exopack.js"]],
+      "inputCount": 9,
+      "inputManifestHash": "d25deefe95068e42bb46d9f0f4ff56a0ef3380ddf81e317f0dee7dcc5dd8dce2",
+      "packModules": [
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8740
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7088
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 551
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5179
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2772
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3372
+        }
+      ],
+      "integrationModules": [],
+      "contributions": [
+        {
+          "file": "dist/esm/assets/AssetDecodeError.js",
+          "bytesInOutput": 172
+        },
+        {
+          "file": "dist/esm/assets/AssetNetworkError.js",
+          "bytesInOutput": 303
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPack.js",
+          "bytesInOutput": 8740
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackError.js",
+          "bytesInOutput": 152
+        },
+        {
+          "file": "dist/esm/assets/pack/AssetPackIndex.js",
+          "bytesInOutput": 7088
+        },
+        {
+          "file": "dist/esm/assets/pack/BufferAssetPackSource.js",
+          "bytesInOutput": 551
+        },
+        {
+          "file": "dist/esm/assets/pack/HttpAssetPackSource.js",
+          "bytesInOutput": 5179
+        },
+        {
+          "file": "dist/esm/assets/pack/packFormat.js",
+          "bytesInOutput": 2772
+        },
+        {
+          "file": "dist/esm/assets/pack/packSecurity.js",
+          "bytesInOutput": 3372
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Sizes use built dist artifacts; installed-package behavior is qualified separately.",
+    "Both inputs used ordinary production builds with an identical dependency lock; the current build additionally emits the ExoPack entry.",
+    "Full-core direct gzip is separate from the size-limit gate, which may rebundle its inputs.",
+    "Loader integration methods remain part of core; absence of pack reader/crypto modules does not imply zero mandatory byte overhead.",
+    "Optional gzip cost is the combined bundle minus Loader, not the sum of independently compressed module files."
+  ]
+}

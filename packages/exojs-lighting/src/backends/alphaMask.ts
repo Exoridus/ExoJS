@@ -1,10 +1,10 @@
+import { Color } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import {
   BlendModes,
-  Color,
   type Geometry,
   INSTANCE_TRANSFORM_GLSL,
   INSTANCE_TRANSFORM_WGSL,
-  Matrix,
   MeshMaterial,
   type PassContext,
   RenderBackendType,
@@ -14,7 +14,7 @@ import {
   Texture,
   UniformType,
   type View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { AlphaOccluderDrawable } from '../occluders/alphaTrace';
 import type { OccluderField } from '../occluders/OccluderField';
@@ -35,7 +35,7 @@ type AlphaMaskMaterial = MeshMaterial<typeof alphaMaskUniforms>;
 
 /** Binary texture-alpha silhouettes, thresholded before casters are combined. @internal */
 export const alphaMaskShader = new Shader({
-  uniforms: alphaMaskUniforms,
+  uniformSchema: alphaMaskUniforms,
   glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${alphaMaskVertex}`, fragment: alphaMaskFragment },
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${alphaMaskWgsl}`,
 });

@@ -1,19 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Music,
-  type Pausable,
-  type RenderingContext,
-  Scene,
-  type Seekable,
-  Text,
-  Time,
-  type Voice,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Time } from '@codexo/exojs';
+import { type Music, type Pausable, type Seekable, type Voice } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 type MusicVoice = Voice & Seekable & Pausable;
@@ -33,7 +22,7 @@ class MusicLoopScene extends Scene {
   private panel!: ReturnType<typeof demoPanel<typeof controls>>;
 
   override async load(): Promise<void> {
-    this.tracks = await Promise.all([this.loader.load(assets.musicLofiRhodes), this.loader.load(assets.musicArcadeChiptune)]);
+    this.tracks = await Promise.all([this.loader.load(assets.music.lofiRhodes), this.loader.load(assets.music.arcadeChiptune)]);
   }
 
   override init(): void {

@@ -69,7 +69,7 @@ export interface UniformBlockLayout {
   /** Nested struct declarations this block needs, innermost first. */
   readonly structs: readonly UniformStructLayout[];
   /** Declared starting values as one nested record, or `null` when all are zero. */
-  readonly defaults: Record<string, unknown> | null;
+  readonly defaults: Readonly<Record<string, unknown>> | null;
 }
 
 /**

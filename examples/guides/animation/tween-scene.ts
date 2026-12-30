@@ -1,5 +1,8 @@
-import { type AnimatedSprite, Ease, type ObservableVector, Scene, SceneAvailability, Sprite, type Tween } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { Scene, SceneAvailability } from '@codexo/exojs';
+import { Ease, type Tween } from '@codexo/exojs/animation';
+import { type ObservableVector } from '@codexo/exojs/math';
+import { type AnimatedSprite, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class Level extends Scene {
   private sprite!: Sprite;
@@ -7,7 +10,7 @@ class Level extends Scene {
 
   // #region guide:tween-init
   override init(): void {
-    this.sprite = new Sprite(demoAssets.spaceShipBlue.source).setAnchor(0.5).setPosition(100, 300);
+    this.sprite = new Sprite(assets.textures.spaceShipBlue.source).setAnchor(0.5).setPosition(100, 300);
     this.root.addChild(this.sprite);
 
     this.activeTween = this.tweens

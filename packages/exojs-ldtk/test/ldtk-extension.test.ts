@@ -2,7 +2,7 @@
 // this package's asset type. Without it the augmentation is not in the program.
 import '../src/index';
 
-import type { AssetFactoryContext } from '@codexo/exojs';
+import type { AssetFactoryContext } from '@codexo/exojs/assets';
 import { tilemapExtension } from '@codexo/exojs/tilemap';
 import { describe, expect, it, vi } from 'vitest';
 

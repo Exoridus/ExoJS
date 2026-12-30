@@ -1,3 +1,5 @@
+import { resolveShaderIncludes } from '@codexo/exojs/renderer-sdk';
+
 import type { GlslContribution } from '#modules/GlslContribution';
 import type { ParticleUniformPrimitive } from '#modules/ParticleShaderContribution';
 
@@ -23,8 +25,10 @@ export const composeParticleGlSource = (contributions: readonly GlslContribution
     )
     .join('\n');
 
-  return source
+  const stage = source
     .replace('{{declarations}}', declarations)
     .replace('{{preludes}}', contributions.map(item => item.prelude ?? '').join('\n'))
     .replace('{{bodies}}', contributions.map(item => `{\n${item.body}\n}`).join('\n'));
+
+  return resolveShaderIncludes('glsl', stage);
 };

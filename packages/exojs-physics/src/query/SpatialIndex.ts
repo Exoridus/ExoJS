@@ -1,4 +1,4 @@
-import type { AabbLike } from '@codexo/exojs';
+import type { AabbLike } from '@codexo/exojs/math';
 
 import type { Collider } from '../Collider';
 

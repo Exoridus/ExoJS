@@ -1,17 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type Music, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 class VinylRecordScene extends Scene {
@@ -32,7 +23,7 @@ class VinylRecordScene extends Scene {
     // Music is a non-leaf resource kind (no seamless placeholder), so it
     // is loaded directly through `{ type: 'music', source }` and awaited rather
     // than fetched synchronously via `get()`.
-    this.music = await this.loader.load(assets.musicLofiRhodes);
+    this.music = await this.loader.load(assets.music.lofiRhodes);
     this.analyser = new AudioAnalyser({ fftSize: 1024, source: app.audio.music });
     this.disc = new Graphics();
     this.bars = new Graphics();

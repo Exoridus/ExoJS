@@ -1,9 +1,6 @@
 // @codexo/exojs/renderer-sdk - curated backend-author surface.
 // Advanced symbols for renderer and backend authors (abstract renderers, render
-// backends, low-level GL/GPU building blocks). Ordinary application code should
-// import from the root `@codexo/exojs` barrel. A few shared primitives (Drawable,
-// Texture, BlendModes, View, ...) are part of that application surface as well;
-// the rest is intentionally kept out of it (see src/rendering/public.ts).
+// backends, low-level GL/GPU building blocks). Application-facing rendering contracts live in @codexo/exojs/rendering.
 //
 // Custom renderers extend the ABSTRACT renderers below (AbstractWebGl2Renderer /
 // AbstractWebGl2BatchedRenderer / AbstractWebGpuRenderer) - the subclass-stable
@@ -14,8 +11,13 @@
 
 export { defineRendererBinding } from '#extensions/defineRendererBinding';
 export { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
-export { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
-export { Drawable } from '#rendering/Drawable';
+export {
+  colorShaderSourcesGlsl,
+  colorShaderSourcesWgsl,
+  shaderAssociateSample,
+  shaderSrgbToLinear,
+  spliceGlslPrologue,
+} from '#rendering/colorShaderSources';
 export type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 export type { MaterialKey } from '#rendering/material/MaterialKey';
 export { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
@@ -23,12 +25,10 @@ export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#renderin
 export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor';
 export { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
 export type { PixelReadback } from '#rendering/PixelReadback';
-export { PixelSnapMode } from '#rendering/pixelSnap';
 export type { DrawCommand, SharedTransformRenderer } from '#rendering/plan/renderCommand';
 export type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 export type { RetainedBatchCapableRenderer, RetainedGroupBundle } from '#rendering/plan/RetainedInstructionSet';
-export type { ColorFormatCapabilities, RenderBackend } from '#rendering/RenderBackend';
-export { RenderBackendType } from '#rendering/RenderBackendType';
+export type { RenderBackend } from '#rendering/RenderBackend';
 export type { InstanceAttributeBinding, InstanceDataView } from '#rendering/RenderBatch';
 export type { DrawableConstructor, Renderer } from '#rendering/Renderer';
 export { RendererRegistry } from '#rendering/RendererRegistry';
@@ -45,20 +45,13 @@ export { WebGl2ShaderUniform } from '#rendering/webgl2/WebGl2ShaderUniform';
 // texels itself.
 export { fillShaderSource } from '#rendering/shader/fillShaderSource';
 export { TRANSFORM_TEXTURE_GLSL_INCLUDE } from '#rendering/shader/transformTextureLayout';
-export { Spritesheet } from '#rendering/sprite/Spritesheet';
 // `isSampleableTexture` is that guard, written once: it answers "can this be
 // sampled right now" across every texture kind, so a renderer neither binds a
 // loader handle that has not delivered nor silently drops a procedurally
-// generated one. `DataTexture` stays exported for renderers that additionally
-// need to tell a CPU-buffer texture apart for their own reasons.
-export type { PipelineState } from '#rendering/material/pipelineState';
-export { DataTexture } from '#rendering/texture/DataTexture';
+// generated one.
+export { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 export type { TextureChangeObserver } from '#rendering/texture/deferredTexture';
 export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture';
-export { RenderTexture } from '#rendering/texture/RenderTexture';
-export { Texture } from '#rendering/texture/Texture';
-export { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';
-export { View } from '#rendering/View';
 export { AbstractWebGl2BatchedRenderer } from '#rendering/webgl2/AbstractWebGl2BatchedRenderer';
 export { AbstractWebGl2Renderer } from '#rendering/webgl2/AbstractWebGl2Renderer';
 export { createWebGl2ShaderProgram } from '#rendering/webgl2/shaderProgram';

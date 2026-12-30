@@ -1,22 +1,7 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Matrix,
-  Mesh,
-  Rectangle,
-  RetainedContainer,
-  Scene,
-  type SceneNode,
-  type Seconds,
-  Sprite,
-  Text,
-  type Texture,
-  Vector,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type SceneNode, type Seconds } from '@codexo/exojs';
+import { Matrix, Rectangle, Vector } from '@codexo/exojs/math';
+import { Container, Graphics, Mesh, RetainedContainer, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 const colors = {
@@ -128,7 +113,7 @@ class TransformBoundsLab extends Scene {
   private layoutY = 0;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.spaceShipBlue);
+    this.texture = await this.loader.load(assets.textures.spaceShipBlue);
   }
 
   override init(): void {

@@ -1,5 +1,8 @@
-import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
-import { AnimationClip, type AnimationEvent, AssetType, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, type AnimationEvent } from '@codexo/exojs/animation';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
+import { AssetType } from '@codexo/exojs/assets';
+import { type Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Texture } from '@codexo/exojs/rendering';
 
 import {
   type Attachment,
@@ -693,7 +696,7 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent, Schem
           throw new SkeletonFormatError(where, `weight for "${String(influence[0])}" must be a finite number >= 0`);
         }
 
-        applyInverse(this.setupWorld, bone * 6, vertices[vertex * 2]!, vertices[vertex * 2 + 1]!, point);
+        applyInverse(this.setupWorld, bone * 6, vertices[vertex * 2]!, vertices[vertex * 2 + 1]!, point, this.bones[bone]!.inherit);
         bones.push(bone);
         weights.push(weight);
         offsets.push(point[0]!, point[1]!);
@@ -719,7 +722,12 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent, Schem
 
       for (let vertex = 0; vertex < vertexCount; vertex++) {
         for (let i = starts[vertex]!; i < starts[vertex + 1]!; i++) {
-          applyInverseLinear(this.setupWorld, bones[i]! * 6, delta[vertex * 2]!, delta[vertex * 2 + 1]!, out, i * 2);
+          const bone = bones[i]!;
+
+          point[0] = delta[vertex * 2]!;
+          point[1] = delta[vertex * 2 + 1]!;
+          applyInverseLinear(this.setupWorld, bone * 6, point, this.bones[bone]!.inherit);
+          out.set(point, i * 2);
         }
       }
 

@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { writeLocaleRedirects } from '../../scripts/pages/legacy-routes.ts';
+import { publicationFiles } from '../../scripts/pages/publication.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import {
   assertSiteBuildIdentity,
@@ -11,6 +13,7 @@ import {
   SITE_BUILD_FILE,
   type SiteBuildIdentity,
 } from '../../scripts/pages/site-manifest.ts';
+import { API_SNAPSHOT, encodeApiSnapshot } from '../../scripts/pages/versioned/api-snapshot.ts';
 
 /**
  * The identity of a site build and the step that turns it into the finished
@@ -63,8 +66,18 @@ export const resolveSiteBuild = (env: Env): SiteBuildIdentity => {
 
 const PROVISIONAL_MARKER = 'provisional';
 
+/** Give the collection loader and archive writer one immutable input while the dev cache can refresh. */
+export const pinBuildApi = (directory: string): string => {
+  const file = join(directory, `build-${process.pid}.json`);
+  copyFileSync(join(directory, 'api.json'), file);
+
+  return file;
+};
+
 /** Leaves the identity in the built tree for `finalizeSiteBuild`. */
-export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdentity): void => {
+export const writeProvisionalSiteBuild = (dir: string, identity: SiteBuildIdentity, api: string): void => {
+  const pages = JSON.parse(readFileSync(api, 'utf8'));
+  writeFileSync(join(dir, API_SNAPSHOT), encodeApiSnapshot(identity, pages));
   writeFileSync(join(dir, SITE_BUILD_FILE), `${JSON.stringify({ [PROVISIONAL_MARKER]: true, ...identity }, null, 2)}\n`);
 };
 
@@ -84,11 +97,24 @@ export const finalizeSiteBuild = (dir: string): void => {
   const { basePath } = identity as unknown as SiteBuildIdentity;
   const entry = readFileSync(join(dir, 'index.html'), 'utf8');
 
-  if (!entry.includes(`const baseUrl = ${JSON.stringify(basePath)}`)) {
+  if (!entry.includes(`<meta name="exojs-site-base" content="${basePath}">`)) {
     throw new Error(`[site-build] index.html was not rendered for the recorded base ${basePath}`);
   }
 
+  writeLocaleRedirects(dir, basePath);
+
+  // The root blog belongs to the composer. Pagefind has already indexed
+  // its public URLs. Stage the Stable fallback before hashing the channel.
+  if (identity.channel === 'stable' && !identity.localTest && existsSync(join(dir, 'blog', 'index.html'))) {
+    renameSync(join(dir, 'blog'), join(dir, '_publication'));
+  }
+
   const manifest = createSiteBuildManifest(dir, identity as unknown as SiteBuildIdentity);
+
+  if (!identity.localTest) {
+    publicationFiles(dir, manifest);
+  }
+
   writeFileSync(join(dir, SITE_BUILD_FILE), serializeSiteBuildManifest(manifest));
   console.log(
     `[site-build] ${manifest.channel} ${manifest.basePath} ${manifest.sourceSha.slice(0, 12)} ${manifest.packageVersion}: ` +

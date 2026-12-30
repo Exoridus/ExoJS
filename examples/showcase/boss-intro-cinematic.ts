@@ -1,22 +1,8 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type Music,
-  type Pausable,
-  type RenderingContext,
-  Scene,
-  SceneState,
-  type Seekable,
-  Sprite,
-  Text,
-  Time,
-  View,
-  type Voice,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, Time } from '@codexo/exojs';
+import { type Music, type Pausable, type Seekable, type Voice } from '@codexo/exojs/audio';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text, View } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const titleText = 'VOID EMPEROR';
@@ -41,7 +27,7 @@ class BossIntroCinematicScene extends Scene {
 
   override async load(): Promise<void> {
     // Await the only asynchronous resource before init allocates scene objects.
-    this.music = await this.loader.load(assets.musicActionSynthRock);
+    this.music = await this.loader.load(assets.music.actionSynthRock);
   }
 
   override init(): void {
@@ -66,12 +52,12 @@ class BossIntroCinematicScene extends Scene {
     this.title = this.track(new Text('', { fillColor: Color.white, fontSize: 56, fontWeight: 'bold' }));
     this.title.setPosition(width * 0.12, height * 0.2);
     this.titleState = { count: 0 };
-    this.boss = this.track(new Sprite(this.loader.get(assets.spaceBossRed)))
+    this.boss = this.track(new Sprite(this.loader.get(assets.textures.spaceBossRed)))
       .setAnchor(0.5)
       .setScale(0.4)
       .setPosition(width * 0.62, height / 2);
     this.escorts = [-1, 1].map(side =>
-      this.track(new Sprite(this.loader.get(assets.spaceEnemyRed)))
+      this.track(new Sprite(this.loader.get(assets.textures.spaceEnemyRed)))
         .setAnchor(0.5)
         .setScale(0.8)
         .setPosition(width * 0.78, height / 2 + side * 135),

@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Sprites
 
-A [`Sprite`](/ExoJS/en/api/sprite/) is the primary drawable for textured quads — rectangles that display an image, a sub-region of an image, or a rendered-to-texture surface. Most visible content in a 2D scene passes through sprites.
+A [`Sprite`](/ExoJS/api/sprite/) is the primary drawable for textured quads — rectangles that display an image, a sub-region of an image, or a rendered-to-texture surface. Most visible content in a 2D scene passes through sprites.
 
 ## From texture to screen
 
@@ -57,7 +57,8 @@ A sprite's position places its anchor point in the parent's coordinate space. By
 `sprite.tint` is a `Color` that multiplies the sprite's pixel colors at draw time. White tint (`Color.white`) leaves the texture unchanged. A red tint mutes green and blue channels. Tinting does not allocate or create new textures:
 
 ```ts
-import { Color, Sprite } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const hero: Sprite;
 
@@ -65,14 +66,15 @@ hero.tint = new Color(255, 128, 128, 1); // reddish tint
 hero.tint = new Color(128, 128, 255, 0.8); // blue tint, 80% opacity
 ```
 
-A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) chapter covers the full colour contract.
+A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter covers the full colour contract.
 
 ## Texture frames
 
 A sprite can display a sub-region of its texture through `textureFrame`. This is the mechanism behind spritesheet frame selection:
 
 ```ts
-import { Rectangle, Sprite } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const sprite: Sprite;
 
@@ -83,7 +85,8 @@ sprite.setTextureFrame(new Rectangle(0, 0, 32, 32));
 By default `setTextureFrame` resets the sprite's width and height to the frame's dimensions. Pass `false` as the second argument to keep the current display size — useful for animation where frame dimensions vary but the on-screen size should stay constant:
 
 ```ts
-import { Rectangle, Sprite } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const sprite: Sprite;
 
@@ -97,7 +100,7 @@ Call `resetTextureFrame()` to restore the full texture.
 `sprite.blendMode` controls how the sprite composites with pixels already in the framebuffer. The default is `BlendModes.Normal` (standard alpha blending):
 
 ```ts
-import { BlendModes, Sprite } from '@codexo/exojs';
+import { BlendModes, Sprite } from '@codexo/exojs/rendering';
 
 declare const glow: Sprite;
 
@@ -135,10 +138,10 @@ The artistic modes apply their named function to clamped straight RGB, so they d
 
 ## Spritesheets
 
-A [`Spritesheet`](/ExoJS/en/api/spritesheet/) slices a single texture atlas into named frames and optional animation sequences. It accepts a JSON descriptor in the Aseprite / TexturePacker format:
+A [`Spritesheet`](/ExoJS/api/spritesheet/) slices a single texture atlas into named frames and optional animation sequences. It accepts a JSON descriptor in the Aseprite / TexturePacker format:
 
 ```ts
-import { Container, Spritesheet, Texture } from '@codexo/exojs';
+import { Container, Spritesheet, Texture } from '@codexo/exojs/rendering';
 
 declare const atlasTexture: Texture;
 declare const sceneRoot: Container;
@@ -162,7 +165,7 @@ if (sprite) sceneRoot.addChild(sprite);
 const frame = sheet.frames.get('walk_01');
 ```
 
-The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in the [Animation](/ExoJS/en/guide/rendering/animation/) chapter.
+The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in the [Animation](/ExoJS/guide/rendering/animation/) chapter.
 
 ## Non-image textures
 
@@ -170,7 +173,7 @@ The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in t
 
 ```ts
 // Video as a sprite texture
-import { RenderTexture, Sprite, Video } from '@codexo/exojs';
+import { RenderTexture, Sprite, Video } from '@codexo/exojs/rendering';
 
 declare const video: Video;
 const { texture: videoTexture } = video;
@@ -189,7 +192,8 @@ A `FrameTexture` follows a `FrameSource`, an image that changes over time, and w
 `VideoTexture` is the ready-made one for an `HTMLVideoElement`. Where the browser supports `requestVideoFrameCallback`, each presented frame is uploaded once and a paused video uploads nothing; elsewhere the texture follows the playback position. The `Video` scene node draws its own `VideoTexture` and adds playback controls and audio, so its `texture` can feed other consumers while the video lives:
 
 ```ts
-import { Mesh, Scene, Sprite, VideoTexture } from '@codexo/exojs';
+import { Mesh, Sprite, VideoTexture } from '@codexo/exojs/rendering';
+import { Scene } from '@codexo/exojs';
 
 class ScreenScene extends Scene {
   override async load(): Promise<void> {
@@ -215,7 +219,7 @@ export const videoSprite = (element: HTMLVideoElement): Sprite => new Sprite(new
 A canvas you draw into is a `CanvasFrameSource`. Drawing cannot be observed, so call `invalidate()` after each new frame:
 
 ```ts
-import { CanvasFrameSource, FrameTexture, Sprite } from '@codexo/exojs';
+import { CanvasFrameSource, FrameTexture, Sprite } from '@codexo/exojs/rendering';
 
 const canvas = document.createElement('canvas');
 const source = new CanvasFrameSource(canvas);
@@ -231,7 +235,7 @@ export { minimap };
 
 A texture owns its source only when created with `ownsSource: true` (`VideoTexture` always owns its `VideoFrameSource`, never the element). Destroying the texture frees its GPU memory and stops further uploads. Animated GIF, APNG and animated WebP are not decoded into frame sources yet; a custom `FrameSource` can feed any frames you decode yourself.
 
-The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB colour: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never colour-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is colour or data according to its `format`; see [Render targets](/ExoJS/en/guide/rendering/render-targets/).
+The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB colour: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never colour-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is colour or data according to its `format`; see [Render targets](/ExoJS/guide/rendering/render-targets/).
 
 ## Sprite transforms in the graph
 
@@ -258,4 +262,4 @@ Playing named spritesheet clips with `AnimatedSprite`.
 
 ## Where to go next
 
-Continue with [Text](/ExoJS/en/guide/rendering/text/), which covers GPU-accelerated text rendering — font loading, styling, layout, and using text nodes in the scene graph.
+Continue with [Text](/ExoJS/guide/rendering/text/), which covers GPU-accelerated text rendering — font loading, styling, layout, and using text nodes in the scene graph.

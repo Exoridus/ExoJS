@@ -284,7 +284,7 @@ export class WebGl2PersistentSlotStore implements PersistentSlotBundle {
    * component, which the shared packer leaves at zero and no other shader reads.
    * It is the one genuinely derived field here, because which slot of the
    * store's table a texture occupies is a batching fact, not a property of the
-   * item - see `sprite-indexed.vert`.
+   * item - see `EXO_INDEXED` in `sprite.vert`.
    */
   public writeSlotFrom(
     slot: number,

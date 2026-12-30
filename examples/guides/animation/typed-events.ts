@@ -1,15 +1,8 @@
 // #region guide:typed-events
-import {
-  type AnimationController,
-  type AnimationPlayback,
-  Application,
-  Color,
-  Graphics,
-  Keyboard,
-  Scene,
-  SceneAvailability,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, Scene, SceneAvailability } from '@codexo/exojs';
+import { type AnimationController, type AnimationPlayback } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
 
 type TrainingEvent =

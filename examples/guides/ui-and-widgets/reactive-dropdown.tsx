@@ -1,6 +1,7 @@
 // #region guide:reactive-dropdown
 /** @jsxImportSource @codexo/exojs */
-import { Dropdown, type DropdownItem, Observable } from '@codexo/exojs';
+import { Observable } from '@codexo/exojs';
+import { Dropdown, type DropdownItem } from '@codexo/exojs/ui';
 
 const equipment = new Observable<ReadonlyArray<DropdownItem<string>>>([
   { label: 'Sword', value: 'sword' },

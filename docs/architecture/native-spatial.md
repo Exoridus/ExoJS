@@ -4,20 +4,20 @@ This document records the implemented architecture. The public guide is [`native
 
 ## Decisions and boundaries
 
-| Concern                       | Implemented decision                                                                                                                               | Reason and consequence                                                                                                                                                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package                       | Optional `@codexo/exojs/spatial`, implemented in the private workspace module `packages/exojs-spatial` and shipped in the existing Core package    | Matches native physics, lighting and VFX packaging. Importing ordinary Core does not import the spatial entry or its shaders.                                                                                             |
-| Dimensionality                | Dedicated `Node3D`, `Transform3D`, `Camera3D`, `Mesh3D` and `Sprite3D`; existing 2D names and aliases remain                                       | No optional Z, universal transform, automatic promotion or widened 2D GPU record. Runtime admission guards cover untyped JavaScript callers.                                                                              |
-| Application and scene         | Existing `Application`, `Scene`, systems, Loader and native UI                                                                                     | Spatial rendering adds a world root and a native view, not another application loop or scene runtime.                                                                                                                     |
-| Components                    | Dimension-neutral structural component-owner contracts; `Component` retains its existing default 2D owner type                                     | A spatial component opts into `Component<Node3D>`. An explicitly attached spatial component root participates in existing scene scheduling and queries. The optional root map is absent from ordinary 2D scene instances. |
-| Rendering                     | Existing WebGL2/WebGPU backend, device, command/pass coordination, texture resources, color helpers and output transform                           | No embedded engine, extra GPU device, context or canvas. Three.js is only an optional external benchmark reference.                                                                                                       |
-| Geometry                      | Indexed spatial position, normal, UV and color layout, plus declared custom float attributes                                                       | Spatial meshes do not use 2D vertex layouts or painter-order semantics. Ordinary nodes and data-oriented populations share the native execution paths.                                                                    |
-| GPU population                | Persistent camera-independent 96-byte instance records and compact view-dependent slot streams                                                     | Static camera movement does not upload world transforms. Renderer-level global sort scratch is allocated only when sorting is required.                                                                                   |
-| Backend strategy              | WebGL2 floating-point texture storage; WebGPU storage buffers and aligned draw controls                                                            | The portable contract does not require identical backend implementations. Both paths support precise dirty records.                                                                                                       |
-| Transparency                  | Opaque/cutout depth writes, globally sorted transparency, optional approximate weighted blended OIT                                                | Sorted objects cannot exactly order every intersecting surface. WBOIT is explicitly approximate, with capability-dependent reported fallbacks.                                                                            |
-| Lighting                      | Hemisphere ambient, one directional light, up to eight point lights, emissive/specular surfaces, distance fog, one filtered directional shadow map | A coherent initial spatial material model. Existing 2D lighting retains its dimensional meaning. No claim of full PBR, image-based lighting or cascaded shadows.                                                          |
-| Cross-dimensional composition | Native textures and render textures, explicit views and coordinate conversion                                                                      | 3D beneath 2D UI, embedded previews, multiple views and 2D content on spatial surfaces share native resources.                                                                                                            |
-| Physics and VFX               | Explicit XY/XZ/YZ adapters and borrowed native field/texture resources                                                                             | Existing 2D simulation is presented in a spatial plane. This is not a new 3D physics or volumetric fluid solver.                                                                                                          |
+| Concern                       | Implemented decision                                                                                                                            | Reason and consequence                                                                                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package                       | Optional `@codexo/exojs/spatial`, implemented in the private workspace module `packages/exojs-spatial` and shipped in the existing Core package | Matches native physics, lighting and VFX packaging. Importing ordinary Core does not import the spatial entry or its shaders.                                                                                             |
+| Dimensionality                | Dedicated `Node3D`, `Transform3D`, `Camera3D`, `Mesh3D` and `Sprite3D`; existing 2D names and aliases remain                                    | No optional Z, universal transform, automatic promotion or widened 2D GPU record. Runtime admission guards cover untyped JavaScript callers.                                                                              |
+| Application and scene         | Existing `Application`, `Scene`, systems, Loader and native UI                                                                                  | Spatial rendering adds a world root and a native view, not another application loop or scene runtime.                                                                                                                     |
+| Components                    | Dimension-neutral structural component-owner contracts; `Component` retains its existing default 2D owner type                                  | A spatial component opts into `Component<Node3D>`. An explicitly attached spatial component root participates in existing scene scheduling and queries. The optional root map is absent from ordinary 2D scene instances. |
+| Rendering                     | Existing WebGL2/WebGPU backend, device, command/pass coordination, texture resources, color helpers and output transform                        | No embedded engine, extra GPU device, context or canvas. Three.js is only an optional external benchmark reference.                                                                                                       |
+| Geometry                      | Indexed spatial position, normal, UV and color layout, plus declared custom float attributes                                                    | Spatial meshes do not use 2D vertex layouts or painter-order semantics. Ordinary nodes and data-oriented populations share the native execution paths.                                                                    |
+| GPU population                | Persistent camera-independent 96-byte instance records and compact view-dependent slot streams                                                  | Static camera movement does not upload world transforms. Renderer-level global sort scratch is allocated only when sorting is required.                                                                                   |
+| Backend strategy              | WebGL2 floating-point texture storage; WebGPU storage buffers and aligned draw controls                                                         | The portable contract does not require identical backend implementations. Both paths support precise dirty records.                                                                                                       |
+| Transparency                  | Opaque/cutout depth writes, globally sorted transparency, optional approximate weighted blended OIT                                             | Sorted objects cannot exactly order every intersecting surface. WBOIT is explicitly approximate, with capability-dependent reported fallbacks.                                                                            |
+| Lighting                      | Hemisphere ambient, one directional light, point and punctual lights, emissive/specular surfaces, distance fog, one filtered sun shadow map     | A coherent initial spatial material model. Existing 2D lighting retains its dimensional meaning. No claim of full PBR, image-based lighting or cascaded shadows.                                                          |
+| Cross-dimensional composition | Native textures and render textures, explicit views and coordinate conversion                                                                   | 3D beneath 2D UI, embedded previews, multiple views and 2D content on spatial surfaces share native resources.                                                                                                            |
+| Physics and VFX               | Explicit XY/XZ/YZ adapters and borrowed native field/texture resources                                                                          | Existing 2D simulation is presented in a spatial plane. This is not a new 3D physics or volumetric fluid solver.                                                                                                          |
 
 ## Scene, transformation and numerical contracts
 
@@ -47,6 +47,66 @@ Numerical shortcuts follow their storage domain. Validated Float32 geometry posi
 | Planar physics and field adapters                       | Borrow their bodies, nodes, fields and materials. They do not construct, step or destroy another simulation runtime.                                                                                                          |
 
 Source disposal releases retained frame selections as well as native GPU objects, so an old frame does not keep a destroyed large population alive. Texture-table entries use live references and reusable slots. Dynamic texture dimensions, whole-texture regions, explicit atlas frames, source flips and native ping-pong field handles have separate update paths; none is silently treated as an immutable upload.
+
+## Adaptive rigid geometry
+
+See [optional streaming admission](exopack-streaming-budget.md) for shared texture and geometry limits, ownership and timing.
+
+For static opaque triangle meshes, pass a standard 48-byte `Geometry3D` to
+`cookGeometryLods` from `@codexo/exojs-build` in a build script. This is opt-in.
+The glTF processor does not infer eligibility or rewrite animated models.
+
+```ts
+const levels = await cookGeometryLods('district/roof', geometry, { ratios: [0.5, 0.125] });
+await writeAssetPack(
+  'district.exopack',
+  levels.map(level => level.asset),
+);
+```
+
+Level zero preserves the original. Each subsequent level uses the original
+positions, normals, UVs and linear colors for attribute-aware simplification.
+Open borders stay locked. If simplification removes an entire index-connected
+component, the cooker restores its original triangles. Inspect small features
+on connected surfaces separately. A target that cannot reduce the triangle count adds
+no level. Optional `quantizeColors` rounds normalized color channels on reduced
+levels to an 8-bit grid. This can improve compression and leaves the GPU
+layout unchanged. Keep it off for precision-sensitive colors. Positions are
+never rounded independently across tiles.
+
+Each `<key>.<level>.geometry3d.json` entry contains a complete native asset.
+Its index options include `radius` and `error` in local units. Use
+`AssetPack.read` on the coarsest available entry first, check size and memory
+budgets before each refinement, and decode with `SpatialGeometryAssetType.fromJSON`.
+Keep the current geometry alive until its replacement has loaded successfully.
+Limit decoded geometry and in-flight work separately from the pack block cache.
+
+Import `GeometryLod` from `@codexo/exojs/spatial`. Create one selector
+per object and view. Supply the errors in ascending
+level order and the original radius. Before rendering, pass the camera, world
+matrix, viewport pixel height and pixel tolerance to `select`. Set
+`mesh.geometry` to the corresponding resident geometry. The projection bounds
+the supplied estimate over the transformed sphere. Simplifier error is an
+estimate, so check silhouettes and shading at the intended resolution.
+Coarsening requires 20% headroom. Near-plane intersections select level zero.
+
+Exact picking and shadows follow the selected triangles. Use independent
+collision shapes and retain full detail for stable triangle IDs, skinned or
+morphed meshes, custom layouts and transparency. A shared mesh has one
+geometry across views. Choose the finest requested level for shared views.
+For a rigid instance group, enclose all instances in the local radius and
+switch visibility between fixed-geometry populations. See
+[The Solar Foundry](../../examples/spatial/adaptive-geometry.ts) and
+[Terraced Gardens](../../examples/spatial/geometry-districts.ts).
+
+Solar Foundry loads an automatically cooked ring. To reproduce the fixture,
+pass `createTorus3D(2.4, 0.12, 128, 48)` to `cookGeometryLods` with key
+`ring` and ratios `[0.25, 1 / 12]`. Encode the resulting assets with
+`encodeAssetPack` and `{ blockSize: 327680 }`. This keeps the three levels in
+disjoint blocks for coarse-first reads. The immutable filename includes
+the SHA-256 digest of the resulting bytes. The example retains all three
+complete levels within 1 MiB of typed arrays. Its 256 KiB block cache,
+temporary JSON data and GPU resources have separate lifetimes.
 
 ## Preparation and execution
 
@@ -92,7 +152,7 @@ Both implementations retain instance and ordering buffers, stable slot IDs, sele
 
 ## Optional GPU execution
 
-Import `gpuSpatialVisibility` from `@codexo/exojs/spatial/gpu` and supply it through `SpatialViewOptions.gpuVisibility` or `SpatialRenderer` options. The ordinary spatial entry does not include its compute shader or executor. The application still chooses its backend normally; WebGL2 uses the optimized CPU path. The provider creates no device, context, asynchronous startup phase or separate application runtime. Renderer ownership releases all provider buffers on source disposal, renderer disposal and device loss.
+Import `gpuSpatialVisibility` from `@codexo/exojs/spatial` and supply it through `SpatialViewOptions.gpuVisibility` or `SpatialRenderer` options. The ordinary spatial entry does not include its compute shader or executor. The application still chooses its backend normally; WebGL2 uses the optimized CPU path. The provider creates no device, context, asynchronous startup phase or separate application runtime. Renderer ownership releases all provider buffers on source disposal, renderer disposal and device loss.
 
 `InstancedMesh3D.visibility` selects `auto`, `cpu` or `gpu`. A request for GPU execution remains conditional on the supplied provider, native limits and valid ordering semantics. Automatic admission defaults to 4,096 active instances per explicit population or compiled compatible group, only when a provider is supplied. An explicit `visibility: 'gpu'` request bypasses the count threshold but still obeys provider, native-limit and ordering/material checks. The configurable threshold is an admission policy, not a measured hardware crossover.
 
@@ -135,6 +195,12 @@ Shadow coverage is an explicit orthographic volume. `shadowExtent` controls the 
 
 One bounded shadow result is retained per shared renderer. Compatible views reuse it while light projection, caster records, geometry, materials and sampled textures remain unchanged. Billboard casters include the full camera pose in the cache contract. Authored shaders and sampled `RenderTexture` content conservatively redraw because their arbitrary uniforms or sampled-content epochs are not fully represented by ordinary resource versions. Cache validity commits after successful native submission and resets on loss/disposal. This is whole-map reuse, not a separate static/dynamic shadow-map composition system.
 
+The environment admits up to `maxPointLights` registered point and punctual lights together (8 to 4096, default 256). Effect lights draw from the same budget. The renderer combines point lights and visible, live punctual lights in that order. Custom scene uniforms retain the first eight point lights only.
+
+`lightingMode` defaults to `auto`. The renderer chooses between a full list and a 16 x 9 x 24 grid using the light count, the fraction of cells touched by projected bounds and per-camera reuse. `fixed` forces the list. `clustered` forces the grid. Screen tiles use conservative tangent-plane sphere bounds. Depth slices run from the near plane to the furthest lit depth, logarithmically in perspective and linearly in orthographic views. Near-plane intersections span every tile. Unlimited and directional punctual lights cover the grid.
+
+Both paths share one versioned RGBA32UI image on WebGL2 and WebGPU. A list uploads only parameters and records. Grid arrays are allocated on first use and both paths reuse texture capacity. Built-in forward, PBR and capture shaders read the same assignment. Auto falls back to the full list if any cluster would overflow. Forced clustering keeps up to 256 lights per cell by descending intensity times squared radius, breaking ties by original index. The renderer warns when drops begin. View metrics expose list views, cluster utilization, overflow, CPU time and upload bytes.
+
 WebGL2 weighted transparency uses independent MRT blending when available. The fallback uses two valid accumulation/revealage passes with explicit draw-buffer routing. WebGPU uses per-attachment blending. Missing sampled depth, unsupported floating-point targets, mixed sorted/weighted populations or a custom shader without the weighted entries select sorted rendering with a reported reason. Neither weighted output nor object sorting is exact general transparency.
 
 Custom shaders use `SpatialShader` and `createSpatialShaderSources()`. The returned complete GLSL/WGSL sources are the normative binding-layout contract; custom float attributes begin at location 5. The shader author declares shadow and weighted entries explicitly. Custom displacement must also update shadow logic and conservative CPU bounds. Exact CPU triangle picking tests authored positions; it does not execute a shader or sample texture alpha.
@@ -168,6 +234,6 @@ The maintainer-approved spatial-only ceilings are 58.3 kB gzip for the complete 
 
 ## Deliberate limits and extension points
 
-The production path provides portable CPU frustum culling, persistent GPU storage and optional WebGPU culling/indirect execution through `@codexo/exojs/spatial/gpu`. Unsupported and ordering-sensitive cases retain CPU execution. Physical results qualify only their recorded source, adapter and workload; earlier frozen candidates do not qualify a later implementation automatically. The configurable automatic-admission threshold remains provisional and is not a universal hardware crossover.
+The production path provides portable CPU frustum culling, persistent GPU storage and optional WebGPU culling/indirect execution through `@codexo/exojs/spatial`. Unsupported and ordering-sensitive cases retain CPU execution. Physical results qualify only their recorded source, adapter and workload; earlier frozen candidates do not qualify a later implementation automatically. The configurable automatic-admission threshold remains provisional and is not a universal hardware crossover.
 
 There is no full glTF ecosystem, skeletal/morph-target runtime, comprehensive PBR/IBL, 3D physics, volumetric 3D fluid solver, navmesh or 3D editor. Indexed geometry, explicit custom attributes/material bindings, the existing animation runtime, inert asset types and dimension-specific scene nodes provide concrete extension points. No deferred audio work, package version change or release publication is part of this candidate.

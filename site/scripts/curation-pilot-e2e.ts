@@ -3,7 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { AnimatedSprite, Application, Text } from '@codexo/exojs';
+import type { Application } from '@codexo/exojs';
+import type { AnimatedSprite, Text } from '@codexo/exojs/rendering';
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import type { ExampleRendererStatus } from '../../examples/shared/runtime';
@@ -84,7 +85,7 @@ const openExample = async (page: Page, slug: string, width: number, height: numb
 
     await route.fulfill({ response, body });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30_000 });
   await page.frameLocator('iframe[src*="preview.html"]').locator('.exo-demo-bar').waitFor({ timeout: 30_000 });
   const frame = page.frames().find(candidate => candidate.url().includes('preview.html'))!;
@@ -373,7 +374,7 @@ try {
           );
           await route.fulfill({ response, body });
         });
-        await page.goto(`${values.host}/en/playground/?version=current&example=tweens-animation/frame-animation`);
+        await page.goto(`${values.host}/playground/?version=current&example=tweens-animation/frame-animation`);
         await page.waitForSelector('iframe[src*="preview.html"]');
         const frame = page.frames().find(candidate => candidate.url().includes('preview.html'))!;
         const phase = requested === 'auto' ? 'fallback' : 'failed';

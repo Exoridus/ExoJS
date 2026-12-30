@@ -1,17 +1,8 @@
-import {
-  Application,
-  AudioBus,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Sound,
-  Text,
-  type Voice,
-} from '@codexo/exojs';
-import { AudioAnalyser, DelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioBus, type Sound, type Voice } from '@codexo/exojs/audio';
+import { AudioAnalyser, DelayEffect, ReverbEffect } from '@codexo/exojs/audio/dsp';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 const PRESETS = {
@@ -45,7 +36,7 @@ class ReverbAndDelayScene extends Scene {
   private rms = 0;
 
   override init(): void {
-    this.sounds = [this.loader.get(assets.soundImpactWood), this.loader.get(assets.voiceMissionComplete)];
+    this.sounds = [this.loader.get(assets.sounds.impactWood), this.loader.get(assets.sounds.voiceMissionComplete)];
     this.bus = new AudioBus('effect-comparison', { parent: this.app.audio.sound });
     this.app.audio.registerBus(this.bus);
     this.reverb = new ReverbEffect({ durationSeconds: 0.2, wet: 0 });

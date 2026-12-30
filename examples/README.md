@@ -2,9 +2,11 @@
 
 Framework-agnostic ExoJS example sources and shared assets.
 
+Read the [Playground design standard](DESIGN.md) before adding or curating an example.
+
 ## Layout
 
-- `examples.json` — authoritative examples catalog used by the playground and guide pages
+- `examples.json` — public selection for the explorer, search and gallery. The site also resolves [direct examples](../site/src/lib/preserved-examples.ts) for guides and existing URLs
 - `assets/` — shared runtime assets (`audio/`, `font/`, `image/`, `json/`, `svg/`, `video/`)
 - `<chapter>/` - chapter-scoped TypeScript sources; the `.js` runtime file beside each is generated and Git-ignored
 - `shared/` — shared runtime helper and editor typings for playground preview execution
@@ -21,7 +23,7 @@ Framework-agnostic ExoJS example sources and shared assets.
 
 ## Complete guide workflows
 
-`guides/` contains authored TypeScript programs embedded by `SourceSnippet` in the Guide. They are typechecked with the examples but are not separate Playground catalog entries and do not generate JavaScript siblings. Programs that import demo media use the public `@codexo/exojs-demo-assets` package alongside Core; no Playground runtime globals are required.
+`guides/` contains authored TypeScript programs embedded by `SourceSnippet` in the Guide. They are typechecked with the examples but are not separate Playground catalog entries and do not generate JavaScript siblings. Programs that import demo media use the workspace’s `@codexo/exojs-assets` library alongside Core; no Playground runtime globals are required.
 
 | Workflow                              | Authored source                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------ |

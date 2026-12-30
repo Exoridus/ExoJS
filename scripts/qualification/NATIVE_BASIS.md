@@ -97,8 +97,8 @@ Absolute process high-water RSS includes the Node process, runtime, worker, inpu
 The native/reference differential suites use ExoJS's existing renderer probes and separate real workers:
 
 ```sh
-pnpm exec vitest run test/rendering/browser/webgl2-ktx2-native.test.ts --project browser-webgl-chromium
-pnpm exec vitest run test/rendering/browser/webgpu-ktx2-native.test.ts --project browser-webgpu
+pnpm exec vitest run test/rendering/browser/webgl2-ktx2-native.test.ts --project browser-webgl-workloads
+pnpm exec vitest run test/rendering/browser/webgpu-ktx2-native.test.ts --project browser-webgpu-workloads
 ```
 
 Each backend has 88 rendering/source cases covering all current compressed-format variants, compatible source profiles, RGBA fallback, odd extents, premultiplied metadata, authored mips, filtering, alpha composition and the expanded visual corpus. The additional format-level probes include independent authored-mip and numerical color oracles. Formats unsupported by the actual device skip explicitly as unqualified. Exact target bytes, matched GPU readbacks and compressed GPU-memory accounting are checked.

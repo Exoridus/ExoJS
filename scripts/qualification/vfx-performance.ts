@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { buildSync } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 
+import { runtimeImportMap } from '../lib/runtime-entries.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 import type { VfxBrowserObservation } from './vfx-performance-browser.ts';
 import {
@@ -299,15 +300,14 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
 
         assert(VFX_SCENARIOS.includes(scenario as VfxScenario), 'Unknown native example.');
         const imports = {
-          '@codexo/exojs': '/dist/esm/index.js',
-          '@codexo/exojs/vfx': '/dist/esm/vfx/index.js',
+          ...runtimeImportMap('/dist/esm'),
           '@examples/runtime': '/examples/shared/runtime.js',
           '@examples/vfx-scene': '/examples/shared/vfx-scene.js',
         };
 
         response.setHeader('Content-Type', 'text/html');
         response.end(
-          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#040a12}canvas{outline:none;display:block}</style><script type="importmap">${JSON.stringify({ imports })}</script></head><body><script type="module">await import('/examples/vfx/${scenario}.js');</script></body></html>`,
+          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#040a12}canvas{outline:none;display:block}</style><script type="importmap">${JSON.stringify({ imports })}</script></head><body><script type="module">import { startVfxExample } from '@examples/vfx-scene'; await startVfxExample('${scenario}');</script></body></html>`,
         );
 
         return;

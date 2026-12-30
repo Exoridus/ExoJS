@@ -1,21 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Rectangle } from '@codexo/exojs/math';
 import {
   AnimatedSprite,
-  Application,
-  Button,
-  Color,
   ColorMatrixFilter,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Label,
   Mesh,
-  Rectangle,
-  RetainedGroup,
-  Scene,
-  type Seconds,
+  RetainedContainer as RetainedGroup,
   Sprite,
   Spritesheet,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/rendering';
+import { Button, Label } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 const INK = new Color(235, 242, 235);
@@ -50,8 +45,8 @@ class CharacterWorkshop extends Scene {
 
   override async load(): Promise<void> {
     const [texture, atlas] = await Promise.all([
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
 
     if (this.lifecycleSignal.aborted) {

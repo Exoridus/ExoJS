@@ -1,5 +1,6 @@
-import { Color, RenderingContext, RenderTexture } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { RenderingContext, RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';

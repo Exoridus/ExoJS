@@ -26,7 +26,7 @@ export interface BitmapTextOptions extends Omit<TextStyleOptions, 'fontSize'> {
   /** Scale applied uniformly to all glyph metrics. Defaults to 1. */
   scale?: number;
   /**
-   * Selects the `text-msdf` shader which applies the RGB median formula.
+   * Selects RGB median decoding in the distance-field shader.
    * Defaults to `false` (colour/RGBA atlas).
    *
    * Outlines and shadows need the font's declared `distanceField` range and

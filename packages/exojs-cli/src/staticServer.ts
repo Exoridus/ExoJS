@@ -1,6 +1,9 @@
-import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import type { BigIntStats } from 'node:fs';
+import { type FileHandle, open, readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 import { CliError } from './CliError.js';
 import { contentTypeFor } from './contentTypes.js';
@@ -38,6 +41,25 @@ const DEFAULT_PORT = 4173;
 const DEFAULT_HOST = 'localhost';
 
 const readBody = async (filePath: string): Promise<Buffer> => readFile(filePath);
+
+const fileVersion = (stats: BigIntStats): string => `${stats.dev}:${stats.ino}:${stats.size}:${stats.mtimeNs}:${stats.ctimeNs}`;
+
+const hashFileVersion = async (file: FileHandle, version: string): Promise<string> => {
+  const hash = createHash('sha256');
+
+  for await (const chunk of file.createReadStream({ start: 0, autoClose: false, highWaterMark: 256 * 1024 })) {
+    hash.update(chunk as Buffer);
+  }
+
+  if (fileVersion(await file.stat({ bigint: true })) !== version) {
+    throw new Error('The served file changed while its version was being identified. Publish content by atomic replacement.');
+  }
+
+  return `"${hash.digest('hex')}"`;
+};
+
+const matchesStrongTag = (header: string | undefined, tag: string): boolean =>
+  header === undefined || header.trim() === '*' || header.split(',').some(value => value.trim() === tag);
 
 /** One satisfiable byte range, resolved against a known body length. */
 interface ByteRange {
@@ -78,7 +100,7 @@ const resolveRange = (header: string | undefined, size: number): ByteRange | 'un
   if (!hasStart) {
     const suffix = Number(rawEnd);
 
-    return suffix === 0 ? 'unsatisfiable' : { start: Math.max(0, size - suffix), end: size - 1 };
+    return suffix === 0 || size === 0 ? 'unsatisfiable' : { start: Math.max(0, size - suffix), end: size - 1 };
   }
 
   const start = Number(rawStart);
@@ -158,19 +180,56 @@ export const startStaticServer = async (options: StaticServerOptions): Promise<S
   }
 
   const indexPath = join(root, 'index.html');
+  const versions = new Map<string, { readonly version: string; readonly tag: Promise<string> }>();
 
-  const send = (response: ServerResponse, status: number, body: Buffer, contentType: string, headOnly: boolean): void => {
+  const identifyFile = (filePath: string, file: FileHandle, version: string): Promise<string> => {
+    const cached = versions.get(filePath);
+
+    if (cached?.version === version) {
+      versions.delete(filePath);
+      versions.set(filePath, cached);
+
+      return cached.tag;
+    }
+
+    const tag = hashFileVersion(file, version);
+    const record = { version, tag };
+
+    versions.set(filePath, record);
+
+    // Keep only small version records, never whole files or response buffers.
+    if (versions.size > 64) {
+      const oldest = versions.keys().next().value;
+
+      if (oldest !== undefined) {
+        versions.delete(oldest);
+      }
+    }
+
+    void tag.catch(() => {
+      if (versions.get(filePath) === record) {
+        versions.delete(filePath);
+      }
+    });
+
+    return tag;
+  };
+
+  const responseHeaders = (response: ServerResponse, contentType: string, length: number): void => {
     response.setHeader('Content-Type', contentType);
-    response.setHeader('Content-Length', body.byteLength);
-    // A development server that lets a browser cache is a development server
-    // that serves yesterday's build after a rebuild.
+    response.setHeader('Content-Length', length);
     response.setHeader('Cache-Control', 'no-store');
 
     if (crossOriginIsolation) {
       response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     }
+  };
 
+  const send = (response: ServerResponse, status: number, body: Buffer, contentType: string, headOnly: boolean): void => {
+    // A development server that lets a browser cache is a development server
+    // that serves yesterday's build after a rebuild.
+    responseHeaders(response, contentType, body.byteLength);
     response.writeHead(status);
     response.end(headOnly ? undefined : body);
   };
@@ -181,32 +240,63 @@ export const startStaticServer = async (options: StaticServerOptions): Promise<S
    * `Accept-Ranges` is advertised on every file response, not only on a ranged
    * one: a client decides whether to range-fetch at all from the answer to its
    * first whole-file or HEAD request. The body is never content-encoded here,
-   * so a range always addresses the bytes on disk - which is what an `.exoa`
-   * reader depends on when it fetches a block by stored offset.
+   * so a range always addresses the bytes on disk. A strong ETag and If-Match
+   * bind an ExoPack reader's separate acquisitions to one content version.
    */
   const sendFile = async (response: ServerResponse, request: IncomingMessage, filePath: string, headOnly: boolean): Promise<void> => {
-    const body = await readBody(filePath);
-    const contentType = contentTypeFor(filePath);
+    const file = await open(filePath, 'r');
 
-    response.setHeader('Accept-Ranges', 'bytes');
+    try {
+      const stats = await file.stat({ bigint: true });
+      const size = Number(stats.size);
+      const version = fileVersion(stats);
 
-    const range = resolveRange(request.headers.range, body.byteLength);
+      if (!stats.isFile() || !Number.isSafeInteger(size)) {
+        throw new Error('The requested source is not a supported ordinary file.');
+      }
 
-    if (range === null) {
-      send(response, 200, body, contentType, headOnly);
+      const tag = await identifyFile(filePath, file, version);
 
-      return;
+      if (fileVersion(await file.stat({ bigint: true })) !== version) {
+        throw new Error('The requested content changed before acquisition.');
+      }
+
+      response.setHeader('Accept-Ranges', 'bytes');
+      response.setHeader('ETag', tag);
+
+      if (!matchesStrongTag(request.headers['if-match'], tag)) {
+        send(response, 412, Buffer.from('Precondition Failed'), 'text/plain; charset=utf-8', headOnly);
+
+        return;
+      }
+
+      const range = resolveRange(request.headers.range, size);
+
+      if (range === 'unsatisfiable') {
+        response.setHeader('Content-Range', `bytes */${size}`);
+        send(response, 416, Buffer.from('Range Not Satisfiable'), 'text/plain; charset=utf-8', headOnly);
+
+        return;
+      }
+
+      const start = range?.start ?? 0;
+      const end = range?.end ?? size - 1;
+
+      if (range !== null) {
+        response.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+      }
+
+      responseHeaders(response, contentTypeFor(filePath), end - start + 1);
+      response.writeHead(range === null ? 200 : 206);
+
+      if (headOnly || size === 0) {
+        response.end();
+      } else {
+        await pipeline(file.createReadStream({ start, end, autoClose: false, highWaterMark: 256 * 1024 }), response);
+      }
+    } finally {
+      await file.close();
     }
-
-    if (range === 'unsatisfiable') {
-      response.setHeader('Content-Range', `bytes */${body.byteLength}`);
-      send(response, 416, Buffer.from('Range Not Satisfiable'), 'text/plain; charset=utf-8', headOnly);
-
-      return;
-    }
-
-    response.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${body.byteLength}`);
-    send(response, 206, body.subarray(range.start, range.end + 1), contentType, headOnly);
   };
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {

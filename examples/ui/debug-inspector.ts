@@ -1,22 +1,12 @@
-import {
-  Application,
-  bindProperty,
-  Color,
-  FixedResolutionCanvasSizing,
-  Label,
-  live,
-  Panel,
-  Scene,
-  type Seconds,
-  Sprite,
-  Stack,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, bindProperty, Color, FixedResolutionCanvasSizing, live, Scene, type Seconds } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
+import { Label, Panel, Stack } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 // #region guide:debug-inspector
 class DebugInspectorScene extends Scene {
-  private readonly ship = new Sprite(assets.ship.source);
+  private readonly ship = new Sprite(assets.textures.ship.source);
   private elapsed = 0;
 
   override init(): void {

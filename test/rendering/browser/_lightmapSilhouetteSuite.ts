@@ -10,7 +10,7 @@
  * many pixels wide, and walk the silhouette across one of them.
  */
 
-import { type Light, LightmapLighting, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting';
+import { type Light, LightmapLighting, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting/2d';
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';

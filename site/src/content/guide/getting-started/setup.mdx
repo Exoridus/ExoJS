@@ -7,7 +7,7 @@ import NextStep from '../../../components/NextStep.astro';
 
 # Setup and project layout
 
-`create-exo-app` creates a Vite + TypeScript project with an ExoJS scene already running. Use `minimal` for the shortest learning path:
+Run `node --version` first. The starters require Node 24 or newer. These commands create a Vite and TypeScript project with the **published** starter. Follow Stable for that installation.
 
 ```sh
 npm create exo-app@latest my-game -- --template minimal
@@ -16,9 +16,9 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Keep the development server running while editing the scene. Use a Node version supported by the generated project's tooling; contributing to the ExoJS repository itself requires Node 24.
+Open the local URL printed by Vite. Look for a white square rotating on blue. Keep the server running and change `90` to `45` in `src/scenes/MainScene.ts`. A full turn should now take eight seconds.
 
-`@latest` installs the published starter. Use the site's Stable documentation with that release. When reading Next, check the installed Engine version before adopting an unreleased feature such as native JSX or the new component APIs; changing a documentation or Playground version does not upgrade a local project. The generated `package.json` records the versions your project actually uses.
+**Reading Next?** Use the Playground on this site to try its examples. For a local preview, match the starter and runtime to the same source revision. A development package can share a version number with a release and have different exports. If an import fails, check your lockfile and installed declarations before changing the code. Switching the site version leaves your installation untouched.
 
 ## Choose a starting point
 
@@ -55,7 +55,13 @@ my-game/
 
 `src/main.ts` creates the application, registers the scene class, mounts the canvas, and awaits `app.start(MainScene)`. `src/scenes/MainScene.ts` holds the objects, frame updates, and drawing. The next chapter explains both files using the maintained template source.
 
-Keep asset files under `public/assets/` when you want them served unchanged. `public/` is not part of the URL: `public/assets/hero.png` is requested as `assets/hero.png`. A loader `basePath` can supply the common directory; do not repeat it in individual asset paths. A path then names the file directly: `new Sprite('hero.png')` loads it when the scene first needs it, as [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/) explains. Deployment under a subdirectory needs the base-path treatment in [Deployment](/ExoJS/en/guide/shipping/deployment/).
+Keep asset files under `public/assets/` when you want them served unchanged. `public/` is not part of the URL: `public/assets/hero.png` is requested as `assets/hero.png`. A loader `basePath` can supply the common directory; do not repeat it in individual asset paths. With `loader: { basePath: 'assets/' }`, `new Sprite('hero.png')` loads it when the scene first needs it, as [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/#the-short-path-construct-from-a-path) explains. Deployment under a subdirectory needs the base-path treatment in [Deployment](/ExoJS/guide/shipping/deployment/).
+
+## Copy a working example
+
+A standalone entry imports public packages and starts its own application. Guide excerpts can instead show one method of a scene. Follow the source link to see its surrounding imports and fields. In a code block, `declare const` supplies a type for an existing value. It creates no object at runtime.
+
+Source using `@examples/runtime` or `@codexo/exojs-assets` needs the example project. Use the Playground export to obtain the helper files, local dependencies and licensed media. Install in the exported directory. In your own starter, use ordinary served paths and replace the example startup helper with `await app.start(MainScene)` once you have removed its other helper dependencies.
 
 ## Production build
 
@@ -87,8 +93,27 @@ if (canvas === null) {
 const app = new Application({ canvas: { element: canvas } });
 ```
 
-This configures an application; it does not start a scene. Register and start one as shown next. For a generated canvas, use `canvas.mount` to place it in the DOM. `app.element` is the HTML canvas, or `null` for an offscreen surface. A framework host must also destroy the application when that host is permanently removed; the [React guide](/ExoJS/en/guide/integrations/react/) covers the maintained React boundary.
+This configures an application; it does not start a scene. Register and start one as shown next. For a generated canvas, use `canvas.mount` to place it in the DOM. `app.element` is the HTML canvas, or `null` for an offscreen surface. A framework host must also destroy the application when that host is permanently removed; the [React guide](/ExoJS/guide/integrations/react/) covers the maintained React boundary.
 
-<NextStep href="/ExoJS/en/guide/getting-started/your-first-scene/" label="Understand your first scene">
+## Use a coding agent with this build
+
+Find a Skill for your task and give the agent the same version of ExoJS that your project uses. The [resource index](/ExoJS/ai/index.json) identifies this site's channel, package versions and full source revision. It lists the Skills, guides and Playground examples in this snapshot.
+
+### Choose a version
+
+Check the installed version with `npm ls @codexo/exojs --depth=0` or read the resolved package in your lockfile. Check separately installed adapters and build tools as well.
+
+- For the current release, compare the installed version with the Stable resource index. For a development package, open the Next site and also match the source revision. A development build can share the latest release's package version while exporting different APIs.
+- For an older release, use its [GitHub Release](https://github.com/Exoridus/ExoJS/releases) to download the versioned Full ZIP with that release's site and package files. AI resources are available in archives produced with this feature. For older archives without them, use the included Guide, API reference and declarations.
+- Give the agent the relevant Skill and one guide or example. Ask it to check the installed declarations before introducing a new import and run your project's typecheck or production build.
+
+Download the [Skills collection](/ExoJS/ai/skills.zip) or one archive from the index. Keep its references beside `SKILL.md` and follow the discovery rules of your agent. Ask it to run the scene and verify a specific behavior, such as a pickup changing the score once.
+
+### Retrieve documentation programmatically
+
+Start with [llms.txt](/ExoJS/llms.txt) for resource discovery. [llms-full.txt](/ExoJS/llms-full.txt) contains the Guide text and source-backed code snippets. Use the individual guide texts in the [resource index](/ExoJS/ai/index.json) to limit context. The [public API index](/ExoJS/ai/api.json) identifies exported symbols by import path and name and links to per-entry-point signature data. Paths in the JSON are relative to the site's documentation root. Use the installed declaration when you need complete TypeScript assignability, inherited type behavior or an unindexed detail.
+
+
+<NextStep href="/ExoJS/guide/getting-started/your-first-scene/" label="Understand your first scene">
 Draw and animate an object before introducing asset loading.
 </NextStep>

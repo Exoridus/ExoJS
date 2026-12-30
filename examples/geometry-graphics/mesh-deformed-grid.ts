@@ -1,5 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Mesh, type RenderingContext, Scene, type Seconds } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Mesh, type RenderingContext } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 const COLS = 16;
 const ROWS = 16;
@@ -45,7 +46,7 @@ const buildGrid = (): { vertices: Float32Array; uvs: Float32Array; indices: Uint
   return { vertices, uvs, indices };
 };
 
-const UV_GRID = assets.uvGrid256;
+const UV_GRID = assets.textures.uvGrid256;
 
 class MeshDeformedGridScene extends Scene {
   private restVertices!: Float32Array;

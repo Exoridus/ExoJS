@@ -1,5 +1,7 @@
-import { Button, Keyboard, Label, Observable, Panel, Scene, Slider, Stack, Toggle } from '@codexo/exojs';
+import { Observable, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import type { JSX } from '@codexo/exojs/jsx';
+import { Button, Label, Panel, Slider, Stack, Toggle } from '@codexo/exojs/ui';
 
 // #region guide:pause-menu
 interface AudioSettings {

@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-15",
+  "status": "passed",
+  "reviewedCommit": "e2e5772788b1fbed6a534b582ec148edd9c84620",
+  "reviewedTree": "24a6deed213992dd6284b6b22087bbc9ce4fd3e9",
+  "baseCommit": "647838f4ade3628ca14c1d5e41c55bd73b2aed2b",
+  "scope": "Independent read-only risk-based production source review, followed by tiny regression probes using freshly built actual ESM artifacts. The reviewer did not author the production corrections.",
+  "environment": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "platform": "linux",
+    "architecture": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9
+  },
+  "hashMethod": "SHA-256 of sorted repository-relative UTF-8 path, NUL, exact file bytes, NUL for each listed input.",
+  "reviewedSources": {
+    "sha256": "5cb2e9221d44c2571768f2926672629903e198bc877be3b3d34c666669a0044f",
+    "count": 24,
+    "inputs": [
+      {
+        "path": "packages/exojs-build/src/AssetPackFile.ts",
+        "sha256": "237f7fd5c064b6d562492769a21a3f0c0590156918e4fe4f43f44059a25bb4be"
+      },
+      {
+        "path": "packages/exojs-build/src/AssetPipeline.ts",
+        "sha256": "97121bfa0cd2b49b0d702d40ebb6c865066eb82214e2be4f00cc79c3733a0306"
+      },
+      {
+        "path": "packages/exojs-build/src/FileNonceSequence.ts",
+        "sha256": "ead161c8abd230cad962885964c27fab3c97c34d92a778a1c7b1aac9a2f875e6"
+      },
+      {
+        "path": "packages/exojs-build/src/assetImports/projectAssetDefinitions.ts",
+        "sha256": "b6956423ba0e97c074521d3b7b8fb00b0c3eb0ff439f293a7436d2e19a1c7ee7"
+      },
+      {
+        "path": "packages/exojs-build/src/assetPack.ts",
+        "sha256": "f24c3480392524bc69edc517aada460352e570d817a5ca7537a4af8f0d9eec80"
+      },
+      {
+        "path": "packages/exojs-build/src/assetPackFormat.ts",
+        "sha256": "242725db3ff9cb670f3447fc05d8053d34b2a943b6e628b798f1cd32aeec19f3"
+      },
+      {
+        "path": "packages/exojs-build/src/assetPackTools.ts",
+        "sha256": "b2717770ef1f8c2f17cc40958b17c8e4438bb81da9ea945a1122d52de49705df"
+      },
+      {
+        "path": "packages/exojs-build/src/assetProcessors.ts",
+        "sha256": "97572bc3e9630485292592799a806e163d65b7c3d16509a50e889fde74e015d3"
+      },
+      {
+        "path": "packages/exojs-build/src/packCrypto.ts",
+        "sha256": "5888645936257761805d810e0c54119d60b4e4254a7fec35014fcfcb7d0ee948"
+      },
+      {
+        "path": "packages/exojs-cli/src/commands/assetsSecurity.ts",
+        "sha256": "55e4f54fcc0d13ca17b9c0be4e3b0eacb42eca1468b3b12784463552f341f9fd"
+      },
+      {
+        "path": "src/assets/AssetDecoder.ts",
+        "sha256": "75ba41277796218ffd26bf26fabc4075ac89c0611fff1371455ad3464b17e8b9"
+      },
+      {
+        "path": "src/assets/Loader.ts",
+        "sha256": "9fbbea8ca4ca11745cd4f24fc0e29f087a8edf6f780eb53ce4d915a5be4f33f5"
+      },
+      {
+        "path": "src/assets/assetLoadGroup.ts",
+        "sha256": "f653c38e59a786313310c89f1d9427aed18245aecd957959a086d57221400bd7"
+      },
+      {
+        "path": "src/assets/assetPackMounts.ts",
+        "sha256": "ebcdda205cebc985449f6b8d131eee4fb894518ae3ec345abe5af160ab5ff8db"
+      },
+      {
+        "path": "src/assets/assetSourceCache.ts",
+        "sha256": "e9d81dbbd9c5a8afa01dc7e4490c013915d48845e55a3bbc5df18b8a7b7b0b4f"
+      },
+      {
+        "path": "src/assets/assetSourceRequest.ts",
+        "sha256": "121a6b39abe7e9838f8d75d6cc523e355150970c3db59d4dd0e7248da976ff8f"
+      },
+      {
+        "path": "src/assets/canonicalKey.ts",
+        "sha256": "09d78f2bff2163a9f5052242823fd66ae4239732b5ef7c892111ddce2ec094e6"
+      },
+      {
+        "path": "src/assets/pack/AssetPack.ts",
+        "sha256": "8c50d439fba9ece017235f09b8f0911ca6cf1869297f39fa8211b69885371d53"
+      },
+      {
+        "path": "src/assets/pack/AssetPackIndex.ts",
+        "sha256": "17dc35d4c2ed42f013a880562481e3365d27c0ccc03f9ba187df8a30b086f93b"
+      },
+      {
+        "path": "src/assets/pack/AssetPackSource.ts",
+        "sha256": "32c4a22244e6cc7b124c2f38af46367e85654dce3ed1ad1032c2b88863c65c8d"
+      },
+      {
+        "path": "src/assets/pack/BufferAssetPackSource.ts",
+        "sha256": "bd7e8f5838cc77300273b0a0279704d36b21c8cf02073be512b1b32be9e2bb7a"
+      },
+      {
+        "path": "src/assets/pack/HttpAssetPackSource.ts",
+        "sha256": "cdc032af0afc4eab7027de6d5339a5f8d90afebdd2e4bff925c2d81a2b922b97"
+      },
+      {
+        "path": "src/assets/pack/packFormat.ts",
+        "sha256": "c808a5956d1e1d11000f96436e03b456d01a70e5be74e3bf4adfc5591ac7b791"
+      },
+      {
+        "path": "src/assets/pack/packSecurity.ts",
+        "sha256": "93ba588363a98e8ef26331db8e498af2ed6dbfb0c1e764e17ba008d24f7d8128"
+      }
+    ]
+  },
+  "artifacts": {
+    "runtime": {
+      "root": "dist/esm",
+      "files": 1270,
+      "sha256": "c4f39fa471c5ab69e9d4e17624f7a6268c72b40d4fb564b3fff8a9966366ad07"
+    },
+    "build": {
+      "root": "packages/exojs-build/dist/esm",
+      "files": 34,
+      "sha256": "e7078a7410bc8ab6e15dcfd52ef04c1f2f7ce6fbb426445acf21c23b6a201a4f"
+    },
+    "coreBuildSourceStamp": "844e2ca900e67784a3f52a6fcf6c72f85f9e6694"
+  },
+  "findings": [
+    {
+      "id": "EP-REVIEW-01",
+      "severity": "P2",
+      "status": "resolved",
+      "path": "src/assets/pack/AssetPack.ts",
+      "finding": "Cancelling the last caller while a key provider remained unresolved retained the only acquisition slot and blocked a public asset.",
+      "before": {
+        "actualBuiltArtifactProbe": true,
+        "cancelled": "AbortError",
+        "activeReadsAfterCancel": 1,
+        "pendingBlocksAfterCancel": 0,
+        "nextPublicRead": "did not settle within the 100 ms diagnostic bound"
+      },
+      "fix": "Race the provider promise through the existing waitFor helper against the shared acquisition signal.",
+      "afterProbe": "cancel-key-provider"
+    },
+    {
+      "id": "EP-REVIEW-02",
+      "severity": "P2",
+      "status": "resolved",
+      "path": "src/assets/assetPackMounts.ts",
+      "finding": "Unmounting a pack during stalled metadata acquisition left later available mounts waiting behind the cancelled mount.",
+      "before": {
+        "actualBuiltArtifactProbe": true,
+        "unmountReturned": true,
+        "cancelledMountSettled": false,
+        "nextMount": "did not settle within the 100 ms diagnostic bound; both settled after original metadata was released"
+      },
+      "fix": "A private pending-mount AbortController cancels that open waiter without closing or cancelling the borrowed pack shared with other loaders.",
+      "afterProbe": "cancel-mount"
+    },
+    {
+      "id": "EP-REVIEW-03",
+      "severity": "P2",
+      "status": "resolved",
+      "path": "packages/exojs-build/src/assetProcessors.ts",
+      "finding": "Optional JSON compaction rewrote valid numeric tokens, changing negative zero to zero and an overflowing exponent to null.",
+      "before": {
+        "actualBuiltArtifactProbe": true,
+        "input": "{\"negativeZero\":-0,\"large\":1e400}",
+        "output": "{\"negativeZero\":0,\"large\":null}"
+      },
+      "fix": "Validate syntax and UTF-8, remove only insignificant whitespace outside quoted strings, and bump the processor version to 2.",
+      "afterProbe": "lossless-json"
+    }
+  ],
+  "boundaryClarification": "AssetPackSource implementations must reject promptly on AbortSignal and cancel their physical I/O. No generic wrapper can stop an adapter which violates this contract; the fast built-in source path remains unchanged.",
+  "probes": [
+    {
+      "id": "cancel-key-provider",
+      "status": "passed",
+      "cancelled": "AbortError",
+      "afterCancel": {
+        "sourceBytes": 763,
+        "fetchedBlocks": 1,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "publicReadBytes": 16,
+      "lateProviderRejectionsUnhandled": 0
+    },
+    {
+      "id": "cancel-mount",
+      "status": "passed",
+      "cancelled": "AbortError",
+      "nextMountBeforeMetadataRelease": true,
+      "borrowedSourceSignalAborted": false,
+      "otherLoaderMounted": true
+    },
+    {
+      "id": "lossless-json",
+      "status": "passed",
+      "processorVersion": "2",
+      "numberAndStringTokensPreserved": true,
+      "negativeZeroPreserved": true,
+      "overflowingExponentPreserved": true,
+      "sourceBytesUnchanged": true,
+      "invalidSyntaxRejected": true,
+      "invalidUtf8Rejected": true
+    }
+  ],
+  "unresolvedFindings": [],
+  "limitations": [
+    "This bounded review is not formal verification, cryptographic certification or an exhaustive audit of every repository module.",
+    "The earlier failing probes were observed against built pre-fix artifacts; their complete artifact hashes were not captured. Exact source/artifact identities above bind the repeated passing probes.",
+    "The 100/1000 ms bounds are completion diagnostics, not latency benchmarks.",
+    "No broad test suite, build, browser/GPU run, package publication, merge or release was performed by this reviewer.",
+    "Full required CI, installed/browser workflows, human visual acceptance and released-v0.22 reconciliation remain separate root qualification gates."
+  ],
+  "qualificationDeltaReview": {
+    "date": "2026-12-15",
+    "status": "passed",
+    "baseProductionCommit": "e2e5772788b1fbed6a534b582ec148edd9c84620",
+    "observedHead": "72e46ebf0e18b99c6608eba5b38c81fbf7e3c654",
+    "includesWorkingTreeQualificationChanges": true,
+    "scope": "Read-only inspection of the installed-consumer pixel assertions, headed Chromium workflow, bounded fixture server and cooked fixture provenance; no runtime audit expansion or execution.",
+    "hashMethod": "SHA-256 of sorted repository-relative UTF-8 path, NUL, exact file bytes, NUL for each listed input.",
+    "sha256": "edae55e43cc8d7b7fe6f993f4a6bc8c3f986f25c7d8dd234a7d7e03a92ad407f",
+    "inputs": [
+      {
+        "path": ".github/workflows/native-exopack.yml",
+        "sha256": "5a7f5f0bf05efb68b10da99714bed95c37f0bce7f241a4fd844fb32034ef5e89",
+        "bytes": 2284
+      },
+      {
+        "path": "scripts/qualification/exopack-installed.ts",
+        "sha256": "6050715694be54940b05eded7829227aebfb97df627b659e5b16f7ddabef0cbe",
+        "bytes": 16661
+      },
+      {
+        "path": "scripts/qualification/fixtures/exopack/README.md",
+        "sha256": "b36ef43bddb2ee98ecb287e69150e940b729c708c16418eb54ddecf23757b4b5",
+        "bytes": 2009
+      },
+      {
+        "path": "scripts/qualification/fixtures/exopack/browser.js.fixture",
+        "sha256": "782a8be9e9845a55adbc080ab08fc239bd9ab4e196f0cceba38b30c7bb318251",
+        "bytes": 9604
+      },
+      {
+        "path": "scripts/qualification/fixtures/exopack/player-uastc.ktx2",
+        "sha256": "91308c7bfaae7f7268b1feeeafb0a2ae75b6b8aff70959046c29efa50c41e02f",
+        "bytes": 720
+      }
+    ],
+    "productionSourceAggregateUnchanged": "5cb2e9221d44c2571768f2926672629903e198bc877be3b3d34c666669a0044f",
+    "checks": [
+      {
+        "name": "A browser API-only pass cannot pass blank required canvases",
+        "result": "passed",
+        "evidence": "Both selected backends require content success, no page errors and at least 500 colored screenshot pixels in each required production/cooked canvas region. Missing regions or insufficient pixels produce failed reports and a nonzero process exit."
+      },
+      {
+        "name": "No new publication credentials or secret artifact payload",
+        "result": "passed",
+        "evidence": "Workflow grants contents:read only, does not persist checkout credentials and uploads only the qualification output directory. Fresh fixture keys and nonce state remain in the separate temporary consumer and are not copied into that artifact directory."
+      },
+      {
+        "name": "Head-pinned official browser qualification adds a gate without bypassing existing gates",
+        "result": "passed",
+        "evidence": "Checkout and explicit git comparison use the PR head SHA; setup installs the lockfile-selected Playwright Chromium. Xvfb runs the full installed workflow with --headed and a cooked fixture. There is no continue-on-error or alternate-success result."
+      },
+      {
+        "name": "Bounded immutable-fixture serving",
+        "result": "passed",
+        "evidence": "First ETag calculation streams 256 KiB chunks and response bodies use file read streams. Fixtures are immutable after the Vite build; this test server is not presented as the general production server."
+      },
+      {
+        "name": "Cooked fixture provenance",
+        "result": "passed",
+        "evidence": "720-byte fixture SHA-256 matches the independently validated, repeated uastc-mips output in ktx-linux-x64.json. Source attribution matches the existing repository-authored color-external fixture README."
+      }
+    ],
+    "fixtureProvenance": {
+      "scenario": "uastc-mips",
+      "report": "scripts/qualification/results/exopack/ktx-linux-x64.json",
+      "source": "test/fixtures/color-external/source.png",
+      "bytes": 720,
+      "sha256": "91308c7bfaae7f7268b1feeeafb0a2ae75b6b8aff70959046c29efa50c41e02f",
+      "toolVersion": "KTX Software 4.4.2"
+    },
+    "unresolvedFindings": [],
+    "limits": [
+      "This is source/provenance review, not a claim that the new workflow has already passed.",
+      "The color threshold detects absent rendering; it is not a complete perceptual or quadrant-accuracy oracle.",
+      "Software Chromium results do not qualify physical GPU hardware."
+    ]
+  },
+  "cleanCheckoutTypeReview": {
+    "status": "no unresolved findings",
+    "scope": "One test-only source mapping for @codexo/exojs/exopack; no production changes.",
+    "path": "packages/exojs-cli/tsconfig.test.json",
+    "sha256": "b4eca28a259746275de08b81060690c778e069da26424f3c0c1dc7d213358a97",
+    "basis": "CI bootstrap builds tooling but not Core. The CLI test mapping matches the existing Vitest alias. CLI production tsconfig and installed consumer tsconfigs do not inherit this file.",
+    "reviewMode": "Independent read-only source/configuration review; no reviewer tests or edits.",
+    "rootVerification": "All nine typecheck commands pass. Where the host rejects the tsx CLI Unix socket, the same scripts use node --import tsx. The CLI compiler program also passes with Core dist unavailable while retaining bootstrap-built tooling declarations.",
+    "ciGate": "The main required verdict must run on the published correction; the earlier installed workflow pass is a distinct result."
+  },
+  "unsupportedHostGuardReview": {
+    "date": "2026-12-15",
+    "status": "passed",
+    "observedHead": "f0afdd424c9e1058aa534d999cd9f7f07013aad4",
+    "includesWorkingTreeTestChanges": true,
+    "scope": "Independent read-only inspection of two unsupported-host test corrections and their production guard call paths; no production corrections, test execution, gate changes or CI reruns by the reviewer.",
+    "hashMethod": "SHA-256 of sorted repository-relative UTF-8 path, NUL, exact file bytes, NUL for each listed input.",
+    "sha256": "3abd70083e54535b68cca34102351ce37463b80b243117e5dd346fcd602ef54e",
+    "inputs": [
+      {
+        "path": "packages/exojs-build/test/pack-nonce.test.ts",
+        "sha256": "0f3d1ed85a5224534a50c0f5aa9b19bd036f57546abaf239aa47989808ac0e48",
+        "bytes": 7149,
+        "beforeSha256": "1649e96a2ec4011c82c2b97dac6793707f27c8524e005d498b2be9c37454fb64"
+      },
+      {
+        "path": "packages/exojs-cli/test/assets-project.test.ts",
+        "sha256": "d31a81c7512a9b6a91882115d2c330484f7208c245c6628772bb04166bacefc5",
+        "bytes": 9135,
+        "beforeSha256": "f76ea8464166cb6e18228d2306b4fd150c8b656e777d490e15e2540f7e6ff56f"
+      }
+    ],
+    "productionSourceAggregateUnchanged": "5cb2e9221d44c2571768f2926672629903e198bc877be3b3d34c666669a0044f",
+    "qualificationHarnessAggregateUnchanged": "edae55e43cc8d7b7fe6f993f4a6bc8c3f986f25c7d8dd234a7d7e03a92ad407f",
+    "checks": [
+      {
+        "name": "Real unsupported-host guards execute",
+        "result": "passed",
+        "evidence": "The tests call the unmocked FileNonceSequence constructor and runAssetsKeygen with process.platform synchronously set to win32. The constructor rejects before ledger initialization. The CLI reaches that constructor before its first await and returns a rejected promise."
+      },
+      {
+        "name": "Platform restoration precedes asynchronous work",
+        "result": "passed",
+        "evidence": "Both tests restore the complete original property descriptor in finally and assert equality before awaiting anything. Neither is a concurrent test; the current Node project configuration retains worker isolation. No suspended callback runs while the simulated platform value is installed."
+      },
+      {
+        "name": "Filesystem assertions and existing durability coverage remain intact",
+        "result": "passed",
+        "evidence": "The nonce test requires an empty working directory. The CLI test requires the key and ledger paths to remain absent and the entire working directory empty. Existing Linux durability and encrypted-content tests are unchanged; no skip budget, baseline or CI gate is changed."
+      }
+    ],
+    "implementationOwnerVerification": {
+      "namedFiles": 2,
+      "tests": 27,
+      "passed": 27,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "suites": [
+        {
+          "path": "packages/exojs-build/test/pack-nonce.test.ts",
+          "tests": 15
+        },
+        {
+          "path": "packages/exojs-cli/test/assets-project.test.ts",
+          "tests": 12
+        }
+      ],
+      "junitSha256": "4d85a72bf0bf2891069e14d46bbb7441ecc4b3252968b33811aa3ef42b0dd85c",
+      "reviewerEvidence": "Inspected the matching JUnit XML: both corrected guard cases execute and pass, with zero skipped cases in either named suite.",
+      "additionalOwnerReportedChecks": [
+        "Both affected package test typechecks passed.",
+        "Scoped ESLint passed.",
+        "Scoped git diff --check passed."
+      ]
+    },
+    "unresolvedFindings": [],
+    "limits": [
+      "Simulating win32 exercises the early unsupported-host rejection only; it does not qualify Windows filesystem durability.",
+      "The reviewer did not run tests or build artifacts. Focused execution results belong to the implementation owner and were inspected through the hash-bound JUnit report.",
+      "Required exact-head CI and verdict after publication remain separate gates."
+    ]
+  }
+}

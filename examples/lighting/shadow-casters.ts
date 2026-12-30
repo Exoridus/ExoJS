@@ -1,20 +1,8 @@
-import {
-  Application,
-  Color,
-  Container,
-  type InteractionEvent,
-  Keyboard,
-  type Pointer,
-  RepeatingSprite,
-  ResponsiveCanvasSizing,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-} from '@codexo/exojs';
-import { AlphaOccluder, LightmapLighting, PointLight, SpotLight } from '@codexo/exojs/lighting';
-import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type InteractionEvent, Keyboard, type Pointer } from '@codexo/exojs/input';
+import { AlphaOccluder, LightmapLighting, PointLight, SpotLight } from '@codexo/exojs/lighting/2d';
+import { Container, RepeatingSprite, ScaleModes, Sprite, Texture } from '@codexo/exojs/rendering';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 const canvasTexture = (width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement => {
   const canvas = document.createElement('canvas');
@@ -53,19 +41,13 @@ const pillarCanvas = canvasTexture(pillarSize, pillarSize, context => {
   context.fillRect(0, arm, pillarSize, arm);
 });
 
-const controls = {
-  radius: slider('Radius', { min: 80, max: 360, step: 10, value: 310 }),
-  softness: slider('Softness', { min: 0, max: 1, step: 0.05, value: 0.35 }),
-  occluders: toggle('Show occluders'),
-  type: choice('Light', ['Point', 'Spot']),
-};
 class ShadowCastersScene extends Scene {
   private readonly world = new Container();
   private lighting!: LightmapLighting;
   private torch!: PointLight;
   private beam!: SpotLight;
   private turntable!: Sprite;
-  private panel!: ReturnType<typeof demoPanel<typeof controls>>;
+  private spot = false;
   private elapsed = 0;
   private playing = true;
   private dragPointer: number | null = null;
@@ -101,20 +83,12 @@ class ShadowCastersScene extends Scene {
         new SpotLight({ radius: 500, angle: 40, coneSoftness: 0.35, intensity: 0, softness: 0.35, color: new Color(255, 210, 160) }),
       ),
     );
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls,
-      actions: {
-        'Pause / Resume': () => {
-          this.playing = !this.playing;
-        },
-      },
+    this.inputs.onTrigger(Keyboard.F, () => {
+      this.spot = !this.spot;
     });
     this.inputs.onTrigger(Keyboard.Space, () => {
       this.playing = !this.playing;
     });
-    // Hit-tested scene input respects the UI layer, including open control menus.
     this.root.interactive = true;
     this.root.onPointerDown.add(this.onDown);
     this.app.input.onPointerMove.add(this.onMove);
@@ -156,7 +130,8 @@ class ShadowCastersScene extends Scene {
   override update(delta: Seconds): void {
     // This layout uses top-left coordinates even as the host changes aspect.
     this.app.rendering.view.setCenter(this.app.width / 2, this.app.height / 2);
-    const v = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const v = { scale, width: this.app.width / scale, contentHeight: this.app.height / scale };
     this.scale = v.scale;
     this.width = v.width;
     this.height = v.contentHeight;
@@ -180,17 +155,13 @@ class ShadowCastersScene extends Scene {
 
     for (const light of [this.torch, this.beam]) {
       light.setPosition(this.lightX * v.width * v.scale, this.lightY * v.contentHeight * v.scale);
-      light.radius = this.panel.values.radius * v.scale;
-      light.softness = this.panel.values.softness;
+      light.radius = Math.min(310, v.width * 0.68) * v.scale;
+      light.softness = 0.35;
     }
 
-    this.torch.intensity = this.panel.values.type === 'Point' ? 2.1 : 0;
-    this.beam.intensity = this.panel.values.type === 'Spot' ? 2.1 : 0;
+    this.torch.intensity = !this.spot ? 2.1 : 0;
+    this.beam.intensity = this.spot ? 2.1 : 0;
     this.beam.rotation = 0;
-    this.lighting.debug = this.panel.values.occluders ? 'occluders' : null;
-    this.panel.status(
-      `Drag the scene | ${this.panel.values.type} light | ${this.playing ? 'wall rotating' : 'paused'} | rectangle and alpha-cross cast real shadows`,
-    );
   }
 
   override destroy(): void {

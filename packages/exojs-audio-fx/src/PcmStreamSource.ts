@@ -1,4 +1,5 @@
-import { type AudioBus, getAudioContext, registerAudioWorkletProcessor, type Seconds, Signal } from '@codexo/exojs';
+import { type Seconds, Signal } from '@codexo/exojs';
+import { type AudioBus, getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 
 import pcmStreamWorkletSource from './worklets/pcm-stream.worklet.ts?worklet';
 
@@ -393,7 +394,11 @@ export class PcmStreamSource {
         numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [this.channels],
-        processorOptions: { channels: this.channels, capacityFrames: this.capacityFrames },
+        processorOptions: {
+          channels: this.channels,
+          capacityFrames: this.capacityFrames,
+          earliestFrame: Math.round(this._context.currentTime * this._context.sampleRate),
+        },
       });
       this._node = node;
       node.port.onmessage = (event: MessageEvent<PcmStatus>): void => this._receive(event.data);

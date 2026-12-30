@@ -1,7 +1,6 @@
 .root {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: var(--r-2);
   background: var(--bg-elevated);
   color: var(--fg);
   font-size: var(--text-xs);
@@ -51,7 +50,6 @@
   place-items: center;
   min-width: 1.15rem;
   padding: 0 3px;
-  border-radius: var(--r-1);
   background: var(--bg-panel);
   font-family: var(--f-mono);
   font-size: 0.68rem;

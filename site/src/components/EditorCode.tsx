@@ -6,7 +6,6 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import CssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
 import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
-import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import {
   type ChangeEvent,
   type ReactNode,
@@ -22,6 +21,7 @@ import {
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { findFootgunCandidates, footgunMessage, type QuickInfoResponse, returnsPromise } from '../lib/footgun-diagnostics';
+import TsWorker from '../lib/package.worker?worker';
 import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { type PlaygroundDraft, playgroundDraftKey, playgroundDrafts } from '../lib/playground-drafts';
 import { isEditableSharedFile } from '../lib/preview-modules';
@@ -32,6 +32,7 @@ import { buildExampleUrl, buildGithubRawExampleUrl, buildPublicUrl } from '../li
 import { CURRENT_VERSION_ID, isCurrentVersion } from '../lib/versions';
 import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import styles from './EditorCode.module.scss';
+import { registerPackageCompletions } from './package-completions';
 import { ProjectCode, type ProjectLanguageService } from './ProjectCode';
 import { css } from './react-utils';
 
@@ -140,10 +141,36 @@ const SHARED_LIB_FILES = [
   { path: 'examples/shared/terrain-noise.ts', virtualPath: 'file:///node_modules/@examples/terrain-noise/index.ts' },
   { path: 'examples/shared/graphics-lab.ts', virtualPath: 'file:///node_modules/@examples/graphics-lab/index.ts' },
   { path: 'examples/shared/spatial-showcase.ts', virtualPath: 'file:///node_modules/@examples/spatial-showcase/index.ts' },
+  { path: 'examples/shared/ragdoll.ts', virtualPath: 'file:///node_modules/@examples/ragdoll/index.ts' },
+  { path: 'examples/shared/transfer.ts', virtualPath: 'file:///node_modules/@examples/transfer/index.ts' },
   { path: 'examples/shared/wayfarer-animation.ts', virtualPath: 'file:///node_modules/@examples/wayfarer-animation/index.ts' },
   { path: 'examples/shared/advanced-lighting.ts', virtualPath: 'file:///node_modules/@examples/advanced-lighting/index.ts' },
   { path: 'examples/shared/radiance-showcase.ts', virtualPath: 'file:///node_modules/@examples/radiance-showcase/index.ts' },
   { path: 'examples/shared/gallery-transitions.ts', virtualPath: 'file:///node_modules/@examples/gallery-transitions/index.ts' },
+  // The playable-character showcase and the modules it imports by relative path.
+  { path: 'examples/shared/meridian.ts', virtualPath: 'file:///node_modules/@examples/meridian/index.ts' },
+  ...[
+    'cast',
+    'character',
+    'footwork',
+    'input',
+    'look',
+    'player',
+    'pose',
+    'ragdoll',
+    'shading',
+    'stage',
+    'types',
+    'ui',
+    'vfx',
+    'view',
+    'world',
+  ].map(name => ({
+    path: `examples/shared/meridian/${name}.ts`,
+    virtualPath: `file:///node_modules/@examples/meridian/meridian/${name}.ts`,
+  })),
+  { path: 'vendor/meshoptimizer/index.d.ts', virtualPath: 'file:///node_modules/meshoptimizer/index.d.ts' },
+  { path: 'vendor/meshoptimizer/meshopt_decoder.d.ts', virtualPath: 'file:///node_modules/meshoptimizer/meshopt_decoder.d.ts' },
   // Ambient WebGPU names (`GPUDevice`, `GPUBuffer`, ...) used by the custom
   // renderer examples. Global declarations, so the virtual path only has to be
   // unique - nothing imports it by name.
@@ -1349,6 +1376,7 @@ const configureMonacoOnce = (): Promise<void> => {
   }
 
   configureLanguageDefaults();
+  registerPackageCompletions();
   monacoConfiguredPromise = Promise.resolve();
 
   return monacoConfiguredPromise;
@@ -1421,7 +1449,7 @@ const EXTENSION_PACKAGES: ReadonlyArray<{ baseUrl: string; packageName: string }
   { baseUrl: 'vendor/exojs-tiled/', packageName: '@codexo/exojs-tiled' },
   { baseUrl: 'vendor/exojs-aseprite/', packageName: '@codexo/exojs-aseprite' },
   { baseUrl: 'vendor/exojs-ldtk/', packageName: '@codexo/exojs-ldtk' },
-  { baseUrl: 'vendor/exojs-demo-assets/', packageName: '@codexo/exojs-demo-assets' },
+  { baseUrl: 'vendor/exojs-assets/', packageName: '@codexo/exojs-assets' },
 ];
 
 const loadTypingsForVersion = async (versionId: string): Promise<ReadonlyArray<ExtraLib>> => {

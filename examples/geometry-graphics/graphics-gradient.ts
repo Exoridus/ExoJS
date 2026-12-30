@@ -1,14 +1,5 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  LinearGradient,
-  RadialGradient,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Graphics, LinearGradient, RadialGradient, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 const controls = { gradient: choice('Gradient', ['Linear', 'Radial']) };

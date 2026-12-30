@@ -1,10 +1,31 @@
 @use './tokens';
 
+// Both faces are variable and licensed under the SIL Open Font License 1.1. The
+// licence texts are published next to the site as fonts/OFL-1.1-*.txt.
+@font-face {
+  font-family: Archivo;
+  src: url('./fonts/Archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+// One width and a smaller size than the file has, so that a line of code is as long
+// and as tall as in the faces the stack falls back to.
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('./fonts/MartianMono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 88%;
+  font-display: swap;
+  size-adjust: 92%;
+}
+
 /* ──────────────────────────────────────────────────────────────────────
    API reference palette — the single place to restyle every API signature
    token and symbol kind badge. Signature-token colors reference the core
    theme tokens, so they track light/dark and the active accent automatically.
-   Kind-badge hues are fixed values chosen to read on both themes. Change a
+   Kind-badge hues come from the semantic colours of the theme. Change a
    line here and every API page updates; nothing below hardcodes these.
    ────────────────────────────────────────────────────────────────────── */
 :root {
@@ -77,6 +98,14 @@ textarea {
   font: inherit;
 }
 
+:where(h1, h2, h3, h4) {
+  font-stretch: 116%;
+  font-weight: 640;
+  letter-spacing: -0.022em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
 code,
 pre,
 kbd {
@@ -84,7 +113,8 @@ kbd {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-accent-soft), transparent 15%);
+  background: var(--color-sun);
+  color: var(--color-ink);
 }
 
 :focus-visible {
@@ -94,13 +124,11 @@ kbd {
 
 :where(pre.astro-code) {
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-card);
   // stylelint-disable declaration-no-important -- Shiki writes inline styles on the generated <pre>, which only !important can outrank
   padding: 0.92rem 1rem !important;
   overflow: auto;
   background: var(--color-code-bg) !important;
   // stylelint-enable declaration-no-important
-  box-shadow: var(--shadow-sm);
   font-size: 0.9rem;
   line-height: 1.68;
 }
@@ -117,13 +145,12 @@ kbd {
 }
 
 p :where(code),
-li :where(code),
+li :where(:not(pre) > code),
 h1 :where(code),
 h2 :where(code),
 h3 :where(code),
 h4 :where(code) {
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-inline);
   padding: 0.08rem 0.34rem;
   background: var(--color-inline-code-bg);
   font-size: 0.88em;
@@ -179,9 +206,8 @@ h4 :where(code) {
 .docs-shell__content :where(blockquote) {
   margin: 1rem 0;
   padding: 0.85rem 1rem;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-accent-border);
-  background: var(--color-accent-soft);
+  border-left: 6px solid var(--color-sun);
+  background: var(--color-surface);
 }
 
 .docs-shell__content :where(table) {
@@ -189,7 +215,6 @@ h4 :where(code) {
   border-collapse: collapse;
   margin: 1rem 0;
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-card);
   overflow: hidden;
 }
 
@@ -219,7 +244,6 @@ h4 :where(code) {
   min-height: 36px;
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -243,24 +267,27 @@ h4 :where(code) {
   transform: translateY(1px);
 }
 
+// The one main action of a view: a block in the sun.
+.btn-primary,
 .btn--primary,
 .button-base--primary {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-  color: var(--color-text);
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-action-contrast);
 }
 
+.btn-primary:hover,
 .btn--primary:hover,
 .button-base--primary:hover {
-  background: color-mix(in oklab, var(--color-accent-soft), var(--color-surface) 25%);
+  border-color: var(--color-action);
+  background: color-mix(in srgb, var(--color-action) 86%, white);
+  color: var(--color-action-contrast);
 }
 
 .card,
 .panel {
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-card);
   background: var(--color-card);
-  box-shadow: var(--shadow-sm);
 }
 
 .badge,
@@ -268,7 +295,6 @@ h4 :where(code) {
   display: inline-flex;
   align-items: center;
   gap: 0.34rem;
-  border-radius: var(--r-pill);
   border: 1px solid var(--color-border-soft);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -306,7 +332,7 @@ h4 :where(code) {
 
 .toc a {
   display: block;
-  border-left: 2px solid transparent;
+  border-left: 4px solid transparent;
   padding: 4px 0 4px var(--s-3);
   margin-left: -10px;
   color: var(--fg-muted);
@@ -321,8 +347,8 @@ h4 :where(code) {
 }
 
 .toc a[data-active='true'] {
-  color: var(--accent);
-  border-left-color: var(--accent);
+  color: var(--fg);
+  border-left-color: var(--color-here);
 }
 
 .toc__resources {
@@ -373,7 +399,6 @@ h4 :where(code) {
 .api-kind {
   display: inline-flex;
   align-items: center;
-  border-radius: var(--r-pill);
   border: 1px solid var(--line-soft);
   padding: 1px 6px;
   font-size: 10px;
@@ -413,7 +438,6 @@ h4 :where(code) {
   gap: var(--s-2);
   max-width: 100%;
   padding: 8px 10px;
-  border-radius: var(--r-3);
   background: var(--bg-elevated);
   border: 1px solid var(--line);
 }
@@ -438,7 +462,6 @@ h4 :where(code) {
   border: 1px solid var(--line-soft);
   background: var(--bg-canvas);
   color: var(--fg-muted);
-  border-radius: var(--r-pill);
   font-family: var(--f-mono);
   font-size: 11px;
   padding: 4px 9px;
@@ -458,7 +481,6 @@ h4 :where(code) {
   left: 8px;
   z-index: 2000;
   padding: 8px 14px;
-  border-radius: var(--r-2);
   background: var(--color-panel);
   color: var(--color-text);
   font-size: 13px;
@@ -485,16 +507,27 @@ h4 :where(code) {
 // stylelint-enable selector-max-id
 
 .app-shell {
+  --site-context-height: 0px;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(circle at 78% -6%, color-mix(in oklab, var(--color-accent-soft), transparent 20%), transparent 42%),
-    linear-gradient(var(--color-bg), var(--color-bg));
+  background: var(--color-bg);
 }
 
 .app-shell__main {
   flex: 1;
+}
+
+.app-shell--viewport {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app-shell--viewport > .app-shell__main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .app-shell__footer {
@@ -514,5 +547,66 @@ h4 :where(code) {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
     // stylelint-enable declaration-no-important
+  }
+}
+
+.version-picker {
+  position: relative;
+  font-size: 0.925rem;
+  color: var(--color-text);
+}
+
+.version-picker summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  list-style: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.version-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.version-picker summary:hover,
+.version-picker[open] summary {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.version-picker[open] summary svg {
+  rotate: 180deg;
+}
+
+.version-picker-links {
+  display: grid;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--color-surface-2);
+}
+
+.version-picker-links > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.version-picker-links > a:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+@media (width > 760px) {
+  .version-picker-links {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 51;
+    box-shadow: 0 18px 50px rgb(10 6 20 / 0.35);
   }
 }

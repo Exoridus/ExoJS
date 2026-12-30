@@ -1,5 +1,7 @@
 /// <reference types="@webgpu/types" />
 
+import { maskShaderComments } from '#rendering/shader/shaderComments';
+
 import type { ComputeBinding } from './WebGpuComputePipeline';
 
 /**
@@ -22,10 +24,7 @@ import type { ComputeBinding } from './WebGpuComputePipeline';
  * Defaults to filterable (`'float'` / `'filtering'`); pass `nonFilteringResources` (a set of the
  * WGSL variable names involved) to override per-resource.
  *
- * Comments are stripped before matching. Block-comment stripping is NOT nesting-aware (WGSL
- * technically permits nested `/*` `*` `/` comments) - fine for engine-generated shader text,
- * which never nests comments; a hand-authored shader that does would need manual
- * `ComputeBinding[][]` instead.
+ * Line comments and nested WGSL block comments are masked before matching.
  *
  * Throws when a `@group(...)` declaration is present but not in one of the recognized forms
  * (for example `var<storage>` without an access mode, or `texture_depth_2d`), rather than
@@ -33,7 +32,7 @@ import type { ComputeBinding } from './WebGpuComputePipeline';
  */
 export const reflectComputeBindings = (wgsl: string, options?: { nonFilteringResources?: ReadonlySet<string> }): ComputeBinding[][] => {
   const nonFiltering = options?.nonFilteringResources ?? new Set<string>();
-  const source = stripComments(wgsl);
+  const source = maskShaderComments(wgsl);
   const groups: ComputeBinding[][] = [];
 
   const recognized = new Set<number>();
@@ -126,8 +125,6 @@ const storageAccessFor = (accessToken: string): GPUStorageTextureAccess => {
 
   return 'read-write';
 };
-
-const stripComments = (source: string): string => source.replaceAll(/\/\/.*$/gm, '').replaceAll(/\/\*[\s\S]*?\*\//g, '');
 
 // Buffer declarations never need their WGSL type text - only the storage class matters for a
 // `ComputeBinding`, so these stop at `:` rather than chasing the type through to `;`.

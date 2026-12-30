@@ -1,8 +1,8 @@
-import type { AnimationChannel, AnimationPose, AnimationTarget } from '@codexo/exojs';
+import type { AnimationChannel, AnimationPose, AnimationTarget } from '@codexo/exojs/animation';
+import { Quaternion } from '@codexo/exojs/math';
 
 import { requireValue } from '#deformation/deformationData';
 import type { MorphWeights3D } from '#deformation/MorphWeights3D';
-import { Quaternion } from '#math/Quaternion';
 import type { Node3D } from '#Node3D';
 
 import { QuaternionLayerBlending } from './quaternionBlending';

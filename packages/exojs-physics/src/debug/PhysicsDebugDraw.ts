@@ -1,8 +1,9 @@
 import type { Application } from '@codexo/exojs';
-import { Color, Graphics } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
 import type { DebugLayerViewMode } from '@codexo/exojs/debug';
 import { DebugLayer } from '@codexo/exojs/debug';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { Graphics } from '@codexo/exojs/rendering';
 
 import { aabbOverlap } from '../Aabb';
 import type { CandidatePair } from '../broadphase/BroadPhase';
@@ -364,7 +365,7 @@ export class PhysicsDebugDraw extends DebugLayer {
   }
 }
 
-const colorForType = (type: BodyType): Color => {
+const colorForType = (type: `${BodyType}`): Color => {
   if (type === 'static') {
     return colorStatic;
   }

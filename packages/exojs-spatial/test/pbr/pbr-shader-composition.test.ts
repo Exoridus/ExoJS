@@ -19,6 +19,9 @@ describe('PBR native shader composition', () => {
       );
       expect(sources.fragment).toContain('pbrDirect');
       expect(sources.gpu).toContain('pbrDirect');
+      expect(base.gpu).toContain('srgbToLinear');
+      expect(sources.gpu).not.toContain('srgbToLinear');
+      expect(sources.gpu).not.toContain('associateSampledColor');
       expect(sources.vertex).toContain('v_uv1 = a_uv1');
       expect(sources.gpu).toContain('out.uv1 = in.uv1');
     }

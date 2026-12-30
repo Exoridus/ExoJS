@@ -20,7 +20,8 @@
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",
-    "@codexo/exojs-config": "workspace:*"
+    "@codexo/exojs-config": "workspace:*",
+    "meshoptimizer": "1.1.1"
   },
   "license": "MIT"
 }

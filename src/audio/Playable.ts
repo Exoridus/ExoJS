@@ -367,6 +367,14 @@ export interface Playable {
    */
   createVoice(system: AudioSystem, options: PlayOptions): Voice;
   /**
+   * Create a silent, unstarted native voice for {@link AudioSystem.prepare}.
+   * Optional playback extensions implement this explicitly so preparing an
+   * arbitrary custom Playable can never accidentally start audible playback.
+   * The returned voice must use the native BaseVoice preparation lifecycle.
+   * @internal
+   */
+  _createPreparedVoice?(system: AudioSystem, options: PlayOptions): Voice;
+  /**
    * Describe the voice {@link Playable.createVoice} would start for `options`,
    * without starting it. Lets a deferred voice report the bus and capability
    * surface of a voice that does not exist yet. Without it, a deferred voice

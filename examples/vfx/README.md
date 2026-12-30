@@ -1,6 +1,8 @@
 # Native field showcases
 
-These examples compose the optional `@codexo/exojs/vfx` module with the existing scene graph, render passes, HDR output transform, bloom and native Playground controls. They use procedural geometry and shaders; no image assets or external fluid engine are required. The common scene is [`examples/shared/vfx-scene.ts`](../shared/vfx-scene.ts).
+[Portal Siege](arcane-portal.ts) combines a Tiny Dungeon ward with a localized impact and a portal. Tap the ward or press Space to cast. In [Ink Current](fluid-playground.ts), tap to change pigment, hold to pour and drag to stir a native fluid field. R resets either encounter.
+
+The direct examples and the performance runner retain the [shared measurement scene](../shared/vfx-scene.ts). The following table describes its scenarios, including the two original measurement variants.
 
 ## Scenes and composition
 
@@ -20,7 +22,7 @@ These examples compose the optional `@codexo/exojs/vfx` module with the existing
 
 Black-hole lensing and the accretion surface are physically inspired. Smoke and fire are two-dimensional field rendering with approximate directional lighting. None of these examples claim general-relativistic optics, combustion chemistry, a three-dimensional volume or authoritative gameplay physics.
 
-## Controls
+## Measurement controls
 
 The bottom bar is native ExoJS UI. `Space` toggles playback, `R` resets history, `Right` advances one fixed 1/60-second scene step, and `V` cycles the displayed view. The `Pulse` button injects a disturbance; `R` resets history. The pointer interacts with the native scene rather than a DOM overlay.
 

@@ -59,12 +59,12 @@ describe('shader source stripping', () => {
     expect(shaders.length).toBeGreaterThan(20);
   });
 
-  test.each(shaders)('%s keeps its token stream', (_path, source) => {
-    expect(tokenize(stripShaderSource(source))).toEqual(tokenize(source));
+  test.each(shaders)('%s keeps its token stream', (path, source) => {
+    expect(tokenize(stripShaderSource(source, path.endsWith('.wgsl') ? 'wgsl' : 'glsl'))).toEqual(tokenize(source));
   });
 
   test.each(shaders)('%s keeps its directives and first line', (path, source) => {
-    const stripped = stripShaderSource(source);
+    const stripped = stripShaderSource(source, path.endsWith('.wgsl') ? 'wgsl' : 'glsl');
 
     if (path.endsWith('.vert') || path.endsWith('.frag')) {
       // `#version` is only valid as the first line of a GLSL ES 3.00 source.
@@ -77,10 +77,10 @@ describe('shader source stripping', () => {
   });
 
   test('stripping is idempotent', () => {
-    for (const [, source] of shaders) {
-      const once = stripShaderSource(source);
+    for (const [path, source] of shaders) {
+      const once = stripShaderSource(source, path.endsWith('.wgsl') ? 'wgsl' : 'glsl');
 
-      expect(stripShaderSource(once)).toBe(once);
+      expect(stripShaderSource(once, path.endsWith('.wgsl') ? 'wgsl' : 'glsl')).toBe(once);
     }
   });
 

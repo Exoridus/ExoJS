@@ -1,10 +1,10 @@
 import { SceneNode } from '@codexo/exojs';
+import { Matrix4 } from '@codexo/exojs/math';
+import { Vector3 } from '@codexo/exojs/math';
+import { Transform3D } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
-import { Matrix4 } from '#math/Matrix4';
-import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
-import { Transform3D } from '#Transform3D';
 
 const origin = new Vector3();
 

@@ -1,12 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // The build emits JavaScript without duplicate comments, then emits declarations
-  // with their API documentation intact. Source maps retain the original sources.
-  // Both passes use tsc: the package ships plain Node ESM with esbuild as its only
-  // runtime dependency and does not build itself through the plugins it exports.
-  //
-  // `module: esnext` emits import specifiers verbatim, which is why the source
-  // writes relative imports with the `.js` extension the emitted files need.
+  // TypeScript checks the build and emits documented declarations. esbuild emits
+  // one unbundled ES2022 module per source and maps with the original TypeScript.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,

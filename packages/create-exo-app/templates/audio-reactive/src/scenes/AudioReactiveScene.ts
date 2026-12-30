@@ -1,6 +1,8 @@
-import type { RenderingContext } from '@codexo/exojs';
-import { Color, getAudioContext, Graphics, Scene, Text } from '@codexo/exojs';
-import { AudioAnalyser } from '@codexo/exojs/audio-fx';
+import { Color, Scene } from '@codexo/exojs';
+import { getAudioContext } from '@codexo/exojs/audio';
+import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import type { RenderingContext } from '@codexo/exojs/rendering';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 
 const BAR_COUNT = 32;
 

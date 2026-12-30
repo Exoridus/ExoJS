@@ -1,7 +1,7 @@
+import { type Color } from '@codexo/exojs';
+import { Matrix } from '@codexo/exojs/math';
 import {
   CallbackRenderPass,
-  type Color,
-  Matrix,
   type PassContext,
   RenderTexture,
   ScaleModes,
@@ -11,7 +11,7 @@ import {
   type UniformFieldAccessors,
   UniformType,
   type View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { FieldEmission } from '../FieldEmission';
@@ -202,6 +202,7 @@ export class RadianceField {
   private _normals: RenderTexture | null = null;
   private _walk: TransportBinding | null = null;
   private _walkRevision = -1;
+  private _masked = false;
   private _levels = 1;
   private _probesX = 1;
   private _probesY = 1;
@@ -219,7 +220,7 @@ export class RadianceField {
       new RenderTexture(1, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest }),
       new RenderTexture(1, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest }),
     ];
-    this._average = ShaderFilter.from(angularAverageShader);
+    this._average = new ShaderFilter({ shader: angularAverageShader });
     this._above = new RenderTexture(1, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest });
     this.cascadePass = new CallbackRenderPass((pass: PassContext) => this._build(pass), { label: 'lighting:cascades', enabled: false });
   }
@@ -292,7 +293,7 @@ export class RadianceField {
   public useTransport(binding: TransportBinding | null): void {
     this._walk = binding;
 
-    if (binding === null || binding.revision === this._walkRevision) {
+    if (binding === null || (binding.revision === this._walkRevision && this._masked === binding.maskWidth > 0)) {
       return;
     }
 
@@ -302,7 +303,8 @@ export class RadianceField {
     this._normalGather = null;
     const medium = this._options.medium;
     const emission = this._options.emission;
-    let cascadeShader = transportCascadeShader(cascadeUniforms);
+    this._masked = binding.maskWidth > 0;
+    let cascadeShader = transportCascadeShader(cascadeUniforms, this._masked);
 
     const textures = { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target };
 
@@ -311,16 +313,14 @@ export class RadianceField {
     // WebGPU numbers a filter's textures in declaration order from binding 1, each followed by
     // its sampler, so the emission texture appended last takes the slot after every listed one.
     cascadeShader = emission?._composeCascade(cascadeShader, slot) ?? cascadeShader;
-    this._transportCascade = ShaderFilter.from(
-      medium?._composeRadiance(cascadeShader, slot + (emission === undefined ? 0 : 2)) ?? cascadeShader,
-      {
-        textures: {
-          ...textures,
-          ...(emission === undefined ? null : { uEmissionField: emission.field.texture }),
-          ...(medium === undefined ? null : { u_density: medium.field.texture }),
-        },
+    this._transportCascade = new ShaderFilter({
+      shader: medium?._composeRadiance(cascadeShader, slot + (emission === undefined ? 0 : 2)) ?? cascadeShader,
+      textures: {
+        ...textures,
+        ...(emission === undefined ? null : { uEmissionField: emission.field.texture }),
+        ...(medium === undefined ? null : { u_density: medium.field.texture }),
       },
-    );
+    });
     this._transportGather = this._gatherFilter(false, { ...binding.textures });
     this._walkRevision = binding.revision;
     this._buildNormalGather();
@@ -369,7 +369,8 @@ export class RadianceField {
     const medium = this._options.medium;
     const shader = transportGatherShader(gatherUniforms, normals);
 
-    return ShaderFilter.from(medium?._composeRadiance(shader, Object.keys(textures).length * 2 + 1) ?? shader, {
+    return new ShaderFilter({
+      shader: medium?._composeRadiance(shader, Object.keys(textures).length * 2 + 1) ?? shader,
       textures: medium === undefined ? textures : { ...textures, u_density: medium.field.texture },
     });
   }

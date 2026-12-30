@@ -1,4 +1,4 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs/math';
 
 import type { Light } from '../lights/Light';
 import { LineLight } from '../lights/LineLight';
@@ -95,7 +95,7 @@ export interface TransportTables {
   readonly emitters: Float32Array;
   /** Emitters described by {@link emitters}. */
   readonly emitterCount: number;
-  /** Per cell `(segmentOffset, segmentCount, emitterOffset, emitterCount)`, row-major over the grid. */
+  /** Per cell `(segmentOffset, segmentCount, emitterOffset, emitterCount)`, with the id in place of the offset for a count of one. */
   readonly cells: Float32Array;
   /** Primitive ids the cell ranges point into, one per texel in the red channel. */
   readonly indices: Float32Array;
@@ -442,12 +442,12 @@ export class TransportGeometry {
       this._cells[target] = offset;
       this._cells[target + 1] = segments;
       this._segmentCursor[cell] = offset;
-      offset += segments;
+      offset += segments === 1 ? 0 : segments;
 
       this._cells[target + 2] = offset;
       this._cells[target + 3] = emitters;
       this._emitterCursor[cell] = offset;
-      offset += emitters;
+      offset += emitters === 1 ? 0 : emitters;
     }
 
     if (offset > MAX_TABLE_TEXELS) {
@@ -458,10 +458,18 @@ export class TransportGeometry {
     this._indices = fit(this._indices, Math.max(offset, 1) * CHANNELS);
 
     this._forEachSegmentCell((cell, id) => {
-      this._indices[this._segmentCursor[cell]!++ * CHANNELS] = id;
+      if (this._segmentTally[cell] === 1) {
+        this._cells[cell * CHANNELS] = id;
+      } else {
+        this._indices[this._segmentCursor[cell]!++ * CHANNELS] = id;
+      }
     });
     this._forEachEmitterCell((cell, id) => {
-      this._indices[this._emitterCursor[cell]!++ * CHANNELS] = id;
+      if (this._emitterTally[cell] === 1) {
+        this._cells[cell * CHANNELS + 2] = id;
+      } else {
+        this._indices[this._emitterCursor[cell]!++ * CHANNELS] = id;
+      }
     });
   }
 

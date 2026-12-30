@@ -1,16 +1,8 @@
-import {
-  Application,
-  Color,
-  Ease,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Ease } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel } from '@examples/runtime';
 
 // Every built-in Ease function, in source order.
@@ -61,7 +53,7 @@ class EasingCurvesScene extends Scene {
   private direction = 1;
 
   override init(): void {
-    this.sprite = new Sprite(this.loader.get(assets.ship)).setAnchor(0.5).setScale(2);
+    this.sprite = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5).setScale(2);
     this.panel = demoPanel({
       scene: this,
       controls: {

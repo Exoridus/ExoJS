@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import { evaluatePbrBrdf, integratePbrBrdf, type PbrVector, srgbToLinear } from '#pbr/pbrMath';
+import {
+  createPbrBrdfLookup,
+  defaultPbrBrdfSamples,
+  defaultPbrBrdfSize,
+  evaluatePbrBrdf,
+  integratePbrBrdf,
+  pbrSpecularAlbedo,
+  type PbrVector,
+  samplePbrBrdfLookup,
+  srgbToLinear,
+} from '#pbr/pbrMath';
 
 describe('metallic-roughness numerical reference', () => {
   test('matches the glTF color example without applying an RGB transfer to alpha', () => {
@@ -73,5 +83,64 @@ describe('metallic-roughness numerical reference', () => {
     const rough = integratePbrBrdf(1, 1, 4096);
     expect(rough[0] + rough[1]).toBeGreaterThan(0.3);
     expect(rough[0] + rough[1]).toBeLessThan(0.32);
+  });
+
+  test('the lookup reproduces the integrated albedo and its own missing-energy average', () => {
+    for (const roughness of [0.045, 0.3, 0.7, 1]) {
+      let missing = 0;
+      const steps = 4096;
+
+      for (let index = 0; index < steps; index++) {
+        const nv = (index + 0.5) / steps;
+        missing += (2 * nv * (1 - pbrSpecularAlbedo(nv, roughness))) / steps;
+      }
+
+      for (const nv of [0.1, 0.5, 1]) {
+        const [scale, bias] = integratePbrBrdf(nv, roughness, 4096);
+        // Bilinear interpolation between 64 x 64 texel centers, clamped at the table edges.
+        expect(Math.abs(pbrSpecularAlbedo(nv, roughness) - scale - bias)).toBeLessThanOrEqual(0.03);
+      }
+
+      const lookup = createPbrBrdfLookup(defaultPbrBrdfSize, defaultPbrBrdfSamples);
+      expect(samplePbrBrdfLookup(lookup, defaultPbrBrdfSize, 0.5, roughness)[2]).toBeCloseTo(missing, 3);
+    }
+  });
+
+  test('a white conductor neither loses nor gains energy at any roughness or angle', () => {
+    for (const roughness of [0.045, 0.1, 0.2, 0.3, 0.5, 0.7, 1]) {
+      for (const nv of [0.05, 0.1, 0.2, 0.4, 0.7, 1]) {
+        const [scale, bias] = integratePbrBrdf(nv, roughness, 8192);
+        // The lobe integrates to (1 - E(nv)) by construction of the lookup's third channel.
+        const total = scale + bias + (1 - pbrSpecularAlbedo(nv, roughness));
+        expect(Math.abs(total - 1), `roughness=${roughness}, NdotV=${nv}`).toBeLessThanOrEqual(0.02);
+      }
+    }
+  });
+
+  test('multiple scattering restores the energy of a rough white conductor', () => {
+    const rings = 128;
+    const slices = 128;
+    const normal: PbrVector = [0, 0, 1];
+
+    for (const roughness of [0.5, 0.75, 1]) {
+      for (const nv of [0.3, 0.7, 1]) {
+        const view: PbrVector = [Math.sqrt(1 - nv * nv), 0, nv];
+        let energy = 0;
+
+        for (let ring = 0; ring < rings; ring++) {
+          const radius = Math.sqrt((ring + 0.5) / rings);
+          const height = Math.sqrt(1 - radius * radius);
+
+          for (let slice = 0; slice < slices; slice++) {
+            const angle = (2 * Math.PI * (slice + 0.5)) / slices;
+            const light: PbrVector = [radius * Math.cos(angle), radius * Math.sin(angle), height];
+            energy += (evaluatePbrBrdf([1, 1, 1], 1, roughness, normal, view, light)[0] * Math.PI) / (rings * slices);
+          }
+        }
+
+        expect(energy, `roughness=${roughness}, NdotV=${nv}`).toBeGreaterThanOrEqual(0.96);
+        expect(energy).toBeLessThanOrEqual(1.015);
+      }
+    }
   });
 });

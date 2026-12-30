@@ -1,21 +1,17 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
-  Application,
   BlurFilter,
   CallbackRenderPass,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Keyboard,
   type RenderingContext,
   RenderNodePass,
   RenderPipeline,
   RenderTexture,
-  Scene,
-  type Seconds,
   Sprite,
   TextureFormat,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
 // A composable frame, configured once: the world renders off-screen, a blur step turns it into its

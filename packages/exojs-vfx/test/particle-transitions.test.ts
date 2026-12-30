@@ -1,12 +1,7 @@
-import {
-  type MeshMaterial,
-  type RenderBatch,
-  type RenderingContext,
-  RenderTexture,
-  type SceneTransitionEnvironment,
-  Time,
-} from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { type SceneTransitionEnvironment, Time } from '@codexo/exojs';
+import { type RenderBackend } from '@codexo/exojs/renderer-sdk';
+import { type MeshMaterial, type RenderBatch, type RenderingContext, RenderTexture } from '@codexo/exojs/rendering';
+import { RenderBackendType } from '@codexo/exojs/rendering';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ParticleDissolveSceneTransition } from '../src/transitions/ParticleDissolveSceneTransition';
@@ -104,7 +99,7 @@ describe('native analytic particle scene transition lifecycle', () => {
     first.render(context, frame);
     expect(batches[2]?.geometry).toBe(geometry);
     expect(geometry.version).toBe(revision);
-    const material = batches[2]!.material as MeshMaterial<typeof particleTransitionShader.uniforms>;
+    const material = batches[2]!.material as MeshMaterial<typeof particleTransitionShader.uniformSchema>;
     expect(material.uniforms.motion.x).toBe(1200);
     expect(material.uniforms.motion.y).toBe(700);
     expect(material.uniforms.motion.z).toBeCloseTo(0.25);

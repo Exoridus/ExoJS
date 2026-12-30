@@ -5,7 +5,7 @@ interface CaptureSettings {
 }
 
 type CaptureCommand =
-  | { type: 'state'; epoch: number; active: boolean }
+  | { type: 'state'; epoch: number; active: boolean; earliestFrame?: number }
   | { type: 'recycle'; slot: number; ticket: number; data: Float32Array<ArrayBuffer> }
   | { type: 'destroy' };
 
@@ -24,6 +24,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   private _sequence = 0;
   private _filled = 0;
   private _expectedFrame = -1;
+  private _observedInput = false;
   private _start = 0;
   private _dropped = 0;
   private _discontinuity = true;
@@ -57,7 +58,8 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
           this._active = command.active;
           this._epoch = command.epoch;
           this._sequence = 0;
-          this._expectedFrame = -1;
+          this._expectedFrame = Math.max(this._expectedFrame, command.earliestFrame ?? -1);
+          this._observedInput = false;
           this._filled = 0;
           this._dropped = 0;
           this._discontinuity = true;
@@ -73,26 +75,37 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   }
 
   public override process(inputs: Float32Array[][]): boolean {
-    if (this._destroyed || !this._active) {
-      return !this._destroyed;
+    if (this._destroyed) {
+      return false;
     }
 
     const input = inputs[0];
     const frames = input?.[0]?.length ?? 0;
 
-    if (frames === 0 || (this._expectedFrame >= 0 && currentFrame !== this._expectedFrame)) {
-      this._dropped += this._filled;
+    // The browser skips the clock update while the main thread holds the graph
+    // lock, so a contiguous quantum can still read an earlier frame. Only a clock
+    // ahead of the rendered frames means that input is missing.
+    const frame = Math.max(currentFrame, this._expectedFrame);
+
+    // Keep the clock across epochs, but never charge a pause to the next recording.
+    if (!this._active) {
+      this._expectedFrame = frame + frames;
+
+      return true;
+    }
+
+    if (frames === 0 || (this._observedInput && frame > this._expectedFrame)) {
+      this._dropped += this._filled + (frames === 0 ? 0 : frame - this._expectedFrame);
       this._filled = 0;
       this._discontinuity = true;
 
       if (frames === 0) {
         return true;
       }
-
-      this._dropped += Math.max(0, currentFrame - this._expectedFrame);
     }
 
-    this._expectedFrame = currentFrame + frames;
+    this._observedInput = true;
+    this._expectedFrame = frame + frames;
 
     let offset = 0;
 
@@ -108,7 +121,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
       }
 
       if (this._filled === 0) {
-        this._start = currentFrame + offset;
+        this._start = frame + offset;
       }
 
       const data = this._blocks[this._slot]!;

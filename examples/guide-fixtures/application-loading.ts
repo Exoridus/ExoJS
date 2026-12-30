@@ -1,22 +1,14 @@
-import {
-  Application,
-  Assets,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Sprite,
-  Text,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 const GameAssets = Assets.from({
-  ship: assets.ship,
-  grid: assets.uvGrid256,
-  ramp: assets.hueRamp,
-  click: assets.soundUiClick,
+  ship: assets.textures.ship,
+  grid: assets.textures.uvGrid256,
+  ramp: assets.textures.hueRamp,
+  click: assets.sounds.uiClick,
 });
 
 /**

@@ -1,15 +1,6 @@
-import {
-  Application,
-  BloomFilter,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  Text,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { BloomFilter, Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 // Threshold uses linear luminance: encoded gray 128 is approximately 0.22, not 0.5.

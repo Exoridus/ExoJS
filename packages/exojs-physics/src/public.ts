@@ -5,13 +5,26 @@
 
 export { PhysicsBinding, type PhysicsBindingOptions } from './binding/PhysicsBinding';
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
+export { Cloth2D, type ClothOptions2D } from './cloth/Cloth2D';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
+export type { MaterialOptions as ContactMaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export { Fracture2D, type FractureOptions2D, type Fragment2D } from './fracture/Fracture2D';
+export {
+  type AxisConstraint,
+  GearJoint,
+  type GearJointOptions,
+  GenericJoint,
+  type GenericJointOptions,
+  type JointDrive,
+  PulleyJoint,
+  type PulleyJointOptions,
+} from './joints/AxisJoint';
 export { DistanceJoint, type DistanceJointOptions } from './joints/DistanceJoint';
-export { Joint, type JointOptions } from './joints/Joint';
+export { Joint, type JointBreakEvent, type JointOptions } from './joints/Joint';
 export { MouseJoint, type MouseJointOptions } from './joints/MouseJoint';
 export { PrismaticJoint, type PrismaticJointOptions } from './joints/PrismaticJoint';
 export { RevoluteJoint, type RevoluteJointOptions } from './joints/RevoluteJoint';
@@ -37,5 +50,5 @@ export type { ShapeMassProperties, ShapeType } from './shapes/Shape';
 export { Shape } from './shapes/Shape';
 export type { TimeStepperOptions } from './TimeStepper';
 export { TimeStepper } from './TimeStepper';
-export type { BodyType, CollisionFilter } from './types';
+export type { CollisionFilter } from './types';
 export { defaultFilter, shouldCollide } from './types';

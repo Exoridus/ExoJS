@@ -2,11 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as core from '@codexo/exojs';
 import * as debug from '@codexo/exojs/debug';
-import * as physics from '@codexo/exojs/physics';
+import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
+import * as physics from '@codexo/exojs/physics/2d';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
+
+import * as core from '../support/example-runtime';
 
 interface DragScene extends core.Scene {
   world: physics.PhysicsWorld;
@@ -27,11 +29,12 @@ const createScene = () => {
     .replace(/^import[\s\S]*?from '[^']+';\s*/gm, '')
     .split('const app = new Application(')[0]!;
   const code = ts.transpileModule(`${source}\nSpriteFollowsBodyScene;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const assets = { platformerCharactersImage: 'characters', platformerTilesImage: 'tiles' };
+  const assets = { textures: { platformerCharactersImage: 'characters', platformerTilesImage: 'tiles' } };
   const SceneClass = runInNewContext(code, {
     ...core,
     ...physics,
     ...debug,
+    ...physicsDebug,
     assets,
     window: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
     unitsPerCssPixel: () => 1,

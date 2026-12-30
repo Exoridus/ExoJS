@@ -12,13 +12,17 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
+import { acquireBenchmarkLease } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import {
   type LightingArm,
   type LightingObservation,
   type LightingScenario,
+  lightingScenarioKind,
   lightingScenarios,
   type LightingSettings,
+  lightLayouts,
   summarizeLighting,
 } from './contracts.ts';
 
@@ -34,7 +38,10 @@ const { values } = parseArgs({
     qualities: { type: 'string', default: 'balanced' },
     scales: { type: 'string', default: '0.5' },
     lights: { type: 'string', default: '1,8,32' },
+    'compare-lists': { type: 'boolean', default: false },
+    'light-layout': { type: 'string', default: 'uniform' },
     occluders: { type: 'string', default: '24,144' },
+    'shadow-filler': { type: 'string', default: 'cpu' },
     sprites: { type: 'string', default: '2000' },
     repeats: { type: 'string', default: '3' },
     warmup: { type: 'string', default: '60' },
@@ -48,6 +55,7 @@ const { values } = parseArgs({
     'allow-dirty': { type: 'boolean', default: false },
     'compile-only': { type: 'boolean', default: false },
     'record-motion': { type: 'boolean', default: false },
+    'cpu-profile': { type: 'boolean', default: false },
     headless: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
@@ -59,10 +67,18 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
+--shadow-filler cpu|gpu           Lightmap shadow rows from the CPU walk or the experimental GPU march (default cpu)
+  (direct-forward ignores occluders: Forward lighting casts no shadows;
+   direct-transmission turns every Lightmap occluder into a colored transmission sheet
+   and skips occluder counts above the 64-sheet limit)
+--compare-lists                     Only linear, clustered and auto arms of interior-many-lights
+--light-layout ${lightLayouts.join('|')}  Point-light placement of interior-many-lights (default uniform)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
 --record-motion                   Additional uninstrumented video run per cell; not a timing sample
+--cpu-profile                     Additional V8 CPU and allocation profiles per cell (.cpuprofile, .heapprofile);
+                                  not a timing sample; summarize with cpu-profile-summary.ts
 --executable-path <chromium> --headless --output <new directory>
 
 Spatial arms share one scene: direct, ray-march, visibility-bitmask. The incremental
@@ -115,8 +131,28 @@ assert(
   scales.every(value => value >= 0.25 && value <= 1),
   'Resolution scales must be in [0.25, 1].',
 );
-const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 64));
+const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 4096));
+assert(
+  !scenarios.some(scenario => scenario.startsWith('radiance-')) || lights.every(count => count <= 64),
+  'Radiance scenarios accept at most 64 lights.',
+);
+assert(
+  !scenarios.some(scenario => scenario.startsWith('direct-')) || lights.every(count => count <= 256),
+  'Direct 2D scenarios accept at most 256 lights.',
+);
+const [lightLayout] = select(values['light-layout'], lightLayouts);
+assert(lightLayout !== undefined && !values['light-layout'].includes(','), 'Choose one --light-layout.');
 const occluders = values.occluders.split(',').map(value => integer(value, 'occluders', 1, 1024));
+const shadowFiller = values['shadow-filler'];
+assert(shadowFiller === 'cpu' || shadowFiller === 'gpu', 'Choose --shadow-filler cpu or gpu.');
+// One Lightmap accepts at most 64 transmission sheets (maxTransmissionSegments); larger counts would throw in the fixture.
+const casterCounts = (scenario: LightingScenario): number[] =>
+  scenario === 'direct-transmission' ? occluders.filter(count => count <= 64) : occluders;
+
+if (scenarios.includes('direct-transmission') && casterCounts('direct-transmission').length < occluders.length) {
+  console.log('direct-transmission skips occluder counts above the 64-sheet Lightmap limit.');
+}
+
 const sprites = integer(values.sprites, 'sprites', 0, 100000);
 const repeats = integer(values.repeats, 'repeats', 1, 20);
 const warmup = integer(values.warmup, 'warmup', 1, 3600);
@@ -141,6 +177,7 @@ interface Cell {
   screenshotSha256: string | null;
   adapter: ReturnType<typeof verifyVfxAdapter> | null;
   motion: Record<string, unknown> | null;
+  cpuProfile: Record<string, unknown> | null;
 }
 const cells: Cell[] = [];
 const bundles = new Map<string, Uint8Array>();
@@ -188,23 +225,7 @@ const provenance = (root: string): Record<string, unknown> => {
 const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' | 'spatial'): void => {
   const source = values.source;
   const entry = join(import.meta.dirname, `${kind}-browser.ts`);
-  const publicEntries = {
-    '': 'src/index.ts',
-    '/renderer-sdk': 'src/renderer-sdk.ts',
-    '/spatial': 'packages/exojs-spatial/src/index.ts',
-    '/spatial/lighting': 'packages/exojs-spatial/src/lighting/index.ts',
-    '/lighting': 'packages/exojs-lighting/src/index.ts',
-    '/vfx': 'packages/exojs-vfx/src/index.ts',
-    '/particles': 'packages/exojs-particles/src/index.ts',
-    '/physics': 'packages/exojs-physics/src/index.ts',
-  };
-  const alias = Object.fromEntries(
-    Object.entries(publicEntries).map(([name, path]) => [
-      `@codexo/exojs${name}`,
-      join(root, source ? path : `dist/esm${name === '' ? '' : name}/index.js`),
-    ]),
-  );
-  alias['@codexo/exojs/renderer-sdk'] = join(root, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js');
+  const alias = qualificationAliases(root, source);
   alias['@examples/runtime'] = join(repository, 'examples/shared/runtime.ts');
   const filename = `${arm}-${kind}.js`;
   const built = buildSync({
@@ -268,7 +289,14 @@ const server = createServer((request, response) => {
     response.end();
   }
 });
-const kindOf = (scenario: LightingScenario): 'radiance' | 'spatial' => (scenario.startsWith('radiance-') ? 'radiance' : 'spatial');
+const kindOf = lightingScenarioKind;
+// Physical timings share the host with other benchmark owners: hold the machine-wide lease for the whole run
+// unless a parent process already holds it. Acquisition fails fast while another owner is measuring.
+const lease = values.software || values['compile-only'] ? null : acquireBenchmarkLease();
+
+if (lease !== null) {
+  report['benchmarkLock'] = lease.path;
+}
 
 try {
   report['candidate'] = provenance(candidate);
@@ -314,13 +342,19 @@ try {
 
               for (const quality of qualities) {
                 for (const resolutionScale of scales) {
-                  for (const count of spatial ? [3] : lights) {
-                    for (const casters of spatial ? [0] : occluders) {
-                      const arms: LightingArm[] = spatial
-                        ? ['direct', 'ray-march', 'visibility-bitmask']
-                        : baseline === null
-                          ? ['candidate']
-                          : ['baseline', 'candidate'];
+                  // Only interior-many-lights varies spatial point lights; other spatial scenes keep their three lamps.
+                  for (const count of scenario === 'interior-many-lights' || !spatial ? lights : [3]) {
+                    for (const casters of spatial ? [0] : casterCounts(scenario)) {
+                      const arms: LightingArm[] =
+                        scenario === 'interior-many-lights'
+                          ? values['compare-lists']
+                            ? ['linear', 'clustered', 'auto']
+                            : ['fixed-list', 'clustered', 'auto', 'list-only']
+                          : spatial
+                            ? ['direct', 'ray-march', 'visibility-bitmask']
+                            : baseline === null
+                              ? ['candidate']
+                              : ['baseline', 'candidate'];
                       const rotated = arms.slice(repeat % arms.length).concat(arms.slice(0, repeat % arms.length));
 
                       for (const arm of rotated) {
@@ -333,8 +367,10 @@ try {
                           quality,
                           resolutionScale,
                           lights: count,
+                          lightLayout,
                           occluders: casters,
                           sprites,
+                          shadowFiller,
                           warmup,
                           frames,
                           timing: true,
@@ -355,6 +391,7 @@ try {
                           screenshotSha256: null,
                           adapter: null,
                           motion: null,
+                          cpuProfile: null,
                         };
                         cells.push(cell);
                         save();
@@ -489,6 +526,69 @@ try {
 
                           save();
                         }
+
+                        if (values['cpu-profile'] && cell.status === 'passed') {
+                          const profileContext = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+                          const page = await profileContext.newPage();
+
+                          try {
+                            const session = await profileContext.newCDPSession(page);
+                            await session.send('Profiler.enable');
+                            await session.send('Profiler.setSamplingInterval', { interval: 100 });
+                            await page.addInitScript(
+                              settings => {
+                                (window as unknown as { __EXO_LIGHTING_SETTINGS__: LightingSettings }).__EXO_LIGHTING_SETTINGS__ = settings;
+                              },
+                              { ...settings, timing: false },
+                            );
+                            const samplingInterval = 32768;
+                            await session.send('HeapProfiler.startSampling', {
+                              samplingInterval,
+                              includeObjectsCollectedByMajorGC: true,
+                              includeObjectsCollectedByMinorGC: true,
+                            });
+                            await session.send('Profiler.start');
+                            await page.goto(`http://127.0.0.1:${address.port}/?bundle=${bundle}`);
+                            await page.waitForFunction(
+                              () =>
+                                ['complete', 'failed'].includes(
+                                  (window as unknown as { __EXO_LIGHTING_RESULT__?: LightingObservation }).__EXO_LIGHTING_RESULT__
+                                    ?.status ?? '',
+                                ),
+                              undefined,
+                              { timeout },
+                            );
+                            const { profile } = await session.send('Profiler.stop');
+                            const allocations = await session.send('HeapProfiler.stopSampling');
+                            const result = await page.evaluate(
+                              () => (window as unknown as { __EXO_LIGHTING_RESULT__: LightingObservation }).__EXO_LIGHTING_RESULT__,
+                            );
+                            assert(result.status === 'complete', result.error ?? 'Profiled run incomplete');
+                            const path = join(output, `${id}.cpuprofile`);
+                            const heapPath = join(output, `${id}.heapprofile`);
+                            writeFileSync(heapPath, JSON.stringify(allocations.profile));
+                            writeFileSync(path, JSON.stringify(profile));
+                            cell.cpuProfile = {
+                              file: path,
+                              sha256: hash(readFileSync(path)),
+                              samplingIntervalUs: 100,
+                              allocations: {
+                                file: heapPath,
+                                sha256: hash(readFileSync(heapPath)),
+                                samplingIntervalBytes: samplingInterval,
+                              },
+                              scope:
+                                'Includes load and warmup, GPU timing off. V8 allocation estimates include collected objects. Profiling perturbs timing.',
+                            };
+                          } catch (error) {
+                            // Attribution only: a failed profile leaves the cell's timing result as it was.
+                            cell.cpuProfile = { error: String(error) };
+                          } finally {
+                            await profileContext.close();
+                          }
+
+                          save();
+                        }
                       }
                     }
                   }
@@ -546,6 +646,7 @@ try {
   process.exitCode = 1;
 } finally {
   server.close();
+  lease?.release();
   report['finishedAt'] = new Date().toISOString();
   save();
 }

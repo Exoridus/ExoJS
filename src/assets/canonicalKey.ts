@@ -1,3 +1,5 @@
+/// <reference lib="es2023.collection" />
+
 /**
  * Asset identity, in two separate dimensions.
  *
@@ -14,6 +16,8 @@
  * Aliases, catalog keys and container entry names are NAMES for a resource.
  * They never take part in its identity.
  */
+
+import type { AssetPack } from '#assets/pack/AssetPack';
 
 import type { AssetConstructor } from './AssetConstructor';
 
@@ -76,6 +80,12 @@ export interface CanonicalAsset {
   readonly variantResolution?: number;
   /** The option bag of the request, as the caller passed it. */
   readonly options?: unknown;
+  /** Captured storage provider. It never participates in logical identity. */
+  readonly pack?: AssetPack;
+  /** Logical entry key in the captured pack, without the loader URL base. */
+  readonly packKey?: string;
+  /** Actual stored format, independent of the logical source's suffix. */
+  readonly format?: string;
   /**
    * The factory source of a descriptor without a string source, handed over
    * without fetching, decoding or caching. Present - possibly `undefined` - for
@@ -83,6 +93,57 @@ export interface CanonicalAsset {
    * claim name rather than a URL.
    */
   readonly directSource?: unknown;
+}
+
+type DirectSymbolIds = WeakMap<symbol, number> | Map<symbol, number>;
+
+const createDirectSymbolIds = (): DirectSymbolIds => {
+  const ids = new WeakMap<symbol, number>();
+  const probe = Symbol();
+
+  try {
+    ids.set(probe, 0).delete(probe);
+  } catch {
+    // Older runtimes reject weak symbol keys. Preserve identity until teardown.
+    return new Map();
+  }
+
+  return ids;
+};
+
+/** Loader-local identity for direct sources and descriptors distinguished by reference. @internal */
+export class DirectAssetIdentities {
+  private readonly _objects = new WeakMap<object, number>();
+  private _symbols: DirectSymbolIds | undefined;
+  private readonly _registeredSymbols = new Map<symbol, number>();
+  private _nextId = 0;
+
+  public get(value: object | symbol): number {
+    let ids: DirectSymbolIds | undefined;
+
+    if (typeof value === 'symbol') {
+      ids = Symbol.keyFor(value) === undefined ? (this._symbols ??= createDirectSymbolIds()) : this._registeredSymbols;
+    }
+
+    let id = ids === undefined ? this._objects.get(value as object) : ids.get(value as symbol);
+
+    if (id === undefined) {
+      id = ++this._nextId;
+
+      if (ids === undefined) {
+        this._objects.set(value as object, id);
+      } else {
+        ids.set(value as symbol, id);
+      }
+    }
+
+    return id;
+  }
+
+  public clearSymbolIds(): void {
+    this._symbols = undefined;
+    this._registeredSymbols.clear();
+  }
 }
 
 /** Sources that already carry their own absolute, opaque identity and must never be joined onto a base path or normalized. */

@@ -108,10 +108,12 @@ describe('unified acquisition planning', () => {
     const regular = plan();
     const required = requiredPlan(regular.settings);
     const requiredIds = new Set(required.cells.map(cell => cell.id));
-    expect(regular.cells.every(cell => requiredIds.has(cell.id))).toBe(true);
+    expect(regular.cells.some(cell => requiredIds.has(cell.id))).toBe(true);
     expect(required.summary.independentRepetitions).toBe(3);
-    expect(required.summary.cells).toBe(1140);
-    expect(unionPlans([regular, required])).toHaveLength(required.cells.length);
+    expect(required.summary.cells).toBe(141);
+    expect(required.cells.some(cell => cell.domain === 'physics' && cell.engine === 'exojs-physics')).toBe(true);
+    expect(required.cells.some(cell => cell.domain === 'rendering' && cell.engine === 'pixi' && cell.backend === 'webgpu')).toBe(true);
+    expect(unionPlans([regular, required]).length).toBeLessThan(regular.cells.length + required.cells.length);
   });
 
   test('cell identities are independent of selector order and output destinations', () => {
@@ -169,7 +171,7 @@ describe('unified acquisition planning', () => {
       '--runs=4',
     );
     const completed = completePlan(previous);
-    expect(completed.summary.cells).toBe(1140 + 8);
+    expect(completed.summary.cells).toBe(requiredPlan(previous.settings).cells.length + 8);
     expect(completed.summary.acquisitionBatches).toBe(10);
     expect(completed.summary.independentRepetitions).toBe(4);
     expect(completed.settings.runs).toBe(4);

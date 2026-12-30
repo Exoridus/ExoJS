@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import { Ease, Scene, SceneAvailability, Time, TweenState } from '@codexo/exojs';
+import { Scene, SceneAvailability, Time } from '@codexo/exojs';
+import { Ease, TweenState } from '@codexo/exojs/animation';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -15,7 +16,8 @@ interface TweenExample {
   motionPaused: boolean;
   moving: boolean;
   leg: number;
-  panel: { values: { easing: keyof typeof Ease; mode: string }; set(key: string, value: string): void };
+  easing: keyof typeof Ease;
+  mode: string;
   moveTo(x: number, y: number): void;
   pause(): void;
 }
@@ -39,12 +41,7 @@ const createTweenExample = (mode = 'One-way'): { scene: TweenExample; advance(se
     motionPaused: false,
     moving: false,
     leg: 0,
-    panel: {
-      values,
-      set: (key: 'easing' | 'mode', value: string) => {
-        Object.assign(values, { [key]: value });
-      },
-    },
+    ...values,
   });
   Object.defineProperty(scene, 'tweens', { value: { create: (target: object) => system.create(target) } });
 
@@ -67,7 +64,7 @@ describe('B1 tween interaction', () => {
     expect(scene.position.x).toBeCloseTo(0.5 + 0.3 * scene.clock.t, 10);
     const interrupted = [...scene.steps];
 
-    scene.panel.values.mode = 'One-way';
+    scene.mode = 'One-way';
     scene.moveTo(0.2, 0.7);
     expect(interrupted.every(tween => tween.state !== TweenState.Active)).toBe(true);
     scene.pause();
@@ -96,7 +93,7 @@ describe('B1 tween interaction', () => {
     expect(scene.clock.t).toBeCloseTo(0.01 / 0.9);
     expect(scene.leg).toBe(1);
     expect(scene.steps.length).toBeGreaterThan(0);
-    expect(scene.panel.values).toEqual({ easing: 'linear', mode });
+    expect({ easing: scene.easing, mode: scene.mode }).toEqual({ easing: 'linear', mode });
   });
 });
 

@@ -2,22 +2,17 @@ import {
   Application,
   Color,
   FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  type RenderingContext,
-  ScaleModes,
   Scene,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
-  Sprite,
-  Text,
-  type Texture,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, ScaleModes, Sprite, Text, type Texture } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 interface Effect {
@@ -218,9 +213,9 @@ const app = new Application({
   clearColor: Color.black,
 });
 await startExample(app, async () => {
-  manifest = (await app.loader.load(assets.pixelfxTransitionsManifest)) as Manifest;
+  manifest = (await app.loader.load(assets.effects.pixelfxTransitions)) as Manifest;
   const textures = await Promise.all(
-    [assets.pixelfxBurnAway, assets.pixelfxPixelDissolve, assets.pixelfxStarIris].map(atlas =>
+    [assets.textures.pixelfxBurnAway, assets.textures.pixelfxPixelDissolve, assets.textures.pixelfxStarIris].map(atlas =>
       app.loader.load({ type: 'texture', source: atlas.source, textureOptions: { scaleMode: ScaleModes.Nearest, generateMipMap: false } }),
     ),
   );

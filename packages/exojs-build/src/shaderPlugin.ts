@@ -61,6 +61,6 @@ export const createShaderPlugin = ({ minify = false }: ShaderPluginOptions = {})
 
     const source = readFileSync(id, 'utf8');
 
-    return `export default ${JSON.stringify(minify ? stripShaderSource(source) : source)};`;
+    return `export default ${JSON.stringify(minify ? stripShaderSource(source, id.endsWith('.wgsl') ? 'wgsl' : 'glsl') : source)};`;
   },
 });

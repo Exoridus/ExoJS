@@ -1,5 +1,5 @@
 import type { Seconds } from '@codexo/exojs';
-import { type ContactSolvedEvent, PhysicsWorld, type SolvedContactPoint } from '@codexo/exojs/physics';
+import { type ContactSolvedEvent, PhysicsWorld, type SolvedContactPoint } from '@codexo/exojs/physics/2d';
 
 const world = new PhysicsWorld();
 const subscription = world.onContactSolved.subscribe(event => {

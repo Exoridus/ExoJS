@@ -101,7 +101,7 @@ for (const original of createLightingReferenceScenes().filter(scene =>
 
       const exact = referenceDiffuse(scene.surfaces, receiver.position, receiver.normal, samples, 6);
       const ray = referenceProjectedRayModel(snapshot, captureX, captureY, { radius: 6, thickness: 0.15, rays: 64, steps: 128, slices: 6 });
-      const mask = referenceBitmaskModel(snapshot, captureX, captureY, { radius: 6, thickness: 0.15, rays: 64, steps: 12, slices: 6 });
+      const mask = referenceBitmaskModel(snapshot, captureX, captureY, { radius: 6, thickness: 0.15, rays: 64, steps: 256, slices: 8 });
       const base = (y * width + x) * 3;
 
       for (const [index, estimate] of [exact, ray, mask].entries()) {

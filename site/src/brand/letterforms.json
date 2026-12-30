@@ -1,0 +1,95 @@
+{
+  "note": "Single source of the wordmark, the mark and the standing letters. Units are strata: capitals stand five strata high, small letters three. E and x are cut from straight bars, o, J and S are turned on a circle. `cut` slants free ends at 45 degrees: the arms of the E, both ends of the S, whose foot reaches below the curve of the J. The logo files, the 3D letters, their lamps and their collision shapes are all derived from this file.",
+  "capHeight": 5,
+  "xHeight": 3,
+  "depth": 1.7,
+  "stroke": 1,
+  "metresPerUnit": 1.2,
+  "letters": [
+    {
+      "id": "E",
+      "x": 0,
+      "width": 3.6,
+      "boxes": [
+        [0, 0, 3.6, 1],
+        [0, 1, 1, 2],
+        [0, 2, 2.9, 3],
+        [0, 3, 1, 4],
+        [0, 4, 3.6, 5]
+      ],
+      "cut": 1
+    },
+    {
+      "id": "x",
+      "x": 3.5,
+      "width": 4.2,
+      "bars": [
+        { "foot": 0, "head": 2.9, "thickness": 1.3, "side": "front" },
+        { "foot": 2.9, "head": 0, "thickness": 1.3, "side": "back" }
+      ]
+    },
+    {
+      "id": "o",
+      "x": 7.95,
+      "width": 3.5,
+      "ring": { "cx": 1.75, "cy": 1.6, "outer": 1.75, "inner": 0.88 }
+    },
+    {
+      "id": "J",
+      "x": 11.85,
+      "width": 3,
+      "path": {
+        "start": [2.5, 5],
+        "steps": [{ "to": [2.5, 1.5] }, { "around": [1.5, 1.5], "turn": -180 }, { "to": [0.5, 1.75] }]
+      }
+    },
+    {
+      "id": "S",
+      "x": 14.85,
+      "width": 4.15,
+      "cut": 1,
+      "path": {
+        "start": [3.65, 4.5],
+        "steps": [
+          { "to": [2.05, 4.5] },
+          { "around": [2.05, 3.5], "turn": 180 },
+          { "to": [2.45, 2.5] },
+          { "around": [2.45, 1.5], "turn": -180 },
+          { "to": [0.5, 0.5] }
+        ]
+      }
+    }
+  ],
+  "width": 19,
+  "wordmark": {
+    "note": "The flat word. Its E is the mark, unscaled: strokes as thick as the others, arms at the heights of the arms of the standing E, the tip of the back one stratum above the capitals. The bar of the x that lies behind is parted from the one in front by a seam. The places are set by eye and are the same on light and on dark grounds.",
+    "places": { "E": 0, "x": 4.85, "o": 9.2, "J": 13.1, "S": 16.1 },
+    "seam": 0.2,
+    "width": 20.25
+  },
+  "mark": {
+    "note": "Umbra: the shadow of an E that is not drawn itself. y runs down.",
+    "width": 5,
+    "height": 6,
+    "back": [
+      [0, 1],
+      [1, 0],
+      [1, 5],
+      [5, 5],
+      [4, 6],
+      [0, 6]
+    ],
+    "upper": [
+      [2, 1],
+      [5, 1],
+      [4, 2],
+      [2, 2]
+    ],
+    "middle": [
+      [2, 3],
+      [4, 3],
+      [3, 4],
+      [2, 4]
+    ]
+  }
+}

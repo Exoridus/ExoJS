@@ -1,5 +1,6 @@
-import { Scene, Text } from '@codexo/exojs';
-import { BeatDetector } from '@codexo/exojs/audio-fx';
+import { Scene } from '@codexo/exojs';
+import { BeatDetector } from '@codexo/exojs/audio/music';
+import { Text } from '@codexo/exojs/rendering';
 
 class DetectorScene extends Scene {
   private detector!: BeatDetector;

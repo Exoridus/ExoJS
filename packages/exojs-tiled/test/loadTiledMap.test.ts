@@ -1,4 +1,4 @@
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TiledMap } from '../src/TiledMap';

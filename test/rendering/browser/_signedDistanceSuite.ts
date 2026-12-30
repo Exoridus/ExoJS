@@ -1,5 +1,5 @@
-import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { GpuField, SignedDistanceField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 

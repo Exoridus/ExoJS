@@ -29,38 +29,12 @@ import type { LoadHook, ResolveHook } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { runtimeSources } from './lib/runtime-entries.ts';
+
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
-// Mirror of vitest.config.ts `aliasConfig` - public cross-package specifiers → source.
-// Longest-first so subpaths (`@codexo/exojs/debug`) match before the bare root.
-const packageAliases = new Map([
-  ['@codexo/exojs/extensions', 'src/extensions/index.ts'],
-  ['@codexo/exojs/renderer-sdk', 'src/renderer-sdk.ts'],
-  ['@codexo/exojs/spatial/gpu', 'packages/exojs-spatial/src/gpu.ts'],
-  ['@codexo/exojs/spatial', 'packages/exojs-spatial/src/index.ts'],
-  ['@codexo/exojs/formats', 'src/formats.ts'],
-  ['@codexo/exojs/debug', 'src/debug/index.ts'],
-  ['@codexo/exojs/jsx-runtime', 'src/jsx/runtime.ts'],
-  ['@codexo/exojs/jsx-dev-runtime', 'src/jsx/devRuntime.ts'],
-  ['@codexo/exojs/jsx', 'src/jsx/index.ts'],
-  ['@codexo/exojs', 'src/index.ts'],
-  ['@codexo/exojs/tilemap', 'packages/exojs-tilemap/src/index.ts'],
-  ['@codexo/exojs-tiled', 'packages/exojs-tiled/src/index.ts'],
-  ['@codexo/exojs/physics', 'packages/exojs-physics/src/index.ts'],
-  ['@codexo/exojs/particles', 'packages/exojs-particles/src/index.ts'],
-  ['@codexo/exojs/audio-fx', 'packages/exojs-audio-fx/src/index.ts'],
-  ['@codexo/exojs/tilemap-physics', 'packages/exojs-tilemap-physics/src/index.ts'],
-  ['@codexo/exojs/lighting', 'packages/exojs-lighting/src/index.ts'],
-  ['@codexo/exojs/pathfinding', 'packages/exojs-pathfinding/src/index.ts'],
-  ['@codexo/exojs/spatial/lighting', 'packages/exojs-spatial/src/lighting/index.ts'],
-  ['@codexo/exojs/spatial', 'packages/exojs-spatial/src/index.ts'],
-  ['@codexo/exojs/vfx/formats', 'packages/exojs-vfx/src/formats/index.ts'],
-  ['@codexo/exojs/vfx/lighting', 'packages/exojs-vfx/src/lighting/index.ts'],
-  ['@codexo/exojs/vfx', 'packages/exojs-vfx/src/index.ts'],
-  ['@codexo/exojs/skeleton', 'packages/exojs-skeleton/src/index.ts'],
-  ['@codexo/exojs/skeleton/spine', 'packages/exojs-skeleton/src/spine.ts'],
-  ['@codexo/exojs/skeleton/formats', 'packages/exojs-skeleton/src/formats.ts'],
-]);
+const packageAliases = new Map(Object.entries(runtimeSources));
+packageAliases.set('@codexo/exojs-tiled', 'packages/exojs-tiled/src/index.ts');
 
 const SHADER_EXTENSIONS = ['.vert', '.frag', '.wgsl'];
 

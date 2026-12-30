@@ -1,4 +1,4 @@
-import { Vector3, type Vector3Like } from '#math/Vector3';
+import { Vector3, type Vector3Like } from '@codexo/exojs/math';
 
 /** Finite-radius point light. Colors are linear RGB; falloff is quadratic to zero at radius. */
 export class PointLight3D {

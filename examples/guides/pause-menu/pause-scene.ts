@@ -1,17 +1,9 @@
 // #region guide:pause-scene
-import {
-  Application,
-  BlurFilter,
-  Color,
-  Graphics,
-  Keyboard,
-  Label,
-  Panel,
-  Scene,
-  SceneAvailability,
-  type Seconds,
-  type Tween,
-} from '@codexo/exojs';
+import { Application, Color, Scene, SceneAvailability, type Seconds } from '@codexo/exojs';
+import { type Tween } from '@codexo/exojs/animation';
+import { Keyboard } from '@codexo/exojs/input';
+import { BlurFilter, Graphics } from '@codexo/exojs/rendering';
+import { Label, Panel } from '@codexo/exojs/ui';
 
 class GameScene extends Scene {
   private readonly player = new Graphics();

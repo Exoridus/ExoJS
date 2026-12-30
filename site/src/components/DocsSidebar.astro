@@ -65,6 +65,7 @@ const parseIndexedLabel = (value: string) => {
         </ul>
       </section>
     ))}
+  <slot />
   {isGuideSidebar &&
     parts.map(part => {
       const partLabel = parseIndexedLabel(part.title);
@@ -100,8 +101,8 @@ const parseIndexedLabel = (value: string) => {
   /* The sidebar class scopes the styles without repeating a scope attribute on every link. */
   .docs-sidebar {
     position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 88px);
+    top: calc(var(--header-height) + 13px);
+    max-height: calc(100vh - var(--header-height) - 25px);
     overflow: auto;
     padding-right: var(--s-3);
   }
@@ -126,7 +127,6 @@ const parseIndexedLabel = (value: string) => {
 
   .docs-sidebar a {
     display: block;
-    border-radius: var(--r-2);
     padding: 0.36rem var(--s-3);
     font-size: 0.82rem;
     color: var(--color-text-muted);

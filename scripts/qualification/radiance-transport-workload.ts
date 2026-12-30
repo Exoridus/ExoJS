@@ -1,8 +1,10 @@
 /** Matched CPU preparation diagnostic. No GPU device or application frame is measured. */
 import assert from 'node:assert/strict';
 
-import { Color, type DataTexture, Rectangle, type TextureFormat } from '@codexo/exojs';
-import { type Light, PointLight } from '@codexo/exojs/lighting';
+import { Color } from '@codexo/exojs';
+import { type Light, PointLight } from '@codexo/exojs/lighting/2d';
+import { Rectangle } from '@codexo/exojs/math';
+import { type DataTexture, type TextureFormat } from '@codexo/exojs/rendering';
 
 import { summarizeVfxSamples } from './vfx-performance-report.ts';
 

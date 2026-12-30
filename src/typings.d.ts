@@ -35,6 +35,11 @@ declare module '*?worker' {
   export default content;
 }
 
+declare module '*?worker&url' {
+  const url: string;
+  export default url;
+}
+
 // Build-time constants: production builds replace all three identifiers with
 // literals. CONTRIBUTING.md documents the values.
 declare const __DEV__: boolean;

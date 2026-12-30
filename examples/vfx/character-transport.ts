@@ -1,21 +1,16 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
+import { Rectangle } from '@codexo/exojs/math';
 import {
-  Application,
   BlendModes,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
   Graphics,
-  Rectangle,
   type RenderingContext,
-  Scene,
-  type Seconds,
   Sprite,
   type SpritesheetData,
   Text,
   Texture,
-  Time,
-} from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+} from '@codexo/exojs/rendering';
 import {
   DistortionField,
   DistortionPass,
@@ -33,7 +28,7 @@ import {
   ShapeCorrespondence,
   ShapeSpawn,
 } from '@codexo/exojs/vfx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const width = 1280;
@@ -164,8 +159,8 @@ class CharacterTransportScene extends Scene {
   private stage = '';
 
   public override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    this.sheetData = await this.loader.load(assets.platformerCharactersAtlas);
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    this.sheetData = await this.loader.load(assets.atlases.platformerCharacters);
   }
 
   public override init(): void {
@@ -184,7 +179,7 @@ class CharacterTransportScene extends Scene {
       this.track(owned);
     }
 
-    const atlas = this.loader.get(assets.platformerCharactersImage);
+    const atlas = this.loader.get(assets.textures.platformerCharactersImage);
     const rect = this.sheetData.frames[frameName]!.frame;
     this.frame = new Rectangle(rect.x, rect.y, rect.w, rect.h);
     this.source = this.track(new Sprite(atlas)).setAnchor(0).setScale(displayScale);
@@ -201,7 +196,6 @@ class CharacterTransportScene extends Scene {
     this.systems.add(new LightmapLighting({ ambient: new Color(0x6b7390), lightResolution: 0.5 }));
     this.stream.blendMode = BlendModes.Additive;
     this.root.addChild(this.source, this.arrived, this.stream, this.streamLight, this.padLight);
-    this.stream.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'CHARACTER TRANSPORT',

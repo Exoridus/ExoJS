@@ -7,69 +7,62 @@
   background: var(--color-bg);
 }
 
+// Over a scene the bar is glass at the top of the page. Once letters pass behind it, it gets
+// the ground of the scene, and while somebody plays it is gone.
+:global(html[data-scene='top']) .root {
+  border-bottom-color: transparent;
+  background: none;
+}
+
+:global(html[data-scene='reading']) .root {
+  border-bottom-color: transparent;
+  background: var(--scene-page, var(--color-bg));
+}
+
+:global(html[data-scene='playing']) .root {
+  visibility: hidden;
+}
+
 .header {
   display: flex;
   align-items: center;
-  gap: var(--s-4);
-  height: 62px;
-  padding: 0 var(--s-7);
+  gap: 34px;
+  height: 68px;
+  padding: 0 clamp(20px, 4vw, 64px);
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
+  --wordmark-height: 26px;
 
-.brand-name {
-  display: inline-flex;
-  align-items: center;
+  flex: none;
+  padding: 10px 0;
   color: var(--color-text);
 }
 
-.brand-name svg {
-  display: block;
-  width: auto;
-  height: 24px;
+.brand:hover {
+  color: var(--color-text);
 }
 
 .nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
-.nav a {
-  padding: 7px 11px;
-  border-radius: var(--radius-control);
-  font-size: 14px;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-  position: relative;
-}
-
-.nav a:hover,
-.nav a[data-active='true'] {
-  background: var(--color-surface);
+.nav > a {
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
   color: var(--color-text);
+  text-decoration: none;
 }
 
-.nav a[data-active='true']::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 3px;
-  height: 2px;
-  border-radius: var(--r-pill);
-  background: var(--color-accent);
+.nav > a:hover,
+.nav > a[data-active='true'] {
+  text-decoration: underline;
+  text-decoration-color: var(--color-here);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 7px;
 }
 
 .spacer {
@@ -92,7 +85,6 @@
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
   display: inline-grid;
@@ -134,7 +126,6 @@
   font-size: 0.74rem;
   letter-spacing: 0.08em;
   color: var(--color-text-faint);
-  font-family: var(--f-mono);
 }
 
 .sheet-links {
@@ -147,7 +138,6 @@
   align-items: center;
   min-height: 44px;
   padding: 0.6rem 0.74rem;
-  border-radius: var(--radius-control);
   border: 1px solid var(--color-border-soft);
   background: var(--color-surface);
   text-decoration: none;
@@ -174,6 +164,38 @@
   font-size: 0.92rem;
 }
 
+@media (width <= 1080px) {
+  .header {
+    gap: 14px;
+  }
+
+  .nav > a {
+    padding-inline: 8px;
+  }
+}
+
+@media (width <= 880px) {
+  .header {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+
+  .brand {
+    --wordmark-height: 22px;
+  }
+
+  .nav > a {
+    padding-inline: 6px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (width <= 800px) {
+  .nav > a {
+    padding-inline: 4px;
+  }
+}
+
 @media (width <= 760px), (pointer: coarse) and (height <= 500px) {
   .root {
     position: relative;
@@ -190,11 +212,6 @@
 
   .brand {
     justify-self: center;
-    gap: var(--s-2);
-  }
-
-  .brand-name svg {
-    height: 21px;
   }
 
   .nav,

@@ -1,4 +1,4 @@
-import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs/audio';
 
 /** Construction options for {@link CompressorEffect}. All values are clamped to their valid ranges on assignment. */
 export interface CompressorEffectOptions {

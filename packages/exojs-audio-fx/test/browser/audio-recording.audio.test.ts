@@ -1,11 +1,15 @@
-import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter, type Sound, Time, type Voice } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AudioBus, AudioInput, AudioSystem, getAudioContext, LowpassFilter, type Sound, type Voice } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
 import { AudioRecording } from '../../src/AudioRecording';
+import { AudioRecordingError } from '../../src/AudioRecordingError';
 import { PcmCapture } from '../../src/PcmCapture';
 import { magnitudeAt } from './_audio-harness';
 
 describe('processed Sound recording in native Web Audio', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeAll(async () => {
     const context = getAudioContext();
     const button = document.createElement('button');
@@ -36,15 +40,68 @@ describe('processed Sound recording in native Web Audio', () => {
     const voice = system.open(input);
     const filter = new LowpassFilter({ frequency: 800, resonance: Math.SQRT1_2 });
     voice.addEffect(filter);
+    // Observe packet metadata before the production receiver, which may destroy
+    // the recording in the same dispatch on a continuity failure.
+    const captureTraces: Array<{
+      blocks: Array<{ startFrame: number; frames: number; epoch: number; sequence: number; droppedFrames: number; discontinuity: boolean }>;
+      omitted: number;
+    }> = [];
+    const NativeWorkletNode = AudioWorkletNode;
+    vi.stubGlobal(
+      'AudioWorkletNode',
+      class extends NativeWorkletNode {
+        public constructor(context: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+          super(context, name, options);
+
+          if (name === 'exojs-pcm-capture') {
+            const trace: (typeof captureTraces)[number] = { blocks: [], omitted: 0 };
+            captureTraces.push(trace);
+            this.port.addEventListener('message', (event: MessageEvent) => {
+              const { data, startFrame, epoch, sequence, droppedFrames, discontinuity } = event.data;
+
+              if (trace.blocks.length < 32) {
+                trace.blocks.push({
+                  startFrame,
+                  frames: data.length / (options?.channelCount ?? 1),
+                  epoch,
+                  sequence,
+                  droppedFrames,
+                  discontinuity,
+                });
+              } else {
+                trace.omitted++;
+              }
+            });
+          }
+        }
+      },
+    );
+
     const warmup = new PcmCapture({ source: voice, channels: 2 });
     const recordings: AudioRecording[] = [];
     const sounds: Sound[] = [];
     const silentBus = new AudioBus('recording-replay', { volume: 0 });
     let replay: Voice | null = null;
 
+    const result = async (recording: AudioRecording, stage: string): Promise<Sound> => {
+      try {
+        return await recording.result;
+      } catch (error) {
+        if (error instanceof AudioRecordingError) {
+          console.info(
+            `recording-failure ${JSON.stringify({ stage, reason: error.reason, capturedFrames: error.capturedFrames, droppedFrames: error.droppedFrames })}`,
+          );
+        }
+
+        throw error;
+      }
+    };
+
     try {
       // MediaStreamDestination starts asynchronously. Establish continuous input
       // before measuring the recording contract, without hiding recorder losses.
+      // The warm-up capture keeps pulling until both recordings are complete: an
+      // input nobody pulls runs dry and restarts with silence of varying length.
       let continuous = 0;
       warmup.onData.add(block => {
         const stereo = block.channels.every(channel => channel.some(sample => Math.abs(sample) > 0.05));
@@ -53,20 +110,27 @@ describe('processed Sound recording in native Web Audio', () => {
       await Promise.all([warmup.ready, voice.effectsReady]);
       warmup.start();
       await expect.poll(() => continuous).toBeGreaterThanOrEqual(2);
-      warmup.destroy();
       const options = { duration: Time.seconds(0.3), channels: 2 as const };
       const processed = new AudioRecording(voice, options);
       const beforeInserts = new AudioRecording(voice, { ...options, stage: 'output' });
       recordings.push(processed, beforeInserts);
       await Promise.all(recordings.map(recording => recording.ready));
-      const [wet, dry] = await Promise.all(recordings.map(recording => recording.result));
+      const [wet, dry] = await Promise.all([result(processed, 'processed'), result(beforeInserts, 'output')]);
       sounds.push(wet!, dry!);
+      warmup.destroy();
       expect(voice.monitoring).toBe(false);
       expect(wet!.audioBuffer!.length).toBe(Math.ceil(0.3 * context.sampleRate));
       expect(wet!.audioBuffer!.numberOfChannels).toBe(2);
       const wetLeft = wet!.audioBuffer!.getChannelData(0).subarray(2048);
       const wetRight = wet!.audioBuffer!.getChannelData(1).subarray(2048);
       const dryRight = dry!.audioBuffer!.getChannelData(1).subarray(2048);
+      // The replay below covers the start of this buffer, so the input must fill it from the first frame.
+      expect(
+        wet!
+          .audioBuffer!.getChannelData(0)
+          .subarray(0, 256)
+          .some(sample => Math.abs(sample) > 0.05),
+      ).toBe(true);
       expect(magnitudeAt(wetLeft, 250, context.sampleRate)).toBeGreaterThan(0.03);
       expect(magnitudeAt(dryRight, 4000, context.sampleRate)).toBeGreaterThan(0.03);
       expect(magnitudeAt(wetRight, 4000, context.sampleRate)).toBeLessThan(0.005);
@@ -89,11 +153,16 @@ describe('processed Sound recording in native Web Audio', () => {
       replay = system.play(wet!, { bus: silentBus, loop: true });
       const replayRecording = new AudioRecording(replay, { duration: Time.seconds(0.1), channels: 2 });
       recordings.push(replayRecording);
-      const replayed = await replayRecording.result;
+      const replayed = await result(replayRecording, 'replay');
       sounds.push(replayed);
       expect(magnitudeAt(replayed.audioBuffer!.getChannelData(0), 250, context.sampleRate)).toBeGreaterThan(0.02);
       expect(magnitudeAt(replayed.audioBuffer!.getChannelData(1), 4000, context.sampleRate)).toBeLessThan(0.005);
+    } catch (error) {
+      console.info(`recording-capture-trace ${JSON.stringify({ sampleRate: context.sampleRate, captures: captureTraces })}`);
+
+      throw error;
     } finally {
+      vi.unstubAllGlobals();
       warmup.destroy();
 
       for (const recording of recordings) {

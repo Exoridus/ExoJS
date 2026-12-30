@@ -1,14 +1,8 @@
-import {
-  Application,
-  AudioOutputClock,
-  type AudioOutputClockSnapshot,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Scene,
-  Text,
-} from '@codexo/exojs';
-import { AudioCalibration, type AudioCalibrationPair, TempoMap } from '@codexo/exojs/audio-fx';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { AudioOutputClock, type AudioOutputClockSnapshot } from '@codexo/exojs/audio';
+import { AudioCalibration, type AudioCalibrationPair } from '@codexo/exojs/audio/dsp';
+import { TempoMap } from '@codexo/exojs/audio/music';
+import { Graphics, Text } from '@codexo/exojs/rendering';
 import { choice, demoPanel, slider, startExample } from '@examples/runtime';
 
 const PAPER = new Color(17, 26, 34);

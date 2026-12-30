@@ -1,19 +1,8 @@
 // #region guide:parallax-scene
-import {
-  ActionMap,
-  Application,
-  AxisAction,
-  Color,
-  Container,
-  Graphics,
-  Keyboard,
-  Label,
-  type Pointer,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, AxisAction, Keyboard, type Pointer } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, View } from '@codexo/exojs/rendering';
+import { Label } from '@codexo/exojs/ui';
 
 interface ParallaxLayer {
   graphics: Graphics;

@@ -1,18 +1,7 @@
-import {
-  Application,
-  Color,
-  crossFade,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type Music,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Text,
-  Time,
-  type Voice,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { crossFade, type Music, type Voice } from '@codexo/exojs/audio';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel } from '@examples/runtime';
 
 const PEAK = 0.4;
@@ -57,8 +46,8 @@ class CrossfadeTracksScene extends Scene {
     // track is loaded directly through `{ type: 'music', source }` and awaited. Both
     // tracks loop; the crossfade only swaps which one is audible.
     [this.trackA, this.trackB] = await Promise.all([
-      this.loader.load(assets.musicLofiRhodes),
-      this.loader.load(assets.musicAtmosphericSynth),
+      this.loader.load(assets.music.lofiRhodes),
+      this.loader.load(assets.music.atmosphericSynth),
     ]);
 
     this.graphics = new Graphics();

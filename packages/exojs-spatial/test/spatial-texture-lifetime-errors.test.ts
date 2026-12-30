@@ -1,4 +1,4 @@
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import { createBox3D } from '#geometryPrimitives';

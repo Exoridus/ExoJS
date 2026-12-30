@@ -142,7 +142,7 @@
         "examples/showcase/collect-survive.ts",
         "examples/showcase/orb-dodge.ts",
         "packages/create-exo-app/templates/minimal/src/main.ts",
-        "packages/exojs-demo-assets/src/standard.generated.ts",
+        "packages/exojs-assets/src/generated/assets.ts",
         "src/core/scene/SceneTweens.ts",
         "src/core/scene/SceneAudio.ts",
         "src/animation/Tween.ts",
@@ -244,7 +244,7 @@
         "examples/showcase/dialog-system.ts",
         "examples/showcase/loading-progress-with-shader.ts",
         "src/core/scene/SceneAudio.ts",
-        "packages/exojs-demo-assets/src/standard.generated.ts"
+        "packages/exojs-assets/src/generated/assets.ts"
       ],
       "milestone": "gameplay"
     }

@@ -148,7 +148,7 @@ export default [
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('runs native rules once and each original ESLint pass once on clean source', () => {
+  it('runs native rules once and each isolated ESLint pass once on clean source', () => {
     const result = run();
 
     expect({ status: result.status, signal: result.signal, error: result.error, stderr: result.stderr }).toEqual({
@@ -159,6 +159,7 @@ export default [
     });
     expect(result.stdout.match(/=== lint: native/gu)).toHaveLength(1);
     expect(result.stdout.match(/=== lint: engine/gu)).toHaveLength(1);
+    expect(result.stdout.match(/=== lint: tests/gu)).toHaveLength(1);
     expect(result.stdout.match(/=== lint: packages/gu)).toHaveLength(1);
     assertCleaned();
   });

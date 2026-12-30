@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import type { BrowserCommandContext } from 'vitest/node';
 
 import { decodeScreenshot } from '../../../scripts/qualification/spatial/pixel-evidence';
+import { lightingMotionFrames } from './lightingVisualFrames';
 
 export type LightingVisualScene = 'interior' | 'hd2d' | 'vfx' | 'radiance-rooms';
 export interface LightingVisualFrame {
@@ -38,6 +39,7 @@ export interface LightingVisualPayload {
   readonly observations: readonly LightingVisualObservation[];
   readonly errors: readonly string[];
   readonly completed: boolean;
+  readonly fullMotion: boolean;
   readonly checkpoint?: boolean;
 }
 export interface LightingVisualObservation {
@@ -129,7 +131,8 @@ export const writeLightingVisualEvidence = (
   assert(['webgl2', 'webgpu'].includes(payload.backend));
   assert(/^[a-z0-9-]+$/.test(payload.browser));
   assert(payload.width === 480 && payload.height === 270);
-  assert(payload.frames.length <= 26);
+  const motionFrames = lightingMotionFrames(payload.fullMotion);
+  assert(payload.frames.length <= 2 + motionFrames.length);
   const root = context.project.config.root;
   const directory = resolve(root, '.workspace/visual-review/current', `lighting-${payload.scene}-${payload.backend}-${payload.browser}`);
   mkdirSync(directory, { recursive: true });
@@ -144,7 +147,7 @@ export const writeLightingVisualEvidence = (
     assert(Number.isInteger(frame.simulationFrame) && frame.simulationFrame >= 0);
     assert(
       frame.phase !== 'motion' ||
-        (Number.isInteger(frame.motionIndex) && frame.motionIndex !== null && frame.motionIndex >= 0 && frame.motionIndex < 24),
+        (Number.isInteger(frame.motionIndex) && frame.motionIndex !== null && motionFrames.includes(frame.motionIndex)),
     );
     const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(frame.png);
     assert(match !== null, 'Native canvas did not supply a PNG data URL.');
@@ -210,8 +213,9 @@ export const writeLightingVisualEvidence = (
     capture:
       'HTMLCanvasElement.toDataURL(image/png) synchronously in postFrame after the native backend flush, before stopping or destroying the application.',
     simulationStepSeconds: 1 / 60,
-    playbackFps: 12,
-    playback: 'Every consecutive 1/60-second simulation frame is played at 12 fps: five times slower than simulation time.',
+    motionFrames,
+    playbackFps: payload.fullMotion ? 12 : null,
+    playback: payload.fullMotion ? 'Consecutive simulation frames are played at 12 fps.' : null,
     outcome: payload.checkpoint === true ? 'checkpoint' : 'failed',
     outcomeScope:
       'Native frame execution and artifact integrity only. Human visual acceptance and physical GPU performance are unqualified.',
@@ -242,7 +246,7 @@ export const writeLightingVisualEvidence = (
   }
 
   try {
-    assert.equal(frames.length, 26, 'Native capture must contain both stills and all 24 motion frames.');
+    assert.equal(frames.length, 2 + motionFrames.length, 'Native capture must contain both stills and each selected motion frame.');
     assert(
       frames.every(frame => frame.colorRange > 25),
       'Every native frame must have a nontrivial color range.',
@@ -252,7 +256,10 @@ export const writeLightingVisualEvidence = (
     assert(direct !== undefined && indirect !== undefined, 'Both comparison stills are required.');
     assert.notEqual(direct.rgbSha256, indirect.rgbSha256, 'Direct and indirect native pixels must differ.');
     const motion = frames.filter(frame => frame.phase === 'motion');
-    assert.equal(motion.length, 24);
+    assert.deepEqual(
+      motion.map(frame => frame.motionIndex),
+      motionFrames,
+    );
     assert(new Set(motion.map(frame => frame.rgbSha256)).size > 1, 'Native motion must change decoded pixels.');
 
     if (payload.scene === 'vfx') {
@@ -273,7 +280,7 @@ export const writeLightingVisualEvidence = (
 
   let encoderLimitation: string | null = null;
 
-  if (frames.filter(frame => frame.phase === 'motion').length === 24) {
+  if (payload.fullMotion) {
     try {
       execFileSync('ffmpeg', ['-version'], { stdio: 'pipe', timeout: 5000 });
     } catch (error) {
@@ -297,7 +304,7 @@ export const writeLightingVisualEvidence = (
           '-i',
           'frame-%03d.png',
           '-frames:v',
-          '24',
+          String(motionFrames.length),
           '-an',
           '-c:v',
           'libvpx-vp9',
@@ -315,16 +322,13 @@ export const writeLightingVisualEvidence = (
         ],
         { cwd: directory, stdio: 'pipe', timeout: 20000 },
       );
-      manifest['clip'] = { file: 'motion.webm', sha256: digest(readFileSync(clip)), frames: 24 };
+      manifest['clip'] = { file: 'motion.webm', sha256: digest(readFileSync(clip)), frames: motionFrames.length };
     } catch (error) {
       manifest['encoderLimitation'] = error instanceof Error ? error.message : String(error);
       save();
 
       throw error;
     }
-  } else {
-    encoderLimitation = 'The native capture did not complete all 24 motion frames; raw frames are retained.';
-    manifest['encoderLimitation'] = encoderLimitation;
   }
 
   save();

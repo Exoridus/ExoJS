@@ -40,9 +40,98 @@ export interface SurfaceFinding {
   classification: 'breaking' | 'review' | 'addition' | 'deprecation';
   path: string;
   detail: string;
+  approvedMigration?: string;
   before?: string;
   after?: string;
 }
+
+const removedMember = 'Public member removed or made inaccessible.';
+const removedExport = 'Public export removed without a recorded deprecation.';
+const core022Archive = '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54';
+
+/** Only the published @codexo/exojs 0.22.0 tarball qualifies for the standalone clock migration. */
+export const recordClockMigration = (tarballSha256: string | undefined, findings: SurfaceFinding[]): void => {
+  if (tarballSha256 !== core022Archive) {
+    return;
+  }
+
+  const removed = new Set([
+    './physics#PhysicsWorldOptions.fixedDelta',
+    './physics#PhysicsWorldOptions.maxSubSteps',
+    './physics#PhysicsWorldOptions.frameAlphaSource',
+    './physics#PhysicsWorld.timeStepper',
+    './physics#PhysicsWorld.frameAlphaSource',
+  ]);
+
+  for (const finding of findings) {
+    if (finding.classification === 'breaking' && finding.detail === removedMember && removed.has(finding.path)) {
+      finding.approvedMigration = 'Use the host clock or a standalone TimeStepper and PhysicsWorld.interpolate().';
+    }
+  }
+};
+
+/** The 0.22.0 shader migration only applies while the replacement API is present. */
+export const recordShaderMigration = (tarballSha256: string | undefined, candidate: PackageSurface, findings: SurfaceFinding[]): void => {
+  if (tarballSha256 !== core022Archive || candidate.name !== '@codexo/exojs') {
+    return;
+  }
+
+  const symbols = { ...candidate.symbols };
+
+  for (const [path, symbol] of Object.entries(candidate.symbols)) {
+    if (path.startsWith('./rendering#')) {
+      symbols[path.replace('./rendering#', '.#')] ??= symbol;
+    }
+  }
+
+  const has = (name: string, member: string): boolean => {
+    const signature = symbols[`.#${name}`]?.members[member];
+
+    return signature !== undefined && !signature.startsWith('protected ');
+  };
+
+  const owners = ['Shader', 'AnyShader', 'ShaderOptions', 'UniformSchemaOptions'];
+
+  if (
+    !symbols['.#Shader']?.constructs.length ||
+    !symbols['.#ShaderFilter']?.constructs.length ||
+    !has('ShaderFilterOptions', 'shader') ||
+    !has('Shader', 'uniformLayout') ||
+    !['glsl', 'wgsl', 'autoUpgrade'].every(key => has('ShaderOptions', key)) ||
+    !owners.every(owner => has(owner, 'uniformSchema') && has(owner, 'uniformBlockSchema'))
+  ) {
+    return;
+  }
+
+  const exports = new Map([
+    ['.#ShaderFilterSourceOptions', 'Use ShaderOptions for a source definition.'],
+    ['.#createFilterShader', 'Use new Shader(options) or pass the definition directly to new ShaderFilter(options).'],
+    ['.#UniformBlock', 'Pass plain field records in uniformBlockSchema. Keep UniformStruct and UniformArray for nested fields.'],
+  ]);
+  const members = new Map([['.#ShaderFilter.static from', 'Use new ShaderFilter({ shader, ...values }).']]);
+
+  for (const owner of owners) {
+    members.set(`.#${owner}.uniforms`, 'Declare fields in uniformSchema. Read the computed layout from shader.uniformLayout.');
+    members.set(`.#${owner}.uniformBlocks`, 'Declare named blocks in uniformBlockSchema. Instance values still use uniformBlocks.');
+  }
+
+  for (const finding of findings) {
+    if (finding.classification !== 'breaking') {
+      continue;
+    }
+
+    const migration =
+      finding.detail === removedExport
+        ? exports.get(finding.path)
+        : finding.detail === removedMember
+          ? members.get(finding.path)
+          : undefined;
+
+    if (migration !== undefined) {
+      finding.approvedMigration = migration;
+    }
+  }
+};
 
 const sha256 = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
 const readManifest = (root: string): PackageManifest => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageManifest;
@@ -143,6 +232,32 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       .getSignaturesOfType(type, kind)
       .map(signature => checker.signatureToString(signature, undefined, typeFlags))
       .sort();
+
+  // TypeScript enumerates a union starting with its first constituent. A
+  // callable first can hide shared members such as length, even though
+  // getPropertyOfType resolves them. Import order must not affect removals.
+  const publicProperties = (type: ts.Type): ts.Symbol[] => {
+    const properties = checker.getPropertiesOfType(type);
+
+    if (!type.isUnion() || !type.types.some(part => part.getCallSignatures().length > 0)) {
+      return properties.filter(publicMember);
+    }
+
+    const shared = new Map(properties.map(property => [property.name, property]));
+
+    for (const part of type.types) {
+      for (const property of checker.getPropertiesOfType(part)) {
+        const member = checker.getPropertyOfType(type, property.name);
+
+        if (member) {
+          shared.set(member.name, member);
+        }
+      }
+    }
+
+    return [...shared.values()].filter(publicMember);
+  };
+
   const symbols: PackageSurface['symbols'] = {};
 
   for (const entry of typed) {
@@ -159,6 +274,8 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       throw new Error(`Invalid declaration entry: ${entry.path}`);
     }
 
+    const values = new Set(checker.getPropertiesOfType(checker.getTypeOfSymbolAtLocation(module, source)).map(symbol => symbol.name));
+
     for (const exported of checker.getExportsOfModule(module)) {
       const symbol = (exported.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(exported) : exported;
       const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
@@ -167,27 +284,26 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
         throw new Error(`Unresolved public export: ${manifest.name}${entry.subpath}#${exported.name}`);
       }
 
-      const type =
-        (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) !== 0
-          ? checker.getDeclaredTypeOfSymbol(symbol)
-          : checker.getTypeOfSymbolAtLocation(symbol, declaration);
       const valueType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      const hasInstance =
+        (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias | ts.SymbolFlags.Enum)) !== 0;
+      const type = hasInstance ? checker.getDeclaredTypeOfSymbol(symbol) : valueType;
       const kind = ts.SyntaxKind[declaration.kind];
-      const members: Record<string, string> = {};
+      const members: Record<string, string> = Object.create(null);
 
       for (const [prefix, owner] of [
         ['', type],
         ['static ', valueType],
       ] as const) {
-        if (prefix && (symbol.flags & ts.SymbolFlags.Class) === 0) {
+        if (prefix && (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Enum)) === 0) {
           continue;
         }
 
-        if (!prefix && (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) === 0) {
+        if (!prefix && !hasInstance) {
           continue;
         }
 
-        for (const member of checker.getPropertiesOfType(owner).filter(publicMember)) {
+        for (const member of publicProperties(owner)) {
           if (member.name === 'prototype') {
             continue;
           }
@@ -216,7 +332,7 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       const tags = symbol.getJsDocTags(checker);
       symbols[`${entry.subpath}#${exported.name}`] = {
         kind,
-        value: (symbol.flags & ts.SymbolFlags.Value) !== 0,
+        value: values.has(exported.name),
         shape: (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface)) !== 0 ? '' : typeText(type),
         generics,
         calls: signatures(type, ts.SignatureKind.Call),
@@ -245,12 +361,55 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
   return { schemaVersion: 1, name: manifest.name, version: manifest.version, fingerprint: sha256(JSON.stringify(content)), ...content };
 };
 
+// Only the integrity-checked 0.22 archive may use these moves. A moved
+// declaration still goes through every member, visibility and value check.
+const importDomains: Record<string, readonly string[]> = {
+  '.': ['./extensions', './jsx', './animation', './assets', './audio', './math', './input', './platform', './rendering', './ui'],
+  './renderer-sdk': ['./rendering'],
+  './debug': ['./debug/physics/2d'],
+  './physics': ['./physics/2d'],
+  './physics/3d': ['./physics'],
+  './lighting': ['./lighting/2d'],
+  './formats': ['./assets/formats'],
+  './streaming': ['./assets/streaming'],
+  './tilemap': ['./extensions'],
+  './particles': ['./vfx', './extensions'],
+  './audio-fx/formats': ['./audio/formats'],
+  './audio-fx': ['./audio/dsp', './audio/music'],
+  './tilemap-physics': ['./tilemap/physics'],
+  './pathfinding': ['./navigation/2d', './navigation/3d'],
+  './vfx': ['./extensions'],
+  './spatial': ['./lighting/3d', './animation/3d', './math'],
+  './spatial/gpu': ['./spatial'],
+  './spatial/gltf': ['./gltf', './lighting/3d'],
+  './spatial/gltf/formats': ['./gltf/formats'],
+  './spatial/animation': ['./animation/3d'],
+  './spatial/lighting': ['./lighting/3d'],
+};
+
+const renamedImports: Record<string, string> = {
+  '.#Node2D': './rendering#Container',
+  '.#RetainedGroup': './rendering#RetainedContainer',
+  './physics#MaterialOptions': './physics/2d#ContactMaterialOptions',
+  './tilemap#TextStyle': './tilemap#TileTextStyle',
+};
+
+const movedImport = (path: string, candidate: PackageSurface): string | undefined => {
+  const [entry, name] = path.split('#');
+  const renamed = renamedImports[path];
+  const targets = renamed ? [renamed] : (importDomains[entry] ?? []).map(domain => `${domain}#${name}`);
+  const matches = targets.filter(target => candidate.symbols[target]);
+
+  return matches.length === 1 ? matches[0] : undefined;
+};
+
 /** Only provable removals are labelled breaking. Changed signatures/bounds need semantic review. */
-export const comparePackageSurfaces = (baseline: PackageSurface, candidate: PackageSurface): SurfaceFinding[] => {
+export const comparePackageSurfaces = (baseline: PackageSurface, candidate: PackageSurface, tarballSha256?: string): SurfaceFinding[] => {
   if (baseline.name !== candidate.name) {
     throw new Error('Cannot compare different packages.');
   }
 
+  const migrate = tarballSha256 === core022Archive && candidate.name === '@codexo/exojs';
   const findings: SurfaceFinding[] = [];
 
   const add = (classification: SurfaceFinding['classification'], path: string, detail: string, before?: string, after?: string): void => {
@@ -259,7 +418,14 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
 
   for (const [path, conditions] of Object.entries(baseline.exports)) {
     if (!(path in candidate.exports)) {
-      add('breaking', path, 'Public package subpath removed.');
+      const symbols = Object.keys(baseline.symbols).filter(symbol => symbol.startsWith(`${path}#`));
+      const moved = migrate && symbols.length > 0 && symbols.every(symbol => movedImport(symbol, candidate));
+      findings.push({
+        classification: 'breaking',
+        path,
+        detail: 'Public package subpath removed.',
+        ...(moved ? { approvedMigration: 'Use the individual import destinations listed for this subpath.' } : {}),
+      });
     } else {
       for (const condition of conditions) {
         if (!candidate.exports[path].includes(condition)) {
@@ -276,10 +442,21 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
   }
 
   for (const [path, before] of Object.entries(baseline.symbols)) {
-    const after = candidate.symbols[path];
+    const destination = migrate && !candidate.symbols[path] ? movedImport(path, candidate) : undefined;
+    const after = candidate.symbols[destination ?? path];
+
+    if (destination) {
+      const [domain, name] = destination.split('#');
+      findings.push({
+        classification: 'breaking',
+        path,
+        detail: 'Public export moved.',
+        approvedMigration: `Import ${name} from @codexo/exojs${domain.slice(1)}.`,
+      });
+    }
 
     if (!after) {
-      add('breaking', path, `Public export removed${before.deprecated ? ' after deprecation' : ' without a recorded deprecation'}.`);
+      add('breaking', path, before.deprecated ? 'Public export removed after deprecation.' : removedExport);
       continue;
     }
 
@@ -288,8 +465,8 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     }
 
     for (const member of Object.keys(before.members)) {
-      if (!(member in after.members)) {
-        add('breaking', `${path}.${member}`, 'Public member removed or made inaccessible.');
+      if (!Object.hasOwn(after.members, member)) {
+        add('breaking', `${path}.${member}`, removedMember);
       } else if (!before.members[member].startsWith('protected ') && after.members[member].startsWith('protected ')) {
         add('breaking', `${path}.${member}`, 'Public member became protected and is no longer accessible to ordinary consumers.');
       } else if (before.members[member] !== after.members[member]) {
@@ -298,7 +475,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     }
 
     for (const member of Object.keys(after.members)) {
-      if (!(member in before.members)) {
+      if (!Object.hasOwn(before.members, member)) {
         add('review', `${path}.${member}`, 'Public member added; check implementing/subclassing consumers.');
       }
     }

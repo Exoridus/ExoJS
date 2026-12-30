@@ -1,16 +1,7 @@
-import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  RenderTexture,
-  Texture,
-  TextureFormat,
-  Time,
-} from '@codexo/exojs';
-import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Application, Color, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { BlendModes, Container, type RenderingContext, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCylinder3D,
@@ -20,7 +11,6 @@ import {
   LitMaterial3D,
   type Mesh3D,
   PlanarPhysicsBinding,
-  PointLight3D,
   SpatialFieldBinding,
   type SpatialPickOptions,
   type SpatialPickResult,

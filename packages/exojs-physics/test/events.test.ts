@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Collider, CollisionEvent, SensorEvent } from '../src/index';
-import { BoxShape, PhysicsBody, PhysicsWorld } from '../src/index';
+import { BoxShape, PhysicsBody, PhysicsWorld, TimeStepper } from '../src/index';
 import { colliderAt } from './support';
 
 const DT = 1 / 60;
@@ -95,13 +95,7 @@ describe('contact events', () => {
     expect(log).toEqual(['start', 'end', 'enter', 'exit']);
   });
 
-  it('dispatches every fixed step in a multi-step call, not just the last one', () => {
-    // Runs the same trajectory (constant velocity, so total simulated time is
-    // what matters) accumulated into different-sized `step()` calls. A frame
-    // hitch, a slow display, or simply a `fixedDelta` smaller than the frame
-    // time all make `step()` run more than one fixed step per call - the event
-    // sequence delivered must not depend on how the caller happened to batch
-    // fixed steps into calls.
+  it('dispatches events for each scheduled step in a catch-up frame', () => {
     const runTrial = (delta: number, count: number): string[] => {
       const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
       const log: string[] = [];
@@ -114,8 +108,12 @@ describe('contact events', () => {
       );
       mover.linearVelocityX = 600;
 
+      const clock = new TimeStepper();
+
       for (let i = 0; i < count; i++) {
-        world.step(delta);
+        for (let due = clock.advance(delta); due > 0; due--) {
+          world.step(clock.fixedDelta);
+        }
       }
 
       return log;
@@ -127,7 +125,7 @@ describe('contact events', () => {
     expect(runTrial(DT * 4, 6)).toEqual(reference);
   });
 
-  it('does not leave a sensor enter unmatched by its exit across a multi-step call', () => {
+  it('does not leave a sensor enter unmatched by its exit across a catch-up frame', () => {
     const runTrial = (delta: number, count: number): string[] => {
       const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
       const log: string[] = [];
@@ -140,8 +138,12 @@ describe('contact events', () => {
       );
       mover.linearVelocityX = 240;
 
+      const clock = new TimeStepper();
+
       for (let i = 0; i < count; i++) {
-        world.step(delta);
+        for (let due = clock.advance(delta); due > 0; due--) {
+          world.step(clock.fixedDelta);
+        }
       }
 
       return log;

@@ -1,5 +1,5 @@
-import type { AssetFactory, LoaderScope } from '@codexo/exojs';
-import { AssetType } from '@codexo/exojs';
+import type { AssetFactory, LoaderScope } from '@codexo/exojs/assets';
+import { AssetType } from '@codexo/exojs/assets';
 import type { MapLevelLoadContext, MapWorld, TileMap, TileSet } from '@codexo/exojs/tilemap';
 import { MapWorldRuntime } from '@codexo/exojs/tilemap';
 

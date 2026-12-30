@@ -31,7 +31,7 @@ const ci = readWorkflow('ci.yml');
 const release = readWorkflow('release.yml');
 const deployPages = readWorkflow('deploy-pages.yml');
 
-const CANDIDATE_UPLOAD = 'site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}';
+const CANDIDATE_UPLOAD = '${{ steps.candidate.outputs.name }}';
 
 /** Everything between `<job>:` and the next top-level job key. */
 const jobBlock = (workflow: string, job: string) => {
@@ -56,7 +56,9 @@ describe('site candidate production (ci.yml)', () => {
 
   it('builds the channel the branch publishes, from the one channel table', () => {
     expect(site).toContain('node scripts/pages/site-channel.ts >> "$GITHUB_OUTPUT"');
-    expect(site).toContain("SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}");
+    expect(site).toContain(
+      "SITE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || github.event.merge_group.base_ref || github.ref_name }}",
+    );
     expect(site).toContain('EXOJS_SITE_CHANNEL: ${{ steps.channel.outputs.channel }}');
     expect(site).toContain('EXOJS_SITE_BASE: ${{ steps.channel.outputs.base }}');
   });
@@ -64,9 +66,20 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads the built tree as a channel candidate, kept 90 days for a push', () => {
     expect(site).toContain('actions/upload-artifact@v7');
     expect(site).toContain(`name: ${CANDIDATE_UPLOAD}`);
+    expect(site).toContain('if [ "${{ needs.plan.outputs.produceGallery }}" != true ]; then prefix=ci-site; fi');
     expect(site).toContain('path: site/dist/');
     expect(site).toContain("retention-days: ${{ github.event_name == 'push' && 90 || 1 }}");
     expect(site).toContain(`candidate: ${CANDIDATE_UPLOAD}`);
+  });
+
+  it('reserves the four interactive batches for manual diagnostics while keeping both renderer and animation checks on PRs', () => {
+    const animation = readWorkflow('animation-qualification.yml');
+    expect(jobBlock(animation, 'gallery')).toContain("if: github.event_name == 'workflow_dispatch'");
+    const checks = jobBlock(animation, 'captures');
+    expect(checks).toContain('if: ${{ !cancelled() }}');
+    expect(checks).toContain('--animation-only');
+    expect(checks).toContain('--backend both --expected-head "$CANDIDATE_SHA"');
+    expect(checks).toContain('test "${{ needs.gallery.result }}" = success');
   });
 
   it('fails the build rather than publishing an empty site artifact', () => {
@@ -76,11 +89,22 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads only after the site gate, the build and the candidate verification have passed', () => {
     const gateIndex = site.indexOf('pnpm gates site');
     const buildIndex = site.indexOf('pnpm site:build');
+    const captureIndex = site.indexOf('uses: ./.github/actions/gallery');
+    expect(site).toContain("if: needs.plan.outputs.produceGallery == 'true'");
+    expect(site).toContain("if: needs.plan.outputs.smoke == 'true' && needs.plan.outputs.produceGallery == 'false'");
+    expect(site).toContain('scripts/capture-gallery.ts --built-site dist --recipe smoke');
+    expect(site).not.toContain('--recipe gallery');
+    const producer = readFileSync(resolve(repoRoot, '.github/actions/gallery/action.yml'), 'utf8');
+    expect(producer).toContain('--built-site site/dist --recipe gallery --cache');
+    expect(producer).toContain('actions/cache/restore@');
+    expect(producer).toContain('actions/cache/save@');
+    expect(producer).toContain('gallery-v1-${{ inputs.channel }}-');
     const verifyIndex = site.indexOf('node scripts/pages/channel-artifact.ts verify --dir site/dist');
-    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: site-');
+    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: ${{ steps.candidate.outputs.name }}');
     expect(gateIndex).toBeGreaterThan(-1);
     expect(buildIndex).toBeGreaterThan(gateIndex);
-    expect(verifyIndex).toBeGreaterThan(buildIndex);
+    expect(captureIndex).toBeGreaterThan(buildIndex);
+    expect(verifyIndex).toBeGreaterThan(captureIndex);
     expect(uploadIndex).toBeGreaterThan(verifyIndex);
   });
 
@@ -93,8 +117,13 @@ describe('site candidate production (ci.yml)', () => {
     expect(smoke.match(/actions\/download-artifact@/g)).toHaveLength(1);
     expect(smoke).toContain('name: ${{ needs.site.outputs.candidate }}');
     expect(smoke).toContain('path: site/dist');
-    expect(runScripts(smoke)).toEqual(['${{ matrix.run }}']);
-    expect(smoke).toMatch(/^ {6}- run: \$\{\{ matrix\.run \}\}\n\n/m);
+    const scripts = runScripts(smoke);
+    expect(scripts[0]).toContain('channel-artifact.ts verify --dir site/dist --channel "$CHANNEL" --sha "$GITHUB_SHA"');
+    expect(scripts[1]).toContain('node site/scripts/verify-gallery.ts');
+    expect(scripts[2]).toBe('${{ matrix.run }}');
+    expect(scripts[3]).toContain('cmp "$out/still/poster.png" "$out/clip/poster.png"');
+    expect(smoke).toContain("EXOJS_REQUIRE_GALLERY_CAPTURES: ${{ needs.plan.outputs.produceGallery == 'true' && '1' || 'smoke' }}");
+    expect(smoke).toContain('EXOJS_CHANGED_EXAMPLES: ${{ needs.plan.outputs.changedExamples }}');
     expect(smoke).not.toContain('continue-on-error:');
 
     for (const [index, entries] of smokePlans.entries()) {
@@ -129,18 +158,43 @@ describe('site candidate production (ci.yml)', () => {
 describe('the required smoke verdict', () => {
   const verdict = jobBlock(ci, 'verdict');
 
-  const verdictResult = (smoke: string | undefined, required = true) => {
+  const verdictResult = (
+    smoke: string | undefined,
+    required = true,
+    results: Record<string, string> = {},
+    plan: Record<string, string> = {},
+  ) => {
     const needs: Record<string, { result: string }> = Object.fromEntries(
-      ['plan', 'gates', 'test', 'skip-budget', 'build', 'verify', 'site'].map(job => [job, { result: 'success' }]),
+      ['plan', 'gates', 'test', 'skip-budget', 'coverage', 'build', 'import-map', 'verify', 'site'].map(job => [
+        job,
+        { result: 'success' },
+      ]),
     );
 
     if (smoke !== undefined) {
       needs['smoke'] = { result: smoke };
     }
 
+    for (const [job, result] of Object.entries(results)) {
+      needs[job] = { result };
+    }
+
     return spawnSync(process.execPath, ['scripts/ci/verdict.ts'], {
       cwd: repoRoot,
-      env: { ...process.env, NEEDS: JSON.stringify(needs), PLAN: JSON.stringify({ smoke: String(required) }) },
+      env: {
+        ...process.env,
+        NEEDS: JSON.stringify(needs),
+        PLAN: JSON.stringify({
+          hasTest: 'true',
+          skipBudget: 'true',
+          unitCoverage: 'true',
+          build: 'true',
+          hasVerify: 'true',
+          site: 'true',
+          smoke: String(required),
+          ...plan,
+        }),
+      },
       encoding: 'utf8',
       timeout: 10_000,
     });
@@ -158,6 +212,11 @@ describe('the required smoke verdict', () => {
     expect(actual.stdout).toMatch(new RegExp(`FAIL smoke\\s+${result}`));
   });
 
+  it('rejects a missing or malformed plan flag even when the corresponding job was skipped', () => {
+    expect(verdictResult('skipped', false, {}, { smoke: '' }).status).toBe(1);
+    expect(verdictResult('skipped', false, {}, { smoke: 'no' }).status).toBe(1);
+  });
+
   it('rejects a missing smoke aggregate', () => {
     const actual = verdictResult(undefined);
     expect(actual.status).toBe(1);
@@ -167,14 +226,23 @@ describe('the required smoke verdict', () => {
   it('allows smoke to be skipped only when the plan did not require it', () => {
     expect(verdictResult('skipped', false).status).toBe(0);
   });
+
+  it('rejects a merged coverage that failed, or was skipped although the plan collected it', () => {
+    expect(verdictResult('success', true, { coverage: 'failure' }, { unitCoverage: 'true' }).status).toBe(1);
+    expect(verdictResult('success', true, { coverage: 'skipped' }, { unitCoverage: 'true' }).status).toBe(1);
+    expect(verdictResult('success', true, { coverage: 'skipped' }, { unitCoverage: 'false' }).status).toBe(0);
+  });
 });
 
 describe('site candidate production at a release (release.yml)', () => {
   it('builds Stable and uploads it under the tagged commit for the publisher', () => {
-    const prepare = jobBlock(release, 'prepare');
+    const prepare = jobBlock(release, 'site');
     expect(prepare).toContain('EXOJS_SITE_CHANNEL: stable');
-    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$RELEASE_SHA"');
-    expect(prepare).toContain('name: site-stable-${{ needs.trust.outputs.sha }}-${{ github.run_attempt }}');
+    expect(prepare).toContain('uses: ./.github/actions/gallery');
+    expect(prepare).toContain("EXOJS_REQUIRE_GALLERY_CAPTURES: '1'");
+    expect(prepare).toContain("--suite shell --only 'gallery discovery'");
+    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"');
+    expect(prepare).toContain('name: site-stable-${{ github.sha }}-${{ github.run_attempt }}');
     expect(prepare).toContain('path: site/dist/');
     expect(prepare).toContain('retention-days: 90');
   });
@@ -183,24 +251,34 @@ describe('site candidate production at a release (release.yml)', () => {
 describe('Pages publisher (deploy-pages.yml)', () => {
   const compose = jobBlock(deployPages, 'compose');
   const deploy = jobBlock(deployPages, 'deploy');
+  const installReader = 'pnpm --filter @codexo/exojs install --frozen-lockfile --ignore-scripts';
 
   it('builds no source code of its own', () => {
-    for (const forbidden of ['pnpm', './.github/actions/setup', 'npm install', 'npx ', 'actions/download-artifact']) {
+    for (const forbidden of ['./.github/actions/setup', 'npm install', 'npx ', 'actions/download-artifact']) {
       expect(deployPages, `deploy-pages.yml must not use '${forbidden}'`).not.toContain(forbidden);
     }
+
+    expect(compose).toContain('run_install: false');
+    expect(runScripts(deployPages).filter(script => script.startsWith('pnpm '))).toEqual([installReader]);
+    expect(compose).toContain(
+      `- name: Install the archive reader dependencies\n        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'\n        run: ${installReader}`,
+    );
   });
 
   it('runs only its own scripts from the trusted default-branch checkout, never a downloaded file', () => {
     expect(compose).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(compose).toContain('persist-credentials: false');
+    expect(compose).toContain("fetch-depth: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && '0' || '1' }}");
     expect(compose).toContain('/scripts/pages/');
     expect(deployPages.match(/actions\/checkout@/g)).toHaveLength(1);
 
     const scripts = runScripts(deployPages);
     expect(scripts.length).toBeGreaterThan(0);
 
-    for (const script of scripts) {
-      expect(script, 'every step runs a publisher script with node').toMatch(/^node scripts\/pages\/[a-z-]+\.ts\b/);
+    for (const script of scripts.filter(script => script !== installReader)) {
+      expect(script, 'every publisher step runs a trusted script with node').toMatch(
+        /^node scripts\/pages\/(?:[a-z-]+|versioned\/compose-deployment)\.ts\b/,
+      );
       // Event text must never be interpolated into a shell script.
       expect(script).not.toContain('${{');
     }

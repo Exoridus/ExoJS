@@ -1,16 +1,8 @@
-// @codexo/exojs-audio-fx - side-effect-free root entry.
-// A peer-dependency library on top of @codexo/exojs: effects, DSP, beat
-// detection and analysis. Insert effects on a bus or voice via addEffect().
-
 export type { AudioAnalyserOptions, AudioAnalyserSource, SpectrumMappingOptions } from './AudioAnalyser';
 export { AudioAnalyser } from './AudioAnalyser';
 export { AudioCalibration, type AudioCalibrationPair } from './AudioCalibration';
 export { AudioRecording, type AudioRecordingOptions, type AudioRecordingSource, type AudioRecordingState } from './AudioRecording';
 export { AudioRecordingError, type AudioRecordingFailure } from './AudioRecordingError';
-export type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';
-export type { BandEnergy, BarInfo, BeatDetectorOptions, BeatDetectorSource, BeatInfo, TempoCandidate, TimeSignature } from './BeatDetector';
-export { BeatDetector } from './BeatDetector';
-export type { BeatSchedule, UpcomingBeat } from './beatScheduleTypes';
 export { PitchEstimator, type PitchEstimatorOptions, type PitchObservation } from './dsp/PitchEstimator';
 export { AutoWahEffect, type AutoWahEffectOptions } from './effects/AutoWahEffect';
 export { BitCrusherEffect, type BitCrusherEffectOptions } from './effects/BitCrusherEffect';
@@ -31,11 +23,6 @@ export { ReverbEffect, type ReverbEffectOptions } from './effects/ReverbEffect';
 export { RingModulatorEffect, type RingModulatorEffectOptions, type RingModulatorWaveform } from './effects/RingModulatorEffect';
 export { TremoloEffect, type TremoloEffectOptions } from './effects/TremoloEffect';
 export { VocoderEffect, type VocoderEffectOptions } from './effects/VocoderEffect';
-export { MelodyMatcher, type MelodyMatcherOptions, type MelodyMatchResult, type MelodyObservation } from './MelodyMatcher';
-export { type MelodyNote, MelodyReference } from './MelodyReference';
-export type { ManualMeter, MeterCandidate, MeterEstimate, MeterEstimateReason, MeterModel } from './meterTypes';
-export { centsBetween, frequencyToMidi, midiToFrequency, midiToNoteName, noteNameToMidi } from './musicalNotes';
 export { PcmCapture, type PcmCaptureBlock, type PcmCaptureOptions, type PcmCaptureSource, type PcmCaptureState } from './PcmCapture';
 export { PcmStreamSource, type PcmStreamSourceOptions, type PcmStreamState } from './PcmStreamSource';
 export { PitchDetector, type PitchDetectorOptions } from './PitchDetector';
-export { type TempoChange, TempoMap } from './TempoMap';

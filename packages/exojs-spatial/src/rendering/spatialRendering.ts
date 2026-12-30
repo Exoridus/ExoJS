@@ -1,13 +1,18 @@
-import { type RenderTarget, type RenderTexture, Texture } from '@codexo/exojs';
+import type { Frustum } from '@codexo/exojs/math';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderTarget, type RenderTexture, Texture } from '@codexo/exojs/rendering';
 
 import type { Camera3D } from '#Camera3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
-import type { Frustum } from '#math/Frustum';
+import { packPlanes } from '#rendering/InstanceBoundsTree';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 import type { SpatialEnvironment } from '#SpatialEnvironment';
 import type { SpatialIlluminationCapture } from '#SpatialIllumination';
 import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
+
+import type { SpatialLightAssignment } from './lightAssignment/SpatialLightAssignment';
+import type { SceneColorPass } from './sceneColor';
 
 export const sceneUniformFloats = 132;
 export const sceneUniformBytes = sceneUniformFloats * 4;
@@ -19,6 +24,9 @@ export const instanceTextureWidth = instancesPerRow * 6;
 export interface SpatialFrameMetrics {
   drawCalls: number;
   clearDrawCalls: number;
+  /** Immutable viewport snapshots, including color-only fallback views. */
+  sceneColorPasses: number;
+  sceneColorWithoutDepth: number;
   geometryUploadedBytes: number;
   weightedExecution: 'disabled' | 'sorted-fallback' | 'mrt' | 'two-pass';
   shadowDrawCalls: number;
@@ -51,6 +59,30 @@ export interface SpatialFrameMetrics {
   /** Live WebGPU material pipeline variants; WebGL2 uses cachedShaders programs. Not reset per frame. */
   cachedPipelines: number;
   transparencyFallback: 'none' | 'mixed-modes' | 'no-sampled-depth' | 'unsupported-float-target' | 'custom-shader';
+  /**
+   * Cluster-light pairs dropped this frame because a view cluster exceeded 256 point lights. A full cluster keeps its
+   * highest intensity * radius^2 lights, ties by lower index; a nonzero value means some surfaces miss light
+   * contributions. The renderer also logs a warning when overflow starts.
+   */
+  lightAssignmentOverflow: number;
+  /** View clusters that exceeded the per-cluster light bound this frame, summed over views. */
+  lightAssignmentOverflowClusters: number;
+  /** Point lights reaching at least one view cluster, summed over views. */
+  assignedLights: number;
+  /** Stored cluster-light pairs, summed over views. */
+  clusterLightPairs: number;
+  /** Largest light count stored in one cluster of any view this frame (at most 256). */
+  maxLightsPerCluster: number;
+  /** View clusters storing at least one light, summed over views (3456 clusters per view). */
+  occupiedClusters: number;
+  /** CPU milliseconds spent binning and packing point lights this frame, including unchanged-input checks. */
+  lightAssignmentCpuMs: number;
+  /** Light assignment texture bytes uploaded this frame; also counted in textureUploadedBytes. */
+  lightAssignmentUploadedBytes: number;
+  /**
+   * Views using the full light list this frame, including fixed mode. They store no cluster pairs and never overflow.
+   */
+  lightAssignmentListViews: number;
 }
 
 export type DrawMode = 'opaque' | 'transparent' | 'shadow' | 'wboit' | 'capture';
@@ -64,12 +96,19 @@ class VisibilitySelection {
   public version = ++nextSelectionVersion;
   private readonly _planes = new Float64Array(24);
   private _dataVersion = -1;
+  private _occlusionVersion = 0;
   private _cameraVersion = -1;
   private _visible = false;
   private _cull = false;
   private _sorted = false;
 
-  public prepare(source: InstancedMesh3D, camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+  public prepare(
+    source: InstancedMesh3D,
+    camera: Camera3D,
+    shadow: boolean,
+    frustum: Frustum | null,
+    occlusion: SpatialOcclusion | null,
+  ): boolean {
     const records = source.dataVersion;
     const cull = source.frustumCulling && frustum !== null;
     const sorted = source.transparencyMode === 'sorted';
@@ -78,30 +117,42 @@ class VisibilitySelection {
     const dataVersion = membershipOnly ? source.membershipVersion : records;
     const cameraVersion = !shadow && !membershipOnly ? camera.version : 0;
     const visible = source.worldVisible && !source.geometry.destroyed && !source.material.destroyed;
+    const occlusionVersion = occlusion === null ? 0 : occlusion._version;
     let unchanged =
       this._dataVersion === dataVersion &&
       this._cameraVersion === cameraVersion &&
+      this._occlusionVersion === occlusionVersion &&
       this._visible === visible &&
       this._cull === cull &&
       this._sorted === sorted;
 
     if (cull) {
-      unchanged = this._syncPlanes(frustum) && unchanged;
+      unchanged = !packPlanes(this._planes, frustum) && unchanged;
     }
 
     if (unchanged) {
       return false;
     }
 
-    const count = source._prepareVisibility(camera, shadow, frustum);
+    const count = source._prepareVisibility(camera, shadow, frustum, occlusion);
+    this._updateOrder(source.orderIndices, count);
+    this._dataVersion = dataVersion;
+    this._occlusionVersion = occlusionVersion;
+    this._cameraVersion = cameraVersion;
+    this._visible = visible;
+    this._cull = cull;
+    this._sorted = sorted;
+
+    return true;
+  }
+
+  private _updateOrder(order: Uint32Array, count: number): void {
     let changed = count !== this.count;
 
     if (this.order.length < count) {
       this.order = new Uint32Array(Math.max(count, this.order.length * 2, 64));
       changed = true;
     }
-
-    const order = source.orderIndices;
 
     for (let index = 0; index < count; index++) {
       if (this.order[index] !== order[index]) {
@@ -115,33 +166,6 @@ class VisibilitySelection {
     }
 
     this.count = count;
-    this._dataVersion = dataVersion;
-    this._cameraVersion = cameraVersion;
-    this._visible = visible;
-    this._cull = cull;
-    this._sorted = sorted;
-
-    return true;
-  }
-
-  private _syncPlanes(frustum: Frustum): boolean {
-    let unchanged = true;
-
-    for (let index = 0; index < 6; index++) {
-      const plane = frustum.planes[index]!;
-      const offset = index * 4;
-      unchanged &&=
-        this._planes[offset] === plane.normal.x &&
-        this._planes[offset + 1] === plane.normal.y &&
-        this._planes[offset + 2] === plane.normal.z &&
-        this._planes[offset + 3] === plane.constant;
-      this._planes[offset] = plane.normal.x;
-      this._planes[offset + 1] = plane.normal.y;
-      this._planes[offset + 2] = plane.normal.z;
-      this._planes[offset + 3] = plane.constant;
-    }
-
-    return unchanged;
   }
 }
 
@@ -154,6 +178,7 @@ export class PreparedLayer {
   public shadowCount = 0;
   public mainVersion = 0;
   public shadowVersion = 0;
+  public occluderCount = 0;
   public gpuMain = false;
   public gpuShadow = false;
   public validatedDataVersion = -1;
@@ -175,7 +200,7 @@ export class PreparedLayer {
   }
 
   /** Returns false when an unchanged selection is reused without scanning instances. */
-  public prepare(camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+  public prepare(camera: Camera3D, shadow: boolean, frustum: Frustum | null, occlusion: SpatialOcclusion | null = null): boolean {
     let selection = shadow ? this._shadowSelection : this._mainSelections.get(camera);
 
     if (selection === undefined) {
@@ -183,7 +208,7 @@ export class PreparedLayer {
       this._mainSelections.set(camera, selection);
     }
 
-    const changed = selection.prepare(this.source, camera, shadow, frustum);
+    const changed = selection.prepare(this.source, camera, shadow, frustum, occlusion);
 
     if (shadow) {
       this.shadowOrder = selection.order;
@@ -214,6 +239,8 @@ export interface SpatialFrame {
   readonly procedural: readonly SpatialRenderNode3D[];
   readonly proceduralWeighted: boolean;
   readonly environment: SpatialEnvironment;
+  readonly sceneColor: SceneColorPass | null;
+  readonly transmission: readonly SpatialDrawRun[];
   readonly opaque: readonly SpatialDrawRun[];
   readonly transparent: readonly SpatialDrawRun[];
   readonly wboit: readonly SpatialDrawRun[];
@@ -222,9 +249,11 @@ export interface SpatialFrame {
   readonly clear: Float32Array | null;
   readonly viewport: { x: number; y: number; width: number; height: number };
   readonly shadowMapSize: number;
+  readonly occlusion?: SpatialOcclusion | null;
   readonly mainFrustum: Frustum;
   readonly shadowFrustum: Frustum;
   readonly renderShadow: boolean;
+  readonly lights: SpatialLightAssignment;
 }
 
 /** Match Core's resolved sample association; numeric/opt-out straight textures stay straight. */

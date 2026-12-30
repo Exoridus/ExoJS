@@ -11,6 +11,8 @@
 *.jpeg binary
 *.gif binary
 *.webp binary
+*.jxl binary
+*.avif binary
 *.ico binary
 
 # Fonts
@@ -27,6 +29,7 @@
 
 # Video / Flash
 *.mp4 binary
+*.glb binary
 *.webm binary
 *.mov binary
 *.swf binary

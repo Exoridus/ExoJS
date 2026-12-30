@@ -1,38 +1,12 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  Container,
-  GamepadAxis,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  ResponsiveCanvasSizing,
-  Scene,
-  type Seconds,
-  Text,
-  VectorAction,
-  View,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Container, Graphics, type RenderingContext, Text, View } from '@codexo/exojs/rendering';
 import { ChunkStreamer, type TileLayer, TileMapNode } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { TiledMap } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
-// A hand-authored Tiled `.tmj` infinite map, streamed the same way the
-// procedural-terrain examples stream generated worlds: TiledMap.toTileMap()
-// converts every chunked ("infinite") tile layer to an unbounded runtime
-// TileLayer and builds a ChunkSource for it as a side effect; getChunkSource
-// hands that source to a ChunkStreamer - one per chunked layer - ticked from
-// a free-flying WASD camera with no bounds.
-//
-// drift-fields.tmj (examples/assets/json/maps/) is a small island cluster: a
-// "Ground" tile layer (8 on-disk 16x16 chunks - a sand beach ring, a rock
-// outcrop near the origin, a snow patch tucked into the interior, and an open
-// "bay" where one corner chunk was left unauthored) and a sparser "Props"
-// tile layer (6 chunks of scattered boulder/gem decoration) stacked on top.
-// Everywhere neither layer has an on-disk chunk, the map shows nothing -
-// the clear color behind it reads as open water.
+// Stream chunks from an infinite Tiled map as the camera moves.
 
 const TILE = 64;
 const MOVE_SPEED = 480;
@@ -69,7 +43,7 @@ class TiledInfiniteMapScene extends Scene {
   private legend!: Container;
 
   override async load(): Promise<void> {
-    const source = await this.loader.load({ type: TiledMap, source: assets.driftFieldsMap.source });
+    const source = await this.loader.load({ type: TiledMap, source: assets.tilemaps.driftFieldsMap.source });
 
     if (this.lifecycleSignal.aborted) {
       return;

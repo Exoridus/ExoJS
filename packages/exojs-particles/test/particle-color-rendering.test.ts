@@ -1,25 +1,12 @@
-import { readFileSync } from 'node:fs';
-
 import { Color } from '@codexo/exojs';
 
 import { ColorGradient } from '../src/distributions/ColorGradient';
 import { ColorOverLifetime } from '../src/modules/ColorOverLifetime';
 import { ColorOverSpeed } from '../src/modules/ColorOverSpeed';
 import { ParticleColorLookup, sampleColorLookup } from '../src/modules/particleLookup';
-import { meshParticleWgsl } from '../src/renderModes/MeshParticles';
-import { quadParticleWgsl } from '../src/renderModes/QuadParticles';
-import { ribbonParticleWgsl } from '../src/renderModes/RibbonParticles';
-import { trailParticleWgsl } from '../src/renderModes/TrailParticles';
+import { meshParticleShader, quadParticleShader, stripParticleShader } from '../src/renderModes/particleShaders';
 
-// Vitest stubs shader-module imports to empty strings, so the sources are read from disk.
-const shaderSource = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
-const particleFragmentGlsl = shaderSource('../src/renderers/shaders/particle.frag');
-const particleVertexGlsl = shaderSource('../src/renderers/shaders/particle.vert');
-const meshVertexGlsl = shaderSource('../src/renderModes/shaders/mesh.vert');
-const ribbonFragmentGlsl = shaderSource('../src/renderModes/shaders/ribbon.frag');
-const ribbonVertexGlsl = shaderSource('../src/renderModes/shaders/ribbon.vert');
-const trailFragmentGlsl = shaderSource('../src/renderModes/shaders/trail.frag');
-const trailVertexGlsl = shaderSource('../src/renderModes/shaders/trail.vert');
+const particleShaders = [quadParticleShader, meshParticleShader, stripParticleShader];
 
 /** Decode particle color once, multiply the already-linear draw tint, then associate combined alpha once. */
 const decodesGlslTint = (source: string): void => {
@@ -42,46 +29,9 @@ const decodesWgslTint = (source: string): void => {
 };
 
 describe('particle colour rendering - authored tint decode', () => {
-  test('quad particles (particle.vert) decode the authored tint', () => {
-    decodesGlslTint(particleVertexGlsl);
-  });
-
-  test('mesh particles (mesh.vert) decode the authored tint', () => {
-    decodesGlslTint(meshVertexGlsl);
-  });
-
-  test('ribbon particles (ribbon.vert) decode the authored tint', () => {
-    decodesGlslTint(ribbonVertexGlsl);
-  });
-
-  test('trail particles (trail.vert) decode the authored tint', () => {
-    decodesGlslTint(trailVertexGlsl);
-  });
-
-  test('WGSL quad/mesh/ribbon/trail particles decode the authored tint', () => {
-    for (const wgsl of [quadParticleWgsl, meshParticleWgsl, ribbonParticleWgsl, trailParticleWgsl]) {
-      decodesWgslTint(wgsl);
-    }
-  });
-});
-
-describe('particle colour rendering - fragment stage', () => {
-  // The tint decode lives entirely in the vertex stage. The fragment stage's
-  // sample/tint combine now carries the same sample-alpha association on both
-  // backends: GLSL under u_associateSample, WGSL under uniforms.flags.x, each
-  // set from the backend's texture policy.
-  test('GLSL fragment stages associate a straight-alpha sample under the backend flag', () => {
-    for (const source of [particleFragmentGlsl, ribbonFragmentGlsl, trailFragmentGlsl]) {
-      expect(source).toContain('uniform float u_associateSample;');
-      expect(source).toContain('texel.rgb * texel.a');
-      expect(source).toContain('fragColor = texel * v_color;');
-    }
-  });
-
-  test('WGSL fragment stages keep their existing sample-alpha association', () => {
-    for (const wgsl of [quadParticleWgsl, meshParticleWgsl, ribbonParticleWgsl, trailParticleWgsl]) {
-      expect(wgsl).toContain('uniforms.flags.x > 0.5');
-    }
+  test.each(particleShaders)('shader $id decodes the authored tint on both backends', shader => {
+    decodesGlslTint(shader.glsl!.vertex!);
+    decodesWgslTint(shader.wgsl!);
   });
 });
 

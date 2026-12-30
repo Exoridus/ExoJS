@@ -1,5 +1,5 @@
 import type { SceneNode } from '@codexo/exojs';
-import { Time } from '@codexo/exojs';
+import { SystemRegistry, Time } from '@codexo/exojs';
 import { describe, expect, it } from 'vitest';
 
 import { BoxShape, PhysicsBody, PhysicsWorld } from '../src/index';
@@ -69,12 +69,14 @@ describe('previous fixed state', () => {
     expect(body.x).toBeCloseTo(20, 6);
   });
 
-  it('brackets only the LAST step when one call runs several', () => {
+  it('brackets only the last step after several ticks', () => {
     const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
     const body = movingBody(world, 600);
 
     // Three fixed steps in one call.
-    world.step(FIXED * 3);
+    for (let i = 0; i < 3; i++) {
+      world.step(FIXED);
+    }
 
     expect(body.x).toBeCloseTo(30, 6);
     expect(body.previousX).toBeCloseTo(20, 6);
@@ -126,7 +128,6 @@ describe('interpolated bindings', () => {
     const node = fakeNode();
 
     world.bind(body, node as unknown as SceneNode);
-    // Half a fixed step of leftover, which a snapping binding must ignore.
     world.step(FIXED * 1.5);
 
     expect(world.interpolation).toBe(false);
@@ -139,17 +140,15 @@ describe('interpolated bindings', () => {
     const node = fakeNode();
 
     world.bind(body, node as unknown as SceneNode);
-    world.step(FIXED * 1.5);
-
-    // One step ran (x: 0 → 10) and half a step is left over in the accumulator.
-    expect(world.timeStepper.alpha).toBeCloseTo(0.5, 6);
+    world.step(FIXED);
+    world.interpolate(0.5);
     expect(body.previousX).toBeCloseTo(0, 6);
     expect(body.x).toBeCloseTo(10, 6);
     expect(node.x).toBeCloseTo(5, 6);
   });
 
   it('interpolates rotation through the unbounded angle, without wrapping', () => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true, frameAlphaSource: () => 0.5 });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true });
     const body = world.add(new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [{ shape: new BoxShape(10, 10) }] }));
     const node = fakeNode();
 
@@ -161,6 +160,7 @@ describe('interpolated bindings', () => {
       world.step(FIXED);
     }
 
+    world.interpolate(0.5);
     expect(body.angle).toBeCloseTo(5 * Math.PI, 4);
     expect(body.previousAngle).toBeCloseTo(4 * Math.PI, 4);
     // Halfway between the two, in (counter-rotating) degrees - continuous, not wrapped into [0, 360).
@@ -168,7 +168,7 @@ describe('interpolated bindings', () => {
   });
 
   it('does not sweep a node across a teleport', () => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true, frameAlphaSource: () => 0.5 });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true });
     const body = movingBody(world, 600);
     const node = fakeNode();
 
@@ -179,6 +179,7 @@ describe('interpolated bindings', () => {
     body.setTransform({ x: 1000, y: 0 });
     world.step(FIXED);
 
+    world.interpolate(0.5);
     // Placed at the destination, not halfway back towards where it came from.
     expect(node.x).toBeCloseTo(1000, 6);
   });
@@ -188,12 +189,13 @@ describe('interpolated bindings', () => {
     const results: number[] = [];
 
     for (const alpha of alphas) {
-      const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true, frameAlphaSource: () => alpha });
+      const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true });
       const body = movingBody(world, 600);
       const node = fakeNode();
 
       world.bind(body, node as unknown as SceneNode);
       world.step(FIXED);
+      world.interpolate(alpha);
       results.push(node.x);
     }
 
@@ -202,13 +204,14 @@ describe('interpolated bindings', () => {
   });
 
   it('can be switched off at runtime and snaps back on the next sync', () => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true, frameAlphaSource: () => 0 });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true });
     const body = movingBody(world, 600);
     const node = fakeNode();
 
     world.bind(body, node as unknown as SceneNode);
     world.step(FIXED);
 
+    world.interpolate(0);
     expect(node.x).toBeCloseTo(0, 6); // alpha 0 → the state the step started from
 
     world.interpolation = false;
@@ -219,9 +222,8 @@ describe('interpolated bindings', () => {
 });
 
 describe('system-driven interpolation', () => {
-  it('presents once per frame from update(), not per fixed step', () => {
-    let hostAlpha = 0;
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true, frameAlphaSource: () => hostAlpha });
+  it('presents once per frame, not per fixed step', () => {
+    const world = new SystemRegistry().add(new PhysicsWorld({ gravity: { x: 0, y: 0 }, interpolation: true }));
     const body = movingBody(world, 600);
     const node = fakeNode();
 
@@ -234,8 +236,7 @@ describe('system-driven interpolation', () => {
 
     expect(node.x).toBe(-1);
 
-    hostAlpha = 0.25;
-    world.update(Time.seconds(0));
+    world.interpolate(0.25);
 
     // previous = 10 (start of the second step), current = 20.
     expect(body.previousX).toBeCloseTo(10, 6);
@@ -244,7 +245,7 @@ describe('system-driven interpolation', () => {
   });
 
   it('still snaps from fixedUpdate() when interpolation is off', () => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
+    const world = new SystemRegistry().add(new PhysicsWorld({ gravity: { x: 0, y: 0 } }));
     const body = movingBody(world, 600);
     const node = fakeNode();
 

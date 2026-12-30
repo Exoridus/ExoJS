@@ -128,6 +128,12 @@ const pickTarget = (entry: unknown, conditions: readonly string[]): string | und
  * import.
  */
 export const resolveCoreExport = (layout: ShippedLayout, specifier: string, kind: ShippedKind): string | undefined => {
+  // VFX owns the public particle API. Its private implementation must resolve to
+  // one file in both graphs, without a circular import through the VFX barrel.
+  if (specifier === '@codexo/exojs-module-particles') {
+    return join(layout.distEsm, 'particles', kind === 'types' ? 'index.d.ts' : 'index.js');
+  }
+
   if (specifier !== CORE_NAME && !specifier.startsWith(`${CORE_NAME}/`)) {
     return undefined;
   }

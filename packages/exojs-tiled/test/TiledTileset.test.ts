@@ -1,4 +1,4 @@
-import { Texture } from '@codexo/exojs';
+import { Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { TiledTileset } from '../src/TiledTileset';

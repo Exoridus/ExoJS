@@ -43,7 +43,7 @@ const declaration = {
   custom: new UniformStruct({ shift: UniformType.Vec2, strength: UniformType.Float }),
 } as const;
 
-const source = new Shader({ glsl: { vertex: GLSL_VERTEX, fragment: GLSL }, uniforms: declaration });
+const source = new Shader({ glsl: { vertex: GLSL_VERTEX, fragment: GLSL }, uniformSchema: declaration });
 
 const build = (): MeshMaterial<typeof declaration> => new MeshMaterial({ shader: source });
 
@@ -55,7 +55,7 @@ describe('uniform block values', () => {
 
     const withDefaults = new Shader({
       glsl: { vertex: GLSL_VERTEX, fragment: GLSL },
-      uniforms: { nested: new UniformStruct({ origin: { type: UniformType.Vec2, default: owner.position } }) },
+      uniformSchema: { nested: new UniformStruct({ origin: { type: UniformType.Vec2, default: owner.position } }) },
     });
 
     owner.setPosition(9, 9);
@@ -75,7 +75,7 @@ describe('uniform block values', () => {
     const values = new Float32Array(16).fill(2);
     const withDefaults = new Shader({
       glsl: { vertex: GLSL_VERTEX, fragment: GLSL },
-      uniforms: {
+      uniformSchema: {
         origin: { type: UniformType.Vec2, default: vector },
         view: { type: UniformType.Mat3, default: matrix },
         tint: { type: UniformType.Vec4, default: tint },
@@ -109,7 +109,7 @@ describe('uniform block values', () => {
   test('declared defaults reach a fresh instance, including nested ones', () => {
     const withDefaults = new Shader({
       glsl: { vertex: GLSL_VERTEX, fragment: GLSL },
-      uniforms: {
+      uniformSchema: {
         time: { type: UniformType.Float, default: 2.5 },
         origin: { type: UniformType.Vec2, default: [10, 20] },
         custom: new UniformStruct({ strength: { type: UniformType.Float, default: 0.75 } }),
@@ -297,7 +297,7 @@ describe('uniform block values', () => {
     });
     const material = new MeshMaterial({ shader: raw, uniforms: { u_time: 1 } });
 
-    expect(raw.uniformSchema).toBeNull();
+    expect(raw.uniformLayout).toBeNull();
     expect(material._blocks).toHaveLength(0);
     expect(material.uniforms.u_time).toBe(1);
 

@@ -1,18 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
-  Application,
-  Color,
   Container,
-  FixedResolutionCanvasSizing,
-  Keyboard,
   type RenderingContext,
-  Scene,
-  type Seconds,
   type Sprite,
   Spritesheet,
   type SpritesheetData,
   TextureRegion,
   View,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 import {
   type ChunkSource,
   ChunkStreamer,
@@ -24,18 +20,13 @@ import {
   type TileMapView,
   TileSet,
 } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider } from '@examples/runtime';
 import { fbm } from '@examples/terrain-noise';
 
 import terrainWorkerSource from './worker-streamed-terrain.worker.ts?worker';
 
-// Both providers sample the same deterministic terrain. Raise "Sample cost"
-// to compare main-thread frame time against worker-backed generation.
-//
-// Both providers call the same fbm from @examples/terrain-noise: the worker
-// gets it bundled into its source string at build time, which is what keeps
-// the two worlds identical.
+// Both providers sample the same terrain-noise helper, bundled into the worker at build time.
 
 const TILE = 64;
 const FEATURE_SIZE = 28;
@@ -96,7 +87,7 @@ class WorkerStreamedTerrainScene extends Scene {
   private panel!: ReturnType<typeof demoPanel>;
 
   override async load(): Promise<void> {
-    const tilesTexture = await this.loader.load(assets.mapPackTilesheet);
+    const tilesTexture = await this.loader.load(assets.textures.mapPackTilesheet);
     this.tileset = new TileSet({
       name: 'biomes',
       texture: new TextureRegion(tilesTexture, { x: 0, y: 0, width: tilesTexture.width, height: tilesTexture.height }),
@@ -119,8 +110,8 @@ class WorkerStreamedTerrainScene extends Scene {
     this.mapView = map.createView({ bands: { terrain: ['terrain'] } });
 
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData,
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData,
     );
 
     this.explorer = characters.getFrameSprite('character_green_front').setAnchor(0.5);

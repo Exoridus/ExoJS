@@ -3,12 +3,12 @@
  *
  * Run via:  pnpm test:browser:webgl
  */
-
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 
@@ -17,7 +17,7 @@ import { createWebGl2TestBackend, readWebGl2Pixel, renderWebGl2Once } from './_b
 
 const TILE = 4;
 const groups = [20, 52, 84, 116] as const;
-const fixtureShader = createFilterShader({
+const fixtureShader = new Shader({
   glsl: {
     fragment: `#version 300 es
 precision highp float;
@@ -37,8 +37,8 @@ describe('radiance angular average (WebGL2)', () => {
     const texture = new RenderTexture(TILE, TILE);
     const raw = new RenderTexture(TILE, TILE);
     const compact = new RenderTexture(TILE / 2, TILE / 2);
-    const fixture = ShaderFilter.from(fixtureShader);
-    const filter = ShaderFilter.from(angularAverageShader);
+    const fixture = new ShaderFilter({ shader: fixtureShader });
+    const filter = new ShaderFilter({ shader: angularAverageShader });
     const root = new Container();
     const sprite = new Sprite(compact);
 

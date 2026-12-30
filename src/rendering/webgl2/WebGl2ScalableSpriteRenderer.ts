@@ -1,6 +1,7 @@
 import { packedGroupChanged } from '#rendering/affinePacking';
-import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { spliceGlslPrologue } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
+import { spriteVertexPrologueGlsl } from '#rendering/sprite/materialSources';
 import type { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { computeShaderOffset, computeShaderTiling, type RepeatingSpriteQuad } from '#rendering/sprite/repeatingPlan';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
@@ -164,8 +165,8 @@ export class WebGl2ScalableSpriteRenderer
   public constructor(batchSize: number) {
     super();
     this._batchSize = batchSize;
-    this._shaderPathShader = new WebGl2Shader(spliceGlslPrologue(shaderPathVertSource, colorShaderSourcesGlsl), sharedFragSource);
-    this._geoPathShader = new WebGl2Shader(spliceGlslPrologue(geoPathVertSource, colorShaderSourcesGlsl), sharedFragSource);
+    this._shaderPathShader = new WebGl2Shader(spliceGlslPrologue(shaderPathVertSource, spriteVertexPrologueGlsl), sharedFragSource);
+    this._geoPathShader = new WebGl2Shader(spliceGlslPrologue(geoPathVertSource, spriteVertexPrologueGlsl), sharedFragSource);
 
     this._shaderData = new ArrayBuffer(batchSize * shaderStrideBytes);
     this._shaderF32 = new Float32Array(this._shaderData);

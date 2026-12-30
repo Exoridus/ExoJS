@@ -7,12 +7,12 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ResolvedCatalog } from '../../packages/exojs-demo-assets/scripts/catalog.ts';
+import type { ResolvedCatalog } from '../../packages/exojs-assets/scripts/catalog.ts';
 
 const fixture = vi.hoisted(() => ({ root: '', catalog: undefined as ResolvedCatalog | undefined }));
 
-vi.mock('../../packages/exojs-demo-assets/scripts/catalog.ts', async importOriginal => ({
-  ...(await importOriginal<typeof import('../../packages/exojs-demo-assets/scripts/catalog.ts')>()),
+vi.mock('../../packages/exojs-assets/scripts/catalog.ts', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../packages/exojs-assets/scripts/catalog.ts')>()),
   get packageRoot() {
     return fixture.root;
   },
@@ -32,14 +32,14 @@ describe('guide-owned browser media preparation', () => {
     const sourceRoot = join(fixture.root, 'source');
     mkdirSync(sourceRoot);
     writeFileSync(join(sourceRoot, 'standard.png'), bytes);
-    writeFileSync(join(sourceRoot, 'extended.png'), bytes);
+    writeFileSync(join(sourceRoot, 'second.png'), bytes);
     fixture.catalog = {
       sourceRoot,
       source: { sourceRoot, provenance: {}, media: {}, entries: [], blocked: [] },
       entries: [],
       files: [
-        { path: 'standard.png', bytes: bytes.length, sha256, role: 'entry', profile: 'standard', provenance: 'fixture' },
-        { path: 'extended.png', bytes: bytes.length, sha256, role: 'entry', profile: 'extended', provenance: 'fixture' },
+        { path: 'standard.png', bytes: bytes.length, sha256, role: 'entry', provenance: 'fixture' },
+        { path: 'second.png', bytes: bytes.length, sha256, role: 'entry', provenance: 'fixture' },
       ],
     };
   });
@@ -49,12 +49,12 @@ describe('guide-owned browser media preparation', () => {
     rmSync(fixture.root, { recursive: true, force: true });
   });
 
-  it('copies and verifies real standard files once across command-module imports', async () => {
+  it('copies and verifies real catalog files once across command-module imports', async () => {
     const { prepareGuideMedia } = await import('../rendering/browser/guideMediaCommand.ts');
     prepareGuideMedia();
 
     expect(readFileSync(join(fixture.root, 'media/standard.png'), 'utf8')).toBe(bytes);
-    expect(existsSync(join(fixture.root, 'media/extended.png'))).toBe(false);
+    expect(existsSync(join(fixture.root, 'media/second.png'))).toBe(true);
     writeFileSync(join(fixture.root, 'media/preserve.txt'), 'already prepared');
     vi.resetModules();
     (await import('../rendering/browser/guideMediaCommand.ts')).prepareGuideMedia();

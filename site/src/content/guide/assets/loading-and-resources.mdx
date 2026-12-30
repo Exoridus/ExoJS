@@ -14,13 +14,15 @@ Loading answers two questions: **when is a value usable, and who keeps it alive?
 
 ## The short path: construct from a path
 
+Run this program in the Playground. For the minimal starter, save [the satellite](/ExoJS/vendor/exojs-assets/media/images/kenney-satellite-c.png) in `public/vendor/exojs-assets/media/images/` and replace `src/main.ts`. Look for the satellite at the top left. If the image is missing, check the request URL. The loader adds the directory, so give the sprite only the filename.
+
 A `Sprite` constructed from a path needs no explicit loader call when it joins a scene tree. Its texture stays idle before attachment, loads under the scene's claim after attachment, and fills in place when ready:
 
 <SourceSnippet source="examples/guides/model-b-plus/lazy-sprite.ts" region="lazy-sprite" language="ts" title="A lazy sprite" />
 
-This program expects `public/assets/hero.png`; it mounts its canvas and makes it reachable with Tab. Click or tab to the canvas before using keyboard controls in later recipes.
+This program mounts its canvas and makes it reachable with Tab. Click or tab to the canvas before using keyboard controls in later recipes.
 
-A `Texture(path)` or `Sound(path)` alone names a resource; construction does not fetch it. In particular, `audio.play(sound)` does not load a sound. Await `this.assets.load({ hero: 'hero.png', theme: 'theme.ogg' })` for scene-owned prerequisites or `app.assets.load(...)` for application-owned ones. Both return an awaitable `LoadingQueue` with progress and cancellation. [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/) shows the before and after, ownership rules and custom asset types. The rest of this page covers the loader and scope APIs underneath, which stay available for streamed media, shared lifetimes, per-asset options and caching.
+A `Texture(path)` or `Sound(path)` alone names a resource; construction does not fetch it. In particular, `audio.play(sound)` does not load a sound. Await `this.assets.load({ hero: 'hero.png', theme: 'theme.ogg' })` for scene-owned prerequisites or `app.assets.load(...)` for application-owned ones. Both return an awaitable `LoadingQueue` with progress and cancellation. [Upgrade custom assets and saved scenes](/ExoJS/guide/assets/loading-and-resources/#upgrade-custom-assets-and-saved-scenes) covers custom asset types and older loader calls. The rest of this page covers the loader and scope APIs underneath, which stay available for streamed media, shared lifetimes, per-asset options and caching.
 
 ## Operation, owner, and readiness
 
@@ -35,7 +37,7 @@ A `Texture(path)` or `Sound(path)` alone names a resource; construction does not
 | `scene.audio.play(sound)` | Owns the returned voice, not a sound asset claim. | Preload the sound and wait for audio unlock; unavailable playback may return an ended voice. |
 | Filter, lighting, mesh, or particle texture input | Each consumer has its own borrowed/owned resource contract. | Do not infer Sprite-style acquisition from a field named `texture`. |
 
-An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
+An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
 
 <GuideDiagram kind="ownership" />
 
@@ -55,12 +57,13 @@ Load a resource before activating a scene when layout or gameplay needs its real
 
 <SourceSnippet source="examples/guides/loading-and-resources/basic-loading.ts" region="required-scene" language="ts" title="Required texture: await in load, build in init" />
 
-Place an image at `public/assets/image/hero.png` and configure `loader.basePath: 'assets/'` when starting this scene. `public` is a project directory, not part of the requested URL. Resolve deployment base paths as described in [Deployment](/ExoJS/en/guide/shipping/deployment/).
+Place an image at `public/assets/image/hero.png` and configure `loader.basePath: 'assets/'` when starting this scene. `public` is a project directory, not part of the requested URL. Resolve deployment base paths as described in [Deployment](/ExoJS/guide/shipping/deployment/).
 
 A registered literal suffix such as `.png` supplies the asset type. For a computed path, an ambiguous file name, or a type without a placeholder, name the type with a descriptor:
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const loadPortrait = (assets: AssetOwner, name: string) => assets.load({ type: Texture, source: `portraits/${name}.png` });
 ```
@@ -70,12 +73,13 @@ A descriptor is a plain object that describes an asset; writing it fetches nothi
 One per-asset option changes what the bytes mean. A texture is sRGB colour by default; an image that carries numbers rather than colour, such as a normal map, a displacement map or a lookup table, is loaded with `textureOptions: { colorSpace: 'none' }` so it is decoded without colour conversion and never treated as colour:
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const loadHeightMap = (assets: AssetOwner) => assets.load({ type: Texture, source: 'terrain/height.png', textureOptions: { colorSpace: 'none' } });
 ```
 
-The [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) chapter explains colour, data and alpha.
+The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter explains colour, data and alpha.
 
 ## Name a type, and sources that are not paths
 
@@ -92,7 +96,7 @@ Scene and prefab references retain the format id in `$type`. Install that format
 A string `source` is always a locator: it goes through the base path, variant rules, the cache and the network. A custom type can also take a `source` that is already its factory input, such as data generated in memory, or no source at all and build from the descriptor's other properties alone:
 
 ```ts
-import type { AssetOwner } from '@codexo/exojs';
+import type { AssetOwner } from '@codexo/exojs/assets';
 
 class Noise {
   public constructor(
@@ -122,7 +126,8 @@ Use the loader's `peek` API to inspect residency without acquiring or starting w
 Invalid input or a missing installed asset type can throw synchronously. Fetching or decoding can fail later. `load()` rejects its awaitable queue; a placeholder reports failure through its state, error, and `loaded` promise. The loader also reports asynchronous failures through `onError`.
 
 ```ts
-import { type AssetOwner, Texture } from '@codexo/exojs';
+import { type AssetOwner } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 export const tryPortrait = async (assets: AssetOwner, path: string): Promise<Texture | null> => {
   try {
@@ -143,7 +148,7 @@ Catching an error should lead to an intentional fallback or a retry UI, not an u
 | Pending queue cancellation | `queue.cancel()` rejects with `AbortError`, withdraws only this operation's stake, and does not report a loader failure. | Stop the loading UI; keep unrelated owners and already-settled scope claims. |
 | Sound not ready or audio locked | A `play` call may return an already-ended voice; it does not enqueue a sound load. | Await the asset separately and use an unlock-aware playback path. |
 
-Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/en/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
+Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
 
 `onLoadComplete` means the batch has **settled**, including failures; it is not proof that every asset succeeded. A loading screen can display progress while the awaited queue remains responsible for success or failure. Keep subscriptions owned and remove them when the loading UI ends.
 
@@ -161,12 +166,12 @@ Do not call `texture.destroy()` to release an asset that a loader scope owns. Ot
 
 ## Group and prefetch related assets
 
-Use an [asset catalog](/ExoJS/en/guide/assets/asset-catalogs/) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values; the catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
+Use an [asset catalog](/ExoJS/guide/assets/typed-asset-contents/#group-a-feature-into-a-catalog) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values; the catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
 
 Background priority is available on catalog and catalog-leaf loads:
 
 ```ts
-import { Assets, LoadPriority, type LoaderScope } from '@codexo/exojs';
+import { Assets, LoadPriority, type LoaderScope } from '@codexo/exojs/assets';
 
 const NextLevel = Assets.from({ tiles: 'image/next-level.png' });
 
@@ -189,28 +194,29 @@ The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/lo
 
 ## Demo media for prototypes
 
-The playground examples load their textures, sounds, maps and videos from the optional `@codexo/exojs-demo-assets` package. Its catalog is a frozen object of ordinary descriptors, so the same calls apply: `this.loader.get(assets.ship)` claims a texture placeholder, and `await this.loader.load(assets.videoHighRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
+The playground examples load their textures, sounds, maps and videos from `@codexo/exojs-assets`, a demo library that is not published on npm. Its catalog contains ordinary descriptors, so the same calls apply: `this.loader.get(assets.textures.ship)` claims a texture placeholder, and `await this.loader.load(assets.videos.highRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
 
 ```ts
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 ```
 
-It is meant for prototypes and learning. A bundler that follows its `new URL(..., import.meta.url)` descriptors copies the whole standard set into a production build, and formats that reference sibling files (Tiled maps, LDtk projects, bitmap fonts) need the package's copy command; its README describes both.
+This is a private example dependency. Export the project from the Playground to get the matching local package, media, credits and Vite configuration. The package alone contains descriptors, not the recordings or artwork. The `assetLibrary()` plugin resolves sibling dependencies such as bitmap pages. To use your own media instead, put files in `public/assets/` and replace each catalog source with its served URL.
 
-The [Asset Browser](/ExoJS/en/tools/asset-browser/) tool lists the whole standard set by type and previews each asset with these APIs. Every selection loads into a child scope of the scene, so browsing never keeps earlier media resident, and its Code button turns the current preview settings into a scene you can paste.
+The [Asset Browser](/ExoJS/tools/asset-browser/) tool lists the whole standard set by type and previews each asset with these APIs. Every selection loads into a child scope of the scene, so browsing never keeps earlier media resident, and its Code button turns the current preview settings into a scene you can paste.
 
 ## Residency is not offline storage
 
 A resident texture is a live runtime resource. A persistent cache holds source representations that can be decoded on a later visit. One does not imply the other. `cacheSource()` can warm configured source storage without constructing a resident resource, but it still acquires data, consumes storage, and follows the selected cache policy.
 
-Use [Offline and caching](/ExoJS/en/guide/assets/offline/) for persistence and connectivity, [Device variants](/ExoJS/en/guide/assets/device-variants/) for choosing a source before loading, and [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) for level-owned scopes. Custom asset-type authors should continue with [Authoring extensions](/ExoJS/en/guide/debugging/authoring-extensions/), not add application-specific decoders to ordinary scene code.
+Use [Offline and caching](/ExoJS/guide/assets/offline/) for persistence and connectivity, [Device variants](/ExoJS/guide/assets/device-variants/) for choosing a source before loading, and [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) for level-owned scopes. Custom asset-type authors should continue with [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/), not add application-specific decoders to ordinary scene code.
 
 ## Reload an existing asset
 
 `loader.reload(descriptor)` refreshes an already loaded, owned asset. It uses the same descriptor, type registration, options and canonical identity as ordinary loading. It adds no ownership claim. `scope.reload(descriptor)` additionally requires that scope to own the asset already. The application loader can refresh an asset held by a scene or by another asset's dependency scope.
 
 ```ts
-import { type LoaderScope, Texture } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 
 const portrait = { type: Texture, source: 'characters/portrait.png' };
 
@@ -249,7 +255,7 @@ The loader uses the dependency claims it already owns. A custom composite adapte
 ### Observe a value replacement
 
 ```ts
-import type { LoaderScope } from '@codexo/exojs';
+import type { LoaderScope } from '@codexo/exojs/assets';
 
 export const observeDifficulty = async (
   scope: LoaderScope,
@@ -301,3 +307,58 @@ Do not independently watch metadata and pages as though their updates were an at
 The focused loading example explains named failures and retry. This runnable recipe keeps application-loader progress signals and warm-cache scene navigation visible. Press Space after loading to revisit resources that the application still owns.
 
 <ExamplePreview chapter="guide-fixtures" slug="application-loading" />
+
+## Upgrade custom assets and saved scenes
+
+### Your own asset types
+
+Register a type per application, either at construction or later with `app.assets.define()`. The `type` string is the stable name stored in caches and saved scenes. `decode` receives the fetched data and returns the resource, synchronously or as a promise; the loader keeps fetching, caching, deduplication and ownership. `read` chooses whether `decode` gets bytes (the default), `'text'`, `'json'` or a `'blob'`, and a document `parser` validates the data before `decode` runs. Load a custom type with a descriptor naming its class, `{ type: Palette, source }`, so the result is typed without declaring anything else.
+
+Create `public/intro.dialogue.json` with the following content. An application with no loader prefix reads it from the site root. The document reader checks the type and version, then passes the body to the parser. Try removing `$type`. The loader rejects the document before it can call your decoder. The scene logs the lines and does not draw a dialogue box.
+
+```json
+{ "$type": "dialogue", "$version": 1, "lines": ["First contact"] }
+```
+
+<SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="custom-type" language="ts" title="Register a type at startup" />
+
+<SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="define-later" language="ts" title="Or define it later" />
+
+A binary format needs only `decode`:
+
+<SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="custom-binary" language="ts" title="A custom binary format" />
+
+A type id belongs to one class, and a class has one active definition. Defining the same class and id again before its first request replaces it. A `decode` that throws or rejects fails the load, and the next load retries. Use `context.signal` in long-running decoding; it aborts once no owner needs the result. Add `dispose` when a resource holds something the garbage collector cannot reclaim. A type that needs per-application state, such as a worker, supplies a `loader` factory instead of `decode`. A versioned, migrating document type adds `version` and `migrations` to its `parser`; see [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/).
+
+### From `Asset.type()` and typed tuples
+
+Every asset is now described by one plain object, `{ type, source, ...options }`, accepted by `load`, `get`, `peek`, `release`, `identify`, `cacheSource` and catalogs alike. The builder functions and tuple forms are gone:
+
+| Before | After |
+| --- | --- |
+| `Asset.type('font', 'ui.woff2', { family: 'UI' })` | `{ type: 'font', source: 'ui.woff2', family: 'UI' }` |
+| `Asset.type<Settings>('json', 'settings.json')` | `{ type: 'json', source: 'settings.json', parse: readSettings }` |
+| `[Video, 'intro.mp4']` | `{ type: Video, source: 'intro.mp4' }` |
+| `worldType.asset('level.world', { locale: 'de' })` | `{ type: worldType, source: 'level.world', locale: 'de' }` |
+| `new Asset({ type: 'json', source: 'a.json' })` | `{ type: 'json', source: 'a.json' }` |
+| `scope.release(Texture, 'hero.png')` | `scope.release({ type: Texture, source: 'hero.png' })` |
+
+A typed JSON value comes from a `parse` transform rather than a type argument, which keeps the place where a document is validated visible. A plain object with an own `type` property is always read as a descriptor, so a named load group cannot use `type` as a key.
+
+### Scenes and prefabs: format 4
+
+Saved scenes and prefabs write typed references. A texture reference is `{ "$type": "texture", "source": "hero.png", "options": { ... } }` and keeps persistable options such as the sampler. Re-export earlier documents with text effects expressed in logical pixels. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/).
+
+### Loading transitions
+
+`LoadingSceneTransition` covers the screen while the incoming scene loads and removes the overlay as soon as the switch commits. There is no fixed delay. The overlay is a render tree built per navigation, and it receives the incoming scene's progress:
+
+<SourceSnippet source="examples/guides/model-b-plus/transition.ts" region="loading-transition" language="ts" title="A custom progress overlay" />
+
+### A complete preload and scene-switch workflow
+
+Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransition` and reuses the prepared scene. The incoming scene starts its sound only after activation and audio unlock, owns the voice, and removes its external unlock callback on teardown. Loading/navigation failures remain visible at the initiating boundary.
+
+<SourceSnippet source="examples/guides/model-b-plus/scene-navigation.ts" region="scene-navigation" language="ts" title="Prepare, activate, unlock, play, and clean up" />
+
+A preload may run `load` and `init` without activation, so neither is a reason to start application-owned audio. For a cancellable user-controlled asset batch, use `LoadingQueue.cancel()` and distinguish `AbortError` from fetch/decode failures as in [Loading and resources](/ExoJS/guide/assets/loading-and-resources/#handle-failures-at-the-calling-boundary). To discard a director-managed preload, use `app.scenes.unload(LevelScene, { instance: 'preloaded' })`; its pending preparation observes the scene lifecycle signal before teardown.

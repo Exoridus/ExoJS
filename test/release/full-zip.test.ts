@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createSiteBuildManifest, SITE_BUILD_FILE } from '../../scripts/pages/site-manifest';
 import { CORE_BUNDLE_FILES, scanForbiddenContent, vendorDirFor, writeSiteServer } from '../../scripts/release/full-zip';
 import { LOCKSTEP_PACKAGES } from '../../scripts/release/lockstep-packages';
 
@@ -68,10 +70,20 @@ describe('scanForbiddenContent', () => {
     expect(hits.some(h => h.pattern === '@/ alias import')).toBe(true);
   });
 
-  it('flags a reserved @codexo/exojs-assets reference', () => {
-    write('examples/js/x.js', "import a from '@codexo/exojs-assets';\n");
-    const hits = scanForbiddenContent(tree);
-    expect(hits.some(h => h.pattern === '@codexo/exojs-assets reference')).toBe(true);
+  it('requires the site asset library for example imports and keeps it outside engine runtimes', () => {
+    write('examples/js/x.js', "import { ship } from '@codexo/exojs-assets/textures';\n");
+    expect(scanForbiddenContent(tree)).toEqual([{ file: 'examples/js/x.js', pattern: 'unresolved asset library reference' }]);
+
+    write('site/vendor/exojs-assets/esm/index.js', 'export {};\n');
+    write('site/vendor/exojs-assets/manifest.json', '{}');
+    expect(scanForbiddenContent(tree)).toEqual([]);
+
+    write('vendor/exojs/esm/index.js', "import { assets } from '@codexo/exojs-assets';\n");
+    write('examples/src/old.ts', "import { demoAssets } from '@codexo/exojs-demo-assets';\n");
+    expect(scanForbiddenContent(tree)).toEqual([
+      { file: 'vendor/exojs/esm/index.js', pattern: 'unresolved asset library reference' },
+      { file: 'examples/src/old.ts', pattern: 'obsolete asset package reference' },
+    ]);
   });
 
   it('flags a raw .ts runtime entrypoint shipped under vendor/', () => {
@@ -88,7 +100,21 @@ describe('scanForbiddenContent', () => {
 
 describe('writeSiteServer', () => {
   const buildSite = (base: string): void => {
-    write('index.html', `<script>const baseUrl = "${base}";</script>`);
+    write('index.html', '<!doctype html><title>ExoJS</title>');
+    write(
+      SITE_BUILD_FILE,
+      JSON.stringify(
+        createSiteBuildManifest(tree, {
+          channel: 'stable',
+          basePath: base,
+          sourceSha: 'a'.repeat(40),
+          packageVersion: '0.22.0',
+          assetProfile: 'standard',
+          createdAt: '2026-12-16T00:00:00.000Z',
+          localTest: base !== '/ExoJS/',
+        }),
+      ),
+    );
   };
 
   it('ships JavaScript, not the TypeScript template it is written in', () => {
@@ -104,6 +130,42 @@ describe('writeSiteServer', () => {
     expect(server).toContain('createServer');
     expect(server).toContain("'/ExoJS'");
     expect(server).not.toContain('__SITE_BASE__');
+  });
+
+  it('serves the archived publication under the public blog routes', () => {
+    write('_publication/index.html', 'Blog');
+    write('_publication/story/index.html', 'Story');
+    write('_publication/fox.glb', 'Model');
+    buildSite('/ExoJS/');
+    writeSiteServer(tree);
+
+    // Exercise the generated request handler without binding a port.
+    const probe = `
+      import { Server } from 'node:http';
+      Server.prototype.listen = function () {
+        for (const url of process.argv.slice(1)) {
+          this.emit('request', { url }, {
+            writeHead(code) { this.code = code },
+            end(data) { console.log(this.code, String(data)) }
+          });
+        }
+      };
+      await import('./serve.mjs');
+    `;
+    const request = (...paths: string[]) =>
+      execFileSync(process.execPath, ['--input-type=module', '--eval', probe, ...paths], { cwd: tree, encoding: 'utf8' })
+        .trim()
+        .split(/\r?\n/);
+
+    expect(request('/ExoJS/blog/', '/ExoJS/blog/story/', '/ExoJS/blog/fox.glb?v=1', '/ExoJS/blog/missing')).toEqual([
+      '200 Blog',
+      '200 Story',
+      '200 Model',
+      '404 Not found: /blog/missing',
+    ]);
+
+    write('blog/index.html', 'Existing blog');
+    expect(request('/ExoJS/blog/')).toEqual(['200 Existing blog']);
   });
 
   it('strips the trailing slash off the base path it substitutes', () => {

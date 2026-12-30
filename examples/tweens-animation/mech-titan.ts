@@ -1,32 +1,13 @@
-import {
-  type AnimationController,
-  type AnimationParameters,
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Text,
-  Texture,
-  Time,
-} from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
+import { type AnimationController, type AnimationParameters } from '@codexo/exojs/animation';
+import { LightmapLighting, PointLight } from '@codexo/exojs/lighting/2d';
+import { Rectangle } from '@codexo/exojs/math';
+import { BlendModes, Container, Graphics, ScaleModes, Sprite, Text, Texture } from '@codexo/exojs/rendering';
 import { type BoneSocket, Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
+import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 
-// A cutout boss built from separately painted parts on one native skeleton.
-// The left claw slams on an override layer, the right cannon follows the
-// cursor through two-bone IK and kicks on an additive recoil layer, and every
-// effect - lights, sparks, smoke, the muzzle and the hit boxes - hangs off a
-// bone socket, so it moves with the pose that is rendered. Click a part to
-// damage it: the head cracks, an arm breaks off, and the core brings it down.
+// The claw uses an override layer while the cannon combines two-bone IK and additive recoil.
 
 // ---------------------------------------------------------------------------
 // Synthetic parts, painted once into one atlas.
@@ -664,13 +645,8 @@ class TitanScene extends Scene {
       ? Math.max(0, this.coreLight.intensity - dt * 1.5)
       : 1.6 + (this.skeleton.slot('core').alpha - 0.75) * 3;
 
-    const parts = (Object.entries(this.health) as Array<[BodyPart, number]>)
-      .map(([name, hp]) => `${name} ${hp > 0 ? hp : 'X'}`)
-      .join('   ');
-
-    this.status.text = this.defeated
-      ? 'Titan down. Reload to fight again.'
-      : `Click parts to damage them   |   ${parts}   |   base: ${this.anim.state()} attack: ${this.anim.state('attack') ?? '-'}`;
+    this.status.style.fontSize = 32;
+    this.status.text = this.defeated ? 'Titan down' : this.time < 3 ? 'Strike the glowing core' : '';
   }
 
   override unload(): void {

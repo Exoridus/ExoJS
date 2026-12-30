@@ -1,4 +1,5 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, Loader, Texture } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, Loader } from '@codexo/exojs/assets';
+import { Texture } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { SpatialPrefabData } from '#assets/spatialAssetData';

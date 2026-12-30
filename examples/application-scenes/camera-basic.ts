@@ -1,14 +1,6 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class CameraBasicScene extends Scene {
   private bunny!: Sprite;
@@ -20,7 +12,7 @@ class CameraBasicScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.bunny = new Sprite(this.loader.get(assets.ship));
+    this.bunny = new Sprite(this.loader.get(assets.textures.ship));
     this.bunny.setAnchor(0.5).setPosition(width / 2, height / 2);
 
     this.grid = new Graphics();

@@ -1,4 +1,5 @@
-import { AnimationController, AnimationSystem, Time } from '@codexo/exojs';
+import { Time } from '@codexo/exojs';
+import { AnimationController, AnimationSystem } from '@codexo/exojs/animation';
 import { describe, expect, test } from 'vitest';
 
 import { createSpatialAnimationController } from '#animation/createSpatialAnimationController';

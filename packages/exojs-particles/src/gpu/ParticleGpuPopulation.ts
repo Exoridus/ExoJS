@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import type { Matrix } from '@codexo/exojs';
+import type { Matrix } from '@codexo/exojs/math';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { GpuParticleFieldBindings, GpuParticleFieldSource, GpuParticleFluidExchange } from '#GpuParticleFieldBindings';
@@ -396,7 +396,7 @@ export class ParticleGpuPopulation {
     this._scalarDestination(bindings, bindings.densityAttribute, 30);
     this._scalarDestination(bindings, bindings.temperatureAttribute, 31);
     this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision, shape, distance, surface);
-    backend.flush();
+    backend.flushPending();
   }
 
   public update(dt: number): void {

@@ -1,4 +1,4 @@
-import { AudioBus, type AudioEffect, getAudioContext } from '@codexo/exojs';
+import { AudioBus, type AudioEffect, getAudioContext } from '@codexo/exojs/audio';
 
 import { AutoWahEffect } from '../../src/effects/AutoWahEffect';
 import { BitCrusherEffect } from '../../src/effects/BitCrusherEffect';

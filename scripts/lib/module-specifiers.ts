@@ -10,6 +10,8 @@
  * mocks (`vi.mock()` and friends). A specifier-shaped string anywhere else - a
  * comment, a JSDoc example, a string literal type, a URL - is left alone.
  */
+import { dirname, join, resolve } from 'node:path';
+
 import ts from 'typescript';
 
 export interface SpecifierOccurrence {
@@ -127,4 +129,19 @@ export const rewriteModuleSpecifiers = (
   }
 
   return result;
+};
+
+/** NodeNext resolves .js specifiers to their shipped .d.ts files, including directory barrels. */
+export const relativeDeclarationSpecifier = (file: string, specifier: string, shipped: ReadonlySet<string>): string | undefined => {
+  if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
+    return undefined;
+  }
+
+  const base = resolve(dirname(file), specifier);
+
+  if (shipped.has(`${base}.d.ts`)) {
+    return `${specifier}.js`;
+  }
+
+  return shipped.has(join(base, 'index.d.ts')) ? `${specifier}/index.js` : undefined;
 };

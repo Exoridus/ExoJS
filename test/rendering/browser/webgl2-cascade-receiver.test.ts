@@ -37,7 +37,8 @@ const runCase = async (scenario: ReceiverCase): Promise<void> => {
   const backend = await createWebGl2TestBackend(RECEIVER_SIZE);
   const tables = probeTables(scenario.segments, [], RECEIVER_WORLD, RECEIVER_CELL);
   const mask = probeMask();
-  const filter = ShaderFilter.from(receiverShader, {
+  const filter = new ShaderFilter({
+    shader: receiverShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,

@@ -4,42 +4,73 @@
  * Start a site from the same freshly built checkout, then select explicit paths:
  *   pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts \
  *     --base-url http://127.0.0.1:4321/ExoJS/next/ --only filters/custom-fragment-shader
- *   ... --recipe featured                     # the bounded list in gallery-capture-recipes.ts
+ *   ... --recipe gallery                      # every public example, as gallery-capture-recipes.ts directs
+ *   ... --built-site dist --recipe gallery    # capture and update the verified built site
  *   ... --version 0.20.0 --only path/to/example # matching release catalog and runtime
  *   ... --executable-path /path/to/chromium --browser-args-file /path/to/args.json
  *   ... --stills-only                          # explicitly omit motion clips
  *   ... --serve                                # own a temporary local Astro server
  *   ... --run-before-capture                   # press the workspace Run button explicitly
  *
- * Motion needs FFmpeg. It is observed wall-clock video, not a simulation-frame claim.
+ * Motion needs FFmpeg. Captures advance on a fixed frame clock.
  * The product assets and manifest go to site/public/playground-media; raw recordings,
  * diagnostics and the capture report stay in an untracked evidence directory.
  */
+import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 
-import { chromium, type Frame, type Page } from 'playwright';
+import { type Browser, chromium, type Frame, type Locator, type Page } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { assertPromotableTree } from '../../scripts/ci/build-artifact.ts';
+import {
+  createSiteBuildManifest,
+  readSiteBuildManifest,
+  serializeSiteBuildManifest,
+  SITE_BUILD_FILE,
+  verifySiteTree,
+} from '../../scripts/pages/site-manifest.ts';
 import { type GalleryMedia, type GalleryMediaManifest, parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import {
+  captureCandidate,
+  captureKey,
+  digest,
+  recordCapture,
+  restoreCapture,
+  saveCapture,
+  verifyGallery,
+} from './gallery-capture-cache.ts';
 import { hasVisibleCanvasContent } from './gallery-capture-image';
-import { GALLERY_CAPTURE_RECIPES, type GalleryCaptureRecipe } from './gallery-capture-recipes';
+import {
+  changedExamples,
+  GALLERY_CAPTURE_RECIPES,
+  type GalleryCaptureRecipe,
+  type GalleryCaptureStep,
+  qualificationRecipes,
+  selectGalleryRecipes,
+} from './gallery-capture-recipes';
 import { isSameCaptureExample, isSameCaptureSource } from './gallery-capture-source';
 import { getGalleryRuntimeFingerprint } from './gallery-runtime-fingerprint';
+import { type CaptureWindow, encodePreview, installCapture, stepPreview } from './preview-capture.ts';
+import { serveBuiltSite } from './serve-built-site.ts';
 
 const runFile = promisify(execFile);
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values } = parseArgs({
   options: {
     'base-url': { type: 'string', default: 'http://127.0.0.1:4321/ExoJS/' },
+    'built-site': { type: 'string' },
+    'source-root': { type: 'string' },
     version: { type: 'string', default: 'current' },
     only: { type: 'string' },
     recipe: { type: 'string' },
-    out: { type: 'string', default: join(repoRoot, 'site/public/playground-media') },
+    cache: { type: 'string' },
+    out: { type: 'string' },
     'evidence-dir': { type: 'string', default: join(repoRoot, '.workspace/visual-review/current/gallery-capture') },
     'executable-path': { type: 'string' },
     'browser-args-file': { type: 'string' },
@@ -49,20 +80,20 @@ const { values } = parseArgs({
     'stills-only': { type: 'boolean', default: false },
     serve: { type: 'boolean', default: false },
     'run-before-capture': { type: 'boolean', default: false },
-    'timeout-ms': { type: 'string', default: '60000' },
+    'timeout-ms': { type: 'string', default: '120000' },
     help: { type: 'boolean', default: false },
   },
 });
 
 if (values.help) {
   console.log(
-    'Capture real Playground thumbnails: --base-url URL (--only path[,path] | --recipe featured) [--version current] [--stills-only] [--executable-path PATH] [--browser-args-file JSON]',
+    'Capture real Playground thumbnails: --base-url URL (--only path[,path] | --recipe gallery|smoke) [--cache DIR] [--version current] [--stills-only] [--executable-path PATH] [--browser-args-file JSON]',
   );
   process.exit(0);
 }
 
-if ((!values.only && values.recipe !== 'featured') || (values.only && values.recipe) || (values.recipe && values.recipe !== 'featured')) {
-  throw new Error('Choose --only with explicit example paths, or --recipe featured. The entire catalog is never swept implicitly.');
+if (values.only ? values.recipe : values.recipe !== 'gallery' && values.recipe !== 'smoke') {
+  throw new Error('Choose --only with explicit example paths, --recipe smoke or --recipe gallery.');
 }
 
 const version = values.version!;
@@ -81,7 +112,7 @@ if (!Number.isFinite(timeoutMs) || timeoutMs < 1000 || timeoutMs > 180_000) {
   throw new Error('--timeout-ms must be between 1000 and 180000.');
 }
 
-const base = new URL(values['base-url']!);
+let base = new URL(values['base-url']!);
 
 if (!['http:', 'https:'].includes(base.protocol) || !base.pathname.endsWith('/')) {
   throw new Error('--base-url must be an HTTP(S) URL with a trailing slash.');
@@ -93,11 +124,16 @@ if (paths?.some(path => !/^(?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_-]+\.js$/.test(path))
   throw new Error('--only accepts comma-separated catalog paths, such as filters/custom-fragment-shader.');
 }
 
-const recipes: readonly GalleryCaptureRecipe[] = paths
-  ? [...new Set(paths)].map(
-      path => GALLERY_CAPTURE_RECIPES.find(recipe => recipe.path === path) ?? { path, settleMs: 1200, durationMs: 3000 },
-    )
-  : GALLERY_CAPTURE_RECIPES;
+const sourceRoot = values['source-root'] ? resolve(values['source-root']) : repoRoot;
+const catalog = JSON.parse(await readFile(join(sourceRoot, 'examples/examples.json'), 'utf8'));
+const recipes: readonly GalleryCaptureRecipe[] =
+  values.recipe === 'smoke'
+    ? qualificationRecipes(changedExamples())
+    : paths
+      ? [...new Set(paths)].map(
+          path => GALLERY_CAPTURE_RECIPES.find(recipe => recipe.path === path) ?? { path, settleMs: 1200, durationMs: 3000 },
+        )
+      : selectGalleryRecipes(catalog);
 const capturesMotion = !values['stills-only'] && recipes.some(recipe => recipe.durationMs > 0);
 
 if (capturesMotion) {
@@ -118,7 +154,66 @@ if (values['browser-args-file']) {
   extraArgs = [...parsed, ...extraArgs];
 }
 
-const output = resolve(values.out!);
+const builtSite = values['built-site'] ? resolve(values['built-site']) : null;
+
+if (values['source-root'] && !builtSite) {
+  throw new Error('--source-root requires a verified --built-site.');
+}
+
+const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+const packageVersion = (JSON.parse(await readFile(join(sourceRoot, 'package.json'), 'utf8')) as { version: string }).version;
+const runtimeFingerprint = getGalleryRuntimeFingerprint(sourceRoot);
+const siteManifest = builtSite ? readSiteBuildManifest(builtSite) : null;
+
+if (builtSite && siteManifest) {
+  if (values.serve || values['run-before-capture'] || version !== 'current') {
+    throw new Error('--built-site captures the current built examples directly.');
+  }
+
+  const problems = verifySiteTree(builtSite, siteManifest);
+
+  if (siteManifest.sourceSha !== sourceSha || siteManifest.packageVersion !== packageVersion || problems.length) {
+    throw new Error(`The built site must verify against the current checkout: ${problems.join(', ')}`);
+  }
+}
+
+const cache = values.cache && resolve(values.cache);
+const qualify = builtSite && values.recipe && !values['source-root'];
+
+if (values.recipe === 'smoke' && !qualify) {
+  throw new Error('Smoke captures require the current built site.');
+}
+
+if (cache && !qualify) {
+  throw new Error('Reuse requires a verified current site and an explicit recipe.');
+}
+
+if (qualify && (values['stills-only'] || values.out || values.renderer !== 'webgl2')) {
+  throw new Error('Qualification requires unmodified product recipes.');
+}
+
+let candidate: ReturnType<typeof captureCandidate> | undefined;
+
+if (qualify && builtSite && siteManifest) {
+  assert.deepEqual(JSON.parse(await readFile(join(builtSite, 'examples/examples.json'), 'utf8')), catalog);
+  const paths = selectGalleryRecipes(catalog).map(recipe => recipe.path);
+  assert.deepEqual(paths.sort(), GALLERY_CAPTURE_RECIPES.map(recipe => recipe.path).sort());
+  assert.equal(new Set(paths).size, paths.length);
+  const info = await readFile(join(builtSite, 'vendor/exojs/esm/core/BuildInfo.js'), 'utf8');
+  const revision = /revision: "([a-f0-9]{7,40})"/.exec(info)?.[1];
+  assert.ok(revision, 'Missing clean Core revision');
+
+  if (!sourceSha.startsWith(revision)) {
+    const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+    assertPromotableTree(sourceRoot, built, sourceSha, true);
+  }
+
+  candidate = captureCandidate(builtSite, siteManifest, runtimeFingerprint, revision);
+}
+
+const builtMedia = builtSite && join(builtSite, 'playground-media');
+const staging = builtMedia && !values.out ? await mkdtemp(join(dirname(builtSite!), '.gallery-')) : null;
+const output = resolve(values.out ?? (staging && join(staging, 'media')) ?? join(repoRoot, 'site/public/playground-media'));
 const evidence = resolve(values['evidence-dir']!);
 await mkdir(output, { recursive: true });
 await mkdir(evidence, { recursive: true });
@@ -130,15 +225,16 @@ if (!manifest) {
   throw new Error('The existing media manifest is invalid. Repair it before capturing more assets.');
 }
 
-const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-const packageVersion = (JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
-const runtimeFingerprint = getGalleryRuntimeFingerprint(repoRoot);
-const viewport = { width: 1440, height: 1000 };
+const defaultViewport = builtSite ? { width: 640, height: 360 } : { width: 1440, height: 1000 };
 const successes: GalleryMedia[] = [];
 const failures: Array<{ path: string; message: string; pageErrors: string[] }> = [];
 let stopServer: (() => Promise<void>) | undefined;
 
-if (values.serve) {
+if (builtSite && siteManifest) {
+  const { port, server } = await serveBuiltSite(builtSite, siteManifest.basePath.replace(/\/$/, ''));
+  base = new URL(`http://127.0.0.1:${port}${siteManifest.basePath}`);
+  stopServer = () => new Promise(resolveClose => server.close(() => resolveClose()));
+} else if (values.serve) {
   if (!['localhost', '127.0.0.1'].includes(base.hostname)) {
     throw new Error('--serve requires a loopback --base-url.');
   }
@@ -154,43 +250,98 @@ if (values.serve) {
   stopServer = () => server.stop();
 }
 
-const browser = await chromium
-  .launch({
-    headless: true,
-    executablePath: values['executable-path'],
-    args: [...(values.renderer === 'webgl2' ? CHROMIUM_WEBGL2_ARGS : CHROMIUM_WEBGPU_ARGS), ...extraArgs],
-  })
-  .catch(async error => {
-    await stopServer?.();
+const browsers = new Map<string, Browser>();
 
-    throw error;
+/** One browser per renderer: an example that only runs on WebGPU cannot share the WebGL2 one. */
+const openBrowser = async (renderer: string): Promise<Browser> => {
+  const browser =
+    browsers.get(renderer) ??
+    (await chromium.launch({
+      headless: true,
+      executablePath: values['executable-path'],
+      args: [...(renderer === 'webgl2' ? CHROMIUM_WEBGL2_ARGS : [...CHROMIUM_WEBGPU_ARGS, '--use-angle=swiftshader']), ...extraArgs],
+    }));
+  browsers.set(renderer, browser);
+
+  return browser;
+};
+
+/** Time stands still meanwhile, so the example is as old as any other one when its recipe starts. */
+const drawWhile = async (frame: Frame, wait: Promise<unknown>): Promise<void> => {
+  let waiting = true;
+  const settled = wait.finally(() => {
+    waiting = false;
   });
+  settled.catch(() => undefined);
 
-const waitForRuntime = async (page: Page): Promise<Frame> => {
-  const iframe = page.locator('iframe[src*="preview.html"]').first();
-  await iframe.waitFor({ state: 'visible', timeout: timeoutMs });
-  const frame = await (await iframe.elementHandle())?.contentFrame();
+  while (waiting) {
+    await stepPreview(frame, 0);
+    await frame.waitForTimeout(20);
+  }
+
+  await settled;
+};
+
+const waitForRuntime = async (page: Page, loadsInFrames: boolean): Promise<Frame> => {
+  let frame: Frame | null | undefined = page.mainFrame();
+
+  if (builtSite) {
+    const ready = page.waitForFunction(() => (window as CaptureWindow).captureReady, null, { polling: 50, timeout: timeoutMs });
+    await (loadsInFrames ? drawWhile(frame, ready) : ready);
+  } else {
+    const iframe = page.locator('iframe[src*="preview.html"]').first();
+    await iframe.waitFor({ state: 'visible', timeout: timeoutMs });
+    frame = await (await iframe.elementHandle())?.contentFrame();
+  }
 
   if (!frame) {
     throw new Error('The Playground preview did not create a browsing context.');
   }
 
   await frame.waitForSelector('canvas', { state: 'visible', timeout: timeoutMs });
-  await frame.waitForFunction(
+  const running = frame.waitForFunction(
     () => {
       const status = (window as Window & { __EXAMPLE_RENDERER_STATUS__?: { phase: string; actual: string | null } })
         .__EXAMPLE_RENDERER_STATUS__;
-      const observed = (window as Window & { __EXO_GALLERY_CONTEXTS__?: WeakMap<HTMLCanvasElement, string> }).__EXO_GALLERY_CONTEXTS__?.get(
-        document.querySelector('canvas')!,
-      );
+      const observed = (window as CaptureWindow).captureContexts?.get(document.querySelector('canvas')!);
 
       return status ? status.actual && (status.phase === 'active' || status.phase === 'fallback') : observed;
     },
     undefined,
-    { timeout: timeoutMs },
+    { polling: 50, timeout: timeoutMs },
   );
+  await (loadsInFrames ? drawWhile(frame, running) : running);
 
   return frame;
+};
+
+const performStep = async (page: Page, canvas: Locator, step: GalleryCaptureStep): Promise<void> => {
+  const point = step.move ?? step.click ?? step.press;
+
+  if (point) {
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + box.width * point.x, box.y + box.height * point.y);
+  }
+
+  if (step.press || step.click) {
+    await page.mouse.down();
+  }
+
+  if (step.click || step.release) {
+    await page.mouse.up();
+  }
+
+  if (step.key || step.hold) {
+    await canvas.focus();
+  }
+
+  if (step.key) {
+    await page.keyboard.press(step.key);
+  }
+
+  if (step.hold) {
+    await page.keyboard.down(step.hold);
+  }
 };
 
 const checkImage = async (page: Page, bytes: Buffer): Promise<void> => {
@@ -214,64 +365,141 @@ const checkImage = async (page: Page, bytes: Buffer): Promise<void> => {
   }
 };
 
-// Element screenshots can temporarily resize Chromium's screencast surface.
-// Crop a normal viewport screenshot so recording geometry stays stable.
-const captureCanvas = async (page: Page, box: { x: number; y: number; width: number; height: number }): Promise<Buffer> => {
-  const viewportImage = await page.screenshot({ type: 'png', scale: 'css', timeout: timeoutMs });
-  const cropped = await page.evaluate(
-    async ({ encoded, bounds }) => {
-      const source = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([source], { type: 'image/png' }));
-      const surface = new OffscreenCanvas(Math.floor(bounds.width), Math.floor(bounds.height));
-      surface.getContext('2d')!.drawImage(image, -Math.floor(bounds.x), -Math.floor(bounds.y));
-      image.close();
+const publish = async (entry: GalleryMedia): Promise<void> => {
+  manifest.entries = manifest.entries.filter(item => item.examplePath !== entry.examplePath || item.version !== version);
+  manifest.entries.push(entry);
+  manifest.entries.sort((left, right) => left.version.localeCompare(right.version) || left.examplePath.localeCompare(right.examplePath));
+  await writeFile(`${manifestPath}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`);
+  await rename(`${manifestPath}.tmp`, manifestPath);
+  successes.push(entry);
+};
 
-      return Array.from(new Uint8Array(await (await surface.convertToBlob({ type: 'image/png' })).arrayBuffer()));
-    },
-    { encoded: viewportImage.toString('base64'), bounds: box },
+const receipts = new Map<string, ReturnType<typeof recordCapture>>();
+const reused: string[] = [];
+const softwareByRenderer = new Map<string, string>();
+
+const captureSoftware = async (renderer: string, browser: Browser): Promise<string> => {
+  const known = softwareByRenderer.get(renderer);
+
+  if (known) {
+    return known;
+  }
+
+  const session = await browser.newBrowserCDPSession();
+  const { gpu } = await session.send('SystemInfo.getInfo');
+  await session.detach();
+  const scripts = [
+    'site/scripts/capture-gallery.ts',
+    'site/scripts/gallery-capture-cache.ts',
+    'site/scripts/gallery-capture-image.ts',
+    'site/scripts/gallery-capture-source.ts',
+    'site/scripts/preview-capture.ts',
+    'site/scripts/serve-built-site.ts',
+    'scripts/ci/browser-profiles.ts',
+    'pnpm-lock.yaml',
+  ];
+  const identity = digest(
+    JSON.stringify({
+      renderer,
+      extraArgs,
+      executable: values['executable-path']
+        ? digest(await readFile(values['executable-path']))
+        : chromium
+            .executablePath()
+            .split('/')
+            .find(part => part.startsWith('chromium-')),
+      browser: browser.version(),
+      devices: gpu.devices,
+      angle: gpu.auxAttributes?.['glRenderer'],
+      platform: process.platform,
+      arch: process.arch,
+      node: process.version,
+      image: process.env['ImageVersion'],
+      encoder: capturesMotion ? (await runFile(values.ffmpeg!, ['-version'])).stdout : null,
+      scripts: await Promise.all(scripts.map(async path => digest(await readFile(join(repoRoot, path))))),
+    }),
   );
+  softwareByRenderer.set(renderer, identity);
 
-  return Buffer.from(cropped);
+  return identity;
 };
 
 try {
   for (const recipe of recipes) {
     const durationMs = values['stills-only'] ? 0 : recipe.durationMs;
+    const renderer = recipe.renderer ?? values.renderer!;
+    const viewport = (builtSite && recipe.viewport) || defaultViewport;
+    const browser = await openBrowser(renderer);
+    const software = candidate ? await captureSoftware(renderer, browser) : '';
+
+    if (candidate && cache) {
+      let hit;
+
+      try {
+        hit = restoreCapture(cache, output, candidate, recipe, software);
+      } catch (error) {
+        console.log(`[gallery-capture] MISS ${recipe.path}: ${String(error).split('\n')[0]}`);
+      }
+
+      if (hit) {
+        receipts.set(recipe.path, hit.receipt);
+        await publish(hit.entry);
+        reused.push(recipe.path);
+        console.log(`[gallery-capture] REUSE ${recipe.path} from ${hit.receipt.original.sourceSha}`);
+        continue;
+      }
+    }
+
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 1,
       colorScheme: 'dark',
       reducedMotion: 'no-preference',
-      ...(durationMs > 0 ? { recordVideo: { dir: evidence, size: viewport } } : {}),
     });
-    await context.addInitScript(() => {
-      const observed = new WeakMap<HTMLCanvasElement, string>();
-      (window as Window & { __EXO_GALLERY_CONTEXTS__?: WeakMap<HTMLCanvasElement, string> }).__EXO_GALLERY_CONTEXTS__ = observed;
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...options: unknown[]) {
-        const result = Reflect.apply(original, this, [kind, ...options]);
-
-        if (result && (kind === 'webgl2' || kind === 'webgpu')) {
-          observed.set(this, kind);
-        }
-
-        return result;
-      } as typeof original;
+    await context.addInitScript(installCapture, {
+      seed: 1,
+      renderer,
+      readsTexture: recipe.renderer === 'webgpu',
+      ...(builtSite ? { example: `./examples/${recipe.path}` } : {}),
     });
 
-    if (values.renderer === 'webgl2') {
+    if (renderer === 'webgl2') {
       await context.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }));
     }
 
+    const requests = new Set<string>();
+
+    if (candidate) {
+      context.on('request', request => {
+        const url = new URL(request.url());
+
+        if (url.protocol === 'data:' || url.protocol === 'blob:') {
+          return;
+        }
+
+        requests.add(
+          url.origin === base.origin && url.pathname.startsWith(base.pathname)
+            ? decodeURIComponent(url.pathname.slice(base.pathname.length))
+            : url.href,
+        );
+      });
+    }
+
     const page = await context.newPage();
+    // Software rendering can take longer for one picture of a large scene than Playwright waits by default.
+    page.setDefaultTimeout(timeoutMs);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     let closed = false;
 
     try {
-      const url = new URL('en/playground/', base);
-      url.searchParams.set('version', version);
-      url.searchParams.set('example', recipe.path.replace(/\.js$/, ''));
+      const url = new URL(builtSite ? 'preview.html?source-key=exo-capture' : 'playground/', base);
+
+      if (!builtSite) {
+        url.searchParams.set('version', version);
+        url.searchParams.set('example', recipe.path.replace(/\.js$/, ''));
+      }
+
       const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
       if (!response?.ok()) {
@@ -286,28 +514,52 @@ try {
             .getByText('Files changed during compilation. Run again to apply the latest edits.', { exact: true })
             .waitFor({ state: 'visible', timeout: timeoutMs }),
         ]);
+        // The auto-started document can still be loading when Run starts compiling its replacement.
+        const previous = await page.evaluate(() => document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]')?.src);
         await page.getByRole('button', { name: 'Run', exact: true }).click({ timeout: timeoutMs });
+        await page.waitForFunction(
+          before => {
+            const preview = document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]');
+
+            return preview && preview.src !== before && preview.contentWindow?.location.href === preview.src;
+          },
+          previous,
+          { timeout: timeoutMs },
+        );
       }
 
-      const frame = await waitForRuntime(page);
+      const frame = await waitForRuntime(page, recipe.loadsInFrames ?? false);
+
+      if (recipe.renderer === 'webgpu') {
+        // The engine owns the canvas before its pipelines are ready, and draws nothing until then.
+        const drawn = frame
+          .waitForFunction(() => (window as CaptureWindow).capturePixels, null, { polling: 50, timeout: timeoutMs })
+          .catch((cause: Error) => {
+            throw new Error(`The example drew nothing into its WebGPU canvas: ${cause.message}`, { cause });
+          });
+        await drawWhile(frame, drawn);
+      }
+
       const mountedAt = Date.now();
       const actual = await frame.evaluate(async () => {
         const { buildInfo } = await import('@codexo/exojs');
-        const state = window as Window & {
+        const state = window as CaptureWindow & {
           __EXAMPLE_RENDERER_STATUS__?: { actual: string | null };
           __EXAMPLE_META__?: { path?: string };
-          __EXO_GALLERY_CONTEXTS__?: WeakMap<HTMLCanvasElement, string>;
         };
 
         return {
           version: buildInfo.version,
           revision: buildInfo.revision,
-          renderer: state.__EXAMPLE_RENDERER_STATUS__?.actual ?? state.__EXO_GALLERY_CONTEXTS__?.get(document.querySelector('canvas')!),
+          renderer: state.__EXAMPLE_RENDERER_STATUS__?.actual ?? state.captureContexts?.get(document.querySelector('canvas')!),
           path: state.__EXAMPLE_META__?.path,
         };
       });
 
-      if (!isSameCaptureExample(recipe.path, actual.path) || actual.version !== (version === 'current' ? packageVersion : version)) {
+      if (
+        (!builtSite && !isSameCaptureExample(recipe.path, actual.path)) ||
+        actual.version !== (version === 'current' ? packageVersion : version)
+      ) {
         throw new Error(`The loaded runtime does not match the requested example/version: ${JSON.stringify(actual)}.`);
       }
 
@@ -316,16 +568,22 @@ try {
       }
 
       if (version === 'current') {
-        const revision = actual.revision.replace(/-dirty$/, '');
+        const revision = actual.revision;
 
-        if (revision.length < 7 || !sourceSha.startsWith(revision)) {
-          throw new Error(
-            `The runtime was built from ${actual.revision}, not this checkout. Rebuild the engine and site before capturing.`,
-          );
+        if (!/^[a-f0-9]{7,40}$/.test(revision)) {
+          throw new Error('Gallery media requires a clean runtime build with an identified revision. Rebuild the engine and site.');
+        }
+
+        if (!sourceSha.startsWith(revision)) {
+          const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], {
+            encoding: 'utf8',
+            cwd: sourceRoot,
+          }).trim();
+          assertPromotableTree(sourceRoot, built, sourceSha, true);
         }
 
         const sourceResponse = await context.request.get(new URL(`examples/${recipe.path.replace(/\.js$/, '.ts')}`, base).toString());
-        const source = await readFile(join(repoRoot, 'examples', recipe.path.replace(/\.js$/, '.ts')), 'utf8');
+        const source = await readFile(join(sourceRoot, 'examples', recipe.path.replace(/\.js$/, '.ts')), 'utf8');
 
         if (!sourceResponse.ok() || !isSameCaptureSource(source, await sourceResponse.text())) {
           throw new Error('The served example source differs from this checkout. Sync examples and restart the site before capturing.');
@@ -335,42 +593,44 @@ try {
       const canvas = frame.locator('canvas').first();
       await canvas.scrollIntoViewIfNeeded();
 
-      if (recipe.prepareKey) {
-        await canvas.focus();
-        await page.keyboard.press(recipe.prepareKey);
+      const fps = 30;
+      const frameMs = 1000 / fps;
+      const warmup = Math.ceil(recipe.settleMs / frameMs);
+      const steps = [...(recipe.prepare ?? [])];
+
+      for (let frameIndex = 0; frameIndex < warmup; frameIndex++) {
+        while (steps[0] && steps[0].ms <= frameIndex * frameMs) {
+          await performStep(page, canvas, steps.shift()!);
+        }
+
+        await stepPreview(frame, frameIndex * frameMs);
       }
 
-      await page.waitForTimeout(recipe.settleMs);
-
-      if (recipe.pointer) {
-        const bounds = (await canvas.boundingBox())!;
-        await page.mouse.move(bounds.x + bounds.width * recipe.pointer.x, bounds.y + bounds.height * recipe.pointer.y);
-        await page.waitForTimeout(150);
+      if (steps.length > 0) {
+        throw new Error('Every prepared step must happen within settleMs.');
       }
 
       const box = (await canvas.boundingBox())!;
 
       if (box.x < 0 || box.y < 0 || box.x + box.width > viewport.width || box.y + box.height > viewport.height) {
-        throw new Error('The canvas must fit inside the capture viewport. Adjust the viewport or preview layout before publishing.');
+        throw new Error('The canvas must fit inside the capture viewport.');
       }
 
-      const slug = recipe.path.replace(/\.js$/, '').replaceAll('/', '--');
-      const imageBytes = await captureCanvas(page, box);
+      const point = (fraction: { x: number; y: number }) => ({
+        x: box.x + box.width * fraction.x,
+        y: box.y + box.height * fraction.y,
+      });
+      const clip = {
+        x: Math.ceil(box.x),
+        y: Math.ceil(box.y),
+        width: Math.floor((box.width - 1) / 2) * 2,
+        height: Math.floor((box.height - 1) / 2) * 2,
+      };
 
-      try {
-        await checkImage(page, imageBytes);
-      } catch (error) {
-        await writeFile(join(evidence, `${slug}.rejected.png`), imageBytes);
-
-        throw error;
+      if (recipe.pointer) {
+        const { x, y } = point(recipe.pointer);
+        await page.mouse.move(x, y);
       }
-
-      const fingerprint = version === 'current' ? runtimeFingerprint.slice(0, 12) : version.replaceAll('.', '-');
-      const folder = `${version === 'current' ? 'current' : 'releases'}/${fingerprint}`;
-      let name = `${slug}-${createHash('sha256').update(imageBytes).digest('hex').slice(0, 10)}`;
-      await mkdir(join(output, folder), { recursive: true });
-      let video = durationMs > 0 ? `playground-media/${folder}/${name}.webm` : undefined;
-      const clipStartedAt = Date.now();
 
       if (recipe.key && durationMs > 0) {
         await canvas.focus();
@@ -378,78 +638,104 @@ try {
       }
 
       if (recipe.click && durationMs > 0) {
-        await page.mouse.click(box.x + box.width * recipe.click.x, box.y + box.height * recipe.click.y);
+        const { x, y } = point(recipe.click);
+        await page.mouse.click(x, y);
       }
 
-      if (recipe.drag && durationMs > 0) {
-        const { from, to } = recipe.drag;
-        await page.mouse.move(box.x + box.width * from.x, box.y + box.height * from.y);
-        await page.mouse.down();
+      const drag = durationMs > 0 ? recipe.drag : undefined;
 
-        for (let step = 1; step <= 12; step++) {
-          const amount = step / 12;
-          await page.mouse.move(
-            box.x + box.width * (from.x + (to.x - from.x) * amount),
-            box.y + box.height * (from.y + (to.y - from.y) * amount),
-          );
-          await page.waitForTimeout(recipe.drag.durationMs / 12);
+      if (drag) {
+        const { x, y } = point(drag.from);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+      }
+
+      const slug = recipe.path.replace(/\.js$/, '').replaceAll('/', '--');
+      const fingerprint = version === 'current' ? runtimeFingerprint.slice(0, 12) : version.replaceAll('.', '-');
+      const folder = `${version === 'current' ? 'current' : 'releases'}/${fingerprint}`;
+      await mkdir(join(output, folder), { recursive: true });
+      const frames = Math.max(1, Math.round(durationMs / frameMs));
+      const staging = await mkdtemp(join(evidence, 'frames-'));
+      const clipStartedAt = Date.now();
+      let imageBytes: Buffer;
+      let video: string | undefined;
+      let name: string;
+
+      try {
+        let dragging = drag !== undefined;
+
+        for (let index = 0; index < frames; index++) {
+          if (drag && dragging) {
+            const amount = Math.min(1, (index * frameMs) / drag.durationMs);
+            const { x, y } = point({
+              x: drag.from.x + (drag.to.x - drag.from.x) * amount,
+              y: drag.from.y + (drag.to.y - drag.from.y) * amount,
+            });
+            await page.mouse.move(x, y);
+
+            if (amount === 1) {
+              await page.mouse.up();
+              dragging = false;
+            }
+          }
+
+          await stepPreview(frame, (warmup + index) * frameMs);
+          const path = join(staging, `${String(index).padStart(4, '0')}.png`);
+
+          if (recipe.renderer === 'webgpu') {
+            const pixels = await frame.evaluate(() => (window as CaptureWindow).capturePixels!);
+            await writeFile(path, Buffer.from(pixels.slice(pixels.indexOf(',') + 1), 'base64'));
+          } else {
+            await page.screenshot({ clip, scale: 'css', path });
+          }
         }
 
-        await page.mouse.up();
+        if (errors.length > 0) {
+          throw new Error(`The page raised an uncaught error: ${errors.join('; ')}`);
+        }
+
+        const poster = Math.min(frames - 1, Math.round((recipe.posterMs ?? 0) / frameMs));
+        imageBytes = await readFile(join(staging, `${String(poster).padStart(4, '0')}.png`));
+
+        try {
+          await checkImage(page, imageBytes);
+        } catch (error) {
+          await writeFile(join(evidence, `${slug}.rejected.png`), imageBytes);
+
+          throw error;
+        }
+
+        let movie: Buffer | undefined;
+
+        if (frames > 1) {
+          const target = join(staging, 'clip.webm');
+          await encodePreview(staging, fps, target, values.ffmpeg);
+
+          if ((await stat(target)).size > 2_000_000) {
+            throw new Error('The motion preview exceeds the two-megabyte product-media budget.');
+          }
+
+          movie = await readFile(target);
+        }
+
+        const hash = createHash('sha256').update(imageBytes);
+
+        if (movie) {
+          hash.update(movie);
+        }
+
+        name = `${slug}-${hash.digest('hex').slice(0, 10)}`;
+
+        if (movie) {
+          video = `playground-media/${folder}/${name}.webm`;
+          await writeFile(join(output, folder, `${name}.webm`), movie);
+        }
+      } finally {
+        await rm(staging, { recursive: true, force: true });
       }
 
-      if (durationMs > 0) {
-        await page.waitForTimeout(Math.max(250, durationMs + 250 - (Date.now() - clipStartedAt)));
-      }
-
-      if (errors.length > 0) {
-        throw new Error(`The page raised an uncaught error: ${errors.join('; ')}`);
-      }
-
-      const recording = page.video();
       await context.close();
       closed = true;
-
-      if (video && recording) {
-        const raw = await recording.path();
-        const width = Math.floor(box.width / 2) * 2;
-        const height = Math.floor(box.height / 2) * 2;
-        const crop = `crop=${width}:${height}:${Math.floor(box.x)}:${Math.floor(box.y)},fps=15,scale='min(640,iw)':-2:flags=neighbor`;
-        const target = join(evidence, `${name}.crop.webm`);
-        await runFile(values.ffmpeg!, [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-sseof',
-          String(-(durationMs + 250) / 1000),
-          '-i',
-          raw,
-          '-t',
-          String(durationMs / 1000),
-          '-vf',
-          crop,
-          '-an',
-          '-c:v',
-          'libvpx-vp9',
-          '-crf',
-          '40',
-          '-b:v',
-          '0',
-          '-pix_fmt',
-          'yuv420p',
-          target,
-        ]);
-
-        if ((await stat(target)).size > 2_000_000) {
-          throw new Error('The motion preview exceeds the two-megabyte product-media budget. Shorten the recipe or lower its resolution.');
-        }
-
-        const movieBytes = await readFile(target);
-        name = `${slug}-${createHash('sha256').update(imageBytes).update(movieBytes).digest('hex').slice(0, 10)}`;
-        video = `playground-media/${folder}/${name}.webm`;
-        await writeFile(join(output, folder, `${name}.webm`), movieBytes);
-      }
 
       const poster = `playground-media/${folder}/${name}.png`;
       await writeFile(join(output, folder, `${name}.png`), imageBytes);
@@ -468,14 +754,20 @@ try {
         elapsedMs: clipStartedAt - mountedAt,
         renderer: actual.renderer,
       };
-      manifest.entries = manifest.entries.filter(item => item.examplePath !== recipe.path || item.version !== version);
-      manifest.entries.push(entry);
-      manifest.entries.sort(
-        (left, right) => left.version.localeCompare(right.version) || left.examplePath.localeCompare(right.examplePath),
-      );
-      await writeFile(`${manifestPath}.tmp`, `${JSON.stringify(manifest, null, 2)}\n`);
-      await rename(`${manifestPath}.tmp`, manifestPath);
-      successes.push(entry);
+
+      if (candidate) {
+        const dependencies = [...requests].sort();
+        const key = captureKey(candidate, recipe, software, dependencies);
+        const receipt = recordCapture(output, entry, key, dependencies);
+
+        if (cache) {
+          saveCapture(cache, output, recipe, receipt);
+        }
+
+        receipts.set(recipe.path, receipt);
+      }
+
+      await publish(entry);
       console.log(`[gallery-capture] OK ${recipe.path} (${entry.renderer}${video ? ', still + motion' : ', still'})`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -495,16 +787,43 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  await Promise.all([...browsers.values()].map(browser => browser.close()));
   await stopServer?.();
   await writeFile(
     join(evidence, 'report.json'),
-    `${JSON.stringify({ baseUrl: base.toString(), version, sourceSha, runtimeFingerprint, successes, failures }, null, 2)}\n`,
+    `${JSON.stringify({ baseUrl: base.toString(), version, sourceSha, runtimeFingerprint, successes, reused, failures }, null, 2)}\n`,
   );
 }
 
-console.log(`[gallery-capture] Published ${successes.length}/${recipes.length} selected previews to ${manifestPath}.`);
+console.log(
+  `[gallery-capture] Generated ${successes.length - reused.length}, reused ${reused.length}, failed ${failures.length} of ${recipes.length}.`,
+);
 
 if (failures.length > 0) {
+  if (staging) {
+    await rm(staging, { recursive: true, force: true });
+  }
+
   process.exitCode = 1;
+} else if (builtSite && siteManifest && builtMedia && staging) {
+  if (candidate) {
+    const verification = verifyGallery(output, candidate, recipes, receipts);
+    await writeFile(join(output, 'verification.json'), JSON.stringify(verification));
+  }
+
+  const previous = join(staging, 'previous');
+  await rename(builtMedia, previous);
+
+  try {
+    await rename(output, builtMedia);
+    await writeFile(join(staging, SITE_BUILD_FILE), serializeSiteBuildManifest(createSiteBuildManifest(builtSite, siteManifest)));
+    await rename(join(staging, SITE_BUILD_FILE), join(builtSite, SITE_BUILD_FILE));
+  } catch (error) {
+    await rename(builtMedia, output).catch(() => undefined);
+    await rename(previous, builtMedia);
+
+    throw error;
+  }
+
+  await rm(staging, { recursive: true, force: true });
 }

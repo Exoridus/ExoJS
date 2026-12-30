@@ -1,4 +1,6 @@
-import { Container, Keyboard, type RenderingContext, Scene, Sprite } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Container, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
 
 class CameraScene extends Scene {
   private world = new Container();

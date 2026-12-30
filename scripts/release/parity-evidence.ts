@@ -6,7 +6,7 @@
  * A release therefore states "as of this version, this parity holds" - a claim
  * that is only honest if the evidence was measured on the commit being released.
  *
- * Kept apart from `cut.ts` so it can be tested without executing the release
+ * Kept apart from publication so it can be tested without executing the release
  * script, whose module body runs the whole cut on import.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -75,7 +75,7 @@ export const readEvidence = (repoRoot: string): EvidenceDocument => parseEvidenc
  *
  * `head` is HEAD as it stands *before* the release script creates its bump
  * commit - that is the tree the measurement ran against - or every commit that
- * describes that tree (`evidence.ts#claimChain`), claim head last; a stamp
+ * describes that tree, claim head last; a stamp
  * naming any of them, in full or abbreviated, is current.
  */
 export const staleEvidenceReasons = (doc: EvidenceDocument, head: string | readonly string[]): string[] => {

@@ -1,4 +1,4 @@
-import { Vector } from '@codexo/exojs';
+import { Vector } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import { GridSpace } from '../src/spaces/GridSpace';

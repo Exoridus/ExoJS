@@ -1,28 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
 import {
-  ActionMap,
   AnimationClip,
   type AnimationClipDefinition,
   AnimationController,
   type AnimationKey,
   type AnimationLayerOptions,
   type AnimationTransitionOptions,
-  Application,
-  AxisAction,
-  ButtonAction,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Rectangle,
-  ScaleModes,
-  Scene,
-  Sprite,
-  Spritesheet,
-  SystemOrder,
-  Text,
-  Texture,
-} from '@codexo/exojs';
+} from '@codexo/exojs/animation';
+import { ActionMap, AxisAction, ButtonAction, Keyboard } from '@codexo/exojs/input';
+import { Rectangle } from '@codexo/exojs/math';
 import {
   BoxShape,
   CapsuleShape,
@@ -30,19 +16,13 @@ import {
   KinematicMovementComponent,
   PhysicsBodyComponent,
   PhysicsWorld,
-} from '@codexo/exojs/physics';
+} from '@codexo/exojs/physics/2d';
+import { Container, Graphics, ScaleModes, Sprite, Spritesheet, Text, Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
-// One state machine, two looks. The same parameters, transitions and gameplay
-// events drive a cutout skeleton (clips over bones) and a frame-animated sprite
-// (clips over a sprite's texture frame). Movement comes from the physics
-// character controller; animation reads it, and the attack's 'hit' marker -
-// not a timer - decides when damage lands.
-//
-// A/D move (hold Shift to walk), Space jumps, J attacks (press again to combo),
-// K dashes, H staggers, X dies, R respawns, Tab swaps the look.
+// The cutout and sprite sheet share a state machine and gameplay events.
 
 type HeroState = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land' | 'dash' | 'attack1' | 'attack2' | 'stagger' | 'death';
 interface HeroParameters {
@@ -515,8 +495,8 @@ class ActionCharacterScene extends Scene {
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
 
     this.sheet = new Spritesheet(texture, data);
@@ -524,7 +504,7 @@ class ActionCharacterScene extends Scene {
   }
 
   override init(): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const level = new Graphics();
 
     level.fillColor = new Color(54, 66, 84);
@@ -586,7 +566,30 @@ class ActionCharacterScene extends Scene {
     this.root.addChild(level, this.dummy, this.dust, this.player);
     this.ui.addChild(this.status);
     this.status.setPosition(24, 20);
+    this.status.style.fontSize = 32;
+    this.app.input.onPointerDown.add(this.go);
     this.inputs.attach(this.controls);
+  }
+
+  private destination: number | null = null;
+  private readonly go = (_: unknown, x: number, y: number): void => {
+    if (this.dead) {
+      this.respawn();
+
+      return;
+    }
+
+    if (y < 310 && this.character.grounded) {
+      this.character.launch({ x: 0, y: -720 });
+    } else if (Math.abs(x - this.dummy.x) < 95 && Math.abs(this.player.x - this.dummy.x) < 145) {
+      this.trigger('attack');
+    } else {
+      this.destination = x;
+    }
+  };
+
+  override unload(): void {
+    this.app.input.onPointerDown.remove(this.go);
   }
 
   private get anim(): AnimationController<HeroParameters, HeroState> {
@@ -600,7 +603,13 @@ class ActionCharacterScene extends Scene {
       return;
     }
 
-    const input = this.controls.move.value;
+    if (this.controls.move.value || (this.destination !== null && Math.abs(this.destination - this.player.x) <= 10)) {
+      this.destination = null;
+    }
+
+    const input =
+      this.controls.move.value ||
+      (this.destination !== null && Math.abs(this.destination - this.player.x) > 10 ? Math.sign(this.destination - this.player.x) : 0);
     const locked = this.anim.state() === 'attack1' || this.anim.state() === 'attack2' || this.anim.state() === 'stagger';
 
     if (this.dashTime > 0) {
@@ -660,7 +669,7 @@ class ActionCharacterScene extends Scene {
     this.sprite.scale.x = 0.75 * this.facing;
     this.drawDummy(delta);
     this.drawDust(delta);
-    this.status.text = `${this.useSkeleton ? 'Cutout skeleton' : 'Frame sprite'} (Tab swaps)   |   state: ${this.anim.state()}   |   dummy hits: ${this.dummyHits}\nA/D move, Shift walk, Space jump, J attack/combo, K dash, H stagger, X die, R respawn`;
+    this.status.text = `${this.useSkeleton ? 'Skeleton' : 'Frame sprite'}  ·  ${this.anim.state()}${this.dummyHits ? `  ·  ${this.dummyHits} hits` : ''}`;
   }
 
   /** Both looks receive every trigger, so swapping mid-action stays in sync. */

@@ -50,7 +50,8 @@ const runCase = async (ctx: { skip: (reason: string) => void }, scenario: MergeC
   const backend = await createWebGpuTestBackend(size);
   const tables = probeTables(scenario.segments, scenario.lights, MERGE_WORLD, MERGE_CELL);
   const mask = probeMask();
-  const filter = ShaderFilter.from(mergeShader, {
+  const filter = new ShaderFilter({
+    shader: mergeShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,

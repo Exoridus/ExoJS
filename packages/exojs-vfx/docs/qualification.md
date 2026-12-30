@@ -58,7 +58,7 @@ Budgets are per capability, and each has an explicit import set:
 | energy beam                                 | `EnergyBeam`                                                              |         2.4 KB |
 | composition                                 | `VisualEffect`, `EffectTimeline`, `VisualEffectSystem`                    |          40 KB |
 | combined                                    | particles, fluid, distortion, `VisualEffect`                              |          50 KB |
-| `@codexo/exojs/lighting`                    | everything                                                                |          52 KB |
+| `@codexo/exojs/lighting/2d`                 | everything                                                                |          52 KB |
 | Lightmap without cascades                   | `LightmapLighting`, `PointLight`, `SpotLight`, `PolygonOccluder`          |        22.6 KB |
 
 The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter. Likewise, `MultigridPressure` brings its own shader and levels; only its 55-byte dispatch hook is in the field feature set.
@@ -228,7 +228,7 @@ node --import tsx scripts/qualification/vfx-performance.ts \
   --output .workspace/vfx-qualification/software-distortion-counts
 ```
 
-To retain a completed software result in the repository, copy its raw JSON into `scripts/qualification/results/vfx/` with an accurate source/head and backend description. Keep visual captures untracked under the repository's visual-review workflow. The runner itself never publishes or uploads results.
+Keep raw measurements and visual captures in CI artifacts or attach them to the qualification PR with their source revision and backend. Keep local evidence untracked.
 
 ## Metrics and their limits
 

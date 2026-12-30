@@ -1,7 +1,7 @@
 /// <reference types="@webgpu/types" />
 
-import { DepthTexture, MultiRenderTarget, RenderTexture, Texture, TextureRegion } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { DepthTexture, MultiRenderTarget, RenderTexture, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type { Geometry3D, SpatialDrawContext } from '@codexo/exojs/spatial';
 
 import type { CpuParticlePopulation3D } from '#spatial/CpuParticlePopulation3D';

@@ -2,18 +2,16 @@ import {
   Application,
   Color,
   FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
   Scene,
   SceneTransition,
   type SceneTransitionEnvironment,
   type SceneTransitionRequirements,
   type SceneTransitionSession,
   type Seconds,
-  Text,
   Time,
 } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 
 /** A full-width bar, drawn once at unit size and scaled into place every frame. */
 const createBar = (color: Color): Graphics => {

@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Fixed-capacity typed-array indices and copied path indices are bounded by validated counts. */
 import { Color } from '@codexo/exojs';
-import type { ColorGradient, LifetimeFunction } from '@codexo/exojs/particles';
-import { type Material3D, Mesh3D, UnlitMaterial3D, type Vector3Like, VERTEX3D_FLOATS } from '@codexo/exojs/spatial';
+import { type Vector3Like } from '@codexo/exojs/math';
+import { type Material3D, Mesh3D, UnlitMaterial3D, VERTEX3D_FLOATS } from '@codexo/exojs/spatial';
+import type { ColorGradient, LifetimeFunction } from '@codexo/exojs-module-particles';
 
 import {
   appendRibbonTriangle3D,

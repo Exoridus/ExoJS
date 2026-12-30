@@ -12,7 +12,6 @@ struct Settings {
 @group(0) @binding(3) var<uniform> uOrientation: f32;
 @group(1) @binding(0) var<uniform> uniforms: Settings;
 @group(1) @binding(1) var uField: texture_2d<f32>;
-@group(1) @binding(2) var uFieldSampler: sampler;
 
 fn fieldValue(uv: vec2<f32>) -> vec4<f32> {
     if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) { return vec4<f32>(0.0); }

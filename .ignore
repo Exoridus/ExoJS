@@ -1,0 +1,11 @@
+.worktrees/
+.workspace/
+.claude/
+.cache/
+.pnpm-store/
+node_modules/
+dist/
+coverage/
+test-results/
+site/.astro/
+site/dist/

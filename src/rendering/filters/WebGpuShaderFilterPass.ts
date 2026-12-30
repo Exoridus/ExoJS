@@ -3,6 +3,7 @@
 import { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import type { AnyShader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
@@ -47,8 +48,11 @@ const orientationBufferBytes = 16;
  */
 const orientationValue = new Float32Array([1, 0, 0, 0]);
 
-/** Whether the first `count` floats of two arrays are identical. */
-const floatsEqual = (left: Float32Array, right: Float32Array, count: number): boolean => {
+/** Resource combinations of group 1 kept per filter. */
+const maximumUserBindings = 32;
+
+/** Integer and float uniforms share storage. Compare words so signed zero and NaN bits survive. */
+const wordsEqual = (left: Int32Array, right: Int32Array, count: number): boolean => {
   for (let index = 0; index < count; index++) {
     if (left[index] !== right[index]) {
       return false;
@@ -84,22 +88,29 @@ const isTextureValue = (value: ShaderFilterUniformValue): value is Texture | Ren
     !(value instanceof Int32Array) &&
     !Array.isArray(value));
 
-interface WebGpuConnection {
+interface WebGpuConnection extends FilterProgram {
   readonly device: GPUDevice;
   readonly vertexBuffer: GPUBuffer;
   readonly resolutionBuffer: GPUBuffer;
   readonly orientationBuffer: GPUBuffer;
+  readonly sampler: GPUSampler;
+  /** One buffer per uniform binding: one per declared block, else the packed buffer. */
+  readonly userUniformBuffers: Array<GPUBuffer | null>;
+}
+
+interface FilterProgram {
   readonly autoBindGroupLayout: GPUBindGroupLayout;
   readonly userBindGroupLayout: GPUBindGroupLayout;
   readonly pipelineLayout: GPUPipelineLayout;
   readonly module: GPUShaderModule;
   /** One pipeline per colour-target format the filter has been applied into. */
   readonly pipelines: WebGpuPipelineVariantCache<GPURenderPipeline>;
-  readonly sampler: GPUSampler;
-  /** One buffer per uniform binding: one per declared block, else the packed buffer. */
-  readonly userUniformBuffers: Array<GPUBuffer | null>;
   readonly textureLayout: readonly boolean[];
 }
+
+// Only the latest layout per shader is retained. A pass changing its texture
+// types cannot evict buffers, bindings or pipelines still in use by another.
+const programs = new WeakMap<GPUDevice, WeakMap<AnyShader, FilterProgram>>();
 
 /**
  * The WebGPU half of a {@link ShaderFilter}: builds the pipeline from the WGSL
@@ -118,6 +129,7 @@ export class WebGpuShaderFilterPass {
 
   /** The one WGSL module, carrying both entry points. */
   private readonly _source: string;
+  private readonly _shader: AnyShader;
   /** The filter's live bindings, read on every draw. */
   private readonly _bindings: ShaderFilterBindings;
   /** The filter's live uniform record, read on every draw. */
@@ -131,17 +143,19 @@ export class WebGpuShaderFilterPass {
   private _passOutput: RenderTexture | null = null;
   /**
    * Group 0's inputs are the connection's fixed buffers plus the input texture's
-   * view, so it is a pure function of that view: a chain re-reading one texture -
-   * or one node filtered every frame - would otherwise build the same bind group
-   * again for every pass.
+   * view, so it is a pure function of that view. One filter usually reads several
+   * textures per frame - a multi-pass filter alternates between two, a shared one
+   * serves several nodes - so every live view keeps its group.
    */
-  private _autoBinding: { readonly view: GPUTextureView; readonly group: GPUBindGroup } | null = null;
+  private _autoBindings = new WeakMap<GPUTextureView, GPUBindGroup>();
   /**
    * Group 1's inputs are the uniform buffers and the bound texture/sampler views.
-   * `keys` records exactly those, in binding order, so a pass either reuses the
-   * group or rebuilds it - never rebuilds an identical one.
+   * `keys` records exactly those, in binding order. An iterative solver alternates
+   * its textures between passes, so the most recent combinations are kept, newest
+   * last. The list is bounded because an entry keeps replaced views reachable.
    */
-  private _userBinding: { readonly keys: readonly unknown[]; readonly group: GPUBindGroup } | null = null;
+  private readonly _bindingKeys: Array<GPUBuffer | GPUTextureView | GPUSampler> = [];
+  private readonly _userBindings: Array<{ readonly keys: readonly unknown[]; readonly group: GPUBindGroup }> = [];
   /**
    * Whether the two per-pass uniform buffers already hold what this pass would
    * write, and the packed bytes the user buffer was last given.
@@ -157,9 +171,10 @@ export class WebGpuShaderFilterPass {
   private _userUniformWritten = false;
   private _userUniformStaging = new Float32Array(0);
   private _userUniformStagingInts = new Int32Array(0);
-  private _userUniformMirror = new Float32Array(0);
+  private _userUniformMirror = new Int32Array(0);
 
-  public constructor(source: string, bindings: ShaderFilterBindings) {
+  public constructor(shader: AnyShader, source: string, bindings: ShaderFilterBindings) {
+    this._shader = shader;
     this._source = source;
     this._bindings = bindings;
     this._uniforms = bindings.uniforms;
@@ -198,19 +213,19 @@ export class WebGpuShaderFilterPass {
     this._resolutionWritten = false;
     this._userUniformWritten = false;
     this._blockRevisions.length = 0;
-    this._autoBinding = null;
-    this._userBinding = null;
+    this._autoBindings = new WeakMap();
+    this._userBindings.length = 0;
+    this._bindingKeys.length = 0;
   }
 
   /**
-   * Group 0 for `view`, rebuilt only when the input texture's view changed (a
-   * recreated GPU texture, or a different link in a filter chain).
+   * Group 0 for `view`, built once per view: a recreated GPU texture has a new one.
    */
   private _autoBindGroupFor(device: GPUDevice, conn: WebGpuConnection, view: GPUTextureView): GPUBindGroup {
-    const cached = this._autoBinding;
+    const cached = this._autoBindings.get(view);
 
-    if (cached !== null && cached.view === view) {
-      return cached.group;
+    if (cached !== undefined) {
+      return cached;
     }
 
     const group = device.createBindGroup({
@@ -223,26 +238,65 @@ export class WebGpuShaderFilterPass {
       ],
     });
 
-    this._autoBinding = { view, group };
+    this._autoBindings.set(view, group);
 
     return group;
   }
 
   /**
-   * Group 1 for `entries`, rebuilt only when one of the resource identities in
-   * `keys` changed. A uniform buffer keeps its identity while it is only written
+   * Group 1, rebuilt only for a combination of resource identities in
+   * `keys` that no recent pass used. A uniform buffer keeps its identity while it is only written
    * to, so a warm pass reuses its group.
    */
-  private _userBindGroupFor(conn: WebGpuConnection, entries: GPUBindGroupEntry[], keys: readonly unknown[]): GPUBindGroup {
-    const cached = this._userBinding;
+  private _userBindGroupFor(backend: WebGpuBackend, conn: WebGpuConnection): GPUBindGroup {
+    const keys = this._bindingKeys;
+    const bufferCount = keys.length;
 
-    if (cached !== null && sameResources(cached.keys, keys)) {
-      return cached.group;
+    if (conn.textureLayout.length > 0) {
+      for (const name in this._uniforms) {
+        if (!Object.hasOwn(this._uniforms, name)) {
+          continue;
+        }
+
+        const texture = this._uniforms[name]!;
+
+        if (isTextureValue(texture)) {
+          const binding = backend.getTextureBinding(texture);
+
+          keys.push(binding.view, binding.sampler);
+        }
+      }
+
+      for (const name in this._bindings.textures) {
+        if (Object.hasOwn(this._bindings.textures, name)) {
+          const binding = backend.getTextureBinding(this._bindings.textures[name]!);
+
+          keys.push(binding.view, binding.sampler);
+        }
+      }
     }
 
+    const cached = this._userBindings;
+
+    for (let index = cached.length - 1; index >= 0; index--) {
+      const binding = cached[index]!;
+
+      if (sameResources(binding.keys, keys)) {
+        return binding.group;
+      }
+    }
+
+    const entries = keys.map((resource, binding) => ({
+      binding,
+      resource: binding < bufferCount ? { buffer: resource as GPUBuffer } : resource,
+    }));
     const group = conn.device.createBindGroup({ layout: conn.userBindGroupLayout, entries });
 
-    this._userBinding = { keys, group };
+    if (cached.length === maximumUserBindings) {
+      cached.shift();
+    }
+
+    cached.push({ keys: [...keys], group });
 
     return group;
   }
@@ -339,74 +393,18 @@ export class WebGpuShaderFilterPass {
       this.destroy();
     }
 
-    if (this._connection !== null) {
-      const format = backend.getTextureFormat(output);
-      const sampleCount = backend.getRenderTargetSampleCount(output);
+    const device = backend.device;
+    const program = this._connection ?? this._program(backend);
+    const format = backend.getTextureFormat(output);
+    const samples = backend.getRenderTargetSampleCount(output);
 
-      if (!this._connection.pipelines.has(format, sampleCount)) {
-        this._connection.pipelines.set(
-          format,
-          sampleCount,
-          this._createPipeline(this._connection.device, this._connection.module, this._connection.pipelineLayout, format, sampleCount),
-        );
-      }
-
-      return;
+    if (!program.pipelines.has(format, samples)) {
+      program.pipelines.set(format, samples, this._createPipeline(device, program.module, program.pipelineLayout, format, samples));
     }
 
-    const device = backend.device;
-
-    // One module for both stages, the way every other WGSL source in the engine
-    // is built: `vertexMain` and `fragmentMain` live in the same compilation.
-    const module = device.createShaderModule({ code: this._source });
-
-    // ---- Group 0 layout: resolution uniform + input texture + sampler + orientation ----
-    const autoBindGroupLayout = device.createBindGroupLayout({
-      entries: [
-        {
-          binding: 0,
-          visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-          buffer: { type: 'uniform' },
-        },
-        {
-          binding: 1,
-          visibility: GPUShaderStage.FRAGMENT,
-          texture: {},
-        },
-        {
-          binding: 2,
-          visibility: GPUShaderStage.FRAGMENT,
-          sampler: {},
-        },
-        {
-          binding: 3,
-          visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
-          buffer: { type: 'uniform' },
-        },
-      ],
-    });
-
-    // ---- Group 1 layout: user UBO + optional texture/sampler pairs ----
-    const userBindGroupLayout = this._buildUserBindGroupLayout(backend, device);
-
-    // ---- Pipeline layout ----
-    const pipelineLayout = device.createPipelineLayout({
-      bindGroupLayouts: [autoBindGroupLayout, userBindGroupLayout],
-    });
-
-    // ---- Render pipeline ----
-    // `output` is always a temporary offscreen RenderTexture (see Filter.apply
-    // docs) - never the canvas/root target directly - and this pipeline is
-    // built and cached before BackendTargetPass redirects rendering into it.
-    // Reading `backend.renderTargetFormat` here would reflect whatever target
-    // is *currently* bound (typically still the canvas), not the format
-    // `output` will actually have, producing a permanent color-target format
-    // mismatch that WebGPU validation silently rejects on every draw.
-    const targetFormat = backend.getTextureFormat(output);
-    const sampleCount = backend.getRenderTargetSampleCount(output);
-    const pipelines = new WebGpuPipelineVariantCache<GPURenderPipeline>();
-
-    pipelines.set(targetFormat, sampleCount, this._createPipeline(device, module, pipelineLayout, targetFormat, sampleCount));
+    if (this._connection !== null) {
+      return;
+    }
 
     // ---- Vertex buffer (fullscreen quad, static) ----
     const vertexBuffer = device.createBuffer({
@@ -441,25 +439,80 @@ export class WebGpuShaderFilterPass {
     });
 
     this._connection = {
+      ...program,
       device,
       vertexBuffer,
       resolutionBuffer,
       orientationBuffer,
+      sampler,
+      userUniformBuffers: new Array<GPUBuffer | null>(Math.max(this._bindings.blocks.length, 1)).fill(null),
+    };
+  }
+
+  private _program(backend: WebGpuBackend): FilterProgram {
+    const device = backend.device;
+    let cache = programs.get(device);
+
+    if (cache === undefined) {
+      cache = new WeakMap();
+      programs.set(device, cache);
+    }
+
+    const cached = cache.get(this._shader);
+
+    if (cached !== undefined && this._matchesTextureLayout(backend, cached.textureLayout)) {
+      return cached;
+    }
+
+    const module = cached?.module ?? device.createShaderModule({ code: this._source });
+    const textureLayout = this._collectTextures().map(texture => backend.isNonFilterableTexture(texture));
+
+    // ---- Group 0 layout: resolution uniform + input texture + sampler + orientation ----
+    const autoBindGroupLayout = device.createBindGroupLayout({
+      entries: [
+        {
+          binding: 0,
+          visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
+          buffer: { type: 'uniform' },
+        },
+        {
+          binding: 1,
+          visibility: GPUShaderStage.FRAGMENT,
+          texture: {},
+        },
+        {
+          binding: 2,
+          visibility: GPUShaderStage.FRAGMENT,
+          sampler: {},
+        },
+        {
+          binding: 3,
+          visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX,
+          buffer: { type: 'uniform' },
+        },
+      ],
+    });
+
+    // ---- Group 1 layout: user UBO + optional texture/sampler pairs ----
+    const userBindGroupLayout = this._buildUserBindGroupLayout(textureLayout, device);
+
+    // ---- Pipeline layout ----
+    const pipelineLayout = device.createPipelineLayout({
+      bindGroupLayouts: [autoBindGroupLayout, userBindGroupLayout],
+    });
+
+    const program = {
+      module,
       autoBindGroupLayout,
       userBindGroupLayout,
       pipelineLayout,
-      module,
-      pipelines,
-      sampler,
-      userUniformBuffers: new Array<GPUBuffer | null>(Math.max(this._bindings.blocks.length, 1)).fill(null),
-      textureLayout: this._collectTextures().map(texture => backend.isNonFilterableTexture(texture)),
+      pipelines: new WebGpuPipelineVariantCache<GPURenderPipeline>(),
+      textureLayout,
     };
 
-    // Fresh buffers hold nothing this pass wrote, whatever it wrote to the
-    // previous connection's (a device restore replaces every one of them).
-    this._resolutionWritten = false;
-    this._userUniformWritten = false;
-    this._blockRevisions.length = 0;
+    cache.set(this._shader, program);
+
+    return program;
   }
 
   /** Textures this filter binds after its uniform buffers, in declaration order. */
@@ -515,7 +568,7 @@ export class WebGpuShaderFilterPass {
    *   binding 1, 3, 5, ... - texture entries (one per texture uniform, in order)
    *   binding 2, 4, 6, ... - sampler entries (paired with textures)
    */
-  private _buildUserBindGroupLayout(backend: WebGpuBackend, device: GPUDevice): GPUBindGroupLayout {
+  private _buildUserBindGroupLayout(textureLayout: readonly boolean[], device: GPUDevice): GPUBindGroupLayout {
     // A uniform binding is unconditional: `_buildUserBindGroup` always binds a
     // buffer at binding 0 (a 16-byte dummy when there are no scalar uniforms),
     // so a layout that omitted it rejected the bind group outright - which is
@@ -531,15 +584,13 @@ export class WebGpuShaderFilterPass {
 
     let bindingIndex = uniformBindings;
 
-    for (const texture of this._collectTextures()) {
+    for (const data of textureLayout) {
       // A 32-bit float texture is only filterable where the device carries the
       // optional `float32-filterable` feature, so declaring one as an ordinary
       // filterable float would fail validation on every device without it. It
       // is bound as data instead, which is what such a texture holds in a
       // filter: a lookup table, geometry, an index. WGSL reads it with
       // `textureLoad`, and the sampler beside it exists only to fill the pair.
-      const data = backend.isNonFilterableTexture(texture);
-
       entries.push({
         binding: bindingIndex,
         visibility: GPUShaderStage.FRAGMENT,
@@ -564,10 +615,11 @@ export class WebGpuShaderFilterPass {
    */
   private _buildUserBindGroup(backend: WebGpuBackend, conn: WebGpuConnection): GPUBindGroup {
     const device = conn.device;
-    const entries: GPUBindGroupEntry[] = [];
     // Resource identities in binding order, so a pass with unchanged inputs can
     // reach for the group it already built instead of making an identical one.
-    const keys: unknown[] = [];
+    const keys = this._bindingKeys;
+
+    keys.length = 0;
     const blocks = this._bindings.blocks;
 
     if (blocks.length > 0) {
@@ -591,27 +643,30 @@ export class WebGpuShaderFilterPass {
           this._blockRevisions[index] = block.revision;
         }
 
-        entries.push({ binding: index, resource: { buffer } });
         keys.push(buffer);
       }
 
-      this._pushTextureEntries(backend, entries, keys, blocks.length);
-
-      return this._userBindGroupFor(conn, entries, keys);
+      return this._userBindGroupFor(backend, conn);
     }
 
     // ---- Collect scalar uniforms and marshal into a UBO ----
-    const scalarEntries = Object.entries(this._uniforms).filter(([, v]) => !isTextureValue(v));
+    let scalarCount = 0;
 
-    if (scalarEntries.length > 0) {
+    for (const name in this._uniforms) {
+      if (Object.hasOwn(this._uniforms, name) && !isTextureValue(this._uniforms[name]!)) {
+        scalarCount++;
+      }
+    }
+
+    if (scalarCount > 0) {
       // Each uniform gets a 16-byte aligned slot (conservative WGSL alignment)
-      const bufferSize = scalarEntries.length * 16;
+      const bufferSize = scalarCount * 16;
       const floatCount = bufferSize / 4;
 
       if (this._userUniformStaging.length < floatCount) {
         this._userUniformStaging = new Float32Array(floatCount);
         this._userUniformStagingInts = new Int32Array(this._userUniformStaging.buffer, this._userUniformStaging.byteOffset, floatCount);
-        this._userUniformMirror = new Float32Array(floatCount);
+        this._userUniformMirror = new Int32Array(floatCount);
         this._userUniformWritten = false;
       }
 
@@ -624,7 +679,17 @@ export class WebGpuShaderFilterPass {
 
       let slot = 0;
 
-      for (const [, value] of scalarEntries) {
+      for (const name in this._uniforms) {
+        if (!Object.hasOwn(this._uniforms, name)) {
+          continue;
+        }
+
+        const value = this._uniforms[name]!;
+
+        if (isTextureValue(value)) {
+          continue;
+        }
+
         const baseFloatIndex = slot * 4; // 16 bytes = 4 floats per slot
 
         if (typeof value === 'number') {
@@ -660,17 +725,13 @@ export class WebGpuShaderFilterPass {
         this._userUniformWritten = false;
       }
 
-      if (!this._userUniformWritten || !floatsEqual(data, this._userUniformMirror, floatCount)) {
+      if (!this._userUniformWritten || !wordsEqual(this._userUniformStagingInts, this._userUniformMirror, floatCount)) {
         device.queue.writeBuffer(buffer, 0, data, 0, floatCount);
         backend.accountant.recordBufferUpload(floatCount * Float32Array.BYTES_PER_ELEMENT);
-        this._userUniformMirror.set(data.subarray(0, floatCount));
+        this._userUniformMirror.set(this._userUniformStagingInts);
         this._userUniformWritten = true;
       }
 
-      entries.push({
-        binding: 0,
-        resource: { buffer },
-      });
       keys.push(buffer);
     } else {
       // No scalar uniforms - still need binding 0 to satisfy the layout.
@@ -680,29 +741,9 @@ export class WebGpuShaderFilterPass {
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       });
 
-      entries.push({
-        binding: 0,
-        resource: { buffer: conn.userUniformBuffers[0] },
-      });
       keys.push(conn.userUniformBuffers[0]);
     }
 
-    this._pushTextureEntries(backend, entries, keys, 1);
-
-    return this._userBindGroupFor(conn, entries, keys);
-  }
-
-  /** Append one texture/sampler pair per bound texture, starting at `bindingIndex`. */
-  private _pushTextureEntries(backend: WebGpuBackend, entries: GPUBindGroupEntry[], keys: unknown[], bindingIndex: number): void {
-    for (const texture of this._collectTextures()) {
-      const binding = backend.getTextureBinding(texture);
-
-      entries.push({ binding: bindingIndex, resource: binding.view });
-      keys.push(binding.view);
-      bindingIndex++;
-      entries.push({ binding: bindingIndex, resource: binding.sampler });
-      keys.push(binding.sampler);
-      bindingIndex++;
-    }
+    return this._userBindGroupFor(backend, conn);
   }
 }

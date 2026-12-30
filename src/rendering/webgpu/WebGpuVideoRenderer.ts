@@ -3,7 +3,7 @@
 import { Matrix } from '#math/Matrix';
 import { hasDomBrand } from '#platform/RenderSurface';
 import { affineMat4FloatCount, packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
-import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
+import { tintSampleWgsl } from '#rendering/colorShaderSources';
 import { spriteFragmentMainWgsl, spriteSharedStorageWgsl, spriteVertexCoreWgsl } from '#rendering/sprite/materialSources';
 import { Texture } from '#rendering/texture/Texture';
 import type { BlendModes } from '#rendering/types';
@@ -22,6 +22,13 @@ import { WebGpuPassArena } from './WebGpuPassArena';
 import type { WebGpuActiveRenderPass } from './WebGpuPassCoordinator';
 import { pipelineVariantKey, WebGpuPipelineVariantCache } from './WebGpuPipelineVariantCache';
 import { buildSpriteShaderSource, WebGpuSpriteRenderer } from './WebGpuSpriteRenderer';
+
+/** @internal */
+export const videoExternalShaderSource = `${tintSampleWgsl}
+${spriteSharedStorageWgsl}
+${videoExternalTextureGroupWgsl}
+${spriteDefaultVertexInputWgsl}${spriteVertexCoreWgsl}
+${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`;
 
 // Byte-for-byte the sprite instance layout: localBounds vec4 f32 (16) +
 // uvBounds u16x4 packed as 2×u32 (8) + packedSlotFlags u32 (4) + nodeIndex u32
@@ -141,11 +148,7 @@ export class WebGpuVideoRenderer extends AbstractWebGpuRenderer<Video> {
     // texture_2d, sampled via textureSampleBaseClampToEdge).
     this._externalShaderModule = this._device.createShaderModule({
       label: 'video:shader:external',
-      code: `${colorShaderSourcesWgsl}
-${spriteSharedStorageWgsl}
-${videoExternalTextureGroupWgsl}
-${spriteDefaultVertexInputWgsl}${spriteVertexCoreWgsl}
-${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
+      code: videoExternalShaderSource,
     });
     this._externalTextureBindGroupLayout = this._device.createBindGroupLayout({
       label: 'video:bind-group-layout:texture-external',

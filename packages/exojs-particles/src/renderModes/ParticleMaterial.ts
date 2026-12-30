@@ -1,5 +1,5 @@
-import type { MaterialOptions } from '@codexo/exojs';
-import { Material } from '@codexo/exojs';
+import type { MaterialOptions } from '@codexo/exojs/rendering';
+import { Material } from '@codexo/exojs/rendering';
 
 /**
  * Material specialization for particle render modes.

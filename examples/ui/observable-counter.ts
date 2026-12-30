@@ -1,24 +1,16 @@
-import {
-  Application,
-  bindProperty,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Label,
-  live,
-  Observable,
-  Scene,
-  Stack,
-} from '@codexo/exojs';
-import { startExample } from '@examples/runtime';
+import { Application, bindProperty, Color, FixedResolutionCanvasSizing, live, Observable, Scene } from '@codexo/exojs';
+import { Button, Label, Stack } from '@codexo/exojs/ui';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 // #region guide:imperative-bindings
 class CounterScene extends Scene {
   private readonly count = new Observable(0);
 
+  private layout!: Stack;
+
   override init(): void {
     const { count } = this;
-    const layout = new Stack({ spacing: 16 });
+    this.layout = new Stack({ spacing: 16 });
     const value = new Label('', { fontSize: 40, fontWeight: '700' });
     const parity = new Label('', { fontSize: 18 });
     const buttons = new Stack({ direction: 'row', spacing: 8 });
@@ -41,11 +33,17 @@ class CounterScene extends Scene {
     buttons.addItem(this.button('-1', () => count.value--));
     buttons.addItem(this.button('+1', () => count.value++));
     buttons.addItem(reset);
-    layout.addItem(value);
-    layout.addItem(parity);
-    layout.addItem(buttons);
-    layout.setPosition(64, 64);
-    this.ui.addChild(layout);
+    this.layout.addItem(value);
+    this.layout.addItem(parity);
+    this.layout.addItem(buttons);
+    this.ui.addChild(this.layout);
+  }
+
+  override update(): void {
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const k = Math.min(scale, this.app.width / 384, this.app.height / 180);
+    this.ui.uiScale = k;
+    this.layout.setPosition((this.app.width / k - 352) / 2, (this.app.height / k - 156) / 2);
   }
 
   private button(label: string, onClick: () => void): Button {

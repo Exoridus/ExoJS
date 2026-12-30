@@ -1,17 +1,5 @@
-import {
-  Application,
-  Color,
-  Container,
-  Graphics,
-  Keyboard,
-  type PointLike,
-  RenderTexture,
-  ResponsiveCanvasSizing,
-  Scene,
-  Sprite,
-  Texture,
-  TextureRegion,
-} from '@codexo/exojs';
+import { Application, Color, ResponsiveCanvasSizing, Scene } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
 import {
   AlphaNormals,
   AlphaOccluder,
@@ -22,8 +10,10 @@ import {
   PolygonOccluder,
   SunLight,
   TilemapOccluder,
-} from '@codexo/exojs/lighting';
-import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
+} from '@codexo/exojs/lighting/2d';
+import { type PointLike } from '@codexo/exojs/math';
+import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { Container, Graphics, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { choice, type DemoPanel, demoPanel, slider, startExample } from '@examples/runtime';
 
@@ -129,6 +119,7 @@ class LightingValidationLab extends Scene {
   private readonly receivers: Sprite[] = [];
   private normalMap!: AlphaNormals;
   private lighting!: LightmapLighting;
+  private shadows = 'Default shadows';
   private panel!: DemoPanel<typeof controls>;
   private mode: SceneName = 'Geometry';
   private frame = 0;
@@ -164,10 +155,15 @@ class LightingValidationLab extends Scene {
         fieldMargin: 0.3,
       }),
     );
-    const backend = this.lighting.backend;
 
-    if ('shadowFiller' in backend) {
-      backend.shadowFiller = 'gpu';
+    // The validation build can expose the optional shadow marcher. Released types omit this diagnostic.
+    if ('backend' in this.lighting) {
+      const { backend } = this.lighting;
+
+      if (backend && typeof backend === 'object' && 'shadowFiller' in backend) {
+        backend.shadowFiller = 'gpu';
+        this.shadows = backend.shadowFiller === 'gpu' ? 'GPU shadows' : 'CPU shadows';
+      }
     }
 
     this.lighting.add(this.track(this.sun));
@@ -273,10 +269,8 @@ class LightingValidationLab extends Scene {
     }
 
     this.lighting.debug = viewModes[this.panel.values.view];
-    const backend = this.lighting.backend;
-    const filler = 'shadowFiller' in backend && backend.shadowFiller === 'gpu' ? 'GPU shadows' : 'CPU shadows';
     this.panel.status(
-      `Frame ${String(this.frame).padStart(3, '0')} / ${frameCount - 1} | ${this.app.backend.backendType} | ${filler} | ${sceneHints[this.mode]}`,
+      `Frame ${String(this.frame).padStart(3, '0')} / ${frameCount - 1} | ${this.app.backend.backendType} | ${this.shadows} | ${sceneHints[this.mode]}`,
     );
   }
 

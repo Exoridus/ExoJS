@@ -1,19 +1,12 @@
-import {
-  Application,
-  Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Label,
-  type LoaderScope,
-  type RenderingContext,
-  Slider,
-  TextureFormat,
-} from '@codexo/exojs';
-import { createBox3D, createCylinder3D, type SpatialPickResult, Vector3 } from '@codexo/exojs/spatial';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { type LoaderScope } from '@codexo/exojs/assets';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { Vector3 } from '@codexo/exojs/math';
+import { Graphics, type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
+import { createBox3D, createCylinder3D, type SpatialPickResult } from '@codexo/exojs/spatial';
 import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { Button, Label, Slider } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
@@ -42,7 +35,7 @@ class AssetGalleryScene extends SpatialShowcaseScene {
   private readonly exhibits: GalleryAsset[] = [
     {
       title: 'BoxTextured.gltf',
-      source: demoAssets.gltfBoxTextured.source,
+      source: assets.models.boxTextured.source,
       summary: 'An external PNG, UVs and native samplers.',
       x: -3.4,
       z: 2.5,
@@ -57,7 +50,7 @@ class AssetGalleryScene extends SpatialShowcaseScene {
     },
     {
       title: 'SimpleSkin.gltf',
-      source: demoAssets.gltfSimpleSkin.source,
+      source: assets.models.simpleSkin.source,
       summary: 'Two joints, one animated ribbon.',
       x: -3.4,
       z: -3,
@@ -72,7 +65,7 @@ class AssetGalleryScene extends SpatialShowcaseScene {
     },
     {
       title: 'SimpleMorph.gltf',
-      source: demoAssets.gltfSimpleMorph.source,
+      source: assets.models.simpleMorph.source,
       summary: 'Two shape targets, animated weights.',
       x: 3.4,
       z: -3,
@@ -87,7 +80,7 @@ class AssetGalleryScene extends SpatialShowcaseScene {
     },
     {
       title: 'Wayfarer.glb',
-      source: demoAssets.spatialWayfarer.source,
+      source: assets.models.wayfarer.source,
       summary: 'A complete Blender-exported character.',
       x: 3.4,
       z: 2.5,

@@ -1,6 +1,6 @@
 import type { Seconds } from '@codexo/exojs';
 
-import type { ContactRecord } from '../ContactGraph';
+import { type ContactRecord, surfaceSpeed } from '../ContactGraph';
 import type { ContactSolvedEvent, SolvedContactPoint } from '../ContactSolvedEvent';
 import type { PhysicsBody } from '../PhysicsBody';
 import { contactSlop } from './tolerances';
@@ -47,6 +47,13 @@ class ContactConstraint {
   public tx = 0;
   public ty = 0;
   public friction = 0;
+  public surfaceSpeed = 0;
+  public diskAx = 0;
+  public diskAy = 0;
+  public diskBx = 0;
+  public diskBy = 0;
+  public rolling = 0;
+  public rollingImpulse = 0;
   public restitution = 0;
   public pointCount = 0;
 
@@ -186,6 +193,10 @@ export class ContactSolver {
       // Per-step values: derived from the two colliders each pass, then possibly
       // overridden by the world's `ContactModifier`.
       constraint.friction = contact.friction;
+      const ma = contact.materialA,
+        mb = contact.materialB;
+      constraint.surfaceSpeed = surfaceSpeed(contact);
+      constraint.rolling = ma.rolling(mb);
       constraint.restitution = contact.restitution;
       constraint.pointCount = pointCount;
       constraint.block = false;
@@ -201,6 +212,10 @@ export class ContactSolver {
       const comAy = bodyA.worldCenterOfMassY;
       const comBx = bodyB.worldCenterOfMassX;
       const comBy = bodyB.worldCenterOfMassY;
+      constraint.diskAx = contact.a.worldCenter.x - comAx;
+      constraint.diskAy = contact.a.worldCenter.y - comAy;
+      constraint.diskBx = contact.b.worldCenter.x - comBx;
+      constraint.diskBy = contact.b.worldCenter.y - comBy;
 
       for (let i = 0; i < pointCount; i++) {
         // i in 0..pointCount-1 and pointCount ≤ 2, so the manifold point exists.
@@ -273,7 +288,7 @@ export class ContactSolver {
       const bodyA = constraint.bodyA;
       const bodyB = constraint.bodyB;
 
-      this._updateArms(constraint);
+      constraint.rollingImpulse = 0;
 
       for (let i = 0; i < constraint.pointCount; i++) {
         const normalImpulse = n(constraint.record.normalImpulse, i);
@@ -319,8 +334,6 @@ export class ContactSolver {
       const nx = constraint.nx;
       const ny = constraint.ny;
 
-      this._updateArms(constraint);
-
       for (let i = 0; i < constraint.pointCount; i++) {
         const relativeVelocity = n(constraint.relativeVelocity, i);
 
@@ -355,8 +368,6 @@ export class ContactSolver {
       const constraint = this._at(ci);
       const record = constraint.record;
       const points: SolvedContactPoint[] = [];
-
-      this._updateArms(constraint);
 
       for (let i = 0; i < constraint.pointCount; i++) {
         const point = i === 0 ? record.manifold.points[0] : record.manifold.points[1];
@@ -414,27 +425,46 @@ export class ContactSolver {
       const rBx = n(constraint.rBx, i);
       const rBy = n(constraint.rBy, i);
 
-      constraint.rotAx[i] = rAx * cosA - rAy * sinA;
-      constraint.rotAy[i] = rAx * sinA + rAy * cosA;
-      constraint.rotBx[i] = rBx * cosB - rBy * sinB;
-      constraint.rotBy[i] = rBx * sinB + rBy * cosB;
+      // A circle's support radius follows the frozen contact normal. Only the center offset rotates.
+      if (constraint.record.a.shape.type === 'circle') {
+        constraint.rotAx[i] = rAx + (cosA - 1) * constraint.diskAx - sinA * constraint.diskAy;
+        constraint.rotAy[i] = rAy + sinA * constraint.diskAx + (cosA - 1) * constraint.diskAy;
+      } else {
+        constraint.rotAx[i] = rAx * cosA - rAy * sinA;
+        constraint.rotAy[i] = rAx * sinA + rAy * cosA;
+      }
+
+      if (constraint.record.b.shape.type === 'circle') {
+        constraint.rotBx[i] = rBx + (cosB - 1) * constraint.diskBx - sinB * constraint.diskBy;
+        constraint.rotBy[i] = rBy + sinB * constraint.diskBx + (cosB - 1) * constraint.diskBy;
+      } else {
+        constraint.rotBx[i] = rBx * cosB - rBy * sinB;
+        constraint.rotBy[i] = rBx * sinB + rBy * cosB;
+      }
     }
   }
 
-  private _solveVelocityContact(constraint: ContactConstraint, useBias: boolean): void {
-    this._updateArms(constraint);
-
-    // Recompute the per-point push-out target from the live separation (folds the
-    // position constraint into the velocity solve as a soft bias). With useBias
-    // off (relax pass) the target is zero - the plain hard normal solve.
+  private _updateBias(constraint: ContactConstraint): void {
     for (let i = 0; i < constraint.pointCount; i++) {
       // Push out only the penetration beyond the slop, capped - leaving the slop
       // keeps the contact overlapping so the narrow phase does not drop it.
       const excess = -currentSeparation(constraint, i) - contactSlop;
-      const target = useBias && excess > 0 ? constraint.biasRate * excess : 0;
+      const target = excess > 0 ? constraint.biasRate * excess : 0;
 
       constraint.velocityBias[i] = Math.min(target, maxBiasVelocity);
       constraint.biasClamped[i] = target > maxBiasVelocity;
+    }
+  }
+
+  private _solveVelocityContact(constraint: ContactConstraint, useBias: boolean): void {
+    if (useBias) {
+      this._updateBias(constraint);
+    } else {
+      // Prepare initializes the arms. Only the drift immediately before
+      // relaxation changes the pose, including on the last substep.
+      this._updateArms(constraint);
+      constraint.velocityBias[0] = constraint.velocityBias[1] = 0;
+      constraint.biasClamped[0] = constraint.biasClamped[1] = false;
     }
 
     // Normal before friction (Box2D-v3 order): friction's Coulomb cone clamps to
@@ -447,6 +477,10 @@ export class ContactSolver {
     }
 
     this._solveFriction(constraint);
+
+    if (constraint.rolling) {
+      solveRolling(constraint);
+    }
   }
 
   /** Per-point friction: clamp the accumulated tangent impulse to the Coulomb cone `±μ·normalImpulse`. */
@@ -461,10 +495,12 @@ export class ContactSolver {
       const rBy = n(constraint.rotBy, i);
       const vtX = bodyB.linearVelocityX - bodyB.angularVelocity * rBy - (bodyA.linearVelocityX - bodyA.angularVelocity * rAy);
       const vtY = bodyB.linearVelocityY + bodyB.angularVelocity * rBx - (bodyA.linearVelocityY + bodyA.angularVelocity * rAx);
-      const vt = vtX * constraint.tx + vtY * constraint.ty;
-      const maxFriction = constraint.friction * n(constraint.record.normalImpulse, i);
+      const vt = vtX * constraint.tx + vtY * constraint.ty + constraint.surfaceSpeed;
+      const load = n(constraint.record.normalImpulse, i);
+      const maxFriction = constraint.friction * load;
       const oldTangent = n(constraint.record.tangentImpulse, i);
-      const newTangent = clamp(oldTangent - n(constraint.tangentMass, i) * vt, -maxFriction, maxFriction);
+      const trial = oldTangent - n(constraint.tangentMass, i) * vt;
+      const newTangent = Math.abs(trial) <= constraint.record.staticFriction * load ? trial : clamp(trial, -maxFriction, maxFriction);
       const deltaTangent = newTangent - oldTangent;
 
       constraint.record.tangentImpulse[i] = newTangent;
@@ -699,3 +735,21 @@ const clamp = (value: number, low: number, high: number): number => Math.min(Mat
  * for the unreachable case and keeps the `??` out of caller complexity.
  */
 const n = (arr: readonly number[], i: number): number => arr[i] ?? 0;
+
+const solveRolling = (c: ContactConstraint): void => {
+  const a = c.bodyA,
+    b = c.bodyB;
+  const k = a.invInertia + b.invInertia;
+
+  if (k === 0) {
+    return;
+  }
+
+  const load = c.record.normalImpulse;
+  const cap = c.rolling * (load[0] + (c.pointCount > 1 ? load[1] : 0));
+  const next = clamp(c.rollingImpulse - (b.angularVelocity - a.angularVelocity) / k, -cap, cap);
+  const delta = next - c.rollingImpulse;
+  c.rollingImpulse = next;
+  a.angularVelocity -= a.invInertia * delta;
+  b.angularVelocity += b.invInertia * delta;
+};

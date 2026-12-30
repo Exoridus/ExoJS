@@ -1,0 +1,8 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Studio from '../../../music/Studio';
+---
+
+<Layout title="Music Studio - ExoJS" description="Sequence, play and export sample instruments for games." fillViewport compact>
+  <Studio client:only="react" />
+</Layout>

@@ -37,8 +37,66 @@ env:
   EXOJS_SITE_CHANNEL: next
 
 jobs:
+  gallery:
+    # Explicit diagnostic of the interactive editor capture path only.
+    if: github.event_name == 'workflow_dispatch'
+    name: Gallery media (${{ matrix.batch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [examples, stills, spatial, simulation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: ffmpeg
+
+      - name: Check artifact provenance validation
+        run: node --test test/ci/animation-gallery.node.ts
+
+      - name: Build and sync the exact candidate
+        id: build
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm build:all
+          pnpm --dir site vendor:sync
+          pnpm --dir site examples:sync
+
+      - name: Capture current Gallery batch
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA" --batch "${{ matrix.batch }}"
+
+      - name: Transfer verified media
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-${{ matrix.batch }}-${{ env.CANDIDATE_SHA }}
+          path: .workspace/visual-review/current/animation-qualification
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Keep failed capture diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-failure-${{ matrix.batch }}-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/visual-review/current/animation-qualification/gallery-qualification.json
+            .workspace/visual-review/current/animation-qualification/gallery-diagnostics
+            .workspace/logs
+          include-hidden-files: true
+          retention-days: 14
+
   captures:
     name: Current Gallery and Spine exports
+    needs: gallery
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -53,6 +111,7 @@ jobs:
           apt: ffmpeg xvfb
 
       - name: Check artifact provenance validation
+        if: github.event_name == 'pull_request'
         run: node --test test/ci/animation-gallery.node.ts
 
       - name: Build and sync the exact candidate
@@ -63,9 +122,42 @@ jobs:
           pnpm --dir site vendor:sync
           pnpm --dir site examples:sync
 
-      - name: Capture fresh current Gallery product media
+      - name: Exercise skeletal examples through the editor and Run button
+        if: github.event_name == 'pull_request'
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA" --animation-only
+
+      - name: Require every Gallery batch
+        if: github.event_name == 'workflow_dispatch'
+        run: test "${{ needs.gallery.result }}" = success
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: gallery-examples-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/examples
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: gallery-stills-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/stills
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: gallery-spatial-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/spatial
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: gallery-simulation-${{ env.CANDIDATE_SHA }}
+          path: .workspace/gallery-batches/simulation
+
+      - name: Verify and assemble the complete Gallery
         id: gallery
-        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA"
+        if: github.event_name == 'workflow_dispatch'
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA" --combine .workspace/gallery-batches
 
       - name: Qualify pinned Spine exports on both renderers
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -95,7 +187,9 @@ jobs:
           path: |
             .workspace/visual-review/current/animation-qualification/gallery-qualification.json
             .workspace/visual-review/current/animation-qualification/gallery-diagnostics/report.json
-            .workspace/visual-review/current/animation-qualification/gallery-diagnostics/*.png
+            .workspace/visual-review/current/animation-qualification/site/public/playground-media
+            .workspace/gallery-batches/*/gallery-diagnostics/report.json
+            .workspace/gallery-batches/*/gallery-qualification.json
             .workspace/visual-review/current/animation-qualification/spine
             .workspace/logs
           include-hidden-files: true

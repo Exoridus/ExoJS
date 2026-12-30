@@ -229,7 +229,6 @@ describe('capsule narrow phase', () => {
 
     // Just out of reach of the corner, though inside both faces' reach.
     capsule.body.setTransform({ x: 104, y: 90 - 6.95 - 12 }, 0);
-    world.step(0);
     expect(collide(box, capsule, manifold)).toBe(false);
   });
 

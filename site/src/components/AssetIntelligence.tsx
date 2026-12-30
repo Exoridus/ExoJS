@@ -32,21 +32,24 @@ const SelectedAsset = ({ asset }: { asset: AssetSuggestion }): JSX.Element => {
     return () => URL.revokeObjectURL(objectUrl);
   }, [asset.blob]);
   const kind = assetMediaKind(asset.path);
+  const imageUrl = kind === 'video' ? undefined : (asset.preview ?? (kind === 'image' ? url : undefined));
+  const facts = asset.properties ?? metadata;
 
   return (
     <div className={css(styles, 'preview')} aria-live="polite">
-      <strong>{asset.key}</strong>
+      <strong>{asset.title ?? asset.key}</strong>
       <small>
-        {asset.type} · {(asset.bytes / 1024).toFixed(1)} KB{metadata && ` · ${metadata}`}
+        {asset.format ?? asset.type} · {(asset.bytes / 1024).toFixed(1)} KB
+        {facts && ` · ${facts}`}
       </small>
       {failed ? (
         <p>Preview unavailable. The asset reference can still be inspected in the Asset Browser.</p>
       ) : (
         <>
-          {url && kind === 'image' && (
+          {imageUrl && (
             <img
-              src={url}
-              alt={asset.key}
+              src={imageUrl}
+              alt={asset.title ?? asset.key}
               onLoad={event => setMetadata(`${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight}`)}
               onError={() => setFailed(true)}
             />
@@ -65,6 +68,7 @@ const SelectedAsset = ({ asset }: { asset: AssetSuggestion }): JSX.Element => {
             <video
               src={url}
               controls
+              poster={asset.preview}
               playsInline
               preload="metadata"
               aria-label={`Play ${asset.key}`}
@@ -78,10 +82,14 @@ const SelectedAsset = ({ asset }: { asset: AssetSuggestion }): JSX.Element => {
           )}
         </>
       )}
+      {asset.description && <p>{asset.description}</p>}
+      {asset.credit && <small>{asset.credit}</small>}
       <code>{asset.path}</code>
       {!asset.local && (
         <a
-          href={buildPublicUrl(`${document.documentElement.lang === 'de' ? 'de' : 'en'}/tools/asset-browser/`, { asset: asset.key })}
+          href={buildPublicUrl(`${document.documentElement.lang === 'de' ? 'de' : 'en'}/tools/asset-browser/`, {
+            asset: `${asset.category}.${asset.key}`,
+          })}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -217,7 +225,7 @@ export const AssetIntelligence = ({
   const entries = [...localAssetSuggestions(project), ...catalog].filter(
     asset =>
       (kind === 'all' || assetMediaKind(asset.path) === kind) &&
-      `${asset.key} ${asset.path} ${asset.category}`.toLowerCase().includes(query.toLowerCase()),
+      `${asset.title ?? asset.key} ${asset.key} ${asset.path} ${asset.category}`.toLowerCase().includes(query.toLowerCase()),
   );
   const visible = entries.slice(0, 60);
   const active = visible[Math.min(selected, visible.length - 1)];

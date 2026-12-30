@@ -1,4 +1,4 @@
-import type { AttributeType, Geometry, GeometryAttribute, GeometryUsage, Topology } from '@codexo/exojs';
+import type { AttributeType, Geometry, GeometryAttribute, GeometryUsage, Topology } from '@codexo/exojs/rendering';
 
 const attributeTypeByteSizes: Record<AttributeType, number> = {
   f32: 4,

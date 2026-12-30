@@ -1,4 +1,4 @@
-import { Random } from '@codexo/exojs';
+import { Random } from '@codexo/exojs/math';
 
 import { ParticleShape } from './ParticleShape';
 

@@ -1,4 +1,4 @@
-import { BoxShape, DistanceJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, DistanceJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 
 // #region guide:distance-limits
 const world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });

@@ -1,10 +1,13 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type * as Monaco from 'monaco-editor';
 import type { Browser, Frame, Page } from 'playwright';
 
 import { exportProjectArchive } from '../src/lib/project-archive';
 import { createProject } from '../src/lib/project-files';
+
+type MonacoWindow = Window & { monaco?: typeof Monaco };
 
 type Check = (name: string, run: () => Promise<void>) => Promise<void>;
 
@@ -80,7 +83,7 @@ const canvasGeometry = (page: Page) =>
 
 /** Real presentation changes retain one iframe, canvas owner and application. */
 export const runPresentationChecks = async (browser: Browser, baseUrl: string, check: Check, shots?: string): Promise<void> => {
-  const exampleUrl = `${baseUrl}en/playground/#/current/getting-started/hello-world`;
+  const exampleUrl = `${baseUrl}playground/#/current/getting-started/hello-world`;
 
   for (const theme of ['light', 'dark']) {
     await check(`experience: default desktop workspace and compact navigation in ${theme}`, async () => {
@@ -132,32 +135,45 @@ export const runPresentationChecks = async (browser: Browser, baseUrl: string, c
         const next = navigation.locator('a[href*="#/current/"]:not([aria-current="page"])').first();
         const destination = await next.getAttribute('href');
         assert(destination, 'a direct example destination is missing');
-        await next.click();
-        await page.waitForURL(url => url.hash === new URL(destination, page.url()).hash);
-        await page.goBack();
-        await page.waitForURL(/hello-world/);
-        // Do not wait for a save or the intervening example before going Back:
-        // that would hide the acquisition/session handoff race this exercises.
-        await page.waitForFunction(
-          expectedId => {
-            const status = document.querySelector('[data-example-header] [data-status]')?.getAttribute('data-status');
 
-            if (status === 'conflict') {
-              throw new Error('Rapid example navigation created a conflict without another tab.');
-            }
+        const leaveAndReturn = async (expectedStatus: string, expectedText: string): Promise<void> => {
+          await next.click();
+          await page.waitForURL(url => url.hash === new URL(destination, page.url()).hash);
+          await page.goBack();
+          await page.waitForURL(/hello-world/);
+          // Do not wait for a save or the intervening example before going Back:
+          // that would hide the acquisition/session handoff race this exercises.
+          await page.waitForFunction(
+            ([expectedId, wantedStatus, wantedText]) => {
+              const status = document.querySelector('[data-example-header] [data-status]')?.getAttribute('data-status');
 
-            const iframe = document.querySelector<HTMLIFrameElement>('iframe[title^="Live demo:"]');
+              if (status === 'conflict') {
+                throw new Error('Rapid example navigation created a conflict without another tab.');
+              }
 
-            return (
-              status === 'saved' &&
-              document.querySelector('[data-project-id]')?.getAttribute('data-project-id') === expectedId &&
-              document.querySelector('[data-run-status="updated"]') !== null &&
-              Boolean(iframe?.contentDocument?.querySelector('canvas'))
-            );
-          },
-          projectId,
-          { timeout: 60_000 },
-        );
+              const iframe = document.querySelector<HTMLIFrameElement>('iframe[title^="Live demo:"]');
+
+              return (
+                status === wantedStatus &&
+                document.querySelector('[data-project-id]')?.getAttribute('data-project-id') === expectedId &&
+                (window as MonacoWindow).monaco?.editor.getEditors()[0]?.getValue().includes(wantedText!) &&
+                document.querySelector('[data-run-status="updated"]') !== null &&
+                Boolean(iframe?.contentDocument?.querySelector('canvas'))
+              );
+            },
+            [projectId, expectedStatus, expectedText],
+            { timeout: 60_000 },
+          );
+        };
+
+        await leaveAndReturn('pristine', '@codexo/exojs');
+        await page.evaluate(() => {
+          const editor = (window as MonacoWindow).monaco!.editor.getEditors()[0]!;
+          editor.setPosition({ lineNumber: 1, column: 1 });
+          editor.focus();
+        });
+        await page.keyboard.insertText('// kept while leaving\n');
+        await leaveAndReturn('saved', '// kept while leaving');
 
         await page.getByRole('button', { name: 'Toggle example navigation', exact: true }).click();
         assert(!(await navigation.isVisible()), 'example navigation did not collapse');

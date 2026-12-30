@@ -1,4 +1,5 @@
-import { Container, Scene, SceneDirector, SystemOrder } from '@codexo/exojs';
+import { Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { BoxShape, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '../src/index';
@@ -28,7 +29,7 @@ describe('PhysicsBodyComponent', () => {
     scene.addChild(node);
     scene.world.unbind(physics.body);
     scene.world.remove(physics.body);
-    scene.world.step(DT);
+    scene.world.fixedUpdate(Time.seconds(DT));
 
     physics.enabled = false;
 

@@ -1,4 +1,4 @@
-import { TextureRegion } from '@codexo/exojs';
+import { TextureRegion } from '@codexo/exojs/rendering';
 
 /** Preserve dynamic whole-texture descriptors and refresh explicit atlas UVs only when their source dimensions change. */
 export const refreshSpatialRegion = (source: TextureRegion, previous: TextureRegion = source): TextureRegion => {

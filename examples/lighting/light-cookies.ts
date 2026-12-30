@@ -1,30 +1,10 @@
-import {
-  Application,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  ScaleModes,
-  Scene,
-  type Seconds,
-  Sprite,
-  Texture,
-  WrapModes,
-} from '@codexo/exojs';
-import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, SpotLight, SunLight } from '@codexo/exojs/lighting';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, SpotLight, SunLight } from '@codexo/exojs/lighting/2d';
+import { Container, type RenderingContext, ScaleModes, Sprite, Texture, WrapModes } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec, toggle, type ToggleSpec } from '@examples/runtime';
 
-// Four light shapes share a scene with selectable Kenney masks and generated cookies.
-//
-// A cookie is one texture slot on the light: its full 0..1 lies on the light's
-// own bounding square, so the pattern turns with a cone and scales with a
-// radius. Nothing is projected, nothing is authored per wall - the window bars
-// below are a mask texture carried by the lamp that casts them.
-//
-// The sun is the one shape that is not a pool of light: it has a direction and
-// no position, so its shadows are parallel and it reaches whatever the camera
-// can see.
+// Compare texture masks with procedural cookies on the same receivers.
 
 const canvasTexture = (size: number, paint: (context: CanvasRenderingContext2D) => void, colorSpace: 'srgb' | 'none' = 'srgb'): Texture => {
   const canvas = document.createElement('canvas');
@@ -116,9 +96,21 @@ class LightCookiesScene extends Scene {
 
     this.world = this.track(new Container());
     this.masks = {
-      window: this.loader.get({ type: 'texture', source: assets.lightCookieWindow.source, textureOptions: { colorSpace: 'none' } }),
-      foliage: this.loader.get({ type: 'texture', source: assets.lightCookieFoliage.source, textureOptions: { colorSpace: 'none' } }),
-      caustics: this.loader.get({ type: 'texture', source: assets.lightCookieCaustics.source, textureOptions: { colorSpace: 'none' } }),
+      window: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieWindow.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
+      foliage: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieFoliage.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
+      caustics: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieCaustics.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
     };
     this.lighting = new LightmapLighting(this.app, { ambient: new Color(16, 18, 28), lightResolution: 1, scene: this });
     this.systems.add(this.lighting);

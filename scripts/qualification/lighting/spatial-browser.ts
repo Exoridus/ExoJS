@@ -1,15 +1,27 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, TextureFormat } from '@codexo/exojs';
-import { Camera3D, SpatialView } from '@codexo/exojs/spatial';
-import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
+import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
+import { Camera3D, createSpatialShaderSources, Material3D, type Node3D, SpatialShader, SpatialView } from '@codexo/exojs/spatial';
 
 import { AdvancedLightingScene } from '../../../examples/shared/advanced-lighting.ts';
 import { fail, installMeasurement, observation, settings, start } from './browser-common.ts';
+import { createFixedListShaderSources } from './fixedListShader.ts';
+import { createLights } from './pointLights.ts';
+
+const manyLights = settings.scenario === 'interior-many-lights';
+/**
+ * Pulse layout radius at a frame: uniform size when timing starts, every light covering the view halfway through and
+ * uniform again at the end, so a run crosses the list-mode threshold in both directions.
+ */
+const pulseRadius = (uniform: number, frame: number): number =>
+  uniform + (40 - uniform) * (0.5 - 0.5 * Math.cos(((frame - settings.warmup) / settings.frames) * 2 * Math.PI));
 
 class SpatialLightingBenchmark extends AdvancedLightingScene {
   private readonly _views: SpatialView[] = [];
   private readonly _illuminationSystems: ScreenSpaceLighting[] = [];
   private readonly _passes = new Map<SpatialView, number>();
   private _second: SpatialView | null = null;
+  private _pulseBase = 0;
 
   public constructor() {
     super(
@@ -23,22 +35,25 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       false,
     );
     this.deterministic = true;
-    this.motion = settings.scenario.endsWith('camera')
-      ? 'camera'
-      : settings.scenario.endsWith('lights')
-        ? 'lights'
-        : settings.scenario.endsWith('geometry')
-          ? 'geometry'
-          : settings.scenario.endsWith('combined')
-            ? 'combined'
-            : 'static';
+    // Camera motion rebins every frame, so interior-many-lights measures per-frame assignment cost.
+    this.motion =
+      manyLights || settings.scenario.endsWith('camera')
+        ? 'camera'
+        : settings.scenario.endsWith('lights')
+          ? 'lights'
+          : settings.scenario.endsWith('geometry')
+            ? 'geometry'
+            : settings.scenario.endsWith('combined')
+              ? 'combined'
+              : 'static';
   }
 
   public override init(): void {
     super.init();
 
     const apply = (light: ScreenSpaceLighting): void => {
-      light.enabled = settings.arm !== 'direct';
+      // The point-light arms compare direct shading only; screen-space GI stays out of that comparison.
+      light.enabled = settings.arm !== 'direct' && !manyLights;
       light.quality = settings.quality;
       light.resolutionScale = settings.resolutionScale;
       light.technique = settings.arm === 'visibility-bitmask' ? 'visibility-bitmask' : 'ray-march';
@@ -47,6 +62,20 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       light.ambientOcclusion = 0.5;
       this._illuminationSystems.push(light);
     };
+
+    if (manyLights) {
+      this.environment.maxPointLights = Math.max(8, settings.lights);
+      this.environment.lightingMode =
+        settings.arm === 'list-only' || settings.arm === 'fixed-list' ? 'fixed' : settings.arm === 'auto' ? 'auto' : 'clustered';
+      this.environment.shareLists = settings.arm !== 'linear';
+      this.environment.pointLights.length = 0;
+      this.environment.pointLights.push(...createLights(settings.lights, settings.lightLayout));
+      this._pulseBase = this.environment.pointLights[0]?.radius ?? 0;
+
+      if (settings.arm === 'fixed-list') {
+        this._useFixedListShading();
+      }
+    }
 
     apply(this.illumination);
     this._views.push(this.view);
@@ -82,7 +111,15 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       kind: settings.scenario,
       transportRadius: 4,
       thickness: 0.18,
-      directPointLights: 3,
+      directPointLights: manyLights ? settings.lights : 3,
+      lightLayout: manyLights ? settings.lightLayout : null,
+      pointLightArmWork: !manyLights
+        ? null
+        : settings.arm === 'list-only'
+          ? 'Direct shading only. Public fixed mode. CPU build packs the parameter texels and light records; every lit fragment evaluates every light record through the built-in shaders.'
+          : settings.arm === 'fixed-list'
+            ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and live records; every lit fragment evaluates every light record (benchmark-only reference).'
+            : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; linear forces independent lists, clustered allows shared offsets, and uploads end at the last live texel; each lit fragment evaluates its cluster list. Auto can use the full list based on count, projected cluster coverage, camera reuse and overflow. lightAssignment.listViews counts those views.',
       shadowResolution: 1024,
       temporalHistory: false,
       visibility: 'current opaque and cutout camera-visible surfaces only',
@@ -144,7 +181,61 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
         spatial: this._views.map(view => ({ ...view.metrics })),
         viewPixels: this._views.map(view => [view.texture.width, view.texture.height]),
       }),
+      () => {
+        const metrics = this._views.flatMap(view => view.metrics ?? []);
+
+        return {
+          pointLights: this.environment.pointLights.length,
+          assignedLights: metrics.reduce((sum, value) => sum + value.assignedLights, 0),
+          clusterLightPairs: metrics.reduce((sum, value) => sum + value.clusterLightPairs, 0),
+          maxLightsPerCluster: metrics.reduce((largest, value) => Math.max(largest, value.maxLightsPerCluster), 0),
+          occupiedClusters: metrics.reduce((sum, value) => sum + value.occupiedClusters, 0),
+          overflowPairs: metrics.reduce((sum, value) => sum + value.lightAssignmentOverflow, 0),
+          overflowClusters: metrics.reduce((sum, value) => sum + value.lightAssignmentOverflowClusters, 0),
+          cpuMs: metrics.reduce((sum, value) => sum + value.lightAssignmentCpuMs, 0),
+          uploadedBytes: metrics.reduce((sum, value) => sum + value.lightAssignmentUploadedBytes, 0),
+          listViews: metrics.reduce((sum, value) => sum + value.lightAssignmentListViews, 0),
+        };
+      },
     );
+  }
+
+  public override setFrame(frame: number): void {
+    super.setFrame(frame);
+
+    if (manyLights && settings.lightLayout === 'pulse') {
+      const radius = pulseRadius(this._pulseBase, frame);
+
+      for (const light of this.environment.pointLights) {
+        light.radius = radius;
+      }
+    }
+  }
+
+  /** Every built-in lit material evaluates all point lights per fragment instead of its cluster list. */
+  private _useFixedListShading(): void {
+    const shader = this.track(
+      new SpatialShader({
+        ...createFixedListShaderSources(createSpatialShaderSources()),
+        castShadow: true,
+        weighted: true,
+        label: 'qualification-fixed-list-lights',
+      }),
+    );
+
+    const visit = (node: Node3D): void => {
+      const material = (node as Partial<{ material: unknown }>).material;
+
+      if (material instanceof Material3D && material.shader === null) {
+        material.shader = shader;
+      }
+
+      for (const child of node.children) {
+        visit(child);
+      }
+    };
+
+    visit(this.world);
   }
 
   public override draw(context: RenderingContext): void {

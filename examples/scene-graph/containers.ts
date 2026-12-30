@@ -1,15 +1,7 @@
-import {
-  Application,
-  Assets,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Sprite,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Assets } from '@codexo/exojs/assets';
+import { Container, type RenderingContext, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class ContainersScene extends Scene {
   private rainbow!: Sprite;
@@ -18,7 +10,7 @@ class ContainersScene extends Scene {
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const { bunny, rainbow } = this.loader.get(Assets.from({ bunny: assets.ship, rainbow: assets.hueRamp }));
+    const { bunny, rainbow } = this.loader.get(Assets.from({ bunny: assets.textures.ship, rainbow: assets.textures.hueRamp }));
 
     this.rainbow = new Sprite(rainbow);
 

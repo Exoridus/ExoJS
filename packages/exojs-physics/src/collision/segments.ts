@@ -1,4 +1,4 @@
-import type { PointLike } from '@codexo/exojs';
+import type { PointLike } from '@codexo/exojs/math';
 
 // Closest-feature primitives shared by every rounded shape. A capsule is a
 // segment with a radius and a chain edge is a segment without one, so all of

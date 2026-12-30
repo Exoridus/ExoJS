@@ -1,23 +1,8 @@
-import {
-  Application,
-  Button,
-  Color,
-  Dropdown,
-  FixedResolutionCanvasSizing,
-  Keyboard,
-  Label,
-  Panel,
-  ProgressBar,
-  Scene,
-  type Seconds,
-  Slider,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  Stack,
-  Toggle,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { type Sprite, Spritesheet, type SpritesheetData } from '@codexo/exojs/rendering';
+import { Button, Dropdown, Label, Panel, ProgressBar, Slider, Stack, Toggle } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 
 type Theme = 'lime' | 'cyan' | 'violet';
@@ -66,13 +51,13 @@ class SettingsMenuScene extends Scene {
   private damageButton!: Button;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    this.sheetData = await this.loader.load(assets.platformerCharactersAtlas);
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    this.sheetData = await this.loader.load(assets.atlases.platformerCharacters);
   }
 
   override init(): void {
     this.ui.theme = siteUITheme();
-    this.preview = new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.sheetData).getFrameSprite(
+    this.preview = new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.sheetData).getFrameSprite(
       'character_purple_front',
     );
     this.preview.setAnchor(0.5);
@@ -161,16 +146,19 @@ class SettingsMenuScene extends Scene {
       this.angle += delta * 35;
     }
 
-    const { scale: k, width, height, contentHeight, compact } = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
-    const top = height - contentHeight;
+    const fit = this.caption.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = Math.max(0.1, Math.min(1, fit.width / 420, fit.contentHeight / 208));
+    const width = fit.width / scale;
+    const top = (fit.height - fit.contentHeight) / scale;
+    const k = fit.scale * scale;
     this.ui.uiScale = k;
     this.panel.setPosition(12, top);
     this.hud.setPosition(width - 142, top + 4);
     this.meter.setPosition(width - 142, top + 28);
     this.scoreButton.setPosition(width - 142, top + 48);
     this.damageButton.setPosition(width - 142, top + 86);
-    this.preview.setPosition(width * 0.77 * k, (top + (compact ? 158 : contentHeight * 0.57)) * k);
-    this.preview.setScale(this.settings.size * (compact ? 0.5 : 1) * k);
+    this.preview.setPosition((width - 84) * k, (top + (fit.compact ? 164 : fit.contentHeight * 0.57)) * k);
+    this.preview.setScale(this.settings.size * (fit.compact ? 0.4 : 1) * k);
     this.preview.setRotation(this.angle);
   }
 

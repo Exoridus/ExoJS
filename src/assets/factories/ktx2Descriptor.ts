@@ -10,6 +10,7 @@ import {
 } from './ktx2Profile';
 
 const headerBytes = 80;
+const identifier = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 const levelIndexEntryBytes = 24;
 const requiredDfdBytes = 28;
 const dfdBasicFormatVersion = 2;
@@ -27,6 +28,18 @@ const dfdTransferSrgb = 2;
  * guessed at, because guessing turns a malformed descriptor into wrong alpha.
  */
 const dfdAlphaPremultiplied = 1;
+const etc1sChannelLayouts = [
+  [0, undefined, 'rgb'],
+  [0, 15, 'rgba'],
+  [3, undefined, 'r'],
+  [3, 4, 'rg'],
+] as const;
+const uastcChannelLayouts = [
+  [0, undefined, 'rgb'],
+  [3, undefined, 'rgba'],
+  [4, undefined, 'r'],
+  [6, undefined, 'rg'],
+] as const;
 
 export interface Ktx2DataRange {
   readonly offset: number;
@@ -39,6 +52,8 @@ export interface Ktx2LevelRange extends Ktx2DataRange {
 
 export interface Ktx2DfdDescriptor {
   readonly hasAlpha?: boolean;
+  /** Logical channels declared by a Basis DFD. */
+  readonly basisChannels?: 'r' | 'rg' | 'rgb' | 'rgba';
   readonly colorPrimaries: number;
   readonly transferFunction: number;
   readonly flags: number;
@@ -224,13 +239,13 @@ const validateDfdSamples = (
   }
 };
 
-const validateUniversalPlanes = (view: DataView, range: Ktx2DataRange, source: string, etc1s: boolean, hasAlpha: boolean): void => {
+const validateUniversalPlanes = (view: DataView, range: Ktx2DataRange, source: string, etc1s: boolean, sampleCount: number): void => {
   for (let plane = 0; plane < 8; plane++) {
     let expected = 0;
 
     if (plane === 0) {
       expected = etc1s ? 8 : 16;
-    } else if (plane === 1 && etc1s && hasAlpha) {
+    } else if (plane === 1 && etc1s && sampleCount === 2) {
       expected = 8;
     }
 
@@ -248,18 +263,16 @@ const validateUniversalSamples = (
   range: Ktx2DataRange,
   source: string,
   etc1s: boolean,
-  sampleCount: number,
-  channel: number,
+  channels: readonly number[],
 ): void => {
-  for (let sample = 0; sample < sampleCount; sample++) {
+  for (const [sample, channel] of channels.entries()) {
     const offset = range.offset + 28 + sample * 16;
-    const expectedChannel = sample === 0 ? channel : 15;
     const expectedBits = etc1s ? 63 : 127;
 
     if (
       view.getUint16(offset, true) !== sample * 64 ||
       view.getUint8(offset + 2) !== expectedBits ||
-      (view.getUint8(offset + 3) & ~dfdSampleLinear) !== expectedChannel ||
+      (view.getUint8(offset + 3) & ~dfdSampleLinear) !== channel ||
       view.getUint32(offset + 4, true) !== 0 ||
       view.getUint32(offset + 8, true) !== 0 ||
       view.getUint32(offset + 12, true) !== 0xffffffff
@@ -281,28 +294,36 @@ const validateUniversalDfd = (
   const sampleCount = (blockSize - 24) / 16;
 
   if (sampleCount < 1 || sampleCount > (etc1s ? 2 : 1)) {
-    return fail(source, 'universal DFD must describe RGB or RGBA channels.');
+    return fail(source, 'universal DFD has an invalid Basis sample count.');
   }
 
-  const channel = view.getUint8(range.offset + 31) & ~dfdSampleLinear;
-  const hasAlpha = etc1s ? sampleCount === 2 : channel === 3;
+  const first = view.getUint8(range.offset + 31) & dfdChannelIdMask;
+  const second = sampleCount === 2 ? view.getUint8(range.offset + 47) & dfdChannelIdMask : undefined;
+  const layouts = etc1s ? etc1sChannelLayouts : uastcChannelLayouts;
+  const basisChannels = layouts.find(([channel, next]) => first === channel && second === next)?.[2];
 
-  if (sampleCount !== (etc1s && hasAlpha ? 2 : 1) || (etc1s ? channel !== 0 : channel !== 0 && channel !== 3)) {
-    return fail(source, 'universal DFD must describe RGB or RGBA channels.');
+  if (basisChannels === undefined) {
+    return fail(source, 'universal DFD does not describe a supported Red, Red-Green, RGB or RGBA channel layout.');
+  }
+
+  const hasAlpha = basisChannels === 'rgba';
+
+  if ((basisChannels === 'r' || basisChannels === 'rg') && descriptor.transferFunction === dfdTransferSrgb) {
+    fail(source, 'Red and Red-Green Basis channels require non-sRGB numeric data.');
   }
 
   if (view.getUint8(range.offset + 16) !== 3 || view.getUint8(range.offset + 17) !== 3 || view.getUint16(range.offset + 18, true) !== 0) {
     return fail(source, 'universal DFD must describe 4x4 2D blocks.');
   }
 
-  validateUniversalPlanes(view, range, source, etc1s, hasAlpha);
-  validateUniversalSamples(view, range, source, etc1s, sampleCount, channel);
+  validateUniversalPlanes(view, range, source, etc1s, sampleCount);
+  validateUniversalSamples(view, range, source, etc1s, second === undefined ? [first] : [first, second]);
 
   if (!hasAlpha && descriptor.flags !== 0) {
     fail(source, 'opaque universal DFD cannot declare premultiplied alpha.');
   }
 
-  return { ...descriptor, hasAlpha };
+  return { ...descriptor, hasAlpha, basisChannels };
 };
 
 const validateDfd = (view: DataView, range: Ktx2DataRange, source: string, vkFormat: number): Ktx2DfdDescriptor => {
@@ -430,9 +451,14 @@ const validateKeyValueData = (bytes: Uint8Array, range: Ktx2DataRange, source: s
 
 const validateEtc1sPayload = (view: DataView, sgd: Ktx2DataRange, source: string, descriptor: Ktx2Descriptor): void => {
   const { supercompressionScheme, levelCount, levels, dfd } = descriptor;
+  const hasSecondSlice = dfd.hasAlpha === true || dfd.basisChannels === 'rg';
 
   if (supercompressionScheme !== 1 || sgd.length < 20 + levelCount * 20) {
     fail(source, 'ETC1S requires BasisLZ and complete SGD data.');
+  }
+
+  if (view.getUint32(sgd.offset + 16, true) !== 0) {
+    fail(source, 'ETC1S SGD cannot declare extended data.');
   }
 
   let globalBytes = 20 + levelCount * 20;
@@ -464,11 +490,9 @@ const validateEtc1sPayload = (view: DataView, sgd: Ktx2DataRange, source: string
     if (
       rgbLength === 0 ||
       rgbOffset + rgbLength > level.length ||
-      (dfd.hasAlpha === true
-        ? alphaLength === 0 || alphaOffset + alphaLength > level.length || alphaOffset < rgbOffset + rgbLength
-        : alphaOffset !== 0 || alphaLength !== 0)
+      (hasSecondSlice ? alphaLength === 0 || alphaOffset + alphaLength > level.length : alphaOffset !== 0 || alphaLength !== 0)
     ) {
-      fail(source, `ETC1S level ${index} has invalid RGB/alpha slices.`);
+      fail(source, `ETC1S level ${index} has invalid slice ranges.`);
     }
   }
 };
@@ -529,13 +553,20 @@ const levelAlignmentFor = (vkFormat: number, scheme: number): number => {
   return vkFormat === 0 ? 16 : ktx2LevelAlignment(vkFormat);
 };
 
+/** Whether the bytes begin with the KTX2 file identifier. */
+export const isKtx2 = (bytes: Uint8Array): boolean => identifier.every((expected, index) => bytes[index] === expected);
+
 /**
- * Validates the KTX2 index and source profile before callers inspect level data.
+ * Validates the KTX2 header, index and supported source profile before callers inspect level data.
  *
  * The returned ranges alias the input buffer. Callers must finish format-specific
  * size checks before exposing the bytes to an upload path.
  */
 export const parseKtx2Descriptor = (buffer: ArrayBuffer, source: string): Ktx2Descriptor => {
+  if (!isKtx2(new Uint8Array(buffer))) {
+    return fail(source, 'file does not start with the KTX2 identifier.');
+  }
+
   if (buffer.byteLength < headerBytes) {
     return fail(source, `file is ${buffer.byteLength} bytes, too short to hold a header.`);
   }

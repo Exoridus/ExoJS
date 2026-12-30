@@ -5,6 +5,7 @@ description: 'Choose the smallest extension point that expresses custom drawing,
 
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
+import Callout from '../../../components/Callout.astro';
 
 # Custom rendering
 
@@ -19,7 +20,7 @@ Start by deciding what is missing: geometry, a shader, a post-process, a place i
 | A reusable renderer for a new drawable class | An SDK renderer contributed through a renderer binding. |
 | GPU work none of those paths can express | Backend-specific resources with explicit lifetime and recovery. |
 
-Read [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) before implementing a renderer merely to change a material. Read [Post-processing](/ExoJS/en/guide/effects/post-processing/) before managing offscreen targets merely to apply a filter.
+Read [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) before implementing a renderer merely to change a material. Read [Post-processing](/ExoJS/guide/effects/post-processing/) before managing offscreen targets merely to apply a filter.
 
 ## Insert drawing into a pipeline
 
@@ -45,7 +46,7 @@ Use `@codexo/exojs/renderer-sdk` for the abstract renderer bases and binding hel
 
 A renderer connects to a backend, records compatible drawables, flushes recorded work, and disconnects to release GPU resources. The registry resolves one renderer per drawable constructor and can follow the prototype chain. Contribute a new drawable type or branch inside its renderer; do not assume that registering a second renderer for the same constructor silently replaces the first.
 
-Package a binding in an application-selected extension as described in [Authoring extensions](/ExoJS/en/guide/debugging/authoring-extensions/). Importing the package should not mutate global registration.
+Package a binding in an application-selected extension as described in [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/). Importing the package should not mutate global registration.
 
 ## Own raw resources deliberately
 
@@ -53,10 +54,137 @@ Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate comman
 
 Recreate resources after backend loss, invalidate cached handles, and release everything on disconnect. Avoid retaining an application's lazily created pass coordinator across device recovery. Provide a supported alternative or a clear capability requirement when the custom path works on only one backend.
 
-The [custom triangle example](/ExoJS/en/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
+The [custom triangle example](/ExoJS/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
 
 ## Validate in a composed scene
 
 A renderer that works alone may fail after another renderer, under a mask, inside a retained group, on the second frame, or after device loss. Test empty flushes, repeated connection and teardown, resource growth, interleaving, and the capabilities it claims to support.
 
-[The renderer SDK contract](/ExoJS/en/guide/debugging/renderer-sdk-contract/) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts; a correct conservative path is preferable to replaying stale GPU state.
+[The renderer SDK contract](/ExoJS/guide/debugging/custom-renderers/#the-renderer-sdk-contract) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts; a correct conservative path is preferable to replaying stale GPU state.
+
+## The renderer SDK contract
+
+Once a drawable has a [renderer binding](/ExoJS/guide/debugging/authoring-extensions/#typesafe-renderer-registration), its renderer must work inside the surrounding frame. These contracts describe resource lifetime, render-pass state, and the optional retained recording protocol.
+
+Use them to diagnose a renderer that works in a simple scene and fails inside a `RetainedContainer`, behind a mask, after context loss, or on the second frame.
+
+### What the engine is actually doing
+
+The engine can reuse work across frames. These are ways it can draw a retained subtree, depending on the view, scene changes, and whether each renderer supports batch recording.
+
+| Tier | Condition | Cost |
+|---|---|---|
+| Replay | the view still fits the capture | replay recorded instructions |
+| Select | the source still describes the subtree | select from stored items |
+| Patch | only transforms or tints moved | O(k) row writes |
+| Collect | content, structure or ancestry changed | walk the scene graph |
+
+Without batch recording, a retained subtree can still replay its entries and submit each drawable again. Start with that path. Opt into recorded batches when the renderer can reconstruct them correctly after resizing, view changes, and resource reallocation.
+
+### Lifecycle
+
+`connect(backend)` acquires connection-scoped GPU resources and `disconnect()` releases them. `render(drawable)` accepts one drawable into the renderer's draw path, and `flush()` submits queued work.
+
+- `disconnect()` must be repeatable. A later `connect` rebuilds that connection's resources.
+- On loss and restoration, the registry disconnects and reconnects renderers. Drop connection-owned handles in `disconnect()` and re-create them in `connect()`.
+- `material.onDispose(callback)` returns a function that removes the callback. Call it when you drop your cached state for that material in `disconnect()` or `destroy()`, so a material shared with other applications never keeps your renderer alive.
+- A renderer that was never connected must draw nothing rather than throw.
+- `destroy()`, where you have one, runs after `disconnect()` and must be safe twice.
+- Flushing when nothing was recorded must issue no GPU work.
+
+<Callout type="warning" title="You do not own the GL state you found">
+Bind your program, vertex array, and other state immediately before drawing. The renderers before and after yours do the same.
+</Callout>
+
+### One drawable class, one renderer
+
+`RendererRegistry` maps a drawable constructor to one renderer and rejects a conflicting registration for that class. When there is no exact match, resolution walks the prototype chain. `Video`, for example, derives from `Sprite` and uses its renderer on WebGL2, while WebGPU registers a dedicated video renderer.
+
+If you need two draw paths, select the path inside your renderer or give the second path its own drawable class.
+
+### Seam 1 — capture
+
+A render root or a `RetainedContainer` snapshots its subtree into a fragment, keyed on the node's content revision, structure revision, ancestry stamp, the backend, the render target and the view.
+
+**A later view can reuse an existing capture.** Keep captured data view-independent and resolve the current camera and viewport during drawing. The built-in pixel-snap modes use a transform-row flag and apply the current view in the vertex stage, so a snapped draw can still be recorded.
+
+Barrier entries such as masks, clips, and deferred transform groups run again at each replay. A fragment with a barrier at any depth uses entry replay.
+
+### Seam 2 — batch recording
+
+Opt in on the renderer instance with the members of `RetainedBatchCapableRenderer`. This abstract class shows only the recording policy. A concrete renderer must supply the lifecycle hooks, draw path, and working batch recording before setting `supportsRetainedBatches` to `true`.
+
+<SourceSnippet source="examples/guides/renderer-sdk-contract/recording-policy.ts" region="recording-policy" language="ts" title="Declare a stable recording policy" />
+
+- `supportsRetainedBatches` covers your **default** draw path only.
+- `admitsRetainedRecording(drawable)` rejects a drawable your default path cannot record, regardless of material. Return `false` when you know recording would fail, so the engine avoids opening and discarding an unusable capture on each frame.
+- `canRecordRetainedDrawable(drawable)` is the extra opt-in for a drawable carrying its own material, so you can accept recording for ordinary work without promising that live custom state replays correctly.
+
+<Callout type="warning" title="The veto is cached per capture">
+`admitsRetainedRecording` is asked once per capture and re-asked only when the capture is re-keyed. It must read state that is immutable for the drawable's lifetime, or state whose mutation bumps the node's content revision. If a drawable becomes unrecordable without changing that revision, the group can replay an invalid capture.
+</Callout>
+
+### Seam 3 — replay
+
+Recorded batches reference a backend-owned `RetainedGroupBundle`. If you implement such a bundle, keep its generation and optional row updates consistent.
+
+- **Bump `generation` whenever you recreate or destroy the bundle's resources**, including on device restoration or a growth reallocation. A mismatch with the recorded generation prevents replay of stale handles.
+- **Row patches must not bump it.** `patchTransformRow` and `patchTintRow` overwrite one group-local row in place. Existing instructions still address the same row index. Omit the methods if the backend cannot patch, so the caller can use entry replay or record again.
+- `flushRowPatches` is called once per patch pass and always before submit. Implement it if your row store writes a GPU buffer directly, so the frame's upload count follows the number of dirty regions rather than the number of moved nodes. Omit it if your store defers its own upload.
+
+Consume each typed array passed to a row patch during the call. If your implementation defers the upload, copy its values into your own store before returning because the caller reuses its scratch arrays.
+
+Set `nodeCount` when one render node expands into several GPU instances, such as a tile chunk or text run. `instanceCount` is the replay draw's instance argument. Supply `nodeCount` to keep submitted-node counts consistent with live drawing. Count a node once, against the batch open when its first instance was written.
+
+For WebGL2, return `false` from `replayRetainedBatch` when a defensive check prevents drawing. The backend then leaves `batches` and `drawCalls` unchanged. Returning `true` or nothing keeps descriptor-based accounting, so existing SDK replayers remain compatible. WebGPU replayers increment these two counters after issuing a draw. Both backends count `submittedNodes` before replay, including submissions that cannot draw.
+
+### Seam 4 — the pass coordinator
+
+Target, view, clear, the scissor stack and the stencil-clip stack belong to the backend's `passCoordinator`. Reach it through the backend when you need a pass of your own:
+
+- **Read it per call, never cache it.** A backend creates it lazily and replaces it across a context loss.
+- Treat it as optional. Generic orchestration falls back to an inline target and view save-restore when a backend has none, and your renderer has to tolerate its absence the same way.
+- Pushes and pops are stacks, and every `beginPass` needs its `endPass`. Use `withChildPass` where you can: it restores the previous target and view even if the body throws.
+- Leave the coordinator as you found it. Ending a pass the engine opened, or leaving one of yours open, corrupts the frame for everything drawn after you.
+
+### Native drawing and depth ownership
+
+Both native backends expose `flushPending()` to submit queued renderer work before an extension reads or changes a shared resource. It preserves the frame timing window and does not wait for GPU completion. Use it at a real resource or pipeline boundary; calling it after every object defeats batching.
+
+A native WebGL2 pass uses `backend.withNativeState(body, textureUnitCount)`. The synchronous callback receives the existing WebGL2 context. The backend flushes preceding draws, and restores the selected render target, viewport, clipping and painter depth state even when the callback throws. Shader and vertex bindings are invalidated. Declare the number of texture units the callback can touch, starting at unit zero, to bound cleanup; omitting the count clears every available unit. Native scopes cannot nest. The callback owns its own GPU objects and must not mutate engine-owned objects, framebuffer attachments or draw-buffer configuration.
+
+For WebGPU, `backend.passCoordinator.withDepthWrites(body)` opens an explicit depth scope and restores an outer scope on return or throw. Acquire the pass inside the callback and use a pipeline with compatible depth/stencil state. The target must own depth (`target.hasDepth`); `depthWritesActive` reports the effective attachment contract. Lower-level `beginDepthWrites()` and `endDepthWrites()` retain nested ownership, with the final end closing the depth pass. Pair them in `try`/`finally` and flush queued backend work before entering. Ordinary 2D pipelines continue to use passes without a writable depth aspect.
+
+Depth targets clear to the far plane even when the pass contains no depth-writing draws. `depth: true` exposes a single-sample depth texture; `depth: 'attachment'` provides depth testing and writing with the color target's supported MSAA count, without a sampleable depth texture. Sample depth in a later pass targeting a different attachment. WebGL2 removes lingering color and depth sampler bindings before rebinding their owner as a destination.
+
+### Extension resource accounting and texture observation
+
+Use `backend.resourceAccounting` for resources allocated by an extension on the native device. Its `GpuResourceAccounting` contract exposes `allocate(bytes)`, `free(bytes)`, `reallocate(previousBytes, nextBytes)`, `recordBufferUpload(bytes)` and `recordTextureUpload(bytes)`, plus `liveBytes`. Account the storage the extension owns, including alignment and sample counts, and pair it with frees during resize, disconnect and destruction. Managed textures and backend-owned buffers are already counted. These values estimate owned storage and submitted transfer bytes; they are not physical VRAM queries or GPU execution timings. Allocating an empty render texture increases storage without inventing a CPU-to-GPU texture transfer.
+
+`observeTextureChanges(observer, texture)` accepts the dimension-neutral `TextureChangeObserver` interface. It borrows the texture and returns a disposer. The observer supplies `destroyed`, `invalidateCache()` and the explicitly documented SDK callback `_invalidateTexturePixels()`. Size or payload changes invalidate cached content; unchanged-dimension pixel refreshes use the pixel callback. Dispose on texture reassignment or consumer destruction. The existing `RenderNode` calls use the same path and incur no adapter allocation.
+
+Native color shaders resolve `shouldForceOpaqueTextureSample(texture)` alongside `shouldPremultiplyTextureSample(texture)`. Apply `forceOpaqueSampleAlpha` before alpha association, and suppress premultiplication when opaque alpha is forced. This preserves opaque RGB BC1 when WebGPU uses RGBA BC1 storage, while retaining punchthrough coverage for RGBA BC1. WebGL2 has native RGB block storage and does not need the override.
+
+### Seam 5 — transform storage
+
+The engine packs each draw command's world transform, and its tint, into shared storage keyed by `nodeIndex`.
+
+Declare `consumesSharedTransform = false` when your vertex stage uses only its own transform storage. Text and particle renderers, for example, pack their per-node data separately. Leave the option unset to have the engine write shared rows.
+
+In a WebGL2 shader that reads those rows, include `TRANSFORM_TEXTURE_GLSL_INCLUDE`. The engine expands it into helpers that map the logical `nodeIndex` to transform and tint data. Use the helpers so your shader does not depend on internal texture dimensions or packing.
+
+### Proving it
+
+The ExoJS repository uses a conformance fixture around the real `WebGl2Backend` and a recording fake WebGL2 context. Its `describeRendererConformance` helper is repository test support. An external package can exercise the same behaviors with its own public-API tests.
+
+In a minimal browser scene, place one custom drawable in a `RetainedContainer` and interleave it with an ordinary sprite. Compare the first and subsequent frames, pan the camera, and trigger a resize or backend recovery. If you support recorded batches, compare against a run without that opt-in. The pictures should match and no GPU resources should outlive disconnect and final teardown. Run the drawing test on every backend you claim to support because the repository's fake context covers WebGL2 lifecycle and submission only.
+
+### Implementing typed readback in a backend
+
+Typed float readback extends the `RenderBackend` implementation contract. Existing application calls that read bytes, and custom renderers using the built-in backends, keep their default byte return types. A complete custom backend or a test double implementing `RenderBackend` must add `supportsReadbackFormat(format)` and support the payload-discriminated overloads of `readPixels` and `createPixelReadback`.
+
+Report readback capabilities separately from renderability. The `uint8` mode returns `Uint8ClampedArray` for `rgba8`; explicit `float32` mode returns `Float32Array` for `rgba16f` or `rgba32f`, expanding half-floats without normalization. Preserve top-left RGBA ordering and book the bytes actually transferred, which can differ from the expanded array size. A standing reader keeps its destination arrays until destruction and lends them to callers only until slot release. An unsupported format must be reported as unsupported rather than silently converted. `RenderingContext` and `PixelReader` validate format and region before invoking these backend hooks.
+
+### The underscore
+
+A member with a leading underscore is engine plumbing. Use the `@codexo/exojs/renderer-sdk` exports and documented extension contracts. A method you discover by following a private import or reading an engine implementation is outside that surface.

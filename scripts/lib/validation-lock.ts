@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 class ValidationLockBusyError extends Error {}
 
-type LockScope = 'repository' | 'checkout' | 'benchmark';
+type LockScope = 'repository' | 'checkout' | 'benchmark' | 'file';
 
 interface LockRecord {
   pid: number;
@@ -88,7 +88,7 @@ export const inspectLockOwner = (path: string, probe: ProcessProbe = probeProces
 };
 
 const resolveLockPath = (cwd: string, scope: LockScope): string => {
-  if (scope === 'benchmark') {
+  if (scope === 'benchmark' || scope === 'file') {
     return cwd;
   }
 
@@ -108,6 +108,10 @@ const resolveLockPath = (cwd: string, scope: LockScope): string => {
 const describeOwner = (state: LockOwnerState, scope: LockScope): string => {
   if (scope === 'benchmark') {
     return `Owner state: ${state}. For an abandoned benchmark, confirm its browser and workers have stopped, then run pnpm bench --unlock.`;
+  }
+
+  if (scope === 'file') {
+    return `Owner state: ${state}. Inspect the named lock and its process before recovery.`;
   }
 
   const advice = 'Never kill processes by name; run `pnpm validation:unlock` to see whether recovery is provably safe.';
@@ -220,6 +224,10 @@ export const waitForValidationLock = async (
       return acquireValidationLock(cwd, scope);
     } catch (error) {
       if (!(error instanceof ValidationLockBusyError)) {
+        throw error;
+      }
+
+      if (scope === 'file' && inspectLockOwner(cwd).state === 'dead') {
         throw error;
       }
 

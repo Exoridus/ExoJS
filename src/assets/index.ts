@@ -36,7 +36,11 @@ export type {
   AssetLoadInput,
   LoadedAssetEntry,
   LoadedAssets,
+  ProjectAssetMap,
+  ProjectAssetOptions,
+  ProjectAssetPath,
   UnclaimedAssetPath,
+  UnknownProjectAssetPath,
   ValidatedAssetLoadInput,
 } from './assetLoadGroup';
 export type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
@@ -75,14 +79,17 @@ export type { ContainerReaderOptions } from './container/ContainerReader';
 export { ContainerReader } from './container/ContainerReader';
 export { coreAssetTypes } from './coreAssetTypes';
 export { DocumentCodec } from './DocumentCodec';
+export { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './factories/ktx2Descriptor';
 export type {
   AssetIdentity,
+  CacheAssetSourceOptions,
   InferLoadedMap,
   Loadable,
   LoadContainerOptions,
   LoaderOptions,
   LoadManifestOptions,
   LoadOptions,
+  MountAssetPackOptions,
 } from './Loader';
 export { LoadPriority } from './Loader';
 export { Loader } from './Loader';

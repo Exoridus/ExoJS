@@ -1,5 +1,7 @@
-import { Application, Color, Ease, FixedResolutionCanvasSizing, Graphics, Scene, Sprite, type Tween } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Ease, type Tween } from '@codexo/exojs/animation';
+import { Graphics, Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const WAYPOINTS = [
@@ -26,7 +28,7 @@ class TweenSequencesScene extends Scene {
       this.path.drawLine(points[i].x, points[i].y, next.x, next.y);
     }
 
-    this.sprite = new Sprite(assets.ship.source).setAnchor(0.5).setPosition(points[0].x, points[0].y);
+    this.sprite = new Sprite(assets.textures.ship.source).setAnchor(0.5).setPosition(points[0].x, points[0].y);
     this.root.addChild(this.path, this.sprite);
     this.hud = mountControls({ status: 'Leg 1 / 4' });
 

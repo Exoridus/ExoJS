@@ -1,6 +1,7 @@
 import type { TypedArray } from '#core/types';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { formatShaderError, RenderError } from '#rendering/RenderError';
+import type { AnyShader } from '#rendering/shader/Shader';
 import { resolveTransformTextureGlsl } from '#rendering/shader/transformTextureLayout';
 import { ShaderPrimitives } from '#rendering/types';
 import type { UniformBlockData } from '#rendering/uniforms/UniformBlockData';
@@ -87,6 +88,16 @@ const uniformUploadFunctions: Record<number, UniformUploadFunction> = {
   },
 };
 
+// A linked program owns default-block uniform state. Each pass still owns
+// its CPU views, dirty bits and UBOs. Replaying all ordinary uniforms on a
+// change of owner also restores sampler units that the last pass changed.
+interface SharedLink {
+  program: WebGLProgram;
+  references: number;
+  owner: object | null;
+}
+const filterLinks = new WeakMap<WebGL2RenderingContext, WeakMap<object, SharedLink>>();
+
 /**
  * Create the WebGL2 {@link WebGl2ShaderProgram} runtime for a {@link WebGl2Shader}.
  * Compilation/link status checks are deferred to first bind (see the
@@ -95,7 +106,21 @@ const uniformUploadFunctions: Record<number, UniformUploadFunction> = {
  * `shader-link`). `label` names the program in those errors (renderer name,
  * material label) - omit it when no cheap label is available.
  */
-export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: string): WebGl2ShaderProgram => {
+export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: string): WebGl2ShaderProgram => createProgram(gl, label);
+
+/** Only filters resolve both stages from the same immutable shader identity. @internal */
+export const createProgram = (gl: WebGL2RenderingContext, label?: string, filterKey?: AnyShader): WebGl2ShaderProgram => {
+  let link: SharedLink | undefined;
+  let cache: WeakMap<object, SharedLink> | undefined;
+
+  if (filterKey) {
+    cache = filterLinks.get(gl);
+
+    if (!cache) {
+      filterLinks.set(gl, (cache = new WeakMap()));
+    }
+  }
+
   let program: WebGLProgram | null = null;
   let vertexShader: WebGLShader | null = null;
   let fragmentShader: WebGLShader | null = null;
@@ -126,6 +151,14 @@ export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: st
 
   const initialize = (shader: WebGl2Shader): void => {
     if (program) {
+      return;
+    }
+
+    if (filterKey && (link = cache!.get(filterKey))) {
+      link.references++;
+      program = link.program;
+      pendingShader = shader;
+
       return;
     }
 
@@ -160,40 +193,42 @@ export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: st
   };
 
   const finalize = (): void => {
-    if (pendingShader === null || program === null || vertexShader === null || fragmentShader === null) {
+    if (pendingShader === null || program === null) {
       return;
     }
 
-    // With the KHR extension we can poll completion non-blockingly
-    // before the actual status queries (which would otherwise block).
-    // Without the extension we simply skip the poll and let the status
-    // query block on its own (today's behaviour).
-    if (parallelExt !== null) {
-      void gl.getProgramParameter(program, completionStatus);
-    }
+    if (vertexShader && fragmentShader) {
+      // With the KHR extension we can poll completion non-blockingly
+      // before the actual status queries (which would otherwise block).
+      // Without the extension we simply skip the poll and let the status
+      // query block on its own (today's behaviour).
+      if (parallelExt !== null) {
+        void gl.getProgramParameter(program, completionStatus);
+      }
 
-    if (!gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(vertexShader);
+      if (!gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(vertexShader);
 
-      throw createCompileError('vertex', compiledVertexSource, log, label);
-    }
+        throw createCompileError('vertex', compiledVertexSource, log, label);
+      }
 
-    if (!gl.getShaderParameter(fragmentShader, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(fragmentShader);
+      if (!gl.getShaderParameter(fragmentShader, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(fragmentShader);
 
-      throw createCompileError('fragment', compiledFragmentSource, log, label);
-    }
+        throw createCompileError('fragment', compiledFragmentSource, log, label);
+      }
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const log = gl.getProgramInfoLog(program);
 
-      throw new RenderError({
-        code: 'shader-link',
-        backendType: RenderBackendType.WebGl2,
-        message: `[ExoJS] ${label ?? 'shader'}: shader program failed to link.`,
-        detail: log ?? '<no log>',
-        ...(label !== undefined && { resource: label }),
-      });
+        throw new RenderError({
+          code: 'shader-link',
+          backendType: RenderBackendType.WebGl2,
+          message: `[ExoJS] ${label ?? 'shader'}: shader program failed to link.`,
+          detail: log ?? '<no log>',
+          ...(label !== undefined && { resource: label }),
+        });
+      }
     }
 
     try {
@@ -208,6 +243,11 @@ export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: st
       throw error;
     }
 
+    if (filterKey && !link) {
+      link = { program, references: 1, owner: null };
+      cache!.set(filterKey, link);
+    }
+
     pendingShader = null;
   };
 
@@ -215,10 +255,16 @@ export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: st
   // loop every scene in the catalog walks - and the array iterators V8 does not
   // scalar-replace here are the only allocation left in a fully retained frame.
   const syncUniforms = (): void => {
+    const replay = link !== undefined && link.owner !== managedUniforms;
+
+    if (link) {
+      link.owner = managedUniforms;
+    }
+
     for (let i = 0; i < managedUniforms.length; i++) {
       const managed = managedUniforms[i]!;
 
-      if (managed.uniform.dirty) {
+      if (replay || managed.uniform.dirty) {
         managed.uploadFn(gl, managed.location, managed.uniform.value);
         managed.uniform.markClean();
       }
@@ -270,17 +316,35 @@ export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: st
     },
 
     destroy: (shader: WebGl2Shader): void => {
-      // Deleting the current program only marks it for deletion. A temporary
-      // pass would capture that handle, finish deleting it when switching away,
-      // then try to restore it. sync() can bind outside the backend cache, so
-      // inspect the actual binding only at this ownership boundary.
-      if (program !== null && gl.getParameter(gl.CURRENT_PROGRAM) === program) {
-        gl.useProgram(null);
+      if (link?.owner === managedUniforms) {
+        link.owner = null;
       }
 
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
-      gl.deleteProgram(program);
+      if (!link || --link.references === 0) {
+        if (link && filterKey) {
+          cache!.delete(filterKey);
+        }
+
+        // Deleting the current program only marks it for deletion. A temporary
+        // pass would capture that handle, finish deleting it when switching away,
+        // then try to restore it. sync() can bind outside the backend cache, so
+        // inspect the actual binding only at this ownership boundary.
+        if (program !== null && gl.getParameter(gl.CURRENT_PROGRAM) === program) {
+          gl.useProgram(null);
+        }
+
+        gl.deleteProgram(program);
+      }
+
+      link = undefined;
+
+      if (vertexShader) {
+        gl.deleteShader(vertexShader);
+      }
+
+      if (fragmentShader) {
+        gl.deleteShader(fragmentShader);
+      }
 
       releaseReflection();
 

@@ -2,7 +2,7 @@
 
 import { Matrix } from '#math/Matrix';
 import { packAffineMat3Std140 } from '#rendering/affinePacking';
-import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
+import { tintSampleWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import { type AnyMaterial, hookMaterialDispose, releaseDisposeHooks } from '#rendering/material/Material';
@@ -38,11 +38,11 @@ import { contentDepthStencilState, WebGpuStencilMode } from './stencilState';
 import {
   addUserUniformBuffersInPass,
   applyUserUniformUpload,
-  collectTextureBindings,
   createUserUniformState,
   planUserUniformUpload,
   resetUserUniformState,
   resolveUserUniformBindGroup,
+  userTextureCount,
   userUniformLayoutEntries,
   type UserUniformState,
   userUniformWriteWouldAlias,
@@ -53,10 +53,10 @@ import type { WebGpuActiveRenderPass } from './WebGpuPassCoordinator';
 import type { WebGpuRetainedGroupBundle } from './WebGpuRetainedGroupBundle';
 
 /** WGSL source for the default (non-instanced) mesh pipeline. @internal */
-export const meshShaderSource = `${colorShaderSourcesWgsl}${meshShaderSourceModule}`;
+export const meshShaderSource = `${tintSampleWgsl}${meshShaderSourceModule}`;
 
 /** WGSL source for the instanced mesh pipeline. @internal */
-export const instancedMeshShaderSource = `${colorShaderSourcesWgsl}${instancedMeshShaderSourceModule}`;
+export const instancedMeshShaderSource = `${tintSampleWgsl}${instancedMeshShaderSourceModule}`;
 
 // Per-vertex layout (20 bytes): pos f32x2 + uv f32x2 + color u8x4-norm.
 // Default-shader path bakes the (view * globalTransform) into position so the
@@ -352,6 +352,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   private readonly _disposeHooks = new Map<AnyMaterial, () => void>();
 
   private _device: GPUDevice | null = null;
+  private _materialModules = new WeakMap<AnyMaterial['shader'], GPUShaderModule>();
   private _shaderModule: GPUShaderModule | null = null;
   private _instancedShaderModule: GPUShaderModule | null = null;
   private _uniformBindGroupLayout: GPUBindGroupLayout | null = null;
@@ -1599,6 +1600,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       }
 
       this._analyticMaterialLeases.clear();
+      this._materialModules = new WeakMap();
       this._device = null;
       this._backend = null;
       this._drawCallCount = 0;
@@ -2927,7 +2929,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const device = this._device;
     // Routed through the backend so WGSL compilation errors in user-supplied
     // material shaders surface via backend.onRenderError.
-    const shaderModule = this.getBackend()._createShaderModule(wgsl, 'mesh:material-shader');
+    let shaderModule = this._materialModules.get(material.shader);
+
+    if (!shaderModule) {
+      shaderModule = this.getBackend()._createShaderModule(wgsl, 'mesh:material-shader');
+      this._materialModules.set(material.shader, shaderModule);
+    }
 
     const meshUniformLayout = device.createBindGroupLayout({
       label: 'mesh:material-bind-group-layout:uniform',
@@ -3255,15 +3262,15 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _buildUserBindGroupLayout(device: GPUDevice, material: AnyMaterial): GPUBindGroupLayout {
-    const textureBindings = collectTextureBindings(material);
+    const textureCount = userTextureCount(material);
 
-    if (textureBindings.length > maxCustomTextureSlots) {
+    if (textureCount > maxCustomTextureSlots) {
       throw new Error(`Mesh material requested more than ${maxCustomTextureSlots} user texture bindings.`);
     }
 
     return device.createBindGroupLayout({
       label: 'mesh:material-bind-group-layout:user',
-      entries: userUniformLayoutEntries(material, textureBindings.length),
+      entries: userUniformLayoutEntries(material, textureCount),
     });
   }
 

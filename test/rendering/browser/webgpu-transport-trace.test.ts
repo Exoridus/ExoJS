@@ -4,10 +4,10 @@
  *
  * Run via:  pnpm test:browser:webgpu
  */
-
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -30,7 +30,7 @@ import {
 } from './_transportProbe';
 import { sweepMask, sweepRays } from './_transportSweep';
 
-const probeShader = createFilterShader({ wgsl: probeWgslSource, uniforms: probeUniforms });
+const probeShader = new Shader({ wgsl: probeWgslSource, uniformSchema: probeUniforms });
 
 /** A `PROBE_SIZE`-square white texture, so the filter covers the whole frame. */
 const coverTexture = (): Texture => {
@@ -51,7 +51,7 @@ const coverTexture = (): Texture => {
   return new Texture(source);
 };
 
-const starvedShader = createFilterShader({ wgsl: starvedSource(probeWgslSource, 4), uniforms: probeUniforms });
+const starvedShader = new Shader({ wgsl: starvedSource(probeWgslSource, 4), uniformSchema: probeUniforms });
 
 /**
  * One trace over a chunk with four steps to spend, which every stretch here
@@ -65,7 +65,8 @@ const runStarved = async (
   const backend = await createWebGpuTestBackend(PROBE_SIZE);
   const tables = probeTables([], [], new Rectangle(0, 0, 64, 64), 1);
   const bound = probeMask(mask, true);
-  const filter = ShaderFilter.from(starvedShader, {
+  const filter = new ShaderFilter({
+    shader: starvedShader,
     textures: {
       uSegments: tables.segments,
       uEmitters: tables.emitters,
@@ -125,7 +126,8 @@ describe('the block level against the flat walk (WebGPU)', () => {
     const backend = await createWebGpuTestBackend(PROBE_SIZE);
     const tables = probeTables([], []);
     const mask = probeMask(sweepMask(), true);
-    const filter = ShaderFilter.from(probeShader, {
+    const filter = new ShaderFilter({
+      shader: probeShader,
       textures: {
         uSegments: tables.segments,
         uEmitters: tables.emitters,
@@ -218,7 +220,8 @@ describe('traceSegment holds its transport contracts (WebGPU)', () => {
       const backend = await createWebGpuTestBackend(PROBE_SIZE);
       const tables = probeTables(scenario.segments, scenario.lights, scenario.region, scenario.cell);
       const mask = probeMask(scenario.mask, true);
-      const filter = ShaderFilter.from(probeShader, {
+      const filter = new ShaderFilter({
+        shader: probeShader,
         textures: {
           uSegments: tables.segments,
           uEmitters: tables.emitters,

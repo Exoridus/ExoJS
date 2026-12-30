@@ -2,7 +2,8 @@
 // descriptor-set inference as a catalog field. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
-import { AssetRef, Assets, type Texture } from '@codexo/exojs';
+import { AssetRef, Assets } from '@codexo/exojs/assets';
+import { type Texture } from '@codexo/exojs/rendering';
 
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './helpers/catalog-leaf';
 

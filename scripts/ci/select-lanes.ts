@@ -62,7 +62,7 @@ export interface EffectiveLanes {
 
 /** Runtime and tooling packages derive from the same dependency-free matrix as releases. */
 const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDENT_PACKAGES]
-  .filter(pkg => pkg.dir !== '.' && pkg.role !== 'content' && pkg.name !== 'create-exo-app')
+  .filter(pkg => pkg.dir !== '.' && pkg.name !== 'create-exo-app')
   .map(pkg => pkg.dir.slice('packages/'.length));
 
 /**
@@ -280,7 +280,9 @@ const isExampleCatalogPath = (file: string): boolean => {
 
   // The harness, the playground route it drives, the page the preview iframe
   // loads, and the generator that copies the catalog into the served site.
-  if (file === 'site/scripts/smoke-examples.ts') {
+  if (
+    /^site\/(?:scripts\/(?:smoke-|capture-|gallery-|verify-gallery|preview-|home-|playground-)|src\/(?:home\/|lib\/gallery-))/.test(file)
+  ) {
     return true;
   }
 
@@ -313,6 +315,7 @@ const SITE_BUILD_TOOLING = new Set([
   'scripts/build-extension.ts',
   'scripts/check-dist-fresh.ts',
   'scripts/dist-freshness.ts',
+  'scripts/lib/validation-lock.ts',
 ]);
 
 /**
@@ -443,9 +446,11 @@ export const CHECKED_README_PATHS: readonly string[] = [
     'exojs-audio-fx',
     'exojs-pathfinding',
     'exojs-skeleton',
-    'exojs-demo-assets',
+    'exojs-assets',
   ].map(name => `packages/${name}/README.md`),
 ];
+
+export const isApiGenerator = (file: string): boolean => /^site\/scripts\/(?:build-api|api-cache|sort-union-members)\.ts$/.test(file);
 
 /**
  * Site-data area: the sources the remaining `test/site/**` suites read. Same
@@ -497,7 +502,7 @@ const isSiteDataPath = (file: string): boolean => {
     return false;
   }
 
-  if (file.startsWith('site/src/lib/')) {
+  if (file.startsWith('site/src/lib/') || isApiGenerator(file)) {
     return true;
   }
 
@@ -616,7 +621,7 @@ export const fullValidationReason = (raw: string): string | undefined => {
 
   const packageName = /^packages\/([^/]+)\//.exec(file)?.[1];
 
-  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-demo-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
+  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
     return `Package is absent from the release/workspace classification: ${packageName}`;
   }
 

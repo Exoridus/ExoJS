@@ -1,28 +1,22 @@
-import {
-  type AnimationController,
-  Application,
-  type Button,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Label,
-  type Seconds,
-} from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { type AnimationController } from '@codexo/exojs/animation';
+import { createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
+import { Keyboard } from '@codexo/exojs/input';
+import { PointLight3D } from '@codexo/exojs/lighting/3d';
+import { Graphics } from '@codexo/exojs/rendering';
 import {
   createBox3D,
   createCylinder3D,
   createSphere3D,
   Mesh3D,
   Node3D,
-  PointLight3D,
   type SpatialPickOptions,
   type SpatialPickResult,
 } from '@codexo/exojs/spatial';
-import { createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
-import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { type Button, Label } from '@codexo/exojs/ui';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 import { wayfarerUpperBody } from '@examples/wayfarer-animation';
@@ -90,7 +84,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
   private readonly company = new Label('', { fontSize: 12, fillColor: new Color(0xc8d7cb) });
 
   public override async load(): Promise<void> {
-    this.model = await this.loader.load({ type: GltfAssetType, source: demoAssets.spatialWayfarer.source });
+    this.model = await this.loader.load({ type: GltfAssetType, source: assets.models.wayfarer.source });
   }
 
   protected override buildWorld(): void {

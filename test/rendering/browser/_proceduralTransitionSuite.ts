@@ -1,4 +1,5 @@
-import { Color, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs';
+import { Color } from '@codexo/exojs';
+import { RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
 import fragment from '../../../packages/exojs-vfx/src/shaders/vfx-transition.frag';

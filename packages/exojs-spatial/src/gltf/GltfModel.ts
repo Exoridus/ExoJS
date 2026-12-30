@@ -1,4 +1,4 @@
-import type { Texture } from '@codexo/exojs';
+import type { Texture } from '@codexo/exojs/rendering';
 
 import type { SpatialAnimationClip } from '#animation/SpatialAnimationClip';
 import { type MorphTargetData3D, MorphTargets3D } from '#deformation/MorphTargets3D';
@@ -19,6 +19,7 @@ import type {
   GltfSceneDefinition,
 } from './gltfDocument';
 import { GltfInstance, type GltfInstantiateOptions } from './GltfInstance';
+import type { GltfLightDefinition } from './gltfLights';
 import {
   createGltfMaterials,
   type GltfImageDefinition,
@@ -49,6 +50,8 @@ export interface GltfMesh {
 
 /** @internal */
 export interface GltfModelData {
+  readonly variants: readonly string[];
+  readonly lights: readonly GltfLightDefinition[];
   readonly cameras: readonly GltfCameraDefinition[];
   readonly hierarchy: GltfHierarchy;
   readonly meshes: readonly GltfMeshDefinition[];
@@ -61,6 +64,7 @@ export interface GltfModelData {
   readonly budget: DecodeBudget;
   readonly copyright: string;
   readonly generator: string;
+  readonly retain: (resource: object) => () => void;
 }
 
 const remapDelta = (accessor: GltfAccessor, remap: Uint32Array | undefined, vertexCount: number, budget: DecodeBudget): Float32Array => {
@@ -145,10 +149,15 @@ const primitiveSkin = (
 /**
  * Reusable native glTF resource. Definitions and animation sources are immutable;
  * native geometry/material resources are shared and may be edited deliberately.
- * Instances borrow them. Keep the Loader scope alive until all instances are
- * destroyed. Destruction releases owned resources, never borrowed textures or nodes.
+ * Live instances keep the model and its dependencies resident. Destroy each
+ * instance when finished with it.
  */
 export class GltfModel<Schema extends GltfSchema = GltfSchema> {
+  /** Authored variant names in source order. Use indices for duplicate names. */
+  public readonly variants: readonly string[];
+  public readonly lights: readonly GltfLightDefinition[];
+  /** @internal */
+  public readonly _instanceTransforms: ReadonlyMap<number, Float32Array>;
   public readonly cameras: readonly GltfCameraDefinition[];
   public readonly nodes: readonly GltfNodeDefinition[];
   public readonly scenes: readonly GltfSceneDefinition[];
@@ -168,10 +177,17 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
   public readonly copyright: string;
   public readonly generator: string;
   private readonly _owned: Array<{ destroy(): void }> = [];
+  private readonly _instances = new Set<GltfInstance<Schema>>();
+  private _retain: GltfModelData['retain'] | undefined;
+  private _release: (() => void) | undefined;
   private _destroyed = false;
 
   /** Construct through GltfAssetType and the native Loader. @internal */
   public constructor(data: GltfModelData) {
+    this._retain = data.retain;
+    this.lights = data.lights;
+    this.variants = data.variants;
+    this._instanceTransforms = data.hierarchy.transforms;
     this.cameras = data.cameras;
     this.nodes = data.hierarchy.nodes;
     this.scenes = data.hierarchy.scenes;
@@ -281,6 +297,7 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
                   ),
                 ),
                 indices: source.indices === undefined ? undefined : requireGltfValue(metadata.get(source.indices)),
+                variantMaterials: source.variantMaterials,
                 material: source.material,
                 mode: source.mode,
                 targets: Object.freeze(
@@ -328,6 +345,29 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
     }
 
     return new GltfInstance(this, options);
+  }
+
+  /** @internal */
+  public _trackInstance(instance: GltfInstance<Schema>): void {
+    if (this._destroyed) {
+      throw new Error('Cannot instantiate a destroyed glTF model.');
+    }
+
+    this._release ??= requireGltfValue(this._retain)(this);
+    this._instances.add(instance);
+  }
+
+  /** @internal */
+  public _releaseInstance(instance: GltfInstance<Schema>): void {
+    if (this._instances.delete(instance) && this._instances.size === 0 && !this._destroyed) {
+      this._releaseClaim();
+    }
+  }
+
+  private _releaseClaim(): void {
+    const release = this._release;
+    this._release = undefined;
+    release?.();
   }
 
   /** Names are preserved, not made unique. Use a numeric index when a source has duplicate names. */
@@ -384,13 +424,23 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
     return requireGltfValue(matches[0]);
   }
 
+  /** Permanently destroys this model and its live instances. */
   public destroy(): void {
     if (this._destroyed) {
       return;
     }
 
     this._destroyed = true;
+    this._retain = undefined;
     let first: unknown;
+
+    for (const instance of this._instances) {
+      try {
+        instance.destroy();
+      } catch (error) {
+        first ??= error;
+      }
+    }
 
     for (let index = this._owned.length - 1; index >= 0; index--) {
       try {
@@ -401,6 +451,12 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
     }
 
     this._owned.length = 0;
+
+    try {
+      this._releaseClaim();
+    } catch (error) {
+      first ??= error;
+    }
 
     if (first !== undefined) {
       throw first instanceof Error ? first : new Error('glTF cleanup failed.', { cause: first });

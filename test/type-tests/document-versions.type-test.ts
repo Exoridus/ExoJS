@@ -3,7 +3,7 @@
 // `pnpm typecheck:type-tests` compiles this file under all three lanes, so
 // every assertion below must hold identically in all of them.
 
-import type { CurrentVersion, Latest, Migration, MigrationChain } from '../../src/index';
+import type { CurrentVersion, Latest, Migration, MigrationChain } from '@codexo/exojs';
 
 interface DocV1 {
   readonly image: string;

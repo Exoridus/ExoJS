@@ -13,6 +13,7 @@ import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { coreSourceRoots, hashSourceTree } from '../../source-hash.ts';
+import { qualificationAliases } from '../runtime-aliases.ts';
 import { type AdapterVerification, getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import { type Observation, type QualificationWindow, SCENARIOS, type Settings, summarize } from './contracts.ts';
 
@@ -169,15 +170,9 @@ const server = createServer((request, response) => {
 
 const compile = (): void => {
   const source = values.source;
-  const modules = ['particles', 'spatial', 'vfx', 'physics', 'lighting', 'animation', 'skeleton'];
   const alias: Record<string, string> = {
-    '@codexo/exojs': join(repository, source ? 'src/index.ts' : 'dist/esm/index.js'),
-    '@codexo/exojs/renderer-sdk': join(repository, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
+    ...qualificationAliases(repository, source),
   };
-
-  for (const name of modules) {
-    alias[`@codexo/exojs/${name}`] = join(repository, source ? `packages/exojs-${name}/src/index.ts` : `dist/esm/${name}/index.js`);
-  }
 
   const built = buildSync({
     absWorkingDir: repository,

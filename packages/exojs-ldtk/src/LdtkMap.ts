@@ -1,5 +1,5 @@
-import type { AssetFactory } from '@codexo/exojs';
-import { AssetType } from '@codexo/exojs';
+import type { AssetFactory } from '@codexo/exojs/assets';
+import { AssetType } from '@codexo/exojs/assets';
 import type { MapWorld, TileMap, TileMapSchema } from '@codexo/exojs/tilemap';
 
 import type { LdtkData } from './LdtkData';

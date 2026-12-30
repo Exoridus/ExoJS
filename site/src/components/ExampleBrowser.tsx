@@ -25,28 +25,24 @@ import { ToastStack } from './ToastStack';
 
 export interface ExampleBrowserProps {
   baseUrl: string;
-  locale?: 'en' | 'de';
   projectId?: string;
   externalNotice?: string | null;
   runOnMount?: boolean;
   onBackToGallery?(): void;
   onImportProject?(): void;
   onOpenProject?(id: string): void;
-  onExampleOpened?(path: string, version: string): void;
 }
 
 const NAVIGATION_KEY = channelStorageKey('playground-navigation');
 
 export const ExampleBrowser = ({
   baseUrl,
-  locale = 'en',
   projectId,
   externalNotice,
   runOnMount,
   onBackToGallery,
   onImportProject,
   onOpenProject,
-  onExampleOpened,
 }: ExampleBrowserProps): JSX.Element => {
   const [examples, setExamples] = useState<ExamplesMap>(() => new Map());
   const [activeExample, setActiveExample] = useState<Example | null>(null);
@@ -61,7 +57,7 @@ export const ExampleBrowser = ({
   const [navigationOpener, setNavigationOpener] = useState<HTMLElement | null>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement | null>(null);
   const current = getVersionById('current');
-  const galleryHref = `${baseUrl}${locale}/playground/`;
+  const galleryHref = `${baseUrl}playground/`;
 
   const synchronize = useCallback((): void => {
     setExamples(getNestedExamples('current'));
@@ -105,12 +101,6 @@ export const ExampleBrowser = ({
       window.removeEventListener('hashchange', synchronize);
     };
   }, [baseUrl, synchronize]);
-
-  useEffect(() => {
-    if (activeExample) {
-      onExampleOpened?.(activeExample.path, 'current');
-    }
-  }, [activeExample, onExampleOpened]);
 
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)');
@@ -194,7 +184,6 @@ export const ExampleBrowser = ({
       galleryHref={galleryHref}
       onOpenGallery={onBackToGallery}
       focusSearchRequest={focusRequest}
-      locale={locale}
       examples={examples}
       activeExample={activeExample}
       selectedVersion={current}

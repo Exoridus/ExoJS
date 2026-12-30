@@ -23,6 +23,8 @@ uniform int u_instanceTexWidth; // in texels (multiple of 6)
 uniform int u_textureArray;
 uniform int u_flipYMask;
 uniform int u_shadowPass;       // 1 = render from lightViewProj
+uniform int u_localRecords;     // 1 = compose records with u_population
+uniform vec4 u_population[3];   // xyz = linear column, w = translation component
 
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
@@ -100,6 +102,14 @@ void main() {
   vec4 instColor = fetchInstTexel(slot, 3);
   vec4 uvRect = fetchInstTexel(slot, 4);
   vec4 meta = fetchInstTexel(slot, 5);
+
+  if (u_localRecords != 0) {
+    mat3 population = mat3(u_population[0].xyz, u_population[1].xyz, u_population[2].xyz);
+    vec3 origin = population * vec3(r0.w, r1.w, r2.w) + vec3(u_population[0].w, u_population[1].w, u_population[2].w);
+    r0 = vec4(population * r0.xyz, origin.x);
+    r1 = vec4(population * r1.xyz, origin.y);
+    r2 = vec4(population * r2.xyz, origin.z);
+  }
 
   int flags = int(meta.y + 0.5);
   vec3 worldPos;

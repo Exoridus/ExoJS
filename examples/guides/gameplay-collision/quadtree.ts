@@ -1,4 +1,6 @@
-import { Quadtree, type QuadtreeItem, Rectangle, Scene, type Sprite } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { Quadtree, type QuadtreeItem, Rectangle } from '@codexo/exojs/math';
+import { type Sprite } from '@codexo/exojs/rendering';
 
 // The game's own hit reaction: the guide shows which pairs reach it, not what
 // it does with them.

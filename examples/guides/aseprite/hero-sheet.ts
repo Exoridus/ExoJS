@@ -1,4 +1,5 @@
-import { type AnimatedSprite, Scene } from '@codexo/exojs';
+import { Scene } from '@codexo/exojs';
+import { type AnimatedSprite } from '@codexo/exojs/rendering';
 import { AsepriteSheet } from '@codexo/exojs-aseprite';
 
 class HeroScene extends Scene {

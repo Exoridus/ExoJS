@@ -1,0 +1,185 @@
+{
+  "environment": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.24.0",
+    "tool": "ktx version: v4.4.2;linux;x64;2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b"
+  },
+  "scenarios": [
+    {
+      "name": "ui-color",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "ui"
+      },
+      "sourceBytes": 106,
+      "outputBytes": 1304,
+      "width": 16,
+      "height": 16,
+      "levels": 1,
+      "vkFormat": 43,
+      "supercompression": 0,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "85ad029a4a2255b3dfc919c3e45d4d97ee94b97505a45e10f3bd244613af6b64",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 67.91552200000004
+    },
+    {
+      "name": "ui-alpha",
+      "source": "test/fixtures/assets/textures/1x1-transparent.png",
+      "options": {
+        "usage": "ui"
+      },
+      "sourceBytes": 70,
+      "outputBytes": 284,
+      "width": 1,
+      "height": 1,
+      "levels": 1,
+      "vkFormat": 43,
+      "supercompression": 0,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "84d35b7745239756f71d0787dee88dae735817a76ffeb2339326cbd584b27d5d",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 37.08982900000001
+    },
+    {
+      "name": "pixel-art",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "pixel-art"
+      },
+      "sourceBytes": 106,
+      "outputBytes": 1304,
+      "width": 16,
+      "height": 16,
+      "levels": 1,
+      "vkFormat": 43,
+      "supercompression": 0,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "85ad029a4a2255b3dfc919c3e45d4d97ee94b97505a45e10f3bd244613af6b64",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 35.252341
+    },
+    {
+      "name": "normal-linear-layout",
+      "source": "test/fixtures/fonts/distance-channel-sentinel.png",
+      "options": {
+        "usage": "normal"
+      },
+      "sourceBytes": 70,
+      "outputBytes": 272,
+      "width": 1,
+      "height": 1,
+      "levels": 1,
+      "vkFormat": 0,
+      "supercompression": 0,
+      "transferFunction": 1,
+      "alphaPremultiplied": false,
+      "sha256": "2c321f625f576d8ceaf0870fdb30870ba89cc4b6de46463fd43d9af71d68006a",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 172.66724299999998
+    },
+    {
+      "name": "uastc-mips",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "color",
+        "codec": "uastc"
+      },
+      "sourceBytes": 106,
+      "outputBytes": 720,
+      "width": 16,
+      "height": 16,
+      "levels": 5,
+      "vkFormat": 0,
+      "supercompression": 0,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "91308c7bfaae7f7268b1feeeafb0a2ae75b6b8aff70959046c29efa50c41e02f",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 168.19081700000004
+    },
+    {
+      "name": "etc1s-mips",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "color",
+        "codec": "etc1s"
+      },
+      "sourceBytes": 106,
+      "outputBytes": 716,
+      "width": 16,
+      "height": 16,
+      "levels": 5,
+      "vkFormat": 0,
+      "supercompression": 1,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "a700f2b159a17d12b70e5d785d3670a13a5b3021dc03518ab849b08633330be7",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 157.68884000000003
+    },
+    {
+      "name": "uastc-zstd",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "color",
+        "codec": "uastc",
+        "zstd": 3
+      },
+      "sourceBytes": 106,
+      "outputBytes": 577,
+      "width": 16,
+      "height": 16,
+      "levels": 5,
+      "vkFormat": 0,
+      "supercompression": 2,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "f4dddad3d788ad8c372209d9adcd22614c4a09d8bd8f720cbae7014a6e66ae98",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 188.27909999999997
+    },
+    {
+      "name": "resolution-half",
+      "source": "test/fixtures/color-external/source.png",
+      "options": {
+        "usage": "ui",
+        "scale": 0.5
+      },
+      "sourceBytes": 106,
+      "outputBytes": 536,
+      "width": 8,
+      "height": 8,
+      "levels": 1,
+      "vkFormat": 43,
+      "supercompression": 0,
+      "transferFunction": 2,
+      "alphaPremultiplied": false,
+      "sha256": "5869f12c961c65f0835653fa737f05682cd3c1ad57225fb496d3cf2e413138c5",
+      "repeatedIdentically": true,
+      "validated": true,
+      "twoCooksMs": 37.383767000000034
+    }
+  ],
+  "limits": [
+    "Visual quality is not quantified by this validation.",
+    "The normal-layout fixture tests transfer function/channel handling, not authored normal-map quality.",
+    "Repeatability applies to this pinned tool and platform, not cross-platform Basis bit identity."
+  ],
+  "toolArchive": {
+    "release": "KTX Software 4.4.2 Linux x86_64",
+    "sha256": "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245",
+    "url": "https://github.com/KhronosGroup/KTX-Software/releases/tag/v4.4.2"
+  }
+}

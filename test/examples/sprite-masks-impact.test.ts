@@ -2,15 +2,17 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
-import * as Exo from '@codexo/exojs';
 import ts from 'typescript';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
+
+import * as Exo from '../support/example-runtime';
 
 const createScene = (): {
   sprite: Exo.Sprite;
   rectMask: Exo.Rectangle;
   shapeMask: Exo.Graphics;
-  panel: { values: { shape: string }; fit: () => object; status: () => void };
+  move(pointer: unknown, x: number, y: number): void;
+  cycle(): void;
   update(): void;
 } => {
   const source = readFileSync(resolve('examples/scene-graph/masks.ts'), 'utf8')
@@ -18,27 +20,24 @@ const createScene = (): {
     .split('const app = new Application(')[0]!;
   const compiled = ts.transpileModule(`${source}\nnew MasksScene();`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
-  return runInNewContext(compiled, { ...Exo, choice: () => ({}) });
+  return runInNewContext(compiled, { ...Exo });
 };
 
-it('switches one image through the four supported mask shapes at the fitted canvas scale', () => {
+it('switches one image through the four supported mask shapes around the pointer', () => {
   const scene = createScene();
   scene.sprite = new Exo.Sprite(null);
   Object.defineProperty(scene, 'app', { value: { canvas: {}, width: 800, height: 600 } });
-  scene.panel = {
-    values: { shape: 'Rectangle' },
-    fit: () => ({ width: 400, contentHeight: 240, scale: 2 }),
-    status: vi.fn(),
-  };
 
   try {
+    scene.move({}, 400, 240);
+    scene.cycle();
     scene.update();
     expect(scene.sprite.mask).toBe(scene.rectMask);
     expect(scene.rectMask.x + scene.rectMask.width / 2).toBe(400);
     expect(scene.rectMask.y + scene.rectMask.height / 2).toBe(240);
 
-    for (const shape of ['Circle', 'Ellipse', 'Polygon']) {
-      scene.panel.values.shape = shape;
+    for (let index = 0; index < 3; index++) {
+      scene.cycle();
       scene.update();
       expect(scene.sprite.mask).toBe(scene.shapeMask);
       const bounds = scene.shapeMask.getBounds();

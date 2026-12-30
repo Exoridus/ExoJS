@@ -1,14 +1,5 @@
-import {
-  Color,
-  Container,
-  Graphics,
-  type RenderingContext,
-  RenderTexture,
-  Scene,
-  type Seconds,
-  Sprite,
-  TextureFormat,
-} from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Container, Graphics, type RenderingContext, RenderTexture, Sprite, TextureFormat } from '@codexo/exojs/rendering';
 
 class TwoPassScene extends Scene {
   // #region guide:render-offscreen

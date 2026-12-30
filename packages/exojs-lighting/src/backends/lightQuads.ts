@@ -10,7 +10,7 @@ import {
   type Texture,
   TextureFormat,
   UniformType,
-} from '@codexo/exojs';
+} from '@codexo/exojs/rendering';
 
 import type { DensityMedium } from '../DensityMedium';
 import type { OccluderField } from '../occluders/OccluderField';
@@ -40,7 +40,7 @@ export class LightQuads {
     medium?: DensityMedium,
   ): LightQuadMaterial {
     const shader = new Shader({
-      uniforms: lightQuadUniforms,
+      uniformSchema: lightQuadUniforms,
       glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${lightQuadVertex}`, fragment: lightQuadFragment },
       wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}`,
     });

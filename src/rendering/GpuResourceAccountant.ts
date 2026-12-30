@@ -194,7 +194,6 @@ export const dataTextureBytesPerPixel = (format: DataTextureFormat): number => {
     case TextureFormat.R8:
       return 1;
     case TextureFormat.R32F:
-      return 4;
     case TextureFormat.Rgba8:
       return 4;
     case TextureFormat.Rgba32F:

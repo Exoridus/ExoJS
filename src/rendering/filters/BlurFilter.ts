@@ -1,11 +1,12 @@
 import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { Shader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { UniformArray } from '#rendering/uniforms/uniformDeclarations';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragment from './shaders/blur.frag';
 import wgslFragment from './shaders/blur.wgsl';
 
@@ -35,10 +36,10 @@ const KERNEL_SIGMAS = 3;
  * than a copy of it.
  * @internal
  */
-export const blurShader = createFilterShader({
+export const blurShader = new Shader({
   glsl: { fragment: glslFragment },
   wgsl: wgslFragment,
-  uniforms: { uTaps: new UniformArray(UniformType.Vec4, TAP_ENTRIES) },
+  uniformSchema: { uTaps: new UniformArray(UniformType.Vec4, TAP_ENTRIES) },
 });
 
 /** Construction-time options for a {@link BlurFilter}. */
@@ -87,7 +88,7 @@ export interface BlurFilterOptions {
  * works on either backend without the caller choosing one.
  */
 export class BlurFilter extends Filter {
-  private readonly _shaderFilter = ShaderFilter.from(blurShader);
+  private readonly _shaderFilter = new ShaderFilter({ shader: blurShader });
   /**
    * Normalised Gaussian tap weights for the current kernel, index `0` the
    * centre. Rebuilt only when the resolved kernel changes, which a filter

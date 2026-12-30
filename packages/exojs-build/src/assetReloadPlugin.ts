@@ -42,10 +42,16 @@ const dataExtensions = new Set([
   '.basis',
   '.ktx',
   '.ktx2',
+  '.ase',
   '.aseprite',
   '.ldtk',
+  '.ldtkl',
   '.tmj',
   '.tsj',
+  '.tj',
+  '.tmx',
+  '.tx',
+  '.world',
 ]);
 
 const relativeFile = (directory: string, file: string): string | undefined => {

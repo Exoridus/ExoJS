@@ -188,10 +188,7 @@ class MockAudioContext {
     return {
       connect: () => {},
       disconnect: () => {},
-      pan: {
-        setTargetAtTime: () => {},
-        value: 0,
-      },
+      pan: makeMockAudioParam(),
     } as unknown as StereoPannerNode;
   }
 

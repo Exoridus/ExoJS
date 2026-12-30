@@ -2,7 +2,7 @@
   "name": "@codexo/exojs-module-particles",
   "version": "0.0.0",
   "private": true,
-  "description": "Particle system extension for ExoJS. Source of the @codexo/exojs/particles subpath; built into and shipped with the Core package, never published on its own.",
+  "description": "Particle system extension for ExoJS. Source of the @codexo/exojs/vfx subpath; built into and shipped with the Core package, never published on its own.",
   "type": "module",
   "sideEffects": false,
   "imports": {

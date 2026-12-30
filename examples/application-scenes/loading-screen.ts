@@ -1,8 +1,9 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, Sprite, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Graphics, type RenderingContext, Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
-const descriptors = [assets.platformerTilesImage, assets.backgroundForest, assets.spaceShipBlue];
+const descriptors = [assets.textures.platformerTilesImage, assets.textures.backgroundForest, assets.textures.spaceShipBlue];
 const names = ['Platform tiles', 'Forest background', 'Spaceship'];
 const controls = { slow: toggle('Slow queue (simulation)', true) };
 type LoadState = 'waiting' | 'loading' | 'loaded' | 'failed';

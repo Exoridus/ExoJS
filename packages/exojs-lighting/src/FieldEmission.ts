@@ -1,9 +1,10 @@
+import { Matrix } from '@codexo/exojs/math';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 import {
   BlendModes,
   Geometry,
   INSTANCE_TRANSFORM_GLSL,
   INSTANCE_TRANSFORM_WGSL,
-  Matrix,
   MeshMaterial,
   type PassContext,
   RenderBatch,
@@ -12,8 +13,7 @@ import {
   type UniformFieldAccessors,
   UniformType,
   type View,
-} from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering';
 
 import emissionCascadeFragment from './backends/shaders/chunks/emission-cascade.frag';
 import emissionCascadeWgsl from './backends/shaders/chunks/emission-cascade.wgsl';
@@ -39,7 +39,7 @@ const cascadeEmissionUniforms = {
 } as const;
 
 interface CascadeShaderSource {
-  readonly uniforms: object;
+  readonly uniformSchema: object;
   readonly glsl: { readonly vertex?: string | null; readonly fragment: string } | null;
   readonly wgsl: string | null;
 }
@@ -66,7 +66,7 @@ const addAlongWalks = (source: string, pattern: RegExp, insert: (end: string) =>
 /** The emission gather program as both native backends compile it. @internal */
 export const createFieldEmissionShader = (): Shader<typeof emissionUniforms> =>
   new Shader({
-    uniforms: emissionUniforms,
+    uniformSchema: emissionUniforms,
     glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${fieldEmissionVertex}`, fragment: fieldEmissionFragment },
     wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${fieldEmissionWgsl}`,
   });
@@ -89,8 +89,12 @@ export interface FieldEmissionOptions {
   readonly radius?: number;
   /** Gather taps per lightmap fragment, an integer in `[1, 64]`. Default `16`. */
   readonly samples?: number;
-  /** Numeric source channel, `0` through `3`. Default `1` (fluid temperature). */
-  readonly channel?: 0 | 1 | 2 | 3;
+  /**
+   * Numeric source channel, `0` through `3`, emitting `color` per unit value; or `'rgb'`, emitting the
+   * field's first three channels as linear RGB light times `color`, for producers such as particle
+   * deposits that store colored emission. Default `1` (fluid temperature).
+   */
+  readonly channel?: 0 | 1 | 2 | 3 | 'rgb';
 }
 
 const defaultColor = Object.freeze([1, 1, 1] as const);
@@ -118,7 +122,7 @@ const defaultColor = Object.freeze([1, 1, 1] as const);
  */
 export class FieldEmission {
   public readonly field: DensityFieldSource;
-  public readonly channel: 0 | 1 | 2 | 3;
+  public readonly channel: 0 | 1 | 2 | 3 | 'rgb';
   private _color: readonly [number, number, number] = defaultColor;
   private _intensity = 1;
   private _threshold = 0;
@@ -132,8 +136,8 @@ export class FieldEmission {
 
     const channel = options.channel ?? 1;
 
-    if (!Number.isInteger(channel) || channel < 0 || channel > 3) {
-      throw new RangeError('FieldEmission channel must be 0, 1, 2 or 3.');
+    if (channel !== 'rgb' && (!Number.isInteger(channel) || channel < 0 || channel > 3)) {
+      throw new RangeError("FieldEmission channel must be 0, 1, 2, 3 or 'rgb'.");
     }
 
     this.field = field;
@@ -224,8 +228,8 @@ export class FieldEmission {
     );
 
     return new Shader({
-      uniforms: { ...base.uniforms, ...cascadeEmissionUniforms },
-      glsl: { vertex: base.glsl?.vertex ?? '', fragment: glsl },
+      uniformSchema: { ...base.uniformSchema, ...cascadeEmissionUniforms },
+      glsl: base.glsl?.vertex != null ? { vertex: base.glsl.vertex, fragment: glsl } : glsl,
       wgsl,
     }) as unknown as S;
   }
@@ -238,7 +242,7 @@ export class FieldEmission {
     const [x, y, width, height] = cascadeDomain as [number, number, number, number];
 
     target.uEmissionDomain.set(x, y, width, height);
-    target.uEmissionControls.set(this._samples, this.field.orientation, this.channel, this._threshold);
+    target.uEmissionControls.set(this._samples, this.field.orientation, this.channel === 'rgb' ? 4 : this.channel, this._threshold);
     target.uEmissionColor.set(red * this._intensity, green * this._intensity, blue * this._intensity, 1 / this._radius);
 
     return texture;
@@ -272,7 +276,7 @@ export class FieldEmission {
         material.setTexture('u_emission', texture);
         uniforms.u_emissionDomain.set(x, y, width, height);
         uniforms.u_emissionRect.set(x - radius, y - radius, width + 2 * radius, height + 2 * radius);
-        uniforms.u_emissionControls.set(this._samples, this.field.orientation, this.channel, this._threshold);
+        uniforms.u_emissionControls.set(this._samples, this.field.orientation, this.channel === 'rgb' ? 4 : this.channel, this._threshold);
         uniforms.u_emissionColor.set(red * this._intensity, green * this._intensity, blue * this._intensity, radius);
         batch.clear().add(transform.set(width + 2 * radius, 0, x - radius, 0, height + 2 * radius, y - radius));
         pass.drawBatch(batch, { view });

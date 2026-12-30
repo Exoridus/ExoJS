@@ -94,7 +94,7 @@ const connect = (material: MeshMaterial<typeof declaration>, gl: WebGL2Rendering
 };
 
 describe('WebGL2 typed uniform block upload', () => {
-  const source = new Shader({ glsl: { vertex: GLSL_VERTEX, fragment: GLSL_FRAGMENT }, uniforms: declaration });
+  const source = new Shader({ glsl: { vertex: GLSL_VERTEX, fragment: GLSL_FRAGMENT }, uniformSchema: declaration });
 
   test('the block gets one buffer, bound to its declaration index, sized to the layout', () => {
     const { gl, calls } = createStubContext();

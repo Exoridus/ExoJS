@@ -20,7 +20,9 @@ let contentionPaused = false;
 
 const pause = (point: string, detail = 'ready'): void => {
   paused = true;
-  nativeWrite(join(controlDirectory, `${point}.ready`), detail);
+  // Publish the marker with its detail at once: the test polls for the file and reads it immediately.
+  nativeWrite(join(controlDirectory, `${point}.ready.tmp`), detail);
+  nativeRename(join(controlDirectory, `${point}.ready.tmp`), join(controlDirectory, `${point}.ready`));
 
   const deadline = performance.now() + 20_000;
 

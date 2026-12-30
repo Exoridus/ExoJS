@@ -5,14 +5,11 @@ import {
   Color,
   Component,
   type ComponentQuery,
-  Container,
-  Graphics,
   Scene,
   type Seconds,
-  Sprite,
   type SystemContext,
-  Texture,
 } from '@codexo/exojs';
+import { Container, Graphics, Sprite, Texture } from '@codexo/exojs/rendering';
 
 class Health extends Component {
   public current: number;

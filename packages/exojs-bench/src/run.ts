@@ -11,6 +11,13 @@ import { buildAcquisitionPlan, completePlan } from './unified/plan';
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2).filter(arg => arg !== '--');
 
+  if (args.some((arg, index) => arg === '--domain=physics3d' || (arg === '--domain' && args[index + 1] === 'physics3d'))) {
+    const { runPhysics3D } = await import('./physics3d/acquire');
+    await runPhysics3D(args);
+
+    return;
+  }
+
   if (args.some((arg, index) => arg === '--domain=spatial' || (arg === '--domain' && args[index + 1] === 'spatial'))) {
     const { runSpatial } = await import('./spatial/acquire');
     await runSpatial(args);

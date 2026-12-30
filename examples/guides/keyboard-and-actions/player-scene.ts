@@ -1,4 +1,6 @@
-import { ActionMap, Color, GamepadAxis, Graphics, Keyboard, Scene, type Seconds, VectorAction } from '@codexo/exojs';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { ActionMap, GamepadAxis, Keyboard, VectorAction } from '@codexo/exojs/input';
+import { Graphics } from '@codexo/exojs/rendering';
 
 // #region guide:two-device-scene
 class PlayerScene extends Scene {

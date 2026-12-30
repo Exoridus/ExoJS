@@ -18,8 +18,8 @@ const packageJson = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), '
 const workflowFiles = ['.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/actions/setup/action.yml'];
 
 describe('the Node version is declared once', () => {
-  it('.nvmrc names a bare major', () => {
-    expect(nvmrc).toMatch(/^\d+$/);
+  it('.nvmrc pins the CI toolchain patch', () => {
+    expect(nvmrc).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it('devEngines enforces the same major and fails hard', () => {
@@ -27,7 +27,7 @@ describe('the Node version is declared once', () => {
 
     expect(runtime?.name).toBe('node');
     expect(runtime?.onFail).toBe('error');
-    expect(runtime?.version).toBe(`^${nvmrc}`);
+    expect(runtime?.version).toBe(`^${nvmrc.split('.')[0]}`);
   });
 
   it.each(workflowFiles)('%s reads .nvmrc instead of naming a version', file => {

@@ -1,5 +1,6 @@
-import { Color, Graphics, Scene } from '@codexo/exojs';
-import { CompressorEffect } from '@codexo/exojs/audio-fx';
+import { Color, Scene } from '@codexo/exojs';
+import { CompressorEffect } from '@codexo/exojs/audio/dsp';
+import { Graphics } from '@codexo/exojs/rendering';
 
 class MeterScene extends Scene {
   private readonly compressor = this.track(new CompressorEffect({ threshold: -20, ratio: 8 }));

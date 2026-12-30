@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import * as core from '@codexo/exojs';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
+
+import * as core from '../support/example-runtime';
 
 const source = readFileSync('examples/application-scenes/pixelfx-transitions.ts', 'utf8')
   .replace(/^import[\s\S]*?from '[^']+';\s*/gm, '')

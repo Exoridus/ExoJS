@@ -13,7 +13,8 @@ const app = new Application({
 
 await app.start(MainScene);
 `;
-const SCENE = `import { Color, Graphics, Scene, type Seconds } from '@codexo/exojs';
+const SCENE = `import { Color, Scene, type Seconds } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 
 export class MainScene extends Scene {
   private readonly box = new Graphics();
@@ -30,7 +31,8 @@ export class MainScene extends Scene {
   }
 }
 `;
-const TSX_SCENE = `import { Container, Graphics, Color, Scene, type Seconds } from '@codexo/exojs';
+const TSX_SCENE = `import { Container, Graphics } from '@codexo/exojs/rendering';
+import { Color, Scene, type Seconds } from '@codexo/exojs';
 import { Counter } from '../widgets/Counter';
 
 export class MainScene extends Scene {
@@ -70,7 +72,8 @@ export const Counter = (): JSX.Element => {
 };
 `;
 
-const CURRENT_COUNTER = `import { Button, Label, live, Observable, Stack } from '@codexo/exojs';
+const CURRENT_COUNTER = `import { Button, Label, Stack } from '@codexo/exojs/ui';
+import { live, Observable } from '@codexo/exojs';
 import type { JSX } from '@codexo/exojs/jsx';
 
 // Native nodes are constructed once. Observable props update them in place.
@@ -98,6 +101,8 @@ export const createTemplateProject = (template: string, versionId: string): Play
     ? "import { Scene } from '@codexo/exojs';\n\nexport class MainScene extends Scene {\n  public override init(): void {\n    // Add your scene nodes here.\n  }\n}\n"
     : SCENE;
 
+  // Published snapshots through 0.22 still expose drawing classes on the root.
+  const scene = tsx ? TSX_SCENE : plainSource;
   const project = createProject({
     name: tsx ? 'Native TSX studio' : plainName,
     engine: projectEngine(versionId),
@@ -106,7 +111,7 @@ export const createTemplateProject = (template: string, versionId: string): Play
       'src/main.ts': { kind: 'text', content: MAIN },
       [tsx ? 'src/scenes/MainScene.tsx' : 'src/scenes/MainScene.ts']: {
         kind: 'text',
-        content: tsx ? TSX_SCENE : plainSource,
+        content: versionId === 'current' ? scene : scene.replace('@codexo/exojs/rendering', '@codexo/exojs'),
       },
       ...(tsx
         ? { 'src/widgets/Counter.tsx': { kind: 'text' as const, content: versionId === 'current' ? CURRENT_COUNTER : COUNTER } }

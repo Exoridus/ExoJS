@@ -1,5 +1,5 @@
 /**
- * The CHANGELOG half of the release cut, kept apart from `cut.ts` so it can be
+ * The CHANGELOG half of the release cut, kept apart from the candidate command so it can be
  * tested: that file runs on import.
  *
  * Entries are assembled under `## [Unreleased]` by the cut from the squash

@@ -1,4 +1,4 @@
-import { Time } from '@codexo/exojs';
+import { SystemRegistry, Time } from '@codexo/exojs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContactSolvedEvent } from '../src/ContactSolvedEvent';
@@ -240,11 +240,38 @@ describe('solved contact observations', () => {
     expect(events).toEqual([]);
   });
 
+  it('drops cached impulses when the interval changes while retaining the manifold', () => {
+    const world = createWorld({ subStepCount: 1 });
+    impact(world);
+    const events = observe(world);
+
+    world.step(DT);
+    const contact = world.backend.contactGraph.solidContacts[0]!;
+    expect(contact.normalImpulse[0]).toBeGreaterThan(0);
+
+    const observed = vi.fn();
+
+    world.contactModifier = () => {
+      observed(contact.normalImpulse[0]);
+      expect(() => world.step(DT)).toThrow(/during simulation/);
+      expect(() => world.destroy()).toThrow(/during simulation/);
+    };
+
+    world.step(DT / 2);
+    expect(observed).toHaveBeenCalledExactlyOnceWith(0);
+    expect(events[1]!.began).toBe(false);
+    expect(events[1]!.step).toBe(DT / 2);
+  });
+
   it('captures every completed fixed step in a catch-up frame', () => {
     const world = createWorld();
     impact(world);
     const events = observe(world);
-    world.step(DT * 3);
+
+    for (let i = 0; i < 3; i++) {
+      world.step(DT);
+    }
+
     expect(events).toHaveLength(3);
     expect(events.map(event => event.began)).toEqual([true, false, false]);
     expect(events.every(event => event.step === DT)).toBe(true);
@@ -286,6 +313,12 @@ describe('solved contact observations', () => {
     ['solved', 'host'],
   ] as const)('rejects nested %s callback advancement on the %s clock without losing outer events', (phase, clock) => {
     const world = createWorld();
+
+    if (clock === 'host') {
+      new SystemRegistry().add(world);
+    }
+
+    const tick = (dt: number) => (clock === 'manual' ? world.step(dt) : world.fixedUpdate(Time.seconds(dt)));
     const first = impact(world);
     const second = world.add(new PhysicsBody({ type: 'dynamic', position: { x: 30, y: 5.1 }, colliders: [{ shape: new CircleShape(5) }] }));
     second.linearVelocityY = 120;
@@ -299,24 +332,24 @@ describe('solved contact observations', () => {
       }
 
       checked = true;
-      const remaining = world.timeStepper.accumulator;
+      const remaining = world._stepEpoch;
       const position = second.position.y;
-      const advance = () => (clock === 'manual' ? world.step(DT * 1.25) : world.fixedUpdate(Time.seconds(DT)));
+      const advance = () => tick(DT * 1.25);
 
       expect(advance).toThrow('PhysicsWorld: cannot advance during event dispatch.');
-      expect(world.timeStepper.accumulator).toBe(remaining);
+      expect(world._stepEpoch).toBe(remaining);
       expect(second.position.y).toBe(position);
       world.destroyBody(first);
       expect(first.destroyed).toBe(false);
     });
 
-    world.step(DT * 1.5);
+    tick(DT * 1.5);
 
     expect(checked).toBe(true);
     expect(events.map(event => event.bodyB)).toEqual([first, second]);
     expect(first.destroyed).toBe(true);
-    expect(world.timeStepper.accumulator).toBeCloseTo(DT / 2, 12);
-    expect(() => world.step(DT)).not.toThrow();
+    expect(world._stepEpoch).toBe(1);
+    expect(() => tick(DT)).not.toThrow();
     expect(events).toHaveLength(3);
   });
 

@@ -1,5 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class WebFontsScene extends Scene {
   private default!: Text;
@@ -7,7 +8,7 @@ class WebFontsScene extends Scene {
 
   override async load(): Promise<void> {
     const app = this.app;
-    await this.loader.load({ type: 'font', source: assets.fontKenneyFuture.source, family: 'Kenney Future' });
+    await this.loader.load({ type: 'font', source: assets.fonts.kenneyFuture.source, family: 'Kenney Future' });
 
     const { width, height } = app;
 

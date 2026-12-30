@@ -1,14 +1,6 @@
-import {
-  CallbackRenderPass,
-  createFilterShader,
-  type PassContext,
-  type ReadonlyRectangle,
-  type Rectangle,
-  RenderTexture,
-  ScaleModes,
-  ShaderFilter,
-  TextureFormat,
-} from '@codexo/exojs';
+import { type ReadonlyRectangle, type Rectangle } from '@codexo/exojs/math';
+import { Shader } from '@codexo/exojs/rendering';
+import { CallbackRenderPass, type PassContext, RenderTexture, ScaleModes, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
 import maskBlocksFragment from './shaders/mask-blocks.frag';
 import maskBlocksWgsl from './shaders/mask-blocks.wgsl';
@@ -75,10 +67,10 @@ export const superblockOccupancy = (
  * mask texel within one texel of it blocks.
  * @internal
  */
-export const maskBlocksShader = createFilterShader({ glsl: { fragment: maskBlocksFragment }, wgsl: maskBlocksWgsl });
+export const maskBlocksShader = new Shader({ glsl: { fragment: maskBlocksFragment }, wgsl: maskBlocksWgsl });
 
 /** Reduces the conservative block level without adding another margin. @internal */
-export const maskSuperblocksShader = createFilterShader({ glsl: { fragment: maskSuperblocksFragment }, wgsl: maskSuperblocksWgsl });
+export const maskSuperblocksShader = new Shader({ glsl: { fragment: maskSuperblocksFragment }, wgsl: maskSuperblocksWgsl });
 
 /** Blocks a mask of this size reduces to. @internal */
 export const blockGrid = (width: number, height: number): { width: number; height: number } => ({
@@ -118,8 +110,8 @@ export class MaskBlocks {
     // would report a block between them that neither describes.
     this._blocks = new RenderTexture(1, 1, { format: TextureFormat.Rgba8, scaleMode: ScaleModes.Nearest });
     this._superblocks = new RenderTexture(1, 1, { format: TextureFormat.Rgba8, scaleMode: ScaleModes.Nearest });
-    this._filter = ShaderFilter.from(maskBlocksShader);
-    this._superFilter = ShaderFilter.from(maskSuperblocksShader);
+    this._filter = new ShaderFilter({ shader: maskBlocksShader });
+    this._superFilter = new ShaderFilter({ shader: maskSuperblocksShader });
     this.pass = new CallbackRenderPass((pass: PassContext) => this._build(pass), { label: 'lighting:mask-blocks', enabled: false });
   }
 

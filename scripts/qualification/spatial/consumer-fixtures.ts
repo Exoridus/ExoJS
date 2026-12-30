@@ -1,7 +1,18 @@
 /** Shared source used only in an independently installed package consumer. */
 export const SPATIAL_INSTALLED_TYPES = `import { Component, type ComponentClass, Scene, SceneNode } from '@codexo/exojs';
-import { Camera3D, Geometry3D, InstancedMesh3D, Matrix4, Mesh3D, Node3D, Quaternion, SpatialView, Sprite3D, Vector3, createBox3D } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial/gpu';
+import { Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, SpatialView, Sprite3D, createBox3D } from '@codexo/exojs/spatial'; import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
+import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial';
+import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/lighting/3d';
+import { SpatialEnvironment, type SpatialLightingMode } from '@codexo/exojs/lighting/3d';
+const env = new SpatialEnvironment();
+const mode: SpatialLightingMode = env.lightingMode;
+env.maxPointLights = 32; env.lightingMode = 'fixed'; env.lightingMode = 'clustered'; env.lightingMode = mode;
+env.shareLists = false;
+// @ts-expect-error only public strategies are accepted.
+env.lightingMode = 'linear';
+const clusteredOptions: ClusteredLightsOptions = { maxPointLights: 64 }; enableClusteredLights(new SpatialEnvironment(), clusteredOptions);
+// @ts-expect-error the capacity is a number.
+enableClusteredLights(new SpatialEnvironment(), { maxPointLights: '64' });
 class SpatialTag extends Component<Node3D> {}
 class OrdinaryTag extends Component {}
 const root = new Node3D(); const ordinary = new SceneNode();
@@ -29,8 +40,14 @@ export {root,legacyNode,Game,view,sprite,q,visited};
 `;
 export const SPATIAL_INSTALLED_RUNTIME = `import assert from 'node:assert/strict';
 import {Component,Scene,SceneNode} from '@codexo/exojs';
-import {Matrix4,Node3D,Vector3,Quaternion,createBox3D,Mesh3D} from '@codexo/exojs/spatial';
-import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';
+import { Matrix4, Vector3, Quaternion } from '@codexo/exojs/math'; import { Node3D, createBox3D, Mesh3D } from '@codexo/exojs/spatial';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { SpatialEnvironment, PointLight3D } from '@codexo/exojs/lighting/3d';
+const lit=new SpatialEnvironment(); for(let i=0;i<9;i++) lit.pointLights.push(new PointLight3D());
+lit.validate(); assert.equal(lit.lightingMode,'auto'); assert.equal(lit.maxPointLights,256);
+lit.lightingMode='fixed'; assert.throws(()=>{lit.maxPointLights=8},RangeError); enableClusteredLights(lit,{maxPointLights:32}); lit.validate();
+assert.throws(()=>enableClusteredLights(lit,{maxPointLights:4}),RangeError);
 assert.equal(typeof gpuSpatialVisibility.create,'function'); assert.equal(typeof gpuSpatialVisibility.supports,'function');
 class Tag extends Component {}
 const root=new Node3D().setPosition(3,5,7); const child=new Node3D().setPosition(11,13,17); root.addChild(child);

@@ -1,7 +1,6 @@
 #version 300 es
 precision highp float;
 precision highp sampler2D;
-uniform sampler2D uTexture;
 uniform sampler2D uSources;
 uniform float uOrientation;
 uniform vec4 uDomain;

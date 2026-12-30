@@ -1,5 +1,6 @@
 struct VisibilityViews {
   planes: array<vec4<f32>, 12>,
+  panels: array<vec4<f32>, 12>,
 };
 
 struct VisibilityParameters {
@@ -9,7 +10,9 @@ struct VisibilityParameters {
   viewMask: u32,
   radius: f32,
   cull: u32,
-  padding: vec2<u32>,
+  localRecords: u32,
+  panelCount: u32,
+  population: array<vec4<f32>, 3>,
 };
 
 struct VisibilityInstance {
@@ -46,6 +49,21 @@ fn orientationColumn(value: vec3<f32>) -> vec3<f32> {
   return value / maximum;
 }
 
+// Each face is an independent proof of coverage. The guard accounts for
+// world-to-clip cancellation, plane packing and projection roundoff.
+fn behindPanel(origin: vec3<f32>, radius: f32, base: u32) -> bool {
+  let guard = views.panels[base + 5u];
+  let scale = maximumComponent(origin) + radius;
+  let depth = views.panels[base];
+  if (!(dot(depth.xyz, origin) + depth.w > radius + scale * guard.x + guard.y)) { return false; }
+  let edgeRadius = radius + scale * guard.z + guard.w;
+  for (var i = 1u; i < 5u; i++) {
+    let edge = views.panels[base + i];
+    if (!(dot(edge.xyz, origin) + edge.w > edgeRadius)) { return false; }
+  }
+  return true;
+}
+
 fn insideFrustum(instance: VisibilityInstance, view: u32) -> bool {
   if (parameters.cull == 0u) { return true; }
   let origin = vec3<f32>(instance.r0.w, instance.r1.w, instance.r2.w);
@@ -75,6 +93,12 @@ fn insideFrustum(instance: VisibilityInstance, view: u32) -> bool {
     if (distance < -radius - tolerance) { return false; }
   }
 
+  if (view == 0u && parameters.panelCount != 0u && maximumComponent(origin) < 1e20 &&
+      maximum < 1e15 && parameters.radius < 1e15) {
+    let radius = parameters.radius * maximum * norm;
+    if (behindPanel(origin, radius, 0u)) { return false; }
+    if (parameters.panelCount == 2u && behindPanel(origin, radius, 6u)) { return false; }
+  }
   return true;
 }
 
@@ -98,7 +122,14 @@ fn compactVisibility(@builtin(global_invocation_id) id: vec3<u32>) {
   if (slot >= parameters.count || (parameters.viewMask & (1u << view)) == 0u) { return; }
   let live = (membership[slot / 4u] >> ((slot % 4u) * 8u)) & 255u;
   if (live == 0u) { return; }
-  let instance = instances[slot];
+  var instance = instances[slot];
+  if (parameters.localRecords != 0u) {
+    let population = mat3x3<f32>(parameters.population[0].xyz, parameters.population[1].xyz, parameters.population[2].xyz);
+    let origin = population * vec3<f32>(instance.r0.w, instance.r1.w, instance.r2.w) + vec3<f32>(parameters.population[0].w, parameters.population[1].w, parameters.population[2].w);
+    instance.r0 = vec4<f32>(population * instance.r0.xyz, origin.x);
+    instance.r1 = vec4<f32>(population * instance.r1.xyz, origin.y);
+    instance.r2 = vec4<f32>(population * instance.r2.xyz, origin.z);
+  }
   if (view == 1u && (u32(instance.materialMeta.y + 0.5) & 32u) == 0u) { return; }
   if (!insideFrustum(instance, view)) { return; }
   let reflected = dot(orientationColumn(instance.r0.xyz), cross(orientationColumn(instance.r1.xyz), orientationColumn(instance.r2.xyz))) < 0.0;

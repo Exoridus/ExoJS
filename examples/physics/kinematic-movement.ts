@@ -1,25 +1,18 @@
+import { Application, BehaviorComponent, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
 import {
-  ActionMap,
-  Application,
-  BehaviorComponent,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  type RenderingContext,
-  Scene,
-  SystemOrder,
-  VectorAction,
-} from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug';
-import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+  BoxShape,
+  CircleShape,
+  KinematicMovementComponent,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '@codexo/exojs/physics/2d';
+import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
-// Collision-aware movement for a kinematic body, driven straight from input.
-// The movement casts the body's shape along the requested motion, stops at
-// the first wall and slides along it; the world then moves the body by
-// velocity, so nothing is teleported and nothing tunnels at any speed.
+// Resolve kinematic movement against the world before drawing the body.
 
 /** Applies the input direction as this fixed step's movement command. */
 class Steering extends BehaviorComponent {
@@ -49,7 +42,7 @@ class KinematicMovementScene extends Scene {
   private hud!: ReturnType<typeof mountControls>;
 
   override init(): void {
-    this.world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep });
+    this.world = new PhysicsWorld();
     this.systems.add(this.world, { order: SystemOrder.Physics });
     this.inputs.attach(this.controls);
 

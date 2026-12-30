@@ -1,5 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, Signal, Sprite } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, Signal } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 class DamageFlashScene extends Scene {
@@ -14,7 +15,7 @@ class DamageFlashScene extends Scene {
     const { width, height } = app;
 
     this.hit = new Signal();
-    this.ship = new Sprite(assets.ship.source)
+    this.ship = new Sprite(assets.textures.ship.source)
       .setAnchor(0.5)
       .setScale(2.2)
       .setPosition(width / 2, height / 2);

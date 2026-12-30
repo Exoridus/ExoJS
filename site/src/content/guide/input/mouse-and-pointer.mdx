@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Mouse and pointer
 
-ExoJS unifies mouse, touch, and pen input under a single pointer system built on the browser's Pointer Events API. Every pointer is represented by a [`Pointer`](/ExoJS/en/api/pointer/) instance with a canvas-local design-space position, button state, pressure, tilt, and a slot index. The [`InputSystem`](/ExoJS/en/api/input-system/) tracks up to 16 simultaneous pointers — enough for ten-finger multitouch, plus a mouse, plus a pen — with no additional configuration.
+ExoJS unifies mouse, touch, and pen input under a single pointer system built on the browser's Pointer Events API. Every pointer is represented by a [`Pointer`](/ExoJS/api/pointer/) instance with a canvas-local design-space position, button state, pressure, tilt, and a slot index. The [`InputSystem`](/ExoJS/api/input-system/) tracks up to 16 simultaneous pointers — enough for ten-finger multitouch, plus a mouse, plus a pen — with no additional configuration.
 
 ## Pointer signals
 
@@ -29,7 +29,8 @@ The application's input system emits these pointer signals:
 Each signal's callback receives the `Pointer` instance:
 
 ```ts
-import { type Application, Sprite } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const crosshair: Sprite;
@@ -63,7 +64,7 @@ The pointer's `position` is in canvas-local design space — `(0, 0)` is the top
 
 The signal-style API (`app.input.onPointerMove`) is typically more ergonomic for pointer input than the binding API, since pointer data includes position, pressure, and tilt — not just an active/inactive boolean.
 
-When a tool needs source timing, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
+When a tool needs source timing, [`app.input.onCapture`](/ExoJS/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
 
 ## Multi-touch
 
@@ -90,7 +91,8 @@ For a paint stroke or a two-finger control, keep a position for each active cont
 The input system includes built-in gesture recognizers for common multi-touch patterns:
 
 ```ts
-import { type Application, Container, type View } from '@codexo/exojs';
+import { type Application } from '@codexo/exojs';
+import { Container, type View } from '@codexo/exojs/rendering';
 
 declare const application: Application;
 declare const camera: View;
@@ -122,7 +124,8 @@ The pinch handler keeps the world point at the two-finger midpoint in place. Try
 Pointer positions are in **design space** (`0..app.width` × `0..app.height`), independent of device pixel ratio or how the canvas is displayed. To map them into scene world coordinates — for placing objects, selecting units, or aiming — pass them through the active view's `screenToWorld`, which undoes the camera's pan / zoom / rotation:
 
 ```ts
-import { Pointer, View } from '@codexo/exojs';
+import { Pointer } from '@codexo/exojs/input';
+import { View } from '@codexo/exojs/rendering';
 
 declare const pointer: Pointer;
 declare const view: View;
@@ -153,7 +156,8 @@ Setting `interactive = true` makes the sprite participate in hit testing. Settin
 By default a node is picked by its bounds — the axis-aligned box for an unrotated node, the true oriented box once it is rotated or sheared. That is right for a rectangular sprite and wrong for almost anything else: a circular button claims its corners, and an L-shaped panel claims the notch it does not cover. Set `hitArea` to a `Rectangle`, `Circle`, `Ellipse` or `Polygon` and that shape decides the pick instead:
 
 ```ts
-import { Circle, Polygon, Sprite, Vector } from '@codexo/exojs';
+import { Circle, Polygon, Vector } from '@codexo/exojs/math';
+import { Sprite } from '@codexo/exojs/rendering';
 
 declare const knob: Sprite;
 declare const panel: Sprite;
@@ -182,7 +186,7 @@ Setting `hitArea` back to `null` restores the bounds test.
 The `Pointer` instance passed to every signal callback carries the properties you typically need:
 
 ```ts
-import { Pointer } from '@codexo/exojs';
+import { Pointer } from '@codexo/exojs/input';
 
 declare const pointer: Pointer;
 
@@ -206,7 +210,6 @@ Every pointer also carries a per-frame snapshot that stays stable for the whole 
 
 ## Examples
 
-<a id="mouse-and-pointer"></a>
 <ExamplePreview chapter="input" slug="mouse-and-pointer" />
 
 A draggable sprite with a crosshair that follows the primary pointer.
@@ -225,4 +228,4 @@ Track contact identities, pinch and clockwise gesture rotation, then cancel an a
 
 ## Where to go next
 
-Continue with [Gamepad](/ExoJS/en/guide/input/gamepad/), which covers the four-slot gamepad system — button and axis listeners, vibration, slot strategies, and per-pad connection lifecycle.
+Continue with [Gamepad](/ExoJS/guide/input/gamepad/), which covers the four-slot gamepad system — button and axis listeners, vibration, slot strategies, and per-pad connection lifecycle.

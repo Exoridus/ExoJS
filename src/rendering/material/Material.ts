@@ -7,7 +7,7 @@ import type { UniformFieldAccessors } from '#rendering/uniforms/uniformAccessors
 import type { UniformBlockData } from '#rendering/uniforms/UniformBlockData';
 import type { UniformBlockRecord, UniformFields, UniformStructInput } from '#rendering/uniforms/uniformDeclarations';
 import type { UniformBlockDataRecord, UniformBlockInitialValues } from '#rendering/uniforms/uniformSchema';
-import { createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
+import { applyInitialBlockValues, createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
 
 import { deriveBindKey, derivePipelineKey, releaseMaterialBindKeys } from './MaterialKey';
 
@@ -42,7 +42,7 @@ export const isTextureUniformValue = (value: UniformValue): value is Texture | R
 
 /**
  * What {@link Material.uniforms} exposes: typed accessors when the shader
- * source declares `uniforms`, the mutable value record when it declares no
+ * source declares `uniformSchema`, the mutable value record when it declares no
  * schema, and nothing when it declares named blocks instead.
  *
  * The absence of a declaration is what is tested rather than its presence:
@@ -100,7 +100,7 @@ export interface MaterialOptions<F extends UniformFields | undefined = undefined
    */
   readonly uniforms?: MaterialUniformValues<F, B>;
 
-  /** Starting values per named block, for a source declaring `uniformBlocks`. */
+  /** Starting values per named block, for a source declaring `uniformBlockSchema`. */
   readonly uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, UniformBlockRecord>>;
 
   /** Declared texture slots claimed in addition to the drawable's own texture. */
@@ -242,7 +242,11 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
       throw new Error('Material requires a `shader` Shader.');
     }
 
-    const schema = options.shader.uniformSchema;
+    const schema = options.shader.uniformLayout;
+
+    if (!schema && options.uniformBlocks !== undefined) {
+      throw new Error('Material.uniformBlocks requires uniformBlockSchema.');
+    }
 
     this.shader = options.shader;
     this._uniformValues = schema === null ? { ...(options.uniforms as Record<string, UniformValue> | undefined) } : {};
@@ -490,33 +494,3 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
  * material - names this instead.
  */
 export type AnyMaterial = Material<UniformFields | undefined, UniformBlockRecord | undefined>;
-
-/** Write the caller's starting values into the freshly built blocks. */
-const applyInitialBlockValues = (
-  blocks: readonly UniformBlockData[],
-  implicit: boolean,
-  uniforms: unknown,
-  uniformBlocks: unknown,
-): void => {
-  if (implicit) {
-    if (uniforms !== undefined) {
-      blocks[0]!._setValues(uniforms as Record<string, unknown>);
-    }
-
-    return;
-  }
-
-  if (uniformBlocks === undefined) {
-    return;
-  }
-
-  const values = uniformBlocks as Record<string, Record<string, unknown>>;
-
-  for (const block of blocks) {
-    const initial = values[block.layout.key];
-
-    if (initial !== undefined) {
-      block._setValues(initial);
-    }
-  }
-};

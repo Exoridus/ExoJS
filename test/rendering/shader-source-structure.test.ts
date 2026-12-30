@@ -64,6 +64,11 @@ const CHUNKS: ReadonlyMap<string, ChunkRole> = new Map([
     { opens: false, entry: false, reason: 'the transport operator itself: functions, spliced into every shader that walks' },
   ],
   ['cascade-transport.frag', { opens: false, entry: true, reason: 'one cascade level, composed onto the preamble and the operator' }],
+  ['transmission.frag', { opens: false, entry: false, reason: 'optical functions inserted into PBR fragments by composePbrLayers' }],
+  [
+    'spatialLights.frag',
+    { opens: false, entry: false, reason: 'the point-light lookup, spliced ahead of the built-in spatial material fragments' },
+  ],
   [
     'cascade-gather-transport.frag',
     { opens: false, entry: true, reason: 'the receiver reconstruction, composed onto the preamble and the operator' },

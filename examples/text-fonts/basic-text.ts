@@ -1,5 +1,6 @@
-import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class BasicTextScene extends Scene {
   private elapsed = 0;
@@ -7,7 +8,7 @@ class BasicTextScene extends Scene {
 
   override async load(): Promise<void> {
     const app = this.app;
-    await this.loader.load({ type: 'font', source: assets.fontKenneyFuture.source, family: 'Kenney Future' });
+    await this.loader.load({ type: 'font', source: assets.fonts.kenneyFuture.source, family: 'Kenney Future' });
 
     const { width, height } = app;
 

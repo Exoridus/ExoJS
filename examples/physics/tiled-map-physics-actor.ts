@@ -1,22 +1,11 @@
-import {
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  type Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  SystemOrder,
-  type Texture,
-  Vector,
-} from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug';
-import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { Vector } from '@codexo/exojs/math';
+import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
+import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, type Texture } from '@codexo/exojs/rendering';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { buildObjectLayerColliders } from '@codexo/exojs/tilemap-physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';
+import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, toggle } from '@examples/runtime';
 
@@ -35,9 +24,9 @@ class TiledMapPhysicsActorScene extends Scene {
 
   override async load(): Promise<void> {
     const [map, charactersTexture, spritesheetData] = await Promise.all([
-      this.loader.load({ type: TiledTileMapAssetType, source: assets.physicsRoomMap.source }),
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load({ type: TiledTileMapAssetType, source: assets.tilemaps.physicsRoomMap.source }),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
     this.map = map;
     this.charactersTexture = charactersTexture;
@@ -45,7 +34,7 @@ class TiledMapPhysicsActorScene extends Scene {
   }
 
   override init(): void {
-    this.world = new PhysicsWorld({ gravity: { x: 0, y: 1500 }, fixedDelta: this.app.fixedTimeStep });
+    this.world = new PhysicsWorld({ gravity: { x: 0, y: 1500 } });
     this.systems.add(this.world, { order: SystemOrder.Physics });
     this.mapNode = new TileMapNode(this.map);
 

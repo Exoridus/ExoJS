@@ -1,22 +1,18 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
-  Application,
-  Color,
   DataTexture,
   DisplacementFilter,
-  FixedResolutionCanvasSizing,
   type RenderingContext,
   ScaleModes,
-  Scene,
-  type Seconds,
   Sprite,
   type Texture,
   TextureFormat,
   WrapModes,
-} from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+} from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, slider, toggle } from '@examples/runtime';
 
-const SHIP = assets.ship;
+const SHIP = assets.textures.ship;
 const MAP_SIZE = 256;
 
 // The displacement map: red is the horizontal direction, green the vertical,

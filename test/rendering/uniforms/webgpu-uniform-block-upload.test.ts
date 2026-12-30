@@ -74,7 +74,7 @@ fn fragmentMain(in: VertexOutput) -> @location(0) vec4<f32> {
 `.trim();
 
 const declaration = { color: UniformType.Vec4, strength: UniformType.Float } as const;
-const source = new Shader({ wgsl: meshWgsl, uniforms: declaration });
+const source = new Shader({ wgsl: meshWgsl, uniformSchema: declaration });
 
 const uniformLabel = 'mesh:material-user-uniform-buffer';
 const bindGroupLabel = 'mesh:material-user-bind-group';

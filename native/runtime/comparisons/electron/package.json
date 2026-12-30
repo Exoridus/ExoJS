@@ -1,0 +1,18 @@
+{
+  "name": "exo-runtime-electron-comparison",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Electron comparison control; not an ExoJS production runtime dependency",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --experimental-strip-types --test main.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "@types/node": "26.6.2",
+    "typescript": "6.0.3"
+  }
+}

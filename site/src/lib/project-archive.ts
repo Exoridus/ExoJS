@@ -1,5 +1,12 @@
 import { ProjectError } from './project-errors';
-import { createProject, duplicateProject, projectTextFiles, validateProject, validateProjectPath } from './project-files';
+import {
+  createProject,
+  deleteProjectFile,
+  duplicateProject,
+  projectTextFiles,
+  validateProject,
+  validateProjectPath,
+} from './project-files';
 import { type PlaygroundProject, PROJECT_LIMITS, type ProjectEngine, type ProjectFile, type ProjectLimits } from './project-types';
 
 const MANIFEST_PATH = 'exo-playground.json';
@@ -43,9 +50,11 @@ interface ProjectArchiveManifest {
 export interface ProjectExportOptions {
   /** Exact-build tarballs, supplied by the site's build manifest for Current projects. */
   packageArchives?: Readonly<Record<string, Blob>>;
+  /** Verified catalog media to place alongside the thin asset package. */
+  assetMedia?: Readonly<Record<string, Uint8Array>>;
   /** Verified release versions for content and tooling packages outside the engine's release line. */
   packageVersions?: Readonly<Record<string, string>>;
-  /** Preserve source when exact-build packages are unavailable; this archive makes no runnable claim. */
+  /** Preserve source when exact-build packages or assets are unavailable; this archive makes no runnable claim. */
   recoveryOnly?: boolean;
 }
 
@@ -152,8 +161,8 @@ export const getProjectPackageDependencies = (project: PlaygroundProject): strin
   const packages = new Set(['@codexo/exojs']);
 
   for (const { source } of projectTextFiles(project)) {
-    for (const match of source.matchAll(/['"](@codexo\/exojs(?:-[a-z0-9-]+)?)(?:\/[^'"\s]*)?['"]/g)) {
-      packages.add(match[1]);
+    for (const [, , name] of source.matchAll(/(['"`])(@codexo\/exojs(?:-[a-z0-9-]+)?)(?:\/[^'"`\s]*)?\1/g)) {
+      packages.add(name);
     }
 
     if (/['"][^'"\n]+(?:\?(?:worker|worklet)|\.(?:wgsl|glsl|vert|frag))['"]/.test(source)) {
@@ -191,18 +200,29 @@ if (workers.length) {
 }`}
 `;
 
-const scaffold = (project: PlaygroundProject, dependencies: Record<string, string>, recoveryOnly: boolean): Record<string, string> => {
+const scaffold = (
+  project: PlaygroundProject,
+  dependencies: Record<string, string>,
+  recoveryOnly: boolean,
+  unreadable: readonly string[],
+): Record<string, string> => {
   const source = project.engine.sourceSha || 'not recorded';
   const version = project.engine.packageVersion || project.engine.versionId;
   const heading = `# ${project.name}\n\nExoJS ${version}; source revision ${source}.\n\n`;
 
   if (recoveryOnly) {
+    const missing = unreadable.length
+      ? `\nThe browser could not read these files any more, so they are missing here:\n\n${unreadable.map(path => `- \`${path}\``).join('\n')}\n`
+      : '';
+
     return {
-      'PLAYGROUND-README.md': `${heading}This is a source recovery archive. Exact-build dependencies were unavailable, so this archive is not claimed to install or run independently. Import exo-playground.json and its files through the Playground ZIP importer, or obtain the ExoJS packages built from the source revision above before configuring a local application.\n`,
+      'PLAYGROUND-README.md': `${heading}This is a source recovery archive. Exact-build dependencies were unavailable, so this archive is not claimed to install or run independently. Import exo-playground.json and its files through the Playground ZIP importer, or obtain the ExoJS packages built from the source revision above before configuring a local application.\n${missing}`,
     };
   }
 
   const usesBuild = Object.hasOwn(dependencies, '@codexo/exojs-build');
+  const usesAssets = Object.hasOwn(dependencies, '@codexo/exojs-assets');
+  const plugins = [...(usesBuild ? ['...exojs()'] : []), ...(usesAssets ? ["assetLibrary({ mediaRoot: 'vendor/asset-media' })"] : [])];
   const workerPaths = projectTextFiles(project)
     .map(file => file.path)
     .filter(path => /\.worker\.(?:ts|js)$/.test(path));
@@ -211,6 +231,11 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
   const excluded = ['node_modules', 'dist', 'vendor', 'vite.config.ts'];
   const runtimeDependencies = { ...dependencies };
   const developmentDependencies: Record<string, string> = { typescript: '^7.0.2', vite: '^8.3.1' };
+
+  // The one decoder examples use that is not an ExoJS package; the version matches the one vendored for the Playground.
+  if (projectTextFiles(project).some(file => /from\s+['"]meshoptimizer['"/]/.test(file.source))) {
+    runtimeDependencies.meshoptimizer = '1.1.1';
+  }
 
   if (usesBuild) {
     developmentDependencies['@codexo/exojs-build'] = runtimeDependencies['@codexo/exojs-build'];
@@ -282,17 +307,25 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
           'check-worker-boundaries.mjs': WORKER_BOUNDARY_CHECK,
         }
       : {}),
-    'vite.config.ts': `import { fileURLToPath } from 'node:url';\nimport { defineConfig } from 'vite';\n${usesBuild ? "import { exojs } from '@codexo/exojs-build';\n" : ''}\nexport default defineConfig({\n  base: './',\n  resolve: { alias: { '@examples': fileURLToPath(new URL('./shared', import.meta.url)) } },\n${usesBuild ? '  plugins: [exojs()],\n' : ''}});\n`,
+    'vite.config.ts': `import { fileURLToPath } from 'node:url';\nimport { defineConfig } from 'vite';\n${usesBuild ? "import { exojs } from '@codexo/exojs-build';\n" : ''}${usesAssets ? "import { assetLibrary } from '@codexo/exojs-assets/vite';\n" : ''}\nexport default defineConfig({\n  base: './',\n  resolve: { alias: { '@examples': fileURLToPath(new URL('./shared', import.meta.url)) } },\n${plugins.length ? `  plugins: [${plugins.join(', ')}],\n` : ''}});\n`,
     'index.html': `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${html(project.name)}</title>\n    <style>*{box-sizing:border-box}body{margin:0;background:#101319;color:#eee;font-family:system-ui;min-height:100vh}canvas{display:block;max-width:100%}</style>\n  </head>\n  <body>\n    <script type="module" src="/${html(encodeURI(project.entryPath))}"></script>\n  </body>\n</html>\n`,
     '.gitignore': 'node_modules/\ndist/\n',
     'PLAYGROUND-README.md': `${heading}Requires Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\nnpm run dev\n\`\`\`\n\nRun \`npm run build\` for a production build and \`npm run preview\` to serve it. The project uses the same Vite and TypeScript setup as create-exo-app. The entry is \`${project.entryPath}\`; files under \`public/\` are served from the application root.\n\n${hasWorkers ? 'Files named *.worker.ts or *.worker.js (lowercase suffix) are checked separately against WebWorker globals through tsconfig.workers.json, including project .d.ts declarations. Main-thread sources keep DOM globals. The build rejects ordinary imports, re-exports, or import type references that pull a Worker file into the main-thread program; use ?worker source-string imports or Worker URLs and keep shared types/helpers in environment-neutral modules. JavaScript checking remains opt-in through // @ts-check in either context.\n\n' : ''}${project.engine.versionId === 'current' ? 'The vendor directory contains the exact ExoJS package builds used by this Playground. Keep these tarballs with the project: the recorded source revision may include APIs that are not yet published to npm.\n\n' : 'Engine packages are pinned to the selected published release. Independent content and build tools use their recorded package versions or bundled tarballs.\n\n'}The exo-playground.json manifest preserves source ownership and editor state for reimport. Generated configuration files are outside that manifest; editing them locally does not alter the Playground source snapshot.\n`,
   };
 };
 
+const readAsset = async (blob: Blob): Promise<Uint8Array<ArrayBuffer> | null> => {
+  try {
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch {
+    return null;
+  }
+};
+
 /** Export unchanged source files together with the dependencies required to run them locally. */
 export const exportProjectArchive = async (project: PlaygroundProject, options: ProjectExportOptions = {}): Promise<Blob> => {
   validateProject(project);
-  const snapshot = structuredClone(project);
+  let snapshot = structuredClone(project);
   const packages = getProjectPackageDependencies(snapshot);
   const current = snapshot.engine.versionId === 'current';
   const recoveryOnly = options.recoveryOnly === true;
@@ -334,8 +367,21 @@ export const exportProjectArchive = async (project: PlaygroundProject, options: 
     archivePaths.add(canonical);
   };
 
-  for (const [path, file] of Object.entries(snapshot.files)) {
-    const content = file.kind === 'text' ? encoder.encode(file.content) : new Uint8Array(await file.blob.arrayBuffer());
+  const unreadable: string[] = [];
+
+  for (const [path, file] of Object.entries(project.files)) {
+    const content = file.kind === 'text' ? encoder.encode(file.content) : await readAsset(file.blob);
+
+    if (!content) {
+      if (!recoveryOnly) {
+        failure(`The browser can no longer read ${path}. Replace or delete that file, or export a source recovery archive without it.`);
+      }
+
+      unreadable.push(path);
+      snapshot = deleteProjectFile(snapshot, path);
+      continue;
+    }
+
     const checksum = await sha256(content);
     descriptors[path] =
       file.kind === 'text'
@@ -374,7 +420,14 @@ export const exportProjectArchive = async (project: PlaygroundProject, options: 
     }
   }
 
-  const generated = scaffold(snapshot, dependencies, recoveryOnly);
+  if (!recoveryOnly && Object.hasOwn(dependencies, '@codexo/exojs-assets')) {
+    for (const [path, content] of Object.entries(options.assetMedia ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+      validateProjectPath(path, PROJECT_LIMITS.maxPathLength);
+      add(`vendor/asset-media/${path}`, content);
+    }
+  }
+
+  const generated = scaffold(snapshot, dependencies, recoveryOnly, unreadable);
 
   for (const [path, content] of Object.entries(generated)) {
     if (Object.hasOwn(bytes, path)) {

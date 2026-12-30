@@ -1,19 +1,12 @@
+import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGl2Renderer,
-  BlendModes,
-  BufferTypes,
-  BufferUsage,
-  colorShaderSourcesGlsl,
   createWebGl2ShaderProgram,
   fillShaderSource,
   packedGroupChanged,
-  RenderingPrimitives,
-  type RenderTexture,
   spliceGlslPrologue,
-  type Texture,
   uploadBufferRange,
   uploadBufferStore,
-  type View,
   type WebGl2Backend,
   WebGl2RenderBuffer,
   type WebGl2RenderBufferRuntime,
@@ -24,6 +17,15 @@ import {
   WebGl2VertexArrayObject,
   type WebGl2VertexArrayObjectRuntime,
 } from '@codexo/exojs/renderer-sdk';
+import {
+  BlendModes,
+  BufferTypes,
+  BufferUsage,
+  RenderingPrimitives,
+  type RenderTexture,
+  type Texture,
+  type View,
+} from '@codexo/exojs/rendering';
 
 import type { TileQuad } from '../chunkGeometry';
 import type { TileChunkNode } from '../TileChunkNode';
@@ -45,7 +47,7 @@ const tileVertexSource = spliceGlslPrologue(
     tileDiagonalBit: TILE_DIAGONAL_BIT,
     tileTextureSlotShift: TILE_TEXTURE_SLOT_SHIFT,
   }),
-  colorShaderSourcesGlsl,
+  shaderSrgbToLinear.glsl,
 );
 
 interface TileRendererConnection {

@@ -19,15 +19,7 @@ void captureSpatialSurface() {
   if (!unlit) {
     float shadow = (flags & 16) != 0 ? computeShadow(v_shadowCoord, N) : 1.0;
     vec3 incoming = u_sunColor.rgb * max(dot(N, normalize(u_sunDir.xyz)), 0.0) * u_sunDir.w * shadow;
-    for (int i = 0; i < 8; i++) {
-      if (i >= int(u_screenParams.z + 0.5)) { break; }
-      vec3 delta = u_pointLightPos[i].xyz - v_worldPos;
-      float distanceToLight = length(delta);
-      float attenuation = clamp(1.0 - distanceToLight / max(u_pointLightPos[i].w, 0.001), 0.0, 1.0);
-      float cosine = max(dot(N, delta / max(distanceToLight, 1e-4)), 0.18);
-      incoming += u_pointLightCol[i].rgb * u_pointLightCol[i].w * attenuation * attenuation * cosine;
-    }
-    radiance += albedo * incoming;
+    radiance += albedo * (incoming + spatialIrradiance(N));
   }
   float linearDepth = dot(u_cameraPos.xyz - v_worldPos, cross(u_cameraRight.xyz, u_cameraUp.xyz));
   outColor = vec4(N, linearDepth);

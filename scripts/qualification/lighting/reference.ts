@@ -298,6 +298,49 @@ export const referenceAngularMeasure = (normalAngle: number, low: number, high: 
   return result;
 };
 
+/**
+ * Production angular decomposition (azimuth-uniform slices around the view direction, 32 projected solid-angle
+ * sectors) with sector occupancy taken from exact geometry. Isolates integration, normalization, clamping and
+ * one-sided emission from screen-space sampling.
+ */
+export const referenceSliceIntegral = (
+  surfaces: readonly ReferenceSurface[],
+  position: ReferenceVector,
+  normal: ReferenceVector,
+  eye: ReferenceVector,
+  slices: number,
+): ReferenceVector => {
+  const n = normalize(normal);
+  const view = normalize(subtract(eye, position));
+  const sliceX = normalize(cross(Math.abs(view[1]) < 0.99 ? [0, 1, 0] : [1, 0, 0], view));
+  const sliceY = cross(view, sliceX);
+  const origin = add(position, scale(n, 1e-6));
+  const sectorWidth = Math.PI / 32;
+  const result = [0, 0, 0];
+  let total = 0;
+
+  for (let slice = 0; slice < slices; slice++) {
+    const phi = ((slice + 0.5) * Math.PI) / slices;
+    const tangent = add(scale(sliceX, Math.cos(phi)), scale(sliceY, Math.sin(phi)));
+    const normalAngle = Math.atan2(dot(n, tangent), dot(n, view));
+    const projectedLength = Math.hypot(dot(n, tangent), dot(n, view));
+
+    for (let sector = 0; sector < 32; sector++) {
+      const low = normalAngle - Math.PI / 2 + sector * sectorWidth;
+      const weight = projectedLength * referenceAngularMeasure(normalAngle, low, low + sectorWidth, 64);
+      const theta = low + sectorWidth / 2;
+      const hit = referenceTrace(surfaces, origin, add(scale(view, Math.cos(theta)), scale(tangent, Math.sin(theta))));
+      total += weight;
+
+      for (let channel = 0; channel < 3 && hit !== null; channel++) {
+        result[channel] += hit.radiance[channel] * weight;
+      }
+    }
+  }
+
+  return [result[0] / total, result[1] / total, result[2] / total];
+};
+
 /** CPU model of the production estimator, not a GPU timing or independent transport reference. */
 export const referenceRayMarchModel = (
   snapshot: ReferenceSnapshot,
@@ -582,7 +625,12 @@ export const referenceProjectedRayModel = (
   };
 };
 
-/** Boolean sectors and numerical angular integration avoid the production bit operations and closed form. */
+/**
+ * Boolean sectors and numerical angular integration avoid the production bit operations and closed form.
+ * Mirrors the production traversal: one texel per step along the projected slice (capped by `steps`),
+ * sample positions reconstructed on the exact slice line from the texel's depth, a finite-thickness
+ * interval for every sample, and a continuous interval between consecutive samples of one surface.
+ */
 export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y: number, quality: ReferenceQuality): ReferenceEstimate => {
   const receiver = referencePixel(snapshot, x, y);
 
@@ -593,21 +641,22 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
   const u = (x + 0.5) / snapshot.width;
   const v = (y + 0.5) / snapshot.height;
   const n = normalize(receiver.normal);
-  const { forward, right, up } = cameraBasis(snapshot.camera);
   const view = normalize(subtract(referenceCameraPosition(snapshot.camera, u, v, receiver.distance * 0.5), receiver.position));
   const sectorWidth = Math.PI / 32;
+  const { forward, right, up } = cameraBasis(snapshot.camera);
   const result = [0, 0, 0];
   let occupiedWeight = 0;
   let totalWeight = 0;
   let samples = 0;
 
+  // Slices are uniform in azimuth around the view direction, as the projected solid-angle decomposition requires.
+  const screenX = subtract(referenceCameraPosition(snapshot.camera, u + 1 / snapshot.width, v, receiver.distance), receiver.position);
+  const sliceX = normalize(subtract(screenX, scale(view, dot(screenX, view))));
+  const sliceY = cross(view, sliceX);
+
   for (let slice = 0; slice < quality.slices; slice++) {
     const phi = ((slice + 0.5) * Math.PI) / quality.slices;
-    let tangent = subtract(
-      referenceCameraPosition(snapshot.camera, u + Math.cos(phi) / snapshot.width, v + Math.sin(phi) / snapshot.height, receiver.distance),
-      receiver.position,
-    );
-    tangent = normalize(subtract(tangent, scale(view, dot(tangent, view))));
+    const tangent = add(scale(sliceX, Math.cos(phi)), scale(sliceY, Math.sin(phi)));
     const normalAngle = Math.atan2(dot(n, tangent), dot(n, view));
     const projectedLength = Math.hypot(dot(n, tangent), dot(n, view));
 
@@ -622,20 +671,60 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
     });
     totalWeight += weights.reduce((sum, weight) => sum + weight, 0);
     const occupied = Array.from({ length: 32 }, () => false);
+    // First-order projection of the tangent, as the shaders compute the slice reach.
     const cameraDelta = subtract(receiver.position, snapshot.camera.eye);
     const depth = dot(cameraDelta, forward);
     const halfHeight =
       snapshot.camera.projection === 'perspective' ? Math.tan(snapshot.camera.fovY * 0.5) * depth : snapshot.camera.orthoHeight * 0.5;
     const correction = snapshot.camera.projection === 'perspective' ? dot(tangent, forward) / depth : 0;
-    const du =
-      (0.5 * quality.radius * (dot(tangent, right) - dot(cameraDelta, right) * correction)) / (halfHeight * snapshot.camera.aspect);
-    const dv = (-0.5 * quality.radius * (dot(tangent, up) - dot(cameraDelta, up) * correction)) / halfHeight;
+    const tipU =
+      u + (0.5 * quality.radius * (dot(tangent, right) - dot(cameraDelta, right) * correction)) / (halfHeight * snapshot.camera.aspect);
+    const tipV = v - (0.5 * quality.radius * (dot(tangent, up) - dot(cameraDelta, up) * correction)) / halfHeight;
+    const span = Math.hypot((tipU - u) * snapshot.width, (tipV - v) * snapshot.height);
+    const count = Math.max(1, Math.min(Math.ceil(span), quality.steps));
+
+    const occupy = (first: number, second: number, radiance: ReferenceVector | null): void => {
+      let low = Math.min(first, second);
+      let high = Math.max(first, second);
+
+      if (low > Math.PI / 2) {
+        low -= Math.PI * 2;
+        high -= Math.PI * 2;
+      }
+
+      if (high < -Math.PI / 2) {
+        low += Math.PI * 2;
+        high += Math.PI * 2;
+      }
+
+      low = clamp(low, -Math.PI / 2, Math.PI / 2);
+      high = clamp(high, -Math.PI / 2, Math.PI / 2);
+
+      for (let sector = 0; sector < 32; sector++) {
+        const angle = -Math.PI / 2 + (sector + 0.5) * sectorWidth;
+
+        if (occupied[sector] || angle < low || angle >= high) {
+          continue;
+        }
+
+        occupied[sector] = true;
+        occupiedWeight += weights[sector];
+
+        if (radiance !== null) {
+          for (let channel = 0; channel < 3; channel++) {
+            result[channel] += radiance[channel] * weights[sector];
+          }
+        }
+      }
+    };
 
     for (const side of [1, -1]) {
-      for (let step = 0; step < quality.steps; step++) {
-        const fraction = (step + 1) / quality.steps;
-        const sampleU = u + du * side * fraction * fraction;
-        const sampleV = v + dv * side * fraction * fraction;
+      let previous: { position: ReferenceVector; normal: ReferenceVector; angle: number } | null = null;
+
+      for (let step = 1; step <= count; step++) {
+        const fraction = (step / count) * side;
+        const sampleU = u + (tipU - u) * fraction;
+        const sampleV = v + (tipV - v) * fraction;
 
         if (sampleU < 0 || sampleU >= 1 || sampleV < 0 || sampleV >= 1) {
           break;
@@ -645,53 +734,42 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
         samples++;
 
         if (hit === null) {
+          previous = null;
           continue;
         }
 
-        const delta = subtract(hit.position, receiver.position);
+        // Reconstruct on the exact slice line: a texel-center position lies off the slice plane.
+        const position = referenceCameraPosition(snapshot.camera, sampleU, sampleV, hit.distance);
+        const delta = subtract(position, receiver.position);
         const distanceSquared = dot(delta, delta);
 
         if (distanceSquared < 1e-8 || distanceSquared > quality.radius * quality.radius) {
+          previous = null;
           continue;
         }
 
         const back = subtract(delta, scale(view, quality.thickness));
+
+        if (dot(back, back) < 1e-10) {
+          previous = null;
+          continue;
+        }
+
         const frontAngle = Math.atan2(dot(delta, tangent), dot(delta, view));
         const backAngle = Math.atan2(dot(back, tangent), dot(back, view));
         const first = wrap(frontAngle - normalAngle);
-        const second = first + wrap(backAngle - frontAngle);
-        let low = Math.min(first, second);
-        let high = Math.max(first, second);
+        const radiance = dot(hit.normal, delta) < 0 ? hit.radiance : null;
 
-        if (low > Math.PI / 2) {
-          low -= Math.PI * 2;
-          high -= Math.PI * 2;
+        if (
+          previous !== null &&
+          dot(previous.normal, hit.normal) > 0.95 &&
+          Math.abs(dot(subtract(position, previous.position), previous.normal)) <= quality.thickness
+        ) {
+          occupy(previous.angle, previous.angle + wrap(first - previous.angle), radiance);
         }
 
-        if (high < -Math.PI / 2) {
-          low += Math.PI * 2;
-          high += Math.PI * 2;
-        }
-
-        low = clamp(low, -Math.PI / 2, Math.PI / 2);
-        high = clamp(high, -Math.PI / 2, Math.PI / 2);
-
-        for (let sector = 0; sector < 32; sector++) {
-          const angle = -Math.PI / 2 + (sector + 0.5) * sectorWidth;
-
-          if (occupied[sector] || angle < low || angle >= high) {
-            continue;
-          }
-
-          occupied[sector] = true;
-          occupiedWeight += weights[sector];
-
-          if (dot(hit.normal, delta) < 0) {
-            for (let channel = 0; channel < 3; channel++) {
-              result[channel] += hit.radiance[channel] * weights[sector];
-            }
-          }
-        }
+        occupy(first, first + wrap(backAngle - frontAngle), radiance);
+        previous = { position, normal: hit.normal, angle: first };
       }
     }
   }

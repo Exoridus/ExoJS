@@ -38,7 +38,7 @@ With `pixelRatio: 2`, an 800×600 canvas renders into a 1600×1200 backing store
 
 ## Fitting the window
 
-`app.resize(width, height)` sets a new logical size: it resizes the canvas (applying `pixelRatio` to the backing store), resizes the active backend's render target, and dispatches the [`onResize`](/ExoJS/en/api/application/) signal. Call it once on startup and again whenever the window changes:
+`app.resize(width, height)` sets a new logical size: it resizes the canvas (applying `pixelRatio` to the backing store), resizes the active backend's render target, and dispatches the [`onResize`](/ExoJS/api/application/) signal. Call it once on startup and again whenever the window changes:
 
 <SourceSnippet
   source="examples/getting-started/resize-and-dpr.ts"
@@ -199,4 +199,4 @@ Drag the window edges: the canvas fills the viewport, the sprite stays centered,
 
 ## Where to go next
 
-The next part, [Runtime](/ExoJS/en/guide/runtime/application/), goes deeper on the [`Application`](/ExoJS/en/guide/runtime/application/) — how it owns the canvas, the sizing you just used, and the frame loop — then moves on to scenes, the scene graph, and views.
+The next part, [Runtime](/ExoJS/guide/runtime/application/), goes deeper on the [`Application`](/ExoJS/guide/runtime/application/) — how it owns the canvas, the sizing you just used, and the frame loop — then moves on to scenes, the scene graph, and views.

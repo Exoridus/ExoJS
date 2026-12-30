@@ -1,13 +1,14 @@
-import { Application, Color, FixedResolutionCanvasSizing, Scene, Sprite, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
+import { Sprite, Text } from '@codexo/exojs/rendering';
+import { assets } from '@codexo/exojs-assets';
 
 class ResizeScene extends Scene {
   private sprite!: Sprite;
   private info!: Text;
 
   override init(): void {
-    this.sprite = new Sprite(assets.ship.source);
-    this.sprite.setAnchor(0.5);
+    this.sprite = new Sprite(assets.textures.ship.source);
+    this.sprite.setAnchor(0.5).setScale(1.6);
 
     this.info = new Text('', { fillColor: Color.white, fontSize: 16 });
     this.info.setAnchor(0.5, 0);
@@ -25,9 +26,11 @@ class ResizeScene extends Scene {
     const app = this.app;
     const { width, height, canvas, pixelRatio } = app;
 
+    // A resize preserves the world camera's center. Keep (0, 0) at the top left.
+    app.rendering.view.setCenter(width / 2, height / 2);
     this.sprite.setPosition(width / 2, height / 2);
     this.info.setPosition(width / 2, 12);
-    this.info.text = `${width}x${height} logical, ${canvas.width}x${canvas.height} backing @ pixelRatio ${pixelRatio.toFixed(2)}`;
+    this.info.text = `${width}x${height} logical\n${canvas.width}x${canvas.height} backing @ ${pixelRatio.toFixed(2)}`;
   }
   // #endregion guide:layout
 }
@@ -41,7 +44,7 @@ const app = new Application({
     mount: document.body,
     sizing: new FixedResolutionCanvasSizing(),
   },
-  clearColor: Color.black,
+  clearColor: new Color(0x102336),
 });
 // #endregion guide:app-setup
 

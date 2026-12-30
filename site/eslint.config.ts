@@ -30,10 +30,16 @@ export default defineConfig([
 
   // The Astro parser exposes each component's script as a virtual `<name>.astro/<n>.ts`
   // file, which the `src/**/*.ts` glob would otherwise hand to the type-aware React rules.
-  ...reactConfig({ files: ['src/**/*.{ts,tsx}'], tsconfigRootDir: import.meta.dirname }).map(block => ({
+  ...reactConfig({ files: ['src/**/*.{ts,tsx}', 'historical/*.{ts,tsx}'], tsconfigRootDir: import.meta.dirname }).map(block => ({
     ...block,
     ignores: ['**/*.astro/**'],
   })),
+
+  // The scene uses the engine's types, which exist only as sources until the engine is built.
+  {
+    files: ['src/home/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.lint.json' } },
+  },
 
   // Astro components: frontmatter, template expressions and inline scripts.
   // Type information is not available for them (`astro check` owns that), so

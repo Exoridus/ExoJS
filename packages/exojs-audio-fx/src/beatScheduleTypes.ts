@@ -32,3 +32,15 @@ export interface BeatSchedule {
   /** Null without valid anchored meter or a future boundary within the horizon. */
   readonly nextDownbeat: Readonly<UpcomingBeat> | null;
 }
+
+/** Conditional quantization against a detected pulse grid, never an authored transport. */
+export interface BeatPrediction {
+  readonly origin: 'estimated';
+  readonly epoch: number;
+  readonly revision: number;
+  readonly audioTime: number;
+  readonly validUntilAudioTime: number;
+  readonly status: 'provisional' | 'locked';
+  /** Heuristic pulse support in [0, 1], not a calibrated probability. */
+  readonly confidence: number;
+}

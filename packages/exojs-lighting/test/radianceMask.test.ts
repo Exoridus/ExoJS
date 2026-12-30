@@ -1,4 +1,6 @@
-import { Color, Matrix, Rectangle, RenderPipeline, RenderTexture, Signal, Sprite, Texture } from '@codexo/exojs';
+import { Color, Signal } from '@codexo/exojs';
+import { Matrix, Rectangle } from '@codexo/exojs/math';
+import { RenderPipeline, RenderTexture, Sprite, Texture } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { LightingHost } from '../src/LightingHost';

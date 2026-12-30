@@ -1,4 +1,5 @@
-import { Application, Component, Container, Prefab, Scene } from '@codexo/exojs';
+import { Application, Component, Prefab, Scene } from '@codexo/exojs';
+import { Container } from '@codexo/exojs/rendering';
 
 // #region guide:component-data
 class Health extends Component {

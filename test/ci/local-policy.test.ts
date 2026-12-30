@@ -38,7 +38,7 @@ describe('local validation policy', () => {
       file,
     ]);
 
-    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'lighting-visual', 'bench', 'smoke']);
+    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'webgpu-workloads', 'lighting-visual', 'bench', 'smoke']);
   });
 
   it.each(['vitest.config.ts', 'unexpected/new.kind', 'src/rendering/DefinitelyDeleted.ts', 'packages/exojs-build/src/shaderPlugin.ts'])(
@@ -116,9 +116,10 @@ describe('local validation policy', () => {
     const webgpu = lanes.find(lane => lane.id === 'webgpu')!.run;
     const lighting = lanes.find(lane => lane.id === 'lighting-visual')!.run;
 
-    expect(webgl.match(/affected-plan\.ts/g)).toHaveLength(4);
+    expect(webgl.match(/affected-plan\.ts/g)).toHaveLength(5);
     expect([...webgl.matchAll(/--project="([^"]+)"/g)].map(match => match[1])).toEqual([
       'browser-webgl-chromium',
+      'browser-webgl-workloads',
       'browser-build-chromium',
       'browser-assets-chromium',
       'browser-core-chromium',
@@ -156,7 +157,8 @@ describe('local validation policy', () => {
       const lanes = lanesFor(file);
 
       for (const lane of lanes.filter(
-        candidate => candidate.id === 'unit' || ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'].includes(candidate.id),
+        candidate =>
+          candidate.id === 'unit' || ['webgl', 'webgpu', 'webgpu-workloads', 'lighting-visual', 'audio', 'tilemap'].includes(candidate.id),
       )) {
         expect(lane.run).toContain('affected-plan.ts');
         expect(lane.run).toContain('--full');
@@ -248,11 +250,16 @@ describe('local validation policy', () => {
   );
 
   it('uses package dependencies and special browser contracts', () => {
+    const physics = selectLocalPolicy(['packages/exojs-physics/src/PhysicsWorld.ts']);
+    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-tilemap-physics');
+    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-spatial');
+
     const pathfinding = selectLocalPolicy(['packages/exojs-pathfinding/src/Grid.ts']);
     expect(pathfinding.packageTypechecks).toContain('@codexo/exojs-module-pathfinding');
     expect(pathfinding.gates).toContain('lint');
     expect(pathfinding.unitProjects).toContain('exojs*');
     expect(pathfinding.browser).toEqual([]);
+    expect(pathfinding.allocation).toBe(true);
     expect(pathfinding.smoke).toBe(false);
     expect(pathfinding.needsDist).toBe(false);
 
@@ -313,6 +320,7 @@ describe('local validation policy', () => {
       'unit',
       'webgl',
       'webgpu',
+      'webgpu-workloads',
       'lighting-visual',
       'bench',
       'smoke',
@@ -436,6 +444,16 @@ describe('CI tooling scope', () => {
     expect(selectLocalPolicy(['README.md']).unitFilter).toBe('test/site');
   });
 
+  it.each(['scripts/lib/validation-lock.ts', 'site/scripts/api-cache.ts', 'site/scripts/build-api.ts'])(
+    'checks the API collection and its guide consumers for %s',
+    file => {
+      const policy = selectLocalPolicy([file]);
+      expect(policy.gates).toEqual(expect.arrayContaining(['docs:api:check', 'typecheck:site', 'typecheck:site-scripts']));
+      expect(policy.unitFilter).toContain('test/site');
+      expect(effectiveLanes(selectAreas([file])).siteBuild).toBe(true);
+    },
+  );
+
   describe('importer proof', () => {
     const root = process.cwd();
     const skip = new Set(['node_modules', 'dist', '.git', '.workspace', '.worktrees', 'test-results', '.cache']);
@@ -463,7 +481,10 @@ describe('CI tooling scope', () => {
     files.push(join(root, 'vitest.config.ts'));
 
     // `readme-examples` reads the README path list `select-lanes.ts` exports; the tooling scope runs it.
-    const knownConsumers = new Map([['scripts/ci/select-lanes.ts', ['test/site/readme-examples.test.ts']]]);
+    const knownConsumers = new Map([
+      ['scripts/ci/select-lanes.ts', ['test/site/readme-examples.test.ts']],
+      ['scripts/lib/validation-lock.ts', ['site/scripts/api-cache.ts']],
+    ]);
 
     // Specifiers are resolved against the importing file, so an unrelated module that merely shares a basename does not count.
     const importSpecifier = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;

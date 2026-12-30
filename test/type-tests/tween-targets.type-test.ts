@@ -1,6 +1,8 @@
 // Tween targets: only mutable, continuous numeric properties.
 
-import { BlendModes, type Seconds, type Sprite, Tween, type TweenableKeys } from '@codexo/exojs';
+import { type Seconds } from '@codexo/exojs';
+import { Tween, type TweenableKeys } from '@codexo/exojs/animation';
+import { BlendModes, type Sprite } from '@codexo/exojs/rendering';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

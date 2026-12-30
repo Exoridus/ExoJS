@@ -527,6 +527,8 @@ void test('idle inspection runs once per continuous stall and rearms on either o
     if (args[0] === 'powershell') {
       const options = args[2] as { signal?: AbortSignal };
       const callback = args.at(-1) as (error: Error | null, stdout: string, stderr: string) => void;
+      // Windows PowerShell defaults to Restricted even when the parent runs PowerShell 7.
+      assert.deepEqual((args[1] as string[]).slice(2, 4), ['-ExecutionPolicy', 'RemoteSigned']);
       const observer = originalExecFile(process.execPath, ['-e', ''], { signal: options.signal }, callback);
       observers.push(observer);
 
@@ -584,7 +586,7 @@ void test('idle inspection runs once per continuous stall and rearms on either o
   }
 });
 
-void test('stopping waits for an already aborted idle observer to close', { timeout: 12_000 }, async () => {
+void test('stopping waits for an already aborted idle observer to close', { timeout: 12_000 }, async t => {
   const childProcess = (await import('node:child_process')).default;
   const { syncBuiltinESMExports } = await import('node:module');
   const originalExecFile = childProcess.execFile;
@@ -593,27 +595,29 @@ void test('stopping waits for an already aborted idle observer to close', { time
   const originalInterval = globalThis.setInterval;
   const originalNow = Date.now;
   const controller = new AbortController();
-  let inspectedReady!: () => void;
   let cleanupReady!: () => void;
-  const inspected = new Promise<void>(resolve => {
-    inspectedReady = resolve;
-  });
   const cleaned = new Promise<void>(resolve => {
     cleanupReady = resolve;
   });
   let observer: ReturnType<typeof childProcess.execFile> | undefined;
   let offset = 0;
   let settled = false;
+  let tick!: () => void;
   mock.method(Date, 'now', () => originalNow() + offset);
-  mock.method(globalThis, 'setInterval', (callback: () => void, milliseconds: number) =>
-    originalInterval(callback, milliseconds === 15_000 ? 1 : milliseconds),
-  );
+  mock.method(globalThis, 'setInterval', (callback: () => void, milliseconds: number) => {
+    if (milliseconds === 15_000) {
+      tick = callback;
+
+      return originalInterval(() => {}, milliseconds);
+    }
+
+    return originalInterval(callback, milliseconds);
+  });
   mock.method(childProcess, 'execFile', (...args: unknown[]) => {
     if (args[0] === 'powershell') {
       const callback = args.at(-1) as (error: Error | null, stdout: string, stderr: string) => void;
       // Keep the actual observer open after abort to exercise callback/close ordering independently.
       observer = originalExecFile(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], callback);
-      inspectedReady();
 
       return observer;
     }
@@ -639,37 +643,42 @@ void test('stopping waits for an already aborted idle observer to close', { time
     return result;
   });
   syncBuiltinESMExports();
-
-  try {
-    const cwd = directory();
-    const pidFile = join(cwd, 'pid');
-    const running = capture(() =>
-      run('stubborn', cwd, { args: [fixture, 'stubborn', pidFile], signal: controller.signal, killGraceMs: 80 }),
-    );
-    void running.then(() => {
+  const cwd = directory();
+  const pidFile = join(cwd, 'pid');
+  const running = capture(() => run('stubborn', cwd, { args: [fixture, 'stubborn', pidFile], signal: controller.signal, killGraceMs: 80 }));
+  const supervised = running.then(
+    () => {
       settled = true;
-    });
-    await waitForFile(pidFile);
-    offset = 61_000;
-    await inspected;
-    controller.abort();
-    offset = 0;
-    await cleaned;
-    await new Promise<void>(resolve => setImmediate(resolve));
-    assert.equal(settled, false, 'Ownership must outlive the observer');
-    assert.ok(observer?.pid);
-    observer.kill('SIGKILL');
-    const { result } = await running;
-    assert.equal(result.status, 130);
-    assert.equal(result.cleanupError, undefined);
-    assert.equal(isRunning(observer.pid), false);
-    assert.equal(isRunning(Number(readFileSync(pidFile, 'utf8'))), false);
-  } finally {
+    },
+    () => {},
+  );
+  // A finally block does not run when the runner times the test out; the skewed clock, the
+  // process mocks and the run's process signal listeners would then leak into later tests.
+  t.after(async () => {
     controller.abort();
     observer?.kill('SIGKILL');
     mock.restoreAll();
     syncBuiltinESMExports();
-  }
+    await supervised;
+  });
+  await waitForFile(pidFile);
+  // The skew must not outlive the synchronous inspection: fixture output delivered while the clock
+  // is advanced counts as fresh activity and would postpone the inspection by a real minute.
+  offset = 61_000;
+  tick();
+  offset = 0;
+  assert.ok(observer, 'A stall must start the idle inspection');
+  controller.abort();
+  await cleaned;
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(settled, false, 'Ownership must outlive the observer');
+  assert.ok(observer.pid);
+  observer.kill('SIGKILL');
+  const { result } = await running;
+  assert.equal(result.status, 130);
+  assert.equal(result.cleanupError, undefined);
+  assert.equal(isRunning(observer.pid), false);
+  assert.equal(isRunning(Number(readFileSync(pidFile, 'utf8'))), false);
 });
 
 void test('times out orphan without leaving its child running', async t => {
@@ -881,9 +890,28 @@ void test('child events after the run settled never write past the end of its lo
 });
 
 test.after(() => {
+  const leaked: string[] = [];
+
   for (const path of temporary) {
-    rmSync(path, { recursive: true, force: true });
+    try {
+      // Windows refuses to delete a directory until every handle in it is closed, which can trail
+      // the exit of the process that held it; a live owner still fails after the bounded retries.
+      rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (error) {
+      let owner = 'no PID marker';
+
+      try {
+        const pid = Number(readFileSync(join(path, 'pid'), 'utf8').slice(0, 32));
+        owner = `PID marker ${pid} running=${Number.isSafeInteger(pid) && pid > 0 ? isRunning(pid) : 'invalid'}`;
+      } catch {
+        // A missing or unreadable marker leaves the owner unknown.
+      }
+
+      leaked.push(`${path}: ${(error as NodeJS.ErrnoException).code ?? String(error)}; ${owner}`);
+    }
   }
+
+  assert.deepEqual(leaked, [], 'Temporary fixture directories are still held open');
 });
 
 void test('the shared lane budget is finite and preserves the longer bench timeout', async () => {
@@ -1260,14 +1288,28 @@ void test('all existing stage selections, coverage mode and JUnit names remain a
   assert.equal(plan.coverage, true);
   assert.deepEqual(
     plan.test.map(lane => lane.id),
-    ['unit', 'unit-perf', 'webgl', 'webgpu', 'lighting-visual', 'firefox', 'firefox-workloads', 'bench'],
+    [
+      'unit',
+      'unit-packages',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'webgpu-workloads',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'bench',
+    ],
   );
   assert.match(
     plan.test.find(lane => lane.id === 'unit')!.run,
-    /node --test test\/ci\/validation.node.ts test\/ci\/qualify.node.ts && EXOJS_REQUIRE_NAGA=1 pnpm test:coverage/,
+    /node --test test\/ci\/validation.node.ts test\/ci\/qualify.node.ts && EXOJS_REQUIRE_NAGA=1 pnpm test:unit:core .*--coverage /,
   );
   assert.match(plan.test.find(lane => lane.id === 'webgpu')!.run, /test-results\/webgpu.junit.xml/);
-  assert.equal(plan.test.find(lane => lane.id === 'unit-perf')?.run, 'pnpm test:alloc && pnpm test:physics-perf');
+  assert.match(
+    plan.test.find(lane => lane.id === 'unit-perf')!.run,
+    /test:alloc .*unit-perf\.junit\.xml && pnpm test:physics-perf .*physics-perf\.junit\.xml/,
+  );
   assert.equal(plan.test.find(lane => lane.id === 'unit-perf')?.coverage, false);
   assert.ok(LANES.find(lane => lane.id === 'unit')!.run.endsWith('pnpm test && pnpm test:alloc && pnpm test:physics-perf'));
 });

@@ -1,4 +1,11 @@
-import { BoxShape, CircleShape, KinematicMovementComponent, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import {
+  BoxShape,
+  CircleShape,
+  KinematicMovementComponent,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '@codexo/exojs/physics/2d';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 import { AnimationClip, AnimationSystem } from '#animation/index';
@@ -22,7 +29,11 @@ const createScope = () => {
   const errors: Error[] = [];
   const onError = new Signal<[Error]>();
   onError.add(error => errors.push(error));
+  const accumulator = new FixedTimestep(1000 / 60, 6);
   const app = {
+    get frameAlpha() {
+      return accumulator.alpha;
+    },
     animations,
     loader: { _releaseScope: vi.fn() },
     interaction: { attachRoot: vi.fn(), detachRoot: vi.fn(), attachUIRoot: vi.fn(), detachUIRoot: vi.fn() },
@@ -30,7 +41,6 @@ const createScope = () => {
   } as unknown as Application;
   const scope = new SceneScope<void>(app, new Scene());
   systems._addCoreSystem(animations, { order: SystemOrder.CoreAnimation });
-  const accumulator = new FixedTimestep(1000 / 60, 6);
   let tick = 0;
 
   const frame = (delta: number): number => {
@@ -71,7 +81,6 @@ const createScope = () => {
   return {
     scope,
     animations,
-    accumulator,
     errors,
     frame,
     activate,
@@ -84,10 +93,7 @@ const createScope = () => {
 
 const createRig = async (mirror: number, interpolation = true) => {
   const run = createScope();
-  const world = run.scope.systems.add(
-    new PhysicsWorld({ fixedDelta: step, interpolation, frameAlphaSource: () => run.accumulator.alpha }),
-    { order: SystemOrder.Physics },
-  );
+  const world = run.scope.systems.add(new PhysicsWorld({ interpolation }), { order: SystemOrder.Physics });
   const sourceBody = world.add(
     new PhysicsBody({
       type: 'kinematic',

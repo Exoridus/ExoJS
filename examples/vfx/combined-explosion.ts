@@ -1,16 +1,14 @@
+import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import {
-  Application,
-  BlendModes,
-  Color,
-  Container,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  type RenderingContext,
-  Scene,
-  type Seconds,
-  Time,
-} from '@codexo/exojs';
-import { DensityMedium, FieldEmission, LightmapLighting, LineLight, OccluderComponent, PointLight, SunLight } from '@codexo/exojs/lighting';
+  DensityMedium,
+  FieldEmission,
+  LightmapLighting,
+  LineLight,
+  OccluderComponent,
+  PointLight,
+  SunLight,
+} from '@codexo/exojs/lighting/2d';
+import { BlendModes, Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import {
   FluidField,
   FluidRenderer,
@@ -135,7 +133,6 @@ class CombinedExplosionScene extends Scene {
     const moon = new SunLight({ color: new Color(0x8fa6d8), intensity: 0.35, height: 1.5 });
     this.debris.blendMode = BlendModes.Additive;
     this.root.addChild(floor, ...crates, tube.setPosition(900, 90), moon.setRotation(25), this.flash, this.debris);
-    this.debris.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'COMBINED EXPLOSION',
