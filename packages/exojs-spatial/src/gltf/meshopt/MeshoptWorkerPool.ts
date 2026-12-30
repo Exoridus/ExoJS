@@ -294,6 +294,12 @@ export class MeshoptWorkerPool implements GltfMeshoptDecoder {
     }
 
     if (reply.kind === 'error') {
+      if (!Number.isInteger(reply.index) || reply.index < 0 || reply.index >= packet.views.length || typeof reply.message !== 'string') {
+        this._failed(slot, 'Unexpected meshopt worker error.');
+
+        return;
+      }
+
       slot.active = null;
       clearTimeout(slot.timer);
       this._finish(request, new MeshoptBatchError(packet.start + reply.index, reply.message));

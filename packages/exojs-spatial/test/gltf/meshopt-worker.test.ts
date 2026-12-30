@@ -123,6 +123,49 @@ test('rejects excess work before dispatch and refunds cancelled queued and runni
   pool.destroy();
 });
 
+test('refunds a cancelled model at the aggregate view limit without retiring its peer', async () => {
+  const pool = new MeshoptWorkerPool();
+  const controller = new AbortController();
+  const large = pool.decodeGltfBuffersAsync(
+    Array.from({ length: 16_383 }, () => view(1)),
+    controller.signal,
+  );
+  const small = pool.decodeGltfBuffersAsync([view(2)]);
+  await expect(pool.decodeGltfBuffersAsync([view(3)])).rejects.toThrow('queue');
+  const first = workers[0]!;
+  const second = workers[1]!;
+  first.ready();
+  second.ready();
+  first.complete();
+  first.complete();
+  controller.abort();
+  await expect(large).rejects.toMatchObject({ name: 'AbortError' });
+  expect(pool.pendingBytes).toBe(4);
+  expect(second.terminate).toHaveBeenCalledOnce();
+  expect(first.terminate).not.toHaveBeenCalled();
+  second.complete();
+  first.complete();
+  expect(await small).toEqual([view(2).source]);
+  expect(pool.pendingBytes).toBe(0);
+  pool.destroy();
+});
+
+test.each([
+  { index: 1n, message: 'invalid' },
+  { index: 1, message: 'out of range' },
+  { index: 0, message: {} },
+])('retires a worker that reports a malformed error %o', async reply => {
+  const pool = new MeshoptWorkerPool();
+  const job = pool.decodeGltfBuffersAsync([view(0)]);
+  const worker = workers[0]!;
+  worker.ready();
+  worker.onmessage({ data: { kind: 'error', id: worker.message.id, ...reply } });
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  await expect(job).rejects.toThrow('Unexpected meshopt worker error');
+  expect(pool.pendingBytes).toBe(0);
+  pool.destroy();
+});
+
 test('bounds outstanding requests and rejects work at teardown', async () => {
   const pool = new MeshoptWorkerPool();
   const jobs = Array.from({ length: 64 }, () => pool.decodeGltfBuffersAsync([view(1)]));
