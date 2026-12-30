@@ -298,3 +298,52 @@ test('triangle history survives a batch boundary and an interrupted concurrent d
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   await other;
 });
+
+test('all signed 8-bit octahedral pairs at full precision preserve the fourth component', async () => {
+  const count = 255 * 255;
+  const vectors = new Uint8Array(count * 4);
+  let offset = 0;
+
+  for (let x = -127; x <= 127; ++x) {
+    for (let y = -127; y <= 127; ++y) {
+      vectors[offset++] = x;
+      vectors[offset++] = y;
+      vectors[offset++] = 127;
+      vectors[offset++] = x ^ y;
+    }
+  }
+
+  const stream = MeshoptEncoder.encodeGltfBuffer(vectors, count, 4, attributes, 1);
+  await compare(count, 4, stream, attributes, 'OCTAHEDRAL');
+});
+
+test.each([4, 8])('mixed color precision and alpha endpoints at stride %i', async stride => {
+  const max = stride === 4 ? 255 : 65535;
+  const half = max >> 1;
+  const values = [max, 0, 0, max, 1, -1, 0, 3, half, half, 0, half + 1, half, 0, -half, max - 1];
+  const bytes = new Uint8Array(4 * stride);
+
+  if (stride === 4) {
+    bytes.set(values);
+  } else {
+    const view = new DataView(bytes.buffer);
+    values.forEach((value, i) => view.setUint16(i * 2, value, true));
+  }
+
+  const stream = MeshoptEncoder.encodeGltfBuffer(bytes, 4, stride, attributes, 1);
+  await compare(4, stride, stream, attributes, 'COLOR');
+});
+
+test('both index sequence baselines survive a cancellation checkpoint', async () => {
+  const count = (1 << 18) + 5;
+  const view = new DataView(new ArrayBuffer(count * 4));
+
+  for (let i = 0; i < count; ++i) {
+    view.setUint32(i * 4, (i & 1 ? 1000000 : 0) + (i >> 1), true);
+  }
+
+  const stream = MeshoptEncoder.encodeIndexSequence(new Uint8Array(view.buffer), count, 4);
+  const expected = await compare(count, 4, stream, 'INDICES');
+  const actual = await native.decodeGltfBufferAsync(count, 4, stream, 'INDICES', 'NONE', new AbortController().signal);
+  expect(Buffer.compare(actual, expected)).toBe(0);
+});

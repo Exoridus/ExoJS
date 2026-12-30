@@ -33,7 +33,9 @@ const octahedral = (data: DataView, pos: number, width: number): void => {
     y += y < 0 ? -z : z;
   }
 
-  const scale = f32((width === 1 ? 127 : 32767) / f32(Math.sqrt(lengthSquared(x, y, z))));
+  // For 8-bit vectors all three squares and their sum are exact float32 integers.
+  const squared = width === 1 ? x * x + y * y + z * z : lengthSquared(x, y, z);
+  const scale = f32((width === 1 ? 127 : 32767) / f32(Math.sqrt(squared)));
   write(data, pos, width, x * scale);
   write(data, pos + width, width, y * scale);
   write(data, pos + 2 * width, width, z * scale);
@@ -73,11 +75,26 @@ const color = (data: DataView, pos: number, width: number): void => {
     throw new Error('Invalid meshopt color.');
   }
 
-  const scale = f32((width === 1 ? 255 : 65535) / max);
+  const a = ((alpha << 1) & max) | (alpha & 1);
+  const range = width === 1 ? 255 : 65535;
+
+  // Full-precision components are already validated integers with a scale of one.
+  if (max === range) {
+    if (width === 1) {
+      data.setUint32(pos, r | (g << 8) | (b << 16) | (a << 24), true);
+    } else {
+      data.setUint32(pos, r | (g << 16), true);
+      data.setUint32(pos + 4, b | (a << 16), true);
+    }
+
+    return;
+  }
+
+  const scale = f32(range / max);
   write(data, pos, width, r * scale);
   write(data, pos + width, width, g * scale);
   write(data, pos + 2 * width, width, b * scale);
-  write(data, pos + 3 * width, width, (((alpha << 1) & max) | (alpha & 1)) * scale);
+  write(data, pos + 3 * width, width, a * scale);
 };
 
 const exponential = (data: DataView, pos: number): void => {

@@ -21,21 +21,27 @@ export const decodeIndices = async (source: Uint8Array, count: number, stride: n
   let even = 0;
   let odd = 0;
 
-  for (let i = 0; i < count; ++i) {
-    if (signal && i && (i & 0x3ffff) === 0) {
+  const batch = 1 << 18;
+
+  for (let start = 0; start < count; start += batch) {
+    if (signal && start) {
       await yieldMeshopt(signal);
     }
 
-    const code = stream.varint();
-    const index = ((code & 1 ? odd : even) + unzig(code >>> 1)) >>> 0;
+    const end = Math.min(start + batch, count);
 
-    if (code & 1) {
-      odd = index;
-    } else {
-      even = index;
+    for (let i = start; i < end; ++i) {
+      const code = stream.varint();
+      const index = ((code & 1 ? odd : even) + unzig(code >>> 1)) >>> 0;
+
+      if (code & 1) {
+        odd = index;
+      } else {
+        even = index;
+      }
+
+      put(target, i * stride, stride, index);
     }
-
-    put(target, i * stride, stride, index);
   }
 
   stream.finish();
