@@ -8,7 +8,11 @@ Load LDtk projects into ExoJS's format-neutral tilemap and world runtime. Use an
 npm install --save-exact @codexo/exojs @codexo/exojs-ldtk
 ```
 
-Core is a peer dependency and includes the tilemap runtime. Load by class: the adapter installs its asset types on the loading `Application` on first use, and `TileMapNode` brings its own renderer, so no `extensions` entry is needed.
+The example targets the 0.23 line. Install matching minor versions of the adapter and its Core peer. The [format guide](https://exoridus.github.io/ExoJS/guide/assets/ldtk/) covers export settings and dependencies.
+
+## Display one level
+
+Serve a project at `public/assets/levels/world.ldtk` with its referenced tilesets and level files. The example prefers `Level_0` and falls back to the first level. Replace `src/main.ts` in the minimal starter. Passing the asset class installs the type on first use.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
@@ -36,7 +40,7 @@ const app = new Application({
 await app.start(LevelScene);
 ```
 
-Serve the project and its referenced files beneath the asset base. Each LDtk level becomes its own `TileMap`; loading a project does not automatically select or display every level.
+Each level has its own `TileMap`. The scene holds the loaded project while its node is on screen. When removing the canvas from a host page, call `await app.destroy()`.
 
 ## Eager or streamed?
 
@@ -44,16 +48,7 @@ Serve the project and its referenced files beneath the asset base. Each LDtk lev
 
 The project runtime supplies level ownership, not the game's streaming policy. Choose which levels to load, bound concurrency, and release their runtime handles when they are no longer needed. Use the Guide's failure and cancellation workflow rather than retaining non-null assertions against authored level names.
 
-## Migrating from extension registration
-
-```diff
-- import { ldtkExtension } from '@codexo/exojs-ldtk';
-- const app = new Application({ extensions: [ldtkExtension] });
-- await loader.load({ type: 'ldtkMap', source: 'levels/world.ldtk' });
-+ import { LdtkMap } from '@codexo/exojs-ldtk';
-+ const app = new Application();
-+ await loader.load({ type: LdtkMap, source: 'levels/world.ldtk' });
-```
+## When to register types explicitly
 
 Importing the package no longer types bare `.ldtk` paths in TypeScript. Bare paths and the id-addressed `{ type: 'ldtkMap' }` / `{ type: 'ldtkProject' }` descriptors carry no runtime type and still need `extensions: [ldtkExtension]` as an explicit opt-in.
 
@@ -69,7 +64,7 @@ The `@codexo/exojs-ldtk/formats` entry exports `ldtkMapImport` and `ldtkProjectI
 
 ## Documentation
 
-[LDtk guide](https://exoridus.github.io/ExoJS/en/guide/assets/ldtk/) · [Worlds and level streaming](https://exoridus.github.io/ExoJS/en/guide/assets/worlds-and-spawning/) · [LdtkMap API](https://exoridus.github.io/ExoJS/en/api/ldtk-map/)
+[LDtk guide](https://exoridus.github.io/ExoJS/guide/assets/ldtk/) · [Worlds and level streaming](https://exoridus.github.io/ExoJS/guide/assets/worlds-and-spawning/) · [LdtkMap API](https://exoridus.github.io/ExoJS/api/ldtk-map/)
 
 ## License
 

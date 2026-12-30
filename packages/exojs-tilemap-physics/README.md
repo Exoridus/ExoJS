@@ -1,12 +1,10 @@
 # @codexo/exojs/tilemap/physics
 
-Static physics colliders from ExoJS tilemap collision geometry.
+Turn map geometry into static bodies for a 2D physics world. The bridge ships with Core. It reads a layer and creates bodies only when you ask it to synchronize. For authored levels, start with [world loading](https://exoridus.github.io/ExoJS/guide/assets/worlds-and-spawning/) and [2D physics](https://exoridus.github.io/ExoJS/guide/physics/physics-basics/).
 
-> An optional Core subpath connecting `@codexo/exojs/tilemap` and `@codexo/exojs/physics/2d`. Construct its API directly; importing it registers nothing.
+## Install
 
-`@codexo/exojs/tilemap` never imports physics and `@codexo/exojs/physics/2d` never imports tilemap; this package is the seam between them, so both stay usable on their own.
-
-## Installation
+Use [Core 0.23](../../docs/README.md#packages) for the map, the physics world and the bridge.
 
 ```sh
 npm install --save-exact @codexo/exojs
@@ -18,20 +16,25 @@ npm install --save-exact @codexo/exojs
 
 Only orthogonal and isometric layers have the rectangular logical cells required by tile collision. Constructing a `TileColliderStreamer` for a staggered or hexagonal layer throws immediately, before creating physics bodies; these grids require colliders built separately.
 
+Pass a loaded layer to this helper. The scene owns the physics clock and the bridge. Synchronize before the world steps, including after edits or chunk eviction.
+
 ```ts
+import { type Scene, SystemOrder } from '@codexo/exojs';
 import { PhysicsWorld } from '@codexo/exojs/physics/2d';
+import type { TileLayer } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 
-const world = new PhysicsWorld({ gravity: { x: 0, y: 1600 } });
-const colliders = new TileColliderStreamer(world, groundLayer);
+export function addGround(scene: Scene, layer: TileLayer) {
+  const world = new PhysicsWorld({ gravity: { x: 0, y: 1600 } });
+  const colliders = new TileColliderStreamer(world, layer);
 
-scene.systems.add({
-  update: delta => {
-    colliders.sync();
-    world.step(delta);
-  },
-});
+  scene.systems.add(world, { order: SystemOrder.Physics });
+  scene.systems.add({ fixedUpdate: () => colliders.sync(), destroy: () => colliders.destroy() }, { before: [world] });
+  return world;
+}
 ```
+
+Call this once from scene initialization for a world with one ground layer. To share the world, construct additional bridges with the same world and synchronize them in the same callback. The registered world steps automatically.
 
 `sync()` is cheap to call every frame: with no change since the last call it returns immediately and does no work. It observes the layer through its public revision counters, so it works with `ChunkStreamer`, a hand-rolled loader, or a bounded layer that is fully resident.
 
@@ -119,10 +122,6 @@ In `outline` mode the resolved material also decides what may share a boundary: 
 - **Merging never crosses a chunk boundary.** A solid run spanning two chunks is at least two rectangles. That is what makes the result independent of the order chunks were loaded in.
 - **A dynamic body resting on an evicted chunk falls.** Eviction is the chunk source's decision; widen its unload radius if that matters.
 - **Order is stable, part counts are not.** For a given layer and resident chunk set the colliders are identical regardless of load order, and `bodies()` iterates in `(cy, cx)` chunk order. The number of convex parts a concave polygon decomposes into, and the exact rectangle decomposition of a merged region, are not contractual.
-
-## Core compatibility
-
-The bridge, tilemap and physics modules ship in the same Core release. Their private workspace implementation packages are not separate application dependencies.
 
 ## License
 

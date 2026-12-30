@@ -1,6 +1,6 @@
 # ExoPack integration contracts
 
-This document separates existing reusable interfaces from future work. It does not introduce a second configuration, application manifest, licensing service or updater. Public contracts are exported from the current engine/build packages; concrete types remain authoritative in their declarations.
+Use the [pipeline](exopack-pipeline.md) for implemented workflows and the [binary contract](exopack-format.md) for on-disk records. The session notes below also discuss proposed integrations. Check the exported declarations before depending on an interface. The proposals do not establish another configuration, manifest, licensing service or updater.
 
 ## Session B: native desktop sources
 

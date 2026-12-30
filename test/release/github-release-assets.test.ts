@@ -67,7 +67,7 @@ if (args[0] === 'api') {
     console.log(JSON.stringify(state.assets));
   }
   else {
-    const name = q.match(/\\.name == "([^\"]+)"/)?.[1];
+    const name = q.match(/\\.name == "([^"]+)"/)?.[1];
     const asset = state.assets.find(entry => entry.name === name);
     if (asset) console.log(q.includes('join(') ? [asset.id, asset.state, asset.size, asset.digest].join('|') : asset.digest);
   }

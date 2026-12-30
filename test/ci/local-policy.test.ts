@@ -394,6 +394,14 @@ describe('CI tooling scope', () => {
     expect(selectLocalPolicy(['scripts/ci/gates.ts']).unitFilter).toBe('test/ci');
   });
 
+  it('keeps the release-train consumer suite when CI lane selection changes', () => {
+    const file = 'scripts/ci/lanes.ts';
+    const policy = selectLocalPolicy([file]);
+    expect(policy.fullUnit).toBe(false);
+    expect(policy.unitFilter).toBe('test/ci test/release/release-train');
+    expect(lanesFor(file)[0]?.run).toContain('test/ci test/release/release-train');
+  });
+
   it('selects lanes without browser, bench or smoke work, and runs the supervisor tests', () => {
     const lanes = lanesFor('scripts/ci/gate-groups.ts');
 
@@ -480,9 +488,10 @@ describe('CI tooling scope', () => {
     const files = ['src', 'packages', 'site', 'examples', 'test', 'scripts'].flatMap(dir => sources(join(root, dir)));
     files.push(join(root, 'vitest.config.ts'));
 
-    // `readme-examples` reads the README path list `select-lanes.ts` exports; the tooling scope runs it.
+    // These out-of-directory consumers are covered by explicit tooling scope tests above.
     const knownConsumers = new Map([
       ['scripts/ci/select-lanes.ts', ['test/site/readme-examples.test.ts']],
+      ['scripts/ci/lanes.ts', ['test/release/release-train.test.ts']],
       ['scripts/lib/validation-lock.ts', ['site/scripts/api-cache.ts']],
     ]);
 

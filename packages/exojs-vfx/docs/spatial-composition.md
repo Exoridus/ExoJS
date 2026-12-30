@@ -1,6 +1,6 @@
-# Native spatial VFX composition (next major)
+# Native spatial VFX composition
 
-This opt-in extension belongs to the major evolution after v0.22. `@codexo/exojs/vfx` remains the public entry point. Existing `VisualEffect`, 2D particle records and version-1/version-2 asset migration keep their dimensional meaning. A 2D application does not initialize Spatial to use them.
+Import spatial effects from `@codexo/exojs/vfx`. See the [integration contract](spatial-integration.md) for renderer ownership and the [qualification runner](../../../scripts/qualification/spatial-vfx/README.md) for evidence. Existing `VisualEffect`, 2D particle records and version-1/version-2 asset migration keep their dimensional meaning. A 2D application does not initialize Spatial to use them.
 
 ## Public authoring and playback
 

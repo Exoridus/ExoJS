@@ -1,32 +1,46 @@
 # @codexo/exojs-react
 
-React 18 / 19 bindings for [ExoJS](https://exoridus.github.io/ExoJS/) - mount an ExoJS `Application` into your React tree, drive scenes declaratively, and overlay React HUD on the canvas.
+Let React own the canvas and overlay UI while ExoJS runs the scene. The binding creates an application on mount and destroys it on unmount. The example uses the 0.23 entries. Match the minor versions of the binding and Core.
 
-## Installation
+## Install
 
 ```sh
-npm install --save-exact @codexo/exojs @codexo/exojs-react react react-dom
+npm install --save-exact @codexo/exojs @codexo/exojs-react
 ```
 
-`@codexo/exojs` and `react` (>= 18) are peer dependencies; `react-dom` is an optional peer. The package ships pre-built ESM (`dist/esm`) with type declarations and works on both `@types/react` 18 and 19.
+Use an existing React 18 or 19 project. React is required and `react-dom` is an optional peer used by browser hosts. Keep React's JSX transform for these components. See the [React guide](https://exoridus.github.io/ExoJS/guide/integrations/react/) for mixed JSX projects.
 
-## Two layers, pick what you need
+Choose `<ExoCanvas>` for React overlays and scene selection, or `useExoApplication` if you already render your own canvas. Both handle the application lifetime.
 
-This package is intentionally layered:
+## Switch scenes with React
 
-- **`useExoApplication` — headless.** Creates and owns the `Application`, binds it to a `<canvas>` you render yourself. No DOM, no wrapper, no styling opinions — full control.
-- **`<ExoCanvas>` — batteries-included.** Renders a positioned wrapper `<div>` + a React-managed `<canvas>` and provides the app via context, so HUD overlays work out of the box.
-
-## Quick start — `<ExoCanvas>`
-
-The scene classes in `./scenes` are ordinary ExoJS scenes. Register their constructors in the application options; the React `<Scene>` declarations select from that registry rather than registering engine scenes themselves.
+Render `<Game />` from a React component. Switch between a blue circle and an amber square with the two buttons. Each engine scene is registered once in `options.scenes`. The React `<Scene>` components give them names.
 
 ```tsx
-import { Color, FadeSceneTransition, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
+import { Color, FadeSceneTransition, FixedResolutionCanvasSizing, Scene as EngineScene, Time } from '@codexo/exojs';
+import { Graphics } from '@codexo/exojs/rendering';
 import { ExoCanvas, Scene, Scenes } from '@codexo/exojs-react';
 import { useState } from 'react';
 
-import { GameScene, TitleScene } from './scenes';
+class TitleScene extends EngineScene {
+  override init(): void {
+    const badge = new Graphics();
+
+    badge.fillColor = new Color(0x3d7d9e);
+    badge.drawCircle(640, 360, 100);
+    this.addChild(badge);
+  }
+}
+
+class GameScene extends EngineScene {
+  override init(): void {
+    const badge = new Graphics();
+
+    badge.fillColor = new Color(0xffba60);
+    badge.drawRectangle(540, 260, 200, 200);
+    this.addChild(badge);
+  }
+}
 
 const options = {
   scenes: { TitleScene, GameScene },
@@ -63,12 +77,10 @@ Layout props (`style`, `className`, and other div attributes) apply to the **wra
 
 ### Headless hook: your own canvas
 
-The hook owns the application and its teardown, but does not choose a scene. Start a registered scene in `onReady`:
+The hook owns the application and its teardown, but does not choose a scene. Reuse the `GameScene` class above in place of the wrapper example. Start the scene in `onReady`.
 
 ```tsx
 import { useExoApplication } from '@codexo/exojs-react';
-
-import { GameScene } from './scenes';
 
 const options = { scenes: { GameScene }, canvas: { width: 800, height: 600 } };
 
@@ -119,8 +131,8 @@ Native reactive bindings belong to their nodes. If a React effect owns a native 
 
 ## Learn more
 
-- [React integration guide](https://exoridus.github.io/ExoJS/en/guide/integrations/react/)
-- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/en/guide/runtime/scenes-and-lifecycle/)
+- [React integration guide](https://exoridus.github.io/ExoJS/guide/integrations/react/)
+- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/)
 
 ## License
 

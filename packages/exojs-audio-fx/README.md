@@ -1,14 +1,18 @@
-# @codexo/exojs/audio/dsp
+# Audio effects and musical tools
 
 Use `@codexo/exojs/audio` for voices and routing, `/audio/dsp` for effects, analysis and worklets, `/audio/music` for timelines, instruments and beat detection, and `/audio/formats` for format descriptors.
 
+Start with [audio playback](https://exoridus.github.io/ExoJS/guide/audio/audio-basics/) for an audible scene. Use the [audio contracts](../../docs/README.md#audio) for buffer ownership, clocks and file formats.
+
 ## Install
+
+Use [Core 0.23](../../docs/README.md#packages) for the split DSP, music and format entries.
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. Construct the required objects directly; there is no application extension descriptor to install for ordinary audio analysis.
+Construct an analyser directly on the bus you want to inspect.
 
 ## Inspect a live music bus
 
@@ -72,7 +76,7 @@ The [meter model and interpretation contract](docs/meter-estimation.md) describe
 
 ## Documentation
 
-[Audio basics](https://exoridus.github.io/ExoJS/en/guide/audio/audio-basics/) · [Effects and routing](https://exoridus.github.io/ExoJS/en/guide/audio/audio-effects/) · [Beat detection](https://exoridus.github.io/ExoJS/en/guide/audio/beat-detection/) · [Audio-reactive visuals](https://exoridus.github.io/ExoJS/en/guide/audio/audio-reactive-visualization/) · [AudioAnalyser API](https://exoridus.github.io/ExoJS/en/api/audio-analyser/)
+[Audio basics](https://exoridus.github.io/ExoJS/guide/audio/audio-basics/) · [Effects and routing](https://exoridus.github.io/ExoJS/guide/audio/audio-effects/) · [Beat detection](https://exoridus.github.io/ExoJS/guide/audio/beat-detection/) · [Audio-reactive visuals](https://exoridus.github.io/ExoJS/next/guide/audio/beat-detection/#draw-the-spectrum-and-the-beat) · [AudioAnalyser API](https://exoridus.github.io/ExoJS/api/audio-analyser/)
 
 ## Beat evaluation
 

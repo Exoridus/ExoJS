@@ -103,7 +103,13 @@ export const stageMeasurement = (root: string, file: string, version: string, re
         throw new Error('Evidence draft unexpectedly changed visibility or identity. Stop before accepting receipts.');
       }
     };
-    type Asset = { id: number; name: string; digest: string; state: string; size: number };
+    interface Asset {
+      id: number;
+      name: string;
+      digest: string;
+      state: string;
+      size: number;
+    }
     const listAssets = (): Asset[] => {
       assertPrivate();
       const pages: unknown = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repository}/releases/${match[1]}/assets`));

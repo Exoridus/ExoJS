@@ -1,47 +1,20 @@
 # @codexo/exojs/tilemap
 
-Generic, format-independent tilemap runtime **and** WebGL2/WebGPU chunk renderer for [ExoJS](https://exoridus.github.io/ExoJS/). No Tiled (or any other on-disk format) vocabulary leaks into this package - adapters such as [`@codexo/exojs-tiled`](https://www.npmjs.com/package/@codexo/exojs-tiled) parse their format and hand this runtime fully resolved tiles.
+Build a map in code or display one loaded by the [Tiled](../exojs-tiled/README.md) or [LDtk](../exojs-ldtk/README.md) adapter. Core owns the map model and the WebGL2 and WebGPU chunk renderer. See [infinite maps](https://exoridus.github.io/ExoJS/guide/rendering/infinite-maps/) for streaming and [tile colliders](../exojs-tilemap-physics/README.md) for physics.
 
-The former `@codexo/exojs-tilemap` package name remains a 0.20 compatibility shim that forwards to this subpath. Prefer the subpath for new code.
+## Install
 
-## Installation
+The map model and chunk renderer share one [Core 0.23](../../docs/README.md#packages) installation.
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-The tilemap runtime and renderer ship inside Core. Import them from `@codexo/exojs/tilemap`. Format adapters (`@codexo/exojs-tiled`, `@codexo/exojs-ldtk`) remain separate packages; install only the adapter your format needs.
+Import from `@codexo/exojs/tilemap`. Format adapters (`@codexo/exojs-tiled`, `@codexo/exojs-ldtk`) remain separate packages; install only the adapter your format needs.
 
-## What this package provides
+## Draw a tile
 
-**Runtime (data model)** — pure data, no scene graph:
-
-- `TileMap` — a finite, chunk-first map: dimensions, tile size, `tilesets`, ordered `layers`.
-- `TileLayer` — one tile layer; packed `Uint32Array` chunk storage, `visible` / `opacity` / `offsetX/Y`, queries, and revision tracking.
-- `TileSet` — a resolved tileset grid over a Core `TextureRegion` (Loader-owned texture).
-- `ResolvedTile` / `TileTransform` — value-typed tile references with `flipX` / `flipY` / `diagonal` orientation.
-
-**Worlds and level lifetime** — format-neutral, driven by whichever adapter loaded the data:
-
-- `MapWorld` / `MapLevel` — where levels sit: stable id, world bounds, neighbour graph, externality. Metadata only; no tiles, no textures.
-- `MapWorldRuntime` — explicit `loadLevel` / `unloadLevel`, one child `LoaderScope` per level, at most one live level per id. No camera policy: the game decides what to load.
-- `MapLevelRuntime` — one loaded level's map, scope and spawn session, with a single `destroy()` that tears all three down in a safe order.
-
-**Map object spawning**:
-
-- `MapObjectSpawner` — a local (never global) dispatch table from object class to a factory. Deterministic order, atomic rollback, `AbortSignal` cancellation.
-- `MapObjectDescriptor` — the format-neutral view of one authored object handed to a factory.
-- `MapSpawnSession` — owns what one spawn produced; constant-time lookup by stable source id, reverse-order teardown.
-
-**Scene / rendering (`@advanced`)**:
-
-- `TileMapNode` — convenience root that renders a whole `TileMap`.
-- `TileLayerNode` — renders one `TileLayer`; generated per layer by `TileMapView` (or construct directly).
-- `TileMapView` — groups a map's layers into independently placeable layer nodes and named `TileMapBand`s for actor interleaving (a helper, not a scene node).
-- `TileMapBand` — a `Container` of tile-layer nodes produced by `TileMapView`.
-- `tilemapExtension` — optional extension descriptor carrying the WebGL2/WebGPU renderer bindings; tile chunks resolve their renderers without it.
-
-## Usage — procedural map
+Serve a 256 × 256 pixel atlas at `public/tiles.png` in the minimal starter. Use 16 × 16 pixel tiles with a visible sixth tile. Replace `src/main.ts` to draw it at the top left. The scene tracks the map it creates and the loader owns the texture.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
@@ -88,22 +61,20 @@ class WorldScene extends Scene {
     });
 
     // Render the whole map: a scene draws its root without a draw() override.
+    this.track(map);
     this.addChild(new TileMapNode(map));
   }
 }
 
-const app = new Application({/* canvas, … */});
+const app = new Application({
+  scenes: { WorldScene },
+  canvas: { width: 800, height: 600, mount: 'body' },
+});
 
 await app.start(WorldScene);
 ```
 
-### Migrating from extension registration
-
-```diff
-- import { tilemapExtension } from '@codexo/exojs/tilemap';
-- const app = new Application({ extensions: [tilemapExtension] });
-+ const app = new Application();
-```
+### Register a serialized map node
 
 Tile chunks and `TileMapNode` bring their own renderers, and `TileMapNode` brings its serializer. Reading a scene document that contains `TileMapNode` before any node was serialized in that application needs `app.serializers.register(TileMapNode)` (or `tilemapExtension`).
 
@@ -142,6 +113,35 @@ Actors are application-owned siblings. `TileMapView` never adopts or destroys ac
 - There is no map-replacement API: to swap maps, destroy the old view and create a new view from the new map — the actor tree is untouched.
 - After layers are structurally added to or removed from the map, call `view.refreshLayers()`: unchanged layer nodes keep their identity and bands keep their placement in your scene graph.
 
+## What this package provides
+
+**Runtime (data model)** — pure data, no scene graph:
+
+- `TileMap` — a finite, chunk-first map: dimensions, tile size, `tilesets`, ordered `layers`.
+- `TileLayer` — one tile layer; packed `Uint32Array` chunk storage, `visible` / `opacity` / `offsetX/Y`, queries, and revision tracking.
+- `TileSet` — a resolved tileset grid over a Core `TextureRegion` (Loader-owned texture).
+- `ResolvedTile` / `TileTransform` — value-typed tile references with `flipX` / `flipY` / `diagonal` orientation.
+
+**Worlds and level lifetime** — format-neutral, driven by whichever adapter loaded the data:
+
+- `MapWorld` / `MapLevel` — where levels sit: stable id, world bounds, neighbour graph, externality. Metadata only; no tiles, no textures.
+- `MapWorldRuntime` — explicit `loadLevel` / `unloadLevel`, one child `LoaderScope` per level, at most one live level per id. No camera policy: the game decides what to load.
+- `MapLevelRuntime` — one loaded level's map, scope and spawn session, with a single `destroy()` that tears all three down in a safe order.
+
+**Map object spawning**:
+
+- `MapObjectSpawner` — a local (never global) dispatch table from object class to a factory. Deterministic order, atomic rollback, `AbortSignal` cancellation.
+- `MapObjectDescriptor` — the format-neutral view of one authored object handed to a factory.
+- `MapSpawnSession` — owns what one spawn produced; constant-time lookup by stable source id, reverse-order teardown.
+
+**Scene / rendering (`@advanced`)**:
+
+- `TileMapNode` — convenience root that renders a whole `TileMap`.
+- `TileLayerNode` — renders one `TileLayer`; generated per layer by `TileMapView` (or construct directly).
+- `TileMapView` — groups a map's layers into independently placeable layer nodes and named `TileMapBand`s for actor interleaving (a helper, not a scene node).
+- `TileMapBand` — a `Container` of tile-layer nodes produced by `TileMapView`.
+- `tilemapExtension` — optional extension descriptor carrying the WebGL2/WebGPU renderer bindings; tile chunks resolve their renderers without it.
+
 ## Isometric grids
 
 Supply a shared `TileProjection({ orientation: 'isometric', tileWidth, tileHeight, originX, originY })` to the map and each tile layer. Orthogonal is the default. `tileToPixel()` projects the cell's top diamond vertex; `pixelToTile()` inversely projects and floors both grid axes, including negative coordinates. Cell boundaries are half-open. `projection.logicalToPixel()` and `pixelToLogical()` preserve fractional coordinates. Isometric logical cells are squares of side `tileHeight`; display diamonds may have any positive integer width and height.
@@ -168,13 +168,9 @@ Object layers remain data-only. With a projection their objects use logical coor
 - `TileMapNode` / `TileMapView` / `TileMapBand` / `TileLayerNode` reference — but never own — the `TileMap`. Destroying a map node, view, or band frees only the tile nodes it generated (detaching them from their application parents) and their cached geometry; application actors, the `TileMap` data, its `TileLayer`s, and textures all survive. Free those via `TileMap.destroy()` and `Loader.destroy()` respectively.
 - A `TileMapNode` or `TileMapView` reflects the layer set at construction time. After layers are structurally added to or removed from the map call `node.refreshLayers()` / `view.refreshLayers()`; after tiles are written into previously-empty chunks call `layerNode.refresh()`. In-place edits to existing chunks are picked up automatically.
 
-## Core compatibility
-
-This module is built and released with Core. Its private workspace implementation package is not a separate application dependency.
-
 ## Links
 
-- [API reference](https://exoridus.github.io/ExoJS/en/api/)
+- [API reference](https://exoridus.github.io/ExoJS/api/)
 - [`@codexo/exojs-tiled`](https://www.npmjs.com/package/@codexo/exojs-tiled) — load Tiled `.tmj` maps into this runtime
 
 ## License

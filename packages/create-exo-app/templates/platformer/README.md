@@ -1,6 +1,6 @@
 # Platformer template
 
-Side-scrolling starter wired to `@codexo/exojs/physics/2d`: a dynamic player body, static level geometry, camera follow, and the two timing rules that make a jump feel right.
+In the generated project, run `npm install` and `npm run dev` with Node.js 24 or newer. Open the URL Vite prints. Move with A and D or the arrow keys. Press Space to jump. Start with `src/objects/Player.ts` to change the jump.
 
 ## Where things are
 
@@ -16,7 +16,7 @@ Controls are an `ActionMap`: running reads the held `move` axis, and jumping rea
 
 ## Choosing a character controller
 
-This starter deliberately uses a dynamic body, ground ray, and direct frame selection. For a kinematic motor with grounded state, slopes, steps, and named Idle/Walk/Jump clips, follow the [complete character recipe](https://exoridus.github.io/ExoJS/en/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene). Both use one scene-owned PhysicsWorld and fixed-step input; choose the movement authority your game needs. The [camera and parallax recipe](https://exoridus.github.io/ExoJS/en/guide/recipes/camera-follow-and-parallax/) explains world targets, smoothing, and screen-to-world picking.
+This starter deliberately uses a dynamic body, ground ray, and direct frame selection. For a kinematic motor with grounded state, slopes, steps, and named Idle/Walk/Jump clips, follow the [complete character recipe](https://exoridus.github.io/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene). Both use one scene-owned PhysicsWorld and fixed-step input; choose the movement authority your game needs. The [camera and parallax recipe](https://exoridus.github.io/ExoJS/guide/recipes/camera-follow-and-parallax/) explains world targets, smoothing, and screen-to-world picking.
 
 ## Art
 

@@ -17,6 +17,8 @@ Served from `/ExoJS/brand/`. Every file with the wordmark or the mark is drawn f
 
 The mark stands on whole units, so the favicon stays sharp at 16, 32 and 48 pixels. Leave one unit, the width of a stroke, free around it. Do not turn, stretch or outline the wordmark or the mark.
 
+For a README shown on both GitHub and npm, use the light lettering on dark backgrounds and the mono file on light backgrounds. Keep the original aspect ratio. `companion-hero.webp` is the transparent waving companion. Link to the shared files at the same revision so a release and a development checkout can display different generations of the artwork.
+
 After a change to the letterforms:
 
 ```sh

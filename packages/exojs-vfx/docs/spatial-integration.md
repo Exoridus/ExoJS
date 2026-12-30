@@ -1,12 +1,15 @@
 # Native spatial VFX integration contract
 
-This is an optional post-v0.22 extension. The qualified development base is
+Use [spatial composition](spatial-composition.md) for current authoring and the contracts below for integration.
+
+## Historical qualification baseline
+
+The qualified development base is
 `6db6dd3ad6f3ea59c5edcd585642ba5b7c51a173` (`next`, native Spatial #1291),
 including #1288, #1290, #1296 and #1297. Both the
 [base CI run](https://github.com/Exoridus/ExoJS/actions/runs/49258376252) and
 [base Windows run](https://github.com/Exoridus/ExoJS/actions/runs/49258376261)
-completed successfully. This assignment does not change release scope or merge
-other engineering branches.
+completed successfully. These runs describe that base only.
 
 ## Ownership and exchange
 

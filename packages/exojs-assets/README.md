@@ -1,5 +1,7 @@
 # ExoJS asset library
 
+For workspace examples and exported Playground projects only. For a standalone application, start with [loading your own assets](https://exoridus.github.io/ExoJS/guide/assets/loading-and-resources/). For an example, [set up the checkout](../../CONTRIBUTING.md#one-time-clone-setup) and choose a descriptor below.
+
 This private workspace package supplies official examples, guides, Playground projects, and loader tests. Importing the library creates passive descriptors. The ExoJS loader acquires and owns the resources you ask it to load.
 
 ```ts

@@ -1,5 +1,7 @@
 # Native spatial illumination integration
 
+For application code, start with [native spatial rendering](https://exoridus.github.io/ExoJS/guide/rendering/native-spatial/). This document defines lighting integration. The [design research](advanced-lighting-research.md) and [qualification record](../qualification/advanced-lighting.md) describe the choices and evidence separately.
+
 ## Scope and ownership
 
 `ScreenSpaceLighting` is an optional capability imported from `@codexo/exojs/lighting/3d`. A `SpatialView` borrows it through `illumination`. The capability owns its capture, gather and composition resources; it does not own the view, camera, world, geometry, material, shadow map, graphics device or VFX simulation. Callers must destroy their illumination owner. Scene tracking can own the view and illumination independently.

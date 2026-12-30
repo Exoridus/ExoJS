@@ -1,6 +1,6 @@
 # ExoPack version 1
 
-Status: implementation contract. Qualification and supported features are tracked separately in `exopack-qualification.md`. Integers are unsigned little-endian. All byte ranges are half-open. The extension is `.exopack`; no payload is executed by opening a pack.
+This is the binary contract. Use the [production pipeline](exopack-pipeline.md) to create a pack and the [qualification record](exopack-qualification.md) to identify tested cases. Integers are unsigned little-endian. All byte ranges are half-open. The extension is `.exopack`; no payload is executed by opening a pack.
 
 ## Fixed header
 

@@ -1,6 +1,6 @@
 # create-exo-app
 
-Create an ExoJS application with Vite, TypeScript, and a working scene. Use `minimal` to learn the runtime before adding optional systems.
+Use Node.js 24 or newer to start a Vite and TypeScript project. The command writes the project files. Run the install and development server from the new directory.
 
 ```sh
 npm create exo-app@latest my-game -- --template minimal
@@ -9,11 +9,13 @@ npm install
 npm run dev
 ```
 
+Open the URL Vite prints. A white square should rotate on blue. Change `90` in `src/scenes/MainScene.ts` to adjust its speed.
+
 Omit `--template` to choose interactively. The generated project belongs to you: edit its source, commit its lockfile, and keep compatible ExoJS package versions pinned.
 
 ## Engine version
 
-A generated project asks for the engine release the scaffolder belongs to. `create-exo-app@0.19` writes `"@codexo/exojs": "0.19.x"`, so the project you get matches the scaffolder you ran and a later `latest` never moves it to a different engine API. Pin `create-exo-app` the same way you pin the engine.
+The generator writes a `major.minor.x` range for Core and its matching adapters. To reproduce a project, pin the scaffolder version and commit the generated project's lockfile. `@latest` selects the published line, which can differ from `next`.
 
 Only ExoJS packages move together. Vite, TypeScript and the rest of the build toolchain keep ordinary semver ranges in the template and are not tied to the engine's release line.
 
@@ -30,7 +32,7 @@ Only ExoJS packages move together. Vite, TypeScript and the rest of the build to
 
 Availability follows the scaffolder version you run. The repository's `next` branch can contain a template that is not yet in an older npm release. A specialized template includes more systems; it is not a prerequisite for using the engine.
 
-The [sprite and animation recipe](https://exoridus.github.io/ExoJS/en/guide/rendering/animation/#a-complete-sprite-and-animation-scene) is a small asset-backed next step after `minimal`. The [preload and scene-switch recipe](https://exoridus.github.io/ExoJS/en/guide/assets/migrating-to-model-b-plus/#a-complete-preload-and-scene-switch-workflow) separates data preparation, activation, browser audio unlock, and cleanup without another manager layer.
+After `minimal`, try [sprite animation](https://exoridus.github.io/ExoJS/guide/rendering/animation/) or learn when to [load and release scene assets](https://exoridus.github.io/ExoJS/guide/assets/loading-and-resources/).
 
 ## Locate the application code
 
@@ -45,7 +47,7 @@ The build writes the static application to `dist/`. Preview checks that output l
 
 ## Documentation
 
-[Setup and project layout](https://exoridus.github.io/ExoJS/en/guide/getting-started/setup/) · [Your first scene](https://exoridus.github.io/ExoJS/en/guide/getting-started/your-first-scene/) · [Build and deploy](https://exoridus.github.io/ExoJS/en/guide/shipping/deployment/)
+[Setup and project layout](https://exoridus.github.io/ExoJS/guide/getting-started/setup/) · [Your first scene](https://exoridus.github.io/ExoJS/guide/getting-started/your-first-scene/) · [Build and deploy](https://exoridus.github.io/ExoJS/guide/shipping/deployment/)
 
 ## License
 

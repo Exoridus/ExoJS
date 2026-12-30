@@ -1,14 +1,16 @@
-# @codexo/exojs/vfx
+# Particle emitters
 
-Particle emitters, modular simulation, and instanced rendering for ExoJS. Use the package for bounded visual effects rather than treating every particle as an independent gameplay object.
+Use `@codexo/exojs/vfx` to render a bounded population of sparks, smoke or debris. Start with one emitter below or open the [particles guide](https://exoridus.github.io/ExoJS/guide/effects/particles/). For scheduled layers, fields and reusable effect assets, see [VFX composition](../exojs-vfx/README.md).
 
 ## Install
+
+The [Core 0.23 package](../../docs/README.md#packages) includes the particle renderer.
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles without an `extensions` entry.
+`ParticleSystem` installs its renderer on demand. Use `particlesExtension` only for eager installation.
 
 ## Minimal working example
 
@@ -48,6 +50,8 @@ const app = new Application({
 await app.start(ParticleScene);
 ```
 
+The scene registry updates and destroys the system. If your host removes the canvas, call `await app.destroy()` to tear down the application.
+
 The no-texture constructor uses a white pixel. Particle positions and velocities are local to the system by default; scaling the system scales that local effect as well. Choose `simulationSpace: 'world'` for particles that must remain detached when their emitter moves or is reparented.
 
 ## Before choosing an execution path
@@ -63,16 +67,6 @@ Particle colours are authored sRGB `Color` values. Gradient keyframes and the co
 A scene system registry advances and destroys a registered system. A system outside such an owner needs explicit cleanup. The texture has its own ownership, and a custom render mode passed to a system is owned by that system; do not share the same owned mode between independent systems.
 
 Use `createParticlesExtension({ batchSize })` only when you need a deliberate renderer-batch configuration. Choose that descriptor instead of installing a second particle descriptor beside the default one.
-
-## Migrating from extension registration
-
-```diff
-- import { particlesExtension } from '@codexo/exojs/vfx';
-- const app = new Application({ extensions: [particlesExtension] });
-+ const app = new Application();
-```
-
-`particlesExtension` remains available as an optional eager installation.
 
 ## Custom modules and numerical parity
 
@@ -137,7 +131,7 @@ Adjacent GPU spawn slots now share bounded upload batches, while gaps retain the
 
 ## Documentation
 
-[Particles guide](https://exoridus.github.io/ExoJS/en/guide/effects/particles/) · [ParticleSystem API](https://exoridus.github.io/ExoJS/en/api/particle-system/) · [Emitter playground](https://exoridus.github.io/ExoJS/en/playground/?example=particles/emitter-basics)
+[Particles guide](https://exoridus.github.io/ExoJS/guide/effects/particles/) · [ParticleSystem API](https://exoridus.github.io/ExoJS/api/particle-system/) · [Emitter playground](https://exoridus.github.io/ExoJS/playground/examples/particles/emitter-basics/)
 
 Native example sources: [Dissolve & Reassemble](../../examples/particles/dissolve-reassemble.ts), [Particle Morphing Lab](../../examples/particles/particle-morphing-lab.ts), [Arcane Blade](../../examples/particles/arcane-blade.ts). The [engineering scope and qualification report](docs/evolution.md) separates implemented capabilities from further GPU lifecycle research.
 

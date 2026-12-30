@@ -1,6 +1,6 @@
 # @codexo/exojs-config
 
-Private, **unpublished** shared tooling configuration for the ExoJS monorepo. Not a runtime dependency of any package — used only by repository and package tooling.
+This private workspace supplies shared TypeScript, lint, test and build configuration. Use it when changing repository tooling. For an application, start with the [Vite starter](../create-exo-app/README.md). See the [workspace conventions](../../CONTRIBUTING.md#shared-configuration) before adding an override.
 
 It is consumed **without a build step**: every export is executable ESM JavaScript or plain JSON, resolved through the pnpm workspace symlink.
 
