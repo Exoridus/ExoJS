@@ -19,14 +19,14 @@ describe('Guide itineraries', () => {
 
     for (const chapter of GUIDE_CHAPTERS) {
       for (const prerequisite of chapter.prerequisites) {
-        expect(seen.has(prerequisite), `${chapter.path} requires ${prerequisite}`).toBe(true);
+        expect(seen).toContain(prerequisite);
       }
 
       seen.add(chapter.path);
     }
 
     for (const path of [...Object.values(GUIDE_PART_DESTINATIONS), ...Object.keys(GUIDE_TERMS)]) {
-      expect(seen.has(path), path).toBe(true);
+      expect(seen).toContain(path);
     }
   });
 
@@ -64,7 +64,7 @@ describe('Guide itineraries', () => {
         expect(task.check.trim()).not.toBe('');
 
         for (const chapter of task.chapters) {
-          expect(GUIDE_CHAPTER_BY_PATH.has(chapter), chapter).toBe(true);
+          expect(GUIDE_CHAPTER_BY_PATH.has(chapter)).toBe(true);
         }
 
         if (task.snippet) {
@@ -76,9 +76,9 @@ describe('Guide itineraries', () => {
         }
 
         if (task.example) {
-          expect(catalog.has(`${task.example}.js`), task.example).toBe(true);
+          expect(catalog.has(`${task.example}.js`)).toBe(true);
           expect(existsSync(`examples/${task.example}.ts`)).toBe(true);
-          expect(existsSync(`site/public/guide-posters/${task.example}.webp`), task.example).toBe(true);
+          expect(existsSync(`site/public/guide-posters/${task.example}.webp`)).toBe(true);
         }
       }
     });
