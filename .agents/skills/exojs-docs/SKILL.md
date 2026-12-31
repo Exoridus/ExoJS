@@ -33,8 +33,10 @@ Apply [Google developer documentation style](https://developers.google.com/style
 
 Follow [Google Technical Writing sample code guidance](https://developers.google.com/tech-writing/two/sample-code):
 
-- Back teaching excerpts with genuine, complete, runnable TypeScript source following the Guide sources rules in `CONTRIBUTING.md`. Place full authored programs under `examples/guides/**` (or `packages/exojs-react/examples/guides/*.tsx` for the React chapter) and embed excerpts through `SourceSnippet` rather than maintaining drifting inline copies; keep genuine fragments (such as a method body without its class) as fenced blocks in MDX checked by `pnpm typecheck:guides`.
+- Every teaching excerpt that demonstrates runtime behavior, including small fragments, must trace back to a genuinely runnable canonical example following the Guide sources rules in `CONTRIBUTING.md`. Place complete authored programs under `examples/guides/**` (or `packages/exojs-react/examples/guides/*.tsx` for the React chapter) and embed full listings or named regions through `SourceSnippet` rather than maintaining unbacked inline copies.
+- Isolated signatures, type shapes or explanatory fragments are permitted only when clearly labeled as non-runnable and not presented as runnable usage. Fenced TypeScript fragments in MDX remain checked by `pnpm typecheck:guides`.
 - Keep examples portable and self-contained: use public package imports (`@codexo/exojs`, `@codexo/exojs/<subpath>`, `@codexo/exojs-assets`), avoid Playground-only globals, show canvas mounting and awaited startup, and clean up owned resources when lifecycle matters.
+- Do not lock in any Guide preview presentation, embed layout or interactive chrome design in documentation rules before that preview design has separate maintainer approval.
 - Keep symbol names, parameter values and initial states identical across prose, excerpt and full source.
 - Verify links against current routes (`/ExoJS/api/<symbol>/`, `/ExoJS/guide/...`), current package manifests and built declarations. Note when a page on `next` describes unreleased behavior that differs from the latest npm release.
 
