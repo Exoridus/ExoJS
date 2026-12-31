@@ -1,4 +1,4 @@
-import { Color, type Seconds } from '@codexo/exojs';
+import { Color, type Scene, type Seconds } from '@codexo/exojs';
 import {
   BloomFilter,
   BlurFilter,
@@ -13,17 +13,17 @@ import {
 } from '@codexo/exojs/rendering';
 
 // #region guide:filter-sprite
-export const filterSprite = (sprite: Sprite) => {
-  const blur = new BlurFilter({ strength: 3 });
-  const tint = new ColorMatrixFilter().tint(new Color(140, 210, 255));
+export const filterSprite = (scene: Scene, sprite: Sprite) => {
+  const blur = scene.track(new BlurFilter({ strength: 3 }));
+  const tint = scene.track(new ColorMatrixFilter().tint(new Color(140, 210, 255)));
 
   sprite.filters = [blur, tint];
 };
 // #endregion guide:filter-sprite
 
 // #region guide:animate-blur
-export const animateBlur = (sprite: Sprite) => {
-  const blur = new BlurFilter({ strength: 4 });
+export const animateBlur = (scene: Scene, sprite: Sprite) => {
+  const blur = scene.track(new BlurFilter({ strength: 4 }));
   sprite.filters = [blur];
 
   return (progress: number) => {
@@ -33,8 +33,8 @@ export const animateBlur = (sprite: Sprite) => {
 // #endregion guide:animate-blur
 
 // #region guide:grade-sprite
-export const gradeSprite = (sprite: Sprite) => {
-  const grade = new ColorMatrixFilter().grayscale().brightness(1.1);
+export const gradeSprite = (scene: Scene, sprite: Sprite) => {
+  const grade = scene.track(new ColorMatrixFilter().grayscale().brightness(1.1));
   sprite.filters = [grade];
 
   return grade;
@@ -42,8 +42,8 @@ export const gradeSprite = (sprite: Sprite) => {
 // #endregion guide:grade-sprite
 
 // #region guide:scan-lines
-export const scanLines = (layer: Container) => {
-  const crt = new CrtFilter({ strength: 0.8, rgbSeparation: 0.006 });
+export const scanLines = (scene: Scene, layer: Container) => {
+  const crt = scene.track(new CrtFilter({ strength: 0.8, rgbSeparation: 0.006 }));
   layer.filters = [crt];
 
   return (delta: Seconds) => {
@@ -53,19 +53,19 @@ export const scanLines = (layer: Container) => {
 // #endregion guide:scan-lines
 
 // #region guide:cast-shadow
-export const castShadow = (label: Sprite, orb: Sprite) => {
-  label.filters = [new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 })];
+export const castShadow = (scene: Scene, label: Sprite, orb: Sprite) => {
+  label.filters = [scene.track(new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 }))];
 
   // A coloured glow: no offset, wide blur, saturated colour, drawn on its own
   // behind the sprite.
-  const glow = new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) });
+  const glow = scene.track(new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) }));
   orb.filters = [glow];
 };
 // #endregion guide:cast-shadow
 
 // #region guide:bloom-world
-export const bloomWorld = (world: Container) => {
-  const bloom = new BloomFilter({ threshold: 0.7, intensity: 1.4, strength: 12 });
+export const bloomWorld = (scene: Scene, world: Container) => {
+  const bloom = scene.track(new BloomFilter({ threshold: 0.7, intensity: 1.4, strength: 12 }));
   world.filters = [bloom];
 
   return bloom;
@@ -73,19 +73,19 @@ export const bloomWorld = (world: Container) => {
 // #endregion guide:bloom-world
 
 // #region guide:swap-lookup
-export const swapLookup = (myPngImage: HTMLImageElement, differentLutTexture: Texture, sprite: Sprite) => {
-  const lutTexture = LutFilter.fromImage(myPngImage);
-  const filter = new LutFilter({ mode: '3d', size: 17 }).setLut(lutTexture);
+export const applyLookup = (scene: Scene, sprite: Sprite, image: HTMLImageElement) => {
+  const table = scene.track(LutFilter.fromImage(image));
+  const filter = scene.track(new LutFilter({ mode: '3d', size: 17 }));
+  filter.setLut(table);
   sprite.filters = [filter];
 
-  // Switch LUTs live without rebuilding the filter
-  filter.setLut(differentLutTexture);
+  return filter;
 };
 // #endregion guide:swap-lookup
 
 // #region guide:displace-water
-export const displaceWater = (water: Sprite, rippleMap: Texture) => {
-  const haze = new DisplacementFilter({ map: rippleMap, scale: 24 });
+export const displaceWater = (scene: Scene, water: Sprite, rippleMap: Texture) => {
+  const haze = scene.track(new DisplacementFilter({ map: rippleMap, scale: 24 }));
 
   water.filters = [haze];
 
@@ -96,9 +96,9 @@ export const displaceWater = (water: Sprite, rippleMap: Texture) => {
 // #endregion guide:displace-water
 
 // #region guide:blur-group
-export const blurGroup = (hero: Sprite, enemy: Sprite) => {
+export const blurGroup = (scene: Scene, hero: Sprite, enemy: Sprite) => {
   const world = new Container();
-  world.filters = [new BlurFilter({ strength: 2 })];
+  world.filters = [scene.track(new BlurFilter({ strength: 2 }))];
   world.addChild(hero); // hero is drawn into container's RT, then blurred
   world.addChild(enemy);
 
@@ -107,10 +107,10 @@ export const blurGroup = (hero: Sprite, enemy: Sprite) => {
 // #endregion guide:blur-group
 
 // #region guide:measure-blur
-export const measureBlur = (sprite: Sprite) => {
+export const measureBlur = (scene: Scene, sprite: Sprite) => {
   // 12 units of reach (3 x 4), then 6 more (3 x 2) out of that result: 18 units
   // on every edge, so the capture domain is 136 x 86 and the composite lands
   // 18 units up-left.
-  sprite.filters = [new BlurFilter({ strength: 4 }), new BlurFilter({ strength: 2 })];
+  sprite.filters = [scene.track(new BlurFilter({ strength: 4 })), scene.track(new BlurFilter({ strength: 2 }))];
 };
 // #endregion guide:measure-blur

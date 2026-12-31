@@ -185,7 +185,7 @@ Bus-level filters affect everything on that bus. Create isolated chains for spec
 
 <SourceSnippet source="examples/guides/audio-effects/recipes.ts" region="play-wind" title="Play wind" />
 
-`registerBus` stores the bus by name, retrievable later via `app.audio.getBus('ambient')`. `unregisterBus` removes and destroys a custom bus. The three built-in buses (`master`, `music`, `sound`) cannot be unregistered.
+Call `playWind` once and keep its cleanup function. Calling that function stops the loop, unregisters the bus and releases both effects. While the bus is registered, use `app.audio.getBus('ambient')` to find it by name. `unregisterBus` removes and destroys a custom bus. The three built-in buses (`master`, `music`, `sound`) cannot be unregistered.
 
 ## Examples
 

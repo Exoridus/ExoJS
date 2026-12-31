@@ -172,15 +172,15 @@ A voice whose occlusion never leaves `0` builds no filter at all, so this costs 
 
 ## Sends: one effect for many voices
 
-An insert effect **replaces** a signal, so it cannot express "keep playing dry, and also feed a shared reverb". A send can:
+Use a send to keep the dry signal and mix in a shared reverb. Create the bus once in `init()` and pass it to each voice that needs the effect. The bus routes through the master volume control. It borrows the convolver, so track a scene-owned convolver before calling `createReverb(this, convolver)`.
 
 <SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="send-reverb" title="Send reverb" />
 
-The voice keeps playing into its own bus unchanged. A copy of the same signal additionally reaches the send's bus. Sends are owned by the voice and torn down with it, so you only remove one (`voice.removeSend(send)`) to change routing. `PlayOptions.sends` opens them at play time.
+Use the returned send to adjust the level, for example `send.level = 0.8`. A voice removes its sends when it ends. If a voice outlives the scene, call `voice.removeSend(send)` before the scene releases the bus. You can also supply `PlayOptions.sends` when playback starts.
 
 ## Reverb zones
 
-An `AudioZone` is a region of the world that contributes a send while the listener is inside it. The zone owns geometry and a level and nothing else — it never routes audio, holds effects or touches a voice:
+To vary the reverb with the listener's location, pass the bus from `createReverb` to `createCave(this, reverb)` instead of adding a fixed send. The scene removes the zone and its sends before it releases the bus.
 
 <SourceSnippet source="examples/guides/spatial-audio/recipes.ts" region="create-cave" title="Create cave" />
 

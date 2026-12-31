@@ -53,7 +53,9 @@ A `FilterPass` runs a filter, or a chain of them, from one texture into another 
 
 <SourceSnippet source="examples/guides/post-processing/recipes.ts" region="create-pipeline" title="Create pipeline" />
 
-Its intermediates take the size of the destination, so an effect that reaches outside its input is clipped at that edge - the opposite of a filter at a node, where the capture domain grows to the reach the effect declares. A frame has no room around it to grow into. An empty chain is a blit, which is how a pipeline puts an off-screen target on the canvas.
+Call `createPipeline(this, world, grade)` once in `init()`. In `draw(context)`, call `pipeline.execute(context)`. The scene releases the pipeline first, then the bloom filter and render texture. The caller still owns `world` and `grade`.
+
+The intermediate textures take the size of the destination, so an effect that reaches outside its input is clipped at that edge - the opposite of a filter at a node, where the capture domain grows to the reach the effect declares. A frame has no room around it to grow into. An empty chain is a blit, which is how a pipeline puts an off-screen target on the canvas.
 
 ## A screen-wide effect without a pipeline of your own
 

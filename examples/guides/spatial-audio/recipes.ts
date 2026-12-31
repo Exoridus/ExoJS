@@ -1,5 +1,5 @@
-import { type Application, type SceneNode } from '@codexo/exojs';
-import { AudioBus, AudioZone, type Sound, type Spatializable, type Voice } from '@codexo/exojs/audio';
+import { type Application, type Scene, type SceneNode } from '@codexo/exojs';
+import { AudioBus, type AudioEffect, AudioZone, type Sound, type Spatializable, type Voice } from '@codexo/exojs/audio';
 import { Rectangle } from '@codexo/exojs/math';
 
 // #region guide:position-listener
@@ -130,32 +130,29 @@ export const muffleSource = (voice: Voice & Spatializable, wallsBetweenSourceAnd
 // #endregion guide:muffle-source
 
 // #region guide:send-reverb
-export const sendReverb = (voice: Voice, myConvolver: import('@codexo/exojs/audio').AudioEffect) => {
-  const reverb = new AudioBus('reverb');
+export const createReverb = (scene: Scene, convolver: AudioEffect) => {
+  const reverb = scene.track(new AudioBus('reverb', { parent: scene.app.audio.master }));
+  reverb.addEffect(convolver);
 
-  reverb.addEffect(myConvolver);
-
-  const send = voice.addSend(reverb, 0.4); // 40 % of the voice also reaches the reverb
-
-  send.level = 0.8; // ramped, not stepped
+  return reverb;
 };
+
+export const sendReverb = (voice: Voice, reverb: AudioBus) => voice.addSend(reverb, 0.4);
 // #endregion guide:send-reverb
 
 // #region guide:create-cave
-export const createCave = (application: Application, myConvolver: import('@codexo/exojs/audio').AudioEffect) => {
-  const caveBus = new AudioBus('cave-reverb');
+export const createCave = (scene: Scene, reverb: AudioBus) => {
+  const zones = scene.app.audio.zones;
+  const cave = new AudioZone({
+    shape: new Rectangle(0, 0, 800, 600),
+    bus: reverb,
+    send: 0.6,
+    falloff: 120,
+  });
 
-  caveBus.addEffect(myConvolver);
+  zones.add(cave);
+  scene.track({ destroy: () => zones.remove(cave) });
 
-  application.audio.zones.add(
-    new AudioZone({
-      shape: new Rectangle(0, 0, 800, 600),
-      bus: caveBus,
-      send: 0.6,
-      falloff: 120,
-    }),
-  );
-
-  return caveBus;
+  return cave;
 };
 // #endregion guide:create-cave

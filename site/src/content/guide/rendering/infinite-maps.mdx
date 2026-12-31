@@ -89,7 +89,7 @@ Destroy the streamer before the worker source when you change providers or leave
 
 <SourceSnippet source="examples/tilemap/worker-streamed-terrain.ts" region="stop-terrain-worker" title="Stop streaming and terminate the worker" />
 
-The loader creates the worker from a Blob URL. If your site uses a Content Security Policy, allow `blob:` in `worker-src` for this example.
+`createWorkerSampledChunkSource()` creates the worker from a Blob URL. If your site uses a Content Security Policy, allow `blob:` in `worker-src` for this example.
 
 ## Streaming a Tiled infinite map
 

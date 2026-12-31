@@ -1,4 +1,4 @@
-import { Color } from '@codexo/exojs';
+import { Color, type Scene } from '@codexo/exojs';
 import {
   BloomFilter,
   type Container,
@@ -11,13 +11,13 @@ import {
 } from '@codexo/exojs/rendering';
 
 // #region guide:create-pipeline
-export const createPipeline = (world: Container, grade: LutFilter) => {
-  const sceneRt = new RenderTexture(800, 600, { format: TextureFormat.Rgba8Srgb });
-  const bloom = new BloomFilter({ threshold: 0.7 });
+export const createPipeline = (scene: Scene, world: Container, grade: LutFilter) => {
+  const sceneRt = scene.track(new RenderTexture(800, 600, { format: TextureFormat.Rgba8Srgb }));
+  const bloom = scene.track(new BloomFilter({ threshold: 0.7 }));
+  const pipeline = scene.track(new RenderPipeline());
 
-  const pipeline = new RenderPipeline()
-    .addPass(new RenderNodePass(world, { target: sceneRt, clear: Color.black }))
-    .addPass(new FilterPass(sceneRt, [bloom, grade]));
+  pipeline.addPass(new RenderNodePass(world, { target: sceneRt, clear: Color.black }));
+  pipeline.addPass(new FilterPass(sceneRt, [bloom, grade]));
 
   return pipeline;
 };

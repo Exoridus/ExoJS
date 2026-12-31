@@ -19,7 +19,7 @@ Filtering a node first captures its pixels. A color matrix draws once, while a s
 
 ## Attaching filters
 
-Filters go on the drawable. The array is processed in order — filter 0 receives the node's raw render, filter 1 receives filter 0's output, and so on:
+Each filter reads the previous filter's output. Here the blur runs before the tint. A drawable borrows its filters, so these examples use `Scene.track()` to release them when the scene ends. Pass `this` as the first argument when you call a helper in `init()`.
 
 <SourceSnippet source="examples/guides/filters/recipes.ts" region="filter-sprite" title="Filter sprite" />
 
@@ -39,7 +39,7 @@ Set `cacheAsTexture = true` on a filtered subtree that doesn't change each frame
 
 The filter blurs the image horizontally into a temporary texture, then blurs that texture vertically. Together the two passes spread each pixel in every direction.
 
-Call `animateBlur(sprite)` once. Pass the current tween progress to the function it returns.
+Call `animateBlur(this, sprite)` once. Pass the current tween progress to the function it returns.
 
 <SourceSnippet source="examples/guides/filters/recipes.ts" region="animate-blur" title="Animate blur" />
 
@@ -74,7 +74,7 @@ For a plain per-drawable multiply, prefer [`Drawable.tint`](/ExoJS/guide/renderi
 
 `CrtFilter` combines display curvature, scanlines, grain, a vignette and horizontal RGB separation. Its `strength` controls the display treatment from `0` to `1`; `rgbSeparation` is independent and measures the horizontal offset as a fraction of the captured width.
 
-Call `scanLines(layer)` during setup. In `update(delta)`, pass the frame duration to the returned function to animate the grain.
+Call `scanLines(this, layer)` during setup. In `update(delta)`, pass the frame duration to the returned function to animate the grain.
 
 <SourceSnippet source="examples/guides/filters/recipes.ts" region="scan-lines" title="Scan lines" />
 
@@ -111,15 +111,15 @@ Maps every pixel through a Look-Up Table texture. Two modes:
 - **RGB 1D LUT** (`'rgb1d'`): `N×1` texture holding three independent per-channel curves — red graded through the LUT's red channel, green through green, blue through blue. Levels/curves-style grading, color ramps, posterisation.
 - **3D LUT** (color grading): `N²×N` unwrapped cube texture with trilinear interpolation. Cinematic color grading, film stock emulation, tone mapping.
 
-<SourceSnippet source="examples/guides/filters/recipes.ts" region="swap-lookup" title="Swap lookup" />
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="swap-lookup" title="Apply a 289 × 17 lookup table" />
 
-`LutFilter.fromImage(image)` wraps an `HTMLImageElement` or `HTMLCanvasElement` as a texture with LUT-appropriate defaults (linear filtering, clamp-to-edge, no mipmaps). `identityLut1D()` and `identityLut3D()` create no-op identity textures for testing. The `setLut()` method swaps textures at runtime — instant, no shader recompilation. Like `ColorMatrixFilter`, the lookup runs in a `colorSpace` domain, `'srgb'` by default: the input is encoded to sRGB to index the table, the table's texels are the graded output in that domain, and the result returns to linear premultiplied color. The filter unassociates alpha before the lookup and re-associates it afterwards, so an identity LUT stays an identity at fractional alpha. LUT textures are numeric data, not color: `setLut()` throws for a texture that does not resolve to `colorSpace: 'none'` (an ordinary loaded image resolves to `'srgb'`, and `'linear-srgb'` is color too), so build the texture with `fromImage()`, a `DataTexture`, or declare `colorSpace: 'none'` on it. The check repeats every time the filter applies.
+`LutFilter.fromImage(image)` wraps an `HTMLImageElement` or `HTMLCanvasElement` as a texture with LUT-appropriate defaults (linear filtering, clamp-to-edge, no mipmaps). `identityLut1D()` and `identityLut3D()` create no-op identity textures for testing. To change the grade later, call `filter.setLut(nextTable)` on the returned filter. Track the replacement texture too if the scene owns it. Like `ColorMatrixFilter`, the lookup runs in a `colorSpace` domain, `'srgb'` by default: the input is encoded to sRGB to index the table, the table's texels are the graded output in that domain, and the result returns to linear premultiplied color. The filter unassociates alpha before the lookup and re-associates it afterwards, so an identity LUT stays an identity at fractional alpha. LUT textures are numeric data, not color: `setLut()` throws for a texture that does not resolve to `colorSpace: 'none'` (an ordinary loaded image resolves to `'srgb'`, and `'linear-srgb'` is color too), so build the texture with `fromImage()`, a `DataTexture`, or declare `colorSpace: 'none'` on it. The check repeats every time the filter applies.
 
 ## DisplacementFilter
 
 Warps the filtered node by a direction read out of a texture — heat haze, water refraction, glass, shockwaves. The map's red channel drives the horizontal direction and its green channel the vertical, both decoded from `[0, 1]` to `[-1, 1]`, so a flat `(0.5, 0.5)` grey displaces nothing:
 
-Set up the filter once with `displaceWater(water, rippleMap)`. Call the returned function each frame to scroll the distortion map.
+Set up the filter once with `displaceWater(this, water, rippleMap)`. Call the returned function each frame to scroll the distortion map.
 
 <SourceSnippet source="examples/guides/filters/recipes.ts" region="displace-water" title="Displace water" />
 

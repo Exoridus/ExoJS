@@ -45,6 +45,8 @@ export const compressMix = (application: Application) => {
   });
 
   application.audio.master.addEffect(compressor);
+
+  return compressor;
 };
 // #endregion guide:compress-mix
 
@@ -62,6 +64,8 @@ export const duckMusic = (application: Application) => {
   });
 
   application.audio.music.addEffect(ducker);
+
+  return { voiceBus, ducker };
 };
 // #endregion guide:duck-music
 
@@ -69,6 +73,8 @@ export const duckMusic = (application: Application) => {
 export const distortSound = (application: Application) => {
   const dist = new DistortionEffect({ drive: 0.6, tone: 0.7, wet: 0.8 });
   application.audio.sound.addEffect(dist);
+
+  return dist;
 };
 // #endregion guide:distort-sound
 
@@ -76,6 +82,8 @@ export const distortSound = (application: Application) => {
 export const phaseMusic = (application: Application) => {
   const phaser = new PhaserEffect({ stages: 6, rateHz: 0.3, depth: 0.8, feedback: 0.4, wet: 0.6 });
   application.audio.music.addEffect(phaser);
+
+  return phaser;
 };
 // #endregion guide:phase-music
 
@@ -83,6 +91,8 @@ export const phaseMusic = (application: Application) => {
 export const flangeSound = (application: Application) => {
   const flanger = new FlangerEffect({ delayMs: 3, depthMs: 2, rateHz: 0.25, feedback: 0.5, wet: 0.5 });
   application.audio.sound.addEffect(flanger);
+
+  return flanger;
 };
 // #endregion guide:flange-sound
 
@@ -90,6 +100,8 @@ export const flangeSound = (application: Application) => {
 export const pulseVolume = (application: Application) => {
   const tremolo = new TremoloEffect({ rateHz: 5, depth: 0.7, autoPan: true });
   application.audio.music.addEffect(tremolo);
+
+  return tremolo;
 };
 // #endregion guide:pulse-volume
 
@@ -97,6 +109,8 @@ export const pulseVolume = (application: Application) => {
 export const modulateSound = (application: Application) => {
   const ringMod = new RingModulatorEffect({ frequency: 220, waveform: 'sine', wet: 0.8 });
   application.audio.sound.addEffect(ringMod);
+
+  return ringMod;
 };
 // #endregion guide:modulate-sound
 
@@ -104,6 +118,8 @@ export const modulateSound = (application: Application) => {
 export const applyWah = (application: Application) => {
   const wah = new AutoWahEffect({ baseFrequency: 300, sensitivity: 2500, q: 5, wet: 0.8 });
   application.audio.sound.addEffect(wah);
+
+  return wah;
 };
 // #endregion guide:apply-wah
 
@@ -111,6 +127,8 @@ export const applyWah = (application: Application) => {
 export const bounceDelay = (application: Application) => {
   const pingPong = new PingPongDelayEffect({ delayTime: 0.3, feedback: 0.5, wet: 0.5 });
   application.audio.music.addEffect(pingPong);
+
+  return pingPong;
 };
 // #endregion guide:bounce-delay
 
@@ -118,6 +136,8 @@ export const bounceDelay = (application: Application) => {
 export const limitMix = (application: Application) => {
   const limiter = new LimiterEffect({ threshold: -3, release: 0.1 });
   application.audio.master.addEffect(limiter);
+
+  return limiter;
 };
 // #endregion guide:limit-mix
 
@@ -125,6 +145,8 @@ export const limitMix = (application: Application) => {
 export const convolveMix = (application: Application, hall: Sound) => {
   const convReverb = new ConvolutionEffect({ impulse: hall, wet: 0.6 });
   application.audio.master.addEffect(convReverb);
+
+  return convReverb;
 };
 // #endregion guide:convolve-mix
 
@@ -151,10 +173,17 @@ export const playWind = (application: Application, wind: Sound) => {
   const ambientBus = new AudioBus('ambient', { parent: application.audio.master });
   application.audio.registerBus(ambientBus);
 
-  ambientBus.addEffect(new ReverbEffect({ wet: 0.6, durationSeconds: 3 }));
-  ambientBus.addEffect(new LowpassFilter({ frequency: 800 }));
+  const reverb = new ReverbEffect({ wet: 0.6, durationSeconds: 3 });
+  const lowpass = new LowpassFilter({ frequency: 800 });
+  ambientBus.addEffect(reverb);
+  ambientBus.addEffect(lowpass);
+  const voice = application.audio.play(wind, { bus: ambientBus, loop: true });
 
-  // Route this play onto the ambient bus. reverb + lowpass applied.
-  application.audio.play(wind, { bus: ambientBus, loop: true });
+  return () => {
+    voice.stop();
+    application.audio.unregisterBus(ambientBus);
+    lowpass.destroy();
+    reverb.destroy();
+  };
 };
 // #endregion guide:play-wind

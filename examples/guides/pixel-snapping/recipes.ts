@@ -1,11 +1,11 @@
 import { NineSliceSprite, PixelSnapMode, RepeatingSprite, type Sprite, type Texture } from '@codexo/exojs/rendering';
-import { type TileLayerNode, type TileMap, TileMapNode, type TileMapView } from '@codexo/exojs/tilemap';
+import type { TileLayerNode, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
 
 // #region guide:snap-nodes
 export const snapNodes = (sprite: Sprite, panel: NineSliceSprite, mapNode: TileMapNode) => {
   sprite.pixelSnapMode = PixelSnapMode.Position; // snap the rendered origin
-  panel.pixelSnapMode = PixelSnapMode.Geometry; // panel is a NineSliceSprite. also snap its slice edges
-  mapNode.pixelSnapMode = PixelSnapMode.Geometry; // mapNode is a TileMapNode (or TileMapView). cascades to chunks
+  panel.pixelSnapMode = PixelSnapMode.Geometry; // snap the slice edges
+  mapNode.pixelSnapMode = PixelSnapMode.Geometry; // apply to every chunk
 };
 // #endregion guide:snap-nodes
 
@@ -22,8 +22,7 @@ export const createPanel = (uiTexture: Texture) => {
 // #endregion guide:create-panel
 
 // #region guide:snap-map
-export const snapMap = (map: TileMap, mapView: TileMapView, groundLayer: TileLayerNode) => {
-  const mapNode = new TileMapNode(map);
+export const snapMap = (mapNode: TileMapNode, mapView: TileMapView, groundLayer: TileLayerNode) => {
   mapNode.pixelSnapMode = PixelSnapMode.Geometry; // forwarded to every TileLayerNode and chunk
 
   mapView.pixelSnapMode = PixelSnapMode.Geometry; // same property on a composed view (bands)
