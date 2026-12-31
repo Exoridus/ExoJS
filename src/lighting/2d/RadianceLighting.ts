@@ -1,8 +1,9 @@
 import { RadianceBackend } from '#lighting/2d/backends/RadianceBackend';
+
 import type { DensityMedium } from './DensityMedium';
 import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
-import { Lighting } from './Lighting';
+import { Lighting, NativeLighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
 
 /** Construction options for {@link RadianceLighting}. */
@@ -124,6 +125,6 @@ export class RadianceLighting extends Lighting {
         },
       });
 
-    super(host === null ? create : create(host), host, options);
+    super(new NativeLighting(host === null ? create : create(host)), options);
   }
 }

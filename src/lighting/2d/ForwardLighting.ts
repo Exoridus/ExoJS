@@ -1,8 +1,10 @@
-import type { Filter } from '#rendering/filters/Filter';
-
 import { ForwardBackend } from '#lighting/2d/backends/ForwardBackend';
+import type { Filter } from '#rendering/filters/Filter';
+import type { DataTexture } from '#rendering/texture/DataTexture';
+import type { TextureFormat } from '#rendering/types';
+
 import type { DensityMedium } from './DensityMedium';
-import { Lighting, type LightingOptions } from './Lighting';
+import { Lighting, type LightingOptions, NativeLighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
 
 /** What {@link ForwardLighting} takes whether or not it was given a host. */
@@ -81,11 +83,16 @@ export class ForwardLighting extends Lighting {
     // A filter chain is a frame pass and needs the slot to install itself in,
     // so without a host the renderer waits for the registry's application.
     if (host === null && post.length > 0) {
-      super((target: LightingHost) => new ForwardBackend({ maxLights, post, app: target }), null, options);
+      super(new NativeLighting(target => new ForwardBackend({ maxLights, post, app: target })), options);
 
       return;
     }
 
-    super(new ForwardBackend({ maxLights, post, app: host, densityMedium: options.densityMedium }), host, options);
+    super(new NativeLighting(new ForwardBackend({ maxLights, post, app: host, densityMedium: options.densityMedium })), options);
+  }
+
+  /** Borrowed forward light data. The renderer owns the texture and its layout. */
+  public get lightTexture(): DataTexture<TextureFormat.Rgba32F> {
+    return (this.backend as ForwardBackend).lightTexture;
   }
 }

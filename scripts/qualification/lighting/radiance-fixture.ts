@@ -127,7 +127,7 @@ export class RadianceTransportFixture extends Scene {
               bounce: 0.5,
             }),
     );
-    const material = renderer === 'forward' ? this.track(new LitMaterial({ lighting: this.lighting })) : null;
+    const material = this.lighting instanceof ForwardLighting ? this.track(new LitMaterial({ lighting: this.lighting })) : null;
 
     for (let index = 0; index < this._options.sprites; index++) {
       const placement = litSpriteAt(index, this._options.sprites);

@@ -49,6 +49,16 @@ Use `app.systems` for lighting shared across scenes. An options-only lightmap or
 
 On version 0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. Later versions also support that explicit path for separately managed geometry.
 
+## Supply a lighting model
+
+Use `Lighting` from `@codexo/exojs/lighting/2d` when a game supplies its own shading. Pass a factory to `new Lighting(host => new RoomRenderer(host), { ambient })`. Add the system to the scene as usual. The factory can also return a plain object implementing `LightingRenderer`. Both forms report `quality` as `'custom'` and retain automatic membership.
+
+The registry creates the renderer once on registration. Its first `publish` supplies the ambient term before activation. Install frame passes in `attach`, remove them in `detach` and release renderer resources in `destroy`. Removal destroys this renderer. Adding the system again creates a fresh one. A failed attachment must allow `detach` to remove partially installed passes.
+
+By default, registered occluders cost no geometry collection. For a shadow model set `castsShadows: true`. The system collects over the selected lights' reach unless `collectRegion(out, directional)` writes a world-space rectangle and returns true. In `publish`, read the first `count * 4` floats of `occluders.segments` as world-space endpoint pairs. All inputs are borrowed. Consume them synchronously and leave the storage intact.
+
+To limit a stock renderer to one room, override `_selectLights(all)` and return a reusable array of selected members. The system uses that same selection for collection and publication. Leave registration and teardown to the system. Only `ForwardLighting` supplies the borrowed `lightTexture` that `LitMaterial` expects.
+
 ## Keep emitters and occluders separate
 
 Choose the blocking geometry to match what casts the shadow. `new OccluderComponent()` uses the node's bounds. For a container with no extent of its own, including a `Graphics` made from mesh children, the fallback is the axis-aligned box around its content. The example supplies a local polygon so a rotated wall keeps its narrow outline. Use `'alpha'` for a textured sprite's silhouette, or `{ body }` for a physics body's colliders with sensors excluded. An existing occluder source can also be passed directly.

@@ -3,16 +3,16 @@ import { dirname, relative, resolve } from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
-const sourceRoot = resolve(__dirname, '../../../src/lighting/2d/index');
+const sourceRoot = resolve(__dirname, '../../../src/lighting/2d');
 
 /** Relative specifiers a module pulls in for their values, not just their types. */
 const valueImports = (file: string): string[] => {
   const source = readFileSync(file, 'utf8');
   const found: string[] = [];
 
-  for (const match of source.matchAll(/^import\s+(type\s+)?([^;]*?)from\s*'(\.[^']*)';$/gm)) {
+  for (const match of source.matchAll(/^import\s+(type\s+)?([^;]*?)from\s*'((?:\.|#lighting\/2d\/)[^']*)';$/gm)) {
     // `import type { X }` links nothing, and neither does a clause whose every
-    // binding is marked `type` - which is what lets the abstract base name the
+    // binding is marked `type` - which is what lets the base system name the
     // backend contract without linking a backend.
     if (match[1] !== undefined) {
       continue;
@@ -35,7 +35,9 @@ const valueImports = (file: string): string[] => {
 };
 
 const resolveSpecifier = (from: string, specifier: string): string | null => {
-  const base = resolve(dirname(from), specifier);
+  const base = specifier.startsWith('#lighting/2d/')
+    ? resolve(sourceRoot, specifier.slice('#lighting/2d/'.length))
+    : resolve(dirname(from), specifier);
 
   for (const candidate of [base, `${base}.ts`, `${base}/index.ts`]) {
     if (existsSync(candidate) && !candidate.endsWith('/')) {
@@ -140,7 +142,7 @@ describe('lighting import graph', () => {
     },
   );
 
-  test('the abstract base names a backend without linking one', () => {
+  test('a custom renderer does not link a stock lighting backend', () => {
     const base = linkedBy('Lighting.ts');
 
     for (const module of ['backends/ForwardBackend.ts', 'backends/FrameLightingBackend.ts', 'backends/RadianceBackend.ts']) {

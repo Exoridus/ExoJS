@@ -1,23 +1,11 @@
 import type { Color } from '#core/Color';
-import type { Rectangle } from '#math/Rectangle';
-
 import type { LightingDebugView, LightingQuality } from '#lighting/2d/Lighting';
 import type { Light } from '#lighting/2d/lights/Light';
 import type { NormalSurface } from '#lighting/2d/normals/NormalSurface';
 import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
+import type { Rectangle } from '#math/Rectangle';
 
-/**
- * What every renderer behind {@link Lighting} implements.
- *
- * Internal until all three renderers run through it unchanged: a contract with
- * one implementation describes that implementation rather than the job. The
- * three differ enough - `forward` has no G-buffer at all - that they shape it
- * honestly between them.
- *
- * Users who want a renderer of their own do not need this: `app.framePasses`
- * hands a pass the finished frame and lets it write the canvas, with no
- * agreement with this package at all.
- */
+/** Internal stock renderer contract. Custom renderers use LightingRenderer. */
 export interface LightingBackend {
   /** Which renderer this is. */
   readonly quality: LightingQuality;

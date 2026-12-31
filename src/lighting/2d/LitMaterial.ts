@@ -1,14 +1,14 @@
-import type { BlendModes } from '#rendering/types';
-import type { SamplerOptions } from '#rendering/texture/TextureOptions';
-import { Shader } from '#rendering/shader/Shader';
-import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
-import { UniformType } from '#rendering/uniforms/UniformType';
-
 import type { ForwardBackend } from '#lighting/2d/backends/ForwardBackend';
-import type { Lighting } from './Lighting';
 import { assertNumericNormalTexture, flatNormalSource, normalGreenSign, type NormalSource } from '#lighting/2d/normals/NormalSource';
 import glslFragment from '#lighting/2d/shaders/lit-sprite.frag';
 import wgslSource from '#lighting/2d/shaders/lit-sprite.wgsl';
+import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
+import { Shader } from '#rendering/shader/Shader';
+import type { SamplerOptions } from '#rendering/texture/TextureOptions';
+import type { BlendModes } from '#rendering/types';
+import { UniformType } from '#rendering/uniforms/UniformType';
+
+import type { ForwardLighting } from './ForwardLighting';
 
 // Spelled out rather than inferred from the value: `LitMaterial` is public and
 // carries this as a type argument, and the declaration emit keeps no trace of a
@@ -43,7 +43,7 @@ export const litSpriteShader = new Shader({ uniformSchema: litUniforms, glsl: { 
 /** Construction options for {@link LitMaterial}. */
 export interface LitMaterialOptions {
   /** The system whose lights this material shades against. */
-  readonly lighting: Lighting;
+  readonly lighting: ForwardLighting;
   /**
    * Where the surface normals come from. Omitted, the surface is flat and lit
    * as a plane - which is the point: a scene with no authored normal maps is
@@ -103,7 +103,7 @@ export interface LitMaterialOptions {
  */
 export class LitMaterial extends SpriteMaterial<LitUniforms> {
   /** The system this material shades against. */
-  public readonly lighting: Lighting;
+  public readonly lighting: ForwardLighting;
 
   private _normals: NormalSource;
 
@@ -125,7 +125,7 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
 
     // Declaration order is the group(2) binding order on WebGPU: normal map at
     // bindings 1/2, light texture at 3/4, matching `lit-sprite.wgsl`, then a density at 5/6.
-    const textures = { u_normalMap: (options.normals ?? flatNormalSource()).texture, u_lights: backend.lightTexture };
+    const textures = { u_normalMap: (options.normals ?? flatNormalSource()).texture, u_lights: options.lighting.lightTexture };
 
     super({
       shader: litSpriteShader,

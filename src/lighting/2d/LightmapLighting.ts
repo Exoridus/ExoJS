@@ -1,10 +1,11 @@
 import { LightmapBackend } from '#lighting/2d/backends/LightmapBackend';
+import { TransmissionOccluderField } from '#lighting/2d/occluders/TransmissionOccluderField';
+
 import type { DensityMedium } from './DensityMedium';
 import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
-import { Lighting } from './Lighting';
+import { Lighting, NativeLighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
-import { TransmissionOccluderField } from '#lighting/2d/occluders/TransmissionOccluderField';
 
 /** Construction options for {@link LightmapLighting}. */
 export interface LightmapLightingOptions extends FrameLightingOptions {
@@ -54,6 +55,6 @@ export class LightmapLighting extends Lighting {
         fieldEmission: options.fieldEmission,
       });
 
-    super(host === null ? create : create(host), host, options, new TransmissionOccluderField());
+    super(new NativeLighting(host === null ? create : create(host), new TransmissionOccluderField()), options);
   }
 }

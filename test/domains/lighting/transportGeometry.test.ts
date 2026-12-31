@@ -26,7 +26,7 @@ const region = new Rectangle(0, 0, 100, 100);
 
 test('transport shader address bits match the table width', () => {
   for (const file of ['transport.frag', 'transport.wgsl']) {
-    const source = readFileSync(resolve(__dirname, '../src/backends/shaders', file), 'utf8');
+    const source = readFileSync(resolve(__dirname, '../../../src/lighting/2d/backends/shaders', file), 'utf8');
     const bits = Number(/rowBits = (\d+)/.exec(source)?.[1]);
 
     expect(2 ** bits).toBe(transportTableWidth);
@@ -39,7 +39,7 @@ test('mask hierarchy constants agree across CPU and shader implementations', () 
     ['MASK_SUPER', MASK_SUPER, ['mask-superblocks.frag', 'mask-superblocks.wgsl', 'transport.frag', 'transport.wgsl']],
   ] as const) {
     for (const file of files) {
-      const source = readFileSync(resolve(__dirname, '../src/backends/shaders', file), 'utf8');
+      const source = readFileSync(resolve(__dirname, '../../../src/lighting/2d/backends/shaders', file), 'utf8');
       const value = new RegExp(`${name}(?:: i32)? = (\\d+)`).exec(source)?.[1];
 
       expect(Number(value)).toBe(expected);

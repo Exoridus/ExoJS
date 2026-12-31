@@ -783,6 +783,7 @@ describe('Lighting', () => {
 
     // Both renderers expose a `lightTexture` and they hold different things:
     // binding the wrong one shades garbage instead of failing.
+    // @ts-expect-error The native guard also protects JavaScript callers.
     expect(() => new LitMaterial({ lighting })).toThrow(/lightmap/);
   });
 });

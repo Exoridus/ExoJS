@@ -2,11 +2,8 @@ import { Color } from '#core/Color';
 import type { Scene } from '#core/scene/Scene';
 import { SceneState } from '#core/scene/SceneState';
 import type { SystemContext } from '#core/System';
-import { Rectangle } from '#math/Rectangle';
-import type { Filter } from '#rendering/filters/Filter';
-
+import { CustomLightingBackend } from '#lighting/2d/backends/CustomLightingBackend';
 import type { LightingBackend } from '#lighting/2d/backends/LightingBackend';
-import type { LightingHost, LightingScene } from './LightingHost';
 import type { Light } from '#lighting/2d/lights/Light';
 import { LightRegistration } from '#lighting/2d/lights/LightRegistration';
 import { lightRadius } from '#lighting/2d/lights/reach';
@@ -16,6 +13,11 @@ import type { NormalSurface, NormalSurfaceDrawable } from '#lighting/2d/normals/
 import type { OccluderComponent } from '#lighting/2d/occluders/OccluderComponent';
 import { OccluderField } from '#lighting/2d/occluders/OccluderField';
 import type { OccluderSource } from '#lighting/2d/occluders/OccluderSource';
+import { Rectangle } from '#math/Rectangle';
+import type { Filter } from '#rendering/filters/Filter';
+
+import type { LightingHost, LightingScene } from './LightingHost';
+import type { LightingRenderer } from './LightingRenderer';
 import { lightingBrand, sceneOccluderComponent } from './sceneLighting';
 
 /**
@@ -38,8 +40,9 @@ import { lightingBrand, sceneOccluderComponent } from './sceneLighting';
  *   instead of ending at a radius, and casts penumbrae that widen the way a
  *   source with a size does. It needs a renderable float target, and does NOT
  *   make a scene look the way the other two renderers make it look.
+ * - `custom` uses the renderer supplied to {@link Lighting}.
  */
-export type LightingQuality = 'forward' | 'lightmap' | 'radiance';
+export type LightingQuality = 'forward' | 'lightmap' | 'radiance' | 'custom';
 
 /**
  * Intermediate to draw instead of the shaded frame. `null` shades normally.
@@ -104,6 +107,19 @@ export interface LightingOptions {
   readonly scene?: LightingScene;
 }
 
+type RendererFactory = (host: LightingHost) => LightingRenderer;
+
+/** Native systems can supply an eager backend or opt into a richer field. @internal */
+export class NativeLighting {
+  public readonly backend: LightingBackend | ((host: LightingHost) => LightingBackend);
+  public readonly field: OccluderField;
+
+  public constructor(backend: LightingBackend | ((host: LightingHost) => LightingBackend), field = new OccluderField()) {
+    this.backend = backend;
+    this.field = field;
+  }
+}
+
 const scratchPosition = { x: 0, y: 0 };
 
 /** The scene on screen, for a system in `app.systems`. */
@@ -147,7 +163,11 @@ const currentScene = (context: SystemContext): Scene | null => {
  * scene it affects. Explicit registrations are never undone by scene
  * membership.
  *
- * Construct one of {@link ForwardLighting}, {@link LightmapLighting} or
+ * Supply a factory to `new Lighting(host => new MyRenderer(host))` to replace
+ * shading while retaining scene membership and lifetime management. Override
+ * only {@link _selectLights} to change the light budget of a stock system.
+ *
+ * Stock options include {@link ForwardLighting}, {@link LightmapLighting} and
  * {@link RadianceLighting}. They are alternative lighting models rather than
  * layers or quality levels, and a frame is shaded by exactly one of them:
  * forward lighting shades materials as they draw, lightmap lighting shades the
@@ -177,7 +197,7 @@ const currentScene = (context: SystemContext): Scene | null => {
  * phase before the active scene's, so a system registered there sees lights the
  * scene has not moved yet; `scene.systems` is usually what you want.
  */
-export abstract class Lighting {
+export class Lighting {
   /** Baseline colour applied to every lit fragment. Mutable; re-read every frame. */
   public ambient: Color;
 
@@ -207,17 +227,15 @@ export abstract class Lighting {
   private readonly _region = new Rectangle();
 
   /**
-   * `backend` is built by the concrete system and belongs to this one from
-   * here on, or is a factory run with the registry's application when the
-   * system is added; `host` is the caller's and is never destroyed.
+   * Create one renderer per registration. The system owns that renderer,
+   * publishes the initial ambient term, and follows the registry's lifetime.
    */
-  protected constructor(
-    backend: LightingBackend | ((host: LightingHost) => LightingBackend),
-    _host: LightingHost | null,
-    options: LightingOptions,
-    field = new OccluderField(),
-  ) {
-    this._field = field;
+  public constructor(factory: RendererFactory, options?: LightingOptions);
+  /** @internal */
+  public constructor(native: NativeLighting, options: LightingOptions);
+  public constructor(factory: RendererFactory | NativeLighting, options: LightingOptions = {}) {
+    const backend = factory instanceof NativeLighting ? factory.backend : (host: LightingHost) => new CustomLightingBackend(factory(host));
+    this._field = factory instanceof NativeLighting ? factory.field : new OccluderField();
     this.ambient = options.ambient ?? new Color(28, 28, 38);
     this._post = options.post ?? [];
     this._scene = options.scene ?? null;
@@ -231,11 +249,19 @@ export abstract class Lighting {
 
     this._renderer = backend;
     this._createRenderer = null;
-    this._start();
+
+    try {
+      this._start();
+    } catch (error) {
+      this._unbindScene();
+      backend.destroy();
+
+      throw error;
+    }
   }
 
   /** The renderer; throws for a system built from options alone that has not been added to a registry yet. */
-  protected get _backend(): LightingBackend {
+  private get _backend(): LightingBackend {
     if (this._renderer === null) {
       throw new Error("Lighting is not registered with app.systems or a scene's systems.");
     }
@@ -332,7 +358,7 @@ export abstract class Lighting {
   /**
    * Lights the last frame actually shaded with. Lower than {@link lights} when
    * some are disabled, have no intensity, or fall beyond what the renderer in
-   * use can carry.
+   * use can carry. Custom renderers report the size of the selected list.
    */
   public get activeLightCount(): number {
     return this._backend.activeLightCount;
@@ -341,7 +367,8 @@ export abstract class Lighting {
   /**
    * Surfaces the last frame actually took normals from. Lower than
    * {@link surfaces} when some are hidden or carry no texture, and zero under
-   * `forward`, which takes its normals from {@link LitMaterial}. See
+   * `forward`, which takes its normals from {@link LitMaterial}. Custom renderers
+   * report the number of registered surfaces passed to publish. See
    * {@link normalsFrom}.
    */
   public get activeSurfaceCount(): number {
@@ -595,10 +622,19 @@ export abstract class Lighting {
     return this;
   }
 
+  /**
+   * Choose the lights used for both collection and shading this frame.
+   * Keep the input intact. A subset may reuse its storage on the next update.
+   */
+  protected _selectLights(all: readonly Light[]): readonly Light[] {
+    return all;
+  }
+
   /** `System` update phase: publish this frame's lights, occluders and surfaces to the renderer. */
   public update(): void {
-    this._collect();
-    this._backend.publish(this._lights, this.ambient, this._field, this._surfaces);
+    const lights = this._selectLights(this._lights);
+    this._collect(lights);
+    this._backend.publish(lights, this.ambient, this._field, this._surfaces);
   }
 
   /**
@@ -614,11 +650,20 @@ export abstract class Lighting {
       return;
     }
 
-    const host = context.app;
+    try {
+      this._renderer = this._createRenderer(context.app);
+      this._followsRegistry = true;
+      this._start();
+    } catch (error) {
+      // The registry never calls onDetach when onAttach fails.
+      this._context = null;
+      this._followsRegistry = false;
+      const renderer = this._renderer;
+      this._renderer = null;
+      renderer?.destroy();
 
-    this._renderer = this._createRenderer(host);
-    this._followsRegistry = true;
-    this._start();
+      throw error;
+    }
   }
 
   /** `System` hook: enter the frame when following the registry, and re-resolve which members join on their own. */
@@ -663,8 +708,10 @@ export abstract class Lighting {
 
     if (this._followsRegistry) {
       this._followsRegistry = false;
-      this._renderer?.destroy();
+      const renderer = this._renderer;
       this._renderer = null;
+      this._field.clear();
+      renderer?.destroy();
     }
 
     if (context !== null) {
@@ -682,8 +729,9 @@ export abstract class Lighting {
     this.clearOccluders();
     this.clearSurfaces();
     this._field.clear();
-    this._renderer?.destroy();
+    const renderer = this._renderer;
     this._renderer = null;
+    renderer?.destroy();
   }
 
   private readonly _onSceneActivate = (): void => {
@@ -756,7 +804,7 @@ export abstract class Lighting {
    * walked once a frame however many lights are on screen, and each light
    * filters the result against its own circle when it builds its shadow map.
    */
-  private _collect(): void {
+  private _collect(lights: readonly Light[]): void {
     // Asked before the sources are walked, not after: whether a source may
     // hand a drawable over instead of tracing it is the renderer's answer, and
     // a renderer can be switched between frames.
@@ -771,10 +819,10 @@ export abstract class Lighting {
     // A renderer that transports light through a field answers with the field
     // itself: what it can see is what is worth collecting, and a light's
     // nominal radius bounds neither.
-    const directional = this._lights.some(light => light instanceof SunLight && light.enabled && light.intensity > 0);
+    const directional = lights.some(light => light instanceof SunLight && light.enabled && light.intensity > 0);
     const fieldRegion = this._backend.collectRegion(this._region, directional);
 
-    if (fieldRegion && this._backend.rasterisesOccluders) {
+    if (fieldRegion && (this._backend.rasterisesOccluders || this._backend.quality === 'custom')) {
       this._field.collect(this.occluders, this._region);
 
       return;
@@ -788,7 +836,7 @@ export abstract class Lighting {
     let maxX = fieldRegion ? this._region.right : -Infinity;
     let maxY = fieldRegion ? this._region.bottom : -Infinity;
 
-    for (const light of this._lights) {
+    for (const light of lights) {
       if (!light.enabled || light.intensity <= 0) {
         continue;
       }
