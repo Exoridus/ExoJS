@@ -16,7 +16,9 @@ import {
 
 import { templateBase } from './templates';
 import { isJsonMap, isXmlTileset, tileMapFormat, tileMapXmlFormat } from './tiledFormat';
+import { tiledUtf8 } from './tiledUtf8';
 import { readTiledXml, type XmlReader } from './tiledXml';
+import { TiledFormatError } from './validate';
 
 export { tiledSourceFormat, tileMapFormat, tileMapXmlFormat } from './tiledFormat';
 
@@ -100,14 +102,31 @@ const mergeProperties = (inherited: unknown, own: unknown): unknown => {
   return [...(inherited as unknown[]).filter(property => !isJsonRecord(property) || !ownNames.has(property.name)), ...(own as unknown[])];
 };
 
+// Text-only virtual file systems supply decoded strings. Never retry a failed
+// UTF-8 decode as text: a replacement character would hide malformed bytes.
+const readXmlText = (context: AssetAnalysisContext, path: string, kind: 'map' | 'tileset' | 'template'): string => {
+  let bytes: Uint8Array;
+
+  try {
+    bytes = context.bytes(path);
+  } catch {
+    return context.read(path);
+  }
+
+  return tiledUtf8(bytes, path, kind);
+};
+
 const readReference = (context: AssetAnalysisContext, reference: string, what: string, readXml?: XmlReader): Record<string, unknown> => {
   const path = context.resolve(reference);
   let text: string;
 
   try {
-    text = context.read(path);
-  } catch {
-    return context.fail(`${what} "${reference}" cannot be read`);
+    text =
+      readXml && (what === 'object template' || isXmlTileset(path))
+        ? readXmlText(context, path, what === 'object template' ? 'template' : 'tileset')
+        : context.read(path);
+  } catch (error) {
+    return context.fail(error instanceof TiledFormatError ? error.message : `${what} "${reference}" cannot be read`);
   }
 
   if (what === 'object template' ? text.trimStart().startsWith('<') : isXmlTileset(path)) {
@@ -121,7 +140,7 @@ const readReference = (context: AssetAnalysisContext, reference: string, what: s
   let data: unknown;
 
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text.replace(/^\u{FEFF}/u, ''));
   } catch {
     return context.fail(`${what} "${reference}" is not valid JSON`);
   }
@@ -237,6 +256,18 @@ export const tileMapXmlImport: AssetImportFormat = {
       }
     };
 
-    return analyze(context, isJsonMap(context.path) ? context.json() : readXml(context.read(context.path), context.path, 'map'), readXml);
+    if (isJsonMap(context.path)) {
+      return analyze(context, context.json(), readXml);
+    }
+
+    let text: string;
+
+    try {
+      text = readXmlText(context, context.path, 'map');
+    } catch (error) {
+      return context.fail(String(error));
+    }
+
+    return analyze(context, readXml(text, context.path, 'map'), readXml);
   },
 };

@@ -1,5 +1,4 @@
-import { SaxesParser } from 'saxes';
-
+import { scanXml } from './scanXml';
 import { exceedsTileBudget, TiledFormatError } from './validate';
 
 interface Element {
@@ -13,61 +12,51 @@ type Fields = Record<string, unknown>;
 export type XmlReader = (text: string, source: string, expected: 'map' | 'tileset' | 'template') => Fields;
 
 const parse = (text: string): Element => {
-  if (text.length > 32 * 1024 * 1024) {
-    throw new Error('XML document exceeds 32 Mi characters');
-  }
-
-  const parser = new SaxesParser({ xmlns: false });
   const stack: Element[] = [];
   let root: Element | undefined;
-  let elements = 0;
-  let attributes = 0;
   let tiles = 0;
   let blocks = 0;
+  let points = 0;
 
-  parser.on('doctype', () => {
-    throw new Error('XML document types and entity declarations are not supported');
-  });
-  parser.on('attribute', () => {
-    if (++attributes > 1_000_000) {
-      throw new Error('too many XML attributes');
-    }
-  });
-  parser.on('opentag', tag => {
-    if (++elements > 500_000 || stack.length >= 128) {
-      throw new Error('XML element count or nesting limit exceeded');
-    }
+  scanXml(text, {
+    open(name, values) {
+      const node: Element = { name, attributes: values, children: [], text: '' };
 
-    const node: Element = { name: tag.name, attributes: tag.attributes, children: [], text: '' };
+      // An infinite layer's bounding box can be sparse. Only its chunks allocate cell storage.
+      if (node.name === 'chunk' || (node.name === 'layer' && !boolean(root?.attributes.infinite ?? '0'))) {
+        tiles += cellCount(node);
 
-    // An infinite layer's bounding box can be sparse. Only its chunks allocate cell storage.
-    if (node.name === 'chunk' || (node.name === 'layer' && !boolean(root?.attributes.infinite ?? '0'))) {
-      tiles += cellCount(node);
-
-      if (exceedsTileBudget(tiles, ++blocks)) {
-        throw new Error('tile data exceeds the cell or block limit');
+        if (exceedsTileBudget(tiles, ++blocks)) {
+          throw new Error('tile data exceeds the cell or block limit');
+        }
       }
-    }
 
-    stack.at(-1)?.children.push(node);
-    root ??= node;
-    stack.push(node);
+      // Count before splitting: a single points attribute can describe millions of vertices.
+      if ((name === 'polygon' || name === 'polyline') && values.points !== undefined) {
+        const vertex = /\S+/g;
+
+        while (vertex.test(values.points)) {
+          if (++points > 500_000) {
+            throw new Error('too many XML polygon or polyline points');
+          }
+        }
+      }
+
+      stack.at(-1)?.children.push(node);
+      root ??= node;
+      stack.push(node);
+    },
+    close() {
+      stack.pop();
+    },
+    text(value) {
+      const node = stack.at(-1);
+
+      if (node) {
+        node.text += value;
+      }
+    },
   });
-  parser.on('closetag', () => {
-    stack.pop();
-  });
-
-  const append = (value: string): void => {
-    const node = stack.at(-1);
-
-    if (node) {
-      node.text += value;
-    }
-  };
-
-  parser.on('text', append);
-  parser.on('cdata', append);
-  parser.write(text).close();
 
   if (!root) {
     throw new Error('missing XML root');
@@ -178,7 +167,7 @@ const properties = (node: Element): Fields[] | undefined => {
       case 'file':
         break;
       default:
-        throw new Error(`unknown property type "${type}"`);
+        throw new Error(`unknown property type "${type.slice(0, 64)}"`);
     }
 
     return { name, type, propertytype, value };
@@ -310,11 +299,11 @@ const tileData = (node: Element, infinite: boolean): Fields => {
   const compression = data.attributes.compression === '' ? undefined : data.attributes.compression;
 
   if (encoding !== undefined && encoding !== 'base64' && encoding !== 'csv') {
-    throw new Error(`unsupported tile layer encoding "${encoding}"`);
+    throw new Error(`unsupported tile layer encoding "${encoding.slice(0, 64)}"`);
   }
 
   if (compression !== undefined && (encoding !== 'base64' || !['gzip', 'zlib'].includes(compression))) {
-    throw new Error(`unsupported tile layer compression "${compression}"`);
+    throw new Error(`unsupported tile layer compression "${compression.slice(0, 64)}"`);
   }
 
   const chunks = children(data, 'chunk');

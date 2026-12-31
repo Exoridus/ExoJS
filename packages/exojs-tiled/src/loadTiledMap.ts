@@ -7,6 +7,7 @@ import { isXmlTileset } from './tiledFormat';
 import { TiledMap } from './TiledMap';
 import type { TiledLoadOptions } from './tiledOptions';
 import { TiledTileset, type TiledTilesetResources } from './TiledTileset';
+import { tiledUtf8, XML_BYTES } from './tiledUtf8';
 import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { checkImageCollectionSize, TiledFormatError, validateTiledTilesetFileData } from './validate';
@@ -80,7 +81,11 @@ const loadTiledTileset = async (
 
     const raw =
       externalXml && readXml
-        ? readXml(await context.dependencies.load({ type: 'text', source: url }), url, 'tileset')
+        ? readXml(
+            tiledUtf8(await context.dependencies.load({ type: 'binary', source: url, maxBytes: XML_BYTES }), url, 'tileset'),
+            url,
+            'tileset',
+          )
         : await context.dependencies.load({ type: 'json', source: url });
     const data = validateTiledTilesetFileData(raw, url);
 

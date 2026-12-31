@@ -1,5 +1,5 @@
 import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs/assets';
-import { type AssetRequest, AssetType } from '@codexo/exojs/assets';
+import { type AssetRequest, AssetType, binarySourceCodec } from '@codexo/exojs/assets';
 import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import type {
   ChunkPayload,
@@ -42,6 +42,7 @@ import { createTiledLayer, TiledGroupLayer, TiledImageLayer, type TiledLayer, Ti
 import type { TiledObject } from './TiledObject';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import type { TiledTileset } from './TiledTileset';
+import { tiledUtf8, XML_BYTES } from './tiledUtf8';
 import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { checkImageCollectionSize, TiledFormatError, validateTiledMapData } from './validate';
@@ -1270,8 +1271,27 @@ export abstract class TiledSourceBase extends AssetType<TiledMapData, TiledMap, 
   // payloads are expanded and the document is validated, so a cache hit is
   // re-read exactly like a fresh download.
   public override readonly codec: AssetSourceCodec<TiledMapData, string> = {
-    fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
-    fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
+    fromResponse: async (response, context) => {
+      if (!this.readXml || isJsonMap(context.locator)) {
+        return jsonStringCodec.fromResponse(response, context);
+      }
+
+      try {
+        const bytes = await binarySourceCodec.fromResponse(response, { ...context, maxBytes: XML_BYTES });
+
+        return tiledUtf8(bytes, context.locator, 'map');
+      } catch (error) {
+        context.signal?.throwIfAborted();
+
+        if (error instanceof RangeError) {
+          throw new TiledFormatError(context.locator, 'map', 'XML document exceeds 32 Mi characters');
+        }
+
+        throw error;
+      }
+    },
+    fromBytes: async (bytes, context) =>
+      this.readXml && !isJsonMap(context.locator) ? tiledUtf8(bytes, context.locator, 'map') : jsonStringCodec.fromBytes(bytes, context),
     decode: async (stored, context) => {
       context.signal?.throwIfAborted();
       const raw: unknown = this.readXml && !isJsonMap(context.locator) ? this.readXml(stored, context.locator, 'map') : JSON.parse(stored);

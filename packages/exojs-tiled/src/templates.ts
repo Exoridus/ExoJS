@@ -3,6 +3,7 @@ import type { AssetFactoryContext } from '@codexo/exojs/assets';
 import type { TiledLayerData, TiledMapData, TiledObjectData, TiledPropertyData, TiledTemplateData } from './data';
 import { maskTiledGid } from './gid';
 import type { TiledLoadOptions } from './tiledOptions';
+import { tiledUtf8, XML_BYTES } from './tiledUtf8';
 import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { TiledFormatError, validateTiledTemplateData } from './validate';
@@ -25,8 +26,14 @@ const loadTemplate = async (
   let text: string;
 
   try {
-    text = await context.dependencies.load({ type: 'text', source: url });
+    text = readXml
+      ? tiledUtf8(await context.dependencies.load({ type: 'binary', source: url, maxBytes: XML_BYTES }), url, 'template')
+      : await context.dependencies.load({ type: 'text', source: url });
   } catch (error) {
+    if (error instanceof TiledFormatError) {
+      throw error;
+    }
+
     throw new TiledFormatError(mapSource, path, `object template "${url}" could not be loaded: ${String(error)}`);
   }
 
@@ -45,7 +52,7 @@ const loadTemplate = async (
   let raw: unknown;
 
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(text.replace(/^\u{FEFF}/u, ''));
   } catch (error) {
     throw new TiledFormatError(url, '', `not valid JSON: ${String(error)}`);
   }

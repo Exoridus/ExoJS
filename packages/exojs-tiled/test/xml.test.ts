@@ -372,3 +372,41 @@ describe('Tiled XML', () => {
     await expect(decode(value)).rejects.toMatchObject({ name: TiledFormatError.name, source: 'world.tmx' });
   });
 });
+
+describe('Tiled XML byte acquisition', () => {
+  const malformed = new Uint8Array([0x3c, 0x78, 0x3e, 0xc0, 0x80, 0x3c, 0x2f, 0x78, 0x3e]);
+  const context = { locator: 'world.tmx' };
+
+  it('distinguishes malformed UTF-8 from an encoded replacement character and consumes exactly one BOM', async () => {
+    await expect(xml.codec.fromBytes!(malformed.buffer, context)).rejects.toThrow(/world.tmx.*UTF-8/);
+    await expect(xml.codec.fromResponse(new Response(malformed), context)).rejects.toThrow(/world.tmx.*UTF-8/);
+    const text = `\uFEFF${level('<properties><property name="𝄞">\uFFFD</property></properties>')}`;
+    const bytes = new TextEncoder().encode(text);
+    expect(await decode(await xml.codec.fromBytes!(bytes.buffer, context))).toMatchObject({ properties: [{ name: '𝄞', value: '\uFFFD' }] });
+    await expect(decode(await xml.codec.fromResponse(new Response(`\uFEFF${text}`), context))).rejects.toThrow(TiledFormatError);
+  });
+
+  it('keeps analysis available to text-only virtual file systems', () => {
+    const files = analysis('world.tmx', {
+      'world.tmx': level('<tileset firstgid="1" source="art.tsx"/>'),
+      'art.tsx': '<tileset name="Art"/>',
+    });
+    const result = tileMapXmlImport.analyze!({ ...files, bytes: () => files.fail('no binary reads') });
+
+    expect(JSON.stringify(result)).toContain('Art');
+  });
+
+  it.each([
+    ['art.tsx', '<tileset firstgid="1" source="art.tsx"/>'],
+    ['base.tx', '<objectgroup id="1"><object id="1" x="0" y="0" template="base.tx"/></objectgroup>'],
+  ])('rejects invalid UTF-8 in %s at runtime and during analysis', async (file, content) => {
+    const { contextFor } = makeTiledContext({ [file]: malformed.buffer });
+    const data = await decode(level(content));
+    await expect(xml.createFactory().create(data, contextFor('world.tmx') as never)).rejects.toMatchObject({
+      name: TiledFormatError.name,
+      source: file,
+    });
+    const files = analysis('world.tmx', { 'world.tmx': level(content) });
+    expect(() => tileMapXmlImport.analyze!({ ...files, bytes: path => (path === file ? malformed : files.bytes(path)) })).toThrow(/UTF-8/);
+  });
+});
