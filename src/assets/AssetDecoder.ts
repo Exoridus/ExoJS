@@ -709,7 +709,7 @@ export class AssetDecoder {
         throw new Error(`Asset type "${type.id}" cannot read packed content: its source codec does not accept bytes.`);
       }
 
-      await asset.pack.prefetch([asset.packKey], { ...(signal !== undefined && { signal }), priority: -1 });
+      await asset.pack.prefetch?.([asset.packKey], { ...(signal !== undefined && { signal }), priority: -1 });
 
       return;
     }

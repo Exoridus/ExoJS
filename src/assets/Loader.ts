@@ -2,7 +2,7 @@ import { AssetCache } from '#assets/cache/AssetCache';
 import type { AssetCacheError } from '#assets/cache/AssetCacheError';
 import type { CacheLayout } from '#assets/cache/CacheLayout';
 import type { CacheStore } from '#assets/cache/CacheStore';
-import type { AssetPack } from '#assets/exopack/AssetPack';
+import type { AssetMount } from './AssetMount';
 import type { Connectivity } from '#core/Connectivity';
 import { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';
@@ -674,7 +674,7 @@ export class Loader {
    * close it: call `await pack.close()` when every borrower is finished. A
    * failed packed acquisition never falls back to an unprotected loose URL.
    */
-  public mount(pack: AssetPack, options: MountAssetPackOptions = {}): Promise<void> {
+  public mount(pack: AssetMount, options: MountAssetPackOptions = {}): Promise<void> {
     if (this._destroyed) {
       return Promise.reject(new DOMException('The loader has been destroyed.', 'AbortError'));
     }
@@ -691,7 +691,7 @@ export class Loader {
    * Returns whether a registered or pending mount was removed. Cancelling a
    * pending mount prevents its later registration and rejects its mount promise.
    */
-  public unmount(pack: AssetPack): boolean {
+  public unmount(pack: AssetMount): boolean {
     return unmountAssetPack(this._packMounts, pack);
   }
 

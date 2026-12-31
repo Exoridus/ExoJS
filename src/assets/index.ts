@@ -155,3 +155,4 @@ export { ImageAssetType, imageType, SvgAssetType, svgType } from '#assets/types/
 export { TextureAssetType, textureType } from '#assets/types/image';
 export { AudioStreamAssetType, audioStreamType, MusicAssetType, musicType, VideoAssetType, videoType } from '#assets/types/media';
 export { SoundAssetType, soundType } from '#assets/types/media';
+export type { AssetMount, AssetMountEntry, AssetMountRequest } from './AssetMount';

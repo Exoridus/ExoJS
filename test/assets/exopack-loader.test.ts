@@ -134,14 +134,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ExoPack acquisition through Loader', () => {
-  test('mount reads no payloads or entry records; a request reads only its asset', async () => {
+  test('mount validates entry records without reading payloads; a request reads only its asset', async () => {
     const loader = createLoader();
     const pack = testPack({ 'first.txt': 'first', 'unused.txt': 'unused' });
 
     await loader.mount(pack);
 
     expect(pack.open).toHaveBeenCalledOnce();
-    expect(pack.entry).not.toHaveBeenCalled();
+    expect(pack.entry).toHaveBeenCalledTimes(2);
     expect(pack.read).not.toHaveBeenCalled();
     expect(loader.inspect()).toEqual([]);
     await expect(loader.load('first.txt')).resolves.toBe('first');
@@ -887,3 +887,29 @@ describe('ExoPack source prefetch', () => {
   });
 });
 import { webcrypto } from 'node:crypto';
+
+test('a borrowed three-method mount works with subviews, two loaders and no prefetch hook', async () => {
+  const first = createLoader();
+  const second = createLoader();
+  const mount = {
+    keys: () => ['letter.txt'],
+    entry: () => ({ type: 'text', format: 'txt', dependencies: [] }),
+    read: async () => bytes('[single]').subarray(1, 7),
+  };
+  await Promise.all([first.mount(mount), second.mount(mount)]);
+  expect(first.unmount(mount)).toBe(true);
+  await second.cacheSource({ type: 'text', source: 'letter.txt' });
+  await expect(second.load('letter.txt')).resolves.toBe('single');
+  first.destroy();
+  second.destroy();
+});
+
+test.each(['replace', 'error'] as const)('intra-mount conflicts fail atomically with %s', async collision => {
+  const loader = createLoader();
+  const bad = testPack({ 'ok.txt': 'ok', 'map.txt': 'a', './map.txt': 'b' });
+  await expect(loader.mount(bad, { collision })).rejects.toThrow(/Duplicate/);
+  expect(loader.unmount(bad)).toBe(false);
+  await loader.mount(testPack({ 'ok.txt': 'second' }));
+  await expect(loader.load('ok.txt')).resolves.toBe('second');
+  loader.destroy();
+});
