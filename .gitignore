@@ -87,11 +87,14 @@ skills-lock.json
 
 /test-results/
 
-# Shared editorial instructions only. Keep local agent state private.
+# Shared maintainer documentation and editorial skills only. Keep local agent state private.
 !/.agents/
 /.agents/*
 !/.agents/skills/
 /.agents/skills/*
+!/.agents/skills/exojs-docs/
+/.agents/skills/exojs-docs/*
+!/.agents/skills/exojs-docs/SKILL.md
 !/.agents/skills/exojs-editorial/
 /.agents/skills/exojs-editorial/*
 !/.agents/skills/exojs-editorial/SKILL.md

@@ -5,7 +5,7 @@ description: Plan, write and review ExoJS release stories, engineering articles 
 
 # ExoJS editorial desk
 
-Read AGENTS.md, site/AGENTS.md and the current blog collection. This is a maintainer tool. Keep it outside site/ai, public skill bundles and packages.
+Read AGENTS.md, site/AGENTS.md, `.agents/skills/exojs-docs/SKILL.md` and the current blog collection. This is a maintainer tool. Keep it outside site/ai, public skill bundles and packages. Follow `exojs-docs` for shared prose, code-sample, API-link and evidence standards; use this skill for Sundial blog commissioning, release staging and interactive article review.
 
 ## Commission the piece
 

@@ -7,7 +7,7 @@ ExoJS is a TypeScript-first browser runtime. Core lives at the root and optional
 - Breaking changes are welcome before v1.0 when they improve the architecture. Delete superseded code, tests and configuration. Git history is the archive. Keep a compatibility layer only when its supported callers justify it.
 - Fix root causes and affected callers within scope. Treat exports, types, serialization, defaults and runtime behavior as public contracts. Keep Core independent of extensions, use public package entry points and preserve opt-in behavior.
 - Preserve WebGL2 and WebGPU parity where supported. Respect allocations, lifetimes and ownership on hot paths. Measure material performance changes.
-- Keep source comments focused on durable constraints. Write concise English API documentation with ASCII punctuation. Preserve file line endings and follow `.gitattributes`.
+- Keep source comments focused on durable constraints. Follow `.agents/skills/exojs-docs/SKILL.md` for concise English API documentation and prose with ASCII punctuation. Preserve file line endings and follow `.gitattributes`.
 
 ## Playground
 
@@ -30,6 +30,15 @@ ExoJS is a TypeScript-first browser runtime. Core lives at the root and optional
 ## Public developer Skills
 
 Public application guidance lives in [the site Skill sources](site/ai/skills/). Use this file for repository engineering guidance. When changing a public API, check which Skills or linked examples describe the affected workflow. The site build validates Skill references against the built declarations and packages the resources with the site snapshot.
+
+## Maintainer documentation skills
+
+Canonical maintainer writing rules live in version control so every session applies them, including fresh Cloud sessions without user-level skill installations:
+
+- Use [the ExoJS documentation skill](.agents/skills/exojs-docs/SKILL.md) for Guides, READMEs, `docs/`, runnable teaching examples and TSDoc/TypeDoc API comments.
+- Use [the ExoJS editorial skill](.agents/skills/exojs-editorial/SKILL.md) for Sundial blog release stories, engineering articles and interactive showcases.
+
+Keep maintainer skills under `.agents/skills/`, separate from public end-user Developer Skills in `site/ai/skills/`. Repository rules and formatting override general user-level writing skills where they disagree.
 
 ## Worktrees
 
