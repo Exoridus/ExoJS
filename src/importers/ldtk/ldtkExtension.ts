@@ -11,7 +11,7 @@ import { ldtkMapType, ldtkProjectType } from './ldtkTypes';
  * descriptor only when the application should also resolve a bare
  * `'world.ldtk'` to an {@link LdtkMap}; to type such literal paths, add
  * `interface ExtensionKindMap { ldtk: 'ldtkMap' }` to a
- * `declare module '#assets/AssetDefinitions'` block in the application.
+ * `declare module '@codexo/exojs/assets'` block in the application.
  *
  * Installs two asset types:
  * - {@link ldtkMapType} - `loader.load({ type: ldtkMapType, source: 'world.ldtk' })` reads

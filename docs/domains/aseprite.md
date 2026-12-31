@@ -68,7 +68,7 @@ Tilemaps and tilesets, reference layers, precise cel bounds, external files, emb
 To load bare paths or use the `asepriteBinary` id, install `asepriteBinaryExtension` from `@codexo/exojs/aseprite` in the application's `extensions`. With both extensions installed, `AsepriteSheet` can select the format by its suffix. Use an explicit type such as `AsepriteBinaryAssetType` or `AsepriteAssetType` for ambiguous paths. To type bare native paths in that application, add this declaration.
 
 ```ts
-import '@codexo/exojs';
+import type {} from '@codexo/exojs/assets';
 
 declare module '@codexo/exojs/assets' {
   interface ExtensionKindMap {

@@ -65,6 +65,8 @@ When both adapters are installed, request the source model using `TiledSourceAss
 For bare `.tmx` paths, install `tiledXmlExtension` from the same entry in `ApplicationOptions.extensions` and declare the binding in the application.
 
 ```ts
+import type {} from '@codexo/exojs/assets';
+
 declare module '@codexo/exojs/assets' {
   interface ExtensionKindMap {
     tmx: 'tileMapXml';
