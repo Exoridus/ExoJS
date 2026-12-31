@@ -11,7 +11,6 @@ export { CollideWithPlane } from './CollideWithPlane';
 export { ColorOverLifetime } from './ColorOverLifetime';
 export { ColorOverSpeed } from './ColorOverSpeed';
 export { CurlNoise } from './CurlNoise';
-export { ParticleDeathModule } from './ParticleDeathModule';
 export type { DistanceSpawnConfig } from './DistanceSpawn';
 export { DistanceSpawn } from './DistanceSpawn';
 export { Drag } from './Drag';
@@ -19,12 +18,15 @@ export type { GlslContribution } from './GlslContribution';
 export type { MorphToShapeOptions } from './MorphToShape';
 export { MorphToShape } from './MorphToShape';
 export { OrbitalForce } from './OrbitalForce';
+export { ParticleDeathModule } from './ParticleDeathModule';
 export type {
   ParticleShaderContribution,
   ParticleTextureBinding,
   ParticleUniformField,
   ParticleUniformPrimitive,
 } from './ParticleShaderContribution';
+export { ParticleSpawnModule } from './ParticleSpawnModule';
+export { ParticleUpdateModule } from './ParticleUpdateModule';
 export type { RateSpawnConfig } from './RateSpawn';
 export { RateSpawn } from './RateSpawn';
 export { RepelFromPoint } from './RepelFromPoint';
@@ -33,14 +35,12 @@ export { ScaleOverLifetime } from './ScaleOverLifetime';
 export type { ShapeSpawnOptions } from './ShapeSpawn';
 export { ShapeSpawn } from './ShapeSpawn';
 export type { ParticleSpawnFields } from './spawnFields';
-export { ParticleSpawnModule } from './ParticleSpawnModule';
 export { SpawnOnDeath } from './SpawnOnDeath';
 export type { ParticleInheritance, SpawnOnEventOptions } from './SpawnOnEvent';
 export { SpawnOnEvent } from './SpawnOnEvent';
 export type { SurfaceSpawnOptions } from './SurfaceSpawn';
 export { SurfaceSpawn } from './SurfaceSpawn';
 export { Turbulence } from './Turbulence';
-export { ParticleUpdateModule } from './ParticleUpdateModule';
 export { VelocityOverLifetime } from './VelocityOverLifetime';
 export type { WgslContribution } from './WgslContribution';
 export { getWgslFieldLayout, getWgslUniformByteSize } from './WgslContribution';

@@ -1,8 +1,8 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
-
 import { loadEffectTextures } from '#vfx/composition/effectAssetResources';
+
 import type { VisualEffectDocument3D } from './effectDefinition3D';
 import type { EffectLayerType3D } from './EffectLayerType3D';
 import { normalizeEffectDocument3D } from './effectValidation3D';

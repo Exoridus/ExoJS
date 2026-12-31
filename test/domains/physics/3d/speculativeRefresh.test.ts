@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '../../../../src/physics/3d/index';
 import type { Body } from '../../../../src/physics/3d/Body';
 import type { ContactRefresh } from '../../../../src/physics/3d/ContactRefresh';
+import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '../../../../src/physics/3d/index';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 

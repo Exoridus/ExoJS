@@ -1,11 +1,10 @@
 import { Color } from '#core/Color';
 import { Vector } from '#math/Vector';
-
 import type { Distribution } from '#vfx/particles/distributions/Distribution';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
-import { fillParticle, type ParticleSpawnFields } from './spawnFields';
 import { ParticleSpawnModule } from './ParticleSpawnModule';
+import { fillParticle, type ParticleSpawnFields } from './spawnFields';
 
 /** Spawn configuration for {@link RateSpawn}: the emission rate plus the shared per-property fields. */
 export interface RateSpawnConfig extends ParticleSpawnFields {

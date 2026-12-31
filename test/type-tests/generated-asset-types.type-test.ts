@@ -3,13 +3,13 @@
 // in packages/exojs-cli pins it), and loading its descriptors yields resources
 // whose name lookups accept exactly the authored names.
 
+import type { AsepriteSheet } from '@codexo/exojs/aseprite';
 import { type Loader, type LoadingQueue } from '@codexo/exojs/assets';
 import { type Sound } from '@codexo/exojs/audio';
+import type { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 import { AnimatedSprite, type Spritesheet } from '@codexo/exojs/rendering';
 import type { SkeletonData } from '@codexo/exojs/skeleton';
 import type { ObjectLayer, TileMap, TilePropertyObjectRef } from '@codexo/exojs/tilemap';
-import type { AsepriteSheet } from '@codexo/exojs/aseprite';
-import type { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 
 import {
   audioUi,

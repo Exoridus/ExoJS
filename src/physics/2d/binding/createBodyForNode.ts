@@ -1,8 +1,8 @@
 import type { SceneNode } from '#core/SceneNode';
-
 import { Collider } from '#physics/2d/Collider';
 import { PhysicsBody } from '#physics/2d/PhysicsBody';
 import type { AttachOptions } from '#physics/2d/PhysicsWorld';
+
 import { nodeWorldAngle, nodeWorldPosition } from './nodeWorldTransform';
 
 /** @internal */

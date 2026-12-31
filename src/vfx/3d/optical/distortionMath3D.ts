@@ -1,6 +1,5 @@
 import type { Matrix4 } from '#math/Matrix4';
 import type { Vector3Like } from '#math/Vector3';
-
 import { readSpatialNumber } from '#vfx/3d/spatialSampling';
 
 /** Radius of an affine sphere projected onto a unit camera axis. @internal */

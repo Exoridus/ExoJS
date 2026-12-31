@@ -7,9 +7,8 @@ import type { FrameLightingBackend } from '../../../src/lighting/2d/backends/Fra
 import type { Lighting } from '../../../src/lighting/2d/Lighting';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
-import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
-
+import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { captureLightingPass, shadowAtlas } from './framePassProbe';
 
 const fakeApp = (): LightingHost => {

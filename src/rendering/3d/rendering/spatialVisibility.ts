@@ -1,9 +1,8 @@
 import type { Frustum } from '#math/Frustum';
+import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import type { SpatialOcclusion } from './SpatialOcclusion';
-
 import type { PreparedLayer, SpatialFrameMetrics } from './spatialRendering';
 
 /** Optional native visibility implementation. The renderer owns each created executor. */

@@ -1,8 +1,8 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import type { LoaderScope } from '#assets/LoaderScope';
-import type { Stage } from '#core/Stage';
 import { materializeAssetTypes } from '#core/extensions/materialize';
+import type { Stage } from '#core/Stage';
 import { Container } from '#rendering/Container';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';

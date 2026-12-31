@@ -1,40 +1,35 @@
-import type { SceneNode } from '#core/SceneNode';
-import type { Seconds } from '#core/units';
-import type { SystemContext } from '#core/System';
 import { logger } from '#core/Logger';
+import type { SceneNode } from '#core/SceneNode';
 import { Signal } from '#core/Signal';
-import { Time } from '#core/units';
+import type { SystemContext } from '#core/System';
+import { type Seconds, Time } from '#core/units';
 import type { AabbLike } from '#math/AabbLike';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
-
-import { aabbOverlap, createAabb } from './aabb';
-import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';
 import { NativePhysicsBackend } from '#physics/2d/backend/NativePhysicsBackend';
 import type { PhysicsBackend } from '#physics/2d/backend/PhysicsBackend';
 import { BindingRegistry } from '#physics/2d/binding/BindingRegistry';
 import { createBodyForNode } from '#physics/2d/binding/createBodyForNode';
 import type { PhysicsBinding, PhysicsBindingOptions } from '#physics/2d/binding/PhysicsBinding';
 import { SceneWorldMembership } from '#physics/2d/binding/SceneWorldMembership';
+import { canSweep, type SweepHit, sweepProxies } from '#physics/2d/collision/sweep';
+import { type Joint, type JointBreakEvent, prepareJoints, warmStartJoints } from '#physics/2d/joints/Joint';
+import { MouseJoint } from '#physics/2d/joints/MouseJoint';
+import { QueryEngine, type QueryFilter, type RayHit, type ShapeCastHit, type ShapeCastOptions } from '#physics/2d/query/QueryEngine';
+import type { AnyShape } from '#physics/2d/shapes/AnyShape';
+import { sleepPenetrationTolerance, sleepPushOutProgressSpeed } from '#physics/2d/solver/tolerances';
+import { type BodyType, type CollisionFilter, shouldCollide } from '#physics/types';
+
+import { aabbOverlap, createAabb } from './aabb';
+import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';
 import { authoredCollider, type Collider } from './Collider';
-import type { SweepHit } from '#physics/2d/collision/sweep';
-import { canSweep, sweepProxies } from '#physics/2d/collision/sweep';
 import { bodyPairKey, type ContactRecord, surfaceSpeed } from './ContactGraph';
 import type { ContactModifier } from './ContactModifier';
 import type { ContactSolvedEvent } from './ContactSolvedEvent';
 import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
-import { type Joint, type JointBreakEvent, prepareJoints, warmStartJoints } from '#physics/2d/joints/Joint';
-import { MouseJoint } from '#physics/2d/joints/MouseJoint';
-import type { BodyOwner } from './PhysicsBody';
-import { type PhysicsBody } from './PhysicsBody';
-import type { QueryFilter, RayHit, ShapeCastHit, ShapeCastOptions } from '#physics/2d/query/QueryEngine';
-import { QueryEngine } from '#physics/2d/query/QueryEngine';
-import type { AnyShape } from '#physics/2d/shapes/AnyShape';
-import { sleepPenetrationTolerance, sleepPushOutProgressSpeed } from '#physics/2d/solver/tolerances';
-import type { BodyType, CollisionFilter } from '#physics/types';
-import { shouldCollide } from '#physics/types';
+import type { BodyOwner, PhysicsBody } from './PhysicsBody';
 
 /**
  * Overlap left after clamping a bullet at its time of impact (the clamp

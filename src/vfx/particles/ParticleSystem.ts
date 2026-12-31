@@ -1,19 +1,18 @@
 /// <reference types="@webgpu/types" />
 
-import type { Seconds } from '#core/units';
-import type { Signal } from '#core/Signal';
-import { SceneNode } from '#core/SceneNode';
-import { logger } from '#core/Logger';
 import type { RendererBinding } from '#core/extensions/Extension';
-import type { ReadonlyRectangle } from '#math/Rectangle';
+import { logger } from '#core/Logger';
+import { SceneNode } from '#core/SceneNode';
+import type { Signal } from '#core/Signal';
+import type { Seconds } from '#core/units';
 import { Matrix } from '#math/Matrix';
+import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Rectangle } from '#math/Rectangle';
+import { Drawable } from '#rendering/Drawable';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import type { RenderBackend } from '#rendering/RenderBackend';
-import { Drawable } from '#rendering/Drawable';
 import { Spritesheet } from '#rendering/sprite/Spritesheet';
 import { Texture } from '#rendering/texture/Texture';
-
 import type { ParticleEventDispatcher } from '#vfx/particles/events/ParticleEventDispatcher';
 import type { ParticleEventModule } from '#vfx/particles/events/ParticleEventModule';
 import { GpuParticleCheckpoint } from '#vfx/particles/gpu/GpuParticleCheckpoint';
@@ -21,17 +20,18 @@ import { ParticleGlState } from '#vfx/particles/gpu/ParticleGlState';
 import type { ParticleGpuDriver } from '#vfx/particles/gpu/ParticleGpuDriver';
 import type { ParticleGpuPopulation } from '#vfx/particles/gpu/ParticleGpuPopulation';
 import { ParticleGpuState } from '#vfx/particles/gpu/ParticleGpuState';
-import type { GpuParticleAdaptation } from './GpuParticleAdaptation';
-import type { GpuParticleFieldBindings } from './GpuParticleFieldBindings';
-import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from './GpuParticleProgram';
 import type { ParticleDeathModule } from '#vfx/particles/modules/ParticleDeathModule';
 import type { ParticleSpawnModule } from '#vfx/particles/modules/ParticleSpawnModule';
 import type { ParticleUpdateModule } from '#vfx/particles/modules/ParticleUpdateModule';
-import type { ParticleBatch, ParticleDeathContext, ParticleEmitter, ParticleWriter } from './ParticleStorage';
-import { ParticleSlotWriter, ParticleStorage } from './ParticleStorage';
 import { createParticleRenderer, defaultParticleBatchSize } from '#vfx/particles/renderers/createParticleRenderer';
 import type { ParticleRenderMode } from '#vfx/particles/renderModes/ParticleRenderMode';
 import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
+
+import type { GpuParticleAdaptation } from './GpuParticleAdaptation';
+import type { GpuParticleFieldBindings } from './GpuParticleFieldBindings';
+import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from './GpuParticleProgram';
+import type { ParticleBatch, ParticleDeathContext, ParticleEmitter, ParticleWriter } from './ParticleStorage';
+import { ParticleSlotWriter, ParticleStorage } from './ParticleStorage';
 import { validateParticleOptions } from './validateParticleOptions';
 
 const defaultCapacity = 4096;

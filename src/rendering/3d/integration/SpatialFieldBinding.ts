@@ -1,11 +1,10 @@
-import type { Vector3Like } from '#math/Vector3';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
+import type { Vector3Like } from '#math/Vector3';
+import type { Material3D } from '#rendering/3d/Material3D';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { GpuField } from '#vfx/GpuField';
-
-import type { Material3D } from '#rendering/3d/Material3D';
 
 import { type SpatialPlane } from './SpatialPlane';
 

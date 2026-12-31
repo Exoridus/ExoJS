@@ -1,8 +1,8 @@
-import type { Seconds } from '#core/units';
 import type { SystemContext } from '#core/System';
+import type { Seconds } from '#core/units';
 import type { Vector3Like } from '#math/Vector3';
-
 import { watchClockReset } from '#physics/TimeStepper';
+
 import { AdaptiveSolver } from './AdaptiveSolver';
 import type { Body } from './Body';
 import { Child } from './Collider3D';
@@ -16,12 +16,12 @@ import type { Joint, JointBreakEvent3D, PhysicsJoint3D } from './joint3D';
 import { dot, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
+import type { PhysicsEvent3D, PhysicsWorldOptions3D, QueryFilter3D, ShapeQuery3D } from './PhysicsWorldOptions3D';
 import type { RayHit3D } from './RayQuery';
 import type { ShapeHit3D } from './ShapeCast';
 import { checkLoads, dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './softStep';
 import { root, union } from './SolverIslands';
 import { Tree } from './Tree';
-import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 import { WorldQueries3D } from './WorldQueries3D';
 
 const count = (n: number): number => {

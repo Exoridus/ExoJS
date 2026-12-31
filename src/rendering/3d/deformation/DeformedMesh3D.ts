@@ -1,6 +1,5 @@
 import type { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { Material3D } from '#rendering/3d/Material3D';
 import { Mesh3D } from '#rendering/3d/Mesh3D';

@@ -1,5 +1,4 @@
 import type { PointLike } from '#math/PointLike';
-
 import { Collider } from '#physics/2d/Collider';
 import { PhysicsBody } from '#physics/2d/PhysicsBody';
 import type { PhysicsWorld } from '#physics/2d/PhysicsWorld';

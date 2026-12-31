@@ -7,12 +7,11 @@ import {
 } from '#core/scene/PhasedSceneTransition';
 import { Matrix } from '#math/Matrix';
 import { Geometry } from '#rendering/geometry/Geometry';
-import { Graphics } from '#rendering/primitives/Graphics';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import { Graphics } from '#rendering/primitives/Graphics';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import { RenderBatch } from '#rendering/RenderBatch';
 import { Sprite } from '#rendering/sprite/Sprite';
-import { RenderBackendType } from '#rendering/RenderBackendType';
-
 import { isVfxBackendAvailable } from '#vfx/backendAvailability';
 
 import { particleTransitionShader } from './particleTransitionShader';

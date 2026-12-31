@@ -1,15 +1,14 @@
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import type { Box3 } from '#math/Box3';
-import type { Matrix4 } from '#math/Matrix4';
-
 import { requireValue } from '#math/deformationData';
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
+import type { Matrix4 } from '#math/Matrix4';
 import { floatMaximum, floatMinimumNormal, growTransformed, sameElements, storageError, writeBounds } from '#math/skinningMath';
-import { dispatchResourceSignal } from '#core/resourceSignals';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
+import type { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 
 import type { MorphTargets3D } from './MorphTargets3D';
 import type { MorphWeights3D } from './MorphWeights3D';
-import type { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 import type { SkinWeights3D } from './SkinWeights3D';
 
 export interface MeshSkinBinding3D {

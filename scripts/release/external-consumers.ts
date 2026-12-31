@@ -759,6 +759,7 @@ export const preparedConsumerTarballs = (rootDir: string, manifestPath: string):
 
   return LOCKSTEP_PACKAGES.filter(pkg => pkg.inOfflineSmoke).map(pkg => {
     const record = manifest.packages.find(entry => entry.name === pkg.name);
+
     if (!record) {
       throw new Error(`Missing prepared tarball for ${pkg.name}`);
     }

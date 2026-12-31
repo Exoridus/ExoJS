@@ -1,15 +1,14 @@
 import { Color } from '@codexo/exojs';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DataTexture, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
-import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
-import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 import { SkinWeights3D } from '#rendering/3d/deformation/SkinWeights3D';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
@@ -19,9 +18,10 @@ import { Node3D } from '#rendering/3d/Node3D';
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
 import { createSpatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
 import { SpatialPreparation } from '#rendering/3d/scene/SpatialPreparation';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { SpatialShader } from '#rendering/3d/SpatialShader';
+import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
+import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 
 type Backend = WebGl2Backend | WebGpuBackend;
 const size = 96;

@@ -1,4 +1,5 @@
 import type { Camera3D } from '#rendering/3d/Camera3D';
+
 import type { PointLight3D } from './PointLight3D';
 import type { PunctualLight3D } from './PunctualLight3D';
 

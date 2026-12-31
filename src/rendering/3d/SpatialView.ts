@@ -1,24 +1,23 @@
 import { Color } from '#core/Color';
 import type { Signal } from '#core/Signal';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Ray3 } from '#math/Ray3';
 import type { Vector3, Vector3Like } from '#math/Vector3';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
-import type { RenderingContext } from '#rendering/RenderingContext';
-import { RenderPass, type RenderPassOptions } from '#rendering/RenderPass';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Sprite } from '#rendering/sprite/Sprite';
-
+import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
 import { writeSpatialPixelViewport } from '#rendering/3d/rendering/spatialViewport';
 import type { SpatialVisibilityProvider } from '#rendering/3d/rendering/spatialVisibility';
 import { SpatialPreparation, type SpatialPreparationMetrics } from '#rendering/3d/scene/SpatialPreparation';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import type { RenderingContext } from '#rendering/RenderingContext';
+import { RenderPass, type RenderPassOptions } from '#rendering/RenderPass';
+import { Sprite } from '#rendering/sprite/Sprite';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
-import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import type { SpatialIllumination } from './SpatialIllumination';
 import { type SpatialPickOptions, type SpatialPickResult, SpatialRaycaster } from './SpatialRaycaster';
 import { type SpatialFrameMetrics, SpatialRenderer } from './SpatialRenderer';

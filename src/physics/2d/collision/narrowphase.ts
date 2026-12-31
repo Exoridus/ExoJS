@@ -1,6 +1,6 @@
 import type { PointLike } from '#math/PointLike';
-
 import { ChainEdgeShape } from '#physics/2d/shapes/ChainEdgeShape';
+
 import { chainEdgeAdmits } from './chainAdjacency';
 import type { CollisionProxy } from './CollisionProxy';
 import type { PairTable } from './dispatch';

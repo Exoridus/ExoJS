@@ -9,6 +9,7 @@ import {
   createQuad3D,
   createSphere3D,
   type Geometry3D,
+  GeometryLod,
   InstancedMesh3D,
   InstanceFlag,
   LitMaterial3D,
@@ -16,7 +17,6 @@ import {
   SpatialGeometryAssetType,
   Sprite3D,
   UnlitMaterial3D,
-  GeometryLod,
 } from '@codexo/exojs/rendering/3d';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';

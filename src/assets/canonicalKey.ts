@@ -17,9 +17,8 @@
  * They never take part in its identity.
  */
 
-import type { AssetMount } from './AssetMount';
-
 import type { AssetConstructor } from './AssetConstructor';
+import type { AssetMount } from './AssetMount';
 
 /**
  * A canonicalized asset source: `url:` followed by the fully resolved URL, with

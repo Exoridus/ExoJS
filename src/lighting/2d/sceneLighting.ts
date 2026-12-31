@@ -1,8 +1,8 @@
 import type { Component, ComponentClass } from '#core/Component';
 import type { SystemClass } from '#core/SystemRegistry';
+import type { OccluderComponent } from '#lighting/2d/occluders/OccluderComponent';
 
 import type { Lighting } from './Lighting';
-import type { OccluderComponent } from '#lighting/2d/occluders/OccluderComponent';
 
 /** Carried by every {@link Lighting}; lets scene members find one without importing the class and every light shape with it. @internal */
 export const lightingBrand: unique symbol = Symbol('exojs-lighting');

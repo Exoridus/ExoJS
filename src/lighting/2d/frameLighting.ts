@@ -1,6 +1,6 @@
+import type { FrameLightingBackendOptions } from '#lighting/2d/backends/FrameLightingBackend';
 import type { Filter } from '#rendering/filters/Filter';
 
-import type { FrameLightingBackendOptions } from '#lighting/2d/backends/FrameLightingBackend';
 import type { LightingOptions } from './Lighting';
 import type { LightingHost } from './LightingHost';
 

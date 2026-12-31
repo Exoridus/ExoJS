@@ -1,4 +1,4 @@
-import { batch, bound, computed, createState, ReactiveEffect, observable, type ReadonlyObservable } from '@codexo/exojs';
+import { batch, bound, computed, createState, observable, ReactiveEffect, type ReadonlyObservable } from '@codexo/exojs';
 
 class Model {
   @observable accessor count = 1;

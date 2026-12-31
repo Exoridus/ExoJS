@@ -9,7 +9,6 @@
 // internal and intentionally NOT exported here: they are coupled to internal
 // sprite/mesh data paths and are not a stable subclassing surface pre-1.0.
 
-export { defineRendererBinding } from '#core/extensions/defineRendererBinding';
 export { packAffineMat4, packedGroupChanged } from './affinePacking';
 export {
   colorShaderSourcesGlsl,
@@ -19,19 +18,20 @@ export {
   spliceGlslPrologue,
 } from './colorShaderSources';
 export type { GpuResourceAccounting } from './GpuResourceAccounting';
-export type { MaterialKey } from '#rendering/material/MaterialKey';
 export { observeNativeBackendLifetime } from './observeNativeBackendLifetime';
-export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator';
-export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor';
-export { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
 export type { PixelReadback } from './PixelReadback';
-export type { DrawCommand, SharedTransformRenderer } from '#rendering/plan/renderCommand';
-export type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
-export type { RetainedBatchCapableRenderer, RetainedGroupBundle } from '#rendering/plan/RetainedInstructionSet';
 export type { RenderBackend } from './RenderBackend';
 export type { InstanceAttributeBinding, InstanceDataView } from './RenderBatch';
 export type { DrawableConstructor, Renderer } from './Renderer';
 export { RendererRegistry } from './RendererRegistry';
+export { defineRendererBinding } from '#core/extensions/defineRendererBinding';
+export type { MaterialKey } from '#rendering/material/MaterialKey';
+export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator';
+export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor';
+export { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
+export type { DrawCommand, SharedTransformRenderer } from '#rendering/plan/renderCommand';
+export type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
+export type { RetainedBatchCapableRenderer, RetainedGroupBundle } from '#rendering/plan/RetainedInstructionSet';
 export type { WebGl2ShaderProgram } from '#rendering/webgl2/WebGl2Shader';
 export { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 export { WebGl2ShaderAttribute } from '#rendering/webgl2/WebGl2ShaderAttribute';

@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { Camera3D } from '#rendering/3d/Camera3D';
-import { enableClusteredLights } from '#rendering/3d/clustered-lights/enableClusteredLights';
-import { Node3D } from '#rendering/3d/Node3D';
 import { PointLight3D } from '#lighting/3d/PointLight3D';
 import { PunctualLight3D } from '#lighting/3d/PunctualLight3D';
-import {
-  ClusteredSpatialLightAssignment,
-  spatialLightClusterCount,
-} from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
-import { WebGpuLightAssignmentTexture } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import {
   spatialLightInputHeader,
   spatialLightInputStride,
   spatialLightRecordTexel,
   spatialLightTextureWidth,
 } from '#lighting/3d/SpatialLightAssignment';
+import { Camera3D } from '#rendering/3d/Camera3D';
+import { enableClusteredLights } from '#rendering/3d/clustered-lights/enableClusteredLights';
+import { Node3D } from '#rendering/3d/Node3D';
+import {
+  ClusteredSpatialLightAssignment,
+  spatialLightClusterCount,
+} from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
+import { WebGpuLightAssignmentTexture } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
 import type { SpatialFrameMetrics } from '#rendering/3d/rendering/spatialRendering';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 
 const create = (count: number, covering: number): PointLight3D[] =>
   Array.from(

@@ -12,9 +12,9 @@ import {
   Drag,
   particlesExtension,
   ParticleSystem,
-  UniformDistribution,
   SpawnOnEvent,
   TrailParticles,
+  UniformDistribution,
 } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 

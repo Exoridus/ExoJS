@@ -1,12 +1,12 @@
+import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import type { RenderTarget } from '#rendering/RenderTarget';
+import type { DepthTexture } from '#rendering/texture/DepthTexture';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import type { DepthTexture } from '#rendering/texture/DepthTexture';
-import type { RenderTarget } from '#rendering/RenderTarget';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
 
 import type { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
-import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 
 /** Borrowed resources valid only for the duration of a native spatial draw. */
 export interface SpatialDrawContext {

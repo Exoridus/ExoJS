@@ -1,5 +1,5 @@
-import type { Destroyable } from '#core/types';
 import { logger } from '#core/Logger';
+import type { Destroyable } from '#core/types';
 
 /**
  * The objects one spawn produced, and their shared lifetime.

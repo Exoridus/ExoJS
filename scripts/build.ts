@@ -13,7 +13,7 @@
  * v0.20. A script-tag consumer uses a module script with an import map against
  * `dist/esm` (see the migration guide).
  */
-import { cpSync, mkdirSync, globSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative as relativePath, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

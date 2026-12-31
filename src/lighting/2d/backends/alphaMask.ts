@@ -1,24 +1,23 @@
 import { Color } from '#core/Color';
+import alphaMaskFragment from '#lighting/2d/backends/shaders/alpha-mask.frag';
+import alphaMaskVertex from '#lighting/2d/backends/shaders/alpha-mask.vert';
+import alphaMaskWgsl from '#lighting/2d/backends/shaders/alpha-mask.wgsl';
+import type { AlphaOccluderDrawable } from '#lighting/2d/occluders/alphaTrace';
+import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
+import type { OccluderDrawable } from '#lighting/2d/occluders/OccluderSource';
 import { Matrix } from '#math/Matrix';
-import { BlendModes } from '#rendering/types';
 import type { Geometry } from '#rendering/geometry/Geometry';
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import type { PassContext } from '#rendering/PassContext';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { RenderBatch } from '#rendering/RenderBatch';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
 import { Shader } from '#rendering/shader/Shader';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
+import { BlendModes } from '#rendering/types';
 import { UniformType } from '#rendering/uniforms/UniformType';
 import type { View } from '#rendering/View';
-
-import type { AlphaOccluderDrawable } from '#lighting/2d/occluders/alphaTrace';
-import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
-import type { OccluderDrawable } from '#lighting/2d/occluders/OccluderSource';
-import alphaMaskFragment from '#lighting/2d/backends/shaders/alpha-mask.frag';
-import alphaMaskVertex from '#lighting/2d/backends/shaders/alpha-mask.vert';
-import alphaMaskWgsl from '#lighting/2d/backends/shaders/alpha-mask.wgsl';
 
 const transform = new Matrix();
 const instance = { aFrame: [0, 0, 1, 1], aThreshold: [0.5] };

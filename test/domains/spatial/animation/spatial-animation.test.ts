@@ -3,9 +3,9 @@ import { AnimationClip, AnimationController, type AnimationPose, AnimationSystem
 import { Quaternion } from '@codexo/exojs/math';
 import { describe, expect, test } from 'vitest';
 
+import { NodeAnimationTarget3D } from '#animation/3d/NodeAnimationTarget3D';
 import { QuaternionAnimationSource } from '#animation/3d/QuaternionAnimationSource';
 import { QuaternionLayerBlending } from '#animation/3d/quaternionBlending';
-import { NodeAnimationTarget3D } from '#animation/3d/NodeAnimationTarget3D';
 import { Node3D } from '#rendering/3d/Node3D';
 
 const rotateY = (radians: number): Quaternion => new Quaternion().setFromAxisAngle({ x: 0, y: 1, z: 0 }, radians);

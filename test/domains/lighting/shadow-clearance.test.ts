@@ -13,7 +13,6 @@ import { ShadowMarchFiller } from '../../../src/lighting/2d/backends/shadowMarch
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
-
 import { captureLightingPass } from './framePassProbe';
 
 const lightMaterials = (host: LightingHost): LightQuadMaterial[] =>

@@ -1,11 +1,11 @@
 import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import {
-  TileMapObjectKind,
   ObjectLayer,
   TILE_TRANSFORM_IDENTITY,
   type TileDefinition,
   TileLayer,
   type TileMapObject,
+  TileMapObjectKind,
   TileSet,
   type TileTransform,
 } from '@codexo/exojs/tilemap';

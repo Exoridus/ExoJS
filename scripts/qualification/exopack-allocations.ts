@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
-import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
 import type { AssetPack as PackInstance } from '../../src/assets/exopack/AssetPack.ts';
+import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
 const PHASES = ['metadata-open', 'loader-mount', 'warm-sparse-reads', 'large-stream'] as const;

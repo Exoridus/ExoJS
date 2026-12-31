@@ -2,7 +2,6 @@ import { AssetCache } from '#assets/cache/AssetCache';
 import type { AssetCacheError } from '#assets/cache/AssetCacheError';
 import type { CacheLayout } from '#assets/cache/CacheLayout';
 import type { CacheStore } from '#assets/cache/CacheStore';
-import type { AssetMount } from './AssetMount';
 import type { Connectivity } from '#core/Connectivity';
 import { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';
@@ -44,6 +43,7 @@ import {
 } from './assetLoadGroup';
 import { type AssetQueueItem, createAssetLoadingQueue } from './assetLoadingQueue';
 import { _readMeta, type CatalogResourceLeaf, type CatalogValueLeaf } from './assetMeta';
+import type { AssetMount } from './AssetMount';
 import {
   type AssetPackMountState,
   createAssetPackMountState,
@@ -263,6 +263,7 @@ export class Loader {
 
   private _sourcesFor(scope: LoaderScope, name: string): DependencySources | undefined {
     const captured = this._dependencySources.get(scope);
+
     return captured?.has(name) ? captured : undefined;
   }
 
@@ -315,6 +316,7 @@ export class Loader {
       options,
       basePath,
     );
+
     if (asset.pack) {
       const captured =
         sources ??
@@ -324,10 +326,12 @@ export class Loader {
           this._packMounts,
           this._typeRegistry.getInstalled(asset.type)?.type.codec === undefined,
         );
+
       if (captured) {
         this._dependencySources.set(asset, captured);
       }
     }
+
     return asset;
   }
 
@@ -348,6 +352,7 @@ export class Loader {
   /** Select the current explicitly mounted representation for a resident asset's reload. @internal */
   public _reloadRepresentation(asset: CanonicalAsset, scope: LoaderScope): CanonicalAsset {
     const next = reloadAssetPackRepresentation(this._packMounts, asset);
+
     if (next !== asset) {
       const sources = captureDependencySources(
         next,
@@ -355,6 +360,7 @@ export class Loader {
         this._packMounts,
         this._typeRegistry.getInstalled(next.type)?.type.codec === undefined,
       );
+
       if (sources) {
         this._dependencySources.set(scope, sources);
         this._dependencySources.set(next, sources);
@@ -362,6 +368,7 @@ export class Loader {
         this._dependencySources.delete(scope);
       }
     }
+
     return next;
   }
 
@@ -659,9 +666,11 @@ export class Loader {
       createDependencyScope: asset => {
         const scope = new LoaderScope(this, 'dependency', asset.source, undefined, asset.basePath);
         const sources = this._dependencySources.get(asset);
+
         if (sources) {
           this._dependencySources.set(scope, sources);
         }
+
         return scope;
       },
       reloaded: (asset, resource, generation) =>

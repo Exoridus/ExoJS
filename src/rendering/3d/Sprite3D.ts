@@ -1,9 +1,9 @@
 import type { AnimationChannel } from '#animation/AnimationPose';
 import type { Box3 } from '#math/Box3';
-import { Rectangle } from '#math/Rectangle';
 import { Matrix4 } from '#math/Matrix4';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Rectangle } from '#math/Rectangle';
 import type { Spritesheet } from '#rendering/sprite/Spritesheet';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
 

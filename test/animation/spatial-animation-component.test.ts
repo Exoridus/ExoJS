@@ -1,4 +1,4 @@
-import { createModelAnimationController3D, AnimationClip3D, ModelAnimationTarget3D } from '@codexo/exojs/animation';
+import { AnimationClip3D, createModelAnimationController3D, ModelAnimationTarget3D } from '@codexo/exojs/animation';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { AnimationSystem } from '#animation/AnimationSystem';

@@ -1,12 +1,12 @@
 import { Time } from '@codexo/exojs';
 import { vi } from 'vitest';
 
-import { GpuParticleAdaptation } from '../../../src/vfx/particles/GpuParticleAdaptation';
-import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
-import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
 import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
 import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';
+import { GpuParticleAdaptation } from '../../../src/vfx/particles/GpuParticleAdaptation';
+import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
+import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 import { createWebGpuTestBackend } from './_backendSetup';
 
 /** Live particles as sorted (stage, x, y, vx, vy) rows: slot order is not part of the simulation state. */

@@ -1,5 +1,4 @@
 import type { AabbLike } from '#math/AabbLike';
-
 import type { Collider } from '#physics/2d/Collider';
 
 /**

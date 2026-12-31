@@ -3,6 +3,10 @@ import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo
 
 import { materializeRendererBindings } from '#core/extensions/materialize';
 
+import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
+import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
+import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';
+import { GpuField } from '../../../src/vfx/GpuField';
 import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
 import { CurlNoise } from '../../../src/vfx/particles/modules/CurlNoise';
 import { ParticleRenderOutput } from '../../../src/vfx/particles/ParticleRenderOutput';
@@ -10,10 +14,6 @@ import { particlesExtension } from '../../../src/vfx/particles/particlesExtensio
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 import { GpuTrailParticles } from '../../../src/vfx/particles/renderModes/GpuTrailParticles';
 import { QuadParticles } from '../../../src/vfx/particles/renderModes/QuadParticles';
-import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
-import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
-import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';
-import { GpuField } from '../../../src/vfx/GpuField';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 import { createWebGpuTestBackend } from './_backendSetup';

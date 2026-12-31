@@ -1,9 +1,9 @@
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import type { MultiRenderTarget } from '#rendering/MultiRenderTarget';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import type { SpatialShader } from './SpatialShader';
 import type { SpatialRenderView } from './spatialTypes';
 

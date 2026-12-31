@@ -1,8 +1,8 @@
 import { Rectangle } from '@codexo/exojs/math';
 import { Texture } from '@codexo/exojs/rendering';
 
-import { Skeleton, SkeletonData } from '../../../src/skeleton/index';
 import { convertSpineSkeleton } from '../../../src/importers/spine/index';
+import { Skeleton, SkeletonData } from '../../../src/skeleton/index';
 
 // Hand-written fixtures in the documented export format; no Spine example assets.
 const texture = new Texture();

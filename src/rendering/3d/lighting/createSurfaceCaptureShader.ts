@@ -1,11 +1,9 @@
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
-
-import { spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialShader, type SpatialShaderOptions } from '#rendering/3d/SpatialShader';
-
 import pbrCapture from '#rendering/3d/lighting/shaders/capturePbrSurface.wgsl';
 import fragment from '#rendering/3d/lighting/shaders/captureSurface.frag';
 import gpu from '#rendering/3d/lighting/shaders/captureSurface.wgsl';
+import { spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
+import { SpatialShader, type SpatialShaderOptions } from '#rendering/3d/SpatialShader';
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 
 /** Reuses the native vertex and material shading contract, including billboards and reflected transforms. */
 export const createSurfaceCaptureShader = (

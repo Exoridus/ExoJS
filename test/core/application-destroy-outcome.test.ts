@@ -9,6 +9,7 @@ import type { Mock } from 'vitest';
 
 import type { Voice } from '#audio/Playable';
 import { Application, ApplicationState } from '#core/Application';
+import type { Extension } from '#core/extensions/Extension';
 import { Scene } from '#core/scene/Scene';
 import {
   SceneTransition,
@@ -17,7 +18,6 @@ import {
   type SceneTransitionSession,
 } from '#core/scene/SceneTransition';
 import type { System } from '#core/System';
-import type { Extension } from '#core/extensions/Extension';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({
   WebGl2Backend: vi.fn().mockImplementation(function () {

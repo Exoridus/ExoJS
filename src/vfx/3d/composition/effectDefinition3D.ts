@@ -1,7 +1,5 @@
 import type { Vector3Like } from '#math/Vector3';
-
 import type { ParticleSubEmission3D } from '#vfx/3d/particleTypes3D';
-
 import type {
   CustomEffectLayer,
   EffectParameterDeclarations,

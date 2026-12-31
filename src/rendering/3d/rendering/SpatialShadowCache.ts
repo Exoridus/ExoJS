@@ -1,7 +1,6 @@
 import type { Matrix4 } from '#math/Matrix4';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-
 import type { Camera3D } from '#rendering/3d/Camera3D';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
 
 import type { PreparedLayer } from './spatialRendering';
 

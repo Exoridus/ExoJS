@@ -3,8 +3,8 @@ import { type PassContext, RenderTexture, TextureFormat, View } from '@codexo/ex
 import { describe, expect, test, vi } from 'vitest';
 
 import { RadianceField, type TransportBinding } from '../../../src/lighting/2d/backends/radianceField';
-import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
+import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 
 /**
  * The filters are built inside {@link RadianceField.useTransport} and are not

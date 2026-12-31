@@ -1,6 +1,6 @@
-import type { Destroyable } from '#core/types';
-import { logger } from '#core/Logger';
 import type { LoaderScope } from '#assets/LoaderScope';
+import { logger } from '#core/Logger';
+import type { Destroyable } from '#core/types';
 
 import type { MapObjectSpawner } from './MapObjectSpawner';
 import type { MapSpawnSession } from './MapSpawnSession';

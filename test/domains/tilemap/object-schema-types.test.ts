@@ -14,7 +14,7 @@
  */
 
 import type { PolygonObject, TileMapObject, TileProperties } from '@codexo/exojs/tilemap';
-import { TileMapObjectKind, ObjectLayer, TileMap } from '@codexo/exojs/tilemap';
+import { ObjectLayer, TileMap, TileMapObjectKind } from '@codexo/exojs/tilemap';
 import { describe, expectTypeOf, it } from 'vitest';
 
 const EntityType = { Spawn: 'spawn', Trigger: 'trigger', Pickup: 'pickup' } as const;

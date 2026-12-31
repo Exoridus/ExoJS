@@ -2,11 +2,11 @@ import { Color } from '@codexo/exojs';
 import { DataTexture, RenderTexture, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import type { SpatialSamplerOptions } from '#rendering/3d/spatialTypes';
 

@@ -1,35 +1,47 @@
 import { Color } from '#core/Color';
-import { Matrix } from '#math/Matrix';
-import type { Rectangle } from '#math/Rectangle';
-import { BlendModes, ScaleModes, TextureFormat } from '#rendering/types';
-import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { Filter } from '#rendering/filters/Filter';
-import { FilterPass } from '#rendering/FilterPass';
-import { Geometry } from '#rendering/geometry/Geometry';
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
-import { MeshMaterial } from '#rendering/material/MeshMaterial';
-import type { PassContext } from '#rendering/PassContext';
-import { RenderBatch } from '#rendering/RenderBatch';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Shader } from '#rendering/shader/Shader';
-import { Texture } from '#rendering/texture/Texture';
-import { UniformType } from '#rendering/uniforms/UniformType';
-import { View } from '#rendering/View';
-
+import lightCompositeFragment from '#lighting/2d/backends/shaders/light-composite.frag';
+import lightCompositeVertex from '#lighting/2d/backends/shaders/light-composite.vert';
+import lightCompositeWgsl from '#lighting/2d/backends/shaders/light-composite.wgsl';
+import occluderDebugFragment from '#lighting/2d/backends/shaders/occluder-debug.frag';
+import occluderDebugVertex from '#lighting/2d/backends/shaders/occluder-debug.vert';
+import occluderDebugWgsl from '#lighting/2d/backends/shaders/occluder-debug.wgsl';
+import occluderMaskFragment from '#lighting/2d/backends/shaders/occluder-mask.frag';
+import occluderMaskVertex from '#lighting/2d/backends/shaders/occluder-mask.vert';
+import occluderMaskWgsl from '#lighting/2d/backends/shaders/occluder-mask.wgsl';
+import sunQuadFragment from '#lighting/2d/backends/shaders/sun-quad.frag';
+import sunQuadVertex from '#lighting/2d/backends/shaders/sun-quad.vert';
+import sunQuadWgsl from '#lighting/2d/backends/shaders/sun-quad.wgsl';
 import type { DensityMedium } from '#lighting/2d/DensityMedium';
 import type { FieldEmission, FieldEmissionDraw } from '#lighting/2d/FieldEmission';
 import type { LightingDebugView, LightingQuality } from '#lighting/2d/Lighting';
 import type { LightingHost } from '#lighting/2d/LightingHost';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import type { Light } from '#lighting/2d/lights/Light';
 import { lightFalloff, lightHalfLength, lightHeight } from '#lighting/2d/lights/reach';
 import { SpotLight } from '#lighting/2d/lights/SpotLight';
-import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import { assertNumericNormalTexture, normalGreenSign } from '#lighting/2d/normals/NormalSource';
 import type { NormalSurface } from '#lighting/2d/normals/NormalSurface';
 import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
 import type { OccluderDrawable } from '#lighting/2d/occluders/OccluderSource';
 import { buildShadowRow, buildSunShadowRow, shadowRowStride, shadowRowTexels } from '#lighting/2d/occluders/shadowMap';
+import { Matrix } from '#math/Matrix';
+import type { Rectangle } from '#math/Rectangle';
+import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
+import { FilterPass } from '#rendering/FilterPass';
+import type { Filter } from '#rendering/filters/Filter';
+import { Geometry } from '#rendering/geometry/Geometry';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import type { PassContext } from '#rendering/PassContext';
+import { RenderBatch } from '#rendering/RenderBatch';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import { BlendModes, ScaleModes, TextureFormat } from '#rendering/types';
+import { UniformType } from '#rendering/uniforms/UniformType';
+import { View } from '#rendering/View';
+
 import { collectAlphaMasks, destroyAlphaMaskBatches, drawAlphaMasks } from './alphaMask';
 import { pickDebugTexture, releaseDestroyedBatches } from './backendHelpers';
 import { fieldGrid } from './fieldGrid';
@@ -43,18 +55,6 @@ import {
   type NormalBatchGroup,
   releaseUnusedNormalBatches,
 } from './normalBatches';
-import lightCompositeFragment from '#lighting/2d/backends/shaders/light-composite.frag';
-import lightCompositeVertex from '#lighting/2d/backends/shaders/light-composite.vert';
-import lightCompositeWgsl from '#lighting/2d/backends/shaders/light-composite.wgsl';
-import occluderDebugFragment from '#lighting/2d/backends/shaders/occluder-debug.frag';
-import occluderDebugVertex from '#lighting/2d/backends/shaders/occluder-debug.vert';
-import occluderDebugWgsl from '#lighting/2d/backends/shaders/occluder-debug.wgsl';
-import occluderMaskFragment from '#lighting/2d/backends/shaders/occluder-mask.frag';
-import occluderMaskVertex from '#lighting/2d/backends/shaders/occluder-mask.vert';
-import occluderMaskWgsl from '#lighting/2d/backends/shaders/occluder-mask.wgsl';
-import sunQuadFragment from '#lighting/2d/backends/shaders/sun-quad.frag';
-import sunQuadVertex from '#lighting/2d/backends/shaders/sun-quad.vert';
-import sunQuadWgsl from '#lighting/2d/backends/shaders/sun-quad.wgsl';
 import { marchedDepthLowScale, ShadowMarchFiller } from './shadowMarch';
 import {
   activeSunCount,

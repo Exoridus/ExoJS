@@ -1,20 +1,20 @@
 import { Color, logger } from '@codexo/exojs';
 import { Loader } from '@codexo/exojs/assets';
 import { Ray3 } from '@codexo/exojs/math';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { describe, expect, test, vi } from 'vitest';
 
+import { GltfAssetType } from '#importers/gltf/GltfAssetType';
+import { PointLight3D } from '#lighting/3d/PointLight3D';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
-import { GltfAssetType } from '#importers/gltf/GltfAssetType';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { ScreenSpaceLighting } from '#rendering/3d/lighting/ScreenSpaceLighting';
 import { Material3D } from '#rendering/3d/Material3D';
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
-import { PointLight3D } from '#lighting/3d/PointLight3D';
 import { createSpatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { SpatialShader } from '#rendering/3d/SpatialShader';
 

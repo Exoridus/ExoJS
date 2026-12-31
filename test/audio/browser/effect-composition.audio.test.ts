@@ -1,7 +1,5 @@
 import { userEvent } from 'vitest/browser';
 
-import constantStage from '../../domains/audio-fx/fixtures/constant-stage.worklet.ts?worklet';
-
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext } from '#audio/audioContext';
 import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
@@ -12,6 +10,8 @@ import { snapshotEffects } from '#audio/playbackEffects';
 import { PreparedPlayback } from '#audio/PreparedPlayback';
 import { SoundVoice } from '#audio/SoundVoice';
 import { Time } from '#core/units';
+
+import constantStage from '../../domains/audio-fx/fixtures/constant-stage.worklet.ts?worklet';
 
 const rate = 48000;
 
@@ -270,12 +270,14 @@ test('holds a custom voice across fades, bus changes, sends and a self-generatin
   const context = new OfflineAudioContext(4, 8192, rate);
   const merger = context.createChannelMerger(4);
   merger.connect(context.destination);
+
   const route = (channel: number): AudioBus => {
     const input = context.createGain();
     input.connect(merger, 0, channel);
 
     return { getInputNode: () => input, parent: null, effectsReady: Promise.resolve(), _effectsInstalled: true } as unknown as AudioBus;
   };
+
   const oldBus = route(0);
   const newBus = route(1);
   const send = route(2);
@@ -308,6 +310,7 @@ test('holds a custom voice across fades, bus changes, sends and a self-generatin
     expect(prepared.start().advancing).toBe(true);
     await context.resume();
     const result = await rendering;
+
     for (const [channel, level] of [0, 0.25, 0.4, 0.25].entries()) {
       const samples = result.getChannelData(channel);
       expect(samples.subarray(0, 4096).every(sample => sample === 0)).toBe(true);

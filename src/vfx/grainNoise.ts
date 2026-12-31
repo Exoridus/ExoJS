@@ -1,6 +1,5 @@
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 import { Shader } from '#rendering/shader/Shader';
-
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 import hashGlsl from '#vfx/shaders/chunks/grain-hash.frag';
 import hashWgsl from '#vfx/shaders/chunks/grain-hash.wgsl';
 import noiseGlsl from '#vfx/shaders/chunks/grain-noise.frag';

@@ -7,10 +7,10 @@ import {
   Curve,
   type ParticleBatch,
   ParticleSystem,
-  UniformDistribution,
+  ParticleUpdateModule,
   RateSpawn,
   ScaleOverLifetime,
-  ParticleUpdateModule,
+  UniformDistribution,
   UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 

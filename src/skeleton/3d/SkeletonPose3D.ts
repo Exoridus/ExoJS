@@ -1,10 +1,9 @@
-import { Signal } from '#core/Signal';
-import { Matrix4 } from '#math/Matrix4';
-
-import { requireValue } from '#math/deformationData';
-import type { Node3D } from '#rendering/3d/Node3D';
-import { matrixHandedness, multiplyAt, sameElements } from '#math/skinningMath';
 import { dispatchResourceSignal } from '#core/resourceSignals';
+import { Signal } from '#core/Signal';
+import { requireValue } from '#math/deformationData';
+import { Matrix4 } from '#math/Matrix4';
+import { matrixHandedness, multiplyAt, sameElements } from '#math/skinningMath';
+import type { Node3D } from '#rendering/3d/Node3D';
 
 import type { SkeletonDefinition3D } from './SkeletonDefinition3D';
 

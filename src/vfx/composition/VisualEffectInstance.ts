@@ -4,8 +4,8 @@ import type { CompletionOutcome } from '#core/Completion';
 import type { SceneNode } from '#core/SceneNode';
 import type { Signal } from '#core/Signal';
 import { Matrix } from '#math/Matrix';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { Container } from '#rendering/Container';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderNode } from '#rendering/RenderNode';
 import type { Texture } from '#rendering/texture/Texture';
 

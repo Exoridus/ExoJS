@@ -26,12 +26,13 @@ export { OpticalGlow } from './OpticalGlow';
 export type { RefractionFilterOptions } from './RefractionFilter';
 export { RefractionFilter } from './RefractionFilter';
 // Particle classes keep their canonical implementation and lazy native bindings.
-export * from '#vfx/composition/index';
 export { DensitySurface, type DensitySurfaceOptions } from './DensitySurface';
 export { EnergyBeam, type EnergyBeamOptions } from './EnergyBeam';
 export { type Metaball, MetaballField, type MetaballFieldOptions } from './MetaballField';
 export { ParticleFieldContribution, type ParticleFieldContributionOptions } from './ParticleFieldContribution';
 export { SignedDistanceField, type SignedDistanceFieldMask, type SignedDistanceFieldOptions } from './SignedDistanceField';
+export * from '#vfx/composition/index';
+export * from '#vfx/particles/index';
 export { BurnAwaySceneTransition } from '#vfx/transitions/BurnAwaySceneTransition';
 export { ParticleDissolveSceneTransition } from '#vfx/transitions/ParticleDissolveSceneTransition';
 export type { ParticleMorphSceneTransitionOptions } from '#vfx/transitions/ParticleMorphSceneTransition';
@@ -46,4 +47,3 @@ export {
   type ProceduralTransitionStyle,
 } from '#vfx/transitions/ProceduralSceneTransition';
 export { StarIrisSceneTransition } from '#vfx/transitions/StarIrisSceneTransition';
-export * from '#vfx/particles/index';

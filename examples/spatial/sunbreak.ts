@@ -1,13 +1,13 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
 import {
+  AnimationClip3D,
   createModelAnimationController3D,
   LimbAnchor3D,
+  ModelAnimationTarget3D,
   MotionWarp3D,
   PoseModifierStack3D,
   type PosePass3D,
   RootMotion3D,
-  AnimationClip3D,
-  ModelAnimationTarget3D,
   TwoBoneIk3D,
 } from '@codexo/exojs/animation';
 import { Keyboard } from '@codexo/exojs/input';

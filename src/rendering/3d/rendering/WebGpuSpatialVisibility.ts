@@ -1,10 +1,9 @@
 import type { Frustum } from '#math/Frustum';
+import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
+import visibilitySource from '#rendering/3d/rendering/shaders/spatialVisibility.wgsl';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import type { SpatialOcclusion } from './SpatialOcclusion';
-
-import visibilitySource from '#rendering/3d/rendering/shaders/spatialVisibility.wgsl';
 import { type PreparedLayer, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilityExecutor, SpatialVisibilitySelection } from './spatialVisibility';
 import { allocateGpuBuffers, supportsWebGpuSpatialVisibility, visibilityViewsBytes as viewsBytes } from './webGpuSpatialBuffers';

@@ -2,10 +2,10 @@ import { Time } from '@codexo/exojs';
 import { AudioInstrument, AudioSystem, getAudioContext, registerAudioWorkletProcessor, Sound } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
-import { AudioTimeline } from '../../../src/audio/music/AudioTimeline';
 import { PcmCapture, type PcmCaptureBlock } from '../../../src/audio/dsp/PcmCapture';
+import captureSource from '../../../src/audio/dsp/worklets/pcmCapture.worklet.ts?worklet';
+import { AudioTimeline } from '../../../src/audio/music/AudioTimeline';
 import { TempoMap } from '../../../src/audio/music/TempoMap';
-import captureSource from '../../../src/audio/dsp/worklets/pcm-capture.worklet.ts?worklet';
 import captureTraceSource from '../../domains/audio-fx/fixtures/pcm-capture-trace.worklet.ts?worklet';
 import { recordInstrumentEvidence } from './_instrumentFixture';
 

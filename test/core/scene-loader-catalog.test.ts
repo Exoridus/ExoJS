@@ -3,8 +3,8 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import type { LoadingQueue } from '#assets/LoadingQueue';
 import type { Application } from '#core/Application';
-import { SceneLoader } from '#core/scene/SceneLoader';
 import { materializeAssetTypes } from '#core/extensions/materialize';
+import { SceneLoader } from '#core/scene/SceneLoader';
 import { Texture } from '#rendering/texture/Texture';
 
 // Mirrors test/assets/catalog-adopt.test.ts's texture harness (createImageBitmap

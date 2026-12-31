@@ -1076,6 +1076,7 @@ describe('serialization — anchor', () => {
       .setTextureFrame(new Rectangle(0, 0, 20, 20))
       .setAnchor(ax, ay)
       .setPivot(x, y);
+
     for (let iteration = 0; iteration < 2; iteration++) {
       const data = JSON.parse(JSON.stringify(serializeTree(sprite, loader))) as SerializedNode;
       expect(data.originX).toBe(ax || x ? x : undefined);
@@ -1083,8 +1084,12 @@ describe('serialization — anchor', () => {
       sprite = deserializeTree(data, loader) as Sprite;
       expect([sprite.anchor.x, sprite.anchor.y, sprite.pivot.x, sprite.pivot.y]).toEqual([ax, ay, x, y]);
     }
+
     sprite.setTextureFrame(new Rectangle(0, 0, 12, 16));
-    if (ax && ay) expect([sprite.pivot.x, sprite.pivot.y]).toEqual([6, 8]);
+
+    if (ax && ay) {
+      expect([sprite.pivot.x, sprite.pivot.y]).toEqual([6, 8]);
+    }
   });
 
   it('lets an explicitly stored origin win over the anchor it would derive', () => {

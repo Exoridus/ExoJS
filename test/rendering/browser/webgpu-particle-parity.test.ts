@@ -1,7 +1,7 @@
 import { Time } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
 import { Texture } from '@codexo/exojs/rendering';
-import { ParticleDeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
+import { type ParticleDeathContext, ParticleDeathModule, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';

@@ -1,5 +1,6 @@
 import { checkAbort, GLTF_LIMITS, integer, requireGltfValue } from '#importers/gltf/gltfChecks';
 import { MeshoptBatchError } from '#importers/gltf/gltfMeshopt';
+
 import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 
 export interface MeshoptWorkerPoolOptions {

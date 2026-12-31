@@ -1,3 +1,6 @@
+import { spatialParticleSimulationSource } from '../../src/vfx/3d/gpu/GpuParticlePopulation3D';
+import { distortionShaderSources3D } from '../../src/vfx/3d/optical/distortionShaderSources3D';
+import { createParticleShaderSources3D } from '../../src/vfx/3d/rendering/particleShaderSources3D';
 import { composeParticlePopulationSource } from '../../src/vfx/particles/gpu/composeParticlePopulationSource';
 import { composeParticleGlSource } from '../../src/vfx/particles/gpu/particleGlSource';
 import { composeParticleWgslSource } from '../../src/vfx/particles/gpu/particleWgslSource';
@@ -11,9 +14,6 @@ import { Turbulence } from '../../src/vfx/particles/modules/Turbulence';
 import { meshParticleShader, quadParticleShader, stripParticleShader } from '../../src/vfx/particles/renderModes/particleShaders';
 import { ParticleShape } from '../../src/vfx/particles/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../../src/vfx/particles/sampling/ShapeCorrespondence';
-import { spatialParticleSimulationSource } from '../../src/vfx/3d/gpu/GpuParticlePopulation3D';
-import { distortionShaderSources3D } from '../../src/vfx/3d/optical/distortionShaderSources3D';
-import { createParticleShaderSources3D } from '../../src/vfx/3d/rendering/particleShaderSources3D';
 
 const source = new ParticleShape([0, 0, 10, 20]);
 const target = new ParticleShape([20, 10, 0, 0]);

@@ -1,6 +1,6 @@
-import type { Node3D } from '#rendering/3d/Node3D';
 import { PunctualLight3D } from '#lighting/3d/PunctualLight3D';
 import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import type { Node3D } from '#rendering/3d/Node3D';
 
 import { fail, GLTF_LIMITS, type GltfRecord, integer, name, number, record, records, requireGltfValue, tuple } from './gltfData';
 import type { GltfNodeDefinition, GltfTables } from './gltfDocument';

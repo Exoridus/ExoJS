@@ -1,5 +1,4 @@
 import type { AssetMount } from './AssetMount';
-
 import { type AssetLocator, type CanonicalAsset, canonicalizeSource } from './canonicalKey';
 
 /** Controls explicit replacement when two mounted packs declare the same logical asset. */
@@ -75,9 +74,11 @@ export const mountAssetPack = (
     promise: state.tail
       .then(async () => {
         assertPendingMount(state, record);
+
         if (typeof pack.read !== 'function') {
           throw new TypeError('An asset mount must supply read().');
         }
+
         // Cancellation must release the registration queue even when a borrowed
         // provider cannot interrupt its own I/O. Observe late rejections too.
         if (pack.open !== undefined) {
@@ -87,6 +88,7 @@ export const mountAssetPack = (
             const abort = (): void => reject(signal.reason);
             const cleanup = (): void => signal.removeEventListener('abort', abort);
             signal.addEventListener('abort', abort, { once: true });
+
             try {
               open.call(pack, { signal }).then(resolve, reject).finally(cleanup);
             } catch (error) {
@@ -95,14 +97,17 @@ export const mountAssetPack = (
             }
           });
         }
+
         assertPendingMount(state, record);
 
         const keys = [...pack.keys()];
         const locators = keys.map(key => canonicalizeSource(basePath, key).normalize('NFC'));
 
         const unique = new Set<AssetLocator>();
+
         for (const key of keys) {
           const entry = pack.entry(key);
+
           if (
             !entry ||
             typeof entry.type !== 'string' ||
@@ -113,12 +118,16 @@ export const mountAssetPack = (
             throw new TypeError(`Invalid asset mount entry "${key}".`);
           }
         }
+
         assertPendingMount(state, record);
+
         for (const locator of locators) {
           if (unique.has(locator)) {
             throw new Error(`Duplicate asset locator "${locator.slice(4)}" within one mount.`);
           }
+
           unique.add(locator);
+
           if (!replace && state.sources.has(locator)) {
             throw new Error(`Asset pack collision at "${locator.slice(4)}". Use collision: 'replace' explicitly to override it.`);
           }

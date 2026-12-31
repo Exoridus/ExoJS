@@ -1,10 +1,10 @@
-import { checkDomainEdges } from './ci/check-domain-edges.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { checkDomainEdges } from './ci/check-domain-edges.ts';
 import { runtimeEntries } from './lib/runtime-entries.ts';
 
 interface PackageJson {

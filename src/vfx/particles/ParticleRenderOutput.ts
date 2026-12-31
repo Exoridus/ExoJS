@@ -1,12 +1,12 @@
 import type { RendererBinding } from '#core/extensions/Extension';
 import type { Matrix } from '#math/Matrix';
-import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { Drawable } from '#rendering/Drawable';
+import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import type { Texture } from '#rendering/texture/Texture';
-
-import { ParticleSystem } from './ParticleSystem';
 import type { ParticleRenderMode } from '#vfx/particles/renderModes/ParticleRenderMode';
 import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
+
+import { ParticleSystem } from './ParticleSystem';
 
 /** Independent presentation of a borrowed population; native resources and transforms remain explicit. */
 export interface ParticleRenderOutputOptions {

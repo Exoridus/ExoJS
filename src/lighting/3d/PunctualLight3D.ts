@@ -1,6 +1,6 @@
 import { Vector3, type Vector3Like } from '#math/Vector3';
-
 import type { Node3D } from '#rendering/3d/Node3D';
+
 import { swap } from './SpatialLightAssignment';
 
 const origin = { x: 0, y: 0, z: 0 };

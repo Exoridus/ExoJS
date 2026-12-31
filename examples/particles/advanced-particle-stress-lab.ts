@@ -9,8 +9,8 @@ import {
   Drag,
   type ParticleEmitter,
   particlesExtension,
-  ParticleSystem,
   ParticleSpawnModule,
+  ParticleSystem,
   SpawnOnEvent,
   TrailParticles,
 } from '@codexo/exojs/vfx';

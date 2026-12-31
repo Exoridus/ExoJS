@@ -1,7 +1,7 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { RenderBackendType } from '#rendering/RenderBackendType';
 
 /** Ordinary rendering pauses during recovery; strict field preparation remains an advanced error boundary. */
 export const isVfxBackendAvailable = (backend: RenderBackend): boolean =>

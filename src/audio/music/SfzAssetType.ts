@@ -1,11 +1,11 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { textSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
 import { AudioInstrument } from '#audio/AudioInstrument';
+import { sfzInstrumentFormat } from '#audio/formats/musicalFormats';
 import { Sound } from '#audio/Sound';
 
 import { resolveMusicalPath } from './musicalAssetData';
-import { sfzInstrumentFormat } from '#audio/formats/musicalFormats';
 import { loadSfz } from './sfz';
 
 /** SFZ mappings acquire their relative sample dependencies through the native Loader. */

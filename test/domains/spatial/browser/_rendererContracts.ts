@@ -1,13 +1,14 @@
 import { Color } from '@codexo/exojs';
 import { Matrix4 } from '@codexo/exojs/math';
 import { Vector3 } from '@codexo/exojs/math';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderingContext, RenderTexture, Sprite, Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { TextureFormat } from '@codexo/exojs/rendering';
 import { DataTexture } from '@codexo/exojs/rendering';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
@@ -16,7 +17,6 @@ import { Material3D } from '#rendering/3d/Material3D';
 import { Mesh3D } from '#rendering/3d/Mesh3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { createSpatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { SpatialRenderView } from '#rendering/3d/spatialTypes';

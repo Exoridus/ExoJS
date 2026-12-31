@@ -1,19 +1,19 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import type { AssetSourceCodec } from '#assets/AssetSourceCodec';
-import { type AssetRequest, AssetType } from '#assets/AssetType';
 import { binarySourceCodec } from '#assets/AssetSourceCodec';
+import { type AssetRequest, AssetType } from '#assets/AssetType';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
 import type { ChunkPayload, ChunkSource } from '#tilemap/ChunkSource';
-import type { ObjectPoint, TileMapObject, TextStyle } from '#tilemap/ObjectLayer';
-import type { ResolvedTile, TileAnimationFrame, TileDefinition, TileProperties, TilePropertyValue, TileTransform } from '#tilemap/types';
 import { ImageLayer } from '#tilemap/ImageLayer';
+import type { ObjectPoint, TextStyle, TileMapObject } from '#tilemap/ObjectLayer';
 import { ObjectLayer } from '#tilemap/ObjectLayer';
-import { packTile, TilePropertyKind } from '#tilemap/types';
 import { TileLayer } from '#tilemap/TileLayer';
 import { TileMap } from '#tilemap/TileMap';
 import { TileProjection } from '#tilemap/TileProjection';
 import { TileSet } from '#tilemap/TileSet';
+import type { ResolvedTile, TileAnimationFrame, TileDefinition, TileProperties, TilePropertyValue, TileTransform } from '#tilemap/types';
+import { packTile, TilePropertyKind } from '#tilemap/types';
 
 import type {
   TiledChunkData,

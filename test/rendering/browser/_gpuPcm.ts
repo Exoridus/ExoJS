@@ -7,7 +7,7 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
 import exampleSource from '../../../examples/audio-fx/gpu-pcm-stream.ts?raw';
-import pcmStreamWorkletSource from '../../../src/audio/dsp/worklets/pcm-stream.worklet.ts?worklet';
+import pcmStreamWorkletSource from '../../../src/audio/dsp/worklets/pcmStream.worklet.ts?worklet';
 import pcmFenceWorkletSource from '../../domains/audio-fx/fixtures/pcm-fence.worklet.ts?worklet';
 import { driveUntilSettled } from './_pixelReaderDrive';
 

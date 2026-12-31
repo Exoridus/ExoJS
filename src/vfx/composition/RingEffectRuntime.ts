@@ -1,7 +1,7 @@
 import { Color } from '#core/Color';
-import { BlendModes } from '#rendering/types';
 import { Drawable } from '#rendering/Drawable';
 import { Graphics } from '#rendering/primitives/Graphics';
+import { BlendModes } from '#rendering/types';
 
 import type { EffectParameterValue, EffectProperty, RingEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';

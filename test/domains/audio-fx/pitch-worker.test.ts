@@ -1,9 +1,9 @@
 import { Time } from '@codexo/exojs';
 
 import { PitchEstimator, type PitchObservation } from '../../../src/audio/dsp/processors/PitchEstimator';
+import source from '../../../src/audio/dsp/workers/pitch.worker.ts?worker';
 import { MelodyMatcher } from '../../../src/audio/music/MelodyMatcher';
 import { MelodyReference } from '../../../src/audio/music/MelodyReference';
-import source from '../../../src/audio/dsp/workers/pitch.worker.ts?worker';
 
 interface BlockResult {
   type: 'result';

@@ -1,7 +1,7 @@
 import { getAudioContext } from '@codexo/exojs/audio';
 
-import { BeatDetector } from '../../../src/audio/music/BeatDetector';
 import { OnsetEvidenceRing } from '../../../src/audio/dsp/worklets/OnsetEvidenceRing';
+import { BeatDetector } from '../../../src/audio/music/BeatDetector';
 
 describe('estimated musical time', () => {
   beforeEach(() => {

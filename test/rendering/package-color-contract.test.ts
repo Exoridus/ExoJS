@@ -155,6 +155,7 @@ const sourceFiles = (directory: string): string[] => {
 describe('package colour boundary inventory', () => {
   test('every discovered package has exactly one recorded outcome', () => {
     expect([...discoveredPackages(), ...Object.keys(domainRoots)].sort()).toEqual(Object.keys(PACKAGE_OUTCOMES).sort());
+
     for (const root of Object.values(domainRoots)) {
       expect(existsSync(join(repoRoot, 'src', root))).toBe(true);
     }

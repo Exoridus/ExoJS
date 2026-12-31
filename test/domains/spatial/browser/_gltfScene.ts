@@ -1,14 +1,14 @@
 import { Color } from '@codexo/exojs';
 import { Loader } from '@codexo/exojs/assets';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture } from '@codexo/exojs/rendering';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect } from 'vitest';
 
-import { Camera3D } from '#rendering/3d/Camera3D';
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { Camera3D } from '#rendering/3d/Camera3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { SpatialPreparation } from '#rendering/3d/scene/SpatialPreparation';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 
 /** Reuse the licensed Khronos BoxTextured geometry. Alternate the textured and solid pipelines on live batches. */

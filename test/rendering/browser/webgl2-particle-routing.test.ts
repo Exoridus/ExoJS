@@ -1,12 +1,12 @@
-import { Time } from '#core/units';
 import { materializeRendererBindings } from '#core/extensions/materialize';
+import { Time } from '#core/units';
 import { Container } from '#rendering/Container';
 import { Texture } from '#rendering/texture/Texture';
 
 import {
   ApplyForce,
-  ParticleDeathModule,
   type ParticleDeathContext,
+  ParticleDeathModule,
   particlesExtension,
   ParticleSystem,
   ParticleUpdateModule,

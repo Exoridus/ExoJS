@@ -1,6 +1,6 @@
 import type { Scene } from '#core/scene/Scene';
-import type { Seconds } from '#core/units';
 import type { SystemContext } from '#core/System';
+import type { Seconds } from '#core/units';
 
 import type { NavigationAgentComponent } from './NavigationAgentComponent';
 

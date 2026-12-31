@@ -1,5 +1,4 @@
 import type { Material } from '#rendering/material/Material';
-
 import type { ColorGradient } from '#vfx/particles/distributions/ColorGradient';
 import type { LifetimeFunction } from '#vfx/particles/distributions/Distribution';
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';

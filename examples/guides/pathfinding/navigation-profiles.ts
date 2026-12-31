@@ -1,18 +1,18 @@
 import {
   GridSpace,
   NavigationActions,
+  NavigationAgent3D,
   NavigationConditions,
   type NavigationExecution,
   NavigationGrid,
-  NavigationPolicy,
-  type PathEdge,
-  Pathfinder,
-  WaypointGraph,
-  NavigationAgent3D,
   type NavigationLink3D,
   type NavigationMesh3D,
   type NavigationMotion3D,
+  NavigationPolicy,
   NavigationQuery3D,
+  type PathEdge,
+  Pathfinder,
+  WaypointGraph,
 } from '@codexo/exojs/navigation';
 
 // #region guide:profile-grid

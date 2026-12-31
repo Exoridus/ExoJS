@@ -1,7 +1,7 @@
 import type { AudioEffectDefinition } from '#audio/AudioEffect';
 import { WorkletEffect } from '#audio/WorkletEffect';
 
-import pitchShiftWorkletSource from '../worklets/pitch-shift.worklet.ts?worklet';
+import pitchShiftWorkletSource from '../worklets/pitchShift.worklet.ts?worklet';
 
 export interface PitchShiftEffectOptions {
   /** Pitch ratio. 1.0 = no change, 0.5 = octave down, 2.0 = octave up. Default 1.0. */

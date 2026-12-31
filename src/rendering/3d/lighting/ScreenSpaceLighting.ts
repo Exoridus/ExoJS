@@ -1,16 +1,15 @@
-import { Matrix4 } from '#math/Matrix4';
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { ScaleModes, TextureFormat } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
-import { writeSpatialPixelViewport } from '#rendering/3d/rendering/spatialViewport';
 import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { Matrix4 } from '#math/Matrix4';
+import { writeSpatialPixelViewport } from '#rendering/3d/rendering/spatialViewport';
 import type { SpatialIllumination, SpatialIlluminationCapture } from '#rendering/3d/SpatialIllumination';
 import type { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { SpatialRenderView } from '#rendering/3d/spatialTypes';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { ScaleModes, TextureFormat } from '#rendering/types';
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { createSurfaceCaptureShader } from './createSurfaceCaptureShader';
 import { LightingComposite } from './LightingComposite';

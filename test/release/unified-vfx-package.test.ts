@@ -28,7 +28,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/assets/forma
         const { output } = await build.generate({ format: 'es', minify: true, preserveModules: true, entryFileNames: '[name].js' });
 
         return output
-          .map(item => (item.type === 'chunk' ? item.fileName + ' ' + item.code : ''))
+          .map(item => (item.type === 'chunk' ? `${item.fileName} ${item.code}` : ''))
           .sort()
           .join('\n');
       } finally {

@@ -1,7 +1,6 @@
 import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
 import { Shader } from '#rendering/shader/Shader';
 import { UniformType } from '#rendering/uniforms/UniformType';
-
 import fragment from '#vfx/shaders/chunks/particle-transition.frag';
 import vertex from '#vfx/shaders/chunks/particle-transition.vert';
 import wgsl from '#vfx/shaders/chunks/particle-transition.wgsl';

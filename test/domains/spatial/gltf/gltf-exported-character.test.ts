@@ -6,8 +6,8 @@ import { Time } from '@codexo/exojs';
 import { AnimationSystem } from '@codexo/exojs/animation';
 import { describe, expect, test } from 'vitest';
 
-import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';
+import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { Node3D } from '#rendering/3d/Node3D';
 
 import { createGltfLoader } from './gltfTestData';

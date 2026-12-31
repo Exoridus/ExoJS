@@ -1,11 +1,11 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import type { LoaderScope } from '#assets/LoaderScope';
 import { AssetType } from '#assets/AssetType';
-import type { MapLevelLoadContext } from '#tilemap/MapWorldRuntime';
+import type { LoaderScope } from '#assets/LoaderScope';
 import type { MapWorld } from '#tilemap/MapWorld';
+import type { MapLevelLoadContext } from '#tilemap/MapWorldRuntime';
+import { MapWorldRuntime } from '#tilemap/MapWorldRuntime';
 import type { TileMap } from '#tilemap/TileMap';
 import type { TileSet } from '#tilemap/TileSet';
-import { MapWorldRuntime } from '#tilemap/MapWorldRuntime';
 
 import type { LdtkData, LdtkLevel } from './LdtkData';
 import { ldtkProjectFormat } from './ldtkFormat';

@@ -1,7 +1,6 @@
 import type { Seconds } from '#core/units';
 import type { PointLike } from '#math/PointLike';
 import { Mesh, type MeshOptions } from '#rendering/mesh/Mesh';
-
 import type { ColorGradient } from '#vfx/particles/distributions/ColorGradient';
 import type { LifetimeFunction } from '#vfx/particles/distributions/Distribution';
 

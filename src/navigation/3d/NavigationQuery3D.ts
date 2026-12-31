@@ -1,8 +1,8 @@
 import type { Vector3Like } from '#math/Vector3';
-
 import { runSearch } from '#navigation/core/search';
 import { SearchState } from '#navigation/core/SearchState';
 import { type NavigationDenial, NavigationPolicy, positive } from '#navigation/NavigationPolicy';
+
 import { type NavigationWaypoint3D, smooth } from './corridor';
 import { closest, distance } from './geometry';
 import type { NavigationMesh3D } from './NavigationMesh3D';

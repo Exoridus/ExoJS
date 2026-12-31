@@ -1,8 +1,7 @@
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { TextureFormat } from '#rendering/types';
-
-import { dispatchResourceSignal } from '#core/resourceSignals';
 
 import { bakePbrEnvironment } from './pbrEnvironmentBake';
 import { registerPbrEnvironment } from './pbrEnvironmentIdentity';

@@ -1,12 +1,11 @@
 import type { Vector3 } from '#math/Vector3';
-
 import type { Camera3D } from '#rendering/3d/Camera3D';
-import type { SpatialLight, SpatialLightAssignment, SpatialLightAssignmentMode } from './SpatialLightAssignment';
-import { spatialLightAssignmentCapacity } from './SpatialLightAssignment';
 
 import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
 import type { PunctualLight3D } from './PunctualLight3D';
+import type { SpatialLight, SpatialLightAssignment, SpatialLightAssignmentMode } from './SpatialLightAssignment';
+import { spatialLightAssignmentCapacity } from './SpatialLightAssignment';
 
 const finiteFloat = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(Math.fround(value));
 const nonnegativeFloat = (value: unknown): boolean => finiteFloat(value) && value >= 0;

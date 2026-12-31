@@ -1,9 +1,7 @@
 import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
-
+import simulationSource from '#vfx/particles/gpu/shaders/particle-simulate.vert';
 import type { GlslContribution } from '#vfx/particles/modules/GlslContribution';
 import type { ParticleUniformPrimitive } from '#vfx/particles/modules/ParticleShaderContribution';
-
-import simulationSource from '#vfx/particles/gpu/shaders/particle-simulate.vert';
 
 const glslTypes = new Map<ParticleUniformPrimitive, string>([
   ['f32', 'float'],

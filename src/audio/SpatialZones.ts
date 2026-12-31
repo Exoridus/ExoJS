@@ -1,7 +1,7 @@
-import type { VirtualAudioListener } from './VirtualAudioListener';
 import type { AudioSend } from './AudioSend';
 import type { AudioZone } from './AudioZone';
 import type { Voice } from './Playable';
+import type { VirtualAudioListener } from './VirtualAudioListener';
 
 /** Send level below which a zone's contribution is dropped entirely rather than left at near-silence. */
 const inaudibleSend = 0.0005;

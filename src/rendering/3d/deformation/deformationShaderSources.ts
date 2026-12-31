@@ -1,10 +1,9 @@
-import { spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import type { SpatialShader } from '#rendering/3d/SpatialShader';
-
 import glslDeclarations from '#rendering/3d/deformation/shaders/deformationDeclarations.vert';
 import wgslDeclarations from '#rendering/3d/deformation/shaders/deformationDeclarations.wgsl';
 import glslDeformation from '#rendering/3d/deformation/shaders/deformationVertex.vert';
 import wgslDeformation from '#rendering/3d/deformation/shaders/deformationVertex.wgsl';
+import { spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
+import type { SpatialShader } from '#rendering/3d/SpatialShader';
 
 const declarationMarker = '// #exo-spatial-vertex-declarations';
 const deformationMarker = '// #exo-spatial-vertex-deformation';

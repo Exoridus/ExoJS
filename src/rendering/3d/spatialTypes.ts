@@ -1,12 +1,12 @@
 import type { Color } from '#core/Color';
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like } from '#math/Vector3';
+import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import type { ScaleModes, WrapModes } from '#rendering/types';
 import type { Texture } from '#rendering/texture/Texture';
+import type { ScaleModes, WrapModes } from '#rendering/types';
 
 import type { Camera3D } from './Camera3D';
-import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
 import type { SpatialIllumination } from './SpatialIllumination';
 import type { TextureArray3D } from './TextureArray3D';
 

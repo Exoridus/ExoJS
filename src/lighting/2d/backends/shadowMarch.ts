@@ -1,17 +1,16 @@
-import { Shader } from '#rendering/shader/Shader';
-import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { PassContext } from '#rendering/PassContext';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { ScaleModes, TextureFormat } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-import { UniformType } from '#rendering/uniforms/UniformType';
-import type { View } from '#rendering/View';
-
 import glslFragment from '#lighting/2d/backends/shaders/shadow-march.frag';
 import wgslFragment from '#lighting/2d/backends/shaders/shadow-march.wgsl';
 import sunGlslFragment from '#lighting/2d/backends/shaders/sun-shadow-march.frag';
 import sunWgslFragment from '#lighting/2d/backends/shaders/sun-shadow-march.wgsl';
+import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import type { PassContext } from '#rendering/PassContext';
+import { Shader } from '#rendering/shader/Shader';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { ScaleModes, TextureFormat } from '#rendering/types';
+import { UniformType } from '#rendering/uniforms/UniformType';
+import type { View } from '#rendering/View';
 
 const shadowMarchUniforms = {
   uBins: UniformType.Float,

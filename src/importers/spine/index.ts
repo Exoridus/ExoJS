@@ -3,7 +3,6 @@
 import type { AnimationClipDefinition, AnimationEvent, AnimationInterpolation, AnimationKey } from '#animation/AnimationClip';
 import { Rectangle } from '#math/Rectangle';
 import type { Texture } from '#rendering/texture/Texture';
-
 import { polygonArea, type SkeletonRegion } from '#skeleton/attachments';
 import { apply, composeBone } from '#skeleton/math';
 import type {

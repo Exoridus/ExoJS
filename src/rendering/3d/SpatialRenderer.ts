@@ -1,16 +1,11 @@
 import { logger } from '#core/Logger';
+import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Frustum } from '#math/Frustum';
 import { type ClipDepthMode, Matrix4 } from '#math/Matrix4';
 import { Vector3 } from '#math/Vector3';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { DepthTexture } from '#rendering/texture/DepthTexture';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { TextureFormat } from '#rendering/types';
-
 import { ClusteredSpatialLightAssignment } from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { sortDepthIndices } from '#rendering/3d/rendering/sortDepthIndices';
+import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
 import {
   PreparedLayer,
   sceneUniformFloats,
@@ -23,11 +18,15 @@ import { writeSpatialPixelViewport } from '#rendering/3d/rendering/spatialViewpo
 import type { SpatialVisibilityProvider } from '#rendering/3d/rendering/spatialVisibility';
 import { WebGl2SpatialRenderer } from '#rendering/3d/rendering/WebGl2SpatialRenderer';
 import { WebGpuSpatialRenderer } from '#rendering/3d/rendering/WebGpuSpatialRenderer';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import { DepthTexture } from '#rendering/texture/DepthTexture';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { TextureFormat } from '#rendering/types';
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
-import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
-import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { spatialCaptureShader, type SpatialIlluminationCapture } from './SpatialIllumination';
 import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from './spatialTypes';

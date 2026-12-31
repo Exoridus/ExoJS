@@ -1,11 +1,9 @@
 import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
-
-import type { GpuParticleProgram } from '#vfx/particles/GpuParticleProgram';
-import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
-
 import template from '#vfx/particles/gpu/shaders/particle-population.wgsl';
 import hardwareStrategy from '#vfx/particles/gpu/shaders/particle-strategy-hardware.wgsl';
 import softwareStrategy from '#vfx/particles/gpu/shaders/particle-strategy-software.wgsl';
+import type { GpuParticleProgram } from '#vfx/particles/GpuParticleProgram';
+import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
 
 const source = resolveShaderIncludes('wgsl', template);
 

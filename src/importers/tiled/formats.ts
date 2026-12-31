@@ -4,8 +4,8 @@
  *
  * @module
  */
-import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat, AssetSchemaType } from '#assets/formats/contract';
 import { isJsonRecord, jsonRecords, jsonString } from '#assets/formats/analysis';
+import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat, AssetSchemaType } from '#assets/formats/contract';
 import { type TileMapObjectProperties, TileMapObjectTypes, tileMapSchemaType } from '#assets/formats/tileMapSchema';
 
 import { isJsonMap, isXmlTileset, templateBase, tileMapFormat, tileMapXmlFormat } from './tiledFormat';

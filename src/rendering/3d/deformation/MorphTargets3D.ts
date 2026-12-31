@@ -1,7 +1,6 @@
-import { Signal } from '#core/Signal';
-
-import { requireValue } from '#math/deformationData';
 import { dispatchResourceSignal } from '#core/resourceSignals';
+import { Signal } from '#core/Signal';
+import { requireValue } from '#math/deformationData';
 
 export interface MorphTargetData3D {
   readonly position?: ArrayLike<number>;

@@ -1,7 +1,7 @@
-import { Codec } from '#core/Codec';
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, binarySourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
+import { Codec } from '#core/Codec';
 import type { Extension } from '#core/extensions/Extension';
 import type { Rgba8TextureLevel } from '#rendering/texture/pixelPayload';
 import { Texture } from '#rendering/texture/Texture';

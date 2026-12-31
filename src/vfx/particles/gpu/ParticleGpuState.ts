@@ -1,13 +1,13 @@
 /// <reference types="@webgpu/types" />
 
 import type { Rectangle } from '#math/Rectangle';
-import type { ComputeBindGroupEntry } from '#rendering/webgpu/compute/WebGpuComputePipeline';
+import type { Texture } from '#rendering/texture/Texture';
 import { reflectComputeBindings } from '#rendering/webgpu/compute/reflectBindings';
+import type { ComputeBindGroupEntry } from '#rendering/webgpu/compute/WebGpuComputePipeline';
 import { WebGpuComputePipeline } from '#rendering/webgpu/compute/WebGpuComputePipeline';
 import { WebGpuStorageBuffer } from '#rendering/webgpu/compute/WebGpuStorageBuffer';
 import { WebGpuUniformBuffer } from '#rendering/webgpu/compute/WebGpuUniformBuffer';
-import type { Texture } from '#rendering/texture/Texture';
-
+import particleExpireWgsl from '#vfx/particles/gpu/shaders/particle-expire.wgsl';
 import { lookupSize, uploadParticleLookup } from '#vfx/particles/modules/particleLookup';
 import type { ParticleTextureBinding } from '#vfx/particles/modules/ParticleShaderContribution';
 import type { ParticleUpdateModule } from '#vfx/particles/modules/ParticleUpdateModule';
@@ -18,7 +18,6 @@ import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 
 import { ParticleModuleKeyCollisionError } from './ParticleModuleKeyCollisionError';
 import { composeParticleWgslSource, particleWorkgroupSize as workgroupSize } from './particleWgslSource';
-import particleExpireWgsl from '#vfx/particles/gpu/shaders/particle-expire.wgsl';
 
 /**
  * GPU-side mirror of one {@link ParticleSystem}. Owns:

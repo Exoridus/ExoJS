@@ -3,15 +3,20 @@
 // library, constructed directly (`new PhysicsWorld(...)`), not an Application
 // extension. The tree-shakeable debug overlay lives at `@codexo/exojs/debug/physics`.
 
-export { PhysicsBinding, type PhysicsBindingOptions } from '#physics/2d/binding/PhysicsBinding';
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
-export { Cloth2D, type ClothOptions2D } from '#physics/2d/cloth/Cloth2D';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
-export type { MaterialOptions as ContactMaterialOptions } from '#physics/ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export { KinematicMovementComponent, type KinematicMovementOptions } from './KinematicMovementComponent';
+export type { BodyOptions } from './PhysicsBody';
+export { PhysicsBody } from './PhysicsBody';
+export { PhysicsBodyComponent, type PhysicsBodyComponentOptions } from './PhysicsBodyComponent';
+export type { AttachOptions, PhysicsWorldOptions } from './PhysicsWorld';
+export { PhysicsWorld } from './PhysicsWorld';
+export { PhysicsBinding, type PhysicsBindingOptions } from '#physics/2d/binding/PhysicsBinding';
+export { Cloth2D, type ClothOptions2D } from '#physics/2d/cloth/Cloth2D';
 export { Fracture2D, type FractureOptions2D, type Fragment2D } from '#physics/2d/fracture/Fracture2D';
 export {
   type AxisConstraint,
@@ -30,12 +35,6 @@ export { PrismaticJoint, type PrismaticJointOptions } from '#physics/2d/joints/P
 export { RevoluteJoint, type RevoluteJointOptions } from '#physics/2d/joints/RevoluteJoint';
 export { WeldJoint, type WeldJointOptions } from '#physics/2d/joints/WeldJoint';
 export { WheelJoint, type WheelJointOptions } from '#physics/2d/joints/WheelJoint';
-export { KinematicMovementComponent, type KinematicMovementOptions } from './KinematicMovementComponent';
-export type { BodyOptions } from './PhysicsBody';
-export { PhysicsBody } from './PhysicsBody';
-export { PhysicsBodyComponent, type PhysicsBodyComponentOptions } from './PhysicsBodyComponent';
-export type { AttachOptions, PhysicsWorldOptions } from './PhysicsWorld';
-export { PhysicsWorld } from './PhysicsWorld';
 export type { QueryFilter, RayHit, ShapeCastHit, ShapeCastOptions } from '#physics/2d/query/QueryEngine';
 export type { AnyShape } from '#physics/2d/shapes/AnyShape';
 export { BoxShape } from '#physics/2d/shapes/BoxShape';
@@ -47,6 +46,7 @@ export { PolygonShape } from '#physics/2d/shapes/PolygonShape';
 export { SegmentShape } from '#physics/2d/shapes/SegmentShape';
 export type { ShapeMassProperties, ShapeType } from '#physics/2d/shapes/Shape';
 export { Shape } from '#physics/2d/shapes/Shape';
+export type { MaterialOptions as ContactMaterialOptions } from '#physics/ContactMaterial';
 export type { TimeStepperOptions } from '#physics/TimeStepper';
 export { TimeStepper } from '#physics/TimeStepper';
 export type { CollisionFilter } from '#physics/types';

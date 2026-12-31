@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';
+import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { Node3D } from '#rendering/3d/Node3D';
 
 import { createGltfLoader, fixtureBytes, fixtureSource } from './gltfTestData';

@@ -13,8 +13,8 @@ import {
   Curve,
   Drag,
   ParticleSystem,
-  UniformDistribution,
   ScaleOverLifetime,
+  UniformDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';

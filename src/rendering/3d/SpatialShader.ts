@@ -1,7 +1,6 @@
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
-
-import { dispatchResourceSignal } from '#core/resourceSignals';
 
 let nextShaderId = 1;
 

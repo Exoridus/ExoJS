@@ -1,5 +1,5 @@
-import { spatialLightAssignmentCapacity } from '#lighting/3d/SpatialLightAssignment';
 import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { spatialLightAssignmentCapacity } from '#lighting/3d/SpatialLightAssignment';
 
 export interface ClusteredLightsOptions {
   /** Combined point and punctual light limit, from 8 to 4096. Defaults to 4096. */

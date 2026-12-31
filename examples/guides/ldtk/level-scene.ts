@@ -1,7 +1,7 @@
 // #region guide:level-scene
 import { Application, Color, Scene } from '@codexo/exojs';
-import { TileMapNode } from '@codexo/exojs/tilemap';
 import { LdtkMap } from '@codexo/exojs/ldtk';
+import { TileMapNode } from '@codexo/exojs/tilemap';
 
 class HarborScene extends Scene {
   public override async load(): Promise<void> {

@@ -12,8 +12,8 @@ import {
   UnlitMaterial3D,
 } from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
-import { DistortionSource3D, ParticleColliders3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
+import { DistortionSource3D, ParticleColliders3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene, surfaceTexture } from '@examples/spatial-showcase';
 

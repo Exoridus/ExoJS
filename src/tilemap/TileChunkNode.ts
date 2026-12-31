@@ -1,8 +1,8 @@
 import type { RendererBinding } from '#core/extensions/Extension';
 import type { ReadonlyRectangle } from '#math/Rectangle';
+import { Drawable } from '#rendering/Drawable';
 import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { Texture } from '#rendering/texture/Texture';
-import { Drawable } from '#rendering/Drawable';
 
 import type { ArtworkReach, ChunkPage } from './chunkGeometry';
 import { artworkReach, buildChunkPages } from './chunkGeometry';

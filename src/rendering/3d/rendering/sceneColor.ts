@@ -1,10 +1,10 @@
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { Texture } from '#rendering/texture/Texture';
-import { TextureFormat } from '#rendering/types';
-
 import sceneColorFragment from '#rendering/3d/rendering/shaders/sceneColor.frag';
 import sceneColorShader from '#rendering/3d/rendering/shaders/sceneColor.wgsl';
+import { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+
 import type { SpatialFrame, SpatialFrameMetrics } from './spatialRendering';
 
 // Snapshot alpha is reserved for depth. Array-layer sampling uses the existing

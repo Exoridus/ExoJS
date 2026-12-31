@@ -1,5 +1,4 @@
 import { Vector } from '#math/Vector';
-
 import { runFlood, runSearch } from '#navigation/core/search';
 import { SearchState } from '#navigation/core/SearchState';
 import type { NavigationDenial } from '#navigation/NavigationPolicy';

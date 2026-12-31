@@ -525,6 +525,27 @@ export default defineConfig([
     },
   },
 
+  // The standalone esbuild inputs resolve relative to the worklet or worker,
+  // outside the engine source conditions. Restrict those edges to DSP leaves.
+  {
+    files: ['src/audio/dsp/{effects,workers,worklets}/*.ts', 'src/audio/music/BeatDetector.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: createImportBoundaries({ internalDirs: coreInternalDirs }).map(pattern =>
+            pattern.group.includes('../*')
+              ? {
+                  regex: String.raw`^\.\./(?!(?:processors/\w+|\.\./music/meterTypes|(?:dsp/)?worklets/[\w-]+\.worklet\.ts\?worklet)$)`,
+                  message: pattern.message,
+                }
+              : pattern,
+          ),
+        },
+      ],
+    },
+  },
+
   // Rendering hot paths rely on lifecycle invariants and a broad browser API
   // surface; keep strict coverage elsewhere while reducing noise here. Covers
   // the whole subtree, WebGL2 and WebGPU alike - the backends, capability
@@ -740,7 +761,7 @@ export default defineConfig([
   // Skeleton pose, constraint and skinning math indexes typed arrays laid out
   // per bone, slot and vertex by the rig that sized them.
   {
-    files: ['src/skeleton/**/*.ts'],
+    files: ['src/skeleton/**/*.ts', 'src/importers/spine/index.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
@@ -932,6 +953,7 @@ export default defineConfig([
     files: [
       'src/rendering/3d/SpatialRenderer.ts',
       'src/rendering/3d/rendering/**',
+      'src/lighting/3d/SpatialLightAssignment.ts',
       // Optional lighting owns a fixed 64-float uniform block and four texture bindings.
       'src/rendering/3d/lighting/ScreenSpaceLighting.ts',
       'src/rendering/3d/lighting/LightingComposite.ts',

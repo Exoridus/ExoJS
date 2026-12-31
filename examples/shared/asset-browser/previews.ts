@@ -3,9 +3,9 @@ import { AssetPack } from '@codexo/exojs/exopack';
 import { GltfAssetType, type GltfInstance } from '@codexo/exojs/gltf';
 import { Box3, Rectangle, Vector3 } from '@codexo/exojs/math';
 import { Sprite, type Texture } from '@codexo/exojs/rendering';
-import { createSphere3D, Mesh3D, Node3D, SpatialView, PbrMaterial3D } from '@codexo/exojs/rendering/3d';
-import { ParticleShape3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
+import { createSphere3D, Mesh3D, Node3D, PbrMaterial3D, SpatialView } from '@codexo/exojs/rendering/3d';
 import { VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';
+import { ParticleShape3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
 import { assets } from '@codexo/exojs-assets';
 import { choice, slider, toggle } from '@examples/runtime';
 

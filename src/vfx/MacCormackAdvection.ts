@@ -1,13 +1,12 @@
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
+import type { RenderBackend } from '#rendering/RenderBackend';
 import glslChunk from '#vfx/shaders/chunks/fluid-maccormack.frag';
 import wgslChunk from '#vfx/shaders/chunks/fluid-maccormack.wgsl';
 import fragment from '#vfx/shaders/fluid.frag';
 import wgsl from '#vfx/shaders/fluid.wgsl';
 
-import { scalarTransports } from './fluidImplementations';
 import type { FluidField } from './FluidField';
+import { scalarTransports } from './fluidImplementations';
 import { GpuField } from './GpuField';
 
 // Exact statements of the native solver the correction attaches to; a mismatch fails loudly

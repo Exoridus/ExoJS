@@ -1,8 +1,8 @@
 import type { Vector } from '#math/Vector';
-
-import type { NavigationPolicy } from '#navigation/NavigationPolicy';
 import type { TileNavigationSpace } from '#navigation/2d/tilemap/TileNavigationSpace';
+import type { NavigationPolicy } from '#navigation/NavigationPolicy';
 import type { NavigationSpace } from '#navigation/types';
+
 import { GridSpace } from './GridSpace';
 
 /** Group-owned square cost view over GridSpace or TileNavigationSpace. Refreshes its finite window on revision. */

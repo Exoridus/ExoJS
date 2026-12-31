@@ -1,15 +1,15 @@
 import { Color } from '@codexo/exojs';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture } from '@codexo/exojs/rendering';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect, test } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { gpuSpatialVisibility } from '#rendering/3d/gpuSpatialVisibility';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { Material3D } from '#rendering/3d/Material3D';
 import { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 
 export const occlusionPixels = (create: (size: number) => Promise<WebGl2Backend | WebGpuBackend>): void => {

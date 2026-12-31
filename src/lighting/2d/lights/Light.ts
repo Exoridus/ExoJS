@@ -1,8 +1,8 @@
 import { Color } from '#core/Color';
+import type { Lighting } from '#lighting/2d/Lighting';
 import { RenderNode } from '#rendering/RenderNode';
 import type { Texture } from '#rendering/texture/Texture';
 
-import type { Lighting } from '#lighting/2d/Lighting';
 import { LightRegistration } from './LightRegistration';
 
 /** Options every light shares. Each field is also mutable afterwards. */

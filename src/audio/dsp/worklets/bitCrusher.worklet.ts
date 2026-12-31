@@ -8,7 +8,7 @@
 // Typechecked against the AudioWorkletGlobalScope (`worklet-globals.d.ts` +
 // `../../tsconfig.worklets.json`), not the DOM.
 //
-// Consumed via `import bitCrusherWorkletSource from './bit-crusher.worklet.ts?worklet'`
+// Consumed via `import bitCrusherWorkletSource from './bitCrusher.worklet.ts?worklet'`
 // (see `../effects/BitCrusherEffect.ts`).
 import { DisposableProcessor } from './DisposableProcessor';
 

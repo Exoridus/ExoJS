@@ -8,7 +8,7 @@ import {
   type Seconds,
 } from '@codexo/exojs';
 import { Ease } from '@codexo/exojs/animation';
-import { Shader, Graphics, type RenderingContext, ShaderFilter, Sprite, UniformType } from '@codexo/exojs/rendering';
+import { Graphics, type RenderingContext, Shader, ShaderFilter, Sprite, UniformType } from '@codexo/exojs/rendering';
 
 export const galleryDissolveShader = new Shader({
   glsl: {

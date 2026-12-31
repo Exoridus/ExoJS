@@ -1,4 +1,4 @@
-import { MotionWarp3D, AnimationClip3D } from '@codexo/exojs/animation';
+import { AnimationClip3D, MotionWarp3D } from '@codexo/exojs/animation';
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 

@@ -6,10 +6,9 @@ import { describe, expect, test } from 'vitest';
 import type { FrameLightingBackend } from '../../../src/lighting/2d/backends/FrameLightingBackend';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
-import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
+import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
-
 import { shadowAtlas } from './framePassProbe';
 
 const makeHost = (): LightingHost =>

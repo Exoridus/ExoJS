@@ -1,7 +1,7 @@
 import type { ReadonlyRectangle } from '#math/Rectangle';
-import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { Container } from '#rendering/Container';
 import { PixelSnapMode } from '#rendering/pixelSnap';
+import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 
 import { type ArtworkReach, artworkReach, needsRowOrder } from './chunkGeometry';
 import { aggregateChildLocalBounds } from './nodeBounds';

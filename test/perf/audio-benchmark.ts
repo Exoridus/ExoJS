@@ -190,12 +190,12 @@ if (typeof (globalThis as Record<string, unknown>)['AudioWorkletNode'] === 'unde
 
 import { AudioBus } from '../../src/audio/AudioBus';
 import { getAudioContext } from '../../src/audio/audioContext';
-import { VirtualAudioListener } from '../../src/audio/VirtualAudioListener';
 import { AudioSystem } from '../../src/audio/AudioSystem';
 import type { SpatialVoice } from '../../src/audio/BaseVoice';
 import { LowpassFilter } from '../../src/audio/filters/LowpassFilter';
 import type { Voice } from '../../src/audio/Playable';
 import { Sound } from '../../src/audio/Sound';
+import { VirtualAudioListener } from '../../src/audio/VirtualAudioListener';
 import { seconds } from '../../src/core/units';
 
 // Bootstrap the shared AudioContext against the mock above. Nothing else does

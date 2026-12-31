@@ -24,6 +24,7 @@
  * SOFTWARE.
  */
 import { checkAbort } from '#importers/gltf/gltfChecks';
+
 import { decodeAttributes, decodeAttributesSync, LANE_WORDS } from './meshoptAttributes';
 import { type GltfMeshoptDecoder, validateMeshoptBuffer } from './meshoptCodec';
 import { filterAttributes, filterAttributesSync } from './meshoptFilters';

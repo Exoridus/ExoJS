@@ -1,8 +1,8 @@
 import { Rectangle } from '@codexo/exojs/math';
 import { Container, type Geometry, Sprite, Texture } from '@codexo/exojs/rendering';
 
-import { ClipAttachment, Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../../../src/skeleton/index';
 import { convertSpineSkeleton } from '../../../src/importers/spine/index';
+import { ClipAttachment, Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../../../src/skeleton/index';
 
 const texture = new Texture();
 const regions = { part: { texture, frame: new Rectangle(0, 0, 10, 10) } };

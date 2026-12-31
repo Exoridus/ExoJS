@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PhysicsBody3D, PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D } from '../../../../src/physics/3d/index';
 import type { AdaptiveSolver } from '../../../../src/physics/3d/AdaptiveSolver';
+import { PhysicsBody3D, PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D } from '../../../../src/physics/3d/index';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 

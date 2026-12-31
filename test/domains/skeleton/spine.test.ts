@@ -2,8 +2,8 @@ import { AnimationClip, AnimationPose } from '@codexo/exojs/animation';
 import { Rectangle } from '@codexo/exojs/math';
 import { Mesh, Texture } from '@codexo/exojs/rendering';
 
-import { Skeleton, SkeletonData } from '../../../src/skeleton/index';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '../../../src/importers/spine/index';
+import { Skeleton, SkeletonData } from '../../../src/skeleton/index';
 
 // Hand-written fixtures in the documented export format; no Spine example assets.
 const spine42 = {

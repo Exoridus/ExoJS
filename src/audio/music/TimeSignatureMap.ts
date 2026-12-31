@@ -1,4 +1,5 @@
 import { finite } from '#audio/finite';
+
 import { lastAtOrBefore } from './musicalTime';
 
 /** An authoritative notated time signature starting a new bar at a quarter-note position. */

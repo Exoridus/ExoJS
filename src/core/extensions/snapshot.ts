@@ -1,4 +1,5 @@
 import type { AnyAssetType } from '#assets/AssetType';
+
 import type { Extension, RendererBinding, SerializerBinding } from './Extension';
 
 // @internal

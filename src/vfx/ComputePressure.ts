@@ -1,15 +1,14 @@
 /// <reference types="@webgpu/types" />
 
 import { Color } from '#core/Color';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
-
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import wgsl from '#vfx/shaders/vfx-fluid-pressure.wgsl';
 
-import { pressureSolvers } from './fluidImplementations';
 import type { FluidField } from './FluidField';
+import { pressureSolvers } from './fluidImplementations';
 import { validateFluidNumber } from './fluidValidation';
 
 /** Pressure execution strategy of a {@link ComputePressure} solver. */
@@ -70,6 +69,7 @@ export class ComputePressure {
     ) {
       throw new RangeError('Invalid ComputePressure options.');
     }
+
     pressureSolvers.add(this);
   }
 

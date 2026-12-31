@@ -6,7 +6,6 @@
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
 import { type Matrix } from '@codexo/exojs/math';
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import {
   type CaptureOptions,
   type DrawContext,
@@ -18,6 +17,7 @@ import {
   TextureFormat,
   View,
 } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 
 declare const backend: RenderBackend;
 declare const node: RenderNode;

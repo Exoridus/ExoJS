@@ -1,4 +1,4 @@
-import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beat-detector.worklet.ts?worklet';
+import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beatDetector.worklet.ts?worklet';
 
 interface AnalysisMessage {
   type: string;

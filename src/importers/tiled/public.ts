@@ -1,8 +1,8 @@
 // Side-effect-free public API for @codexo/exojs/tiled.
 // No registration is performed on import.
 
-export { type TiledLoadOptions } from './tiledOptions';
 export { tiledExtension } from './tiledExtension';
+export { type TiledLoadOptions } from './tiledOptions';
 export { TiledSourceAssetType, tiledSourceType } from './tiledSourceType';
 export { TiledTileMapAssetType, tileMapType } from './tileMapType';
 

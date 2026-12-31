@@ -1,6 +1,5 @@
-import type { Texture } from '#rendering/texture/Texture';
-
 import type { SpatialSamplerOptions } from '#rendering/3d/spatialTypes';
+import type { Texture } from '#rendering/texture/Texture';
 
 /** A borrowed texture, its sampling state, and its own glTF-compatible UV transform. */
 export interface PbrTextureBinding {

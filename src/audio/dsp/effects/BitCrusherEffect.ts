@@ -1,7 +1,7 @@
 import type { AudioEffectDefinition } from '#audio/AudioEffect';
 import { WorkletEffect } from '#audio/WorkletEffect';
 
-import bitCrusherWorkletSource from '../worklets/bit-crusher.worklet.ts?worklet';
+import bitCrusherWorkletSource from '../worklets/bitCrusher.worklet.ts?worklet';
 
 export interface BitCrusherEffectOptions {
   /**

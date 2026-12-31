@@ -2,9 +2,9 @@ import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import { type AssetSourceCodec, binarySourceCodec, jsonSourceCodec, textSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
-import { Loader, LoadPriority } from '#assets/Loader';
 import { AssetPack } from '#assets/exopack/AssetPack';
 import type { AssetPackSource } from '#assets/exopack/AssetPackSource';
+import { Loader, LoadPriority } from '#assets/Loader';
 import { resolveSubAssetPath } from '#assets/utils';
 import { materializeAssetTypes } from '#core/extensions/materialize';
 import { ScaleModes } from '#rendering/types';
@@ -996,6 +996,7 @@ test('unmount releases queued registrations even when a borrowed open ignores ca
   await Promise.resolve();
   expect(slow.open).toHaveBeenCalledOnce();
   expect(loader.unmount(slow)).toBe(true);
+
   try {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     await next;
@@ -1004,6 +1005,7 @@ test('unmount releases queued registrations even when a borrowed open ignores ca
     release();
     loader.destroy();
   }
+
   expect(slow.keys).not.toHaveBeenCalled();
 });
 
@@ -1020,6 +1022,7 @@ test('a document keeps declared child bindings across unmount, replacement and v
   });
   parent.read.mockImplementationOnce(async () => {
     await gate;
+
     return bytes('{"child":"data.json"}');
   });
   const pending = loader.load({ type: new ParentAssetType(), source: 'room.parent' });
@@ -1047,14 +1050,17 @@ test('a deferred derived source cannot switch to an overlay during its own facto
   });
   class Derived extends AssetType<void, string> {
     public readonly id = 'testDerived';
+
     public override unacquiredSource(): { source: void } {
       return { source: undefined };
     }
+
     public createFactory(): AssetFactory<void, string> {
       return {
         async create(_, context) {
           entered();
           await gate;
+
           return context.dependencies.load({ type: 'text', source: context.source });
         },
       };

@@ -1,5 +1,4 @@
 import type { Vector3Like as V } from '#math/Vector3';
-
 import {
   checkResidual,
   checkResponse,
@@ -14,6 +13,7 @@ import {
   replaceBody,
   weightedTail,
 } from '#physics/fracture/partition';
+
 import { Body } from './Body';
 import { checkedHull, type ConvexHull3D, createConvexHull3D } from './ConvexHull3D';
 import { BoxShape3D } from './geometry';

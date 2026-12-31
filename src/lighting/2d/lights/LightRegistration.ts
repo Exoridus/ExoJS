@@ -1,7 +1,7 @@
 import { Component } from '#core/Component';
-
 import type { Lighting } from '#lighting/2d/Lighting';
 import { sceneLighting } from '#lighting/2d/sceneLighting';
+
 import type { Light } from './Light';
 
 /**

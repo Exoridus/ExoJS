@@ -1,6 +1,6 @@
 import { Signal } from '@codexo/exojs';
-import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { type RenderingContext, RenderTexture, Texture } from '@codexo/exojs/rendering';
+import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#rendering/3d/Camera3D';

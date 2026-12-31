@@ -2,8 +2,8 @@ import { Time } from '@codexo/exojs';
 import { AudioInstrument, AudioRegion, AudioSystem, getAudioContext, Sound } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
-import { AudioTimeline } from '../../../../src/audio/music/AudioTimeline';
 import { PcmCapture } from '../../../../src/audio/dsp/PcmCapture';
+import { AudioTimeline } from '../../../../src/audio/music/AudioTimeline';
 
 it('captures the complete native timeline graph through an actual worklet during a main-thread stall', async () => {
   const context = getAudioContext();

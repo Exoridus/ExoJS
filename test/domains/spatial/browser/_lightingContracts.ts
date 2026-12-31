@@ -1,10 +1,11 @@
 import { Color } from '@codexo/exojs';
 import { Quaternion } from '@codexo/exojs/math';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderingContext, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { describe, expect, test, vi } from 'vitest';
 import { commands, server } from 'vitest/browser';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
@@ -16,7 +17,6 @@ import { Material3D } from '#rendering/3d/Material3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { PbrEnvironment } from '#rendering/3d/pbr/PbrEnvironment';
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { SpatialView } from '#rendering/3d/SpatialView';
 

@@ -1,11 +1,11 @@
-import type { TileCellSource } from '#tilemap/tileCollision';
 import type { TileMapObject } from '#tilemap/ObjectLayer';
-import type { TileProperties, TilePropertyValue } from '#tilemap/types';
-import type { TileSet } from '#tilemap/TileSet';
 import { ObjectLayer } from '#tilemap/ObjectLayer';
-import { TILE_TRANSFORM_IDENTITY, TilePropertyKind } from '#tilemap/types';
+import type { TileCellSource } from '#tilemap/tileCollision';
 import { TileLayer } from '#tilemap/TileLayer';
 import { TileMap } from '#tilemap/TileMap';
+import type { TileSet } from '#tilemap/TileSet';
+import type { TileProperties, TilePropertyValue } from '#tilemap/types';
+import { TILE_TRANSFORM_IDENTITY, TilePropertyKind } from '#tilemap/types';
 
 import type {
   LdtkData,

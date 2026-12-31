@@ -1,9 +1,8 @@
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-
 import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
-
 import viewportClear from '#rendering/3d/rendering/shaders/viewportClear.wgsl';
 import composite from '#rendering/3d/rendering/shaders/wboitComposite.wgsl';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+
 import { type DrawMode, instanceBytes, sceneUniformBytes, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilitySelection } from './spatialVisibility';
 

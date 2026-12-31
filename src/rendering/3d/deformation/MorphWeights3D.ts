@@ -1,7 +1,6 @@
-import { Signal } from '#core/Signal';
-
-import { requireValue } from '#math/deformationData';
 import { dispatchResourceSignal } from '#core/resourceSignals';
+import { Signal } from '#core/Signal';
+import { requireValue } from '#math/deformationData';
 
 /** Per-node morph state, shared only by the primitives of that node. Weights may be negative or greater than one. */
 export class MorphWeights3D {

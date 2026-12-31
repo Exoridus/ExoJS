@@ -7,13 +7,13 @@ import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MeshDeformation3D } from '#rendering/3d/deformation/MeshDeformation3D';
 import { MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
-import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
-import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 import { SkinWeights3D } from '#rendering/3d/deformation/SkinWeights3D';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 import { Material3D } from '#rendering/3d/Material3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { SpatialPreparation } from '#rendering/3d/scene/SpatialPreparation';
+import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
+import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 
 const makeGeometry = (points: readonly number[]): Geometry3D => {
   const vertices = new Float32Array((points.length / 3) * 12);

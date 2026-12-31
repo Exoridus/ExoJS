@@ -13,13 +13,13 @@ import type { RendererBinding } from '@codexo/exojs';
 import { Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
-import { describeRendererConformance } from '../../support/renderer-conformance';
 import type { TileChunkNode } from '../../../src/tilemap/TileChunkNode';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileLayerNode } from '../../../src/tilemap/TileLayerNode';
 import { tilemapExtension } from '../../../src/tilemap/tilemapExtension';
 import { TileSet } from '../../../src/tilemap/TileSet';
 import { TILE_TRANSFORM_IDENTITY } from '../../../src/tilemap/types';
+import { describeRendererConformance } from '../../support/renderer-conformance';
 
 /** Per-tile instance capacity the extension configures the WebGL2 chunk renderer with. */
 const tileBatchSize = 4096;

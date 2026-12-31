@@ -1,8 +1,8 @@
 ﻿import type { MockInstance } from 'vitest';
 
 import { getAudioContext } from '#audio/audioContext';
-import { VirtualAudioListener } from '#audio/VirtualAudioListener';
 import { createSpatialSmoothingSettings } from '#audio/spatialSmoothing';
+import { VirtualAudioListener } from '#audio/VirtualAudioListener';
 import { Signal } from '#core/Signal';
 import { Drawable } from '#rendering/Drawable';
 import { RetainedContainer } from '#rendering/RetainedContainer';

@@ -44,6 +44,7 @@ export type {
   ValidatedAssetLoadInput,
 } from './assetLoadGroup';
 export type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
+export type { AssetMount, AssetMountEntry, AssetMountRequest } from './AssetMount';
 export type { AssetNetworkErrorOptions } from './AssetNetworkError';
 export { AssetNetworkError } from './AssetNetworkError';
 export { AssetRef, type AssetRefType } from './AssetRef';
@@ -155,4 +156,3 @@ export { ImageAssetType, imageType, SvgAssetType, svgType } from '#assets/types/
 export { TextureAssetType, textureType } from '#assets/types/image';
 export { AudioStreamAssetType, audioStreamType, MusicAssetType, musicType, VideoAssetType, videoType } from '#assets/types/media';
 export { SoundAssetType, soundType } from '#assets/types/media';
-export type { AssetMount, AssetMountEntry, AssetMountRequest } from './AssetMount';

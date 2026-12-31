@@ -1,4 +1,5 @@
 import { finite } from '#audio/finite';
+
 import { positive } from './musicalTime';
 
 const NAMES: readonly string[] = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

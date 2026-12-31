@@ -11,9 +11,9 @@ import {
   Drag,
   ParticleSystem,
   type ParticleSystemOptions,
-  UniformDistribution,
   ScaleOverLifetime,
   Turbulence,
+  UniformDistribution,
   UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';

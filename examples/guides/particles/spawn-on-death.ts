@@ -1,4 +1,4 @@
-import { type ParticleSystem, type ParticleSpawnModule, SpawnOnDeath } from '@codexo/exojs/vfx';
+import { type ParticleSpawnModule, type ParticleSystem, SpawnOnDeath } from '@codexo/exojs/vfx';
 
 declare const system: ParticleSystem;
 declare const childSystem: ParticleSystem;

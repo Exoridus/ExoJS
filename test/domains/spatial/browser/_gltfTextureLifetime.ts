@@ -1,15 +1,15 @@
 import { Color } from '@codexo/exojs';
 import { Loader } from '@codexo/exojs/assets';
-import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture } from '@codexo/exojs/rendering';
+import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect } from 'vitest';
 import { page, server } from 'vitest/browser';
 
-import { Camera3D } from '#rendering/3d/Camera3D';
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { Camera3D } from '#rendering/3d/Camera3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { SpatialPreparation } from '#rendering/3d/scene/SpatialPreparation';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 
 const png =

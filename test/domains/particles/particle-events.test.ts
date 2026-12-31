@@ -7,8 +7,8 @@ import type { ParticleEvent, ParticleEventTrigger } from '../../../src/vfx/parti
 import { ParticleEventModule } from '../../../src/vfx/particles/events/ParticleEventModule';
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
 import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
-import { SpawnOnEvent } from '../../../src/vfx/particles/modules/SpawnOnEvent';
 import { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
+import { SpawnOnEvent } from '../../../src/vfx/particles/modules/SpawnOnEvent';
 import type { ParticleBatch, ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 

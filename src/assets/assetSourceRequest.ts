@@ -22,7 +22,9 @@ export const captureDependencySources = (
   if (!asset.pack || asset.packKey === undefined || !mounts) {
     return undefined;
   }
+
   const dependencies = asset.pack.entry(asset.packKey)?.dependencies;
+
   if (!dependencies || (!derived && dependencies.length === 0)) {
     return undefined;
   }
@@ -31,25 +33,35 @@ export const captureDependencySources = (
   const bindings = new Map<string, AssetVariant | undefined>();
   const logical = (name: string): string => canonicalizeSource(asset.basePath ?? '', name).normalize('NFC');
   const sources: AssetPackMountState['sources'] = new Map();
+
   if (derived) {
     // A derived factory may await additional work before loading its own
     // document. The selected path must not be resolved a second time.
     bindings.set(logical(asset.source), undefined);
     sources.set(asset.locator.normalize('NFC'), { pack: asset.pack, key: asset.packKey });
   }
+
   while (pending.length > 0) {
-    const name = pending.pop()!;
+    const name = pending.pop();
+    if (name === undefined) {
+      throw new TypeError('Expected a mounted dependency name.');
+    }
+
     const id = logical(name);
+
     if (bindings.has(id)) {
       continue;
     }
+
     const variant = variants._resolveCandidate(name);
     const selected = variant?.source ?? name;
     bindings.set(id, variant);
     const locator = canonicalizeSource(asset.basePath ?? '', selected);
     const binding = resolveMountedAsset(mounts, locator, selected);
+
     if (binding) {
       sources.set(locator.normalize('NFC'), { pack: binding.pack, key: binding.key });
+
       for (const child of binding.pack.entry(binding.key)?.dependencies ?? []) {
         pending.push(child);
       }

@@ -12,7 +12,7 @@
  *  - bits=16 is nearly transparent (max quantization error ≤ step/2).
  */
 
-import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bit-crusher.worklet.ts?worklet';
+import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bitCrusher.worklet.ts?worklet';
 
 // ─── Worklet bootstrap ────────────────────────────────────────────────────────
 

@@ -1,10 +1,10 @@
 import { Component } from '#core/Component';
 import type { SceneNode } from '#core/SceneNode';
+import type { Lighting } from '#lighting/2d/Lighting';
+import { provideOccluderComponent, sceneLighting } from '#lighting/2d/sceneLighting';
 import type { PointLike } from '#math/PointLike';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 
-import type { Lighting } from '#lighting/2d/Lighting';
-import { provideOccluderComponent, sceneLighting } from '#lighting/2d/sceneLighting';
 import { AlphaOccluder } from './AlphaOccluder';
 import type { AlphaOccluderDrawable, AlphaOccluderOptions } from './alphaTrace';
 import type { OccluderSink, OccluderSource } from './OccluderSource';

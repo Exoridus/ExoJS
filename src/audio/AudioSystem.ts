@@ -7,7 +7,6 @@ import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserIntera
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
 import type { AudioInstrument, InstrumentPlayOptions, InstrumentVoice } from './AudioInstrument';
-import { VirtualAudioListener } from './VirtualAudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
 import type { MediaAudio } from './MediaAudio';
@@ -18,6 +17,7 @@ import type { Sound, SoundPlayOptions } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 import { createSpatialSmoothingSettings, type SpatialSmoothingSettings } from './spatialSmoothing';
 import { SpatialZones } from './SpatialZones';
+import { VirtualAudioListener } from './VirtualAudioListener';
 
 /**
  * The signal behind {@link AudioSystem.onUnlock}. A plain one-shot `Signal`

@@ -1,6 +1,7 @@
+import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, meshoptCodec } from '#importers/gltf/meshopt/meshoptCodec';
+
 import { checkAbort, type DecodeBudget, fail, integer, record, reference, requireGltfValue } from './gltfData';
 import type { GltfTables } from './gltfDocument';
-import { type GltfMeshoptBuffer, type GltfMeshoptDecoder, meshoptCodec } from '#importers/gltf/meshopt/meshoptCodec';
 
 export type { GltfMeshoptBuffer, GltfMeshoptDecoder } from '#importers/gltf/meshopt/meshoptCodec';
 

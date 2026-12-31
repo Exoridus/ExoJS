@@ -1,6 +1,6 @@
 import { Vector3, type Vector3Like } from '#math/Vector3';
-
 import { type ParticleColliders3D, ParticleCollisionFlag3D } from '#vfx/3d/collision/ParticleColliders3D';
+
 import type { MorphToShape3D } from './MorphToShape3D';
 import type { ParticleShape3D } from './ParticleShape3D';
 import {

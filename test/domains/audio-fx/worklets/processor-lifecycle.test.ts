@@ -7,11 +7,11 @@
  *    replay audio from its previous activation.
  */
 
-import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beat-detector.worklet.ts?worklet';
-import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bit-crusher.worklet.ts?worklet';
+import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beatDetector.worklet.ts?worklet';
+import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bitCrusher.worklet.ts?worklet';
 import duckingWorkletSource from '../../../../src/audio/dsp/worklets/ducking.worklet.ts?worklet';
 import granularWorkletSource from '../../../../src/audio/dsp/worklets/granular.worklet.ts?worklet';
-import pitchShiftWorkletSource from '../../../../src/audio/dsp/worklets/pitch-shift.worklet.ts?worklet';
+import pitchShiftWorkletSource from '../../../../src/audio/dsp/worklets/pitchShift.worklet.ts?worklet';
 import vocoderWorkletSource from '../../../../src/audio/dsp/worklets/vocoder.worklet.ts?worklet';
 
 const SAMPLE_RATE = 48000;

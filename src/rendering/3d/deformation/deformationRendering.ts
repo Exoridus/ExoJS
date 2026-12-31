@@ -1,14 +1,13 @@
 import { Matrix4 } from '#math/Matrix4';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-import { TextureFormat } from '#rendering/types';
-
 import { Material3D } from '#rendering/3d/Material3D';
 import type { Mesh3D } from '#rendering/3d/Mesh3D';
 import type { SceneColorPass } from '#rendering/3d/rendering/sceneColor';
 import { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { SpatialTextureBindingSet } from '#rendering/3d/spatialTypes';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
 
 import { createDeformationShaderSources } from './deformationShaderSources';
 import type { MeshDeformation3D } from './MeshDeformation3D';

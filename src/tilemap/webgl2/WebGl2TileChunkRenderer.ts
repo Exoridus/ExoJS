@@ -1,16 +1,20 @@
+import { packedGroupChanged } from '#rendering/affinePacking';
 import { shaderSrgbToLinear } from '#rendering/colorShaderSources';
+import { fillShaderSource } from '#rendering/shader/fillShaderSource';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { Texture } from '#rendering/texture/Texture';
+import { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
+import type { View } from '#rendering/View';
 import { AbstractWebGl2Renderer } from '#rendering/webgl2/AbstractWebGl2Renderer';
 import { createWebGl2ShaderProgram } from '#rendering/webgl2/shaderProgram';
-import { fillShaderSource } from '#rendering/shader/fillShaderSource';
-import { packedGroupChanged } from '#rendering/affinePacking';
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import {
   uploadBufferRange,
   uploadBufferStore,
   WebGl2RenderBuffer,
   type WebGl2RenderBufferRuntime,
 } from '#rendering/webgl2/WebGl2RenderBuffer';
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type {
   WebGl2RetainedBatchPayload,
   WebGl2RetainedBatchReplayer,
@@ -18,11 +22,6 @@ import type {
 } from '#rendering/webgl2/WebGl2RetainedGroupResources';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from '#rendering/webgl2/WebGl2VertexArrayObject';
-import { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import type { Texture } from '#rendering/texture/Texture';
-import type { View } from '#rendering/View';
-
 import type { TileQuad } from '#tilemap/chunkGeometry';
 import type { TileChunkNode } from '#tilemap/TileChunkNode';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT, TILE_TEXTURE_SLOTS } from '#tilemap/tileWord';

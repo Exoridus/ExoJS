@@ -1,14 +1,14 @@
-import { Component } from '#core/Component';
-import { Signal } from '#core/Signal';
-import type { AnimationChannel, AnimationTarget } from '#animation/AnimationPose';
+import type { AnimationEvent } from '#animation/AnimationClip';
 import {
   AnimationController,
   type AnimationControllerOptions,
   type AnimationParameters,
   type AnimationParameterShape,
 } from '#animation/AnimationController';
-import type { AnimationEvent } from '#animation/AnimationClip';
+import type { AnimationChannel, AnimationTarget } from '#animation/AnimationPose';
 import { AnimationPhase, type AnimationSystem } from '#animation/AnimationSystem';
+import { Component } from '#core/Component';
+import { Signal } from '#core/Signal';
 import type { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';

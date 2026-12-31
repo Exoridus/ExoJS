@@ -1,16 +1,15 @@
 /// <reference types="@webgpu/types" />
 
-import type { WebGpuActiveRenderPass } from '#rendering/webgpu/WebGpuPassCoordinator';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
+import type { Material } from '#rendering/material/Material';
 import { isSampleableTexture } from '#rendering/texture/deferredTexture';
+import { Texture } from '#rendering/texture/Texture';
+import type { BlendModes } from '#rendering/types';
 import { AbstractWebGpuRenderer } from '#rendering/webgpu/AbstractWebGpuRenderer';
 import { getWebGpuBlendState } from '#rendering/webgpu/blendState';
 import { stencilContentDepthStencilState, WebGpuStencilMode } from '#rendering/webgpu/stencilState';
-import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
-import type { Material } from '#rendering/material/Material';
-import type { BlendModes } from '#rendering/types';
-import { Texture } from '#rendering/texture/Texture';
-
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { WebGpuActiveRenderPass } from '#rendering/webgpu/WebGpuPassCoordinator';
 import type { ParticleRenderOutput } from '#vfx/particles/ParticleRenderOutput';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 import { assertVertexGeometryCompatible } from '#vfx/particles/renderModes/ParticleBufferLayout';

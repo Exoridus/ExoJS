@@ -1,7 +1,6 @@
 import { SceneNode } from '#core/SceneNode';
 import { Matrix } from '#math/Matrix';
 import { Random } from '#math/Random';
-
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 import { type ParticleSurfaceSource, ParticleSurfaceTriangles } from '#vfx/particles/sampling/particleSurface';
 

@@ -2,7 +2,7 @@ import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { buildChunkPages } from '../../../src/tilemap/chunkGeometry';
-import { TileMapObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
+import { type TileMapObject, TileMapObjectKind } from '../../../src/tilemap/ObjectLayer';
 import { buildTileCollisionGeometry } from '../../../src/tilemap/tileCollision';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileProjection } from '../../../src/tilemap/TileProjection';

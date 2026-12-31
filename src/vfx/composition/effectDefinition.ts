@@ -1,10 +1,9 @@
 import type { Color } from '#core/Color';
+import type { DistortionSourceOptions } from '#vfx/DistortionSource';
+import type { FluidSourceOptions } from '#vfx/FluidSource';
 import type { GpuParticleAdaptationOptions } from '#vfx/particles/GpuParticleAdaptation';
 import type { GpuParticleProgramOptions } from '#vfx/particles/GpuParticleProgram';
 import type { GpuTrailParticlesOptions } from '#vfx/particles/renderModes/GpuTrailParticles';
-
-import type { DistortionSourceOptions } from '#vfx/DistortionSource';
-import type { FluidSourceOptions } from '#vfx/FluidSource';
 
 /** A bounded continuous parameter; live changes never resize a population. */
 export interface NumberEffectParameter {

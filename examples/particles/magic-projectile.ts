@@ -14,9 +14,9 @@ import {
   Drag,
   particlesExtension,
   ParticleSystem,
-  UniformDistribution,
   SpawnOnEvent,
   TrailParticles,
+  UniformDistribution,
 } from '@codexo/exojs/vfx';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 

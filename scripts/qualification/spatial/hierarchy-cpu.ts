@@ -93,6 +93,7 @@ const sourceHashes = (root: string): Record<string, string> => {
   };
 
   collect('src');
+
   if (existsSync(join(root, 'packages/exojs-spatial/src'))) {
     collect('packages/exojs-spatial/src');
   }

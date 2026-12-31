@@ -1,9 +1,8 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
-import { Texture } from '#rendering/texture/Texture';
-
 import { Material3D } from '#rendering/3d/Material3D';
+import { Texture } from '#rendering/texture/Texture';
 
 import { readMaterialData, resolveSpatialAssetSource, type SpatialMaterialData } from './spatialAssetData';
 

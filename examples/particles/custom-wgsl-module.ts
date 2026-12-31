@@ -6,8 +6,8 @@ import {
   type GlslContribution,
   type ParticleBatch,
   ParticleSystem,
-  RateSpawn,
   ParticleUpdateModule,
+  RateSpawn,
   UniformVectorDistribution,
   type WgslContribution,
 } from '@codexo/exojs/vfx';

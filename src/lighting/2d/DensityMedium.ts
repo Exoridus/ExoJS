@@ -1,12 +1,3 @@
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { BlendModes } from '#rendering/types';
-import { MeshMaterial } from '#rendering/material/MeshMaterial';
-import type { RenderBatch } from '#rendering/RenderBatch';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Shader } from '#rendering/shader/Shader';
-import type { Texture } from '#rendering/texture/Texture';
-import { UniformType } from '#rendering/uniforms/UniformType';
-
 import type { sunQuadUniforms } from '#lighting/2d/backends/FrameLightingBackend';
 import { type LightQuadMaterial, lightQuadUniforms } from '#lighting/2d/backends/lightQuads';
 import densityForwardFragment from '#lighting/2d/backends/shaders/chunks/density-forward.frag';
@@ -21,6 +12,15 @@ import fieldIntegralFragment from '#lighting/2d/backends/shaders/chunks/field-in
 import fieldIntegralWgsl from '#lighting/2d/backends/shaders/chunks/field-integral.wgsl';
 import mediumCascadeFragment from '#lighting/2d/backends/shaders/chunks/medium-cascade.frag';
 import mediumCascadeWgsl from '#lighting/2d/backends/shaders/chunks/medium-cascade.wgsl';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import type { RenderBatch } from '#rendering/RenderBatch';
+import { Shader } from '#rendering/shader/Shader';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { Texture } from '#rendering/texture/Texture';
+import { BlendModes } from '#rendering/types';
+import { UniformType } from '#rendering/uniforms/UniformType';
+
 import { readRgb, resolveBorrowedField } from './borrowedField';
 import type { LightingHost } from './LightingHost';
 

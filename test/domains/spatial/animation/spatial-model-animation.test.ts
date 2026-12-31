@@ -2,8 +2,8 @@ import { Time } from '@codexo/exojs';
 import { AnimationController, AnimationSystem } from '@codexo/exojs/animation';
 import { describe, expect, test } from 'vitest';
 
+import { AnimationClip3D, type AnimationClipChannel3D } from '#animation/3d/AnimationClip3D';
 import { createModelAnimationController3D } from '#animation/3d/createModelAnimationController3D';
-import { type AnimationClipChannel3D, AnimationClip3D } from '#animation/3d/AnimationClip3D';
 import { ModelAnimationTarget3D } from '#animation/3d/ModelAnimationTarget3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
 import { Node3D } from '#rendering/3d/Node3D';

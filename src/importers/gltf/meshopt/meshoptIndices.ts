@@ -1,4 +1,5 @@
 import { requireGltfValue } from '#importers/gltf/gltfChecks';
+
 import { unzig, yieldMeshopt } from './MeshoptStream';
 
 // One allocation for all decoder state. V8 reloads the bounds of each typed array separately.

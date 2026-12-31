@@ -18,7 +18,7 @@
  *     block boundaries, so hops fire at the same positions for any block size.
  */
 
-import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beat-detector.worklet.ts?worklet';
+import beatDetectorWorkletSource from '../../../../src/audio/dsp/worklets/beatDetector.worklet.ts?worklet';
 
 export const SAMPLE_RATE = 48000;
 

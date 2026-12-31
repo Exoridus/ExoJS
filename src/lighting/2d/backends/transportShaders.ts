@@ -1,6 +1,3 @@
-import { Shader } from '#rendering/shader/Shader';
-import { UniformType } from '#rendering/uniforms/UniformType';
-
 import angularAverageFragment from '#lighting/2d/backends/shaders/angular-average.frag';
 import angularAverageWgsl from '#lighting/2d/backends/shaders/angular-average.wgsl';
 import cascadeGatherTransportFragment from '#lighting/2d/backends/shaders/cascade-gather-transport.frag';
@@ -12,6 +9,8 @@ import cascadeTransportWgsl from '#lighting/2d/backends/shaders/cascade-transpor
 import transportFragment from '#lighting/2d/backends/shaders/transport.frag';
 import transportWgsl from '#lighting/2d/backends/shaders/transport.wgsl';
 import transportFilterHead from '#lighting/2d/backends/shaders/transport-filter.frag';
+import { Shader } from '#rendering/shader/Shader';
+import { UniformType } from '#rendering/uniforms/UniformType';
 
 /**
  * What the transport chunk adds to a shader's uniform block, on top of

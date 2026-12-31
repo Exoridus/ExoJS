@@ -93,6 +93,7 @@ describe('prepared playback transport and failures', () => {
     const createVoice = sound.createVoice.bind(sound);
     const ordinary = system.play(sound);
     const held = sound.createPreparedVoice(system, {});
+
     for (const borrowed of [ordinary, held]) {
       expect(() => Reflect.apply(system.prepare, system, [{ createVoice, createPreparedVoice: () => borrowed }])).toThrow(/fresh/);
       expect(borrowed.ended).toBe(false);
@@ -100,6 +101,7 @@ describe('prepared playback transport and failures', () => {
 
     for (const mode of ['foreign', 'unheld', 'ended', 'throw'] as const) {
       let created!: Voice;
+
       const createPreparedVoice = (): Voice => {
         created = mode === 'unheld' ? createVoice(system, {}) : sound.createPreparedVoice(mode === 'foreign' ? other : system, {});
 

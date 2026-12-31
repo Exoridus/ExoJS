@@ -1,6 +1,5 @@
 import type { AabbLike } from '#math/AabbLike';
 import type { PointLike } from '#math/PointLike';
-
 import { aabbContainsPoint, aabbOverlap, createAabb } from '#physics/2d/aabb';
 import type { Collider } from '#physics/2d/Collider';
 import { authoredCollider } from '#physics/2d/Collider';
@@ -13,6 +12,7 @@ import type { PhysicsBody } from '#physics/2d/PhysicsBody';
 import type { AnyShape } from '#physics/2d/shapes/AnyShape';
 import type { ChainShape } from '#physics/2d/shapes/ChainShape';
 import { type CollisionFilter, defaultFilter, resolveFilter, resolveFilterInto, shouldCollide } from '#physics/types';
+
 import type { SpatialIndex } from './SpatialIndex';
 
 /** Reused sink for the closest-point primitives; queries run sequentially. */

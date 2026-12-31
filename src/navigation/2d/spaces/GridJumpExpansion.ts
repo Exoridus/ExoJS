@@ -1,4 +1,5 @@
 import type { PrunedExpansion } from '#navigation/types';
+
 import { DIRECTION_X, DIRECTION_Y, runLength } from './gridGeometry';
 
 /**

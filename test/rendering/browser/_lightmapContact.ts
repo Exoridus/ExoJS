@@ -9,6 +9,7 @@
  */
 
 import {
+  DirectionalLight,
   type Light,
   type Lighting,
   LightmapLighting,
@@ -16,7 +17,6 @@ import {
   PointLight,
   PolygonOccluder,
   SpotLight,
-  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 import { page, server } from 'vitest/browser';
 

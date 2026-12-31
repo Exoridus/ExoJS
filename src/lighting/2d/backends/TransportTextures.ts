@@ -1,8 +1,8 @@
+import type { Light } from '#lighting/2d/lights/Light';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { TextureFormat } from '#rendering/types';
 
-import type { Light } from '#lighting/2d/lights/Light';
 import { TransportGeometry, transportTableWidth } from './transportGeometry';
 
 const create = (width: number, height: number): DataTexture<TextureFormat.Rgba32F> =>

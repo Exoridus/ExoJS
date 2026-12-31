@@ -149,12 +149,15 @@ const measureConsumer = (consumerDir: string, consumer: (typeof consumers)[numbe
   const entry = join(consumerDir, `${consumer.name}.mjs`);
   const manifest = JSON.parse(readFileSync(join(consumerDir, 'node_modules/@codexo/exojs/package.json'), 'utf8'));
   let source: string = consumer.source;
+
   if (!manifest.exports['./rendering/3d']) {
     source = source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial');
   }
+
   if (!manifest.exports['./rendering']) {
     source = source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
   }
+
   writeFileSync(entry, source);
   const result = buildSync({
     absWorkingDir: consumerDir,

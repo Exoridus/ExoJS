@@ -1,8 +1,8 @@
 import { Color } from '#core/Color';
 import type { SceneNode } from '#core/SceneNode';
 import type { PointLike } from '#math/PointLike';
-import { BlendModes } from '#rendering/types';
 import { Mesh, type MeshOptions } from '#rendering/mesh/Mesh';
+import { BlendModes } from '#rendering/types';
 
 /** Fixed geometry limits and native appearance for {@link EnergyBeam}. */
 export interface EnergyBeamOptions {

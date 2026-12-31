@@ -1,7 +1,7 @@
 import type { Extension, RendererBinding } from '#core/extensions/Extension';
+import { createParticleRenderer, defaultParticleBatchSize } from '#vfx/particles/renderers/createParticleRenderer';
 
 import { ParticleSystem } from './ParticleSystem';
-import { createParticleRenderer, defaultParticleBatchSize } from '#vfx/particles/renderers/createParticleRenderer';
 
 const buildParticlesRendererBinding = (batchSize: number): RendererBinding => ({
   targets: [ParticleSystem],

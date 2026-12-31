@@ -1,14 +1,13 @@
 import { Matrix4 } from '#math/Matrix4';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import { TextureFormat } from '#rendering/types';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { Material3D } from '#rendering/3d/Material3D';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { TextureFormat } from '#rendering/types';
+import type { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
 
 import { DeformationMaterial } from './deformationRendering';
 import type { DeformedMesh3D } from './DeformedMesh3D';
 import type { MorphTargets3D } from './MorphTargets3D';
-import type { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
 import type { SkinWeights3D } from './SkinWeights3D';
 
 // Fits even the WebGL2 minimum. A row is one complete, unquantized pose.

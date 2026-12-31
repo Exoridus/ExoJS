@@ -1,11 +1,10 @@
-import type { Texture } from '#rendering/texture/Texture';
-
 import type { AnimationClip3D } from '#animation/3d/AnimationClip3D';
 import { type MorphTargetData3D, MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
-import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
 import { SkinWeights3D } from '#rendering/3d/deformation/SkinWeights3D';
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
+import type { Texture } from '#rendering/texture/Texture';
+import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
 
 import type { GltfAccessor } from './GltfAccessor';
 import type { GltfSkinDefinition } from './gltfAnimationData';

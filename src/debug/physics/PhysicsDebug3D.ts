@@ -1,8 +1,5 @@
 import { Matrix4 } from '#math/Matrix4';
 import { Vector3, type Vector3Like } from '#math/Vector3';
-import type { Graphics } from '#rendering/primitives/Graphics';
-import type { SpatialView } from '#rendering/3d/SpatialView';
-
 import type { Body } from '#physics/3d/Body';
 import type { Collider3D } from '#physics/3d/Collider3D';
 import type { Joint } from '#physics/3d/joint3D';
@@ -11,6 +8,8 @@ import type { PhysicsBody3D } from '#physics/3d/PhysicsBody3D';
 import type { PhysicsWorld3D } from '#physics/3d/PhysicsWorld3D';
 import { surfaceData } from '#physics/3d/surface3D';
 import type { SwingEllipse } from '#physics/3d/SwingEllipse';
+import type { SpatialView } from '#rendering/3d/SpatialView';
+import type { Graphics } from '#rendering/primitives/Graphics';
 
 /**
  * Project solver geometry onto a dedicated Graphics in view texture pixels.

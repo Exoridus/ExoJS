@@ -1,6 +1,5 @@
 import { Vector } from '#math/Vector';
 import type { PhysicsBody } from '#physics/2d/PhysicsBody';
-
 import type { Node3D } from '#rendering/3d/Node3D';
 
 import { SpatialPlane } from './SpatialPlane';

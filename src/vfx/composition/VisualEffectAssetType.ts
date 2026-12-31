@@ -1,7 +1,6 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
-
 import { visualEffectFormat } from '#vfx/formats/visualEffectFormat';
 
 import { loadEffectTextures } from './effectAssetResources';

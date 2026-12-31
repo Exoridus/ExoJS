@@ -343,7 +343,7 @@ describe('CI lane selection — browser-audio lane', () => {
   );
 
   it('audio-fx SOURCE change runs the browser-audio lane (and the engine lanes)', () => {
-    const { areas, lanes } = decide('src/audio/dsp/worklets/pitch-shift.worklet.ts');
+    const { areas, lanes } = decide('src/audio/dsp/worklets/pitchShift.worklet.ts');
     expect(areas.audioFx).toBe(true);
     expect(areas.engine).toBe(true); // audio-fx is a runtime package
     expect(lanes.browserAudio).toBe(true);
@@ -397,7 +397,7 @@ describe('CI lane selection — browser-tilemap-worker lane', () => {
   it('a non-tilemap engine change does NOT run the browser-tilemap-worker lane', () => {
     expect(decide('src/rendering/Drawable.ts').lanes.browserTilemapWorker).toBe(false);
     expect(decide('src/physics/2d/PhysicsWorld.ts').lanes.browserTilemapWorker).toBe(false);
-    expect(decide('src/audio/dsp/worklets/pitch-shift.worklet.ts').lanes.browserTilemapWorker).toBe(false);
+    expect(decide('src/audio/dsp/worklets/pitchShift.worklet.ts').lanes.browserTilemapWorker).toBe(false);
   });
 
   it('vitest config / shared config / workflow changes run the browser-tilemap-worker lane', () => {

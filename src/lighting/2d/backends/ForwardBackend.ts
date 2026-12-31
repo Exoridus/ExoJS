@@ -1,9 +1,4 @@
 import type { Color } from '#core/Color';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { Filter } from '#rendering/filters/Filter';
-import { FilterPass } from '#rendering/FilterPass';
-import { TextureFormat } from '#rendering/types';
-
 import type { DensityMedium } from '#lighting/2d/DensityMedium';
 import type { LightingDebugView, LightingQuality } from '#lighting/2d/Lighting';
 import type { LightingHost } from '#lighting/2d/LightingHost';
@@ -11,6 +6,11 @@ import { type Light } from '#lighting/2d/lights/Light';
 import { LineLight } from '#lighting/2d/lights/LineLight';
 import { lightFalloff, lightHalfLength, lightHeight, lightRadius } from '#lighting/2d/lights/reach';
 import { SpotLight } from '#lighting/2d/lights/SpotLight';
+import { FilterPass } from '#rendering/FilterPass';
+import type { Filter } from '#rendering/filters/Filter';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { TextureFormat } from '#rendering/types';
+
 import type { LightingBackend } from './LightingBackend';
 
 /** Column 0 of every row is the header; light `i` occupies column `i + 1`. */

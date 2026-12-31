@@ -46,12 +46,12 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../../src/lighting/2
 import { angularAverageShader, transportCascadeShader, transportGatherShader } from '../../../src/lighting/2d/backends/transportShaders';
 import { createFieldEmissionShader } from '../../../src/lighting/2d/FieldEmission';
 import { litSpriteShader } from '../../../src/lighting/2d/LitMaterial';
-import { composeParticleGlSource } from '../../../src/vfx/particles/gpu/particleGlSource';
-import { meshParticleShader, quadParticleShader, stripParticleShader } from '../../../src/vfx/particles/renderModes/particleShaders';
 import { composePbrLayers, transmissionBit } from '../../../src/rendering/3d/pbr/pbrLayers';
 import { createPbrShaderSources } from '../../../src/rendering/3d/pbr/pbrShaderSources';
 import { spatialLightSourceGlsl, spatialShaderSources } from '../../../src/rendering/3d/rendering/spatialShaderSources';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../src/tilemap/tileWord';
+import { composeParticleGlSource } from '../../../src/vfx/particles/gpu/particleGlSource';
+import { meshParticleShader, quadParticleShader, stripParticleShader } from '../../../src/vfx/particles/renderModes/particleShaders';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import {

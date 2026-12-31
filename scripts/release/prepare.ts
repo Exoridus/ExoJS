@@ -44,9 +44,8 @@ const readVersion = (packageJsonPath: string): { name: string; version: string }
   return { name: pkg.name, version: pkg.version };
 };
 
-export const officialPackages = (rootDir: string): OfficialPackage[] => {
-  return LOCKSTEP_PACKAGES.map(p => ({ name: p.name, dir: p.dir === '.' ? rootDir : resolve(rootDir, p.dir) }));
-};
+export const officialPackages = (rootDir: string): OfficialPackage[] =>
+  LOCKSTEP_PACKAGES.map(p => ({ name: p.name, dir: p.dir === '.' ? rootDir : resolve(rootDir, p.dir) }));
 
 /**
  * Asserts all official packages share one lockstep version and returns it.

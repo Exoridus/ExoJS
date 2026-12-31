@@ -1,14 +1,14 @@
 import { Color } from '#core/Color';
 import type { Vector } from '#math/Vector';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator';
 import { type RenderPassDescriptor, StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import { RenderError } from '#rendering/RenderError';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ScaleModes, TextureFormat, WrapModes } from '#rendering/types';
-import { RenderBackendType } from '#rendering/RenderBackendType';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { isVfxBackendAvailable } from './backendAvailability';
 

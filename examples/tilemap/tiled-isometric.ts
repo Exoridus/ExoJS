@@ -1,8 +1,8 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { type TileMap, TileMapNode, TileProjection } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 class IsometricScene extends Scene {

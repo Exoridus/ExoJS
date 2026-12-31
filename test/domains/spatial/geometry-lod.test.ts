@@ -1,8 +1,8 @@
 import { Matrix4 } from '@codexo/exojs/math';
 import { expect, test } from 'vitest';
 
-import { Camera3D } from '../../../src/rendering/3d/index';
 import { GeometryLod } from '../../../src/rendering/3d/GeometryLod';
+import { Camera3D } from '../../../src/rendering/3d/index';
 
 test.each([0, 1])('near plane jitter does not alternate between levels at near=%i', near => {
   const camera = new Camera3D({ projection: 'orthographic', near, orthoHeight: 10 });

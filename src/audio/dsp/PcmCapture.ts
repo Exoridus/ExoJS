@@ -1,11 +1,11 @@
-import type { Seconds } from '#core/units';
-import { Signal } from '#core/Signal';
 import { getAudioContext } from '#audio/audioContext';
 import { registerAudioWorkletProcessor } from '#audio/worklet/registerWorklet';
+import { Signal } from '#core/Signal';
+import type { Seconds } from '#core/units';
 
 import { AudioTap, type AudioTapSource } from './AudioTap';
 import { ReadyGate } from './ReadyGate';
-import captureSource from './worklets/pcm-capture.worklet.ts?worklet';
+import captureSource from './worklets/pcmCapture.worklet.ts?worklet';
 
 /** Borrowed source in the shared audio graph. Null disconnects the capture tap. */
 export type PcmCaptureSource = AudioTapSource;

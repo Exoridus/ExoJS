@@ -2,7 +2,6 @@ import type { Box3 } from '#math/Box3';
 import type { Ray3 } from '#math/Ray3';
 import type { Sphere3 } from '#math/Sphere3';
 import type { Vector3 } from '#math/Vector3';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import { composableParentLengthSquared } from '#rendering/3d/instanceValidation';
 

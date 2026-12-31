@@ -1,6 +1,6 @@
 import type { Vector3Like } from '#math/Vector3';
-
 import type { NavigationRequirements } from '#navigation/NavigationPolicy';
+
 import { bounds, BoundsIndex, cross, epsilon, expand, face, lift, mix, type NavigationPolygon3D, point, portal } from './geometry';
 
 /** One Y-up agent profile per bake. Distances are in world meters. */

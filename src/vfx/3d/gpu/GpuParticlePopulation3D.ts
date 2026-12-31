@@ -1,8 +1,7 @@
 /// <reference types="@webgpu/types" />
 
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
-
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { particleCollisionShader3D } from '#vfx/3d/collision/particleCollisionShader3D';
 import type { ParticleSimulation3D } from '#vfx/3d/CpuParticlePopulation3D';
 import type { MorphToShape3D } from '#vfx/3d/MorphToShape3D';

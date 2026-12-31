@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { PointLight3D } from '#lighting/3d/PointLight3D';
-import { spatialLightAssignmentCapacity } from '#lighting/3d/SpatialLightAssignment';
 import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { spatialLightAssignmentCapacity } from '#lighting/3d/SpatialLightAssignment';
 
 describe('spatial environment color admission', () => {
   it('validates explicit directional shadow depth independently of its lateral extent', () => {

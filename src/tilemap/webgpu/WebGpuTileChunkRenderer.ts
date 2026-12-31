@@ -1,27 +1,26 @@
 /// <reference types="@webgpu/types" />
 import { Matrix } from '#math/Matrix';
-import { shaderSrgbToLinear } from '#rendering/colorShaderSources';
-import { AbstractWebGpuRenderer } from '#rendering/webgpu/AbstractWebGpuRenderer';
-import { fillShaderSource } from '#rendering/shader/fillShaderSource';
-import { getWebGpuBlendState } from '#rendering/webgpu/blendState';
-import { isSampleableTexture } from '#rendering/texture/deferredTexture';
 import { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
-import { packSnapViewport } from '#rendering/webgpu/snapViewport';
+import { shaderSrgbToLinear } from '#rendering/colorShaderSources';
+import { fillShaderSource } from '#rendering/shader/fillShaderSource';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { isSampleableTexture } from '#rendering/texture/deferredTexture';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import type { BlendModes } from '#rendering/types';
+import type { View } from '#rendering/View';
+import { AbstractWebGpuRenderer } from '#rendering/webgpu/AbstractWebGpuRenderer';
+import { getWebGpuBlendState } from '#rendering/webgpu/blendState';
 import {
   retainedGroupUniformBytes,
   type WebGpuRetainedBatchPayload,
   type WebGpuRetainedBatchReplayer,
   type WebGpuRetainedNodeIndexRange,
 } from '#rendering/webgpu/retainedGroupResources';
+import { packSnapViewport } from '#rendering/webgpu/snapViewport';
 import { stencilContentDepthStencilState, WebGpuStencilMode } from '#rendering/webgpu/stencilState';
-import type { WebGpuActiveRenderPass } from '#rendering/webgpu/WebGpuPassCoordinator';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import type { BlendModes } from '#rendering/types';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-import type { View } from '#rendering/View';
-
+import type { WebGpuActiveRenderPass } from '#rendering/webgpu/WebGpuPassCoordinator';
 import type { TileQuad } from '#tilemap/chunkGeometry';
 import type { TileChunkNode } from '#tilemap/TileChunkNode';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT, TILE_TEXTURE_SLOTS } from '#tilemap/tileWord';

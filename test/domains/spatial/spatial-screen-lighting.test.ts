@@ -1,13 +1,13 @@
 import { Color } from '@codexo/exojs';
-import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { describe, expect, test } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createSurfaceCaptureShader } from '#rendering/3d/lighting/createSurfaceCaptureShader';
 import { ScreenSpaceLighting } from '#rendering/3d/lighting/ScreenSpaceLighting';
 import { createSpatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 
 const backend = { maxColorAttachments: 4, supportsColorFormat: () => true } as unknown as WebGpuBackend;
 

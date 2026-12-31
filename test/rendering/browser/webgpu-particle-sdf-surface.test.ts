@@ -3,10 +3,10 @@ import { DataTexture, Mesh, RenderTexture, ShaderFilter, TextureFormat } from '@
 
 import { materializeRendererBindings } from '#core/extensions/materialize';
 
+import { GpuField } from '../../../src/vfx/GpuField';
 import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
 import { particlesExtension } from '../../../src/vfx/particles/particlesExtension';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
-import { GpuField } from '../../../src/vfx/GpuField';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 import { createWebGpuTestBackend } from './_backendSetup';

@@ -5,14 +5,14 @@ import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
 import { PoseAtlas3D } from '#rendering/3d/deformation/PoseAtlas3D';
-import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
-import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 import { SkinWeights3D } from '#rendering/3d/deformation/SkinWeights3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { Material3D } from '#rendering/3d/Material3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
 import { SpatialPreparation } from '#rendering/3d/scene/SpatialPreparation';
+import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
+import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 
 const fixture = () => {
   const root = new Node3D();

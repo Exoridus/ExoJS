@@ -3,7 +3,6 @@ import type { PointLike } from '@codexo/exojs/math';
 import { Graphics } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createRenderBackendDouble } from '../../support/render-backend-double';
 import { PhysicsDebugDraw } from '../../../src/debug/physics/PhysicsDebugDraw';
 import {
   BoxShape,
@@ -15,6 +14,7 @@ import {
   PhysicsWorld,
   SegmentShape,
 } from '../../../src/physics/2d/index';
+import { createRenderBackendDouble } from '../../support/render-backend-double';
 import { colliderAt } from './support';
 
 const fakeApp = {} as Application;

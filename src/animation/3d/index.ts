@@ -1,16 +1,16 @@
+export {
+  AnimationClip3D,
+  type AnimationClipChannel3D,
+  type AnimationClipInterpolation3D,
+  type AnimationClipOptions3D,
+  type AnimationClipPath3D,
+} from './AnimationClip3D';
 export { createModelAnimationController3D, type ModelAnimationControllerOptions3D } from './createModelAnimationController3D';
 export * from './LimbAnchor3D';
+export { ModelAnimationTarget3D } from './ModelAnimationTarget3D';
 export * from './MotionWarp3D';
+export { NodeAnimationTarget3D } from './NodeAnimationTarget3D';
 export * from './PoseModifierStack3D';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';
 export * from './RootMotion3D';
-export {
-  type AnimationClipChannel3D,
-  AnimationClip3D,
-  type AnimationClipOptions3D,
-  type AnimationClipInterpolation3D,
-  type AnimationClipPath3D,
-} from './AnimationClip3D';
-export { NodeAnimationTarget3D } from './NodeAnimationTarget3D';
-export { ModelAnimationTarget3D } from './ModelAnimationTarget3D';
 export * from './TwoBoneIk3D';

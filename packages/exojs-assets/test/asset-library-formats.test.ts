@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { assets } from '@codexo/exojs-assets';
-import { fixtures } from '@codexo/exojs-assets/fixtures';
 import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { TiledXmlTileMapAssetType } from '@codexo/exojs/tiled/xml';
+import { assets } from '@codexo/exojs-assets';
+import { fixtures } from '@codexo/exojs-assets/fixtures';
 
 import { coreAssetTypes } from '../../../src/assets/coreAssetTypes';
 import { parseKtx2Descriptor } from '../../../src/assets/factories/ktx2Descriptor';

@@ -1,11 +1,10 @@
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
-
-import { spatialLightSourceGlsl, spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialShader } from '#rendering/3d/SpatialShader';
-
-import { composePbrLayers, transmissionBit } from './pbrLayers';
 import fragment from '#rendering/3d/pbr/shaders/pbr.frag';
 import gpuFragment from '#rendering/3d/pbr/shaders/pbr.wgsl';
+import { spatialLightSourceGlsl, spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
+import { SpatialShader } from '#rendering/3d/SpatialShader';
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
+
+import { composePbrLayers, transmissionBit } from './pbrLayers';
 
 interface SharedPbrShader {
   readonly shader: SpatialShader;

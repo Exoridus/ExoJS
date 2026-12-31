@@ -1,10 +1,10 @@
-import type { Seconds } from '#core/units';
-import type { Signal } from '#core/Signal';
 import type { AudioBus } from '#audio/AudioBus';
 import type { AudioInstrument } from '#audio/AudioInstrument';
 import type { AudioRegion } from '#audio/AudioRegion';
 import type { Pausable, PlayOptions, Voice } from '#audio/Playable';
 import type { Sound } from '#audio/Sound';
+import type { Signal } from '#core/Signal';
+import type { Seconds } from '#core/units';
 
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { MusicalBoundary, MusicalClock, MusicalQuantization } from './MusicalClock';

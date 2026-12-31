@@ -1,6 +1,6 @@
+import { finite } from '#audio/finite';
 import type { Seconds } from '#core/units';
 
-import { finite } from '#audio/finite';
 import { lastAtOrBefore, positive } from './musicalTime';
 
 /** An authored tempo applying from beat (inclusive) to the next change. */

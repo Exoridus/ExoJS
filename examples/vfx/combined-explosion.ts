@@ -1,12 +1,12 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Time } from '@codexo/exojs';
 import {
   DensityMedium,
+  DirectionalLight,
   FieldEmission,
   LightmapLighting,
   LineLight,
   OccluderComponent,
   PointLight,
-  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 import { BlendModes, Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import {

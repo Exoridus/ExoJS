@@ -6,13 +6,13 @@ import { type TextureAssetOptions, TextureFactory } from '#assets/factories/Text
 import { Loader } from '#assets/Loader';
 import { textureSeamlessAdapter } from '#assets/seamless';
 import { textureType } from '#assets/types/image';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { logger } from '#core/Logger';
 import { SceneNode } from '#core/SceneNode';
 import { Prefab } from '#core/serialization/Prefab';
 import { registerSerializer } from '#core/serialization/SerializationRegistry';
 import { _resetDefaultSerializers, deserializeTree, migrate, serializeTree } from '#core/serialization/serialize';
 import { SERIALIZATION_VERSION, type SerializedNode } from '#core/serialization/types';
-import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Sprite } from '#rendering/sprite/Sprite';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';

@@ -1,5 +1,4 @@
 import { type Color, Signal } from '@codexo/exojs';
-import { type RenderBackend, type RenderPassDescriptor } from '@codexo/exojs/rendering/sdk';
 import {
   Container,
   DataTexture,
@@ -12,6 +11,7 @@ import {
   View,
 } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend, type RenderPassDescriptor } from '@codexo/exojs/rendering/sdk';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { DistortionField, type DistortionMapOptions } from '../../../src/vfx/DistortionField';

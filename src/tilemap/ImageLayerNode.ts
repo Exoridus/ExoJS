@@ -1,7 +1,7 @@
-import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { Container } from '#rendering/Container';
-import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
 import { PixelSnapMode } from '#rendering/pixelSnap';
+import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
+import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
 
 import type { ImageLayer } from './ImageLayer';
 import { assertPixelSnapMode } from './pixelSnap';

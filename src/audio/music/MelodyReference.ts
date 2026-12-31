@@ -1,6 +1,6 @@
+import { finite } from '#audio/finite';
 import type { Seconds } from '#core/units';
 
-import { finite } from '#audio/finite';
 import { lastAtOrBefore } from './musicalTime';
 
 /** One half-open interval on the authored melody timeline, in seconds from chart zero. */

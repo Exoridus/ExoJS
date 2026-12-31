@@ -7,6 +7,7 @@
 // compiling if either regressed to a type-only re-export. Compiled by
 // `tsconfig.type-tests.json` via `pnpm typecheck:type-tests`.
 
+import { Drawable, RenderBackendType } from '@codexo/exojs/rendering';
 import {
   AbstractWebGl2Renderer,
   AbstractWebGpuRenderer,
@@ -14,7 +15,6 @@ import {
   RendererRegistry,
   type WebGl2Backend,
 } from '@codexo/exojs/rendering/sdk';
-import { Drawable, RenderBackendType } from '@codexo/exojs/rendering';
 
 // Two distinct drawable subtypes - distinguished by a literal `kind` field so
 // they are not structurally interchangeable (an empty subclass body would be

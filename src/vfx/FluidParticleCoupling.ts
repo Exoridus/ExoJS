@@ -1,13 +1,12 @@
 /// <reference types="@webgpu/types" />
 
 import { Color } from '#core/Color';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { GpuParticleFieldBindings } from '#vfx/particles/GpuParticleFieldBindings';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
-
 import exchangeWgsl from '#vfx/shaders/vfx-fluid-exchange.wgsl';
 
 import { isVfxBackendAvailable } from './backendAvailability';

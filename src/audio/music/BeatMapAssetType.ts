@@ -1,9 +1,9 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
+import { beatMapFormat } from '#audio/formats/musicalFormats';
 
 import { BeatMap } from './BeatMap';
-import { beatMapFormat } from '#audio/formats/musicalFormats';
 
 /** Load reusable analysis or authored beat metadata without analyzing its recording again. */
 export class BeatMapAssetType extends AssetType<unknown, BeatMap, undefined, string> {

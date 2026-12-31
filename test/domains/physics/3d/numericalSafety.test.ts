@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D, SpringJoint3D } from '../../../../src/physics/3d/index';
 import type { AdaptiveSolver } from '../../../../src/physics/3d/AdaptiveSolver';
 import { Body } from '../../../../src/physics/3d/Body';
 import type { HybridCcd, HybridWorldHost } from '../../../../src/physics/3d/HybridCcd';
 import { needsSweptCheck } from '../../../../src/physics/3d/hybridCcdBounds';
+import { PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D, SpringJoint3D } from '../../../../src/physics/3d/index';
 import { Vec } from '../../../../src/physics/3d/math';
 import { FrozenBodyMotion } from '../../../../src/physics/3d/rotation';
 import { box, sphere, turnZ, v } from './fixtures';

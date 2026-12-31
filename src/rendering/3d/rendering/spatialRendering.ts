@@ -1,21 +1,20 @@
+import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import type { SpatialLightAssignment } from '#lighting/3d/SpatialLightAssignment';
 import type { Frustum } from '#math/Frustum';
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import type { RenderTarget } from '#rendering/RenderTarget';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-
 import type { Camera3D } from '#rendering/3d/Camera3D';
 import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
-import { packPlanes } from './InstanceBoundsTree';
-import type { SpatialOcclusion } from './SpatialOcclusion';
-import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import type { SpatialIlluminationCapture } from '#rendering/3d/SpatialIllumination';
 import type { SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#rendering/3d/spatialTypes';
+import type { RenderTarget } from '#rendering/RenderTarget';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { SpatialLightAssignment } from '#lighting/3d/SpatialLightAssignment';
+import { packPlanes } from './InstanceBoundsTree';
 import type { SceneColorPass } from './sceneColor';
+import type { SpatialOcclusion } from './SpatialOcclusion';
 
 export const sceneUniformFloats = 132;
 export const sceneUniformBytes = sceneUniformFloats * 4;

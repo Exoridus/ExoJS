@@ -11,11 +11,11 @@ import {
   Drag,
   OrbitalForce,
   type ParticleSystem,
+  type ParticleUpdateModule,
   RepelFromPoint,
   RotateOverLifetime,
   ScaleOverLifetime,
   Turbulence,
-  type ParticleUpdateModule,
   VelocityOverLifetime,
 } from '@codexo/exojs/vfx';
 

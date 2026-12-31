@@ -24,7 +24,7 @@ export type {
   TextStyle as TileTextStyle,
   TypedObject,
 } from './ObjectLayer';
-export { TileMapObjectKind, ObjectLayer } from './ObjectLayer';
+export { ObjectLayer, TileMapObjectKind } from './ObjectLayer';
 // World model: format-neutral level metadata (placement, neighbours, bounds).
 export type { MapBounds, MapLevel, MapLevelNeighbour, MapWorldOptions } from './MapWorld';
 export { MapLevelSide, MapWorld } from './MapWorld';

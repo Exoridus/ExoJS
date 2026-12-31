@@ -4,11 +4,10 @@ import {
   type SceneTransitionPhaseContext,
   type SceneTransitionPhaseRequirements,
 } from '#core/scene/PhasedSceneTransition';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { ScaleModes } from '#rendering/types';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { Sprite } from '#rendering/sprite/Sprite';
-
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { ScaleModes } from '#rendering/types';
 import { isVfxBackendAvailable } from '#vfx/backendAvailability';
 import fragment from '#vfx/shaders/vfx-transition.frag';
 import wgsl from '#vfx/shaders/vfx-transition.wgsl';

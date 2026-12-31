@@ -3,9 +3,8 @@
 import type { Matrix } from '#math/Matrix';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import type { RenderBackend } from '#rendering/RenderBackend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { Texture } from '#rendering/texture/Texture';
-
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { GpuParticleAdaptation } from '#vfx/particles/GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from '#vfx/particles/GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#vfx/particles/GpuParticleProgram';

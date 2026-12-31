@@ -1,11 +1,11 @@
 import type { Box3 } from '#math/Box3';
 import type { Vector3Like } from '#math/Vector3';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import type { TextureRegion } from '#rendering/texture/TextureRegion';
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
-
 import type { ParticleColliders3D } from '#vfx/3d/collision/ParticleColliders3D';
+
 import type { MorphToShape3D } from './MorphToShape3D';
 import type { ParticleShape3D } from './ParticleShape3D';
 

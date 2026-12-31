@@ -1,7 +1,7 @@
 import { type SceneTransitionEnvironment, Time } from '@codexo/exojs';
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { type RenderingContext, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { BurnAwaySceneTransition } from '../../../src/vfx/transitions/BurnAwaySceneTransition';

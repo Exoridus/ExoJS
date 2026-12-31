@@ -1,5 +1,4 @@
 import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
-
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 

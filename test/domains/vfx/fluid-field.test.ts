@@ -1,13 +1,13 @@
-import { MacCormackAdvection } from '../../../src/vfx/MacCormackAdvection';
 import { Signal } from '@codexo/exojs';
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { type DataTexture, RenderTexture, ShaderFilter } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { FluidField } from '../../../src/vfx/FluidField';
 import { FluidObstacle } from '../../../src/vfx/FluidObstacle';
 import { FluidSource } from '../../../src/vfx/FluidSource';
+import { MacCormackAdvection } from '../../../src/vfx/MacCormackAdvection';
 import { MultigridPressure } from '../../../src/vfx/MultigridPressure';
 import { referenceDivergence, referenceGradientMode, referenceNorm, referenceProject } from './fluidReference';
 

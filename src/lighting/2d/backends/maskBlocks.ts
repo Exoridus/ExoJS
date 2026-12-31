@@ -1,15 +1,14 @@
-import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
-import { Shader } from '#rendering/shader/Shader';
-import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
-import type { PassContext } from '#rendering/PassContext';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { ScaleModes, TextureFormat } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
 import maskBlocksFragment from '#lighting/2d/backends/shaders/mask-blocks.frag';
 import maskBlocksWgsl from '#lighting/2d/backends/shaders/mask-blocks.wgsl';
 import maskSuperblocksFragment from '#lighting/2d/backends/shaders/mask-superblocks.frag';
 import maskSuperblocksWgsl from '#lighting/2d/backends/shaders/mask-superblocks.wgsl';
+import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
+import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import type { PassContext } from '#rendering/PassContext';
+import { Shader } from '#rendering/shader/Shader';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { ScaleModes, TextureFormat } from '#rendering/types';
 
 /**
  * Mask texels one block covers, on each axis. The transport walk and the two

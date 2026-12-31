@@ -1,9 +1,9 @@
 import { Component } from '#core/Component';
 import type { Scene } from '#core/scene/Scene';
 import type { SceneNode } from '#core/SceneNode';
-
 import { nodeWorldAngle, nodeWorldPosition } from '#physics/2d/binding/nodeWorldTransform';
 import type { PhysicsBindingOptions } from '#physics/2d/binding/PhysicsBinding';
+
 import { type BodyOptions, PhysicsBody } from './PhysicsBody';
 import { PhysicsWorld } from './PhysicsWorld';
 

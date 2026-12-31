@@ -2,12 +2,12 @@ import { Component } from '#core/Component';
 import type { SceneNode } from '#core/SceneNode';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
+import { type CastState, createCastState } from '#physics/2d/query/QueryEngine';
 
 import type { Collider } from './Collider';
 import type { PhysicsBody } from './PhysicsBody';
 import { PhysicsBodyComponent } from './PhysicsBodyComponent';
 import type { PhysicsWorld } from './PhysicsWorld';
-import { type CastState, createCastState } from '#physics/2d/query/QueryEngine';
 
 /**
  * Takes over the per-step motion of a {@link KinematicMovementComponent}: while

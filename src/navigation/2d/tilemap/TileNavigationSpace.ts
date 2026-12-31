@@ -1,7 +1,6 @@
 import { logger } from '#core/Logger';
 import type { PointLike } from '#math/PointLike';
 import type { Vector } from '#math/Vector';
-
 import { type DiagonalPolicy, GridSpace } from '#navigation/2d/spaces/GridSpace';
 import type { NavigationSpace, PrunedExpansion } from '#navigation/types';
 

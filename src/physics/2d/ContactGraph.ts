@@ -1,14 +1,15 @@
 import type { CandidatePair } from '#physics/2d/broadphase/BroadPhase';
-import type { Collider } from './Collider';
-import { authoredCollider } from './Collider';
 import { Manifold } from '#physics/2d/collision/Manifold';
 import { collide, testOverlap } from '#physics/2d/collision/narrowphase';
 import type { ContactMaterial } from '#physics/ContactMaterial';
+import { shouldCollide } from '#physics/types';
+
+import type { Collider } from './Collider';
+import { authoredCollider } from './Collider';
 import type { ContactModifier } from './ContactModifier';
 import { MutableContactModifierContext } from './ContactModifier';
 import type { CollisionEvent, ContactPoint, SensorEvent } from './events';
 import { sortInPlace } from './sort';
-import { shouldCollide } from '#physics/types';
 
 /**
  * Persistent per-pair contact state. For solid contacts it carries a manifold

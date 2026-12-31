@@ -8,7 +8,7 @@
 // Typechecked against the AudioWorkletGlobalScope (`worklet-globals.d.ts` +
 // `../../tsconfig.worklets.json`), not the DOM.
 //
-// Consumed via `import pitchShiftWorkletSource from './pitch-shift.worklet.ts?worklet'`
+// Consumed via `import pitchShiftWorkletSource from './pitchShift.worklet.ts?worklet'`
 // (see `../effects/PitchShiftEffect.ts`).
 
 import { DisposableProcessor } from './DisposableProcessor';

@@ -1,8 +1,8 @@
+import { readAlphaField } from '#lighting/2d/readAlphaField';
 import { type ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 
-import { readAlphaField } from '#lighting/2d/readAlphaField';
 import type { OccluderPlacement } from './OccluderPlacement';
 import { simplifyLoop, traceContours } from './traceContours';
 

@@ -1,5 +1,4 @@
 import { Vector } from '#math/Vector';
-
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 import type { ShapeCorrespondence } from '#vfx/particles/sampling/ShapeCorrespondence';
 

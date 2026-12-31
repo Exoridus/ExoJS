@@ -1,9 +1,9 @@
 import { Color } from '@codexo/exojs';
 import { BoxShape, Cloth2D, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Cloth3D } from '@codexo/exojs/physics/3d';
-import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { Container, Graphics, Mesh, RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, Geometry3D, LitMaterial3D, Mesh3D, Node3D, SpatialView, UnlitMaterial3D } from '@codexo/exojs/rendering/3d';
+import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 

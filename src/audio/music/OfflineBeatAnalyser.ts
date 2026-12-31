@@ -1,11 +1,3 @@
-import {
-  BeatMap,
-  type BeatMapBeat,
-  type BeatMapEvent,
-  type BeatMapMeterSegment,
-  type BeatMapSource,
-  type BeatMapTempoSegment,
-} from './BeatMap';
 import { fft } from '#audio/dsp/processors/fft';
 import { buildMelFilterbank, computeMelBands } from '#audio/dsp/processors/mel';
 import { spectralFlux } from '#audio/dsp/processors/spectralFlux';
@@ -17,6 +9,15 @@ import {
   type TempoCandidateResult,
   tempoCandidatesFromAcf,
 } from '#audio/dsp/processors/tempogram';
+
+import {
+  BeatMap,
+  type BeatMapBeat,
+  type BeatMapEvent,
+  type BeatMapMeterSegment,
+  type BeatMapSource,
+  type BeatMapTempoSegment,
+} from './BeatMap';
 
 export interface BeatAnalysisInput {
   /** Caller-owned planar PCM. Keep the samples immutable until analysis finishes. */

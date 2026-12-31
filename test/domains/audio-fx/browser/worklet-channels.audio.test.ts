@@ -5,9 +5,9 @@
  * channels leaks a tone into the wrong side.
  */
 
-import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bit-crusher.worklet.ts?worklet';
+import bitCrusherWorkletSource from '../../../../src/audio/dsp/worklets/bitCrusher.worklet.ts?worklet';
 import granularWorkletSource from '../../../../src/audio/dsp/worklets/granular.worklet.ts?worklet';
-import pitchShiftWorkletSource from '../../../../src/audio/dsp/worklets/pitch-shift.worklet.ts?worklet';
+import pitchShiftWorkletSource from '../../../../src/audio/dsp/worklets/pitchShift.worklet.ts?worklet';
 import vocoderWorkletSource from '../../../../src/audio/dsp/worklets/vocoder.worklet.ts?worklet';
 import { dominantFreq, magnitudeAt, renderWorkletChannels, rms, tail } from './_audio-harness';
 

@@ -1,8 +1,8 @@
 import { Assets } from '#assets/Assets';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
-import { logger, LogSeverity } from '#core/Logger';
 import { materializeAssetTypes } from '#core/extensions/materialize';
+import { logger, LogSeverity } from '#core/Logger';
 
 /** Loader with all core asset bindings (mirrors createCoreLoader in loader-seamless.test.ts). */
 const createCoreLoader = (): Loader => {

@@ -1,7 +1,7 @@
 import type { PointLike } from '#math/PointLike';
-
 import { applyInverseTransform, applyTransform } from '#physics/2d/math';
 import { PhysicsBody } from '#physics/2d/PhysicsBody';
+
 import { Joint, type JointOptions, type JointSoftness } from './Joint';
 
 /** Construction options for a {@link MouseJoint}. */

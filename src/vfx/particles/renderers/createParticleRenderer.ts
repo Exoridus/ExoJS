@@ -1,7 +1,6 @@
-import type { Renderer } from '#rendering/Renderer';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
-
+import type { Renderer } from '#rendering/Renderer';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 
 import { WebGl2ParticleRenderer } from './WebGl2ParticleRenderer';

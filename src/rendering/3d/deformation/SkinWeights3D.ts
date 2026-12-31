@@ -1,8 +1,7 @@
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
-
 import { requireValue } from '#math/deformationData';
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
-import { dispatchResourceSignal } from '#core/resourceSignals';
 
 export interface SkinWeightsOptions3D {
   /** Joint indices in vertex-major order, with exactly influences entries per vertex. */

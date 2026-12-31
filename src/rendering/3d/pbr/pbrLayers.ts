@@ -1,6 +1,7 @@
-import type { PbrTextureBinding } from './PbrTextureBinding';
 import transmission from '#rendering/3d/pbr/shaders/transmission.frag';
 import gpuTransmission from '#rendering/3d/pbr/shaders/transmission.wgsl';
+
+import type { PbrTextureBinding } from './PbrTextureBinding';
 
 export const transmissionBit = 128;
 export const layerRoles = [

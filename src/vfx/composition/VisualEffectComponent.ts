@@ -1,7 +1,7 @@
 import { Color } from '#core/Color';
 import { Component } from '#core/Component';
-import type { ComponentTypeDefinition } from '#core/serialization/ComponentTypeRegistry';
 import type { SceneNode } from '#core/SceneNode';
+import type { ComponentTypeDefinition } from '#core/serialization/ComponentTypeRegistry';
 import type { SerializedAssetRef } from '#core/serialization/types';
 import { Container } from '#rendering/Container';
 

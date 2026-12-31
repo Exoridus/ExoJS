@@ -10,8 +10,8 @@ import { parseArgs } from 'node:util';
 import { deflateRawSync, inflateRawSync, zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 
 import type { AssetPackInput } from '../../packages/exojs-build/src/assetPack.ts';
-import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
 import type { AssetPack as AssetPackInstance } from '../../src/assets/exopack/AssetPack.ts';
+import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
 
 // Typecheck on a clean checkout, but measure only the built runtime artifacts.
 const { AssetPack } = (await import(

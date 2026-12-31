@@ -1,9 +1,9 @@
 import {
+  AnimationClip3D,
   createModelAnimationController3D,
   LimbAnchor3D,
-  PoseModifierStack3D,
-  AnimationClip3D,
   ModelAnimationTarget3D,
+  PoseModifierStack3D,
   TwoBoneIk3D,
 } from '@codexo/exojs/animation';
 import { Quaternion, Vector3 } from '@codexo/exojs/math';

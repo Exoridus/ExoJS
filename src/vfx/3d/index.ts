@@ -1,6 +1,6 @@
-export * from './composition/index';
 export type { ParticleCollisionContact3D, ParticleCollisionOptions3D, ParticleCollisionVector3 } from './collision/ParticleColliders3D';
 export { ParticleColliders3D, ParticleCollisionFlag3D } from './collision/ParticleColliders3D';
+export * from './composition/index';
 export type { MorphLookup3D, MorphToShapeOptions3D, MorphWriteOptions3D } from './MorphToShape3D';
 export { MorphToShape3D } from './MorphToShape3D';
 export { type DistortionMode3D, DistortionSource3D, type DistortionSourceOptions3D } from './optical/DistortionSource3D';

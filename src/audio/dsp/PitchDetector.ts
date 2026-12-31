@@ -1,9 +1,9 @@
+import { getAudioContext, isAudioContextReady, onAudioContextReady } from '#audio/audioContext';
 import { InlineWorker } from '#core/InlineWorker';
 import { Signal } from '#core/Signal';
-import { getAudioContext, isAudioContextReady, onAudioContextReady } from '#audio/audioContext';
 
-import { type PitchEstimatorOptions, type PitchObservation, resolvePitchOptions } from './processors/PitchEstimator';
 import { PcmCapture, type PcmCaptureBlock, type PcmCaptureSource } from './PcmCapture';
+import { type PitchEstimatorOptions, type PitchObservation, resolvePitchOptions } from './processors/PitchEstimator';
 import { ReadyGate } from './ReadyGate';
 import workerSource from './workers/pitch.worker.ts?worker';
 

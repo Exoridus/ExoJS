@@ -1,5 +1,5 @@
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
-import { TileMapObjectKind, type TileMapObject } from '@codexo/exojs/tilemap';
+import { type TileMapObject, TileMapObjectKind } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
 import { buildObjectLayerColliders } from '../../../src/tilemap/physics/objectLayer';

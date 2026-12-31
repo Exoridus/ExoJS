@@ -1,8 +1,9 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
 import { AudioInstrument, type AudioInstrumentOptions } from '#audio/AudioInstrument';
 import { AudioRegion, type AudioRegionOptions } from '#audio/AudioRegion';
+import { audioInstrumentFormat } from '#audio/formats/musicalFormats';
 import { Sound } from '#audio/Sound';
 
 import { awaitMusicalDependency } from './awaitMusicalDependency';
@@ -16,7 +17,6 @@ import {
   resolveMusicalPath,
 } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';
-import { audioInstrumentFormat } from '#audio/formats/musicalFormats';
 
 /** Declarative region; sample paths are relative to the instrument document. */
 export interface AudioRegionData extends Omit<AudioRegionOptions, 'sound'> {

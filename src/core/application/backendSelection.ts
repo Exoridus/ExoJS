@@ -1,8 +1,8 @@
 import type { Application } from '#core/Application';
 import type { BackendConfig } from '#core/application/ApplicationOptions';
-import { isWebKitUserAgent } from '#core/utils';
 import type { RendererBinding } from '#core/extensions/Extension';
 import { materializeRendererBindings } from '#core/extensions/materialize';
+import { isWebKitUserAgent } from '#core/utils';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderError } from '#rendering/RenderError';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';

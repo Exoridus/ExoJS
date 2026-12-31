@@ -1,6 +1,7 @@
+import { coefficient } from '#physics/ContactMaterial';
+
 import type { Collider } from './Collider';
 import type { ContactRecord } from './ContactGraph';
-import { coefficient } from '#physics/ContactMaterial';
 import type { PhysicsBody } from './PhysicsBody';
 
 /**

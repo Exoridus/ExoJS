@@ -27,8 +27,8 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { Time } from '#core/units';
 import { materializeRendererBindings } from '#core/extensions/materialize';
+import { Time } from '#core/units';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
 import type { RenderNode } from '#rendering/RenderNode';

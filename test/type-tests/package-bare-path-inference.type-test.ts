@@ -12,12 +12,12 @@ import '@codexo/exojs/aseprite';
 import '@codexo/exojs/ldtk';
 import '@codexo/exojs/tiled';
 
-import { type AssetRef, Assets, type KindByPath, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
-import { type Texture } from '@codexo/exojs/rendering';
-import type { TileMap } from '@codexo/exojs/tilemap';
 import { AsepriteSheet } from '@codexo/exojs/aseprite';
+import { type AssetRef, Assets, type KindByPath, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
 import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
+import { type Texture } from '@codexo/exojs/rendering';
 import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs/tiled';
+import type { TileMap } from '@codexo/exojs/tilemap';
 
 import type { CatalogValueLeaf } from './helpers/catalog-leaf';
 

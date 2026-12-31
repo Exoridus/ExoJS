@@ -3,11 +3,11 @@ import { RenderingContext, RenderTexture, ScaleModes, Sprite, Texture, TextureFo
 import { DataTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { Material3D } from '#rendering/3d/Material3D';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { InstanceFlag, type SpatialRenderView } from '#rendering/3d/spatialTypes';
 

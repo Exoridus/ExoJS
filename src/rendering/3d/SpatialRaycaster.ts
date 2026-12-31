@@ -3,13 +3,13 @@ import { Matrix4 } from '#math/Matrix4';
 import { Ray3 } from '#math/Ray3';
 import { Sphere3 } from '#math/Sphere3';
 import { Vector3 } from '#math/Vector3';
+import { nextRayCandidate } from '#rendering/3d/rendering/populationTransform';
 
 import type { Camera3D } from './Camera3D';
 import type { Geometry3D } from './Geometry3D';
 import { INSTANCE_FLOATS, InstancedMesh3D } from './InstancedMesh3D';
 import { Mesh3D } from './Mesh3D';
 import type { Node3D } from './Node3D';
-import { nextRayCandidate } from '#rendering/3d/rendering/populationTransform';
 import { InstanceFlag } from './spatialTypes';
 
 export interface SpatialPickOptions {

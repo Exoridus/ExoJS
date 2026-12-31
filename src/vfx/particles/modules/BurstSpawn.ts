@@ -1,10 +1,9 @@
 import { Color } from '#core/Color';
 import { Vector } from '#math/Vector';
-
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
-import { fillParticle, type ParticleSpawnFields } from './spawnFields';
 import { ParticleSpawnModule } from './ParticleSpawnModule';
+import { fillParticle, type ParticleSpawnFields } from './spawnFields';
 
 /**
  * Burst trigger schedule. The module fires at `time` seconds (since

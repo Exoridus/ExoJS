@@ -1,17 +1,3 @@
-import { Matrix } from '#math/Matrix';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { BlendModes } from '#rendering/types';
-import { Geometry } from '#rendering/geometry/Geometry';
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
-import { MeshMaterial } from '#rendering/material/MeshMaterial';
-import type { PassContext } from '#rendering/PassContext';
-import { RenderBatch } from '#rendering/RenderBatch';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Shader } from '#rendering/shader/Shader';
-import type { UniformFieldAccessors } from '#rendering/uniforms/uniformAccessors';
-import { UniformType } from '#rendering/uniforms/UniformType';
-import type { View } from '#rendering/View';
-
 import emissionCascadeFragment from '#lighting/2d/backends/shaders/chunks/emission-cascade.frag';
 import emissionCascadeWgsl from '#lighting/2d/backends/shaders/chunks/emission-cascade.wgsl';
 import fieldIntegralFragment from '#lighting/2d/backends/shaders/chunks/field-integral.frag';
@@ -19,6 +5,20 @@ import fieldIntegralWgsl from '#lighting/2d/backends/shaders/chunks/field-integr
 import fieldEmissionFragment from '#lighting/2d/backends/shaders/field-emission.frag';
 import fieldEmissionVertex from '#lighting/2d/backends/shaders/field-emission.vert';
 import fieldEmissionWgsl from '#lighting/2d/backends/shaders/field-emission.wgsl';
+import { Matrix } from '#math/Matrix';
+import { Geometry } from '#rendering/geometry/Geometry';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import type { PassContext } from '#rendering/PassContext';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBatch } from '#rendering/RenderBatch';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { BlendModes } from '#rendering/types';
+import type { UniformFieldAccessors } from '#rendering/uniforms/uniformAccessors';
+import { UniformType } from '#rendering/uniforms/UniformType';
+import type { View } from '#rendering/View';
+
 import { readRgb, resolveBorrowedField } from './borrowedField';
 import type { DensityFieldSource } from './DensityMedium';
 

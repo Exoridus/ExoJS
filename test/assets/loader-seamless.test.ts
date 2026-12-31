@@ -5,8 +5,8 @@ import { Assets } from '#assets/Assets';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import { textureSeamlessAdapter } from '#assets/seamless';
-import { logger, LogSeverity } from '#core/Logger';
 import { materializeAssetTypes } from '#core/extensions/materialize';
+import { logger, LogSeverity } from '#core/Logger';
 import { Texture } from '#rendering/texture/Texture';
 import { ScaleModes } from '#rendering/types';
 

@@ -1,8 +1,8 @@
 import { AnimationClip } from '@codexo/exojs/animation';
 import { Mesh, Sprite, Texture } from '@codexo/exojs/rendering';
 
-import { Skeleton, SkeletonData, type SkeletonDefinition } from '../../../src/skeleton/index';
 import { parseSpineAtlas, spineAtlasRegions } from '../../../src/importers/spine/index';
+import { Skeleton, SkeletonData, type SkeletonDefinition } from '../../../src/skeleton/index';
 
 describe('evaluated bone poses', () => {
   test.each(['head/rotation', 'body/rotation', null])('does not accumulate an offset with track %s', track => {

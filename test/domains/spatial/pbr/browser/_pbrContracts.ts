@@ -1,9 +1,10 @@
 import { Color } from '@codexo/exojs';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DataTexture, RenderTexture, ScaleModes, Texture, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
@@ -13,7 +14,6 @@ import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
 import { evaluatePbrBrdf, srgbToLinear } from '#rendering/3d/pbr/pbrMath';
 import { createPbrShaderSources } from '#rendering/3d/pbr/pbrShaderSources';
 import { spatialShaderSources } from '#rendering/3d/rendering/spatialShaderSources';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { SpatialShader } from '#rendering/3d/SpatialShader';
 

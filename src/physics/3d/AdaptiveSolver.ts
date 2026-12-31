@@ -3,9 +3,9 @@ import { ChainSolver } from './ChainSolver';
 import type { Joint } from './joint3D';
 import { scalar } from './math';
 import type { Pair } from './Pair';
+import type { PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 import { solve } from './softStep';
 import { SolverIslands } from './SolverIslands';
-import type { PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 
 export interface AdaptiveSolverDiagnostics {
   substepsSolved: number;

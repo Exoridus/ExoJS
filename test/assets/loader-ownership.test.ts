@@ -1,8 +1,8 @@
 import { Assets } from '#assets/Assets';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
-import { logger } from '#core/Logger';
 import { materializeAssetTypes } from '#core/extensions/materialize';
+import { logger } from '#core/Logger';
 import { BmFont } from '#rendering/text/BmFont';
 import { Texture } from '#rendering/texture/Texture';
 

@@ -1,21 +1,21 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { Keyboard } from '@codexo/exojs/input';
+import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
+import { DataTexture, type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
 import {
-  DeformedMesh3D,
-  PoseAtlas3D,
-  SkinWeights3D,
   Camera3D,
   createBox3D,
   createSphere3D,
+  DeformedMesh3D,
   Geometry3D,
   Material3D,
   Mesh3D,
   Node3D,
+  PoseAtlas3D,
+  SkinWeights3D,
   SpatialView,
 } from '@codexo/exojs/rendering/3d';
 import { SkeletonDefinition3D, SkeletonPose3D } from '@codexo/exojs/skeleton/3d';
-import { Keyboard } from '@codexo/exojs/input';
-import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { DataTexture, type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
 import { Button, Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';

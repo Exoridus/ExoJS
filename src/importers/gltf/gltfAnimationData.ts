@@ -1,6 +1,6 @@
 import {
-  type AnimationClipChannel3D,
   AnimationClip3D,
+  type AnimationClipChannel3D,
   type AnimationClipInterpolation3D,
   type AnimationClipPath3D,
 } from '#animation/3d/AnimationClip3D';

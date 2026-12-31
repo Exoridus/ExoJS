@@ -1,4 +1,4 @@
-import captureSource from '../../../../src/audio/dsp/worklets/pcm-capture.worklet.ts?worklet';
+import captureSource from '../../../../src/audio/dsp/worklets/pcmCapture.worklet.ts?worklet';
 import traceSource from '../fixtures/pcm-capture-trace.worklet.ts?worklet';
 import probeSource from '../fixtures/pcm-clock-probe.worklet.ts?worklet';
 

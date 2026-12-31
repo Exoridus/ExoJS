@@ -1,7 +1,6 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
-
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 
 import { readGeometryData, type SpatialGeometryData } from './spatialAssetData';

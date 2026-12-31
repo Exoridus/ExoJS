@@ -1,6 +1,5 @@
 import type { Color } from '#core/Color';
 import type { Vector } from '#math/Vector';
-
 import type { Distribution } from '#vfx/particles/distributions/Distribution';
 import type { ParticleWriter } from '#vfx/particles/ParticleStorage';
 

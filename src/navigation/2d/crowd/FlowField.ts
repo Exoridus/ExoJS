@@ -1,8 +1,7 @@
 import type { Vector } from '#math/Vector';
-
+import type { GridSpace } from '#navigation/2d/spaces/GridSpace';
 import { BinaryHeap } from '#navigation/core/BinaryHeap';
 import type { NavigationPolicy } from '#navigation/NavigationPolicy';
-import type { GridSpace } from '#navigation/2d/spaces/GridSpace';
 
 /** The square-grid operations shared by GridSpace and TileNavigationSpace. */
 export type FlowGrid = Pick<

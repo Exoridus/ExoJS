@@ -1,6 +1,3 @@
-import type { Camera3D } from '#rendering/3d/Camera3D';
-import { sortDepthIndices } from '#rendering/3d/rendering/sortDepthIndices';
-
 import {
   type SpatialLight,
   SpatialLightAssignment,
@@ -10,6 +7,8 @@ import {
   spatialLightRecordTexel,
   swap,
 } from '#lighting/3d/SpatialLightAssignment';
+import type { Camera3D } from '#rendering/3d/Camera3D';
+import { sortDepthIndices } from '#rendering/3d/rendering/sortDepthIndices';
 
 /** Cluster grid columns, rows and depth slices of one rendered view. */
 export const spatialLightGridWidth = 16;

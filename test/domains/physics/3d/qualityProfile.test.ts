@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D, type PhysicsWorldOptions3D } from '../../../../src/physics/3d/index';
 import type { AdaptiveSolver } from '../../../../src/physics/3d/AdaptiveSolver';
+import { PhysicsBody3D, PhysicsWorld3D, type PhysicsWorldOptions3D, SphericalJoint3D } from '../../../../src/physics/3d/index';
 
 const box = { type: 'box', halfExtents: { x: 0.1, y: 0.1, z: 0.1 } } as const;
 

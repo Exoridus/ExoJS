@@ -1,6 +1,5 @@
 import type { Scene } from '#core/scene/Scene';
 import type { SystemContext } from '#core/System';
-
 import type { PhysicsBodyComponent } from '#physics/2d/PhysicsBodyComponent';
 import type { PhysicsWorld } from '#physics/2d/PhysicsWorld';
 import { watchClockReset } from '#physics/TimeStepper';

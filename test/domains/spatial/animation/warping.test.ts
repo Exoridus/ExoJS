@@ -1,4 +1,4 @@
-import { MotionWarp3D, AnimationClip3D } from '@codexo/exojs/animation';
+import { AnimationClip3D, MotionWarp3D } from '@codexo/exojs/animation';
 import { Vector3 } from '@codexo/exojs/math';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 import { expect, it } from 'vitest';

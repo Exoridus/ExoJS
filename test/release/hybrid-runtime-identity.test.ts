@@ -127,6 +127,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
     ...new Set(
       report.moduleIds.flatMap(id => {
         const tree = OPTIONAL_TREES.find(domain => id.includes(`/node_modules/@codexo/exojs/dist/esm/${domain}/`));
+
         return tree ? [tree] : [];
       }),
     ),

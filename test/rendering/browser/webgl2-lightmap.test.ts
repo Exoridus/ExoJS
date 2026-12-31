@@ -10,6 +10,7 @@
 
 import {
   AlphaOccluder,
+  DirectionalLight,
   type Lighting,
   LightmapLighting,
   LineLight,
@@ -18,7 +19,6 @@ import {
   PolygonOccluder,
   RadianceLighting,
   SpotLight,
-  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 
 import { type Application } from '#core/Application';

@@ -1,8 +1,8 @@
 import { getAudioContext, onAudioContextReady } from '@codexo/exojs/audio';
 
-import type { PitchObservation } from '../../../src/audio/dsp/processors/PitchEstimator';
 import type { PcmCapture } from '../../../src/audio/dsp/PcmCapture';
 import { PitchDetector } from '../../../src/audio/dsp/PitchDetector';
+import type { PitchObservation } from '../../../src/audio/dsp/processors/PitchEstimator';
 
 class TestWorker {
   public static current: TestWorker | null = null;

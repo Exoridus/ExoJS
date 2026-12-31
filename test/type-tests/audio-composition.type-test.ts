@@ -79,8 +79,11 @@ class PreparedAlert extends BaseVoice {
   }
 
   protected override _applyHold(): void {}
+
   protected override _routeThroughPanner(_panner: PannerNode): void {}
+
   protected override _routeDirect(): void {}
+
   protected override _teardownSource(): void {}
 }
 

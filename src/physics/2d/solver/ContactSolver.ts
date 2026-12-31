@@ -1,8 +1,8 @@
 import type { Seconds } from '#core/units';
-
 import { type ContactRecord, surfaceSpeed } from '#physics/2d/ContactGraph';
 import type { ContactSolvedEvent, SolvedContactPoint } from '#physics/2d/ContactSolvedEvent';
 import type { PhysicsBody } from '#physics/2d/PhysicsBody';
+
 import { contactSlop } from './tolerances';
 
 /** Relative normal speed (px/s) below which a contact is treated as resting (no restitution). */

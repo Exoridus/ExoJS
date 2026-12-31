@@ -1,5 +1,5 @@
-import type { NodeSerializer } from '#core/serialization/NodeSerializer';
 import type { SerializerBinding } from '#core/extensions/Extension';
+import type { NodeSerializer } from '#core/serialization/NodeSerializer';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { PixelSnapMode } from '#rendering/pixelSnap';

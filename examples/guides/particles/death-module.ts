@@ -1,4 +1,4 @@
-import { ParticleDeathModule, type ParticleDeathContext, type ParticleSystem } from '@codexo/exojs/vfx';
+import { type ParticleDeathContext, ParticleDeathModule, type ParticleSystem } from '@codexo/exojs/vfx';
 
 // #region guide:splash-on-death
 class SplashOnDeath extends ParticleDeathModule {

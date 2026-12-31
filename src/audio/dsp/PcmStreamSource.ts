@@ -1,10 +1,10 @@
-import type { Seconds } from '#core/units';
-import { Signal } from '#core/Signal';
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext } from '#audio/audioContext';
 import { registerAudioWorkletProcessor } from '#audio/worklet/registerWorklet';
+import { Signal } from '#core/Signal';
+import type { Seconds } from '#core/units';
 
-import pcmStreamWorkletSource from './worklets/pcm-stream.worklet.ts?worklet';
+import pcmStreamWorkletSource from './worklets/pcmStream.worklet.ts?worklet';
 
 export interface PcmStreamSourceOptions {
   /** Fixed channel count. PCM is not remixed or resampled by this source. */

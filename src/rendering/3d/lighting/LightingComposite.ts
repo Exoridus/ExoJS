@@ -1,12 +1,11 @@
-import { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
-import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-
 import fragment from '#rendering/3d/lighting/shaders/compose.frag';
 import vertex from '#rendering/3d/lighting/shaders/compose.vert';
 import gpu from '#rendering/3d/lighting/shaders/compose.wgsl';
+import { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
+import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 interface GlResources {
   readonly program: WebGLProgram;

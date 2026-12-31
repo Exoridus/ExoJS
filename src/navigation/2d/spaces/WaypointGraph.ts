@@ -1,5 +1,4 @@
 import type { Vector } from '#math/Vector';
-
 import type { NavigationActions } from '#navigation/NavigationActions';
 import { type NavigationPolicy, positive } from '#navigation/NavigationPolicy';
 import type { NavigationSpace, NavigationTraversal, PathEdge } from '#navigation/types';

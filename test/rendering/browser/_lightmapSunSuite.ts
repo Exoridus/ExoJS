@@ -1,4 +1,4 @@
-import { AlphaOccluder, LightmapLighting, PolygonOccluder, DirectionalLight } from '@codexo/exojs/lighting/2d';
+import { AlphaOccluder, DirectionalLight, LightmapLighting, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';

@@ -1,5 +1,4 @@
 import type { Vector3Like } from '#math/Vector3';
-
 import { coefficient, ContactMaterial, type MaterialCombine, type MaterialOptions, mix, rule } from '#physics/ContactMaterial';
 
 export interface ContactMaterialOptions3D extends MaterialOptions {

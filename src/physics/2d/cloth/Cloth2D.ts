@@ -1,11 +1,10 @@
 import type { Seconds } from '#core/units';
 import type { PointLike } from '#math/PointLike';
-import type { Mesh } from '#rendering/mesh/Mesh';
-
 import { ClothContact, type ClothObstacle } from '#physics/cloth/ClothContact';
 import { ClothGrid, type ClothOptions, range } from '#physics/cloth/ClothGrid';
 import { SheetArea } from '#physics/cloth/SheetArea';
 import { stepCloth } from '#physics/cloth/stepCloth';
+import type { Mesh } from '#rendering/mesh/Mesh';
 
 export interface ClothOptions2D extends ClothOptions {
   origin?: Readonly<PointLike>;

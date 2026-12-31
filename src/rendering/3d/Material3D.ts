@@ -1,11 +1,11 @@
 import { Color } from '#core/Color';
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
+import type { SceneColorPass } from '#rendering/3d/rendering/sceneColor';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
 
-import type { SceneColorPass } from '#rendering/3d/rendering/sceneColor';
-import { dispatchResourceSignal } from '#core/resourceSignals';
 import { SpatialShader } from './SpatialShader';
 import { observeSpatialTexture, type SpatialTextureObservation } from './spatialTextureObserver';
 import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';

@@ -1,12 +1,11 @@
-import { observeTextureChanges } from '#rendering/texture/deferredTexture';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import type { Texture } from '#rendering/texture/Texture';
-import { TextureFormat } from '#rendering/types';
-
 import { Material3D } from '#rendering/3d/Material3D';
 import { type SceneColorPass, sceneColorPass } from '#rendering/3d/rendering/sceneColor';
 import type { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#rendering/3d/spatialTypes';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
+import type { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
 
 import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
 import { isPbrEnvironment } from './pbrEnvironmentIdentity';

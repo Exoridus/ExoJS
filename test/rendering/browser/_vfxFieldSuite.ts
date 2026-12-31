@@ -1,6 +1,5 @@
 import { Color } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
-import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import {
   Container,
   DataTexture,
@@ -11,6 +10,7 @@ import {
   TextureFormat,
   View,
 } from '@codexo/exojs/rendering';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import {
   DistortionEffectLayerType,
   DistortionField,

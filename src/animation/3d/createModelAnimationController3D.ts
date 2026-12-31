@@ -1,3 +1,4 @@
+import type { AnimationEvent, AnimationSource } from '#animation/AnimationClip';
 import {
   AnimationController,
   type AnimationControllerOptions,
@@ -7,7 +8,6 @@ import {
   type AnimationParameterShape,
   type AnimationStateOptions,
 } from '#animation/AnimationController';
-import type { AnimationEvent, AnimationSource } from '#animation/AnimationClip';
 
 import { AnimationClip3D } from './AnimationClip3D';
 import type { ModelAnimationTarget3D } from './ModelAnimationTarget3D';

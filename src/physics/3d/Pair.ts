@@ -1,4 +1,5 @@
 import { coefficient } from '#physics/ContactMaterial';
+
 import { AngularResponse, type Body } from './Body';
 import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';

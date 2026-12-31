@@ -14,9 +14,9 @@ import type { RendererBinding } from '@codexo/exojs';
 import { Texture } from '@codexo/exojs/rendering';
 import { expect } from 'vitest';
 
-import { describeRendererConformance } from '../../support/renderer-conformance';
 import { particlesExtension } from '../../../src/vfx/particles/particlesExtension';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
+import { describeRendererConformance } from '../../support/renderer-conformance';
 
 const makeTexture = (size = 16): Texture => {
   const texture = new Texture();

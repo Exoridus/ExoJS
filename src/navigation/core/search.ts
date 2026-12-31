@@ -1,5 +1,6 @@
 import type { NavigationDenial } from '#navigation/NavigationPolicy';
 import type { NavigationSpace, PathStatus, PrunedExpansion } from '#navigation/types';
+
 import type { SearchState } from './SearchState';
 
 /** What a completed search leaves behind for path reconstruction. @internal */

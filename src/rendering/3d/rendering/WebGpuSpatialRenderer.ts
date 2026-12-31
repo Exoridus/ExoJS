@@ -1,18 +1,17 @@
 import { Color } from '#core/Color';
-import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-import { TextureFormat } from '#rendering/types';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
+import { WebGpuLightAssignmentTexture } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
 import { spatialCaptureShader } from '#rendering/3d/SpatialIllumination';
 import type { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { TextureArray3D } from '#rendering/3d/TextureArray3D';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
+import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { WebGpuLightAssignmentTexture } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
 import type { WebGpuSceneColor } from './sceneColor';
 import {
   accountDraw,

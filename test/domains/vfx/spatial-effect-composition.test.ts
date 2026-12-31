@@ -1,24 +1,24 @@
 import { Color, Time } from '@codexo/exojs';
 import { PointLight3D, PunctualLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { enableClusteredLights } from '@codexo/exojs/rendering/3d';
 import { Matrix4, Vector3 } from '@codexo/exojs/math';
 import { Container, type Texture } from '@codexo/exojs/rendering';
+import { enableClusteredLights } from '@codexo/exojs/rendering/3d';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
-import type { CustomEffectLayer } from '../../../src/vfx/composition/effectDefinition';
 import type { LightEffectLayer3D } from '../../../src/vfx/3d/composition/effectDefinition3D';
 import type { EffectLayerType3D } from '../../../src/vfx/3d/composition/EffectLayerType3D';
 import { EffectTimeline3D } from '../../../src/vfx/3d/composition/EffectTimeline3D';
-import { LightEffectLayerType3D } from '../../../src/vfx/lighting/LightEffectLayerType3D';
 import { ParticleEffectLayerType3D } from '../../../src/vfx/3d/composition/ParticleEffectLayerType3D';
-import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
 import { VisualEffect3D } from '../../../src/vfx/3d/composition/VisualEffect3D';
-import { VisualEffectAssetType } from '../../../src/vfx/composition/VisualEffectAssetType';
 import { VisualEffectAssetType3D } from '../../../src/vfx/3d/composition/VisualEffectAssetType3D';
 import { VisualEffectInstance3D } from '../../../src/vfx/3d/composition/VisualEffectInstance3D';
 import { VisualEffectSystem3D } from '../../../src/vfx/3d/composition/VisualEffectSystem3D';
 import { ParticleSystem3D } from '../../../src/vfx/3d/ParticleSystem3D';
+import type { CustomEffectLayer } from '../../../src/vfx/composition/effectDefinition';
+import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
+import { VisualEffectAssetType } from '../../../src/vfx/composition/VisualEffectAssetType';
+import { LightEffectLayerType3D } from '../../../src/vfx/lighting/LightEffectLayerType3D';
 
 interface Probe {
   readonly nodes: Node3D[];

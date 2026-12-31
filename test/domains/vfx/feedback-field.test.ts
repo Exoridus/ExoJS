@@ -1,7 +1,7 @@
 import { Signal } from '@codexo/exojs';
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderTexture, ShaderFilter } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { FeedbackField } from '../../../src/vfx/FeedbackField';

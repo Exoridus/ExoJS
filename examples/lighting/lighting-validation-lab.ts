@@ -3,12 +3,12 @@ import { Keyboard } from '@codexo/exojs/input';
 import {
   AlphaNormals,
   AlphaOccluder,
+  DirectionalLight,
   LightmapLighting,
   type OccluderSource,
   PhysicsOccluder,
   PointLight,
   PolygonOccluder,
-  DirectionalLight,
   TileLayerOccluder,
 } from '@codexo/exojs/lighting/2d';
 import { type PointLike } from '@codexo/exojs/math';

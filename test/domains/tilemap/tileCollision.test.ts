@@ -2,7 +2,7 @@ import { TextureRegion } from '@codexo/exojs/rendering';
 import { type Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
-import { TileMapObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
+import { type TileMapObject, TileMapObjectKind } from '../../../src/tilemap/ObjectLayer';
 import { buildTileCollisionGeometry } from '../../../src/tilemap/tileCollision';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileSet } from '../../../src/tilemap/TileSet';

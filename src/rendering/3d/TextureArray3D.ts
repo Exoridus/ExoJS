@@ -1,6 +1,5 @@
-import { Signal } from '#core/Signal';
-
 import { dispatchResourceSignal } from '#core/resourceSignals';
+import { Signal } from '#core/Signal';
 
 let nextArrayId = 1;
 

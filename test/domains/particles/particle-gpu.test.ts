@@ -2,9 +2,9 @@
 
 import { Color, logger, type Seconds, Time } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
+import { Texture } from '@codexo/exojs/rendering';
 import type { RenderPlanBuilder } from '@codexo/exojs/rendering/sdk';
 import { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
-import { Texture } from '@codexo/exojs/rendering';
 import type { MockInstance } from 'vitest';
 
 import { ColorGradient } from '../../../src/vfx/particles/distributions/ColorGradient';
@@ -18,15 +18,15 @@ import { AttractToPoint } from '../../../src/vfx/particles/modules/AttractToPoin
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
 import { colorLookupSize, ColorOverLifetime } from '../../../src/vfx/particles/modules/ColorOverLifetime';
 import { ColorOverSpeed } from '../../../src/vfx/particles/modules/ColorOverSpeed';
-import { ParticleDeathModule } from '../../../src/vfx/particles/modules/ParticleDeathModule';
 import { Drag } from '../../../src/vfx/particles/modules/Drag';
 import { OrbitalForce } from '../../../src/vfx/particles/modules/OrbitalForce';
+import { ParticleDeathModule } from '../../../src/vfx/particles/modules/ParticleDeathModule';
+import { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { RepelFromPoint } from '../../../src/vfx/particles/modules/RepelFromPoint';
 import { RotateOverLifetime } from '../../../src/vfx/particles/modules/RotateOverLifetime';
 import { ScaleOverLifetime } from '../../../src/vfx/particles/modules/ScaleOverLifetime';
 import { SpawnOnDeath } from '../../../src/vfx/particles/modules/SpawnOnDeath';
 import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
-import { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { VelocityOverLifetime } from '../../../src/vfx/particles/modules/VelocityOverLifetime';
 import type { ParticleDeathContext } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';

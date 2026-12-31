@@ -1,6 +1,6 @@
 // Preserve the pre-split spatial workload, including math, lights and animation.
 // The two planar dependencies (Vector and Rectangle) were part of the external Core.
-export { QuaternionAnimationSource, NodeAnimationTarget3D } from '@codexo/exojs/animation';
+export { NodeAnimationTarget3D, QuaternionAnimationSource } from '@codexo/exojs/animation';
 export { DirectionalLight3D, PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 export { Box3, Frustum, Matrix4, Plane3, Quaternion, Ray3, Sphere3, Transform3D, Vector3 } from '@codexo/exojs/math';
 export {

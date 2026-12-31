@@ -29,9 +29,9 @@ it('keeps scheduled samples, recording timestamps and analysis aligned through s
   );
 
   // Load the processors in a single global scope so one render quantum drives all three clocks.
-  await vi.importActual('../../../../src/audio/dsp/worklets/pcm-stream.worklet.ts');
-  await vi.importActual('../../../../src/audio/dsp/worklets/pcm-capture.worklet.ts');
-  await vi.importActual('../../../../src/audio/dsp/worklets/beat-detector.worklet.ts');
+  await vi.importActual('../../../../src/audio/dsp/worklets/pcmStream.worklet.ts');
+  await vi.importActual('../../../../src/audio/dsp/worklets/pcmCapture.worklet.ts');
+  await vi.importActual('../../../../src/audio/dsp/worklets/beatDetector.worklet.ts');
 
   const Stream = constructors.get('exojs-pcm-stream')!;
   const Capture = constructors.get('exojs-pcm-capture')!;

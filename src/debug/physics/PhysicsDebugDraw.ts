@@ -2,9 +2,6 @@ import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import type { DebugLayerViewMode } from '#debug/DebugLayer';
 import { DebugLayer } from '#debug/DebugLayer';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { Graphics } from '#rendering/primitives/Graphics';
-
 import { aabbOverlap } from '#physics/2d/aabb';
 import type { CandidatePair } from '#physics/2d/broadphase/BroadPhase';
 import type { Collider } from '#physics/2d/Collider';
@@ -13,6 +10,8 @@ import { Manifold } from '#physics/2d/collision/Manifold';
 import { collide } from '#physics/2d/collision/narrowphase';
 import type { PhysicsWorld } from '#physics/2d/PhysicsWorld';
 import type { BodyType } from '#physics/types';
+import { Graphics } from '#rendering/primitives/Graphics';
+import type { RenderBackend } from '#rendering/RenderBackend';
 
 /** Toggles for the physics debug overlay. */
 export interface PhysicsDebugDrawOptions {

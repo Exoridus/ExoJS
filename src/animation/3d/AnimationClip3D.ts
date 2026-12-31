@@ -1,9 +1,8 @@
 import type { AnimationEvent, AnimationSampler, AnimationSource } from '#animation/AnimationClip';
 import type { AnimationPose } from '#animation/AnimationPose';
-import type { Vector3 } from '#math/Vector3';
-import { Quaternion } from '#math/Quaternion';
-
 import { requireValue } from '#math/deformationData';
+import { Quaternion } from '#math/Quaternion';
+import type { Vector3 } from '#math/Vector3';
 
 import { quaternionBlendSign } from './quaternionBlending';
 

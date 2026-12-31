@@ -1,7 +1,6 @@
-import { ScaleModes, WrapModes } from '#rendering/types';
-import { Texture } from '#rendering/texture/Texture';
-
 import type { SpatialSamplerOptions } from '#rendering/3d/spatialTypes';
+import { Texture } from '#rendering/texture/Texture';
+import { ScaleModes, WrapModes } from '#rendering/types';
 
 import type { PbrTextureBinding } from './PbrTextureBinding';
 

@@ -2,7 +2,6 @@ import { Matrix4 } from '#math/Matrix4';
 import { Quaternion } from '#math/Quaternion';
 import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#rendering/3d/Node3D';
-
 import { readSpatialNumber } from '#vfx/3d/spatialSampling';
 
 /** A live socket provider may replace its node without transferring node ownership. */

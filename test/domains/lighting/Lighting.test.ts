@@ -18,15 +18,14 @@ import { ForwardLighting } from '../../../src/lighting/2d/ForwardLighting';
 import type { Lighting } from '../../../src/lighting/2d/Lighting';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
+import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 import { LineLight } from '../../../src/lighting/2d/lights/LineLight';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { SpotLight } from '../../../src/lighting/2d/lights/SpotLight';
-import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 import { LitMaterial } from '../../../src/lighting/2d/LitMaterial';
 import { NormalMap } from '../../../src/lighting/2d/normals/NormalMap';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
 import { RadianceLighting } from '../../../src/lighting/2d/RadianceLighting';
-
 import { captureLightingPass } from './framePassProbe';
 
 const channels = 4;

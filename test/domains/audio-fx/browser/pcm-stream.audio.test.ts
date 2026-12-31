@@ -1,4 +1,4 @@
-import pcmStreamWorkletSource from '../../../../src/audio/dsp/worklets/pcm-stream.worklet.ts?worklet';
+import pcmStreamWorkletSource from '../../../../src/audio/dsp/worklets/pcmStream.worklet.ts?worklet';
 import pcmFenceWorkletSource from '../fixtures/pcm-fence.worklet.ts?worklet';
 
 interface Telemetry {

@@ -1,11 +1,11 @@
 import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
+import { AsepriteAssetType, AsepriteBinaryAssetType, type AsepriteSheet } from '@codexo/exojs/aseprite';
 import { type AssetLoadHandle } from '@codexo/exojs/assets';
 import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text, View } from '@codexo/exojs/rendering';
-import { TileMapObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
-import { AsepriteAssetType, type AsepriteSheet, AsepriteBinaryAssetType } from '@codexo/exojs/aseprite';
-import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { TiledXmlTileMapAssetType } from '@codexo/exojs/tiled/xml';
+import { type TileMap, TileMapNode, type TileMapObject, TileMapObjectKind } from '@codexo/exojs/tilemap';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type DemoPanel, demoPanel, toggle } from '@examples/runtime';
 
 const controls = {

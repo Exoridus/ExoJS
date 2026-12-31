@@ -1,6 +1,6 @@
 // One playable figure: runtime asset, materials, detail levels, animation states and everything that reacts to the world.
 import { type Application, type Scene } from '@codexo/exojs';
-import { createModelAnimationController3D, type AnimationClip3D } from '@codexo/exojs/animation';
+import { type AnimationClip3D, createModelAnimationController3D } from '@codexo/exojs/animation';
 import { Loader } from '@codexo/exojs/assets';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import type { Vector3 } from '@codexo/exojs/math';

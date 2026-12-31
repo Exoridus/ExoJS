@@ -28,6 +28,7 @@ const fixture = (version: string, options: { demoPeer?: string } = {}): Omit<Pro
     version,
     peerDependencies: { '@codexo/exojs': `${line}.x` },
   });
+
   return {
     lockstep: [
       { name: '@codexo/exojs', dir: '.', role: 'core', version },

@@ -1,12 +1,12 @@
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
+import type { ShapeMassProperties } from '#physics/2d/shapes/Shape';
+import type { BodyType } from '#physics/types';
 
 import { Collider, type ColliderOptions } from './Collider';
 import type { KinematicMovementComponent } from './KinematicMovementComponent';
 import type { Transform } from './math';
 import { applyTransform, createTransform, setTransform } from './math';
-import type { ShapeMassProperties } from '#physics/2d/shapes/Shape';
-import type { BodyType } from '#physics/types';
 
 /** Construction options for a body. */
 export interface BodyOptions {

@@ -1,7 +1,6 @@
 import { DestroyScope } from '#core/DestroyScope';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
+import type { RenderBackend } from '#rendering/RenderBackend';
 import fragment from '#vfx/shaders/vfx-feedback.frag';
 import wgsl from '#vfx/shaders/vfx-feedback.wgsl';
 

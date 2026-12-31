@@ -1,6 +1,6 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { RenderBackendType } from '#rendering/RenderBackendType';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
 
 import type { DensityFieldSource } from './DensityMedium';
 

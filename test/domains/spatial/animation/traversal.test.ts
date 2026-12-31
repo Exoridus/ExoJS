@@ -1,8 +1,8 @@
 import {
-  createModelAnimationController3D,
-  RootMotion3D,
   AnimationClip3D,
+  createModelAnimationController3D,
   ModelAnimationTarget3D,
+  RootMotion3D,
   TwoBoneIk3D,
 } from '@codexo/exojs/animation';
 import { Quaternion, Vector3 } from '@codexo/exojs/math';

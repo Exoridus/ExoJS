@@ -18,11 +18,11 @@
 // primitives (`computeAcfInto`); message publication has separate snapshot
 // lifetimes.
 
+import type { ManualMeter, MeterEstimate } from '../../music/meterTypes';
 import { fft } from '../processors/fft';
 import { buildMelFilterbank, computeMelBands, type MelBand } from '../processors/mel';
 import { spectralFlux } from '../processors/spectralFlux';
 import { acfExtendedMinLag, computeAcfInto, isOctaveRelated, type TempoCandidateResult } from '../processors/tempogram';
-import type { ManualMeter, MeterEstimate } from '../../music/meterTypes';
 import { captureBeatEvidence, createBeatEvidence, resetBeatEvidence } from './beatEvidence';
 import { DisposableProcessor } from './DisposableProcessor';
 import { LegacyBarTracker } from './LegacyBarTracker';

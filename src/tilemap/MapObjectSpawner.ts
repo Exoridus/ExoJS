@@ -1,6 +1,6 @@
-import type { Destroyable } from '#core/types';
-import type { SceneNode } from '#core/SceneNode';
 import { logger } from '#core/Logger';
+import type { SceneNode } from '#core/SceneNode';
+import type { Destroyable } from '#core/types';
 
 import type { MapObjectDescriptor } from './mapObject';
 import { mapObjectDescriptors } from './mapObject';

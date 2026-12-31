@@ -1,7 +1,7 @@
 import { combineObservables } from '#core/combineObservables';
 import { computed } from '#core/computed';
-import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 
 describe('reactive core independent review', () => {
   test.each(['map', 'combine'] as const)('rejects observable writes from an explicit %s projection', kind => {

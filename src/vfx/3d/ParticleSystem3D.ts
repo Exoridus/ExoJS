@@ -1,24 +1,24 @@
 import { Signal } from '#core/Signal';
 import { Box3 } from '#math/Box3';
 import { Vector3 } from '#math/Vector3';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
+import { type SpatialDrawContext, SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
 import { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import type { TextureRegion } from '#rendering/texture/TextureRegion';
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
-import { type SpatialDrawContext, SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
-
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { ParticleColliders3D } from '#vfx/3d/collision/ParticleColliders3D';
-import { CpuParticlePopulation3D, normalizeParticleSubEmission3D, type ParticleSimulation3D } from './CpuParticlePopulation3D';
 import { GpuParticlePopulation3D } from '#vfx/3d/gpu/GpuParticlePopulation3D';
+import { ParticleRenderer3D } from '#vfx/3d/rendering/ParticleRenderer3D';
+
+import { CpuParticlePopulation3D, normalizeParticleSubEmission3D, type ParticleSimulation3D } from './CpuParticlePopulation3D';
 import { MorphToShape3D } from './MorphToShape3D';
 import { ParticleCheckpoint3D } from './ParticleCheckpoint3D';
 import type { ParticleShape3D } from './ParticleShape3D';
 import { finiteParticle3D, integerParticle3D, packParticleColor3D } from './particleState3D';
 import type { ParticleDiagnostics3D, ParticleEmission3D, ParticleSnapshot3D, ParticleSystemOptions3D } from './particleTypes3D';
-import { ParticleRenderer3D } from '#vfx/3d/rendering/ParticleRenderer3D';
 import { readSpatialNumber } from './spatialSampling';
 
 interface PendingStep {

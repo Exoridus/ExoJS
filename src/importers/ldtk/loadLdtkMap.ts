@@ -1,8 +1,8 @@
-import { logger } from '#core/Logger';
 import type { AssetFactoryContext } from '#assets/AssetFactory';
+import { logger } from '#core/Logger';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
-import type { TileDefinition } from '#tilemap/types';
 import { TileSet } from '#tilemap/TileSet';
+import type { TileDefinition } from '#tilemap/types';
 
 import type { LdtkData, LdtkLevel, LdtkTilesetDef } from './LdtkData';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';

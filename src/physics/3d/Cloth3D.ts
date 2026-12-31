@@ -1,10 +1,10 @@
 import type { Seconds } from '#core/units';
 import type { Vector3Like } from '#math/Vector3';
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
-
 import { ClothContact, type ClothObstacle } from '#physics/cloth/ClothContact';
 import { ClothGrid, type ClothOptions, range } from '#physics/cloth/ClothGrid';
 import { stepCloth } from '#physics/cloth/stepCloth';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
+
 import { syncSheet } from './syncSheet';
 
 export interface ClothOptions3D extends ClothOptions {

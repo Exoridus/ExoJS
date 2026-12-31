@@ -1,7 +1,7 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { type Seconds, Time } from '#core/units';
 import { materializeRendererBindings } from '#core/extensions/materialize';
+import { type Seconds, Time } from '#core/units';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 

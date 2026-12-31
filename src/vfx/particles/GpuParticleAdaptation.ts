@@ -1,13 +1,12 @@
 /// <reference types="@webgpu/types" />
 
 import { type ReadonlyRectangle, Rectangle } from '#math/Rectangle';
+import type { ParticleGpuPopulation } from '#vfx/particles/gpu/ParticleGpuPopulation';
+import boundsSource from '#vfx/particles/gpu/shaders/particle-bounds.wgsl';
+import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
 
 import type { GpuParticleFieldBindings } from './GpuParticleFieldBindings';
 import type { GpuParticleEmissionOptions, GpuParticleProgram, GpuParticleRange } from './GpuParticleProgram';
-import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
-
-import type { ParticleGpuPopulation } from '#vfx/particles/gpu/ParticleGpuPopulation';
-import boundsSource from '#vfx/particles/gpu/shaders/particle-bounds.wgsl';
 
 /** An axis-aligned box in the system's simulation space. An empty box has `minX > maxX`. */
 export interface GpuParticleBounds {

@@ -1,11 +1,10 @@
 /// <reference types="@webgpu/types" />
 
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import type { SpatialDrawContext } from '#rendering/3d/SpatialRenderNode3D';
 import type { DepthTexture } from '#rendering/texture/DepthTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import type { SpatialDrawContext } from '#rendering/3d/SpatialRenderNode3D';
-
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { readSpatialNumber } from '#vfx/3d/spatialSampling';
 
 import { distortionProjectedRadius3D } from './distortionMath3D';

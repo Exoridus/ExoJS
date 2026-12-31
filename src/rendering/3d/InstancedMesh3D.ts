@@ -1,12 +1,9 @@
-import type { Frustum } from '#math/Frustum';
-import type { QuaternionLike } from '#math/Quaternion';
-import type { Vector3Like } from '#math/Vector3';
 import { Box3 } from '#math/Box3';
+import type { Frustum } from '#math/Frustum';
 import { Matrix4 } from '#math/Matrix4';
+import type { QuaternionLike } from '#math/Quaternion';
 import { Sphere3 } from '#math/Sphere3';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import type { Texture } from '#rendering/texture/Texture';
-
+import type { Vector3Like } from '#math/Vector3';
 import { insidePlanes, InstanceBoundsTree, packPlanes } from '#rendering/3d/rendering/InstanceBoundsTree';
 import {
   boundingRadius,
@@ -20,6 +17,8 @@ import {
 } from '#rendering/3d/rendering/populationTransform';
 import { sortDepthIndices } from '#rendering/3d/rendering/sortDepthIndices';
 import type { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { Texture } from '#rendering/texture/Texture';
 
 import type { Camera3D } from './Camera3D';
 import { DirtyRangeTracker } from './DirtyRangeTracker';

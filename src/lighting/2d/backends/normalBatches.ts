@@ -1,15 +1,14 @@
-import { BlendModes } from '#rendering/types';
-import type { Geometry } from '#rendering/geometry/Geometry';
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
-import { MeshMaterial } from '#rendering/material/MeshMaterial';
-import { RenderBatch } from '#rendering/RenderBatch';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Shader } from '#rendering/shader/Shader';
-import type { Texture } from '#rendering/texture/Texture';
-
 import normalPrepassFragment from '#lighting/2d/backends/shaders/normal-prepass.frag';
 import normalPrepassVertex from '#lighting/2d/backends/shaders/normal-prepass.vert';
 import normalPrepassWgsl from '#lighting/2d/backends/shaders/normal-prepass.wgsl';
+import type { Geometry } from '#rendering/geometry/Geometry';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import { RenderBatch } from '#rendering/RenderBatch';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { Texture } from '#rendering/texture/Texture';
+import { BlendModes } from '#rendering/types';
 
 export interface NormalBatchGroup {
   readonly material: MeshMaterial;

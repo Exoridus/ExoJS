@@ -1,7 +1,7 @@
 import type { SceneNode } from '#core/SceneNode';
-
 import type { PhysicsBody } from '#physics/2d/PhysicsBody';
 import type { PhysicsWorld } from '#physics/2d/PhysicsWorld';
+
 import { PhysicsBinding, type PhysicsBindingOptions } from './PhysicsBinding';
 
 /**

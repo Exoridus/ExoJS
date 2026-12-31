@@ -1,7 +1,6 @@
-import { Signal } from '#core/Signal';
-
-import { requireValue } from '#math/deformationData';
 import { dispatchResourceSignal } from '#core/resourceSignals';
+import { Signal } from '#core/Signal';
+import { requireValue } from '#math/deformationData';
 
 export interface SkeletonDefinitionOptions3D {
   /** Source node indices, in the same order as the vertex joint indices. */

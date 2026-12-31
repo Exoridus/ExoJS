@@ -1,6 +1,7 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
+import { audioTimelineFormat } from '#audio/formats/musicalFormats';
 import { Sound } from '#audio/Sound';
 
 import { audioInstrumentType } from './AudioInstrumentAssetType';
@@ -17,7 +18,6 @@ import {
   resolveMusicalPath,
 } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';
-import { audioTimelineFormat } from '#audio/formats/musicalFormats';
 import type { MusicalSequenceData } from './MusicalSequence';
 import { musicalSequenceType, readMusicalSequence } from './MusicalSequenceAssetType';
 import { sfzType } from './SfzAssetType';

@@ -1,11 +1,13 @@
 import type { ClipDepthMode } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
+import { PointLight3D } from '#lighting/3d/PointLight3D';
+import { PunctualLight3D } from '#lighting/3d/PunctualLight3D';
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextureWidth } from '#lighting/3d/SpatialLightAssignment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { enableClusteredLights } from '#rendering/3d/clustered-lights/enableClusteredLights';
 import { Node3D } from '#rendering/3d/Node3D';
-import { PointLight3D } from '#lighting/3d/PointLight3D';
-import { PunctualLight3D } from '#lighting/3d/PunctualLight3D';
 import {
   ClusteredSpatialLightAssignment,
   spatialLightClusterCount,
@@ -16,8 +18,6 @@ import {
   spatialLightListThresholdStatic,
   spatialLightsPerCluster,
 } from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
-import { SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextureWidth } from '#lighting/3d/SpatialLightAssignment';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 
 const random = (seed: number): (() => number) => {
   let state = seed >>> 0;

@@ -1,5 +1,5 @@
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { describe, expect, test } from 'vitest';
 
 import { isVfxBackendAvailable } from '../../../src/vfx/backendAvailability';

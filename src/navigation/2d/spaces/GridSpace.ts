@@ -1,6 +1,6 @@
 import type { Vector } from '#math/Vector';
-
 import type { NavigationSpace, PrunedExpansion } from '#navigation/types';
+
 import { DIRECTION_X, DIRECTION_Y, SQRT2 } from './gridGeometry';
 import { GridJumpExpansion } from './GridJumpExpansion';
 

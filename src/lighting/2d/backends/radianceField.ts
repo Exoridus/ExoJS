@@ -1,20 +1,20 @@
 import type { Color } from '#core/Color';
+import type { DensityMedium } from '#lighting/2d/DensityMedium';
+import type { FieldEmission } from '#lighting/2d/FieldEmission';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
+import type { Light } from '#lighting/2d/lights/Light';
+import { isEmissive, lightFalloff, lightRadius } from '#lighting/2d/lights/reach';
 import { Matrix } from '#math/Matrix';
 import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { PassContext } from '#rendering/PassContext';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { ScaleModes, TextureFormat } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { Texture } from '#rendering/texture/Texture';
+import { ScaleModes, TextureFormat } from '#rendering/types';
 import type { UniformFieldAccessors } from '#rendering/uniforms/uniformAccessors';
 import { UniformType } from '#rendering/uniforms/UniformType';
 import type { View } from '#rendering/View';
 
-import type { DensityMedium } from '#lighting/2d/DensityMedium';
-import type { FieldEmission } from '#lighting/2d/FieldEmission';
-import type { Light } from '#lighting/2d/lights/Light';
-import { isEmissive, lightFalloff, lightRadius } from '#lighting/2d/lights/reach';
-import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import {
   angularAverageShader,
   type angularAverageUniforms,

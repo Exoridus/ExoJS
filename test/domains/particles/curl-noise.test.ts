@@ -1,6 +1,6 @@
 import { CurlNoise } from '../../../src/vfx/particles/modules/CurlNoise';
-import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
 import type { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
+import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
 import type { ParticleBatch } from '../../../src/vfx/particles/ParticleStorage';
 
 const side = 41;

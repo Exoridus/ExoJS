@@ -1,7 +1,7 @@
 import { combineObservables } from '#core/combineObservables';
 import { computed } from '#core/computed';
-import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { observeSource, readObservable } from '#core/reactivity';
 import { ObservableVector } from '#math/ObservableVector';
 

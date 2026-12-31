@@ -1,14 +1,14 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
 import type { AudioInstrument } from '#audio/AudioInstrument';
 import { AudioInstrumentBank, type InstrumentProgram } from '#audio/AudioInstrumentBank';
+import { audioInstrumentBankFormat } from '#audio/formats/musicalFormats';
 
 import { audioInstrumentType } from './AudioInstrumentAssetType';
 import { awaitMusicalDependency } from './awaitMusicalDependency';
 import { musicalArray, musicalDocument, musicalKeys, musicalPath, musicalRecord, resolveMusicalPath } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';
-import { audioInstrumentBankFormat } from '#audio/formats/musicalFormats';
 import { sfzType } from './SfzAssetType';
 
 export interface AudioInstrumentBankData {

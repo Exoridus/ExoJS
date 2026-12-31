@@ -1,15 +1,14 @@
 /// <reference types="@webgpu/types" />
 
-import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { DepthTexture } from '#rendering/texture/DepthTexture';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
+import type { SpatialDrawContext } from '#rendering/3d/SpatialRenderNode3D';
 import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
+import { DepthTexture } from '#rendering/texture/DepthTexture';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
-import type { SpatialDrawContext } from '#rendering/3d/SpatialRenderNode3D';
-
+import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { CpuParticlePopulation3D } from '#vfx/3d/CpuParticlePopulation3D';
 import type { GpuParticlePopulation3D } from '#vfx/3d/gpu/GpuParticlePopulation3D';
 import type { ParticleSystem3D } from '#vfx/3d/ParticleSystem3D';

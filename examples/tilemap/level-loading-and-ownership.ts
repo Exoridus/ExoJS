@@ -1,8 +1,8 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { type RenderingContext, Text } from '@codexo/exojs/rendering';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { MapLevelSide, MapWorld, MapWorldRuntime, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const ROOM_SIZE = { x: 0, y: 0, width: 1280, height: 768 };

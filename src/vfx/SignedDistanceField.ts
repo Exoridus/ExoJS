@@ -1,9 +1,8 @@
 import { DestroyScope } from '#core/DestroyScope';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ScaleModes, TextureFormat, WrapModes } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
 import fragment from '#vfx/shaders/vfx-distance-field.frag';
 import wgsl from '#vfx/shaders/vfx-distance-field.wgsl';
 

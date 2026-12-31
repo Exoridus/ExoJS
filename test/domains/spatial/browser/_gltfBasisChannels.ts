@@ -1,7 +1,7 @@
 import { Color } from '@codexo/exojs';
 import { Loader } from '@codexo/exojs/assets';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { CompressedTextureFormat, RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect } from 'vitest';
 
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';

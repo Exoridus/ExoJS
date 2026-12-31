@@ -1,7 +1,6 @@
+import { dispatchResourceSignal } from '#core/resourceSignals';
 import { Signal } from '#core/Signal';
 import { Box3 } from '#math/Box3';
-
-import { dispatchResourceSignal } from '#core/resourceSignals';
 
 /** Native spatial vertex layout: position3, normal3, UV2, linear color4. */
 export const VERTEX3D_FLOATS = 12;

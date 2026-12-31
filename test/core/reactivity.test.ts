@@ -1,8 +1,8 @@
 import { computed } from '#core/computed';
 import { createState } from '#core/createState';
 import { DestroyScope } from '#core/DestroyScope';
-import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { observeSource, readObservable, untrack, withNativePreparation } from '#core/reactivity';
 import { ObservableSize } from '#math/ObservableSize';
 import { ObservableVector } from '#math/ObservableVector';

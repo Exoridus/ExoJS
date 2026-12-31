@@ -1,12 +1,11 @@
 import { DestroyScope } from '#core/DestroyScope';
 import type { Filter } from '#rendering/filters/Filter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderingContext } from '#rendering/RenderingContext';
 import { RenderPass } from '#rendering/RenderPass';
+import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ScaleModes, TextureFormat } from '#rendering/types';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-import { Sprite } from '#rendering/sprite/Sprite';
-
 import fragment from '#vfx/shaders/vfx-density-surface.frag';
 import wgsl from '#vfx/shaders/vfx-density-surface.wgsl';
 

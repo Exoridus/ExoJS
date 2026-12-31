@@ -1,8 +1,7 @@
+import { readAlphaField } from '#lighting/2d/readAlphaField';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureFormat } from '#rendering/types';
-
-import { readAlphaField } from '#lighting/2d/readAlphaField';
 
 /** Tuning for {@link deriveNormalsFromAlpha}. */
 export interface DeriveNormalsOptions {

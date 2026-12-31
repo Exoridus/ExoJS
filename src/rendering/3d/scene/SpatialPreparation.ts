@@ -1,8 +1,5 @@
 import { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { Material3D } from '#rendering/3d/Material3D';
@@ -11,6 +8,8 @@ import { Node3D } from '#rendering/3d/Node3D';
 import { composeAffine, pushAffine } from '#rendering/3d/rendering/populationTransform';
 import { SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
 import { InstanceFlag } from '#rendering/3d/spatialTypes';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
 
 interface MeshEntry {
   readonly mesh: Mesh3D;

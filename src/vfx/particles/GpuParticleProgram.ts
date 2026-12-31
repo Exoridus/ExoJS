@@ -1,7 +1,8 @@
 import { ParticleGpuDriver } from '#vfx/particles/gpu/ParticleGpuDriver';
 import { type ParticleGpuExtension, ParticleGpuPopulation } from '#vfx/particles/gpu/ParticleGpuPopulation';
-import type { GpuParticleAdaptation } from './GpuParticleAdaptation';
 import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
+
+import type { GpuParticleAdaptation } from './GpuParticleAdaptation';
 
 /** Scalar storage types supported by a device-owned particle program. */
 export type GpuParticleAttributeType = 'f32' | 'u32';

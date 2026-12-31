@@ -1,9 +1,8 @@
-import type { ReadonlyRectangle } from '#math/Rectangle';
-
 import type { Light } from '#lighting/2d/lights/Light';
 import { LineLight } from '#lighting/2d/lights/LineLight';
 import { isEmissive, lightFalloff, lightHalfLength } from '#lighting/2d/lights/reach';
 import { SpotLight } from '#lighting/2d/lights/SpotLight';
+import type { ReadonlyRectangle } from '#math/Rectangle';
 
 /** Floats per texel of every table, which are all RGBA32F. */
 const CHANNELS = 4;

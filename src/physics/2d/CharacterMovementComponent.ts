@@ -1,11 +1,11 @@
 import { Component } from '#core/Component';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
+import { shouldCollide } from '#physics/types';
 
 import type { Collider } from './Collider';
 import { createSlideResult, isCastable, KinematicMovementComponent, minApproach, type SlideResult } from './KinematicMovementComponent';
 import type { PhysicsBody } from './PhysicsBody';
-import { shouldCollide } from '#physics/types';
 
 /** Construction options for {@link CharacterMovementComponent}. */
 export interface CharacterMovementOptions {

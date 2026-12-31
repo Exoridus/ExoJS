@@ -1,6 +1,5 @@
 import { Quaternion } from '#math/Quaternion';
 import { Vector3 } from '#math/Vector3';
-
 import type { Node3D } from '#rendering/3d/Node3D';
 
 export interface PoseModifier3D {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { Body } from '../../../../src/physics/3d/Body';
+import type { HybridCcd, HybridWorldHost } from '../../../../src/physics/3d/HybridCcd';
+import { certifiedBoxPrefix, createLocalSweepScratch } from '../../../../src/physics/3d/hybridCcdBounds';
 import {
   createHeightfield3D,
   createTriangleMesh3D,
@@ -7,9 +10,6 @@ import {
   PhysicsWorld3D,
   SphericalJoint3D,
 } from '../../../../src/physics/3d/index';
-import { Body } from '../../../../src/physics/3d/Body';
-import type { HybridCcd, HybridWorldHost } from '../../../../src/physics/3d/HybridCcd';
-import { certifiedBoxPrefix, createLocalSweepScratch } from '../../../../src/physics/3d/hybridCcdBounds';
 import { Vec } from '../../../../src/physics/3d/math';
 import { FrozenBodyMotion } from '../../../../src/physics/3d/rotation';
 import { box, sphere, turnZ, v } from './fixtures';

@@ -1,14 +1,14 @@
 import { Color } from '@codexo/exojs';
-import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderingContext, RenderTexture } from '@codexo/exojs/rendering';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect, test, vi } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { Material3D } from '#rendering/3d/Material3D';
 import { Node3D } from '#rendering/3d/Node3D';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { InstanceFlag, type SpatialRenderView } from '#rendering/3d/spatialTypes';
 import { SpatialView } from '#rendering/3d/SpatialView';

@@ -1,7 +1,7 @@
-import { logger } from '#core/Logger';
-import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
 import { getAudioContext } from '#audio/audioContext';
+import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
 import { Sound } from '#audio/Sound';
+import { logger } from '#core/Logger';
 
 /** Construction options for {@link ConvolutionEffect}. */
 export interface ConvolutionEffectOptions {

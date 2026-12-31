@@ -1,6 +1,6 @@
 import { type LoaderScope } from '@codexo/exojs/assets';
-import { MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
 import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
+import { MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 // #region guide:tiled-world
 export const createTiledWorld = (scope: LoaderScope): MapWorldRuntime => {

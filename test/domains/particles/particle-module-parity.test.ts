@@ -10,11 +10,11 @@ import { ColorOverSpeed } from '../../../src/vfx/particles/modules/ColorOverSpee
 import { CurlNoise } from '../../../src/vfx/particles/modules/CurlNoise';
 import { Drag } from '../../../src/vfx/particles/modules/Drag';
 import { OrbitalForce } from '../../../src/vfx/particles/modules/OrbitalForce';
+import type { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { RepelFromPoint } from '../../../src/vfx/particles/modules/RepelFromPoint';
 import { RotateOverLifetime } from '../../../src/vfx/particles/modules/RotateOverLifetime';
 import { ScaleOverLifetime } from '../../../src/vfx/particles/modules/ScaleOverLifetime';
 import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
-import type { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { VelocityOverLifetime } from '../../../src/vfx/particles/modules/VelocityOverLifetime';
 import type { ParticleBatch } from '../../../src/vfx/particles/ParticleStorage';
 

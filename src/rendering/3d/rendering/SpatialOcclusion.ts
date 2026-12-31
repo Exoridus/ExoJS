@@ -1,9 +1,9 @@
 import type { ClipDepthMode } from '#math/Matrix4';
-
 import type { Camera3D } from '#rendering/3d/Camera3D';
 import { INSTANCE_FLOATS, type InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
-import { linearDeterminant } from './populationTransform';
 import { InstanceFlag } from '#rendering/3d/spatialTypes';
+
+import { linearDeterminant } from './populationTransform';
 
 /** A pair of submitted triangles with indices a,b,c,a,c,d. The slot is borrowed, including after reuse. */
 export interface SpatialOccluder {

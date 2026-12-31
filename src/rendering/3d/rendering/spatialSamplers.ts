@@ -1,6 +1,5 @@
-import { ScaleModes, WrapModes } from '#rendering/types';
-
 import type { SpatialSamplerOptions } from '#rendering/3d/spatialTypes';
+import { ScaleModes, WrapModes } from '#rendering/types';
 
 // Nearest/linear texel-filter pairs: no mipmaps, nearest mip, then linear mip.
 // Admission and WebGPU descriptors use this same classification.

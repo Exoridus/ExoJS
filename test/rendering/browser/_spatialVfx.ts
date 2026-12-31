@@ -1,8 +1,8 @@
 import { Color } from '@codexo/exojs';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat, TextureRegion } from '@codexo/exojs/rendering';
 import { Camera3D, createQuad3D, InstancedMesh3D, Material3D, SpatialRenderer } from '@codexo/exojs/rendering/3d';
+import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DistortionSource3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
 
 type Backend = WebGl2Backend | WebGpuBackend;

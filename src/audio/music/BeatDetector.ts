@@ -1,16 +1,16 @@
-import { logger } from '#core/Logger';
-import { Signal } from '#core/Signal';
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext, isAudioContextReady, onAudioContextReady } from '#audio/audioContext';
-import { registerAudioWorkletProcessor } from '#audio/worklet/registerWorklet';
-import type { Voice } from '#audio/Playable';
-
 import { AudioTap } from '#audio/dsp/AudioTap';
+import { ReadyGate } from '#audio/dsp/ReadyGate';
+import type { Voice } from '#audio/Playable';
+import { registerAudioWorkletProcessor } from '#audio/worklet/registerWorklet';
+import { logger } from '#core/Logger';
+import { Signal } from '#core/Signal';
+
+import beatDetectorWorkletSource from '../dsp/worklets/beatDetector.worklet.ts?worklet';
 import type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';
 import type { BeatPrediction, BeatSchedule, UpcomingBeat } from './beatScheduleTypes';
 import type { ManualMeter, MeterEstimate } from './meterTypes';
-import { ReadyGate } from '#audio/dsp/ReadyGate';
-import beatDetectorWorkletSource from '../dsp/worklets/beat-detector.worklet.ts?worklet';
 
 // ---------------------------------------------------------------------------
 // Public types

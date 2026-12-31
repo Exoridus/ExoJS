@@ -1,19 +1,18 @@
-import { BlendModes, TextureFormat } from '#rendering/types';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
-import { MeshMaterial } from '#rendering/material/MeshMaterial';
-import type { RenderBatch } from '#rendering/RenderBatch';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Shader } from '#rendering/shader/Shader';
-import type { Texture } from '#rendering/texture/Texture';
-import { UniformType } from '#rendering/uniforms/UniformType';
-
-import type { DensityMedium } from '#lighting/2d/DensityMedium';
-import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
-import { maxTransmissionSegments, TransmissionOccluderField, transmissionStride } from '#lighting/2d/occluders/TransmissionOccluderField';
 import lightQuadFragment from '#lighting/2d/backends/shaders/light-quad.frag';
 import lightQuadVertex from '#lighting/2d/backends/shaders/light-quad.vert';
 import lightQuadWgsl from '#lighting/2d/backends/shaders/light-quad.wgsl';
+import type { DensityMedium } from '#lighting/2d/DensityMedium';
+import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
+import { maxTransmissionSegments, TransmissionOccluderField, transmissionStride } from '#lighting/2d/occluders/TransmissionOccluderField';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import type { RenderBatch } from '#rendering/RenderBatch';
+import { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
+import type { Texture } from '#rendering/texture/Texture';
+import { BlendModes, TextureFormat } from '#rendering/types';
+import { UniformType } from '#rendering/uniforms/UniformType';
 
 /** Light quad uniforms. Clearance keeps a lit occluder face from shadowing its own fragment. @internal */
 export const lightQuadUniforms = {

@@ -1,10 +1,10 @@
 /// <reference types="@webgpu/types" />
 
-import type { Texture } from '#rendering/texture/Texture';
 import type { Node3D } from '#rendering/3d/Node3D';
+import type { Texture } from '#rendering/texture/Texture';
+import type { EffectLayerRuntime } from '#vfx/composition/EffectLayerType';
 
 import type { EffectLayerDefinition3D } from './effectDefinition3D';
-import type { EffectLayerRuntime } from '#vfx/composition/EffectLayerType';
 
 /** Instance-owned native spatial layer; simulation and rendering remain with its native node. */
 export type EffectLayerRuntime3D = EffectLayerRuntime<Node3D>;

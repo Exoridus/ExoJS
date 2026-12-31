@@ -1,9 +1,9 @@
 import type { Texture } from '#rendering/texture/Texture';
-
 import type { CustomEffectLayer, EffectParameterDeclarations } from '#vfx/composition/effectDefinition';
-import type { EffectTimelineEntry3D, VisualEffectDocument3D } from './effectDefinition3D';
 import { freezeEffectDocument } from '#vfx/composition/effectDefinitionData';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
+
+import type { EffectTimelineEntry3D, VisualEffectDocument3D } from './effectDefinition3D';
 import type { EffectLayerType3D } from './EffectLayerType3D';
 import { EffectTimeline3D } from './EffectTimeline3D';
 import { normalizeEffectDocument3D } from './effectValidation3D';

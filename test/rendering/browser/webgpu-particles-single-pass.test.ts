@@ -28,8 +28,8 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { Time } from '#core/units';
 import { materializeRendererBindings } from '#core/extensions/materialize';
+import { Time } from '#core/units';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 import { View } from '#rendering/View';

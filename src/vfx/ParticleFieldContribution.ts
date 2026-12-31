@@ -2,13 +2,12 @@
 
 import { Color } from '#core/Color';
 import type { Matrix } from '#math/Matrix';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
-
 import copyFragment from '#vfx/shaders/vfx-field-copy.frag';
 import copyWgsl from '#vfx/shaders/vfx-field-copy.wgsl';
 import contributionWgsl from '#vfx/shaders/vfx-particle-field.wgsl';

@@ -1,11 +1,6 @@
 // Side-effect-free public API for @codexo/exojs/vfx.
 // No registration is performed on import.
 
-export * from '#vfx/particles/distributions/index';
-export type { ParticleEvent, ParticleEventTrigger } from '#vfx/particles/events/ParticleEvent';
-export { ParticleEventModule } from '#vfx/particles/events/ParticleEventModule';
-export { GpuParticleCheckpoint } from '#vfx/particles/gpu/GpuParticleCheckpoint';
-export { ParticleModuleKeyCollisionError } from '#vfx/particles/gpu/ParticleModuleKeyCollisionError';
 export type {
   GpuParticleAdaptationOptions,
   GpuParticleAdaptationStats,
@@ -25,7 +20,6 @@ export {
   type GpuParticleRange,
   type GpuParticleStage,
 } from './GpuParticleProgram';
-export * from '#vfx/particles/modules/index';
 export { ParticleRenderOutput, type ParticleRenderOutputOptions } from './ParticleRenderOutput';
 export type { ParticlesExtensionOptions } from './particlesExtension';
 export { createParticlesExtension, particlesExtension } from './particlesExtension';
@@ -41,6 +35,12 @@ export type {
 } from './ParticleStorage';
 export type { ParticleSystemOptions } from './ParticleSystem';
 export { ParticleSystem } from './ParticleSystem';
+export * from '#vfx/particles/distributions/index';
+export type { ParticleEvent, ParticleEventTrigger } from '#vfx/particles/events/ParticleEvent';
+export { ParticleEventModule } from '#vfx/particles/events/ParticleEventModule';
+export { GpuParticleCheckpoint } from '#vfx/particles/gpu/GpuParticleCheckpoint';
+export { ParticleModuleKeyCollisionError } from '#vfx/particles/gpu/ParticleModuleKeyCollisionError';
+export * from '#vfx/particles/modules/index';
 export { GpuTrailParticles, type GpuTrailParticlesOptions } from '#vfx/particles/renderModes/GpuTrailParticles';
 export type { MeshParticlesOptions } from '#vfx/particles/renderModes/MeshParticles';
 export { MeshParticles } from '#vfx/particles/renderModes/MeshParticles';

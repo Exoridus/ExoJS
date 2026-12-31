@@ -4,6 +4,7 @@ import { Matrix4 } from '@codexo/exojs/math';
 import { RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test, vi } from 'vitest';
 
+import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Camera3D } from '#rendering/3d/Camera3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
 import { gpuSpatialVisibility } from '#rendering/3d/gpuSpatialVisibility';
@@ -12,7 +13,6 @@ import { Material3D } from '#rendering/3d/Material3D';
 import { SpatialOcclusion } from '#rendering/3d/rendering/SpatialOcclusion';
 import { PreparedLayer } from '#rendering/3d/rendering/spatialRendering';
 import { type GpuSpatialVisibilityState, WebGpuSpatialVisibility } from '#rendering/3d/rendering/WebGpuSpatialVisibility';
-import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { SpatialRenderer } from '#rendering/3d/SpatialRenderer';
 import { InstanceFlag } from '#rendering/3d/spatialTypes';
 

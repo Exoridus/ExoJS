@@ -1,3 +1,5 @@
+import { finite } from '#audio/finite';
+
 import type { AudioTimeline } from './AudioTimeline';
 import type { AudioTimelineSource, AudioTimelineTrackOptions } from './audioTimelineTypes';
 import { noteNameToMidi } from './musicalNotes';
@@ -9,7 +11,6 @@ import type {
   MusicalSequenceTrack,
   MusicalSustainChange,
 } from './MusicalSequence';
-import { finite } from '#audio/finite';
 import { positive } from './musicalTime';
 
 /** A directly bound authored track. Edits are applied to a running voice with voice.update(timeline). */

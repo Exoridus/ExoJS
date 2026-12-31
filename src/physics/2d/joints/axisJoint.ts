@@ -1,6 +1,6 @@
 import type { PointLike } from '#math/PointLike';
-
 import type { PhysicsBody } from '#physics/2d/PhysicsBody';
+
 import { Joint, type JointOptions, type JointSoftness } from './Joint';
 
 /** Position in pixels or radians. Velocity is in pixels/s or rad/s. */

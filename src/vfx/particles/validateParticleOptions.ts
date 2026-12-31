@@ -1,5 +1,4 @@
 import type { Rectangle } from '#math/Rectangle';
-
 import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
 
 import type { ParticleSystemOptions } from './ParticleSystem';

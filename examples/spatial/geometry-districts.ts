@@ -3,10 +3,10 @@ import {
   createBox3D,
   createCylinder3D,
   createSphere3D,
+  GeometryLod,
   InstancedMesh3D,
   LitMaterial3D,
   Node3D,
-  GeometryLod,
 } from '@codexo/exojs/rendering/3d';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

@@ -2,20 +2,20 @@
 
 import { Color } from '#core/Color';
 import { Time } from '#core/units';
-import type { RenderBackend } from '#rendering/RenderBackend';
-import { BlendModes } from '#rendering/types';
 import { Container } from '#rendering/Container';
+import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderNode } from '#rendering/RenderNode';
-import { GpuParticleAdaptation } from '#vfx/particles/GpuParticleAdaptation';
-import type { GpuParticleCheckpoint } from '#vfx/particles/gpu/GpuParticleCheckpoint';
-import { GpuParticleProgram, type GpuParticleRange } from '#vfx/particles/GpuParticleProgram';
-import { GpuTrailParticles } from '#vfx/particles/renderModes/GpuTrailParticles';
-import { ParticleRenderOutput } from '#vfx/particles/ParticleRenderOutput';
-import { ParticleSystem } from '#vfx/particles/ParticleSystem';
-import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
-
+import { BlendModes } from '#rendering/types';
 import { GpuField } from '#vfx/GpuField';
 import { ParticleFieldContribution } from '#vfx/ParticleFieldContribution';
+import type { GpuParticleCheckpoint } from '#vfx/particles/gpu/GpuParticleCheckpoint';
+import { GpuParticleAdaptation } from '#vfx/particles/GpuParticleAdaptation';
+import { GpuParticleProgram, type GpuParticleRange } from '#vfx/particles/GpuParticleProgram';
+import { ParticleRenderOutput } from '#vfx/particles/ParticleRenderOutput';
+import { ParticleSystem } from '#vfx/particles/ParticleSystem';
+import { GpuTrailParticles } from '#vfx/particles/renderModes/GpuTrailParticles';
+import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
+
 import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';

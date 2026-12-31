@@ -1,9 +1,8 @@
 import { DestroyScope } from '#core/DestroyScope';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { DataTexture } from '#rendering/texture/DataTexture';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { TextureFormat } from '#rendering/types';
-
 import fragment from '#vfx/shaders/vfx-metaball-field.frag';
 import wgsl from '#vfx/shaders/vfx-metaball-field.wgsl';
 

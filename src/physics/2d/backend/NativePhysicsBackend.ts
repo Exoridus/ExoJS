@@ -6,6 +6,7 @@ import type { ContactModifier } from '#physics/2d/ContactModifier';
 import type { ContactSolvedEvent } from '#physics/2d/ContactSolvedEvent';
 import type { SpatialIndex } from '#physics/2d/query/SpatialIndex';
 import { ContactSolver } from '#physics/2d/solver/ContactSolver';
+
 import type { PhysicsBackend } from './PhysicsBackend';
 
 /**

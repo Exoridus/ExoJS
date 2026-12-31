@@ -1,10 +1,10 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
+import { musicalSequenceFormat } from '#audio/formats/musicalFormats';
 
 import { musicalArray, musicalDocument, musicalKeys, musicalNumbers, musicalRecord } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';
-import { musicalSequenceFormat } from '#audio/formats/musicalFormats';
 import { MusicalSequence, type MusicalSequenceData } from './MusicalSequence';
 
 /** Validate bounded, declarative score data before creating an immutable resource. */

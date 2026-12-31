@@ -1,6 +1,5 @@
-import type { Seconds } from '#core/units';
-
 import { finite } from '#audio/finite';
+import type { Seconds } from '#core/units';
 
 /** Two times in seconds for the same identified event, in the chosen observation and reference clocks. */
 export interface AudioCalibrationPair {

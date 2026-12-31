@@ -1,6 +1,5 @@
-import type { Texture } from '#rendering/texture/Texture';
-
 import type { LightingDebugView } from '#lighting/2d/Lighting';
+import type { Texture } from '#rendering/texture/Texture';
 
 /**
  * Drops the batches keyed by a destroyed texture. A destroyed cookie can no

@@ -1,9 +1,9 @@
 /** @jsxImportSource @codexo/exojs */
 import { bindProperty, unbindProperty } from '#core/bindProperty';
 import { computed } from '#core/computed';
-import { ReactiveEffect } from '#core/ReactiveEffect';
 import { synchronizeNode } from '#core/nodeDemand';
 import { Observable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Conditional } from '#jsx/Conditional';
 import { ForEach } from '#jsx/ForEach';
 import { Container } from '#rendering/Container';

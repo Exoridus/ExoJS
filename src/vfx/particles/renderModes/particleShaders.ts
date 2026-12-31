@@ -1,7 +1,6 @@
 import { shaderAssociateSample, shaderSrgbToLinear } from '#rendering/colorShaderSources';
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 import { Shader } from '#rendering/shader/Shader';
-
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 import fragment from '#vfx/particles/renderers/shaders/particle.frag';
 import quad from '#vfx/particles/renderers/shaders/particle.vert';
 import mesh from '#vfx/particles/renderModes/shaders/mesh.vert';

@@ -1,11 +1,10 @@
 import type { AssetFactoryContext } from '#assets/AssetFactory';
 import { binaryType } from '#assets/types/data';
 import { TextureAssetType } from '#assets/types/image';
-import { ScaleModes, WrapModes } from '#rendering/types';
-import type { Texture } from '#rendering/texture/Texture';
-
 import { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
 import type { PbrTextureBinding } from '#rendering/3d/pbr/PbrTextureBinding';
+import type { Texture } from '#rendering/texture/Texture';
+import { ScaleModes, WrapModes } from '#rendering/types';
 
 import type { GltfBufferView } from './GltfAccessor';
 import { readGltfDataUri, readUri } from './gltfContainer';

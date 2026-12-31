@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { musicalAudioImports } from '../../src/assets/formats';
 import { generateAssetModule } from '../../packages/exojs-build/src/assetImports/assetModule';
 import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-consumers';
+import { musicalAudioImports } from '../../src/assets/formats';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const consumerSource = `import { AudioInstrument, AudioInstrumentBank, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs/audio'; import { type Loader } from '@codexo/exojs/assets';

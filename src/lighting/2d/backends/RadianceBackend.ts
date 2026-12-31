@@ -1,9 +1,9 @@
+import type { Light } from '#lighting/2d/lights/Light';
+import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
 import { Rectangle } from '#math/Rectangle';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { TextureFormat } from '#rendering/types';
 
-import type { Light } from '#lighting/2d/lights/Light';
-import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
 import { FrameLightingBackend, type FrameLightingBackendOptions } from './FrameLightingBackend';
 import { MASK_COARSE, MASK_SUPER, MaskBlocks, SUPERBLOCK_DENSE_OCCUPANCY, superblockOccupancy } from './maskBlocks';
 import { RadianceField, type RadianceFieldOptions } from './radianceField';

@@ -1,6 +1,5 @@
-import type { Geometry3D } from '#rendering/3d/Geometry3D';
-
 import { type ClothGrid, range } from '#physics/cloth/ClothGrid';
+import type { Geometry3D } from '#rendering/3d/Geometry3D';
 
 export const syncSheet = (grid: ClothGrid, geometry: Geometry3D, alpha: number): void => {
   range(alpha, 0, 1);

@@ -2,8 +2,8 @@ import { AnimationClip } from '@codexo/exojs/animation';
 import { Rectangle } from '@codexo/exojs/math';
 import { Container, Texture } from '@codexo/exojs/rendering';
 
-import { type BoneDefinition, type BoneInherit, Skeleton, SkeletonData, SkeletonFormatError } from '../../../src/skeleton/index';
 import { convertSpineSkeleton } from '../../../src/importers/spine/index';
+import { type BoneDefinition, type BoneInherit, Skeleton, SkeletonData, SkeletonFormatError } from '../../../src/skeleton/index';
 
 // Expected values come from explicit 2x2 algebra in the engine convention:
 // [a, b, c, d] maps (x, y) to (a x + b y, c x + d y); rotation turns the +x

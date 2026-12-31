@@ -1,7 +1,7 @@
-import { Time } from '#core/units';
 import type { AssetFactory } from '#assets/AssetFactory';
 import type { AssetSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
+import { Time } from '#core/units';
 import { AnimatedSprite, type AnimatedSpriteClipDefinition } from '#rendering/sprite/AnimatedSprite';
 import { Spritesheet } from '#rendering/sprite/Spritesheet';
 import type { Texture } from '#rendering/texture/Texture';

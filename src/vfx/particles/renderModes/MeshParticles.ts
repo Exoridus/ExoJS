@@ -1,7 +1,6 @@
+import { Geometry } from '#rendering/geometry/Geometry';
 import type { AttributeType, GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
 import type { Material } from '#rendering/material/Material';
-import { Geometry } from '#rendering/geometry/Geometry';
-
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 

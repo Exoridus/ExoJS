@@ -2,10 +2,10 @@ import type { Component, ComponentClass, ComponentHostCheck, ComponentToken } fr
 import type { ComponentNode, ComponentRoot, ComponentRuntimeBridge, ComponentTreeAnchor } from '#core/ComponentNode';
 import { Signal } from '#core/Signal';
 import type { Box3 } from '#math/Box3';
-import type { Quaternion } from '#math/Quaternion';
-import type { Vector3 } from '#math/Vector3';
 import { Matrix4 } from '#math/Matrix4';
+import type { Quaternion } from '#math/Quaternion';
 import { Transform3D } from '#math/Transform3D';
+import type { Vector3 } from '#math/Vector3';
 
 const emptyComponents: ReadonlyArray<Component<ComponentNode>> = Object.freeze([]);
 const emptyChildren: readonly Node3D[] = Object.freeze([]);

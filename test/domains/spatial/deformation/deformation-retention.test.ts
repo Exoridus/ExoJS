@@ -6,10 +6,10 @@ import { Loader } from '@codexo/exojs/assets';
 import { DataTexture } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
-import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { GltfAssetType } from '#importers/gltf/GltfAssetType';
 import type { GltfInstance } from '#importers/gltf/GltfInstance';
 import type { GltfModel } from '#importers/gltf/GltfModel';
+import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import type { Material3D } from '#rendering/3d/Material3D';
 
 interface Observation {

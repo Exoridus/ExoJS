@@ -1,10 +1,10 @@
 import { PhysicsBody } from '#physics/2d/PhysicsBody';
 import type { PhysicsWorld } from '#physics/2d/PhysicsWorld';
+import type { TileMapObject } from '#tilemap/ObjectLayer';
 import type { ReadonlyTileChunk } from '#tilemap/TileChunk';
 import type { TileCellSource } from '#tilemap/tileCollision';
-import type { TileLayer } from '#tilemap/TileLayer';
-import type { TileMapObject } from '#tilemap/ObjectLayer';
 import { buildTileCollisionGeometry } from '#tilemap/tileCollision';
+import type { TileLayer } from '#tilemap/TileLayer';
 
 import { buildTileColliders } from './buildColliders';
 import { resolveDefaults, type ResolvedMaterial } from './material';

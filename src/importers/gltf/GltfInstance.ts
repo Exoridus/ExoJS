@@ -1,18 +1,17 @@
-import type { AnimationController, AnimationParameters, AnimationPlayOptions, AnimationStateOptions } from '#animation/AnimationController';
-import type { AnimationPlayback } from '#animation/AnimationPlayback';
-import { Quaternion } from '#math/Quaternion';
-import { Vector3 } from '#math/Vector3';
-
 import { createModelAnimationController3D } from '#animation/3d/createModelAnimationController3D';
 import { ModelAnimationTarget3D } from '#animation/3d/ModelAnimationTarget3D';
+import type { AnimationController, AnimationParameters, AnimationPlayOptions, AnimationStateOptions } from '#animation/AnimationController';
+import type { AnimationPlayback } from '#animation/AnimationPlayback';
+import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { Quaternion } from '#math/Quaternion';
+import { Vector3 } from '#math/Vector3';
 import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
-import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 import { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
 import { Mesh3D } from '#rendering/3d/Mesh3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import type { PbrMaterial3D } from '#rendering/3d/pbr/PbrMaterial3D';
-import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
+import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
 
 import { fail, requireGltfValue } from './gltfData';
 import { bindGltfLights, createGltfLights, type GltfLightInstance } from './gltfLights';

@@ -1,11 +1,10 @@
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
-
+import type { RenderBackend } from '#rendering/RenderBackend';
 import fragment from '#vfx/shaders/vfx-fluid-multigrid.frag';
 import wgsl from '#vfx/shaders/vfx-fluid-multigrid.wgsl';
 
-import { pressureSolvers } from './fluidImplementations';
 import type { FluidField } from './FluidField';
+import { pressureSolvers } from './fluidImplementations';
 import { validateFluidNumber } from './fluidValidation';
 import { GpuField } from './GpuField';
 

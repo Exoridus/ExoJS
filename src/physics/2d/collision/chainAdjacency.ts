@@ -1,4 +1,5 @@
 import { ChainEdgeShape } from '#physics/2d/shapes/ChainEdgeShape';
+
 import type { CollisionProxy } from './CollisionProxy';
 
 /**

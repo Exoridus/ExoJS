@@ -1,7 +1,7 @@
 import type { PointLike } from '#math/PointLike';
-
 import type { NavigationMovement } from '#navigation/2d/agents/NavigationMovement';
 import type { NavigationPolicy } from '#navigation/NavigationPolicy';
+
 import { FlowField, type FlowGrid } from './FlowField';
 import type { CrowdAgent, CrowdAgentOptions } from './NavigationCrowd';
 

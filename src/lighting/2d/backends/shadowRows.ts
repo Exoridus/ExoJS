@@ -1,10 +1,9 @@
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
+import type { Light } from '#lighting/2d/lights/Light';
+import { outsideShadowReach, shadowBlockSize } from '#lighting/2d/occluders/shadowMap';
 import { Bounds } from '#math/Bounds';
 import type { PointLike } from '#math/PointLike';
 import type { ReadonlyRectangle } from '#math/Rectangle';
-
-import type { Light } from '#lighting/2d/lights/Light';
-import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
-import { outsideShadowReach, shadowBlockSize } from '#lighting/2d/occluders/shadowMap';
 
 export interface ShadowRowState {
   row: number;

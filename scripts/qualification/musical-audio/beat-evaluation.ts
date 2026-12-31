@@ -139,7 +139,7 @@ if (values.prepare) {
 const bundle = async (revision: string): Promise<{ source: string; commit: string; hash: string }> => {
   const commit = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { cwd: root, encoding: 'utf8' }).trim();
   const result = await build({
-    entryPoints: [join(root, 'src/audio/dsp/worklets/beat-detector.worklet.ts')],
+    entryPoints: [join(root, 'src/audio/dsp/worklets/beatDetector.worklet.ts')],
     bundle: true,
     write: false,
     format: 'iife',

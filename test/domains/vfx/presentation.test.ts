@@ -1,5 +1,4 @@
 import { Signal } from '@codexo/exojs';
-import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import {
   BloomFilter,
   type DataTexture,
@@ -9,6 +8,7 @@ import {
   TextureFormat,
 } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { FluidField } from '../../../src/vfx/FluidField';

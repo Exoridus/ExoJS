@@ -1,5 +1,4 @@
 import type { PointLike } from '#math/PointLike';
-
 import type { AnyShape } from '#physics/2d/shapes/AnyShape';
 
 /**

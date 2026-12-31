@@ -1,10 +1,10 @@
-import type { Seconds } from '#core/units';
 import { AudioBus } from '#audio/AudioBus';
-import type { AudioInput } from '#audio/AudioInput';
 import { getAudioContext } from '#audio/audioContext';
+import type { AudioInput } from '#audio/AudioInput';
 import { InputVoice } from '#audio/InputVoice';
-import { Sound } from '#audio/Sound';
 import type { Voice } from '#audio/Playable';
+import { Sound } from '#audio/Sound';
+import type { Seconds } from '#core/units';
 
 import { AudioRecordingError } from './AudioRecordingError';
 import { PcmCapture, type PcmCaptureBlock } from './PcmCapture';

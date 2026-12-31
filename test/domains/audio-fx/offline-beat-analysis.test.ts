@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 
-import { BeatMap } from '../../../src/audio/music/BeatMap';
 import { spectralFlux } from '../../../src/audio/dsp/processors/spectralFlux';
+import { BeatMap } from '../../../src/audio/music/BeatMap';
 import { OfflineBeatAnalyser } from '../../../src/audio/music/OfflineBeatAnalyser';
 import { adversarialFixtures, clicktrack, djMix, softOnset, swing, tempoRamp } from './fixtures/beat-fixtures';
 import { matchMirEvents } from './harness/beat-metrics';

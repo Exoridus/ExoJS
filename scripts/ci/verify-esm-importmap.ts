@@ -252,6 +252,7 @@ const checkRequests = async (page: Page, mode: '2d' | '3d'): Promise<void> => {
 
       for (const [reader, names] of Object.entries(readers)) {
         const entry = importMap[`@codexo/exojs/${reader}`];
+
         if (!entry || paths.has(entry)) {
           throw new Error(`Missing mapping or eager request for ${reader}`);
         }

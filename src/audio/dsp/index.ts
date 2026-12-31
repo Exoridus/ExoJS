@@ -3,7 +3,6 @@ export { AudioAnalyser } from './AudioAnalyser';
 export { AudioCalibration, type AudioCalibrationPair } from './AudioCalibration';
 export { AudioRecording, type AudioRecordingOptions, type AudioRecordingSource, type AudioRecordingState } from './AudioRecording';
 export { AudioRecordingError, type AudioRecordingFailure } from './AudioRecordingError';
-export { PitchEstimator, type PitchEstimatorOptions, type PitchObservation } from './processors/PitchEstimator';
 export { AutoWahEffect, type AutoWahEffectOptions } from './effects/AutoWahEffect';
 export { BitCrusherEffect, type BitCrusherEffectOptions } from './effects/BitCrusherEffect';
 export { ChorusEffect, type ChorusEffectOptions } from './effects/ChorusEffect';
@@ -26,3 +25,4 @@ export { VocoderEffect, type VocoderEffectOptions } from './effects/VocoderEffec
 export { PcmCapture, type PcmCaptureBlock, type PcmCaptureOptions, type PcmCaptureSource, type PcmCaptureState } from './PcmCapture';
 export { PcmStreamSource, type PcmStreamSourceOptions, type PcmStreamState } from './PcmStreamSource';
 export { PitchDetector, type PitchDetectorOptions } from './PitchDetector';
+export { PitchEstimator, type PitchEstimatorOptions, type PitchObservation } from './processors/PitchEstimator';

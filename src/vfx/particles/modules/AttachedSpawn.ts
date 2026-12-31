@@ -1,6 +1,5 @@
 import type { SceneNode } from '#core/SceneNode';
 import { Matrix } from '#math/Matrix';
-
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
 import { ParticleSpawnModule } from './ParticleSpawnModule';

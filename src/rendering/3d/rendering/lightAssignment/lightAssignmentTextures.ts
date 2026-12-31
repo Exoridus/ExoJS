@@ -1,7 +1,6 @@
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-
-import type { SpatialFrameMetrics } from '#rendering/3d/rendering/spatialRendering';
 import { type SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextureWidth } from '#lighting/3d/SpatialLightAssignment';
+import type { SpatialFrameMetrics } from '#rendering/3d/rendering/spatialRendering';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
 const bytesPerRow = spatialLightTextureWidth * 16;
 const recordRow = spatialLightRecordTexel / spatialLightTextureWidth;

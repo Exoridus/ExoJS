@@ -1,12 +1,12 @@
 import type { AssetFactory } from '#assets/AssetFactory';
-import { AssetType } from '#assets/AssetType';
 import { binarySourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
 import { AudioInstrumentBank } from '#audio/AudioInstrumentBank';
+import { midiFileFormat } from '#audio/formats/musicalFormats';
 
 import { AudioTimeline } from './AudioTimeline';
 import type { AudioTimelineOptions, AudioTimelineSource } from './audioTimelineTypes';
 import { MidiFileError } from './MidiFileError';
-import { midiFileFormat } from '#audio/formats/musicalFormats';
 import { type MusicalControlChange, MusicalSequence, type MusicalSequenceNote } from './MusicalSequence';
 import { type MidiDiagnostic, type MidiReadOptions, type MidiTextEvent, type MidiTimeSignature, readMidiFile } from './readMidiFile';
 import { TempoMap } from './TempoMap';

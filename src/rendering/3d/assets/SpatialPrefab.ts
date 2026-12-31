@@ -1,11 +1,10 @@
 import { Quaternion } from '#math/Quaternion';
-import type { Texture } from '#rendering/texture/Texture';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { Material3D } from '#rendering/3d/Material3D';
 import { Mesh3D } from '#rendering/3d/Mesh3D';
 import { Node3D } from '#rendering/3d/Node3D';
 import { Sprite3D } from '#rendering/3d/Sprite3D';
+import type { Texture } from '#rendering/texture/Texture';
 
 import {
   dataArray,

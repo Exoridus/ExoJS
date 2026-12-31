@@ -7,8 +7,8 @@ import {
   ConeDirection,
   Constant,
   ParticleSystem,
-  UniformDistribution,
   RateSpawn,
+  UniformDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';

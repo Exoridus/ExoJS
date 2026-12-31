@@ -1,9 +1,8 @@
 import type { Box3 } from '#math/Box3';
+import { type SpatialDrawContext, SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
 import { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
-import { type SpatialDrawContext, SpatialRenderNode3D } from '#rendering/3d/SpatialRenderNode3D';
-
 import { readSpatialNumber } from '#vfx/3d/spatialSampling';
 
 import { distortionBoundsRadius3D, validateDistortionNumber3D, wrapDistortionPhase3D } from './distortionMath3D';

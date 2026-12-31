@@ -7,7 +7,7 @@ import type {
   TilePropertyTileRef,
   TilePropertyValue,
 } from '../../../src/tilemap/index';
-import { TileMapObjectKind, ObjectLayer, TileMap, TilePropertyKind } from '../../../src/tilemap/index';
+import { ObjectLayer, TileMap, TileMapObjectKind, TilePropertyKind } from '../../../src/tilemap/index';
 
 const rectangle = (id: number, name: string, type: string, properties: Record<string, TilePropertyValue> = {}): TileMapObject => ({
   kind: 'rectangle',

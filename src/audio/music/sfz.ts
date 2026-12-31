@@ -1,8 +1,8 @@
-import { Time } from '#core/units';
 import { AudioInstrument } from '#audio/AudioInstrument';
 import { AudioRegion, type AudioRegionOptions } from '#audio/AudioRegion';
 import type { EnvelopeOptions } from '#audio/Envelope';
 import type { Sound } from '#audio/Sound';
+import { Time } from '#core/units';
 
 import { noteNameToMidi } from './musicalNotes';
 

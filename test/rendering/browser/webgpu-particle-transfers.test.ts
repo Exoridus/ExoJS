@@ -1,8 +1,8 @@
 import { Time } from '@codexo/exojs';
 import {
-  ParticleDeathModule,
   type ParticleBatch,
   type ParticleDeathContext,
+  ParticleDeathModule,
   particlesExtension,
   ParticleSystem,
   ParticleUpdateModule,

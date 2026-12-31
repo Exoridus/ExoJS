@@ -6,7 +6,6 @@ import { describe, expect, test } from 'vitest';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { NormalMap } from '../../../src/lighting/2d/normals/NormalMap';
-
 import { captureLightingPass } from './framePassProbe';
 
 const createLighting = () => {

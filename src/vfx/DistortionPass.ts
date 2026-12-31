@@ -1,11 +1,11 @@
 import { Color } from '#core/Color';
 import { DestroyScope } from '#core/DestroyScope';
-import { type ColorTextureFormat, ScaleModes, TextureFormat } from '#rendering/types';
 import type { RenderingContext } from '#rendering/RenderingContext';
 import type { RenderNode } from '#rendering/RenderNode';
 import { RenderPass, type RenderPassOptions } from '#rendering/RenderPass';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Sprite } from '#rendering/sprite/Sprite';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { type ColorTextureFormat, ScaleModes, TextureFormat } from '#rendering/types';
 import { View } from '#rendering/View';
 
 import { isVfxBackendAvailable } from './backendAvailability';

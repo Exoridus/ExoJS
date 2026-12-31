@@ -1,6 +1,6 @@
 import type { Rectangle } from '#math/Rectangle';
 import type { Texture } from '#rendering/texture/Texture';
-
+import fragmentSource from '#vfx/particles/gpu/shaders/particle-simulate.frag';
 import type { GlslContribution } from '#vfx/particles/modules/GlslContribution';
 import { lookupSize } from '#vfx/particles/modules/particleLookup';
 import type { ParticleTextureBinding, ParticleUniformPrimitive } from '#vfx/particles/modules/ParticleShaderContribution';
@@ -12,7 +12,6 @@ import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 import { composeParticleGlSource } from './particleGlSource';
 import type { ParticleDeathRecord } from './ParticleGpuState';
 import { ParticleModuleKeyCollisionError } from './ParticleModuleKeyCollisionError';
-import fragmentSource from '#vfx/particles/gpu/shaders/particle-simulate.frag';
 
 const stride = 84;
 const strideWords = stride / 4;

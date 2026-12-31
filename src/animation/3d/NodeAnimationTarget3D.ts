@@ -1,6 +1,5 @@
 import type { AnimationChannel, AnimationPose, AnimationTarget } from '#animation/AnimationPose';
 import { Quaternion } from '#math/Quaternion';
-
 import type { Node3D } from '#rendering/3d/Node3D';
 
 import { QuaternionLayerBlending } from './quaternionBlending';

@@ -1,5 +1,5 @@
-import type { AttributeType, GeometryAttribute, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';
 import type { Geometry } from '#rendering/geometry/Geometry';
+import type { AttributeType, GeometryAttribute, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';
 
 const attributeTypeByteSizes: Record<AttributeType, number> = {
   f32: 4,

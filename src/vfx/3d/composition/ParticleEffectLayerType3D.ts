@@ -1,16 +1,15 @@
 import { Color } from '#core/Color';
 import { Vector3 } from '#math/Vector3';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
-
 import { ParticleColliders3D } from '#vfx/3d/collision/ParticleColliders3D';
 import { MorphToShape3D } from '#vfx/3d/MorphToShape3D';
 import { ParticleShape3D } from '#vfx/3d/ParticleShape3D';
 import { ParticleSystem3D } from '#vfx/3d/ParticleSystem3D';
 import type { ParticleEmission3D, ParticleSystemOptions3D } from '#vfx/3d/particleTypes3D';
-
 import type { EffectParameterValue, EffectProperty } from '#vfx/composition/effectDefinition';
-import type { ParticleEffectEmission3D, ParticleEffectLayer3D } from './effectDefinition3D';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
+
+import type { ParticleEffectEmission3D, ParticleEffectLayer3D } from './effectDefinition3D';
 import type { EffectLayerContext3D, EffectLayerRuntime3D, EffectLayerType3D } from './EffectLayerType3D';
 import { normalizeParticleLayer3D } from './effectValidation3D';
 

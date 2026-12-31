@@ -38,15 +38,22 @@ class Room extends Scene {
 // March one horizontal ray through the distance field of vertical wall segments.
 const reachesReceiver = (view: OccluderView): boolean => {
   let x = 0;
+
   while (x < 16) {
     let distance = 16;
+
     for (let i = 0; i < view.count * 4; i += 4) {
       const wall = view.segments;
       distance = Math.min(distance, Math.hypot(wall[i]! - x, Math.max(wall[i + 1]!, -wall[i + 3]!, 0)));
     }
-    if (distance < 0.001) return false;
+
+    if (distance < 0.001) {
+      return false;
+    }
+
     x += distance;
   }
+
   return true;
 };
 
@@ -64,11 +71,15 @@ export const testCustomLighting = async (type: 'webgl2' | 'webgpu'): Promise<voi
   let destroyed = 0;
   class SdfRenderer implements LightingRenderer {
     public readonly castsShadows = true;
+
     public attach(): void {}
+
     public detach(): void {}
+
     public destroy(): void {
       destroyed++;
     }
+
     public publish(lights: readonly Light[], _ambient: Color, edges: OccluderView): void {
       const sample = lights.length && reachesReceiver(edges) ? 160 : 32;
       receiver.tint = new Color(sample, sample, sample);
@@ -82,13 +93,17 @@ export const testCustomLighting = async (type: 'webgl2' | 'webgpu'): Promise<voi
       new Lighting(host => {
         expect(host).toBe(app);
         created++;
+
         return new SdfRenderer();
       }),
     );
+
     const sample = async (system: Lighting): Promise<number> => {
       system.update();
+
       if (app.backend instanceof WebGl2Backend) {
         renderWebGl2Encoded(app.backend, receiver);
+
         return readWebGl2Pixel(app.backend, 32, 32)[0];
       }
 
@@ -102,8 +117,10 @@ export const testCustomLighting = async (type: 'webgl2' | 'webgpu'): Promise<voi
         backend,
         receiver,
       );
+
       return readWebGpuPixels(backend, size)(32, 32)[0];
     };
+
     expect(sdf.lights).toHaveLength(1);
     expect(sdf.occluders).toHaveLength(1);
     const shaded = await sample(sdf);

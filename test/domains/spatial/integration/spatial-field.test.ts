@@ -1,8 +1,8 @@
 import { Signal } from '@codexo/exojs';
 import { Vector } from '@codexo/exojs/math';
-import { type RenderBackend, type RenderPassDescriptor } from '@codexo/exojs/rendering/sdk';
 import { type RenderTexture } from '@codexo/exojs/rendering';
 import { RenderBackendType } from '@codexo/exojs/rendering';
+import { type RenderBackend, type RenderPassDescriptor } from '@codexo/exojs/rendering/sdk';
 import { GpuField } from '@codexo/exojs/vfx';
 import { describe, expect, test } from 'vitest';
 

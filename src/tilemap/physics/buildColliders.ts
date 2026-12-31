@@ -1,12 +1,12 @@
 import { logger } from '#core/Logger';
 import type { PointLike } from '#math/PointLike';
+import type { ColliderOptions } from '#physics/2d/Collider';
 import { BoxShape } from '#physics/2d/shapes/BoxShape';
 import { CapsuleShape } from '#physics/2d/shapes/CapsuleShape';
 import { ChainShape } from '#physics/2d/shapes/ChainShape';
 import { CircleShape } from '#physics/2d/shapes/CircleShape';
-import type { ColliderOptions } from '#physics/2d/Collider';
 import { toConvexPolygonShapes } from '#physics/2d/shapes/convexParts';
-import { TileMapObjectKind, type TileMapObject } from '#tilemap/ObjectLayer';
+import { type TileMapObject, TileMapObjectKind } from '#tilemap/ObjectLayer';
 import type { TileCollisionGeometry, TileCollisionRect, TileCollisionShape } from '#tilemap/tileCollision';
 
 import { materialKey, type ResolvedMaterial, resolveMaterial } from './material';

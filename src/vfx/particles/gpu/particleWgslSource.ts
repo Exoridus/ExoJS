@@ -1,10 +1,8 @@
-import type { ParticleUniformField } from '#vfx/particles/modules/ParticleShaderContribution';
-import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 import { fillShaderSource } from '#rendering/shader/fillShaderSource';
-
-import type { WgslContribution } from '#vfx/particles/modules/WgslContribution';
-
+import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 import particleSimulateWgsl from '#vfx/particles/gpu/shaders/particle-simulate.wgsl';
+import type { ParticleUniformField } from '#vfx/particles/modules/ParticleShaderContribution';
+import type { WgslContribution } from '#vfx/particles/modules/WgslContribution';
 
 export const particleWorkgroupSize = 64;
 

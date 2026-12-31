@@ -4,8 +4,8 @@
  *
  * @module
  */
-import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat } from '#assets/formats/contract';
 import { isJsonRecord, jsonNames } from '#assets/formats/analysis';
+import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat } from '#assets/formats/contract';
 
 import { asepriteBinaryFormat, asepriteSheetFormat } from './asepriteFormat';
 import { readAsepriteDocument } from './readAsepriteDocument';

@@ -1,6 +1,6 @@
+import { finite } from '#audio/finite';
 import type { Seconds } from '#core/units';
 
-import { finite } from '#audio/finite';
 import { positive } from './musicalTime';
 import { type TempoChange, TempoMap } from './TempoMap';
 import { type TimeSignatureChange, TimeSignatureMap } from './TimeSignatureMap';

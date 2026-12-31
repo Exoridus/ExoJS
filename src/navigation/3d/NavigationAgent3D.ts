@@ -1,6 +1,6 @@
 import type { Vector3Like } from '#math/Vector3';
-
 import { ActiveTraversal, type NavigationActions, type NavigationFailure } from '#navigation/NavigationActions';
+
 import { type NavigationLink3D, type NavigationProfile3D, validateProfile } from './bake';
 import { distance, point } from './geometry';
 import type { NavigationPath3D, NavigationQuery3D } from './NavigationQuery3D';

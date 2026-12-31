@@ -1,22 +1,21 @@
-import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
-import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
-import { DataTexture } from '#rendering/texture/DataTexture';
-import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
-import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { Texture } from '#rendering/texture/Texture';
-import { TextureFormat } from '#rendering/types';
-
 import type { Geometry3D } from '#rendering/3d/Geometry3D';
 import type { InstancedMesh3D } from '#rendering/3d/InstancedMesh3D';
+import { WebGl2LightAssignmentTexture, webGl2LightAssignmentUnit } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
+import compositeFragment from '#rendering/3d/rendering/shaders/wboitComposite.frag';
+import compositeVertex from '#rendering/3d/rendering/shaders/wboitComposite.vert';
 import { spatialCaptureShader } from '#rendering/3d/SpatialIllumination';
 import type { SpatialShader } from '#rendering/3d/SpatialShader';
 import type { SpatialTextureBindingSet } from '#rendering/3d/spatialTypes';
 import type { TextureArray3D } from '#rendering/3d/TextureArray3D';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
+import { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
+import { DataTexture } from '#rendering/texture/DataTexture';
+import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { Texture } from '#rendering/texture/Texture';
+import { TextureFormat } from '#rendering/types';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
-import { WebGl2LightAssignmentTexture, webGl2LightAssignmentUnit } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
 import type { WebGl2SceneColor } from './sceneColor';
-import compositeFragment from '#rendering/3d/rendering/shaders/wboitComposite.frag';
-import compositeVertex from '#rendering/3d/rendering/shaders/wboitComposite.vert';
 import {
   accountDraw,
   type DrawMode,

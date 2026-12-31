@@ -1,7 +1,7 @@
 import { getAudioContext, registerAudioWorkletProcessor } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
-import captureSource from '../../../../src/audio/dsp/worklets/pcm-capture.worklet.ts?worklet';
+import captureSource from '../../../../src/audio/dsp/worklets/pcmCapture.worklet.ts?worklet';
 import probeSource from '../fixtures/pcm-clock-probe.worklet.ts?worklet';
 
 interface Packet {

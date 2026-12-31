@@ -9,10 +9,10 @@ import {
   Constant,
   Curve,
   ParticleSystem,
-  UniformDistribution,
   RateSpawn,
   ScaleOverLifetime,
   Turbulence,
+  UniformDistribution,
   UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';

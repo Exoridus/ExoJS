@@ -1,9 +1,9 @@
 import type { Matrix } from '#math/Matrix';
 import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
-
 import { FluidField, validateSource } from '#vfx/FluidField';
 import { FluidSource, type FluidSourceOptions } from '#vfx/FluidSource';
+
 import type { EffectParameterValue, EffectProperty, FluidEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';

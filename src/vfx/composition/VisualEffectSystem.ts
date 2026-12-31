@@ -1,8 +1,8 @@
 import type { SceneNode } from '#core/SceneNode';
-import type { Seconds } from '#core/units';
 import type { SystemContext } from '#core/System';
-import type { RenderBackend } from '#rendering/RenderBackend';
+import type { Seconds } from '#core/units';
 import type { Container } from '#rendering/Container';
+import type { RenderBackend } from '#rendering/RenderBackend';
 
 import type { EffectParameterDeclarations } from './effectDefinition';
 import { EffectScheduler } from './EffectScheduler';

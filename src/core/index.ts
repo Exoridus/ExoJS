@@ -26,7 +26,7 @@ export { Coroutine, CoroutineSystem } from './CoroutineSystem';
 export { createState, type StateReader, type StateSetter } from './createState';
 export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
-export { ReactiveEffect, type ReactiveEffectCallback } from './ReactiveEffect';
+export type { Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';
 export type { FrameBudget } from './FrameBudget';
 export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
@@ -46,6 +46,7 @@ export {
 } from './Observable';
 export { observable } from './observableDecorator';
 export { Perf } from './Perf';
+export { ReactiveEffect, type ReactiveEffectCallback } from './ReactiveEffect';
 export { SceneNode } from './SceneNode';
 export { SequenceCancelledError } from './sequence/SequenceCancelledError';
 export type {
@@ -199,4 +200,3 @@ export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanva
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
 export { ResponsiveCanvasSizing, type ResponsiveCanvasSizingOptions } from '#core/sizing/ResponsiveCanvasSizing';
-export type { Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';

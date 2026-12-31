@@ -1,10 +1,9 @@
 import { DestroyScope } from '#core/DestroyScope';
-import type { RenderBackend } from '#rendering/RenderBackend';
 import { Filter } from '#rendering/filters/Filter';
-import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import type { RenderBackend } from '#rendering/RenderBackend';
+import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { View } from '#rendering/View';
-
 import fragment from '#vfx/shaders/vfx-refraction.frag';
 import wgsl from '#vfx/shaders/vfx-refraction.wgsl';
 

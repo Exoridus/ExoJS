@@ -3,8 +3,9 @@ import type { AssetFactory } from '#assets/AssetFactory';
 import type { AssetSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
 import type { Rectangle } from '#math/Rectangle';
-import { BlendModes } from '#rendering/types';
 import { Texture } from '#rendering/texture/Texture';
+import { BlendModes } from '#rendering/types';
+import { skeletonFormat } from '#skeleton/formats/skeletonFormat';
 
 import {
   type Attachment,
@@ -26,7 +27,6 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
-import { skeletonFormat } from '#skeleton/formats/skeletonFormat';
 import { decodeDefinition, jsonStringCodec, resolveImageUrl } from './skeletonType';
 
 /**

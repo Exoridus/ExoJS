@@ -2,6 +2,7 @@ import { Application, Color, ManualCanvasSizing, Scene, type Seconds } from '@co
 import { type LoaderScope } from '@codexo/exojs/assets';
 import { type Music, type Sound, type Voice } from '@codexo/exojs/audio';
 import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
 import { type Rectangle } from '@codexo/exojs/math';
 import {
   AnimatedSprite,
@@ -18,10 +19,9 @@ import {
   Texture,
   View,
 } from '@codexo/exojs/rendering';
-import { TileMapObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
-import { assets } from '@codexo/exojs-assets';
-import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs/tiled';
+import { type TileMap, TileMapNode, TileMapObjectKind } from '@codexo/exojs/tilemap';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 import { catalogMediaUrl } from '../shared/asset-browser/media.js';

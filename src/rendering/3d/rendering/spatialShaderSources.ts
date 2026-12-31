@@ -1,11 +1,10 @@
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
-import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
-
 import lights from '#rendering/3d/rendering/lightAssignment/shaders/spatialLights.frag';
 import gpuLights from '#rendering/3d/rendering/lightAssignment/shaders/spatialLights.wgsl';
 import fragment from '#rendering/3d/rendering/shaders/spatial.frag';
 import vertex from '#rendering/3d/rendering/shaders/spatial.vert';
 import gpu from '#rendering/3d/rendering/shaders/spatial.wgsl';
+import { colorShaderSourcesGlsl, colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
+import { spliceGlslPrologue } from '#rendering/uniforms/uniformSource';
 
 /** @internal Clustered point-light lookup shared by the built-in GLSL fragment shaders. */
 export const spatialLightSourceGlsl = lights;

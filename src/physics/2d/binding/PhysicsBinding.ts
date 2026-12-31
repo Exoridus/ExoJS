@@ -2,7 +2,6 @@ import { logger } from '#core/Logger';
 import type { SceneNode } from '#core/SceneNode';
 import type { Matrix } from '#math/Matrix';
 import { radiansToDegrees } from '#math/utils';
-
 import type { PhysicsBody } from '#physics/2d/PhysicsBody';
 
 const supportedTransform = (node: SceneNode, parent: Matrix | undefined): boolean => {

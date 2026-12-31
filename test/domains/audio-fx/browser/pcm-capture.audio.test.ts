@@ -1,4 +1,4 @@
-import captureSource from '../../../../src/audio/dsp/worklets/pcm-capture.worklet.ts?worklet';
+import captureSource from '../../../../src/audio/dsp/worklets/pcmCapture.worklet.ts?worklet';
 import fenceSource from '../fixtures/pcm-fence.worklet.ts?worklet';
 
 describe('PCM capture in Web Audio', () => {

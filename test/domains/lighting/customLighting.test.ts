@@ -63,6 +63,7 @@ describe('custom lighting', () => {
 
       protected override _selectLights(): readonly Light[] {
         this.calls++;
+
         return this.visible;
       }
     }
@@ -100,7 +101,10 @@ describe('custom lighting', () => {
       ...renderer(),
       castsShadows: true,
       collectRegion(out) {
-        if (bounded) out.set(1, 2, 3, 4);
+        if (bounded) {
+          out.set(1, 2, 3, 4);
+        }
+
         return bounded;
       },
       publish(lights, _ambient, view: OccluderView) {

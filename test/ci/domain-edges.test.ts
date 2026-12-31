@@ -10,7 +10,7 @@ test.each([
   ['physics/2d/PhysicsWorld', 'physics/3d/PhysicsWorld3D'],
   ['lighting/3d/SpatialEnvironment', 'rendering/3d/Camera3D'],
 ])('rejects a value dependency from %s to %s', (from, to) => {
-  expect(invalidEdge({ from: 'src/' + from + '.ts', to: 'src/' + to + '.ts', type: false })).toBe(true);
+  expect(invalidEdge({ from: `src/${from}.ts`, to: `src/${to}.ts`, type: false })).toBe(true);
 });
 
 test('allows borrowed camera types but keeps importer types out of the engine', () => {

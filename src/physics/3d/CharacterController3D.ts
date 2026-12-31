@@ -5,9 +5,9 @@ import { bits, type Collider3D, signedGroup } from './Collider3D';
 import { dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
+import type { QueryFilter3D, ShapeQuery3D } from './PhysicsWorldOptions3D';
 import type { RayHit3D } from './RayQuery';
 import type { ShapeHit3D } from './ShapeCast';
-import type { QueryFilter3D, ShapeQuery3D } from './PhysicsWorldOptions3D';
 import { matchesQuery } from './WorldQueries3D';
 
 /** Capsule dimensions are in meters. Position is the center of the capsule. Positive Y is up. */

@@ -1,12 +1,12 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import {
   AlphaOccluder,
+  DirectionalLight,
   type Lighting,
   LightmapLighting,
   LineLight,
   PointLight,
   SpotLight,
-  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 import { Container, type RenderingContext, ScaleModes, Sprite, Texture, WrapModes } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';

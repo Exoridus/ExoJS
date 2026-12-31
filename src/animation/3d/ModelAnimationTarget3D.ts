@@ -1,7 +1,6 @@
 import type { AnimationChannel, AnimationPose, AnimationTarget } from '#animation/AnimationPose';
-import { Quaternion } from '#math/Quaternion';
-
 import { requireValue } from '#math/deformationData';
+import { Quaternion } from '#math/Quaternion';
 import type { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
 import type { Node3D } from '#rendering/3d/Node3D';
 

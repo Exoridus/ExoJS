@@ -68,9 +68,11 @@ describe('release coherence', () => {
 
   it('ships native Tiled entries in Core without the XML parser packages', () => {
     const core = JSON.parse(readFileSync(resolve(packagesDir, '../package.json'), 'utf8'));
+
     for (const entry of ['./tiled', './tiled/xml', './tiled/formats']) {
       expect(core.exports[entry].import).toContain('/importers/tiled/');
     }
+
     expect(Object.keys(core.dependencies ?? {})).not.toContain('saxes');
     expect(Object.keys(core.dependencies ?? {})).not.toContain('xmlchars');
   });

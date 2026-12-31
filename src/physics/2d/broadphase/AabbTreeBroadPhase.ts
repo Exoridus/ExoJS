@@ -1,12 +1,12 @@
 import type { AabbLike } from '#math/AabbLike';
 import { DynamicAabbTree } from '#math/DynamicAabbTree';
-
 import { aabbOverlap } from '#physics/2d/aabb';
 import type { Collider } from '#physics/2d/Collider';
 import { currentAabbRevision } from '#physics/2d/Collider';
 import { pairKey } from '#physics/2d/ContactGraph';
 import type { SpatialIndex } from '#physics/2d/query/SpatialIndex';
 import { sortInPlace } from '#physics/2d/sort';
+
 import type { BroadPhase, CandidatePair } from './BroadPhase';
 
 /**

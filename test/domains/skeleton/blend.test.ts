@@ -1,8 +1,8 @@
 import { Rectangle } from '@codexo/exojs/math';
 import { BlendModes, Sprite, Texture } from '@codexo/exojs/rendering';
 
-import { Skeleton, SkeletonData, SkeletonFormatError, type SlotBlend } from '../../../src/skeleton/index';
 import { convertSpineSkeleton } from '../../../src/importers/spine/index';
+import { Skeleton, SkeletonData, SkeletonFormatError, type SlotBlend } from '../../../src/skeleton/index';
 
 const regions = { part: { texture: new Texture(), frame: new Rectangle(0, 0, 10, 10) } };
 const rig = (blend?: SlotBlend | 'xor') =>

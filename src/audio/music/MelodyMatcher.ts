@@ -1,7 +1,7 @@
+import { finite } from '#audio/finite';
 import type { Seconds } from '#core/units';
 
 import type { MelodyReference } from './MelodyReference';
-import { finite } from '#audio/finite';
 import { lastAtOrBefore, positive } from './musicalTime';
 
 /** A pitch estimate at its analysis time (the detector window center), on one monotonically increasing clock. */

@@ -1,7 +1,7 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like } from '#math/Vector3';
-
 import type { BodyType } from '#physics/types';
+
 import { Body } from './Body';
 import type { Collider3D, ColliderOptions3D } from './Collider3D';
 import type { Aabb3D, Shape3D } from './geometry';

@@ -1,22 +1,20 @@
 import { DestroyScope } from '#core/DestroyScope';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { DataTexture } from '#rendering/texture/DataTexture';
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { TextureFormat } from '#rendering/types';
-
 import fragment from '#vfx/shaders/fluid.frag';
 import wgsl from '#vfx/shaders/fluid.wgsl';
 
 import { isVfxBackendAvailable } from './backendAvailability';
+import type { ComputePressure } from './ComputePressure';
+import { pressureSolvers, scalarTransports } from './fluidImplementations';
 import { type FluidObstacle } from './FluidObstacle';
 import { FluidSource, type FluidSourceOptions } from './FluidSource';
 import { validateFluidNumber, validateFluidResolution } from './fluidValidation';
 import { GpuField, type GpuFieldBounds } from './GpuField';
-
-import type { ComputePressure } from './ComputePressure';
 import type { MacCormackAdvection } from './MacCormackAdvection';
 import type { MultigridPressure } from './MultigridPressure';
-import { pressureSolvers, scalarTransports } from './fluidImplementations';
 
 /** Optional transport owned by its field. */
 export type FluidTransport = MacCormackAdvection;
@@ -27,6 +25,12 @@ export type FluidPressureSolver = MultigridPressure | ComputePressure;
 const validateTransport = (value: FluidTransport | null): void => {
   if (value !== null && (!scalarTransports.has(value) || typeof value.transportScalars !== 'function')) {
     throw new TypeError('Expected a MacCormackAdvection instance.');
+  }
+};
+
+const validatePressureSolver = (solver: FluidPressureSolver | null): void => {
+  if (solver !== null && (!pressureSolvers.has(solver) || typeof solver.solvePressure !== 'function')) {
+    throw new TypeError('Expected a MultigridPressure or ComputePressure instance.');
   }
 };
 
@@ -182,9 +186,7 @@ export class FluidField {
     const advection = options.advection ?? null;
     const solver = options.pressureSolver ?? null;
     validateTransport(advection);
-    if (solver !== null && (!pressureSolvers.has(solver) || typeof solver.solvePressure !== 'function')) {
-      throw new TypeError('Expected a MultigridPressure or ComputePressure instance.');
-    }
+    validatePressureSolver(solver);
     this._advection = advection;
     this.pressureSolver = solver;
     this.velocityDissipation = options.velocityDissipation ?? 0.12;
@@ -275,6 +277,7 @@ export class FluidField {
     this._assertLive();
 
     validateTransport(value);
+
     if (value !== this._advection) {
       this._advection?.destroy();
       this._advection = value;

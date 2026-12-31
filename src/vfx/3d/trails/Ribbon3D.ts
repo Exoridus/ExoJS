@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Fixed-capacity typed-array indices and copied path indices are bounded by validated counts. */
 import { Color } from '#core/Color';
 import type { Vector3Like } from '#math/Vector3';
+import { VERTEX3D_FLOATS } from '#rendering/3d/Geometry3D';
 import type { Material3D } from '#rendering/3d/Material3D';
 import { Mesh3D } from '#rendering/3d/Mesh3D';
 import { UnlitMaterial3D } from '#rendering/3d/UnlitMaterial3D';
-import { VERTEX3D_FLOATS } from '#rendering/3d/Geometry3D';
 import type { ColorGradient } from '#vfx/particles/distributions/ColorGradient';
 import type { LifetimeFunction } from '#vfx/particles/distributions/Distribution';
 

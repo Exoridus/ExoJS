@@ -1,6 +1,6 @@
 import type { PointLike } from '#math/PointLike';
-import { Vector } from '#math/Vector';
 import { Quaternion, type QuaternionLike } from '#math/Quaternion';
+import { Vector } from '#math/Vector';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 
 export type SpatialPlaneAxes = 'xy' | 'xz' | 'yz';
