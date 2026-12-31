@@ -11,13 +11,13 @@ export const listenWebSocket = (server: DedicatedServer, http: HttpServer, origi
     throw new Error('An explicit origin is required');
   }
 
-  const sockets = new WebSocketServer({
+  const sockets: WebSocketServer = new WebSocketServer({
     server: http,
     path,
     maxPayload: frameBytes,
     perMessageDeflate: false,
     verifyClient: (info: { origin: string; req: { url?: string | undefined } }) =>
-      info.origin === origin && info.req.url === path && server.available,
+      info.origin === origin && info.req.url === path && sockets.clients.size < server.maxConnections && server.available,
   });
   sockets.on('connection', socket => {
     socket.on('error', () => socket.terminate());
@@ -119,17 +119,18 @@ export const listenBrowserTransport = async (
     );
     void session.ready
       .then(() => {
-        if (!finish(session)) {
+        if (!pending.has(session)) {
           return;
         }
 
         if (stopped || !server.available || session.reliability !== 'supports-unreliable' || session.datagrams.maxDatagramSize < 1024) {
-          session.close();
+          cancel(session);
 
           return;
         }
 
         server.accept(transportWire(session));
+        finish(session);
       })
       .catch((error: unknown) => {
         cancel(session);

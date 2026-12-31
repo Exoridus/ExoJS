@@ -187,6 +187,24 @@ test('coalesces by sender, respects interest and priority, keeps independent rea
   host.stop();
 });
 
+test('drops delayed first samples across lanes while accepting the one-second boundary', async ({ onTestFinished }) => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  onTestFinished(() => {
+    clock.mockRestore();
+  });
+  const { host } = start();
+  const wire = pair(host);
+  const client = await SessionClient.join(wire, schema, { session: 'a', credential: 'x' });
+  const samples = vi.fn();
+  client.onSample = samples;
+  wire.read('O["clock",181]');
+  wire.read('D["sample","gone",1,7]');
+  wire.read('D["sample","recent",151,8]');
+  wire.read('D["sample","recent",150,9]');
+  expect(samples.mock.calls).toEqual([['recent', 8, 151]]);
+  host.stop();
+});
+
 test('resumes only the authenticated subject before expiry, preserving a lost result through a compatible handover', async () => {
   const { host } = start();
   const before = await join(host, 'x');

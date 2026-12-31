@@ -1,9 +1,46 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { setImmediate } from 'node:timers/promises';
 
 import { expect, test, vi } from 'vitest';
+import { WebSocket } from 'ws';
 
 import { DedicatedServer } from '../src/index.ts';
-import { listenBrowserTransport } from '../src/node.ts';
+import { listenBrowserTransport, listenWebSocket } from '../src/node.ts';
+
+test('a closing socket retains its listener slot until the peer completes the close handshake', async () => {
+  const host = new DedicatedServer({ authenticate: () => undefined, maxConnections: 1 });
+  const http = createServer();
+  const origin = 'https://game.invalid';
+  const stop = listenWebSocket(host, http, origin);
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const address = http.address();
+
+  if (!address || typeof address === 'string') {
+    throw new Error('Missing port');
+  }
+
+  const connect = () => new WebSocket(`ws://127.0.0.1:${address.port}/session`, { origin });
+  const first = connect();
+
+  try {
+    await once(first, 'open');
+    first.pause();
+    host.advance(5000);
+    expect(host.connections).toBe(0);
+    await expect(once(connect(), 'open')).rejects.toThrow('Unexpected server response: 401');
+    first.resume();
+    await once(first, 'close');
+    const next = connect();
+    await once(next, 'open');
+    next.terminate();
+  } finally {
+    first.terminate();
+    stop();
+    http.close();
+  }
+});
 
 test('a stalled HTTP/3 setup neither blocks the next peer nor survives listener shutdown', async () => {
   const host = new DedicatedServer({ authenticate: () => undefined });
@@ -19,6 +56,13 @@ test('a stalled HTTP/3 setup neither blocks the next peer nor survives listener 
   });
   const stalled = setup(new Promise(() => {})),
     other = setup(Promise.resolve());
+  const broken = setup(Promise.resolve());
+  const error = new Error('capability failed');
+  Object.defineProperty(broken, 'reliability', {
+    get() {
+      throw error;
+    },
+  });
   const listener = {
     setRequestCallback: vi.fn(),
     startServer: vi.fn(),
@@ -28,6 +72,7 @@ test('a stalled HTTP/3 setup neither blocks the next peer nor survives listener 
       new ReadableStream({
         start(controller) {
           controller.enqueue(stalled);
+          controller.enqueue(broken);
           controller.enqueue(other);
           controller.close();
         },
@@ -42,7 +87,8 @@ test('a stalled HTTP/3 setup neither blocks the next peer nor survives listener 
   stop();
   expect(stalled.close).toHaveBeenCalledOnce();
   expect(listener.stopServer).toHaveBeenCalledOnce();
-  expect(report).not.toHaveBeenCalled();
+  expect(broken.close).toHaveBeenCalledOnce();
+  expect(report).toHaveBeenCalledExactlyOnceWith(error);
 });
 
 test('draining after CONNECT observes both native handshake rejections', async () => {

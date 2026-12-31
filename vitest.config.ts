@@ -496,8 +496,11 @@ export default defineConfig({
       },
 
       {
-        extends: true,
+        // The browser conditions select the ws stub instead of the Node listener.
+        ...standaloneProject,
+        resolve: { alias: aliasConfig, conditions: ['@codexo/exojs-source', 'node', 'import'] },
         test: {
+          ...standaloneTestOptions,
           name: 'exojs-server',
           environment: 'node',
           include: ['packages/exojs-server/test/**/*.test.ts'],

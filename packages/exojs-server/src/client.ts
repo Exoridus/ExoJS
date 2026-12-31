@@ -285,7 +285,7 @@ export class SessionClient<Intent, Sample, View> {
       this.view = this._schema.view.decode(c);
       this.onView?.(this.view, lane);
     } else if (kind === 'sample' && lane === 'latest' && typeof a === 'string' && counter(b)) {
-      if (b <= (this._seen.get(a) ?? -1)) {
+      if (this.tick - b > this.tickRate || b <= (this._seen.get(a) ?? -1)) {
         return;
       }
 

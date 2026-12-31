@@ -75,6 +75,11 @@ export class DedicatedServer {
     return total;
   }
 
+  /** Listeners also enforce this limit while sockets finish closing. */
+  public get maxConnections(): number {
+    return this._limits.connections;
+  }
+
   public get connections(): number {
     return this._clients.size;
   }
