@@ -14,8 +14,7 @@ import {
   tileMapSchemaType,
 } from '@codexo/exojs/assets/formats';
 
-import { templateBase } from './templates';
-import { isJsonMap, isXmlTileset, tileMapFormat, tileMapXmlFormat } from './tiledFormat';
+import { isJsonMap, isXmlTileset, templateBase, tileMapFormat, tileMapXmlFormat } from './tiledFormat';
 import { tiledUtf8 } from './tiledUtf8';
 import { readTiledXml, type XmlReader } from './tiledXml';
 import { TiledFormatError } from './validate';

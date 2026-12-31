@@ -42,7 +42,7 @@ import { createTiledLayer, TiledGroupLayer, TiledImageLayer, type TiledLayer, Ti
 import type { TiledObject } from './TiledObject';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import type { TiledTileset } from './TiledTileset';
-import { tiledUtf8, XML_BYTES } from './tiledUtf8';
+import { acquireXmlText, tiledUtf8, XML_BYTES } from './tiledUtf8';
 import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { checkImageCollectionSize, TiledFormatError, validateTiledMapData } from './validate';
@@ -1271,25 +1271,10 @@ export abstract class TiledSourceBase extends AssetType<TiledMapData, TiledMap, 
   // payloads are expanded and the document is validated, so a cache hit is
   // re-read exactly like a fresh download.
   public override readonly codec: AssetSourceCodec<TiledMapData, string> = {
-    fromResponse: async (response, context) => {
-      if (!this.readXml || isJsonMap(context.locator)) {
-        return jsonStringCodec.fromResponse(response, context);
-      }
-
-      try {
-        const bytes = await binarySourceCodec.fromResponse(response, { ...context, maxBytes: XML_BYTES });
-
-        return tiledUtf8(bytes, context.locator, 'map');
-      } catch (error) {
-        context.signal?.throwIfAborted();
-
-        if (error instanceof RangeError) {
-          throw new TiledFormatError(context.locator, 'map', 'XML document exceeds 32 Mi characters');
-        }
-
-        throw error;
-      }
-    },
+    fromResponse: (response, context) =>
+      this.readXml && !isJsonMap(context.locator)
+        ? acquireXmlText(binarySourceCodec.fromResponse(response, { ...context, maxBytes: XML_BYTES }), context.locator, 'map')
+        : jsonStringCodec.fromResponse(response, context),
     fromBytes: async (bytes, context) =>
       this.readXml && !isJsonMap(context.locator) ? tiledUtf8(bytes, context.locator, 'map') : jsonStringCodec.fromBytes(bytes, context),
     decode: async (stored, context) => {

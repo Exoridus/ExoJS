@@ -85,6 +85,12 @@ describe('Tiled XML 1.0 reader', () => {
     }
   });
 
+  it('bounds astral names during matching and counts UTF-16 units', () => {
+    expect(() => read(`<map><${'𐀀'.repeat(2048)}/></map>`)).not.toThrow();
+    expect(() => read(`<map><${'𐀀'.repeat(2049)}/></map>`)).toThrow('XML name exceeds 4096');
+    expect(() => read(`<${'𐀀'.repeat(16_777_214)}/>`)).toThrow('XML name exceeds 4096 characters at line 1, column 2');
+  });
+
   it('bounds names, attribute fan-out, element depth and point expansion', () => {
     const attrs = Array.from({ length: 1024 }, (_, i) => ` a${i}=""`).join('');
     expect(() => read(`<map${attrs}/>`)).not.toThrow();

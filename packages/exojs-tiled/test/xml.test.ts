@@ -386,6 +386,29 @@ describe('Tiled XML byte acquisition', () => {
     await expect(decode(await xml.codec.fromResponse(new Response(`\uFEFF${text}`), context))).rejects.toThrow(TiledFormatError);
   });
 
+  it.each([
+    ['art.tsx', 'tileset', '<tileset firstgid="1" source="art.tsx"/>'],
+    ['base.tx', 'template', '<objectgroup id="1"><object id="1" x="0" y="0" template="base.tx"/></objectgroup>'],
+  ])('reports the external document when %s exceeds the byte limit', async (file, kind, content) => {
+    const loader = new Loader({ basePath: '/' });
+    const large = new Response('', { headers: { 'Content-Length': '100663297' } });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(level(content)))
+        .mockResolvedValueOnce(large),
+    );
+
+    try {
+      await expect(loader.load({ type: TiledXmlTileMapAssetType, source: 'world.tmx' })).rejects.toThrow(
+        `${file}" at ${kind}: XML document exceeds 32 Mi characters`,
+      );
+    } finally {
+      loader.destroy();
+    }
+  });
+
   it('loads a TX dependency through a standalone loader without preinstalling binary assets', async () => {
     const loader = new Loader({ basePath: '/' });
     const map = level('<objectgroup id="1" name="Items"><object id="1" x="0" y="0" template="base.tx"/></objectgroup>');

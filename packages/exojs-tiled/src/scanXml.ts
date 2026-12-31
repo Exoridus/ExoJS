@@ -8,8 +8,10 @@ interface XmlSink {
 
 const START =
   ':A-Z_a-z\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u02ff\\u0370-\\u037d\\u037f-\\u1fff\\u200c\\u200d\\u2070-\\u218f\\u2c00-\\u2fef\\u3001-\\ud7ff\\uf900-\\ufdcf\\ufdf0-\\ufffd\\u{10000}-\\u{effff}';
+// Match at most one code point past the limit. An unbounded Unicode repetition
+// can exhaust the engine's regexp stack on a long run of astral characters.
 // eslint-disable-next-line no-misleading-character-class -- XML NameChar explicitly lists combining marks and joiners as independent characters.
-const NAME = new RegExp(`[${START}][${START}\\-.0-9\\u00b7\\u0300-\\u036f\\u203f\\u2040]*`, 'uy');
+const NAME = new RegExp(`[${START}][${START}\\-.0-9\\u00b7\\u0300-\\u036f\\u203f\\u2040]{0,4096}`, 'uy');
 const SPACE = /[ \t\n]+/y;
 const DECLARATION =
   // eslint-disable-next-line security/detect-unsafe-regex -- sticky, ordered fields separated by mandatory literal keywords, no repeated groups.

@@ -2,8 +2,9 @@ import { type AssetFactoryContext, binaryType } from '@codexo/exojs/assets';
 
 import type { TiledLayerData, TiledMapData, TiledObjectData, TiledPropertyData, TiledTemplateData } from './data';
 import { maskTiledGid } from './gid';
+import { templateBase } from './tiledFormat';
 import type { TiledLoadOptions } from './tiledOptions';
-import { tiledUtf8, XML_BYTES } from './tiledUtf8';
+import { acquireXmlText, XML_BYTES } from './tiledUtf8';
 import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { TiledFormatError, validateTiledTemplateData } from './validate';
@@ -27,7 +28,7 @@ const loadTemplate = async (
 
   try {
     text = readXml
-      ? tiledUtf8(await context.dependencies.load({ type: binaryType, source: url, maxBytes: XML_BYTES }), url, 'template')
+      ? await acquireXmlText(context.dependencies.load({ type: binaryType, source: url, maxBytes: XML_BYTES }), url, 'template')
       : await context.dependencies.load({ type: 'text', source: url });
   } catch (error) {
     if (error instanceof TiledFormatError) {
@@ -99,18 +100,6 @@ const remapTemplateGid = (gid: number, template: LoadedTemplate, map: TiledMapDa
   const flags = (gid >>> 0) - maskTiledGid(gid);
 
   return (ref.firstgid + maskTiledGid(gid) - tileset.firstgid + flags) >>> 0;
-};
-
-/** Tiled 1.9 wrote the same field as "class". Either spelling replaces both inherited aliases. */
-export const templateBase = (base: object, overridesType: boolean): Record<string, unknown> => {
-  const merged: Record<string, unknown> = { ...base };
-
-  if (overridesType) {
-    merged.class = undefined;
-    merged.type = '';
-  }
-
-  return merged;
 };
 
 const instantiate = (
