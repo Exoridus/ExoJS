@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
 import { Rectangle } from '@codexo/exojs/math';
 import { BoxShape, MouseJoint, type PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics/2d';

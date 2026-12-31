@@ -3,7 +3,7 @@ import { Rectangle } from '@codexo/exojs/math';
 import { Texture } from '@codexo/exojs/rendering';
 import { DeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 

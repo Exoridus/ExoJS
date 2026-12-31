@@ -29,7 +29,7 @@ export const runFluidPressureCell = async (options: FluidPressureCellOptions) =>
 
   await app.start();
   app.stop();
-  const backend = app.backend as unknown as import('@codexo/exojs/renderer-sdk').WebGpuBackend;
+  const backend = app.backend as unknown as import('@codexo/exojs/rendering/sdk').WebGpuBackend;
   const device = backend.device;
   const info = (device as GPUDevice & { adapterInfo?: GPUAdapterInfo }).adapterInfo;
   const { strategy, size, iterations } = options;

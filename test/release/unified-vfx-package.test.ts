@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { runNodeCheck } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/vfx/formats/index.js', 'dist/esm/vfx/lighting/index.js']))(
+describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/assets/formats/index.js', 'dist/esm/vfx/lighting/index.js']))(
   'installed unified VFX package',
   () => {
     let consumer: InstalledConsumer;
@@ -52,10 +52,10 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/vfx/formats/
         'unified-vfx.mjs',
         `
 import { Texture } from '@codexo/exojs/rendering';
-const old = await import(new URL('./node_modules/@codexo/exojs/dist/esm/particles/index.js', import.meta.url));
+const old = await import(new URL('./node_modules/@codexo/exojs/dist/esm/vfx/particles/index.js', import.meta.url));
 try { await import('@codexo/exojs/particles'); throw new Error('Public compatibility path leaked'); } catch (error) { if (error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error; }
 import * as current from '@codexo/exojs/vfx';
-import { visualEffectImport } from '@codexo/exojs/vfx/formats';
+import { visualEffectImport } from '@codexo/exojs/assets/formats';
 for (const [name, value] of Object.entries(old)) {
   if (current[name] !== value) throw new Error('Duplicate particle export: ' + name);
 }
@@ -92,7 +92,7 @@ console.log('UNIFIED_VFX_OK');
       const names = 'ParticleSystem, BurstSpawn, ApplyForce';
       const legacy = await code(
         'particles-implementation',
-        `import { ${names} } from './node_modules/@codexo/exojs/dist/esm/particles/index.js';\nglobalThis.m = { ${names} };\n`,
+        `import { ${names} } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/index.js';\nglobalThis.m = { ${names} };\n`,
       );
       const unified = await code('particles-unified', `import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
 
@@ -106,7 +106,7 @@ console.log('UNIFIED_VFX_OK');
         "export { Application, Scene } from '@codexo/exojs'; export { Sprite } from '@codexo/exojs/rendering';\n",
       );
       expect(core.filter(path => path.includes('/vfx/') || path.includes('/particles/'))).toEqual([]);
-      const formats = await modules('vfx-formats', "export { visualEffectImport } from '@codexo/exojs/vfx/formats';\n");
+      const formats = await modules('vfx-formats', "export { visualEffectImport } from '@codexo/exojs/assets/formats';\n");
       expect(formats.filter(path => /\/(particles|lighting)\//.test(path))).toEqual([]);
       expect(formats.filter(path => /\/(VisualEffect|VisualEffectInstance|FluidField|GpuField)\.js$/.test(path))).toEqual([]);
     });
@@ -115,7 +115,7 @@ console.log('UNIFIED_VFX_OK');
       const vfx = await modules('vfx-only', "export * from '@codexo/exojs/vfx';\n");
       expect(vfx.filter(path => path.includes('/lighting/'))).toEqual([]);
       const light = await modules('vfx-lighting', "export { LightEffectLayerType } from '@codexo/exojs/vfx/lighting';\n");
-      expect(light.some(path => path.endsWith('/lighting/lights/PointLight.js'))).toBe(true);
+      expect(light.some(path => path.endsWith('/lighting/2d/lights/PointLight.js'))).toBe(true);
       expect(light.filter(path => /\/(?:FluidField|ParticleSystem|VisualEffectInstance)\.js$/.test(path))).toEqual([]);
     });
   },

@@ -43,3 +43,4 @@ export type { Ticker } from './TweenSystem';
 export { TweenSystem } from './TweenSystem';
 export type { TweenLifecycleCallback, TweenUpdateCallback } from './types';
 export { TweenState } from './types';
+export * from './3d/index';

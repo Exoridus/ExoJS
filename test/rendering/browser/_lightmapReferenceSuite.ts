@@ -19,7 +19,7 @@ import { Container } from '#rendering/Container';
 import { TextureFormat } from '#rendering/types';
 import { View } from '#rendering/View';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { captureLightmapReadback, type ContactBackend, contactCanvasSize, type ContactHost, createContactHost } from './_lightmapContact';
 
 type Polygon = ReadonlyArray<readonly [number, number]>;

@@ -42,7 +42,7 @@ const cases = {
   'midi-import': "export { MidiFile } from '@codexo/exojs/audio/music';",
   'midi-input': "export { MidiInstrumentInput } from '@codexo/exojs/audio/music';",
   sfz: "export { loadSfz } from '@codexo/exojs/audio/music';",
-  'format-descriptors': "export * from '@codexo/exojs/audio/formats';",
+  'format-descriptors': "export * from '@codexo/exojs/assets/formats';",
   'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio/dsp';import * as music from '@codexo/exojs/audio/music';globalThis.audioFx={...fx,...music};`,
 };
 const baselineCases = new Set(['ordinary-2d', 'sound-music', 'beat-detector', 'complete-audio-fx']);

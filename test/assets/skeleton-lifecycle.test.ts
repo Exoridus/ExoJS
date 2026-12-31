@@ -2,7 +2,7 @@ import { Skeleton, SkeletonData, type SkeletonDefinition, skeletonType } from '@
 
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 const definition: SkeletonDefinition = {

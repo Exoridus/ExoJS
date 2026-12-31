@@ -33,11 +33,11 @@ import {
 } from '#core/scene/sceneTypes';
 import { defaultSerializationRegistry, SerializationRegistry } from '#core/serialization/SerializationRegistry';
 import type { CanvasSizing } from '#core/sizing/CanvasSizing';
-import type { Extension, ExtensionDisposer } from '#extensions/Extension';
-import type { RendererBinding } from '#extensions/Extension';
-import { disposeExtensions, installExtensions } from '#extensions/lifetime';
-import { materializeAssetTypes, materializeSerializerBindings } from '#extensions/materialize';
-import { buildSnapshot, type ExtensionSnapshot } from '#extensions/snapshot';
+import type { Extension, ExtensionDisposer } from '#core/extensions/Extension';
+import type { RendererBinding } from '#core/extensions/Extension';
+import { disposeExtensions, installExtensions } from '#core/extensions/lifetime';
+import { materializeAssetTypes, materializeSerializerBindings } from '#core/extensions/materialize';
+import { buildSnapshot, type ExtensionSnapshot } from '#core/extensions/snapshot';
 import { InputSystem } from '#input/InputSystem';
 import { InputTickClock } from '#input/InputTickClock';
 import { InteractionSystem } from '#input/InteractionSystem';

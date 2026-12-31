@@ -1,6 +1,6 @@
 ---
 title: 'LDtk levels'
-description: 'Load LDtk (.ldtk) level files and convert each level to a renderable TileMap through the official @codexo/exojs-ldtk package.'
+description: 'Load LDtk (.ldtk) level files and convert each level to a renderable TileMap through the @codexo/exojs/ldtk importer.'
 ---
 
 import SourceSnippet from '../../../components/SourceSnippet.astro';
@@ -8,11 +8,11 @@ import Callout from '../../../components/Callout.astro';
 
 # LDtk levels
 
-[LDtk](https://ldtk.io/) is a modern, open-source level editor. The official `@codexo/exojs-ldtk` package loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/api/tile-map/) you can drop straight into the scene graph.
+[LDtk](https://ldtk.io/) is a modern, open-source level editor. The `@codexo/exojs/ldtk` importer loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/api/tile-map/) you can drop straight into the scene graph.
 
-> **Note:** `LdtkMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
+> This importer is included with Core.
 > ```sh
-> npm install --save-exact @codexo/exojs @codexo/exojs-ldtk
+> npm install --save-exact @codexo/exojs
 > ```
 
 Because each LDtk level becomes a generic `TileMap`, you render LDtk worlds with the same tilemap node used everywhere else in the engine — there is no LDtk-specific renderer.
@@ -30,7 +30,7 @@ Replace the identifier with another exported level to change the scene. A missin
 Load by class. The adapter installs its asset types on the loading `Application` on first use, so no `extensions` entry is needed, and `TileMapNode` brings its own renderer:
 
 ```ts
-import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
+import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 
 // Every level converted up front
 const world = await loader.load({ type: LdtkMap, source: 'https://example.com/levels/world.ldtk' });
@@ -39,7 +39,7 @@ const world = await loader.load({ type: LdtkMap, source: 'https://example.com/le
 const project = await loader.load({ type: LdtkProject, source: 'https://example.com/levels/world.ldtk' });
 ```
 
-A bare path (`loader.load('levels/world.ldtk')`) and the string ids `'ldtkMap'` / `'ldtkProject'` carry no runtime type. They work only on an `Application` created with `extensions: [ldtkExtension]`, which is an explicit opt-in. The package root (`@codexo/exojs-ldtk`) is side-effect-free.
+A bare path (`loader.load('levels/world.ldtk')`) and the string ids `'ldtkMap'` / `'ldtkProject'` carry no runtime type. They work only on an `Application` created with `extensions: [ldtkExtension]`, which is an explicit opt-in. The package root (`@codexo/exojs/ldtk`) is side-effect-free.
 
 <Callout type="pitfall" title="Keep the exported folder layout">
 Absolute, root-relative and relative map URLs are supported. Tileset images and external level files resolve relative to the file that references them. Copy the exported map, level files and images together, preserving those relative paths; inspect the failed request URL if loading reports a missing dependency.
@@ -56,10 +56,10 @@ Every level — and every external `.ldtkl` file — is fetched and converted up
 ## Migrating from extension registration
 
 ```diff
-- import { ldtkExtension } from '@codexo/exojs-ldtk';
+- import { ldtkExtension } from '@codexo/exojs/ldtk';
 - const app = new Application({ extensions: [ldtkExtension] });
 - const world = await loader.load({ type: 'ldtkMap', source: 'levels/world.ldtk' });
-+ import { LdtkMap } from '@codexo/exojs-ldtk';
++ import { LdtkMap } from '@codexo/exojs/ldtk';
 + const app = new Application();
 + const world = await loader.load({ type: LdtkMap, source: 'levels/world.ldtk' });
 ```
@@ -169,7 +169,7 @@ An entity whose definition has tags in the editor also carries them as `ldtkTags
 IntGrid layers classify each grid cell with a small integer you assign meaning to in the LDtk editor (e.g. `1` = Wall, `2` = Water). Query a converted IntGrid layer's classification with `getLdtkIntGridValueAt(layer, x, y)`:
 
 ```ts
-import { getLdtkIntGridValueAt } from '@codexo/exojs-ldtk';
+import { getLdtkIntGridValueAt } from '@codexo/exojs/ldtk';
 
 const collision = level.getTileLayer('Collision');
 const cell = collision && getLdtkIntGridValueAt(collision, 3, 5);
@@ -194,7 +194,7 @@ Custom data and enum tags that the LDtk tileset editor attaches to single tiles 
 The loader does the fetch-and-convert for you, but the conversion step is also available directly. `ldtkToTileMap` turns a raw `LdtkData` document into an `LdtkMap` of runtime `TileMap`s — useful for custom pipelines or for converting data you already hold in memory:
 
 ```ts
-import { ldtkToTileMap } from '@codexo/exojs-ldtk';
+import { ldtkToTileMap } from '@codexo/exojs/ldtk';
 
 const converted = ldtkToTileMap(world.data, { source: 'https://example.com/levels/world.ldtk' });
 ```
@@ -209,7 +209,7 @@ For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its run
 
 ## Where to look next
 
-- **Package README:** [`@codexo/exojs-ldtk`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/README.md) — install, entry points, and the supported-feature matrix.
+- **Importer reference:** [`@codexo/exojs/ldtk`](https://github.com/Exoridus/ExoJS/blob/next/docs/domains/ldtk.md) — install, entry points, and the supported-feature matrix.
 - **API reference:** [`LdtkMap`](/ExoJS/api/ldtk-map/) documents `levels`, `getLevelByName`, and `data`; [`TileMap`](/ExoJS/api/tile-map/) and [`TileMapNode`](/ExoJS/api/tile-map-node/) document the runtime tilemap and its renderer.
 - **Streaming and spawning:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) covers per-level loading with `LdtkProject`, the world/neighbour model, and turning authored objects into game objects.
 - **Loading model:** [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.

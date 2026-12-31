@@ -1,6 +1,6 @@
 # Native field showcases
 
-Open [Portal Siege](https://exoridus.github.io/ExoJS/playground/examples/vfx/arcane-portal/) to try the interaction. See [running examples locally](../README.md#change-an-example), [VFX composition](../../packages/exojs-vfx/README.md) and the [field ownership contract](../../packages/exojs-vfx/docs/fields.md) before changing a pass.
+Open [Portal Siege](https://exoridus.github.io/ExoJS/playground/examples/vfx/arcane-portal/) to try the interaction. See [running examples locally](../README.md#change-an-example), [VFX composition](../../docs/domains/vfx.md) and the [field ownership contract](../../docs/domains/vfx/fields.md) before changing a pass.
 
 [Portal Siege](arcane-portal.ts) combines a Tiny Dungeon ward with a localized impact and a portal. Tap the ward or press Space to cast. In [Ink Current](fluid-playground.ts), tap to change pigment, hold to pour and drag to stir a native fluid field. R resets either encounter.
 
@@ -54,10 +54,10 @@ Reset, simulation resize and backend recovery clear history. Ordinary rendering 
 
 ## Reproduction and qualification
 
-Build the repository and generate the example companions before opening these entries in the native Playground. For measurements, use the [local qualification guide](../../packages/exojs-vfx/docs/qualification.md) and its tracked performance runner. It verifies the actual adapter, records complete native scene costs and preserves raw samples. Software-renderer captures demonstrate behavior and appearance; they do not qualify physical GPU performance.
+Build the repository and generate the example companions before opening these entries in the native Playground. For measurements, use the [local qualification guide](../../docs/domains/vfx/qualification.md) and its tracked performance runner. It verifies the actual adapter, records complete native scene costs and preserves raw samples. Software-renderer captures demonstrate behavior and appearance; they do not qualify physical GPU performance.
 
 The shared scene exposes `window.__EXO_VFX_EXAMPLE__` for automation. Its `app`, `scene` and `mode` references point to the running native objects. `scene.step()`, `reset()`, `playing`, `panel.set(...)` and `getQualificationMetrics()` support reproducible review. `setQualificationSourceCount(0 | 8 | 32)` on Shockwave Lab holds that many controlled visible contributors while preserving the complete scene and shared composition path; passing `null` restores interactive wave behavior. The general accepted range is 0 through 32.
 
 Exact frame claims require fixed scene steps. A capture that prewarms only the simulation must say so, and a time-sampled video must record its simulation cadence. Such captures are visual evidence, not measurements of real-time frame pacing. Report full effect timing separately through the normal application frame loop.
 
-See the [VFX module guide](../../packages/exojs-vfx/README.md) for reusable API contracts, precision limits, field sampling and future particle integration.
+See the [VFX module guide](../../docs/domains/vfx.md) for reusable API contracts, precision limits, field sampling and future particle integration.

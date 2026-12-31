@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { RendererBinding } from '#extensions/Extension';
+import type { RendererBinding } from '#core/extensions/Extension';
 import { Container } from '#rendering/Container';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { Geometry } from '#rendering/geometry/Geometry';

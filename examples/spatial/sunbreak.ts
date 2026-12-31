@@ -9,12 +9,12 @@ import {
   SpatialAnimationClip,
   SpatialModelAnimationTarget,
   TwoBoneIk3D,
-} from '@codexo/exojs/animation/3d';
+} from '@codexo/exojs/animation';
 import { Keyboard } from '@codexo/exojs/input';
 import { Vector3 } from '@codexo/exojs/math';
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
 import { Graphics } from '@codexo/exojs/rendering';
-import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
+import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

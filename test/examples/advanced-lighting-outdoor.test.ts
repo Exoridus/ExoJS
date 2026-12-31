@@ -1,6 +1,6 @@
 import { Signal } from '@codexo/exojs';
 import { Box3 } from '@codexo/exojs/math';
-import { InstancedMesh3D, Mesh3D } from '@codexo/exojs/spatial';
+import { InstancedMesh3D, Mesh3D } from '@codexo/exojs/rendering/3d';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { AdvancedLightingScene } from '../../examples/shared/advanced-lighting.ts';

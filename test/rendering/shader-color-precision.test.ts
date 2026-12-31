@@ -29,9 +29,9 @@ const colourFragmentStages = [
   'src/rendering/filters/shaders/drop-shadow.frag',
   'src/rendering/filters/shaders/lut-3d.frag',
   'src/rendering/filters/shaders/lut-rgb1d.frag',
-  'packages/exojs-particles/src/renderers/shaders/particle.frag',
-  'packages/exojs-tilemap/src/webgl2/shaders/tile-chunk.frag',
-  'packages/exojs-lighting/src/shaders/lit-sprite.frag',
+  'src/vfx/particles/renderers/shaders/particle.frag',
+  'src/tilemap/webgl2/shaders/tile-chunk.frag',
+  'src/lighting/2d/shaders/lit-sprite.frag',
 ];
 
 describe('colour fragment stage precision', () => {

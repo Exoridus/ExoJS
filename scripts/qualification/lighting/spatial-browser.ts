@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
-import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';
 import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, createSpatialShaderSources, Material3D, type Node3D, SpatialShader, SpatialView } from '@codexo/exojs/spatial';
+import { Camera3D, createSpatialShaderSources, Material3D, type Node3D, SpatialShader, SpatialView } from '@codexo/exojs/rendering/3d';
 
 import { AdvancedLightingScene } from '../../../examples/shared/advanced-lighting.ts';
 import { fail, installMeasurement, observation, settings, start } from './browser-common.ts';

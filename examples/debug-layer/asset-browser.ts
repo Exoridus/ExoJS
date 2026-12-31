@@ -20,7 +20,7 @@ import {
 } from '@codexo/exojs/rendering';
 import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
+import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
@@ -2512,7 +2512,7 @@ const spritesheetSnippet = (
     : `[${state.frames.map(name => JSON.stringify(name)).join(', ')}].map(name => sheet.getFrame(name))`;
   const aseprite = item.atlasKey === 'animations.cinderAtlas';
   const imports = aseprite
-    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs-aseprite';"]
+    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs/aseprite';"]
     : ["import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"];
   const load = aseprite
     ? `    const { spritesheet: sheet } = await this.loader.load({ type: AsepriteSheet, source: assets.${item.atlasKey}.source });`
@@ -2540,7 +2540,7 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { LdtkMap } from '@codexo/exojs-ldtk';",
+          "import { LdtkMap } from '@codexo/exojs/ldtk';",
         ],
         `  override async load(): Promise<void> {
     // Tileset paths resolve against the world's URL, so load it from the catalog's absolute source.

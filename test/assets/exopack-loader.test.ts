@@ -3,10 +3,10 @@ import { type AssetSourceCodec, binarySourceCodec, jsonSourceCodec, textSourceCo
 import { AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
-import { AssetPack } from '#assets/pack/AssetPack';
-import type { AssetPackSource } from '#assets/pack/AssetPackSource';
+import { AssetPack } from '#assets/exopack/AssetPack';
+import type { AssetPackSource } from '#assets/exopack/AssetPackSource';
 import { resolveSubAssetPath } from '#assets/utils';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { ScaleModes } from '#rendering/types';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';

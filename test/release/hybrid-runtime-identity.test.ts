@@ -14,20 +14,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CORE_SUBPATHS, runNodeCheck } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const RUNTIME_SUBPATHS = [
-  'spatial',
-  'tilemap',
-  'particles',
-  'audio-fx',
-  'physics',
-  'tilemap-physics',
-  'lighting',
-  'pathfinding',
-  'skeleton',
-  'vfx',
-] as const;
-const ADAPTERS = ['packages/exojs-tiled', 'packages/exojs-ldtk', 'packages/exojs-aseprite'] as const;
-const OPTIONAL_TREES = [...RUNTIME_SUBPATHS, 'debug'] as const;
+const ADAPTERS = ['packages/exojs-tiled'] as const;
+const OPTIONAL_TREES = ['rendering/3d', 'audio/dsp', 'audio/music', 'debug', 'importers', 'tilemap/physics', 'tilemap', 'physics', 'lighting', 'navigation', 'skeleton', 'vfx'] as const;
 
 const IDENTITY_PROBE = `import { registerHooks } from 'node:module';
 
@@ -40,7 +28,7 @@ registerHooks({
   },
 });
 
-const specifiers = ['@codexo/exojs', ${CORE_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}, '@codexo/exojs-tiled', '@codexo/exojs-ldtk', '@codexo/exojs-aseprite'];
+const specifiers = ['@codexo/exojs', ${CORE_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}, '@codexo/exojs-tiled'];
 const namespaces = Object.fromEntries(await Promise.all(specifiers.map(async specifier => [specifier, await import(specifier)])));
 
 // Every exported value, by name, across all entries: a name exported from two
@@ -82,7 +70,7 @@ if (!(layer instanceof rendering.Container)) problems.push('TileMapNode is not a
 
 const files = [...loaded].filter(url => url.startsWith('file:'));
 const coreRoot = new URL('./node_modules/@codexo/exojs/', import.meta.url).href;
-const foreign = files.filter(url => url.includes('/@codexo/') && !url.startsWith(coreRoot) && !/\\/@codexo\\/exojs-(tiled|ldtk|aseprite)\\//.test(url));
+const foreign = files.filter(url => url.includes('/@codexo/') && !url.startsWith(coreRoot) && !/\\/@codexo\\/exojs-tiled\\//.test(url));
 const shipped = files.filter(url => url.startsWith(coreRoot)).map(url => url.slice(coreRoot.length));
 if (foreign.length > 0) problems.push('foreign @codexo files: ' + foreign.join(', '));
 if (new Set(shipped).size !== shipped.length) problems.push('a Core file was loaded twice');
@@ -126,9 +114,8 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
   const shippedTrees = (report: BundleReport): string[] => [
     ...new Set(
       report.moduleIds.flatMap(id => {
-        const match = /\/node_modules\/@codexo\/exojs\/dist\/esm\/([^/]+)\//.exec(id);
-
-        return match && (OPTIONAL_TREES as readonly string[]).includes(match[1]!) ? [match[1]!] : [];
+        const tree = OPTIONAL_TREES.find(domain => id.includes(`/node_modules/@codexo/exojs/dist/esm/${domain}/`));
+        return tree ? [tree] : [];
       }),
     ),
   ];
@@ -185,9 +172,9 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
 
   it.each([
     ['math', 'Vector, Matrix, Vector3, Matrix4, Transform3D', ['math', 'core']],
-    ['audio/dsp', 'AudioAnalyser', ['audio', 'audio-fx', 'core']],
-    ['navigation/2d', 'NavigationCrowd', ['pathfinding', 'math', 'core']],
-    ['navigation/3d', 'NavigationQuery3D', ['pathfinding']],
+    ['audio/dsp', 'AudioAnalyser', ['audio', 'core']],
+    ['navigation', 'NavigationCrowd', ['navigation', 'math', 'core']],
+    ['navigation', 'NavigationQuery3D', ['navigation']],
     ['network', 'NetworkClient, WebSocketConnection', ['network', 'core']],
   ] as const)('keeps the %s workload independent of rendering and unrelated systems', async (entry, names, allowed) => {
     const result = await bundle(entry.replaceAll('/', '-'), `export { ${names} } from '@codexo/exojs/${entry}';`);
@@ -206,11 +193,11 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
       [
         "export { Application } from '@codexo/exojs';",
         "export { TileMap } from '@codexo/exojs/tilemap';",
-        "export { SpatialView, Node3D, Camera3D } from '@codexo/exojs/spatial';",
+        "export { SpatialView, Node3D, Camera3D } from '@codexo/exojs/rendering/3d';",
         "export { PhysicsWorld } from '@codexo/exojs/physics/2d';",
         "export { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';",
         "export { ParticleSystem } from '@codexo/exojs/vfx';",
-        "export { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';",
+        "export { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';",
         "export { TiledMap } from '@codexo/exojs-tiled';",
         '',
       ].join('\n'),
@@ -226,6 +213,6 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
     expect({ one: shape(one), several: shape(several) }).toEqual({ one: single, several: single });
 
     expect(shippedTrees(one)).toEqual(['tilemap']);
-    expect(shippedTrees(several).sort()).toEqual(['debug', 'particles', 'physics', 'spatial', 'tilemap', 'tilemap-physics']);
+    expect(shippedTrees(several).sort()).toEqual(['debug', 'physics', 'rendering/3d', 'tilemap', 'tilemap/physics', 'vfx']);
   }, 120_000);
 });

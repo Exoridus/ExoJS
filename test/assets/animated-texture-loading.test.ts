@@ -1,7 +1,7 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import { textureType } from '#assets/types/image';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { AnimatedTexture } from '#rendering/texture/AnimatedTexture';
 import { Texture } from '#rendering/texture/Texture';
 

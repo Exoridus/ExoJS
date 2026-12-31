@@ -46,7 +46,7 @@ describe('qualification checkout isolation', () => {
     }
 
     expect(imports['@codexo/exojs/animation']).toBe('/runtime/animation/index.js');
-    expect(imports['@codexo/exojs/skeleton/spine']).toBe('/runtime/skeleton/spine.js');
+    expect(imports['@codexo/exojs/spine']).toBe('/runtime/importers/spine/index.js');
   });
 
   it('uses the frozen manifest without adding current entries to it', () => {
@@ -80,9 +80,9 @@ describe('qualification checkout isolation', () => {
         contents: `
         export { Sprite } from '@codexo/exojs/rendering';
         export { Vector3 } from '@codexo/exojs/math';
-        export { ScreenSpaceLighting, SpatialEnvironment, enableClusteredLights } from '@codexo/exojs/lighting/3d';
+        export { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
         export { BeatDetector } from '@codexo/exojs/audio/music';
-        export { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+        export { ScreenSpaceLighting, enableClusteredLights, gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';
       `,
       },
     }).outputFiles[0]!.text;

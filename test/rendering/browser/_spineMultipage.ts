@@ -1,6 +1,6 @@
 import { DataTexture, ScaleModes, TextureFormat } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
-import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
+import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/spine';
 import { expect } from 'vitest';
 
 import { expectPixelNear, type RgbaTuple } from './_pixels';

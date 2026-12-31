@@ -2,7 +2,7 @@
 import { type Application, Color, Scene } from '@codexo/exojs';
 import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { type RenderingContext, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
 
 import { CAST, GEAR, type GearInfo } from './meridian/cast.js';
 import { Character, Library } from './meridian/character.js';

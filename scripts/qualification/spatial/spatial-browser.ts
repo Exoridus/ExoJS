@@ -2,19 +2,8 @@ import { Application, Color, Scene } from '@codexo/exojs';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
 import { Graphics, type RenderingContext, Texture } from '@codexo/exojs/rendering';
-import {
-  Camera3D,
-  createBox3D,
-  createQuad3D,
-  type Geometry3D,
-  InstancedMesh3D,
-  Material3D,
-  Mesh3D,
-  Node3D,
-  SpatialView,
-  TextureArray3D,
-} from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+import { Camera3D, createBox3D, createQuad3D, type Geometry3D, InstancedMesh3D, Material3D, Mesh3D, Node3D, SpatialView, TextureArray3D } from '@codexo/exojs/rendering/3d';
+import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
 import { createHierarchyGroups, HIERARCHY_GROUP_CAPACITY, updateHierarchyGroups } from './hierarchy-workload.ts';

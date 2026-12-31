@@ -50,365 +50,82 @@ const SUBSYSTEMS: readonly Subsystem[] = [
   'ui',
 ];
 
-/**
- * Official extension packages documented as their own API surfaces, alongside
- * the core. Each is converted with its own tsconfig (which maps `@codexo/exojs`
- * to the core source) and only the package's OWN symbols are emitted - core
- * types the package re-exports are skipped so they are not duplicated.
- */
-interface ExtensionPackage {
+interface ApiSurface {
   importPath: string;
   subsystem: Subsystem;
   entryPoint: string;
   tsconfig: string;
-  /** Substring every emitted symbol's source path must contain. */
   sourceMarker: string;
-  /** Distinct title for an optional surface's aggregate functions/constants page. */
   functionsTitle?: string;
 }
 
-const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
-  {
-    importPath: '@codexo/exojs/network',
-    subsystem: 'network',
-    entryPoint: 'src/network/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/network/',
-  },
-  {
-    importPath: '@codexo/exojs/animation',
-    subsystem: 'animation',
-    entryPoint: 'src/animation/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Animation Functions',
-  },
-  {
-    importPath: '@codexo/exojs/input',
-    subsystem: 'input',
-    entryPoint: 'src/input/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Input Functions',
-  },
-  {
-    importPath: '@codexo/exojs/platform',
-    subsystem: 'platform',
-    entryPoint: 'src/platform/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Platform Functions',
-  },
-  {
-    importPath: '@codexo/exojs/math',
-    subsystem: 'math',
-    entryPoint: 'src/math/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Math Functions',
-  },
-  {
-    importPath: '@codexo/exojs/ui',
-    subsystem: 'ui',
-    entryPoint: 'src/ui/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'UI Functions',
-  },
-  {
-    importPath: '@codexo/exojs/rendering',
-    subsystem: 'rendering',
-    entryPoint: 'src/rendering/public.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Rendering Functions',
-  },
-  {
-    importPath: '@codexo/exojs/audio',
-    subsystem: 'audio',
-    entryPoint: 'src/audio/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Audio Functions',
-  },
-  {
-    importPath: '@codexo/exojs/assets',
-    subsystem: 'assets',
-    entryPoint: 'src/assets/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Assets Functions',
-  },
-  {
-    importPath: '@codexo/exojs/renderer-sdk',
-    subsystem: 'rendering',
-    entryPoint: 'src/renderer-sdk.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'Renderer SDK Functions',
-  },
-  {
-    importPath: '@codexo/exojs/jsx',
-    subsystem: 'core',
-    entryPoint: 'src/jsx/index.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'JSX Functions',
-  },
-  {
-    importPath: '@codexo/exojs/exopack',
-    subsystem: 'assets',
-    entryPoint: 'src/exopack.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/',
-    functionsTitle: 'ExoPack Functions',
-  },
-  {
-    importPath: '@codexo/exojs/audio/music',
-    subsystem: 'audio',
-    entryPoint: 'packages/exojs-audio-fx/src/music.ts',
-    tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
-    sourceMarker: 'packages/exojs-audio-fx/src/',
-    functionsTitle: 'Audio Music Functions',
-  },
-  {
-    importPath: '@codexo/exojs/navigation/3d',
-    subsystem: 'pathfinding',
-    entryPoint: 'packages/exojs-pathfinding/src/navmesh/index.ts',
-    tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
-    sourceMarker: 'packages/exojs-pathfinding/src/',
-    functionsTitle: 'Navigation 3D Functions',
-  },
-  {
-    importPath: '@codexo/exojs/debug/physics/2d',
-    subsystem: 'physics',
-    entryPoint: 'packages/exojs-physics/src/debug/index.ts',
-    tsconfig: 'packages/exojs-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-physics/src/',
-    functionsTitle: 'Debug Physics-2D Functions',
-  },
-  {
-    importPath: '@codexo/exojs/skeleton/formats',
-    subsystem: 'skeleton',
-    entryPoint: 'packages/exojs-skeleton/src/formats.ts',
-    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
-    sourceMarker: 'packages/exojs-skeleton/src/',
-    functionsTitle: 'Skeleton Formats Functions',
-  },
-  {
-    importPath: '@codexo/exojs/audio/formats',
-    subsystem: 'audio',
-    entryPoint: 'packages/exojs-audio-fx/src/formats.ts',
-    tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
-    sourceMarker: 'packages/exojs-audio-fx/src/',
-    functionsTitle: 'Audio Formats Functions',
-  },
-  {
-    importPath: '@codexo/exojs/vfx/formats',
-    subsystem: 'vfx',
-    entryPoint: 'packages/exojs-vfx/src/formats/index.ts',
-    tsconfig: 'packages/exojs-vfx/tsconfig.json',
-    sourceMarker: 'packages/exojs-vfx/src/',
-    functionsTitle: 'VFX Formats Functions',
-  },
-  {
-    importPath: '@codexo/exojs/vfx',
-    subsystem: 'particles',
-    entryPoint: 'packages/exojs-particles/src/index.ts',
-    tsconfig: 'packages/exojs-particles/tsconfig.json',
-    sourceMarker: 'packages/exojs-particles/src/',
-  },
-  {
-    importPath: '@codexo/exojs/audio/dsp',
-    subsystem: 'audio',
-    entryPoint: 'packages/exojs-audio-fx/src/index.ts',
-    tsconfig: 'packages/exojs-audio-fx/tsconfig.json',
-    sourceMarker: 'packages/exojs-audio-fx/src/',
-    functionsTitle: 'Audio DSP Functions',
-  },
-  {
-    importPath: '@codexo/exojs/tilemap',
-    subsystem: 'tilemap',
-    entryPoint: 'packages/exojs-tilemap/src/index.ts',
-    tsconfig: 'packages/exojs-tilemap/tsconfig.json',
-    sourceMarker: 'packages/exojs-tilemap/src/',
-  },
-  {
-    importPath: '@codexo/exojs-tiled',
-    subsystem: 'tiled',
-    entryPoint: 'packages/exojs-tiled/src/index.ts',
-    tsconfig: 'packages/exojs-tiled/tsconfig.json',
-    sourceMarker: 'packages/exojs-tiled/src/',
-  },
-  {
-    importPath: '@codexo/exojs-tiled/xml',
-    subsystem: 'tiled',
-    entryPoint: 'packages/exojs-tiled/src/xml.ts',
-    tsconfig: 'packages/exojs-tiled/tsconfig.json',
-    sourceMarker: 'packages/exojs-tiled/src/',
-  },
-  {
-    importPath: '@codexo/exojs/physics',
-    subsystem: 'physics',
-    entryPoint: 'packages/exojs-physics/src/shared.ts',
-    tsconfig: 'packages/exojs-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-physics/src/',
-  },
-  {
-    importPath: '@codexo/exojs/physics/2d',
-    subsystem: 'physics',
-    entryPoint: 'packages/exojs-physics/src/index.ts',
-    tsconfig: 'packages/exojs-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-physics/src/',
-  },
-  {
-    importPath: '@codexo/exojs/physics/3d',
-    functionsTitle: 'Physics 3D Functions',
-    subsystem: 'physics',
-    entryPoint: 'packages/exojs-physics/src/3d/index.ts',
-    tsconfig: 'packages/exojs-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-physics/src/3d/',
-  },
-  {
-    importPath: '@codexo/exojs/debug/physics/3d',
-    subsystem: 'physics',
-    entryPoint: 'packages/exojs-physics/src/3d/debug.ts',
-    tsconfig: 'packages/exojs-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-physics/src/3d/',
-  },
-  {
-    importPath: '@codexo/exojs-aseprite',
-    subsystem: 'aseprite',
-    entryPoint: 'packages/exojs-aseprite/src/index.ts',
-    tsconfig: 'packages/exojs-aseprite/tsconfig.json',
-    sourceMarker: 'packages/exojs-aseprite/src/',
-  },
-  {
-    importPath: '@codexo/exojs-aseprite/binary',
-    subsystem: 'aseprite',
-    entryPoint: 'packages/exojs-aseprite/src/binary.ts',
-    tsconfig: 'packages/exojs-aseprite/tsconfig.json',
-    sourceMarker: 'packages/exojs-aseprite/src/',
-  },
-  {
-    importPath: '@codexo/exojs/tilemap/physics',
-    subsystem: 'tilemap-physics',
-    entryPoint: 'packages/exojs-tilemap-physics/src/index.ts',
-    tsconfig: 'packages/exojs-tilemap-physics/tsconfig.json',
-    sourceMarker: 'packages/exojs-tilemap-physics/src/',
-  },
-  {
-    importPath: '@codexo/exojs/lighting/2d',
-    subsystem: 'lighting',
-    entryPoint: 'packages/exojs-lighting/src/index.ts',
-    tsconfig: 'packages/exojs-lighting/tsconfig.json',
-    sourceMarker: 'packages/exojs-lighting/src/',
-  },
-  {
-    importPath: '@codexo/exojs/navigation/2d',
-    subsystem: 'pathfinding',
-    entryPoint: 'packages/exojs-pathfinding/src/index.ts',
-    tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
-    sourceMarker: 'packages/exojs-pathfinding/src/',
-  },
-  {
-    importPath: '@codexo/exojs/spatial',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/',
-  },
-  {
-    importPath: '@codexo/exojs/gltf',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/gltf/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/gltf/',
-    functionsTitle: 'Spatial glTF Functions',
-  },
-  {
-    importPath: '@codexo/exojs/spatial/pbr',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/pbr/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/pbr/',
-    functionsTitle: 'Spatial PBR Functions',
-  },
-  {
-    importPath: '@codexo/exojs/animation/3d',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/animation/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    // This public surface includes both animation and deformation resources.
-    sourceMarker: 'packages/exojs-spatial/src/',
-    functionsTitle: 'Spatial Animation Functions',
-  },
-  {
-    importPath: '@codexo/exojs/gltf/formats',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/gltf/formats.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/gltf/',
-    functionsTitle: 'Spatial glTF Formats Functions',
-  },
-  {
-    importPath: '@codexo/exojs/lighting/3d',
-    subsystem: 'spatial',
-    entryPoint: 'packages/exojs-spatial/src/lighting/index.ts',
-    tsconfig: 'packages/exojs-spatial/tsconfig.json',
-    sourceMarker: 'packages/exojs-spatial/src/',
-    functionsTitle: 'Spatial Lighting Functions',
-  },
-  {
-    importPath: '@codexo/exojs/vfx',
-    subsystem: 'vfx',
-    entryPoint: 'packages/exojs-vfx/src/index.ts',
-    tsconfig: 'packages/exojs-vfx/tsconfig.json',
-    sourceMarker: 'packages/exojs-vfx/src/',
-  },
-  {
-    importPath: '@codexo/exojs/vfx/lighting',
-    subsystem: 'vfx',
-    entryPoint: 'packages/exojs-vfx/src/lighting/index.ts',
-    tsconfig: 'packages/exojs-vfx/tsconfig.json',
-    sourceMarker: 'packages/exojs-vfx/src/lighting/',
-  },
-  {
-    importPath: '@codexo/exojs/skeleton',
-    subsystem: 'skeleton',
-    entryPoint: 'packages/exojs-skeleton/src/index.ts',
-    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
-    sourceMarker: 'packages/exojs-skeleton/src/',
-  },
-  {
-    importPath: '@codexo/exojs/skeleton/spine',
-    subsystem: 'skeleton-spine',
-    entryPoint: 'packages/exojs-skeleton/src/spine.ts',
-    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
-    sourceMarker: 'packages/exojs-skeleton/src/spine',
-  },
-  {
-    importPath: '@codexo/exojs/assets/streaming',
-    subsystem: 'assets',
-    entryPoint: 'src/streaming.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/assets/StreamingBudget.ts',
-  },
-  {
-    importPath: '@codexo/exojs/assets/formats',
-    subsystem: 'assets',
-    entryPoint: 'src/formats.ts',
-    tsconfig: 'tsconfig.json',
-    sourceMarker: 'src/assets/formats/',
-    functionsTitle: 'Asset Format Functions',
-  },
-  {
-    importPath: '@codexo/exojs-ldtk',
-    subsystem: 'ldtk',
-    entryPoint: 'packages/exojs-ldtk/src/index.ts',
-    tsconfig: 'packages/exojs-ldtk/tsconfig.json',
-    sourceMarker: 'packages/exojs-ldtk/src/',
-  },
+// The public manifest owns file locations. Only navigation and page titles
+// belong here. The JSX compiler runtimes share the JSX entry's declarations.
+const publicEntry = (root: string, key: string, subsystem: Subsystem, functionsTitle?: string): ApiSurface => {
+  const pkg = JSON.parse(readFileSync(path.resolve(repoRoot, root, 'package.json'), 'utf8')) as {
+    name: string;
+    exports: Record<string, { import?: string }>;
+  };
+  const entry = pkg.exports[key]?.import;
+
+  if (!entry?.startsWith('./dist/esm/') || !entry.endsWith('.js')) {
+    throw new Error(`Missing public ESM entry for ${pkg.name} ${key}`);
+  }
+
+  return {
+    importPath: pkg.name + key.slice(1),
+    subsystem,
+    entryPoint: `${root}src/${entry.slice('./dist/esm/'.length, -3)}.ts`,
+    tsconfig: `${root}tsconfig.json`,
+    sourceMarker: `${root}src/`,
+    functionsTitle,
+  };
+};
+
+const engineEntry = (key: string, subsystem: Subsystem, title?: string): ApiSurface => publicEntry('', `./${key}`, subsystem, title);
+const SURFACES: readonly ApiSurface[] = [
+  engineEntry('network', 'network'),
+  engineEntry('animation', 'animation'),
+  engineEntry('input', 'input'),
+  engineEntry('platform', 'platform'),
+  engineEntry('math', 'math'),
+  engineEntry('ui', 'ui', 'UI Functions'),
+  engineEntry('rendering', 'rendering'),
+  engineEntry('audio', 'audio'),
+  engineEntry('assets', 'assets'),
+  engineEntry('rendering/sdk', 'rendering', 'Renderer SDK Functions'),
+  engineEntry('jsx', 'core', 'JSX Functions'),
+  engineEntry('exopack', 'assets', 'ExoPack Functions'),
+  engineEntry('audio/music', 'audio', 'Audio Music Functions'),
+  engineEntry('debug', 'debug'),
+  engineEntry('debug/physics', 'debug', 'Debug Physics Functions'),
+  engineEntry('audio/dsp', 'audio', 'Audio DSP Functions'),
+  engineEntry('tilemap', 'tilemap'),
+  publicEntry('packages/exojs-tiled/', '.', 'tiled'),
+  publicEntry('packages/exojs-tiled/', './xml', 'tiled', 'Tiled XML Functions'),
+  publicEntry('packages/exojs-tiled/', './formats', 'tiled', 'Tiled Formats Functions'),
+  engineEntry('physics', 'physics', 'Shared Physics Functions'),
+  engineEntry('physics/2d', 'physics'),
+  engineEntry('physics/3d', 'physics', 'Physics 3D Functions'),
+  engineEntry('aseprite', 'aseprite'),
+  engineEntry('aseprite/formats', 'aseprite', 'Aseprite Formats Functions'),
+  engineEntry('tilemap/physics', 'tilemap-physics'),
+  engineEntry('lighting/2d', 'lighting'),
+  engineEntry('navigation', 'pathfinding'),
+  engineEntry('rendering/3d', 'spatial'),
+  engineEntry('gltf', 'spatial', 'Spatial glTF Functions'),
+  engineEntry('gltf/formats', 'spatial', 'Spatial glTF Formats Functions'),
+  engineEntry('lighting/3d', 'lighting', 'Spatial Lighting Functions'),
+  engineEntry('vfx', 'vfx'),
+  engineEntry('vfx/3d', 'vfx', 'VFX 3D Functions'),
+  engineEntry('vfx/lighting', 'vfx', 'VFX Lighting Functions'),
+  engineEntry('skeleton', 'skeleton'),
+  engineEntry('skeleton/3d', 'skeleton', 'Skeleton 3D Functions'),
+  engineEntry('spine', 'skeleton-spine'),
+  engineEntry('assets/streaming', 'assets', 'Asset Streaming Functions'),
+  engineEntry('assets/formats', 'assets', 'Asset Format Functions'),
+  engineEntry('ldtk', 'ldtk'),
+  engineEntry('ldtk/formats', 'ldtk', 'LDtk Formats Functions'),
 ];
 
 const isClass = (kind: ReflectionKind): boolean => (kind & ReflectionKind.Class) > 0;
@@ -974,21 +691,6 @@ const renderReflectionBody = (reflection: DeclarationReflection): ReflectionBody
   return { sections: [], counts: EMPTY_COUNTS, memberCount: 0 };
 };
 
-const entryPointTitle = (reflection: DeclarationReflection): string => {
-  const sourcePath = normalizePath(reflection.sources?.[0]?.fileName ?? '');
-  const subsystem = guessSubsystem(sourcePath);
-
-  if (subsystem === 'debug') {
-    return '@codexo/exojs/debug';
-  }
-
-  if (subsystem === 'extensions') {
-    return '@codexo/exojs/extensions';
-  }
-
-  return '@codexo/exojs';
-};
-
 const MODIFIER_TAGS: Array<`@${string}`> = [
   '@stable',
   '@advanced',
@@ -1020,7 +722,7 @@ const emitReflection = (reflection: DeclarationReflection, pages: Pages, options
   const sourcePath = source?.fileName ? normalizePath(source.fileName) : undefined;
 
   const subsystem = options.subsystemOverride ?? guessSubsystem(sourcePath ?? '');
-  const importPath = options.importPathOverride ?? entryPointTitle(reflection);
+  const importPath = options.importPathOverride ?? '@codexo/exojs';
   const description = renderComment(reflection.comment);
   const tier: ApiTier = reflection.comment?.modifierTags?.has('@advanced') ? 'advanced' : 'stable';
   const { sections: memberSections, counts, memberCount } = renderReflectionBody(reflection);
@@ -1258,8 +960,7 @@ const prepare = async (entryPoints: readonly string[], tsconfig: string) => {
     tsconfig: toPosix(path.resolve(repoRoot, tsconfig)),
     // Pin the source-path base to the repo root so every package reports
     // repo-relative file names (packages/<pkg>/src/...). Without this TypeDoc
-    // infers a per-package base for packages that pull in no core *source*
-    // files (e.g. physics), yielding package-relative paths that miss the
+    // infers a per-package base which can yield paths that miss the
     // sourceMarker filter and break source links.
     basePath: toPosix(repoRoot),
     excludeInternal: true,
@@ -1291,7 +992,7 @@ export const convertEntryPoints = async (entryPoints: readonly string[], tsconfi
   return app.converter.convert(entries);
 };
 
-const surfacePages = (project: ProjectReflection, pkg?: ExtensionPackage): Pages => {
+const surfacePages = (project: ProjectReflection, pkg?: ApiSurface): Pages => {
   const pages: Pages = [];
   const namespaces = new Map(collectNamespaces(project).map(ns => [ns.name, ns]));
   const documentable = collectSymbols(project);
@@ -1316,14 +1017,7 @@ const surfacePages = (project: ProjectReflection, pkg?: ExtensionPackage): Pages
     emitReflection(object, pages, options);
   }
 
-  const suffix = pkg?.importPath.endsWith('/binary')
-    ? ' Binary'
-    : pkg?.importPath.endsWith('/xml')
-      ? ' XML'
-      : pkg?.importPath.endsWith('/gpu')
-        ? ' GPU'
-        : '';
-  const title = pkg ? (pkg.functionsTitle ?? `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${suffix} Functions`) : 'Functions';
+  const title = pkg ? (pkg.functionsTitle ?? `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)} Functions`) : 'Functions';
   const importPath = pkg?.importPath ?? '@codexo/exojs';
   emitFunctionsPage(functions, variables, importPath, pkg?.subsystem ?? 'core', title, pages);
 
@@ -1345,7 +1039,7 @@ const surfacePages = (project: ProjectReflection, pkg?: ExtensionPackage): Pages
   return pages;
 };
 
-const core = ['src/index.ts', 'src/debug/index.ts', 'src/extensions/index.ts'];
+const core = ['src/index.ts'];
 type Surfaces = Record<string, Pages>;
 
 interface CachedProject {
@@ -1361,8 +1055,8 @@ const generatePages = async (clean: boolean) => {
 
   // A single compiler program per config, with separate TypeDoc projects so
   // each subpath retains its own re-exports, merged symbols and source paths.
-  for (const config of new Set(EXTENSION_PACKAGES.map(pkg => pkg.tsconfig))) {
-    const packages = EXTENSION_PACKAGES.filter(pkg => pkg.tsconfig === config);
+  for (const config of new Set(SURFACES.map(pkg => pkg.tsconfig))) {
+    const packages = SURFACES.filter(pkg => pkg.tsconfig === config);
     const isCore = config === 'tsconfig.json';
     const paths = [...(isCore ? core : []), ...packages.map(pkg => pkg.entryPoint)];
     const file = path.join(cache, config.replaceAll('/', '-'));
@@ -1427,7 +1121,7 @@ const generatePages = async (clean: boolean) => {
   // compiler grouping, cache hits and filesystem traversal.
   const pages = new Map<string, ApiSymbolData>();
 
-  for (const name of ['core', ...EXTENSION_PACKAGES.map(pkg => pkg.entryPoint)]) {
+  for (const name of ['core', ...SURFACES.map(pkg => pkg.entryPoint)]) {
     for (const data of surfaces[name]) {
       const baseSlug = slugify(data.symbol);
       let slug = baseSlug;

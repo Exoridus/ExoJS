@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "_comment": "Typechecks *.worklet.ts source against the AudioWorkletGlobalScope, not the package's main (DOM-lib) program: `lib` drops `dom`/`dom.iterable` entirely and relies on the hand-rolled ambient globals in src/audio/dsp/worklets/worklet-globals.d.ts. The worklets are excluded from tsconfig.json's `include` (see its comment) and typechecked here instead; `pnpm typecheck` runs both. src/audio/dsp/processors is included because the worklets import it and the `?worklet` build bundles it into them: those modules must therefore also hold up without DOM, which is exactly what checking them in this program proves.",
+  "extends": "@codexo/exojs-config/typescript/base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": ["src/audio/dsp/worklets/*.worklet.ts", "src/audio/dsp/worklets/worklet-globals.d.ts", "src/audio/dsp/processors/*.ts", "test/domains/audio-fx/fixtures/*.worklet.ts"]
+}

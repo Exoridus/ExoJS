@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { preparedCoreTarball } from '../../scripts/release/external-consumers';
+import { preparedConsumerTarballs } from '../../scripts/release/external-consumers';
 import { LOCKSTEP_PACKAGES } from '../../scripts/release/lockstep-packages';
 import { PUBLISH_ORDER, type ReleaseManifest, sha256File } from '../../scripts/release/manifest';
 
@@ -42,23 +42,23 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('reuse prepared artifacts for additional consumer coverage', () => {
-  it('selects the exact hashed Core tarball without packing again', () => {
-    expect(preparedCoreTarball(dir, join(dir, 'release-manifest.json'))).toBe(join(dir, manifest.packages[0]!.file));
+  it('selects the exact hashed smoke-test tarballs without packing again', () => {
+    expect(preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toEqual(manifest.packages.filter(record => LOCKSTEP_PACKAGES.some(pkg => pkg.inOfflineSmoke && pkg.name === record.name)).map(record => join(dir, record.file)));
   });
 
   it('refuses another checkout identity even when package bytes match', () => {
     manifest = { ...manifest, revision: 'a'.repeat(40), shortRevision: 'a'.repeat(7) };
     save();
-    expect(() => preparedCoreTarball(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
+    expect(() => preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
   });
 
   it('refuses changed bytes anywhere in the prepared package inventory', () => {
     writeFileSync(join(dir, manifest.packages[1]!.file), 'contaminated artifact');
-    expect(() => preparedCoreTarball(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
+    expect(() => preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
   });
 
   it('refuses a version projection different from the one prepared', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '0.22.1' }));
-    expect(() => preparedCoreTarball(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
+    expect(() => preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toThrow('do not match');
   });
 });

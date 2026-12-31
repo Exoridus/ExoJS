@@ -11,8 +11,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 A path is a list of points. Getting an actor along it — progressing from waypoint to waypoint, slowing down onto the destination, sliding along walls, noticing that the route went stale — is the part every game used to write itself. Three pieces cover it, each usable on its own:
 
 - [`KinematicMovementComponent`](/ExoJS/api/kinematic-movement-component/) in `@codexo/exojs/physics/2d` performs motion: it moves a kinematic body in the direction it is told, stops at colliders and slides along them.
-- [`NavigationAgentComponent`](/ExoJS/api/navigation-agent-component/) in `@codexo/exojs/navigation/2d` decides motion: it plans routes through any navigation space and tells a movement where to go next.
-- [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) in `@codexo/exojs/navigation/2d` turns a tile layer into a navigation space that keeps up with edits.
+- [`NavigationAgentComponent`](/ExoJS/api/navigation-agent-component/) in `@codexo/exojs/navigation` decides motion: it plans routes through any navigation space and tells a movement where to go next.
+- [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) in `@codexo/exojs/navigation` turns a tile layer into a navigation space that keeps up with edits.
 
 None of them imports another. The agent talks to its movement through the [`NavigationMovement`](/ExoJS/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
 

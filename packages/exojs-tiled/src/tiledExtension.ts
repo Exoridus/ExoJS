@@ -1,4 +1,4 @@
-import type { Extension } from '@codexo/exojs/extensions';
+import type { Extension } from '@codexo/exojs';
 import { tilemapExtension } from '@codexo/exojs/tilemap';
 
 import { tiledSourceType } from './tiledSourceType';

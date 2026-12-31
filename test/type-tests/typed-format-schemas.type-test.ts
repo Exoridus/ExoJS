@@ -8,8 +8,8 @@ import { AssetRef, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
 import { type AnimatedSprite } from '@codexo/exojs/rendering';
 import type { Skeleton, SkeletonData, SkeletonSchema } from '@codexo/exojs/skeleton';
 import type { ImageLayer, ObjectLayer, TileLayer, TileMap, TileMapSchema, TileSet } from '@codexo/exojs/tilemap';
-import type { AsepriteSchema, AsepriteSheet } from '@codexo/exojs-aseprite';
-import type { LdtkMap, LdtkProject, LdtkSchema } from '@codexo/exojs-ldtk';
+import type { AsepriteSchema, AsepriteSheet } from '@codexo/exojs/aseprite';
+import type { LdtkMap, LdtkProject, LdtkSchema } from '@codexo/exojs/ldtk';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;

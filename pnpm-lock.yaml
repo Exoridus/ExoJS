@@ -199,25 +199,7 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  packages/exojs-aseprite:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
   packages/exojs-assets:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-audio-fx:
     devDependencies:
       '@codexo/exojs':
         specifier: workspace:*
@@ -396,51 +378,6 @@ importers:
         specifier: ~8.70.1
         version: 8.70.1(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
 
-  packages/exojs-ldtk:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-lighting:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-particles:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-pathfinding:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-physics:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
   packages/exojs-react:
     dependencies:
       react:
@@ -472,27 +409,6 @@ importers:
         specifier: ^10.1.8
         version: 10.1.9(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
 
-  packages/exojs-skeleton:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-spatial:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-      meshoptimizer:
-        specifier: 1.1.1
-        version: 1.1.1
-
   packages/exojs-tiled:
     devDependencies:
       '@codexo/exojs':
@@ -504,81 +420,6 @@ importers:
       saxes:
         specifier: 6.0.0
         version: 6.0.0
-
-  packages/exojs-tilemap:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/exojs-tilemap-physics:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-      '@codexo/exojs-ldtk':
-        specifier: workspace:*
-        version: link:../exojs-ldtk
-      '@codexo/exojs-tiled':
-        specifier: workspace:*
-        version: link:../exojs-tiled
-
-  packages/exojs-vfx:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../..
-      '@codexo/exojs-config':
-        specifier: workspace:*
-        version: link:../exojs-config
-
-  packages/legacy/exojs-audio-fx:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-lighting:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-particles:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-pathfinding:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-physics:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-tilemap:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
-
-  packages/legacy/exojs-tilemap-physics:
-    devDependencies:
-      '@codexo/exojs':
-        specifier: workspace:*
-        version: link:../../..
 
   site:
     dependencies:

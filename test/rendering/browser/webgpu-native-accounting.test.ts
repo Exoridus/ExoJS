@@ -2,7 +2,7 @@ import { TileMapNode } from '@codexo/exojs/tilemap';
 import { MeshParticles, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { Geometry } from '#rendering/geometry/Geometry';

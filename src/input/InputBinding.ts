@@ -11,7 +11,7 @@ import type { Keyboard, PointerButton } from './types';
 // (`src/index.ts`): this is the only file in the package that references
 // `typeof Symbol.dispose`, and the emitted `InputBinding.d.ts` carries that
 // reference directly (see `disposeSymbol` below). A consumer entering
-// through a subpath other than the root (`@codexo/exojs/renderer-sdk`,
+// through a subpath other than the root (`@codexo/exojs/rendering/sdk`,
 // `/debug`, `/extensions`) reaches `InputBinding.d.ts` WITHOUT the root
 // `index.d.ts` ever being part of their program, so an augmentation declared
 // only there would leave `Symbol.dispose` undefined for that consumer.

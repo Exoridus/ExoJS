@@ -18,24 +18,10 @@ import {
   subpathConsumerSource,
   typecheckConsumer,
 } from '../../scripts/release/external-consumers';
-import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const RUNTIME_SUBPATHS = [
-  'spatial',
-  'tilemap',
-  'particles',
-  'audio-fx',
-  'physics',
-  'tilemap-physics',
-  'lighting',
-  'pathfinding',
-  'skeleton',
-  'vfx',
-] as const;
 const ENTRY_SUBPATHS = CORE_SUBPATHS;
-const RETIRED_PACKAGES = RETIRED_RUNTIME_MODULES.map(module => module.legacyName);
 
 const listFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -53,11 +39,11 @@ const collectTargets = (value: unknown): string[] => {
 const ENTRY_IMPORTS = `const entries = ['@codexo/exojs', ${ENTRY_SUBPATHS.map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];`;
 
 const importOrderScript = (physicsDebugFirst: boolean): string => `${ENTRY_IMPORTS}
-const physicsDebugUrl = new URL('./node_modules/@codexo/exojs/dist/esm/physics/debug/index.js', import.meta.url);
+const physicsDebugUrl = new URL('./node_modules/@codexo/exojs/dist/esm/debug/physics/PhysicsDebugDraw.js', import.meta.url);
 ${physicsDebugFirst ? 'const physicsDebug = await import(physicsDebugUrl.href);' : ''}
 const debug = await import('@codexo/exojs/debug');
 ${physicsDebugFirst ? '' : 'const physicsDebug = await import(physicsDebugUrl.href);'}
-const draw = await import('@codexo/exojs/debug/physics/2d');
+const draw = await import('@codexo/exojs/debug/physics');
 const empty = [];
 for (const entry of entries) {
   if (Object.keys(await import(entry)).length === 0) empty.push(entry);
@@ -105,10 +91,6 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     expect(checks.filter(check => !check.ok)).toEqual([]);
   }, 120_000);
 
-  it('lists every declared runtime module in the release matrix', () => {
-    expect(RUNTIME_MODULES.map(module => module.subpath)).toEqual([...RUNTIME_SUBPATHS]);
-  });
-
   it('installs without any retired runtime package and depends on none', () => {
     const manifest = JSON.parse(readFileSync(join(consumer.coreDir, 'package.json'), 'utf8')) as Record<
       string,
@@ -130,13 +112,9 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
       expect(entry).toEqual({ types: entry.import.replace(/\.js$/, '.d.ts'), import: entry.import, default: entry.import });
     }
 
-    expect(exports['./extensions']).toEqual({ types: './dist/esm/extensions/index.d.ts' });
-    expect(exports['./particles']).toBeUndefined();
-    expect(exports['./skeleton/spine']).toEqual({
-      types: './dist/esm/skeleton/spine.d.ts',
-      import: './dist/esm/skeleton/spine.js',
-      default: './dist/esm/skeleton/spine.js',
-    });
+    expect(Object.keys(exports).sort()).toEqual([
+'.', './math', './platform', './input', './ui', './jsx', './jsx-runtime', './jsx-dev-runtime', './network', './rendering', './rendering/sdk', './rendering/3d', './lighting/2d', './lighting/3d', './animation', './skeleton', './skeleton/3d', './physics', './physics/2d', './physics/3d', './navigation', './tilemap', './tilemap/physics', './vfx', './vfx/3d', './vfx/lighting', './audio', './audio/dsp', './audio/music', './debug', './debug/physics', './assets', './assets/streaming', './exopack', './assets/formats', './gltf', './gltf/formats', './spine', './ldtk', './ldtk/formats', './aseprite', './aseprite/formats', './package.json'].sort());
+  });
     expect(['.', './extensions', './renderer-sdk', './debug', './package.json'].filter(key => exports[key] === undefined)).toEqual([]);
   });
 
@@ -160,18 +138,17 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     expect(check.ok).toBe(true);
   });
 
-  it('ships runtime module declarations that name no package and no # import', () => {
-    // Core's own declarations keep resolving `#` through the Core imports map;
-    // Runtime modules resolve every specifier to the shared shipped tree.
-    const moduleDeclarations = RUNTIME_SUBPATHS.flatMap(subpath => listFiles(join(consumer.coreDir, 'dist', 'esm', subpath))).filter(path =>
-      path.endsWith('.d.ts'),
-    );
+  it('resolves all declarations inside the installed Core tree', () => {
+    const tree = join(consumer.coreDir, 'dist', 'esm');
+    const declarations = listFiles(tree).filter(path => path.endsWith('.d.ts'));
     const offending: string[] = [];
     const dangling: string[] = [];
 
-    for (const file of [...moduleDeclarations, join(consumer.coreDir, 'dist', 'esm', 'debug', 'index.d.ts')]) {
+    for (const file of declarations) {
       for (const { specifier } of findModuleSpecifiers(file, readFileSync(file, 'utf8'))) {
-        if (specifier.startsWith('@codexo/') || specifier.startsWith('#')) {
+        if (specifier.startsWith('#') && !existsSync(resolve(tree, `${specifier.slice(1)}.d.ts`))) {
+          dangling.push(`${file}: ${specifier}`);
+        } else if (specifier.startsWith('@codexo/')) {
           offending.push(`${file}: ${specifier}`);
         } else if (specifier.startsWith('.') && !existsSync(resolve(dirname(file), specifier.replace(/\.js$/, '.d.ts')))) {
           dangling.push(`${file}: ${specifier}`);
@@ -192,7 +169,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
           consumer.dir,
           subpath,
           `isolated-${resolution}-${subpath.replaceAll('/', '-')}`,
-          subpath === 'skeleton/spine' ? workspaceSkeletonSource : subpathConsumerSource(subpath),
+          subpath === 'spine' ? workspaceSkeletonSource : subpathConsumerSource(subpath),
           resolution,
         ),
       );
@@ -365,7 +342,7 @@ console.log('BUTTON_LIFETIME_OK');
     const offending = files.flatMap(file =>
       findModuleSpecifiers(file, readFileSync(file, 'utf8'))
         .map(occurrence => occurrence.specifier)
-        .filter(specifier => RETIRED_PACKAGES.some(name => specifier === name || specifier.startsWith(`${name}/`)))
+        .filter(specifier => specifier.startsWith('@codexo/exojs-'))
         .map(specifier => `${file}: ${specifier}`),
     );
 

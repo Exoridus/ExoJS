@@ -102,9 +102,9 @@
       "reason": "Adds a walk-against-a-wall and second-airborne-jump experiment to connect animation intent, motor blockage, tick edges and the grounded rule. Preserves the complete atlas-backed platformer and surface/one-way platform material.",
       "evidence": [
         "examples/guides/character-movement/animated-character.ts",
-        "packages/exojs-physics/src/CharacterMovementComponent.ts",
-        "packages/exojs-physics/src/KinematicMovementComponent.ts",
-        "packages/exojs-physics/test/character-movement.test.ts"
+        "src/physics/2d/CharacterMovementComponent.ts",
+        "src/physics/2d/KinematicMovementComponent.ts",
+        "test/domains/physics/character-movement.test.ts"
       ],
       "milestone": "gameplay"
     },
@@ -114,9 +114,9 @@
       "status": "improved",
       "reason": "Explains choosing manual membership for jointed bodies and distinguishes removing a joint before removing its body from permanently destroying a body and its joints.",
       "evidence": [
-        "packages/exojs-physics/src/PhysicsWorld.ts",
-        "packages/exojs-physics/test/joints.test.ts",
-        "packages/exojs-physics/test/physics-body-component.test.ts"
+        "src/physics/2d/PhysicsWorld.ts",
+        "test/domains/physics/joints.test.ts",
+        "test/domains/physics/physics-body-component.test.ts"
       ],
       "milestone": "gameplay"
     },
@@ -126,9 +126,9 @@
       "status": "improved",
       "reason": "Clarifies automatic association before first activation, activeWorld versus world after selection, and the pivot used to initialize the body. Preserves existing explicit ownership, detach, fixed-phase and query contracts.",
       "evidence": [
-        "packages/exojs-physics/src/PhysicsBodyComponent.ts",
-        "packages/exojs-physics/src/binding/nodeWorldTransform.ts",
-        "packages/exojs-physics/test/physics-body-component.test.ts",
+        "src/physics/2d/PhysicsBodyComponent.ts",
+        "src/physics/2d/binding/nodeWorldTransform.ts",
+        "test/domains/physics/physics-body-component.test.ts",
         "examples/guides/physics-basics/body-component.ts"
       ],
       "milestone": "gameplay"

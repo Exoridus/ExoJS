@@ -12,10 +12,10 @@ import { expect } from 'vitest';
 import { Color } from '#core/Color';
 import { Rectangle } from '#math/Rectangle';
 
-import type { Light } from '../../../packages/exojs-lighting/src/lights/Light';
-import { LineLight } from '../../../packages/exojs-lighting/src/lights/LineLight';
-import { PointLight } from '../../../packages/exojs-lighting/src/lights/PointLight';
-import { SpotLight } from '../../../packages/exojs-lighting/src/lights/SpotLight';
+import type { Light } from '../../../src/lighting/2d/lights/Light';
+import { LineLight } from '../../../src/lighting/2d/lights/LineLight';
+import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
+import { SpotLight } from '../../../src/lighting/2d/lights/SpotLight';
 import { type MaskSpec, PROBE_REGION } from './_transportProbe';
 
 /** A light placed in world space, since a `Light` takes its position from its node. */

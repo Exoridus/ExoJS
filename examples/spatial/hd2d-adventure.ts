@@ -13,7 +13,7 @@ import {
   LitMaterial3D,
   Sprite3D,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { startExample } from '@examples/runtime';
 import {
   createVillageGeometry,

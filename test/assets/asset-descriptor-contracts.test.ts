@@ -6,7 +6,7 @@ import { Loader } from '#assets/Loader';
 import { fontType } from '#assets/types/font';
 import { textureType } from '#assets/types/image';
 import { musicType } from '#assets/types/media';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 const createCoreLoader = (): Loader => {

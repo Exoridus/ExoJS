@@ -1,6 +1,6 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';

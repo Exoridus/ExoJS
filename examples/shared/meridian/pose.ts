@@ -1,5 +1,5 @@
 // Pose tools that run after the animation controller: look-at, foot placement, loose cloth.
-import type { Node3D } from '@codexo/exojs/spatial';
+import type { Node3D } from '@codexo/exojs/rendering/3d';
 
 import type { Probe, Quat, Vec3 } from './types.js';
 

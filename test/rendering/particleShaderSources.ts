@@ -1,23 +1,23 @@
-import { composeParticlePopulationSource } from '../../packages/exojs-particles/src/gpu/composeParticlePopulationSource';
-import { composeParticleGlSource } from '../../packages/exojs-particles/src/gpu/particleGlSource';
-import { composeParticleWgslSource } from '../../packages/exojs-particles/src/gpu/particleWgslSource';
-import particleBoundsWgsl from '../../packages/exojs-particles/src/gpu/shaders/particle-bounds.wgsl';
-import particleExpireWgsl from '../../packages/exojs-particles/src/gpu/shaders/particle-expire.wgsl';
-import { GpuParticleProgram } from '../../packages/exojs-particles/src/GpuParticleProgram';
-import { CollideWithPlane } from '../../packages/exojs-particles/src/modules/CollideWithPlane';
-import { CurlNoise } from '../../packages/exojs-particles/src/modules/CurlNoise';
-import { MorphToShape } from '../../packages/exojs-particles/src/modules/MorphToShape';
-import { Turbulence } from '../../packages/exojs-particles/src/modules/Turbulence';
+import { composeParticlePopulationSource } from '../../src/vfx/particles/gpu/composeParticlePopulationSource';
+import { composeParticleGlSource } from '../../src/vfx/particles/gpu/particleGlSource';
+import { composeParticleWgslSource } from '../../src/vfx/particles/gpu/particleWgslSource';
+import particleBoundsWgsl from '../../src/vfx/particles/gpu/shaders/particle-bounds.wgsl';
+import particleExpireWgsl from '../../src/vfx/particles/gpu/shaders/particle-expire.wgsl';
+import { GpuParticleProgram } from '../../src/vfx/particles/GpuParticleProgram';
+import { CollideWithPlane } from '../../src/vfx/particles/modules/CollideWithPlane';
+import { CurlNoise } from '../../src/vfx/particles/modules/CurlNoise';
+import { MorphToShape } from '../../src/vfx/particles/modules/MorphToShape';
+import { Turbulence } from '../../src/vfx/particles/modules/Turbulence';
 import {
   meshParticleShader,
   quadParticleShader,
   stripParticleShader,
-} from '../../packages/exojs-particles/src/renderModes/particleShaders';
-import { ParticleShape } from '../../packages/exojs-particles/src/sampling/ParticleShape';
-import { ShapeCorrespondence } from '../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
-import { spatialParticleSimulationSource } from '../../packages/exojs-vfx/src/spatial/gpu/GpuParticlePopulation3D';
-import { distortionShaderSources3D } from '../../packages/exojs-vfx/src/spatial/optical/distortionShaderSources3D';
-import { createParticleShaderSources3D } from '../../packages/exojs-vfx/src/spatial/rendering/particleShaderSources3D';
+} from '../../src/vfx/particles/renderModes/particleShaders';
+import { ParticleShape } from '../../src/vfx/particles/sampling/ParticleShape';
+import { ShapeCorrespondence } from '../../src/vfx/particles/sampling/ShapeCorrespondence';
+import { spatialParticleSimulationSource } from '../../src/vfx/3d/gpu/GpuParticlePopulation3D';
+import { distortionShaderSources3D } from '../../src/vfx/3d/optical/distortionShaderSources3D';
+import { createParticleShaderSources3D } from '../../src/vfx/3d/rendering/particleShaderSources3D';
 
 const source = new ParticleShape([0, 0, 10, 20]);
 const target = new ParticleShape([20, 10, 0, 0]);

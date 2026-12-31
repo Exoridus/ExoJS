@@ -1,5 +1,5 @@
 import { Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -10,7 +10,7 @@ import {
   particlesExtension,
   ParticleSystem,
   UpdateModule,
-} from '../../../packages/exojs-particles/src/index';
+} from '../../../src/vfx/particles/index';
 import { createWebGl2TestBackend, readWebGl2Pixel, renderWebGl2Once } from './_backendSetup';
 import { expectPixelNear } from './_pixels';
 

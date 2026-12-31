@@ -8,8 +8,8 @@ import { TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
 import { coreAssetTypes } from '../../../src/assets/coreAssetTypes';
 import { parseKtx2Descriptor } from '../../../src/assets/factories/ktx2Descriptor';
 import { Loader } from '../../../src/assets/Loader';
-import { materializeAssetTypes } from '../../../src/extensions/materialize';
-import { LdtkMap } from '../../exojs-ldtk/src/index';
+import { materializeAssetTypes } from '../../../src/core/extensions/materialize';
+import { LdtkMap } from '../../../src/importers/ldtk/index';
 import { TiledTileMapAssetType } from '../../exojs-tiled/src/index';
 
 const root = resolve(import.meta.dirname, '../../../examples/assets');

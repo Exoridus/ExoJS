@@ -12,7 +12,7 @@ import { Prefab } from '#core/serialization/Prefab';
 import { registerSerializer } from '#core/serialization/SerializationRegistry';
 import { _resetDefaultSerializers, deserializeTree, migrate, serializeTree } from '#core/serialization/serialize';
 import { SERIALIZATION_VERSION, type SerializedNode } from '#core/serialization/types';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Sprite } from '#rendering/sprite/Sprite';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';

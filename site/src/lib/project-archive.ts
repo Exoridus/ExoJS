@@ -13,20 +13,7 @@ const MANIFEST_PATH = 'exo-playground.json';
 const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
 const MAX_PACKAGE_BYTES = 256 * 1024 * 1024;
 const PACKAGE_ARCHIVE_PATH = /^vendor\/codexo-[a-z0-9-]+\.tgz$/;
-const LOCKSTEP_PACKAGES = new Set([
-  '@codexo/exojs',
-  '@codexo/exojs-tiled',
-  '@codexo/exojs-aseprite',
-  '@codexo/exojs-ldtk',
-  '@codexo/exojs-react',
-  '@codexo/exojs-tilemap',
-  '@codexo/exojs-particles',
-  '@codexo/exojs-audio-fx',
-  '@codexo/exojs-physics',
-  '@codexo/exojs-tilemap-physics',
-  '@codexo/exojs-lighting',
-  '@codexo/exojs-pathfinding',
-]);
+const LOCKSTEP_PACKAGES = new Set(['@codexo/exojs', '@codexo/exojs-tiled', '@codexo/exojs-react']);
 const PUBLISHED_VERSION = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?(?:\+[a-zA-Z0-9.-]+)?$/;
 const TEXT_EXTENSION =
   /\.(?:[cm]?tsx?|[cm]?jsx?|json|html|css|scss|md|txt|svg|wgsl|glsl|vert|frag|fnt|tmj|tsj|tj|world|ldtk|ldtkl|csv|yaml|yml)$/i;

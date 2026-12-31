@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
-import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { connectDesktop } from '@codexo/exojs-runtime-contracts';
 
 import { type ConsumerScene } from './ConsumerScene.ts';

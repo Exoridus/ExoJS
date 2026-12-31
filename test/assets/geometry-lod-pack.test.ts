@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { readFile } from 'node:fs/promises';
 
-import { createTorus3D, SpatialGeometryAssetType } from '@codexo/exojs/spatial';
+import { createTorus3D, SpatialGeometryAssetType } from '@codexo/exojs/rendering/3d';
 
-import { AssetPack } from '#assets/pack/AssetPack';
+import { AssetPack } from '#assets/exopack/AssetPack';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { cookGeometryLods } from '../../packages/exojs-build/src/geometryLod';

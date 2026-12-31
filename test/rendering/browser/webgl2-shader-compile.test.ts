@@ -39,31 +39,31 @@ import { generateGlslUniformDeclarations, withGlslUniformDeclarations } from '#r
 import { spriteFragmentGlsl } from '#rendering/webgl2/WebGl2SpriteRenderer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
-import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
+import { alphaMaskShader } from '../../../src/lighting/2d/backends/alphaMask';
 import {
   lightCompositeShader,
   lightQuadUniforms,
   sunQuadUniforms,
-} from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
-import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
+} from '../../../src/lighting/2d/backends/FrameLightingBackend';
+import { cascadeUniforms, gatherUniforms } from '../../../src/lighting/2d/backends/radianceField';
+import { shadowMarchShader, sunShadowMarchShader } from '../../../src/lighting/2d/backends/shadowMarch';
 import {
   angularAverageShader,
   transportCascadeShader,
   transportGatherShader,
-} from '../../../packages/exojs-lighting/src/backends/transportShaders';
-import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
-import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
-import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
+} from '../../../src/lighting/2d/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../src/lighting/2d/FieldEmission';
+import { litSpriteShader } from '../../../src/lighting/2d/LitMaterial';
+import { composeParticleGlSource } from '../../../src/vfx/particles/gpu/particleGlSource';
 import {
   meshParticleShader,
   quadParticleShader,
   stripParticleShader,
-} from '../../../packages/exojs-particles/src/renderModes/particleShaders';
-import { composePbrLayers, transmissionBit } from '../../../packages/exojs-spatial/src/pbr/pbrLayers';
-import { createPbrShaderSources } from '../../../packages/exojs-spatial/src/pbr/pbrShaderSources';
-import { spatialLightSourceGlsl, spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
-import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
+} from '../../../src/vfx/particles/renderModes/particleShaders';
+import { composePbrLayers, transmissionBit } from '../../../src/rendering/3d/pbr/pbrLayers';
+import { createPbrShaderSources } from '../../../src/rendering/3d/pbr/pbrShaderSources';
+import { spatialLightSourceGlsl, spatialShaderSources } from '../../../src/rendering/3d/rendering/spatialShaderSources';
+import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../src/tilemap/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import {

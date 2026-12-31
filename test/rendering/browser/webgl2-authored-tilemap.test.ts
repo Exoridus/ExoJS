@@ -14,7 +14,7 @@ import { Loader } from '#assets/Loader';
 import { textureType } from '#assets/types/image';
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { buildSnapshot } from '#extensions/snapshot';
+import { buildSnapshot } from '#core/extensions/snapshot';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
 import { readWebGl2Pixel } from './_backendSetup';

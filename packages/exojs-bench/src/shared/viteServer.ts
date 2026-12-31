@@ -30,7 +30,7 @@ const shippedLayout = createShippedLayout(REPO_ROOT);
 const productionImports = () => ({
   name: 'exojs-bench-production-imports',
   enforce: 'pre',
-  resolveId(source: string, importer: string | undefined) {
+  resolveId(source: string, _importer: string | undefined) {
     if (source.startsWith('#') && importer?.startsWith(`${resolve(REPO_ROOT, 'packages/exojs-bench').replaceAll('\\', '/')}/`)) {
       const target = resolve(shippedLayout.distEsm, `${source.slice(1)}.js`);
 
@@ -58,40 +58,14 @@ const productionImports = () => ({
  */
 const SOURCE_PACKAGE_ALIASES = Object.entries(runtimeAliases(REPO_ROOT, true)).map(([find, replacement]) => ({ find, replacement }));
 
-/**
- * Source roots whose `#*` specifiers belong to the package they sit in rather
- * than to the engine - the official extensions the harness measures through.
- * The benchmark package itself is deliberately absent: its adapters use `#*` to
- * reach engine modules.
- */
-const EXTENSION_SOURCE_ROOTS: readonly string[] = [
-  resolve(REPO_ROOT, 'packages/exojs-particles'),
-  resolve(REPO_ROOT, 'packages/exojs-vfx'),
-  resolve(REPO_ROOT, 'packages/exojs-spatial'),
-  resolve(REPO_ROOT, 'packages/exojs-tilemap'),
-];
-
-/**
- * Resolve `#...` specifiers to the ENGINE source - but only for importers
- * outside the extension packages.
- *
- * Each extension package has its own `#*` map pointing at its own `src`, and a
- * blanket alias would send `#gpu/ParticleGpuState` into the engine tree, where
- * no such module exists. Declining here leaves those specifiers to Vite's normal
- * `imports` resolution, which the source conditions already steer to the
- * package's own sources.
- */
 const engineHashImports = () => ({
   name: 'exojs-bench-engine-hash-imports',
   enforce: 'pre',
-  resolveId(source: string, importer: string | undefined) {
+  resolveId(source: string, _importer: string | undefined) {
     if (!source.startsWith('#') || source.endsWith('.vert') || source.endsWith('.frag') || source.endsWith('.wgsl')) {
       return null;
     }
 
-    if (importer !== undefined && EXTENSION_SOURCE_ROOTS.some(root => resolve(importer).startsWith(`${root}${sep}`))) {
-      return null;
-    }
 
     const target = `${resolve(ENGINE_SRC, source.slice(1))}.ts`;
 

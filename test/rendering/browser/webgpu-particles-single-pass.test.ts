@@ -29,13 +29,13 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 import { View } from '#rendering/View';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { ApplyForce, particlesExtension, ParticleSystem } from '../../../packages/exojs-particles/src/index';
+import { ApplyForce, particlesExtension, ParticleSystem } from '../../../src/vfx/particles/index';
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear, type RgbaTuple } from './_pixels';

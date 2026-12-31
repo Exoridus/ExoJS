@@ -3,27 +3,12 @@ packages:
   - packages/exojs-build
   - packages/exojs-config
   - packages/exojs-bench
-  - packages/exojs-particles
-  - packages/exojs-tilemap
   - packages/exojs-tiled
-  - packages/exojs-aseprite
-  - packages/exojs-ldtk
-  - packages/exojs-physics
   - packages/exojs-react
-  - packages/exojs-audio-fx
-  - packages/exojs-tilemap-physics
-  - packages/exojs-lighting
-  - packages/exojs-pathfinding
   - packages/exojs-cli
-  - packages/exojs-skeleton
-  - packages/exojs-vfx
-  - packages/exojs-spatial
   - packages/create-exo-app
   - packages/eslint-plugin-exojs
   - packages/exojs-assets
-  # Generated forwarders for the retired runtime package names; see
-  # scripts/release/legacy-shims.ts.
-  - packages/legacy/*
 
 # Packages permitted to run install/build scripts. pnpm v10+ blocks build
 # scripts by default and prompts for approval; this is the explicit allowlist.

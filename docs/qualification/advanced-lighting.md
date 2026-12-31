@@ -42,10 +42,10 @@ Build the independent baseline checkout the same way. Use a pinned supported Chr
 
 ```sh
 pnpm exec vitest run --project=browser-webgl-chromium \
-  packages/exojs-spatial/test/browser/webgl2-spatial-lighting.test.ts \
+  test/domains/spatial/browser/webgl2-spatial-lighting.test.ts \
   test/rendering/browser/webgl2-transport-retention.test.ts
 pnpm exec vitest run --project=browser-webgpu --no-file-parallelism \
-  packages/exojs-spatial/test/browser/webgpu-spatial-lighting.test.ts \
+  test/domains/spatial/browser/webgpu-spatial-lighting.test.ts \
   test/rendering/browser/webgpu-transport-retention.test.ts
 ```
 

@@ -10,13 +10,13 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
 
-import { createParticlesExtension } from '../../../packages/exojs-particles/src/particlesExtension';
-import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
-import { MeshParticles } from '../../../packages/exojs-particles/src/renderModes/MeshParticles';
+import { createParticlesExtension } from '../../../src/vfx/particles/particlesExtension';
+import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
+import { MeshParticles } from '../../../src/vfx/particles/renderModes/MeshParticles';
 import { makeTextures } from './fixtures';
 import { createWebGl2Harness, measureFrame, type WebGl2Harness } from './harness';
 

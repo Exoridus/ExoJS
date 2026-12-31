@@ -5,7 +5,7 @@ import { serializeCacheRecordKey } from '#assets/cache/CacheRecordKey';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import { jsonType } from '#assets/types/data';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { createCacheStoreDouble } from './cache-test-doubles';
 

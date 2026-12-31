@@ -59,9 +59,6 @@ export default defineConfig([
       'examples/**/*.js',
       'examples/assets/maps/*.tsx',
       'packages/exojs-assets/src/generated/**',
-      // Generated forwarder packages, pinned to their generator by
-      // `legacy-shims:check`; no TypeScript program owns them.
-      'packages/legacy/**',
       // Transient fixture directories a suite writes into a scanned tree and
       // removes again. They exist only while that suite runs, so a lint pass
       // that overlaps it would otherwise report files nobody authored.
@@ -376,7 +373,7 @@ export default defineConfig([
           cases: { camelCase: true, pascalCase: true },
           // A file named after a class whose acronym casing is part of the
           // public API (`UIRoot`, `HTMLText`), an ambient declaration file, and
-          // the published `@codexo/exojs/renderer-sdk` subpath, whose file name
+          // the published `@codexo/exojs/rendering/sdk` subpath, whose file name
           // IS the entry point consumers import.
           ignore: [/\.d\.ts$/u, /^renderer-sdk\.ts$/u, /^(?:HTMLText|UIClipBox|UIRoot)\.ts$/u],
         },
@@ -608,7 +605,7 @@ export default defineConfig([
     rules: { 'max-lines': ['error', { max: 1016, skipBlankLines: true, skipComments: true }] },
   },
   {
-    files: ['packages/exojs-lighting/src/backends/FrameLightingBackend.ts'],
+    files: ['src/lighting/2d/backends/FrameLightingBackend.ts'],
     rules: { 'max-lines': ['error', { max: 1034, skipBlankLines: true, skipComments: true }] },
   },
 
@@ -638,7 +635,7 @@ export default defineConfig([
   // core engine declares enum-like constants; the package naming policy is
   // relaxed here just for this file.
   {
-    files: ['packages/exojs-tilemap/src/ObjectLayer.ts'],
+    files: ['src/tilemap/ObjectLayer.ts'],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
     },
@@ -648,7 +645,7 @@ export default defineConfig([
   // object, declared the same way as `ObjectKind` above and relaxed for the
   // same reason.
   {
-    files: ['packages/exojs-tilemap/src/MapWorld.ts'],
+    files: ['src/tilemap/MapWorld.ts'],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
     },
@@ -657,10 +654,10 @@ export default defineConfig([
   // Extension bitmask / validation constants follow ALL_CAPS convention.
   {
     files: [
-      'packages/exojs-tilemap/src/types.ts',
-      'packages/exojs-tilemap/src/TileLayer.ts',
-      'packages/exojs-tilemap/src/webgl2/WebGl2TileChunkRenderer.ts',
-      'packages/exojs-tilemap/src/webgpu/WebGpuTileChunkRenderer.ts',
+      'src/tilemap/types.ts',
+      'src/tilemap/TileLayer.ts',
+      'src/tilemap/webgl2/WebGl2TileChunkRenderer.ts',
+      'src/tilemap/webgpu/WebGpuTileChunkRenderer.ts',
       'packages/exojs-tiled/src/gid.ts',
       'packages/exojs-tiled/src/url.ts',
       'packages/exojs-tiled/src/validate.ts',
@@ -672,7 +669,7 @@ export default defineConfig([
 
   // Extension renderer / GPU hot paths - same relaxed policy as core rendering.
   {
-    files: ['packages/exojs-tilemap/src/webgl2/**/*.ts', 'packages/exojs-tilemap/src/webgpu/**/*.ts'],
+    files: ['src/tilemap/webgl2/**/*.ts', 'src/tilemap/webgpu/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unnecessary-condition': 'off',
@@ -683,12 +680,12 @@ export default defineConfig([
   // Extension tilemap core - geometry and data-path relaxations.
   {
     files: [
-      'packages/exojs-tilemap/src/chunkGeometry.ts',
-      'packages/exojs-tilemap/src/TileChunk.ts',
-      'packages/exojs-tilemap/src/TileSet.ts',
-      'packages/exojs-tilemap/src/TileMapView.ts',
-      'packages/exojs-tilemap/src/TileLayer.ts',
-      'packages/exojs-tilemap/src/tilemapExtension.ts',
+      'src/tilemap/chunkGeometry.ts',
+      'src/tilemap/TileChunk.ts',
+      'src/tilemap/TileSet.ts',
+      'src/tilemap/TileMapView.ts',
+      'src/tilemap/TileLayer.ts',
+      'src/tilemap/tilemapExtension.ts',
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -700,9 +697,9 @@ export default defineConfig([
   // Extension particle renderer / render-mode / GPU hot paths.
   {
     files: [
-      'packages/exojs-particles/src/renderers/**/*.ts',
-      'packages/exojs-particles/src/renderModes/**/*.ts',
-      'packages/exojs-particles/src/gpu/**/*.ts',
+      'src/vfx/particles/renderers/**/*.ts',
+      'src/vfx/particles/renderModes/**/*.ts',
+      'src/vfx/particles/gpu/**/*.ts',
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -714,10 +711,10 @@ export default defineConfig([
   // lifecycle stubs.
   {
     files: [
-      'packages/exojs-particles/src/modules/DeathModule.ts',
-      'packages/exojs-particles/src/modules/SpawnModule.ts',
-      'packages/exojs-particles/src/modules/UpdateModule.ts',
-      'packages/exojs-particles/src/renderModes/ParticleRenderMode.ts',
+      'src/vfx/particles/modules/DeathModule.ts',
+      'src/vfx/particles/modules/SpawnModule.ts',
+      'src/vfx/particles/modules/UpdateModule.ts',
+      'src/vfx/particles/renderModes/ParticleRenderMode.ts',
     ],
     rules: {
       '@typescript-eslint/no-empty-function': 'off',
@@ -729,7 +726,7 @@ export default defineConfig([
   // the simulation itself handed out, so the bounds are an invariant rather
   // than something to re-check per particle.
   {
-    files: ['packages/exojs-particles/src/ParticleSystem.ts', 'packages/exojs-particles/src/ParticleStorage.ts'],
+    files: ['src/vfx/particles/ParticleSystem.ts', 'src/vfx/particles/ParticleStorage.ts'],
     rules: {
       '@typescript-eslint/unified-signatures': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -750,7 +747,7 @@ export default defineConfig([
   // Skeleton pose, constraint and skinning math indexes typed arrays laid out
   // per bone, slot and vertex by the rig that sized them.
   {
-    files: ['packages/exojs-skeleton/src/**/*.ts'],
+    files: ['src/skeleton/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
@@ -798,7 +795,7 @@ export default defineConfig([
 
   // Particle extension descriptor - backend-type comparison is intentional.
   {
-    files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],
+    files: ['src/vfx/particles/particlesExtension.ts', 'src/vfx/particles/modules/BurstSpawn.ts'],
     rules: {
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/strict-boolean-expressions': 'off',
@@ -808,7 +805,7 @@ export default defineConfig([
   // Extracted audio-effects/DSP package - same defensive audio regime as the
   // core audio graph it was split from (browser API variance, DSP hot paths).
   {
-    files: ['packages/exojs-audio-fx/src/**/*.ts'],
+    files: ['src/audio/dsp/**/*.ts', 'src/audio/music/**/*.ts', 'src/audio/formats/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/strict-boolean-expressions': 'off',
@@ -820,18 +817,18 @@ export default defineConfig([
 
   // The worklet sources run inside AudioWorkletGlobalScope - no DOM, no
   // module imports at runtime - and typecheck separately against
-  // packages/exojs-audio-fx/tsconfig.worklets.json (see worklet-globals.d.ts),
+  // tsconfig.worklets.json (see worklet-globals.d.ts),
   // not the package's main (DOM-lib) program covered by `projectService`
   // above. Disable type-aware linting here (matching the test/example
   // precedent elsewhere in this file) and supply just the AudioWorklet-
   // specific globals so `no-undef` doesn't false-positive; DOM globals are
   // explicitly banned via `no-restricted-globals` as a lint-level backstop.
   {
-    files: ['packages/exojs-audio-fx/src/worklets/*.worklet.ts'],
+    files: ['src/audio/dsp/worklets/*.worklet.ts'],
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ['packages/exojs-audio-fx/src/worklets/*.worklet.ts'],
+    files: ['src/audio/dsp/worklets/*.worklet.ts'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -895,7 +892,7 @@ export default defineConfig([
   // paths use. Allow the non-null assertion here (packages discourage it by
   // default; the audio-fx override below does the same for its hot code).
   {
-    files: ['packages/exojs-physics/src/**/*.ts'],
+    files: ['src/physics/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
@@ -906,7 +903,7 @@ export default defineConfig([
   // physics package's math paths use above. The bounds are established by the
   // surrounding loop, so `arr[i]!` says what the reader already knows.
   {
-    files: ['packages/exojs-tilemap-physics/src/outline.ts'],
+    files: ['src/tilemap/physics/outline.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/strict-boolean-expressions': 'off',
@@ -922,13 +919,13 @@ export default defineConfig([
       'src/math/Sphere3.ts',
       'src/math/Frustum.ts',
       'src/math/Ray3.ts',
-      'packages/exojs-spatial/src/Camera3D.ts',
-      'packages/exojs-spatial/src/Node3D.ts',
-      'packages/exojs-spatial/src/Geometry3D.ts',
-      'packages/exojs-spatial/src/InstancedMesh3D.ts',
-      'packages/exojs-spatial/src/Sprite3D.ts',
-      'packages/exojs-spatial/src/TextureArray3D.ts',
-      'packages/exojs-spatial/src/DirtyRangeTracker.ts',
+      'src/rendering/3d/Camera3D.ts',
+      'src/rendering/3d/Node3D.ts',
+      'src/rendering/3d/Geometry3D.ts',
+      'src/rendering/3d/InstancedMesh3D.ts',
+      'src/rendering/3d/Sprite3D.ts',
+      'src/rendering/3d/TextureArray3D.ts',
+      'src/rendering/3d/DirtyRangeTracker.ts',
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -940,11 +937,11 @@ export default defineConfig([
   // prepared resource caches below are indexed only within those bounds.
   {
     files: [
-      'packages/exojs-spatial/src/SpatialRenderer.ts',
-      'packages/exojs-spatial/src/rendering/**',
+      'src/rendering/3d/SpatialRenderer.ts',
+      'src/rendering/3d/rendering/**',
       // Optional lighting owns a fixed 64-float uniform block and four texture bindings.
-      'packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts',
-      'packages/exojs-spatial/src/lighting/LightingComposite.ts',
+      'src/rendering/3d/lighting/ScreenSpaceLighting.ts',
+      'src/rendering/3d/lighting/LightingComposite.ts',
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -959,11 +956,11 @@ export default defineConfig([
   // over every occluding edge on screen.
   {
     files: [
-      'packages/exojs-lighting/src/normals/deriveNormals.ts',
-      'packages/exojs-lighting/src/readAlphaField.ts',
-      'packages/exojs-lighting/src/occluders/*.ts',
-      'packages/exojs-lighting/src/backends/FrameLightingBackend.ts',
-      'packages/exojs-lighting/src/backends/transportGeometry.ts',
+      'src/lighting/2d/normals/deriveNormals.ts',
+      'src/lighting/2d/readAlphaField.ts',
+      'src/lighting/2d/occluders/*.ts',
+      'src/lighting/2d/backends/FrameLightingBackend.ts',
+      'src/lighting/2d/backends/transportGeometry.ts',
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
@@ -977,7 +974,7 @@ export default defineConfig([
   // loop in the package or a `?? 0` that would turn a real out-of-range bug
   // into a silently wrong path.
   {
-    files: ['packages/exojs-pathfinding/src/**/*.ts'],
+    files: ['src/navigation/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
@@ -1003,13 +1000,13 @@ export default defineConfig([
   // to spell them exactly as the shader does.
   {
     files: [
-      'packages/exojs-lighting/src/LitMaterial.ts',
-      'packages/exojs-lighting/src/DensityMedium.ts',
-      'packages/exojs-lighting/src/FieldEmission.ts',
-      'packages/exojs-lighting/src/backends/FrameLightingBackend.ts',
-      'packages/exojs-lighting/src/backends/lightQuads.ts',
-      'packages/exojs-lighting/src/backends/normalBatches.ts',
-      'packages/exojs-lighting/src/backends/radianceField.ts',
+      'src/lighting/2d/LitMaterial.ts',
+      'src/lighting/2d/DensityMedium.ts',
+      'src/lighting/2d/FieldEmission.ts',
+      'src/lighting/2d/backends/FrameLightingBackend.ts',
+      'src/lighting/2d/backends/lightQuads.ts',
+      'src/lighting/2d/backends/normalBatches.ts',
+      'src/lighting/2d/backends/radianceField.ts',
     ],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
@@ -1022,7 +1019,7 @@ export default defineConfig([
   // files rely on it. Scoped to the two files that actually run per frame
   // rather than the whole package, so the rule keeps working everywhere else.
   {
-    files: ['packages/exojs-physics/src/ContactGraph.ts', 'packages/exojs-physics/src/broadphase/AabbTreeBroadPhase.ts'],
+    files: ['src/physics/2d/ContactGraph.ts', 'src/physics/2d/broadphase/AabbTreeBroadPhase.ts'],
     rules: {
       'unicorn/no-for-each': 'off',
     },
@@ -1044,7 +1041,7 @@ export default defineConfig([
   // `__type`, ...). These types mirror an external file format verbatim, so the
   // prefix is data, not a naming choice we get to make.
   {
-    files: ['packages/exojs-ldtk/src/**/*.ts'],
+    files: ['src/importers/ldtk/**/*.ts'],
     rules: {
       '@typescript-eslint/naming-convention': [
         'error',

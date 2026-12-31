@@ -2,8 +2,8 @@ import { Color } from '@codexo/exojs';
 import { RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 
-import fragment from '../../../packages/exojs-vfx/src/shaders/vfx-transition.frag';
-import wgsl from '../../../packages/exojs-vfx/src/shaders/vfx-transition.wgsl';
+import fragment from '../../../src/vfx/shaders/vfx-transition.frag';
+import wgsl from '../../../src/vfx/shaders/vfx-transition.wgsl';
 import { type ContactBackend, createContactHost } from './_lightmapContact';
 
 /** Pixel probes of actual native shaders, in addition to the session lifecycle tests. */

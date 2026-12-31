@@ -1,4 +1,4 @@
-import type { AssetPack } from '#assets/pack/AssetPack';
+import type { AssetPack } from '#assets/exopack/AssetPack';
 
 import { type AssetLocator, type CanonicalAsset, canonicalizeSource } from './canonicalKey';
 

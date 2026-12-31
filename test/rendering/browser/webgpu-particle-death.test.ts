@@ -1,12 +1,12 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { type Seconds, Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { ParticleBatch, ParticleDeathContext, WgslContribution } from '../../../packages/exojs-particles/src/index';
-import { DeathModule, particlesExtension, ParticleSystem, UpdateModule } from '../../../packages/exojs-particles/src/index';
+import type { ParticleBatch, ParticleDeathContext, WgslContribution } from '../../../src/vfx/particles/index';
+import { DeathModule, particlesExtension, ParticleSystem, UpdateModule } from '../../../src/vfx/particles/index';
 import { wireCoreRenderers } from './_coreRenderers';
 
 const canvasSize = 64;

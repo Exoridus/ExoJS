@@ -1,5 +1,5 @@
 // Cameras: over the shoulder with collision, and a free orbit for inspection.
-import type { Camera3D } from '@codexo/exojs/spatial';
+import type { Camera3D } from '@codexo/exojs/rendering/3d';
 
 import type { Player } from './player.js';
 import { clamp, ease, V, wrap } from './pose.js';

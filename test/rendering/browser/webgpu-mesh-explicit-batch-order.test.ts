@@ -1,6 +1,6 @@
 import { Color } from '@codexo/exojs';
 import { Matrix } from '@codexo/exojs/math';
-import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { Geometry, Mesh, RenderBatch, RenderTexture } from '@codexo/exojs/rendering';
 import { expect, test } from 'vitest';
 

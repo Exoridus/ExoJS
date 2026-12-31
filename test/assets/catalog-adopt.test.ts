@@ -9,7 +9,7 @@ import type { LoadingQueue } from '#assets/LoadingQueue';
 import { Json } from '#assets/tokens';
 import { Application } from '#core/Application';
 import { logger } from '#core/Logger';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 import { ScaleModes } from '#rendering/types';

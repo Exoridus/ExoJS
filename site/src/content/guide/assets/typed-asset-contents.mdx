@@ -132,11 +132,10 @@ export class MapScene extends Scene {
 List the formats in the bundler config. Each format package exports its definitions from a `/formats` entry that loads in Node without a browser, an application or a renderer:
 
 ```ts no-check -- a Vite config of a consumer project
-import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
-import { skeletonImport } from '@codexo/exojs/skeleton/formats';
-import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { soundSpritesImport, spritesheetImport, skeletonImport } from '@codexo/exojs/assets/formats';
+import { asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
 import { exojs } from '@codexo/exojs-build';
-import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
+import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';
 import { tileMapImport } from '@codexo/exojs-tiled/formats';
 import { defineConfig } from 'vite';
 

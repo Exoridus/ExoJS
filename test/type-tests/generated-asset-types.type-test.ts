@@ -8,8 +8,8 @@ import { type Sound } from '@codexo/exojs/audio';
 import { AnimatedSprite, type Spritesheet } from '@codexo/exojs/rendering';
 import type { SkeletonData } from '@codexo/exojs/skeleton';
 import type { ObjectLayer, TileMap, TilePropertyObjectRef } from '@codexo/exojs/tilemap';
-import type { AsepriteSheet } from '@codexo/exojs-aseprite';
-import type { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
+import type { AsepriteSheet } from '@codexo/exojs/aseprite';
+import type { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 
 import {
   audioUi,

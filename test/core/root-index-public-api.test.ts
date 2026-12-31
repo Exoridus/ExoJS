@@ -1,7 +1,7 @@
 import * as rendering from '@codexo/exojs/rendering';
 
 import * as exo from '#index';
-import * as sdk from '#renderer-sdk';
+import * as sdk from '#rendering/sdk';
 
 describe('root index public API exports', () => {
   test('exports core surfaces documented in README and guides', () => {

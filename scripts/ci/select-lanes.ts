@@ -1,4 +1,5 @@
-import { INDEPENDENT_PACKAGES, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from '../release/lockstep-packages.ts';
+import { INDEPENDENT_PACKAGES, LOCKSTEP_PACKAGES } from '../release/lockstep-packages.ts';
+import { domainFor, unknownDomain } from './domains.ts';
 
 /**
  * CI lane selection - the single source of truth for which validation lanes a
@@ -18,7 +19,7 @@ import { INDEPENDENT_PACKAGES, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from '../rel
  * and there is no compiler in that job to fall back on.
  *
  * Background / the defect this prevents:
- * a PR touching only `packages/exojs-tilemap/**` or `packages/exojs-tiled/**`
+ * a PR touching only `src/tilemap/**` or `packages/exojs-tiled/**`
  * used to leave `engine` false, so the unit, package-verify and browser lanes
  * were skipped while the required check still went green. The extension packages are
  * runtime engine code (their source is imported by the in-repo unit AND browser
@@ -61,7 +62,7 @@ export interface EffectiveLanes {
 }
 
 /** Runtime and tooling packages derive from the same dependency-free matrix as releases. */
-const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDENT_PACKAGES]
+const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...INDEPENDENT_PACKAGES]
   .filter(pkg => pkg.dir !== '.' && pkg.name !== 'create-exo-app')
   .map(pkg => pkg.dir.slice('packages/'.length));
 
@@ -178,7 +179,7 @@ const isAudioFxPath = (file: string): boolean => {
     return true;
   }
 
-  if (file.startsWith('packages/exojs-audio-fx/')) {
+  if (domainFor(file) === 'audio-fx') {
     return true;
   }
 
@@ -216,7 +217,7 @@ const isTilemapWorkerPath = (file: string): boolean => {
     return true;
   }
 
-  if (file.startsWith('packages/exojs-tilemap/')) {
+  if (domainFor(file) === 'tilemap') {
     return true;
   }
 
@@ -265,6 +266,11 @@ const isExampleCatalogPath = (file: string): boolean => {
 
   // Engine and extension runtime code: what the examples actually execute.
   if (file.startsWith('src/')) {
+    return true;
+  }
+
+  // Preserve catalog coverage for domain-only test and fixture changes.
+  if (file.startsWith('test/domains/')) {
     return true;
   }
 
@@ -325,7 +331,7 @@ const SITE_BUILD_TOOLING = new Set([
  * or example builds.
  */
 const isSitePath = (file: string): boolean => {
-  if (file.startsWith('site/')) {
+  if (file.startsWith('site/') || file.startsWith('docs/domains/') || domainFor(file)) {
     return true;
   }
 
@@ -400,17 +406,17 @@ const isBenchStructuralPath = (file: string): boolean => {
     return true;
   }
 
-  // The particle package owns the renderers the `particles-*` archetypes
+  // The particle domain owns the renderers the `particles-*` archetypes
   // measure. Without it here, a particles-only change alters exactly the
   // counters this gate guards and never runs the gate that would notice: the
   // WebGL2 particle simulation moved to a transform-feedback one, the
   // `particles-lifecycle` cell moved from 1/0/1 to 6/12/10, and the gate stayed
   // green on the merge because nothing in that PR selected this lane.
-  if (file.startsWith('packages/exojs-particles/src/')) {
+  if (domainFor(file) === 'particles') {
     return true;
   }
 
-  if (file === 'packages/exojs-particles/package.json') {
+  if (file === 'package.json') {
     return true;
   }
 
@@ -436,18 +442,9 @@ const isGuidesPath = (file: string): boolean => file.startsWith('site/src/conten
  */
 export const CHECKED_README_PATHS: readonly string[] = [
   'README.md',
-  ...[
-    'exojs-physics',
-    'exojs-particles',
-    'exojs-lighting',
-    'exojs-tiled',
-    'exojs-ldtk',
-    'exojs-aseprite',
-    'exojs-audio-fx',
-    'exojs-pathfinding',
-    'exojs-skeleton',
-    'exojs-assets',
-  ].map(name => `packages/${name}/README.md`),
+  'packages/exojs-tiled/README.md',
+  'packages/exojs-assets/README.md',
+  ...['physics', 'particles', 'lighting', 'ldtk', 'aseprite', 'audio-fx', 'pathfinding', 'skeleton'].map(id => `docs/domains/${id}.md`),
 ];
 
 export const isApiGenerator = (file: string): boolean => /^site\/scripts\/(?:build-api|api-cache|sort-union-members)\.ts$/.test(file);
@@ -577,11 +574,6 @@ const isReleasePath = (file: string): boolean => {
     return true;
   }
 
-  // The legacy shims are packed as they are committed; every file is release content.
-  if (file.startsWith('packages/legacy/')) {
-    return true;
-  }
-
   if (file === '.github/workflows/release.yml') {
     return true;
   }
@@ -619,9 +611,13 @@ export const fullValidationReason = (raw: string): string | undefined => {
     return `Shared build or test configuration changed: ${file}`;
   }
 
+  if (unknownDomain(file)) {
+    return `Unclassified domain: ${file}`;
+  }
+
   const packageName = /^packages\/([^/]+)\//.exec(file)?.[1];
 
-  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
+  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-assets', 'create-exo-app'].includes(packageName)) {
     return `Package is absent from the release/workspace classification: ${packageName}`;
   }
 

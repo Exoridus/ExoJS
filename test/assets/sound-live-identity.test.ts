@@ -2,7 +2,7 @@ import { MemoryCacheStore } from '#assets/cache/MemoryCacheStore';
 import { Loader } from '#assets/Loader';
 import { soundType } from '#assets/types/media';
 import { Sound } from '#audio/Sound';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 const { decode } = vi.hoisted(() => ({
   decode: vi.fn(async (): Promise<AudioBuffer> => ({ duration: 3 }) as AudioBuffer),

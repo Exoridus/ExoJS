@@ -488,7 +488,7 @@ jobs:
           EXOJS_REQUIRE_PRODUCTION_BUILD: '1'
         run: pnpm test:production-stripping --reporter=default --reporter=junit --outputFile.junit=./test-results/production-stripping.junit.xml
 
-      - name: Verify the packed Core, its runtime subpaths and the legacy shims against the built dist
+      - name: Verify the packed engine and its public subpaths against the built dist
         if: steps.previous.outputs.reports != 'true'
         env:
           EXOJS_REQUIRE_PRODUCTION_BUILD: '1'

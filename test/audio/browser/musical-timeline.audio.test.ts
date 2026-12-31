@@ -7,11 +7,11 @@ import type { Voice } from '#audio/Playable';
 import { SampleInstrumentVoice } from '#audio/SampleInstrumentVoice';
 import { seconds } from '#core/units';
 
-import { MusicalSequence } from '../../../packages/exojs-audio-fx/src/MusicalSequence';
-import { MusicalSequencePlayer, type MusicalSequencePlayerOptions } from '../../../packages/exojs-audio-fx/src/MusicalSequencePlayer';
-import { TempoMap } from '../../../packages/exojs-audio-fx/src/TempoMap';
-import type { MusicalGainPoint } from '../../../packages/exojs-audio-fx/src/TimelineGainAutomation';
-import { TimeSignatureMap } from '../../../packages/exojs-audio-fx/src/TimeSignatureMap';
+import { MusicalSequence } from '../../../src/audio/music/MusicalSequence';
+import { MusicalSequencePlayer, type MusicalSequencePlayerOptions } from '../../../src/audio/music/MusicalSequencePlayer';
+import { TempoMap } from '../../../src/audio/music/TempoMap';
+import type { MusicalGainPoint } from '../../../src/audio/music/TimelineGainAutomation';
+import { TimeSignatureMap } from '../../../src/audio/music/TimeSignatureMap';
 
 const clock = vi.hoisted(() => ({ context: undefined as OfflineAudioContext | undefined }));
 

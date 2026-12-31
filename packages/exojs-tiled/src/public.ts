@@ -2,84 +2,9 @@
 // No registration is performed on import.
 
 export { type TiledLoadOptions } from './tiledOptions';
-export type { AssetEntry, Extension } from '@codexo/exojs/extensions';
-
-// ── Runtime facade (re-exports from @codexo/exojs-tilemap) ─────────────────
-// These are re-exports of the *same* module bindings - `instanceof TileMap`
-// holds whether the class was imported from @codexo/exojs-tilemap or here.
-export type { TiledBuildInfo } from './tiledBuildInfo';
-export { tiledBuildInfo } from './tiledBuildInfo';
 export { tiledExtension } from './tiledExtension';
 export { TiledSourceAssetType, tiledSourceType } from './tiledSourceType';
 export { TiledTileMapAssetType, tileMapType } from './tileMapType';
-export type {
-  ChunkCoord,
-  EllipseObject,
-  MapBounds,
-  MapLevel,
-  MapLevelCancelOptions,
-  MapLevelLoadContext,
-  MapLevelLoadOptions,
-  MapLevelNeighbour,
-  MapLevelProvider,
-  MapObjectDescriptor,
-  MapObjectFactories,
-  MapObjectFactory,
-  MapObjectSpawnerOptions,
-  MapSpawnErrorReason,
-  MapSpawnOptions,
-  MapWorldOptions,
-  MapWorldRuntimeOptions,
-  ObjectLayerOptions,
-  ObjectPoint,
-  ObjectQuery,
-  PackedTile,
-  PointObject,
-  PolygonObject,
-  PolylineObject,
-  ReadonlyTileChunk,
-  RectangleObject,
-  ResolvedTile,
-  TileDefinition,
-  TileLayerNodeOptions,
-  TileLayerOptions,
-  TileLayerSelector,
-  TileMapBandDefinition,
-  TileMapNodeOptions,
-  TileMapObject,
-  TileMapObjectKind,
-  TileMapOptions,
-  TileMapViewOptions,
-  TileObject,
-  TileProperties,
-  TilePropertyValue,
-  TileSetOptions,
-  TileTransform,
-  UnknownMapObjectPolicy,
-  WangSetOptions,
-} from '@codexo/exojs/tilemap';
-export {
-  MapLevelRuntime,
-  MapLevelSide,
-  mapObjectDescriptor,
-  mapObjectDescriptors,
-  MapObjectSpawner,
-  MapSpawnError,
-  MapSpawnSession,
-  MapWorld,
-  MapWorldRuntime,
-  ObjectLayer,
-  TILE_TRANSFORM_IDENTITY,
-  TileLayer,
-  TileLayerNode,
-  TileMap,
-  TileMapBand,
-  tilemapExtension,
-  TileMapNode,
-  TileMapView,
-  TileSet,
-  WangSet,
-} from '@codexo/exojs/tilemap';
 
 // ── Raw Tiled JSON (TMJ/TSJ) types ──────────────────────────────────────────
 export type {

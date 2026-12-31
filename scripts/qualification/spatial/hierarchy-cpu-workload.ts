@@ -5,10 +5,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { type Profiler, Session } from 'node:inspector';
 import { cpus } from 'node:os';
 
-import type { Material3D, Mesh3D, Node3D } from '@codexo/exojs/spatial';
+import type { Material3D, Mesh3D, Node3D } from '@codexo/exojs/rendering/3d';
 import { JSDOM } from 'jsdom';
 
-import type { SpatialPreparation } from '../../../packages/exojs-spatial/src/scene/SpatialPreparation.ts';
+import type { SpatialPreparation } from '../../../src/rendering/3d/scene/SpatialPreparation.ts';
 
 export const HIERARCHY_CPU_SCENARIOS = {
   static: 'No mutation; retained no-op preparation.',
@@ -40,7 +40,7 @@ export interface HierarchyCpuSettings {
   readonly profile: HierarchyCpuScenario | 'cold' | null;
 }
 
-type SpatialApi = typeof import('@codexo/exojs/spatial');
+type SpatialApi = typeof import('@codexo/exojs/rendering/3d');
 type HierarchyApi = Pick<SpatialApi, 'Node3D' | 'Mesh3D' | 'Material3D' | 'createBox3D' | 'createQuad3D'> & {
   readonly SpatialPreparation: typeof SpatialPreparation;
 };

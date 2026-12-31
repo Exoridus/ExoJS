@@ -448,8 +448,8 @@ for (const suffix of ['with-core', 'incremental']) {
   );
   check(
     `compatibility/unified particles ${suffix}: canonical population retained`,
-    currentTree.includes('dist/esm/particles/ParticleSystem.js'),
-    { path: 'dist/esm/particles/ParticleSystem.js' },
+    currentTree.includes('dist/esm/vfx/particles/ParticleSystem.js'),
+    { path: 'dist/esm/vfx/particles/ParticleSystem.js' },
   );
   excludes(
     `candidate-unified-ordinary-particles-${suffix}`,

@@ -11,7 +11,7 @@ import {
   PhysicsBody3D,
   PhysicsWorld3D,
 } from '@codexo/exojs/physics/3d';
-import { createBox3D, Geometry3D, LitMaterial3D, Mesh3D, type SpatialPickResult } from '@codexo/exojs/spatial';
+import { createBox3D, Geometry3D, LitMaterial3D, Mesh3D, type SpatialPickResult } from '@codexo/exojs/rendering/3d';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

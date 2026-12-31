@@ -29,14 +29,14 @@ export const spatialAssetImports: readonly AssetImportFormat[] = [
   {
     id: 'spatial-geometry',
     extensions: ['geometry3d.json'],
-    runtime: { module: '@codexo/exojs/spatial', name: 'SpatialGeometryAssetType' },
+    runtime: { module: '@codexo/exojs/rendering/3d', name: 'SpatialGeometryAssetType' },
   },
   {
     id: 'spatial-material',
     extensions: ['material3d.json'],
-    runtime: { module: '@codexo/exojs/spatial', name: 'SpatialMaterialAssetType' },
+    runtime: { module: '@codexo/exojs/rendering/3d', name: 'SpatialMaterialAssetType' },
   },
-  { id: 'spatial-prefab', extensions: ['spatial.json'], runtime: { module: '@codexo/exojs/spatial', name: 'SpatialPrefabAssetType' } },
+  { id: 'spatial-prefab', extensions: ['spatial.json'], runtime: { module: '@codexo/exojs/rendering/3d', name: 'SpatialPrefabAssetType' } },
 ];
 
 export interface DiscoveredAsset {

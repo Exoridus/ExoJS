@@ -60,10 +60,10 @@ Individual rendering is the default. Each primitive owns a mutable palette and w
 
 ## Sharing pose storage and draws
 
-Use one `PoseAtlas3D` from `@codexo/exojs/animation/3d` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
+Use one `PoseAtlas3D` from `@codexo/exojs/animation` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
 
 ```ts
-import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/rendering/3d';
 import type { GltfInstance } from '@codexo/exojs/gltf';
 
 function groupActors(actors: readonly GltfInstance[]) {
@@ -93,4 +93,4 @@ See [Moon Rush](../../examples/spatial/moon-rush.ts) ([open in Playground](https
 
 Mixed joint handedness does not admit one global front-face correction; the effective render basis uses identity in that case. Skinning can also fold individual triangles through each other. These are geometry properties, not a promise of per-triangle winding repair. Exact CPU triangle picking continues to use authored geometry and does not execute deformation shaders. Resource limits such as texture dimensions remain backend admission checks rather than silent truncation.
 
-Numerical tests in `packages/exojs-spatial/test/deformation/spatial-deformation.test.ts` check analytic palettes with nonidentity mesh transforms, non-joint ancestors, inverse binds, morph-before-skin order, all eight influences, independent instances, signed morph bounds, snapshots, invalid data, and lifetime. `packages/exojs-spatial/test/animation/spatial-model-animation.test.ts` checks native scheduling and events, exact STEP keys, independent sampler ranges, cubic derivative duration, quaternion interpolation, independent playback, masks, and explicit unsupported layer failures. The CPU vertex evaluator in tests is an independent reference and is not part of rendering.
+Numerical tests in `test/domains/spatial/deformation/spatial-deformation.test.ts` check analytic palettes with nonidentity mesh transforms, non-joint ancestors, inverse binds, morph-before-skin order, all eight influences, independent instances, signed morph bounds, snapshots, invalid data, and lifetime. `test/domains/spatial/animation/spatial-model-animation.test.ts` checks native scheduling and events, exact STEP keys, independent sampler ranges, cubic derivative duration, quaternion interpolation, independent playback, masks, and explicit unsupported layer failures. The CPU vertex evaluator in tests is an independent reference and is not part of rendering.

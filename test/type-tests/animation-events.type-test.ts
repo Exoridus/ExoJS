@@ -12,7 +12,7 @@ import {
 import { Rectangle } from '@codexo/exojs/math';
 import { type Spritesheet } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
-import { convertSpineSkeleton } from '@codexo/exojs/skeleton/spine';
+import { convertSpineSkeleton } from '@codexo/exojs/spine';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(): T => true as T;

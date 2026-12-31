@@ -13,8 +13,8 @@ import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
-import { gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { gatherUniforms } from '../../../src/lighting/2d/backends/radianceField';
+import { transportGatherShader } from '../../../src/lighting/2d/backends/transportShaders';
 import { createWebGpuTestBackend, readWebGpuPixels, renderWebGpuOnce } from './_backendSetup';
 import {
   FINEST_LEVEL,

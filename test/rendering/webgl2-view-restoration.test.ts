@@ -1,5 +1,5 @@
 import type { Application } from '#core/Application';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { FilterPass } from '#rendering/FilterPass';
 import { Mesh } from '#rendering/mesh/Mesh';

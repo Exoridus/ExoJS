@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 
 import { buildInfo } from '@codexo/exojs';
 import { Texture } from '@codexo/exojs/rendering';
-import { parseSpineAtlas } from '@codexo/exojs/skeleton/spine';
+import { parseSpineAtlas } from '@codexo/exojs/spine';
 import { build } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 

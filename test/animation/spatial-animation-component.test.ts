@@ -1,5 +1,5 @@
-import { createSpatialAnimationController, SpatialAnimationClip, SpatialModelAnimationTarget } from '@codexo/exojs/animation/3d';
-import { Node3D } from '@codexo/exojs/spatial';
+import { createSpatialAnimationController, SpatialAnimationClip, SpatialModelAnimationTarget } from '@codexo/exojs/animation';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { AnimationSystem } from '#animation/AnimationSystem';
 import type { Application } from '#core/Application';

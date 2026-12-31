@@ -160,7 +160,7 @@ export class TiledMap {
 
   /**
    * Convert this parsed Tiled source model into a format-independent runtime
-   * {@link TileMap} from `@codexo/exojs-tilemap`.
+   * {@link TileMap} from `@codexo/exojs/tilemap`.
    *
    * Orthogonal, isometric, staggered and hexagonal maps with atlas and
    * collection-of-images tilesets are supported. A tileset with no image at
@@ -706,7 +706,7 @@ const normalizeIsometricRotation = (object: TileMapObject, projection: TileProje
  * isometric one), while every other object kind stores the top-left corner of
  * its bounding box. The anchor is converted to the corner here so that
  * `TileMapObject.x`/`y` means the same thing for every kind - see
- * {@link import('@codexo/exojs-tilemap').TileObject} for the resulting
+ * {@link import('@codexo/exojs/tilemap').TileObject} for the resulting
  * convention.
  */
 const convertObject = (
@@ -1127,7 +1127,7 @@ const convertPropertyValue = (property: TiledPropertyData): TilePropertyValue | 
  * ({@link TiledPropertyData.propertytype}, e.g. `"Stats"`) is stored inside the
  * converted nested {@link TileProperties} bag, mirroring the `ldtkUid`/
  * `ldtkWorldIid`-style reserved-metadata-key convention used by the LDtk
- * adapter (`packages/exojs-ldtk/src/ldtkToTileMap.ts`). Only set on the
+ * adapter (`src/importers/ldtk/ldtkToTileMap.ts`). Only set on the
  * top-level converted bag for a class-typed property that has a
  * `propertytype` - nested-class members carry no `propertytype` of their own
  * in Tiled's data model, so recursive calls never set it.

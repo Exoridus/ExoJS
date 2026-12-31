@@ -1,5 +1,5 @@
 import { Color, Time } from '@codexo/exojs';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { Container, Geometry, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import {
   ApplyForce,

@@ -4,7 +4,7 @@
 // concrete backend renderers, VAOs, shader programs, glyph/text layout helpers)
 // are intentionally NOT here - they live in their own modules under
 // `#rendering/**` and, for the curated public author surface, in
-// `@codexo/exojs/renderer-sdk`.
+// `@codexo/exojs/rendering/sdk`.
 
 export type { BackendRenderPass } from './BackendRenderPass';
 export type { CallbackRenderPassOptions } from './CallbackRenderPass';

@@ -17,7 +17,7 @@ import { expect } from 'vitest';
 
 import { Rectangle } from '#math/Rectangle';
 
-import type { Light } from '../../../packages/exojs-lighting/src/lights/Light';
+import type { Light } from '../../../src/lighting/2d/lights/Light';
 import { point } from './_transportCases';
 
 /** Probes across and up, and the tile of directions each of them owns. */

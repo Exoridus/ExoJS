@@ -1,12 +1,13 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';
 import { Vector } from '@codexo/exojs/math';
 import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { type RenderingContext, type Sprite, Spritesheet, type SpritesheetData, type Texture } from '@codexo/exojs/rendering';
 import type { TileMap } from '@codexo/exojs/tilemap';
 import { buildObjectLayerColliders } from '@codexo/exojs/tilemap/physics';
 import { assets } from '@codexo/exojs-assets';
-import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
+import { TileMapNode } from '@codexo/exojs/tilemap';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { demoPanel, toggle } from '@examples/runtime';
 
 class TiledMapPhysicsActorScene extends Scene {

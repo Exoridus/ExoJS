@@ -4,8 +4,8 @@ import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec, textSourceCodec } from '#assets/AssetSourceCodec';
 import { type AnyAssetType, type AssetRequest, AssetType } from '#assets/AssetType';
 import { Loader } from '#assets/Loader';
-import type { Extension } from '#extensions/Extension';
-import { materializeAssetTypes } from '#extensions/materialize';
+import type { Extension } from '#core/extensions/Extension';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { createCacheStoreDouble } from './cache-test-doubles';
 

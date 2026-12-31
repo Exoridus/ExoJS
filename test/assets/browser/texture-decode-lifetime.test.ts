@@ -7,7 +7,7 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { TextureFactory } from '#assets/factories/TextureFactory';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import type { Texture } from '#rendering/texture/Texture';
 
 const createPngUrl = async (): Promise<string> => {

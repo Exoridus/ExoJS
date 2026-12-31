@@ -1,8 +1,8 @@
 /** Shared source used only in an independently installed package consumer. */
 export const SPATIAL_INSTALLED_TYPES = `import { Component, type ComponentClass, Scene, SceneNode } from '@codexo/exojs';
-import { Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, SpatialView, Sprite3D, createBox3D } from '@codexo/exojs/spatial'; import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
-import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/spatial';
-import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/lighting/3d';
+import { Camera3D, Geometry3D, InstancedMesh3D, Mesh3D, Node3D, SpatialView, Sprite3D, createBox3D } from '@codexo/exojs/rendering/3d'; import { Matrix4, Quaternion, Vector3 } from '@codexo/exojs/math';
+import { gpuSpatialVisibility, type SpatialVisibilityProvider } from '@codexo/exojs/rendering/3d';
+import { enableClusteredLights, type ClusteredLightsOptions } from '@codexo/exojs/rendering/3d';
 import { SpatialEnvironment, type SpatialLightingMode } from '@codexo/exojs/lighting/3d';
 const env = new SpatialEnvironment();
 const mode: SpatialLightingMode = env.lightingMode;
@@ -40,9 +40,9 @@ export {root,legacyNode,Game,view,sprite,q,visited};
 `;
 export const SPATIAL_INSTALLED_RUNTIME = `import assert from 'node:assert/strict';
 import {Component,Scene,SceneNode} from '@codexo/exojs';
-import { Matrix4, Vector3, Quaternion } from '@codexo/exojs/math'; import { Node3D, createBox3D, Mesh3D } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
-import { enableClusteredLights } from '@codexo/exojs/lighting/3d';
+import { Matrix4, Vector3, Quaternion } from '@codexo/exojs/math'; import { Node3D, createBox3D, Mesh3D } from '@codexo/exojs/rendering/3d';
+import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';
+import { enableClusteredLights } from '@codexo/exojs/rendering/3d';
 import { SpatialEnvironment, PointLight3D } from '@codexo/exojs/lighting/3d';
 const lit=new SpatialEnvironment(); for(let i=0;i<9;i++) lit.pointLights.push(new PointLight3D());
 lit.validate(); assert.equal(lit.lightingMode,'auto'); assert.equal(lit.maxPointLights,256);

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 
-import { AssetPack } from '#assets/pack/AssetPack';
-import { AssetPackIndex } from '#assets/pack/AssetPackIndex';
-import { readAssetPackHeader } from '#assets/pack/packFormat';
+import { AssetPack } from '#assets/exopack/AssetPack';
+import { AssetPackIndex } from '#assets/exopack/AssetPackIndex';
+import { readAssetPackHeader } from '#assets/exopack/packFormat';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 

@@ -1,30 +1,30 @@
 import { Shader } from '#rendering/shader/Shader';
 
-import { fluidDisplayShader } from '../../packages/exojs-vfx/src/FluidRenderer';
-import { opticalGlowShader } from '../../packages/exojs-vfx/src/OpticalGlow';
-import fluidFragment from '../../packages/exojs-vfx/src/shaders/fluid.frag';
-import fluidWgsl from '../../packages/exojs-vfx/src/shaders/fluid.wgsl';
-import surfaceFragment from '../../packages/exojs-vfx/src/shaders/vfx-density-surface.frag';
-import surfaceWgsl from '../../packages/exojs-vfx/src/shaders/vfx-density-surface.wgsl';
-import distanceFragment from '../../packages/exojs-vfx/src/shaders/vfx-distance-field.frag';
-import distanceWgsl from '../../packages/exojs-vfx/src/shaders/vfx-distance-field.wgsl';
-import distortionFragment from '../../packages/exojs-vfx/src/shaders/vfx-distortion-field.frag';
-import distortionWgsl from '../../packages/exojs-vfx/src/shaders/vfx-distortion-field.wgsl';
-import feedbackFragment from '../../packages/exojs-vfx/src/shaders/vfx-feedback.frag';
-import feedbackWgsl from '../../packages/exojs-vfx/src/shaders/vfx-feedback.wgsl';
-import copyFragment from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.frag';
-import copyWgsl from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.wgsl';
-import exchangeWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-exchange.wgsl';
-import multigridFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.frag';
-import multigridWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.wgsl';
-import pressureWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-pressure.wgsl';
-import metaballFragment from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.frag';
-import metaballWgsl from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.wgsl';
-import contributionWgsl from '../../packages/exojs-vfx/src/shaders/vfx-particle-field.wgsl';
-import refractionFragment from '../../packages/exojs-vfx/src/shaders/vfx-refraction.frag';
-import refractionWgsl from '../../packages/exojs-vfx/src/shaders/vfx-refraction.wgsl';
-import transitionFragment from '../../packages/exojs-vfx/src/shaders/vfx-transition.frag';
-import transitionWgsl from '../../packages/exojs-vfx/src/shaders/vfx-transition.wgsl';
+import { fluidDisplayShader } from '../../src/vfx/FluidRenderer';
+import { opticalGlowShader } from '../../src/vfx/OpticalGlow';
+import fluidFragment from '../../src/vfx/shaders/fluid.frag';
+import fluidWgsl from '../../src/vfx/shaders/fluid.wgsl';
+import surfaceFragment from '../../src/vfx/shaders/vfx-density-surface.frag';
+import surfaceWgsl from '../../src/vfx/shaders/vfx-density-surface.wgsl';
+import distanceFragment from '../../src/vfx/shaders/vfx-distance-field.frag';
+import distanceWgsl from '../../src/vfx/shaders/vfx-distance-field.wgsl';
+import distortionFragment from '../../src/vfx/shaders/vfx-distortion-field.frag';
+import distortionWgsl from '../../src/vfx/shaders/vfx-distortion-field.wgsl';
+import feedbackFragment from '../../src/vfx/shaders/vfx-feedback.frag';
+import feedbackWgsl from '../../src/vfx/shaders/vfx-feedback.wgsl';
+import copyFragment from '../../src/vfx/shaders/vfx-field-copy.frag';
+import copyWgsl from '../../src/vfx/shaders/vfx-field-copy.wgsl';
+import exchangeWgsl from '../../src/vfx/shaders/vfx-fluid-exchange.wgsl';
+import multigridFragment from '../../src/vfx/shaders/vfx-fluid-multigrid.frag';
+import multigridWgsl from '../../src/vfx/shaders/vfx-fluid-multigrid.wgsl';
+import pressureWgsl from '../../src/vfx/shaders/vfx-fluid-pressure.wgsl';
+import metaballFragment from '../../src/vfx/shaders/vfx-metaball-field.frag';
+import metaballWgsl from '../../src/vfx/shaders/vfx-metaball-field.wgsl';
+import contributionWgsl from '../../src/vfx/shaders/vfx-particle-field.wgsl';
+import refractionFragment from '../../src/vfx/shaders/vfx-refraction.frag';
+import refractionWgsl from '../../src/vfx/shaders/vfx-refraction.wgsl';
+import transitionFragment from '../../src/vfx/shaders/vfx-transition.frag';
+import transitionWgsl from '../../src/vfx/shaders/vfx-transition.wgsl';
 
 /** Exact native filter assembly, shared by the independent WGSL compilers. */
 export const vfxShaderSources = [

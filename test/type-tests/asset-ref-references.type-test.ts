@@ -1,8 +1,8 @@
 import { type AssetFactory, AssetRef, Assets, AssetType, type Loader, type LoadingQueue, textureType } from '@codexo/exojs/assets';
 import { SkeletonData } from '@codexo/exojs/skeleton';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { type AsepriteSchema, AsepriteSheet } from '@codexo/exojs-aseprite';
-import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
+import { type AsepriteSchema, AsepriteSheet } from '@codexo/exojs/aseprite';
+import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;

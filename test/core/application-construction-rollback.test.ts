@@ -15,7 +15,7 @@ import { SceneDirector } from '#core/scene/SceneDirector';
 import { ResponsiveCanvasSizing } from '#core/sizing/ResponsiveCanvasSizing';
 import type { System } from '#core/System';
 import { SystemRegistry } from '#core/SystemRegistry';
-import type { Extension } from '#extensions/Extension';
+import type { Extension } from '#core/extensions/Extension';
 import { InputSystem } from '#input/InputSystem';
 import { InteractionSystem } from '#input/InteractionSystem';
 import { BrowserPlatform } from '#platform/BrowserPlatform';

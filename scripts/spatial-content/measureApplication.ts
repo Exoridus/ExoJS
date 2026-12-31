@@ -1,5 +1,5 @@
 import type { Application } from '@codexo/exojs';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 
 import { LightingGpuProbe } from '../qualification/lighting/gpuProbe.ts';
 

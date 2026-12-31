@@ -17,7 +17,7 @@ import { DocumentCodec } from '#assets/DocumentCodec';
 import { Loader } from '#assets/Loader';
 import { DocumentVersionError } from '#core/document/documentErrors';
 import { DocumentHistory } from '#core/document/DocumentHistory';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { type Atlas, AtlasAssetType, atlasHistoryAt } from './atlas-document-pilot';
 import { createCacheStoreDouble } from './cache-test-doubles';

@@ -1,8 +1,7 @@
 // Lighting setups and the places they belong to.
 import type { GltfInstance, GltfModel } from '@codexo/exojs/gltf';
 import { PointLight3D, type SpatialEnvironment } from '@codexo/exojs/lighting/3d';
-import { Geometry3D, Mesh3D, Node3D } from '@codexo/exojs/spatial';
-import { PbrEnvironment } from '@codexo/exojs/spatial/pbr';
+import { Geometry3D, Mesh3D, Node3D, PbrEnvironment } from '@codexo/exojs/rendering/3d';
 import { assets } from '@codexo/exojs-assets';
 
 import type { Library } from './character.js';

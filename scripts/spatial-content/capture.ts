@@ -9,8 +9,8 @@ import { parseArgs } from 'node:util';
 
 import type { Application } from '@codexo/exojs';
 import type { AnimationController, AnimationStateInfo } from '@codexo/exojs/animation';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import type { Node3D } from '@codexo/exojs/spatial';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
+import type { Node3D } from '@codexo/exojs/rendering/3d';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type BrowserContext, chromium, type Page } from 'playwright';

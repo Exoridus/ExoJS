@@ -1,4 +1,4 @@
-import type { RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 
 import type { BrowserObservation } from './contracts.ts';
 

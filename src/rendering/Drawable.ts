@@ -1,7 +1,7 @@
 import { Color } from '#core/Color';
 import { linearToSrgb, SRGB_BYTE_TO_LINEAR } from '#core/colorTransfer';
 import { SceneNodeVectorChannel } from '#core/SceneNode';
-import type { RendererBinding } from '#extensions/Extension';
+import type { RendererBinding } from '#core/extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
 import { ObservableVector } from '#math/ObservableVector';
 import { drawableHasOwnMaterial, type MaterialKey, writeMaterialKeyInto } from '#rendering/material/MaterialKey';

@@ -42,13 +42,13 @@
       "spatial/sunbreak"
     ],
     "imports": {
-      "@codexo/exojs/spatial": ["Node3D", "Camera3D", "Mesh3D", "SpatialView"],
+      "@codexo/exojs/rendering/3d": ["Node3D", "Camera3D", "Mesh3D", "SpatialView", "ScreenSpaceLighting", "enableClusteredLights"],
       "@codexo/exojs/physics/3d": ["CharacterTraversal3D", "Cloth3D", "Fracture3D"],
       "@codexo/exojs/gltf": [],
-      "@codexo/exojs/spatial/pbr": [],
-      "@codexo/exojs/animation/3d": ["RootMotion3D", "TwoBoneIk3D", "PoseModifierStack3D", "LimbAnchor3D", "MotionWarp3D"],
-      "@codexo/exojs/lighting/3d": ["SpatialEnvironment", "ScreenSpaceLighting", "enableClusteredLights"],
-      "@codexo/exojs/vfx": []
+      "@codexo/exojs/skeleton/3d": ["SkeletonPose3D"],
+      "@codexo/exojs/animation": ["RootMotion3D", "TwoBoneIk3D", "PoseModifierStack3D", "LimbAnchor3D", "MotionWarp3D"],
+      "@codexo/exojs/lighting/3d": ["SpatialEnvironment"],
+      "@codexo/exojs/vfx/3d": ["ParticleSystem3D"]
     }
   },
   "exojs-physics": {

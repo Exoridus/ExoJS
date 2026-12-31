@@ -14,8 +14,8 @@
  */
 import { describe, expect, test } from 'vitest';
 
-import type { RendererBinding } from '#extensions/Extension';
-import { materializeRendererBindings } from '#extensions/materialize';
+import type { RendererBinding } from '#core/extensions/Extension';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import type { Drawable } from '#rendering/Drawable';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';

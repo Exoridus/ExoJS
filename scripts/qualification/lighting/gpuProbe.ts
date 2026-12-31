@@ -1,5 +1,5 @@
 /// <reference types="@webgpu/types" />
-import { type RenderPassDescriptor, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderPassDescriptor, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 
 export interface LightingGpuSample {
   readonly frame: number;

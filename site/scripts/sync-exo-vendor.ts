@@ -543,7 +543,7 @@ const syncVendor = (): void => {
 
   console.log(`[vendor:sync] Copied ExoJS ESM runtime + declarations from ${sourceDistDir} -> ${flatTargetDir}`);
 
-  // Sync the adapter packages; the runtime modules ship inside the Core tree
+  // Tiled ships separately. All other engine domains share the Core tree
   // copied above. Each adapter gets the same Monaco-resolvable treatment as
   // core: copy the ESM tree, rewrite '#'-subpath imports to relative paths
   // (Monaco can't resolve '#'), emit an `esm-typings.json` manifest, and emit a
@@ -551,7 +551,7 @@ const syncVendor = (): void => {
   // `/debug`). Without this the playground's TypeScript worker
   // can't resolve `@codexo/exojs-tiled` & co. and every adapter example
   // shows a ts2307 "Cannot find module" error.
-  const extensionPackages = ['exojs-tiled', 'exojs-ldtk', 'exojs-aseprite'] as const;
+  const extensionPackages = ['exojs-tiled'] as const;
 
   for (const pkgName of extensionPackages) {
     let pkgRoot: string;

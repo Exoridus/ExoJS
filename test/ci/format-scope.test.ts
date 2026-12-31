@@ -100,7 +100,7 @@ describe('format scope selection', () => {
 
 describe('command-line batching', () => {
   it('keeps every file once, in order, and each batch under the limit', () => {
-    const files = Array.from({ length: 500 }, (_, index) => `packages/exojs-tilemap/src/layers/Layer${index}.ts`);
+    const files = Array.from({ length: 500 }, (_, index) => `src/tilemap/layers/Layer${index}.ts`);
     const chunks = chunkFiles(files, 6000);
 
     expect(chunks.length).toBeGreaterThan(1);

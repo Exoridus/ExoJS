@@ -1,6 +1,6 @@
 import type { Application, Scene } from '@codexo/exojs';
-import type { RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import type { SpatialFrameMetrics } from '@codexo/exojs/spatial';
+import type { RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
+import type { SpatialFrameMetrics } from '@codexo/exojs/rendering/3d';
 
 import type { AdapterIdentity } from '../vfx-performance-report.ts';
 import { finishMeasuredFrames } from './completion.ts';

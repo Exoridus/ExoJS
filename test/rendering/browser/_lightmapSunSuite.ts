@@ -12,7 +12,7 @@ import { View } from '#rendering/View';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { readWebGl2Frame, readWebGpuFrame } from './_backendSetup';
 import { captureLightmapReadback, type ContactBackend, contactCanvasSize, createContactHost } from './_lightmapContact';
 

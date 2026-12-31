@@ -39,7 +39,7 @@ if (qualityProfile !== 'precision' && qualityProfile !== 'balanced' && qualityPr
 
 const worktreeRoot = resolve(import.meta.dirname, '../../..');
 const defaultEntry3d = resolve(worktreeRoot, 'dist/esm/physics/3d/index.js');
-const defaultEntry2d = resolve(worktreeRoot, 'dist/esm/physics/index.js');
+const defaultEntry2d = resolve(worktreeRoot, 'dist/esm/physics/2d/index.js');
 const entry3d = values.entry3d ? resolve(values.entry3d) : defaultEntry3d;
 const entry2d = values.entry2d ? resolve(values.entry2d) : defaultEntry2d;
 const mod3d = await loadPhysics3D(entry3d);

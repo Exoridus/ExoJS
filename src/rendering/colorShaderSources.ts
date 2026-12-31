@@ -28,7 +28,7 @@
  * redundant pair of steps.
  *
  * The composed sources and the splice helper are re-exported from
- * `@codexo/exojs/renderer-sdk` for a package outside Core (a particle, tilemap
+ * `@codexo/exojs/rendering/sdk` for a package outside Core (a particle, tilemap
  * or lighting renderer) that authors its own colour and needs the same
  * contract; `resolveTransformTextureGlsl`-style internal machinery stays out
  * of that surface.

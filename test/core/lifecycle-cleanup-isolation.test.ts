@@ -15,7 +15,7 @@ import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
 import type { System } from '#core/System';
 import type { Destroyable } from '#core/types';
-import type { Extension } from '#extensions/Extension';
+import type { Extension } from '#core/extensions/Extension';
 import { Container } from '#rendering/Container';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({

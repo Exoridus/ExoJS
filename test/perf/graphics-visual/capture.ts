@@ -32,7 +32,7 @@ for (const filename of ['capture.ts', 'scene.ts']) {
 
 const sourcePaths = execFileSync(
   'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'packages/exojs-particles/src', 'packages/exojs-tilemap/src'],
+  ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'src/vfx/particles/index', 'src/tilemap/index'],
   { cwd: projectRoot, encoding: 'utf8' },
 )
   .trim()

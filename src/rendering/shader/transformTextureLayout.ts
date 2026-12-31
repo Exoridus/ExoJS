@@ -205,7 +205,7 @@ export const tintTextureRect = (
  * shader - a shader that forgets the directive fails to compile on the helper
  * names rather than silently reading the wrong texel.
  *
- * Re-exported to renderer authors through `@codexo/exojs/renderer-sdk`, where it
+ * Re-exported to renderer authors through `@codexo/exojs/rendering/sdk`, where it
  * promises one thing only: that `exoTransformTexel` / `exoTintTexel` resolve a
  * logical `nodeIndex` against the store as it currently exists. The store's
  * dimensions and packing are not part of that promise and have changed before -

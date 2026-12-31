@@ -1,6 +1,6 @@
 // #region guide:renderer-binding
-import type { RendererBinding } from '@codexo/exojs/extensions';
-import { defineRendererBinding, type Renderer, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { RendererBinding } from '@codexo/exojs';
+import { defineRendererBinding, type Renderer, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { Drawable, RenderBackendType } from '@codexo/exojs/rendering';
 
 export class Confetti extends Drawable {}

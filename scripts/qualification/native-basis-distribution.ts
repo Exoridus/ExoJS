@@ -452,7 +452,7 @@ try {
     auditCore(name, join(packageRoot, 'dist'));
   }
 
-  const peerNames = new Set(['@codexo/exojs', '@codexo/exojs-tiled', '@codexo/exojs-aseprite', '@codexo/exojs-ldtk']);
+  const peerNames = new Set(['@codexo/exojs', '@codexo/exojs-tiled', '@codexo/exojs/aseprite', '@codexo/exojs/ldtk']);
   consumer = createConsumerProject(manifest.packages.filter(pkg => peerNames.has(pkg.name)).map(pkg => join(extracted, 'npm', pkg.file)));
   report.peerInstall = consumer.install;
 

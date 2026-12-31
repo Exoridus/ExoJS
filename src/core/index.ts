@@ -199,3 +199,4 @@ export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanva
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
 export { ResponsiveCanvasSizing, type ResponsiveCanvasSizingOptions } from '#core/sizing/ResponsiveCanvasSizing';
+export type { AssetEntry, Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';

@@ -22,7 +22,7 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
@@ -34,7 +34,7 @@ import {
   particlesExtension,
   ParticleSystem,
   QuadParticles,
-} from '../../../packages/exojs-particles/src/index';
+} from '../../../src/vfx/particles/index';
 import { wireCoreRenderers } from './_coreRenderers';
 
 const canvasSize = 64;

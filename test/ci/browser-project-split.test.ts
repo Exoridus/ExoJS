@@ -68,7 +68,7 @@ describe('WebGPU Core / Media project split', () => {
     expect(core).toContain(
       'exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests, ...webgpuWorkloads]',
     );
-    expect(config).toContain("'packages/exojs-spatial/test/**/browser/webgpu-*.test.ts'");
+    expect(config).toContain("'test/domains/spatial/**/browser/webgpu-*.test.ts'");
     expect(config).toMatch(
       /name: 'browser-webgpu-lighting-visual',[\s\S]*?include: webgpuLightingVisualTests,[\s\S]*?fileParallelism: false/,
     );
@@ -152,9 +152,7 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     const recordingSource = readFileSync(resolve(repoRoot, recordings[0]), 'utf8');
     expect(recordingSource).toContain("['interior', 'hd2d', 'vfx', 'radiance-rooms']");
     const core = config.split("name: 'browser-webgl-chromium',")[1]?.split('instances:')[0];
-    expect(core).toContain(
-      "include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts']",
-    );
+    expect(core).toContain("include: ['test/rendering/browser/webgl2-*.test.ts', 'test/domains/spatial/**/browser/webgl2-*.test.ts']");
     expect(core).toContain('exclude: [...configDefaults.exclude, ...webglLightingVisualTests, ...webglWorkloads]');
     expect(config).toMatch(
       /name: 'browser-webgl-lighting-visual',[\s\S]*?include: webglLightingVisualTests,[\s\S]*?fileParallelism: false/,
@@ -176,9 +174,7 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
 
     expect(recordings.some(path => /spatial-lighting|shader-compile|gpu-probe/.test(path))).toBe(false);
     const firefox = config.split("name: 'browser-webgl-firefox',")[1]?.split('},')[0];
-    expect(firefox).toContain(
-      "include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts']",
-    );
+    expect(firefox).toContain("include: ['test/rendering/browser/webgl2-*.test.ts', 'test/domains/spatial/**/browser/webgl2-*.test.ts']");
     expect(firefox).toContain('exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads]');
     const workloads = /const firefoxWebglWorkloads = \[([^\]]+)\]/.exec(config)?.[1];
     expect(workloads).toContain("'test/rendering/browser/webgl2-lighting-showcases.test.ts'");
@@ -201,7 +197,7 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(new Set(files).size).toBe(files.length);
     expect(config).toContain("{ name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads }");
 
-    const inventory = globSync(['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'], {
+    const inventory = globSync(['test/rendering/browser/webgl2-*.test.ts', 'test/domains/spatial/**/browser/webgl2-*.test.ts'], {
       cwd: repoRoot,
     }).map(file => file.replaceAll('\\', '/'));
     expect(inventory).toEqual(expect.arrayContaining(files));

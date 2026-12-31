@@ -1,6 +1,6 @@
 ---
 title: 'Aseprite sprite sheets'
-description: 'Load native Aseprite documents and JSON sprite sheet exports as AsepriteSheet assets through the official @codexo/exojs-aseprite extension.'
+description: 'Load native Aseprite documents and JSON sprite sheet exports as AsepriteSheet assets through the @codexo/exojs/aseprite importer.'
 ---
 
 import Callout from '../../../components/Callout.astro';
@@ -8,20 +8,20 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Aseprite sprite sheets
 
-[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The official `@codexo/exojs-aseprite` package loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
+[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The `@codexo/exojs/aseprite` importer loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
 
-> **Note:** `AsepriteSheet` ships as an official ExoJS extension package, separate from the core. Install `@codexo/exojs-aseprite` alongside `@codexo/exojs`:
+> This importer is included with Core.
 > ```sh
-> npm install --save-exact @codexo/exojs @codexo/exojs-aseprite
+> npm install --save-exact @codexo/exojs
 > ```
 
 Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet**, with *Output → JSON Data* enabled). Either *Array* or *Hash* frame layout works, and tags become animation clips.
 
 ## Loading a native document
 
-Import `AsepriteBinaryAssetType` from `@codexo/exojs-aseprite/binary` and call `await loader.load({ type: AsepriteBinaryAssetType, source: 'sprites/hero.aseprite' })`. The same type accepts `.ase`. It reads the authored file, composites its cels into a sheet-owned atlas at runtime and returns an `AsepriteSheet`. Use `sheet.createAnimatedSprite().play('walk')` with a tag authored in the file. Compressed cels require `DecompressionStream`.
+Import `AsepriteBinaryAssetType` from `@codexo/exojs/aseprite` and call `await loader.load({ type: AsepriteBinaryAssetType, source: 'sprites/hero.aseprite' })`. The same type accepts `.ase`. It reads the authored file, composites its cels into a sheet-owned atlas at runtime and returns an `AsepriteSheet`. Use `sheet.createAnimatedSprite().play('walk')` with a tag authored in the file. Compressed cels require `DecompressionStream`.
 
-Register `asepriteBinaryImport` from `@codexo/exojs-aseprite/formats` for typed imports. The analyzer reads names without inflating cels. For a project with both formats, use `.aseprite.json` for exports or name `AsepriteAssetType` explicitly for a plain `.json` export. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) pairs both formats with Tiled maps.
+Register `asepriteBinaryImport` from `@codexo/exojs/aseprite/formats` for typed imports. The analyzer reads names without inflating cels. For a project with both formats, use `.aseprite.json` for exports or name `AsepriteAssetType` explicitly for a plain `.json` export. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) pairs both formats with Tiled maps.
 
 ## Loading a sheet
 
@@ -32,7 +32,7 @@ The JSON extension claims `.aseprite.json`, so `loader.load('hero.json')` falls 
 Load the JSON export by class. The type is installed on the loading `Application` on first use, so no `extensions` entry is needed:
 
 ```ts
-import { AsepriteSheet } from '@codexo/exojs-aseprite';
+import { AsepriteSheet } from '@codexo/exojs/aseprite';
 
 const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
 ```
@@ -42,10 +42,10 @@ The id-addressed form `{ type: 'asepriteSheet', source }` carries no runtime typ
 ## Migrating from extension registration
 
 ```diff
-- import { asepriteExtension } from '@codexo/exojs-aseprite';
+- import { asepriteExtension } from '@codexo/exojs/aseprite';
 - const app = new Application({ extensions: [asepriteExtension] });
 - const sheet = await loader.load({ type: 'asepriteSheet', source: 'sprites/hero.json' });
-+ import { AsepriteSheet } from '@codexo/exojs-aseprite';
++ import { AsepriteSheet } from '@codexo/exojs/aseprite';
 + const app = new Application();
 + const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
 ```
@@ -103,7 +103,7 @@ Aseprite frame tags can also carry a `repeat` field — a numeric string (`"1"`,
 - `repeat: "3"` → the clip plays exactly three full cycles through its (possibly direction-expanded) frame sequence, then stops.
 
 ```ts
-import { AsepriteSheet } from '@codexo/exojs-aseprite';
+import { AsepriteSheet } from '@codexo/exojs/aseprite';
 
 const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
 const player = sheet.createAnimatedSprite();
@@ -184,6 +184,6 @@ The scope that loads an `AsepriteSheet` owns its claim, and a JSON sheet's depen
 
 ## Where to look next
 
-- **Package README:** [`@codexo/exojs-aseprite`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/README.md) — install, entry points, and the supported-format matrix.
+- **Importer reference:** [`@codexo/exojs/aseprite`](https://github.com/Exoridus/ExoJS/blob/next/docs/domains/aseprite.md) — install, entry points, and the supported-format matrix.
 - **API reference:** [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) documents `clips`, `slices`, `spritesheet`, and `createAnimatedSprite()`; [`AnimatedSprite`](/ExoJS/api/animated-sprite/) documents clip definition (`repeat`, `frameDurations`, `frameOffsets`) and playback; [`Loader`](/ExoJS/api/loader/) documents `load(...)` and explicit `{ type, source }` descriptors.
 - **Guides:** [Sprites](/ExoJS/guide/rendering/sprites/) and [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) cover the rendering and asset model the sheet plugs into.

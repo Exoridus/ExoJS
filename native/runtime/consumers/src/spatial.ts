@@ -10,7 +10,7 @@ import {
   Node3D,
   SpatialView,
   TextureArray3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 
 import { ConsumerScene } from './ConsumerScene.ts';

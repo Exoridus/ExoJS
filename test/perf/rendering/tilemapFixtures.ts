@@ -8,7 +8,7 @@
  */
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, tilemapExtension, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
@@ -16,7 +16,7 @@ import { TextureRegion } from '#rendering/texture/TextureRegion';
 // Internal chunk-geometry rebuild counter (test/perf instrumentation). Imported
 // from the package's exact source file so it shares the module instance the chunk
 // nodes use (same absolute path Vite resolves `./chunkGeometry` to).
-import { getTileGeometryRebuildCount, resetTileGeometryRebuildCount } from '../../../packages/exojs-tilemap/src/chunkGeometry';
+import { getTileGeometryRebuildCount, resetTileGeometryRebuildCount } from '../../../src/tilemap/chunkGeometry';
 
 /** Materialise the tilemap renderer binding into a harness backend. */
 export const wireTilemapRenderers = (backend: RenderBackend): void => {

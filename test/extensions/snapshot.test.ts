@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Extension } from '#extensions/Extension';
-import { buildSnapshot, EMPTY_SNAPSHOT } from '#extensions/snapshot';
+import type { Extension } from '#core/extensions/Extension';
+import { buildSnapshot, EMPTY_SNAPSHOT } from '#core/extensions/snapshot';
 
 import { testAssetType } from '../assets/test-asset-type';
 

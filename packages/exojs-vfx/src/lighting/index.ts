@@ -1,1 +1,0 @@
-export { LightEffectLayerType } from './LightEffectLayerType';

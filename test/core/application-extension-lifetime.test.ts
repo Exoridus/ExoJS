@@ -10,7 +10,7 @@ import type { MockInstance } from 'vitest';
 import { Application } from '#core/Application';
 import type { System } from '#core/System';
 import { seconds } from '#core/units';
-import type { Extension } from '#extensions/Extension';
+import type { Extension } from '#core/extensions/Extension';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({
   WebGl2Backend: vi.fn().mockImplementation(function () {

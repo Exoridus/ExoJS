@@ -61,13 +61,13 @@ const loadPreview = (snapshot: string | null) => {
   return { blobs, events, dataset, storage, imports };
 };
 
-it('resolves native and JSON map and sprite imports to their separate entry points', () => {
+it('resolves Tiled separately and sprite and level imports through Core', () => {
   const { imports } = loadPreview('{}');
 
   expect(imports['@codexo/exojs-tiled']).toBe('./vendor/exojs-tiled/esm/index.js?no-cache=1');
   expect(imports['@codexo/exojs-tiled/xml']).toBe('./vendor/exojs-tiled/esm/xml.js?no-cache=1');
-  expect(imports['@codexo/exojs-aseprite']).toBe('./vendor/exojs-aseprite/esm/index.js?no-cache=1');
-  expect(imports['@codexo/exojs-aseprite/binary']).toBe('./vendor/exojs-aseprite/esm/binary.js?no-cache=1');
+  expect(imports['@codexo/exojs/aseprite']).toBe('./vendor/exojs/esm/importers/aseprite/index.js?no-cache=1');
+  expect(imports['@codexo/exojs/ldtk']).toBe('./vendor/exojs/esm/importers/ldtk/index.js?no-cache=1');
 });
 
 it('resolves Crystal Dunes imports through the deployed public entries', () => {
@@ -77,7 +77,7 @@ it('resolves Crystal Dunes imports through the deployed public entries', () => {
     exports: Record<string, { import: string }>;
   };
   const specifiers = [...example.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]!);
-  expect(specifiers).toContain('@codexo/exojs/spatial');
+  expect(specifiers).toContain('@codexo/exojs/rendering/3d');
 
   for (const specifier of specifiers) {
     expect(imports[specifier], `Unresolved example import: ${specifier}`).toBeDefined();

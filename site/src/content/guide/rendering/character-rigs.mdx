@@ -418,8 +418,7 @@ A mesh can carry named `shapes` (blend shapes): one `x, y` offset per vertex, in
 
 ```ts
 import { AnimationClip } from '@codexo/exojs/animation';
-import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
-import type { SkeletonRegion } from '@codexo/exojs/skeleton';
+import { Skeleton, SkeletonData, type SkeletonRegion } from '@codexo/exojs/skeleton';
 
 declare const face: SkeletonRegion;
 
@@ -475,12 +474,12 @@ export const framedView: SkeletonDefinition = {
 
 ### Importing Spine data
 
-The importer is its own entry, `@codexo/exojs/skeleton/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
+The importer is its own entry, `@codexo/exojs/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
 
 ```ts
 import type { Texture } from '@codexo/exojs/rendering';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
-import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
+import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/spine';
 
 declare const spineJson: unknown;
 declare const atlasText: string;

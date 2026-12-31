@@ -72,8 +72,8 @@ const ALLOWED: ReadonlyArray<{ readonly file: string; readonly reason: string }>
     reason: 'same facade shape as `Asset.ts`: the public `Assets` value is `AssetsImpl` retyped, and the class stays unexported',
   },
   {
-    file: 'src/renderer-sdk.ts',
-    reason: 'the file name is the published `@codexo/exojs/renderer-sdk` subpath, so it names an entry point rather than a symbol',
+    file: 'src/rendering/sdk.ts',
+    reason: 'the file name is the published `@codexo/exojs/rendering/sdk` subpath, so it names an entry point rather than a symbol',
   },
 ];
 

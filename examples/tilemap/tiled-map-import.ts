@@ -2,8 +2,7 @@ import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from 
 import { type AssetLoadHandle } from '@codexo/exojs/assets';
 import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text, View } from '@codexo/exojs/rendering';
 import { ObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
-import { AsepriteAssetType, type AsepriteSheet } from '@codexo/exojs-aseprite';
-import { AsepriteBinaryAssetType } from '@codexo/exojs-aseprite/binary';
+import { AsepriteAssetType, type AsepriteSheet, AsepriteBinaryAssetType } from '@codexo/exojs/aseprite';
 import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';

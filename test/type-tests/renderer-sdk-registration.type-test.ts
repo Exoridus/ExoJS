@@ -13,7 +13,7 @@ import {
   type Renderer,
   RendererRegistry,
   type WebGl2Backend,
-} from '@codexo/exojs/renderer-sdk';
+} from '@codexo/exojs/rendering/sdk';
 import { Drawable, RenderBackendType } from '@codexo/exojs/rendering';
 
 // Two distinct drawable subtypes - distinguished by a literal `kind` field so

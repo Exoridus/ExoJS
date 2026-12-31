@@ -31,7 +31,7 @@
       "slug": "assets/ldtk",
       "status": "improved",
       "reason": "Add a complete level entry; correct URL resolution, world placement and dependency lifetimes.",
-      "evidence": ["packages/exojs-ldtk/src/url.ts", "packages/exojs-ldtk/src/ldtkToTileMap.ts", "examples/guides/ldtk/level-scene.ts"],
+      "evidence": ["src/importers/ldtk/url.ts", "src/importers/ldtk/ldtkToTileMap.ts", "examples/guides/ldtk/level-scene.ts"],
       "milestone": "foundations"
     },
     {

@@ -1,5 +1,5 @@
 import { Application, BehaviorComponent, Color, FixedResolutionCanvasSizing, Scene, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';
 import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
 import {
   BoxShape,

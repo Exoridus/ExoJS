@@ -17,7 +17,7 @@
  * They never take part in its identity.
  */
 
-import type { AssetPack } from '#assets/pack/AssetPack';
+import type { AssetPack } from '#assets/exopack/AssetPack';
 
 import type { AssetConstructor } from './AssetConstructor';
 

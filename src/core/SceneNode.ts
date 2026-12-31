@@ -1,5 +1,5 @@
 import { releaseNodeReadAssets } from '#core/serialization/deserializeOwnership';
-import type { SerializerBinding } from '#extensions/Extension';
+import type { SerializerBinding } from '#core/extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
 import { Bounds } from '#math/Bounds';
 import type { Circle } from '#math/Circle';

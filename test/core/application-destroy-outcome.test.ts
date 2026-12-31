@@ -17,7 +17,7 @@ import {
   type SceneTransitionSession,
 } from '#core/scene/SceneTransition';
 import type { System } from '#core/System';
-import type { Extension } from '#extensions/Extension';
+import type { Extension } from '#core/extensions/Extension';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({
   WebGl2Backend: vi.fn().mockImplementation(function () {

@@ -1,6 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { type AnimationController } from '@codexo/exojs/animation';
-import { createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { type AnimationController, createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/animation';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import { Keyboard } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
@@ -13,8 +12,9 @@ import {
   Node3D,
   type SpatialPickOptions,
   type SpatialPickResult,
-} from '@codexo/exojs/spatial';
-import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+  PbrEnvironment,
+  PbrMaterial3D,
+} from '@codexo/exojs/rendering/3d';
 import { type Button, Label } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';

@@ -3,7 +3,7 @@
 import type { Application } from '#core/Application';
 import type { RenderingApplicationOptions } from '#core/application/ApplicationOptions';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
@@ -29,7 +29,7 @@ import { WebGpuMeshRenderer } from '#rendering/webgpu/WebGpuMeshRenderer';
 import { WebGpuSpriteRenderer } from '#rendering/webgpu/WebGpuSpriteRenderer';
 import { WebGpuTextRenderer } from '#rendering/webgpu/WebGpuTextRenderer';
 
-import { particlesExtension, ParticleSystem } from '../../packages/exojs-particles/src/index';
+import { particlesExtension, ParticleSystem } from '../../src/vfx/particles/index';
 
 /**
  * The 2D-context stub `test/setup-env.vitest.ts` installs globally. Tests that

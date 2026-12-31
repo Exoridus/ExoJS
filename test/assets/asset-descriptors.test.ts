@@ -8,7 +8,7 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import { textureSeamlessAdapter } from '#assets/seamless';
 import { Json } from '#assets/tokens';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 import { testAssetType } from './test-asset-type';

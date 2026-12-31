@@ -1,5 +1,5 @@
 import { type Seconds } from '@codexo/exojs';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { BlendModes, type Texture } from '@codexo/exojs/rendering';
 import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs/vfx';
 

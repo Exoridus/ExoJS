@@ -1,11 +1,8 @@
 /**
  * Builds the core package: `exo.esm.js`, `exo.debug.esm.js`, and the
- * preserveModules `dist/esm` tree (with declarations) including every runtime
- * module under `dist/esm/<subpath>/`.
- *
- * Bundling runs on Rolldown; declarations are a separate `tsc
- * --emitDeclarationOnly` pass, since Rolldown has no declaration emitter. Core
- * and runtime modules share one declaration program.
+ * preserveModules `dist/esm` tree with declarations for all public entries.
+ * Rolldown bundles the JavaScript. TypeScript emits declarations from the same
+ * source tree.
  * `EXOJS_ENV=development` selects the dev build (`pnpm build:dev`); `--watch`
  * runs Rolldown's watch mode instead of a single build (`pnpm build:watch`)
  * and skips declarations - they are not part of the inner dev loop this mode
@@ -16,32 +13,20 @@
  * v0.20. A script-tag consumer uses a module script with an import map against
  * `dist/esm` (see the migration guide).
  */
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative as relativePath, resolve as resolvePath } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cpSync, mkdirSync, globSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, relative as relativePath, resolve as resolvePath } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
 import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
-import { createRuntimeModuleBuildOptions, type RuntimeModule } from '@codexo/exojs-config/rolldown';
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
 import { build as buildWorker, type BuildOptions, context as workerContext } from 'esbuild';
 import { type OutputOptions, type Plugin, type PreRenderedChunk, rolldown, type RolldownOptions, watch } from 'rolldown';
 
 import { relativeDeclarationSpecifier, rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
 import { copyNativeBasisNotices, verifyNativeBasisArtifacts, verifyNativeBasisBuildImports } from './lib/native-basis-artifacts.ts';
-import { runtimeSources } from './lib/runtime-entries.ts';
-import {
-  createShippedLayout,
-  moduleOfShipped,
-  moduleOfSource,
-  relativeSpecifier,
-  resolveCoreExport,
-  resolvePackageImportSource,
-  shippedPathForSource,
-  SOURCE_CONDITIONS,
-} from './lib/shipped-specifiers.ts';
-import { RUNTIME_MODULES } from './release/lockstep-packages.ts';
+import { runtimeEntries } from './lib/runtime-entries.ts';
 import { coreSourceRoots, writeSourceStamp } from './source-hash.ts';
 
 const rootDir = resolvePath(dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,10 +36,7 @@ const watchMode = process.argv.includes('--watch');
 // still honored as a fallback for anything that invokes this script directly
 // with the env var set (matching the previous `rollup -c` convention).
 const buildMode = process.argv.includes('--dev') || process.env.EXOJS_ENV === 'development' ? 'development' : 'production';
-// One version for the whole tarball: runtime modules ship inside Core, so their
-// `__VERSION__` is Core's, not whatever their private source manifest says.
 const defines = createBuildDefinesFromRepo({ mode: buildMode, packageDir: rootDir });
-const layout = createShippedLayout(rootDir);
 
 // Activates the package-private `@codexo/exojs-source` condition in package.json#imports
 // so `#*` resolves to ./src/*.ts at build time. preserveModules then rewrites the
@@ -165,14 +147,14 @@ const basisWorkerUrls = (): Plugin => ({
 
 // Keep the glTF module worker self-contained, including for direct ESM consumers.
 const meshoptWorker: BuildOptions = {
-  entryPoints: [resolvePath(rootDir, 'packages/exojs-spatial/src/gltf/meshopt/meshopt.worker.ts')],
-  outfile: resolvePath(rootDir, 'dist/esm/spatial/gltf/meshopt/meshopt.worker.js'),
+  entryPoints: [resolvePath(rootDir, 'src/importers/gltf/meshopt/meshopt.worker.ts')],
+  outfile: resolvePath(rootDir, 'dist/esm/importers/gltf/meshopt/meshopt.worker.js'),
   bundle: true,
   format: 'esm',
   platform: 'browser',
   target: 'es2022',
   minify: true,
-  conditions: ['@codexo/exojs-spatial-source', '@codexo/exojs-source'],
+  conditions: ['@codexo/exojs-source'],
   define: { __DEV__: 'false' },
 };
 
@@ -213,8 +195,6 @@ const bundled = (minify: boolean): RolldownOptions => ({
   output: { file: 'dist/exo.esm.js', format: 'es', sourcemap: true, minify },
 });
 
-// The single-file family (`exo.esm.js` + `exo.debug.esm.js`) carries Core only;
-// the runtime modules ship in the `dist/esm` tree alone.
 const debugBundled = (minify: boolean): RolldownOptions => ({
   ...shared,
   input: 'src/debug/index.ts',
@@ -242,13 +222,15 @@ const debugBundled = (minify: boolean): RolldownOptions => ({
 
 const modules = (): RolldownOptions => ({
   ...shared,
-  // `src/extensions/index.ts` is deliberately absent: it exports nothing but
-  // types, so bundling it produced an empty chunk. Its declaration still comes
-  // from the separate `tsc --emitDeclarationOnly` pass, which is all the
-  // `./extensions` subpath resolves to.
-  input: Object.values(runtimeSources).filter(source => source.startsWith('src/') && source !== 'src/extensions/index.ts'),
+  input: runtimeEntries.map(entry => entry.source),
   resolve: { conditionNames: sourceConditions, mainFields: ['module', 'browser', 'main'] },
-  plugins: [basisWorkerUrls(), ...shaderAndWorkletPlugins(false), ...codecovBundlePlugin('exo-esm-modules')],
+  plugins: [
+    basisWorkerUrls(),
+    createShaderPlugin({ minify: true }),
+    createWorkletPlugin({ minify: false }),
+    createWorkerPlugin({ minify: true }),
+    ...codecovBundlePlugin('exo-esm-modules'),
+  ],
   output: {
     dir: 'dist/esm',
     format: 'es',
@@ -268,229 +250,57 @@ const modules = (): RolldownOptions => ({
   },
 });
 
-// Everything a runtime module imports from outside itself is a Core specifier:
-// Core, a Core subpath, or a sibling module. Each is emitted as a relative path
-// to the file the Core manifest exports for it, so the module joins the one
-// Core instance instead of naming a package. Anything else under `@codexo/` -
-// a retired package name in particular - fails the build: resolving it through
-// `node_modules` would bundle a second copy.
-const resolveRuntimeModuleExternal = (specifier: string, importer: string | undefined): string | undefined => {
-  if (!specifier.startsWith('@codexo/')) {
-    return undefined;
-  }
-
-  const target = resolveCoreExport(layout, specifier, 'js');
-
-  if (target === undefined) {
-    throw new Error(
-      `${importer ?? 'a runtime module'} imports "${specifier}"; runtime modules may only import @codexo/exojs and its subpaths.`,
-    );
-  }
-
-  return target;
-};
-
-const assertNoSubpathCollision = (): void => {
-  const coreDirectories = new Set(
-    readdirSync(layout.coreSourceRoot, { withFileTypes: true })
-      .filter(entry => entry.isDirectory())
-      .map(entry => entry.name),
-  );
-
-  for (const module of RUNTIME_MODULES) {
-    if (coreDirectories.has(module.subpath)) {
-      throw new Error(`Runtime module subpath "${module.subpath}" collides with the Core source directory src/${module.subpath}.`);
-    }
-  }
-};
-
-const runtimeModuleJobs = async (): Promise<RolldownOptions[]> => {
-  assertNoSubpathCollision();
-
-  return Promise.all(
-    RUNTIME_MODULES.map(async module => {
-      const config = resolvePath(rootDir, module.dir, 'rolldown.config.ts');
-      const { default: descriptor } = (await import(pathToFileURL(config).href)) as { default: Readonly<RuntimeModule> };
-
-      return createRuntimeModuleBuildOptions(descriptor, {
-        outDir: resolvePath(rootDir, 'dist', 'esm', module.subpath),
-        defines,
-        bundleName: `exo-esm-${module.subpath}`,
-        resolveExternal: resolveRuntimeModuleExternal,
-      });
-    }),
-  );
-};
-
 const runJob = async (options: RolldownOptions): Promise<void> => {
   const bundle = await rolldown(options);
   await bundle.write(options.output as OutputOptions);
   await bundle.close();
 };
 
-const DECLARATION_STAGING = resolvePath(rootDir, 'dist', '.declarations');
-
-/** Resolve the root file set with the same native compiler that emits declarations. */
-const programFiles = (configPath: string): string[] => {
-  const result = runTypeScriptCompiler(['--showConfig', '-p', configPath], { cwd: rootDir, stdio: 'pipe' });
-
-  if (result.status !== 0) {
-    throw new Error(`cannot read ${configPath}: ${result.output}`);
-  }
-
-  let parsed: { files?: unknown };
-
-  try {
-    parsed = JSON.parse(result.output) as { files?: unknown };
-  } catch {
-    throw new Error(`cannot parse native config ${configPath}: ${result.output}`);
-  }
-
-  if (!Array.isArray(parsed.files) || !parsed.files.every(file => typeof file === 'string')) {
-    throw new Error(`native config ${configPath} did not supply an explicit file list`);
-  }
-
-  return parsed.files.map(file => resolvePath(dirname(configPath), file));
-};
-
-const listFiles = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const path = join(dir, entry.name);
-
-    return entry.isDirectory() ? listFiles(path) : [path];
-  });
-
-/**
- * Where an emitted declaration (or declaration map) ships: Core sources under
- * `dist/esm/`, a runtime module's sources under `dist/esm/<subpath>/`.
- */
-const shippedDeclarationPath = (stagingOut: string, emitted: string): string => {
-  const source = resolvePath(rootDir, relativePath(stagingOut, emitted));
-  const match = /\.d\.ts(\.map)?$/.exec(source);
-  const shipped = match === null ? undefined : shippedPathForSource(layout, `${source.slice(0, match.index)}.ts`);
-
-  if (match === null || shipped === undefined) {
-    throw new Error(`declaration emit produced ${emitted}, which belongs to no shipped source tree`);
-  }
-
-  return `${shipped}.d.ts${match[1] ?? ''}`;
-};
-
-/**
- * The specifier a shipped declaration has to use instead of `specifier`, or
- * `undefined` to keep it. A runtime module's declarations name Core, its
- * subpaths and sibling modules through relative paths to the exported files,
- * and their own `#` imports through the module's place in the Core tree, so no
- * consumer needs the source repository's resolution to read them. Core's own
- * `#` imports keep resolving through the Core `imports` map, except where they
- * point into a runtime module.
- *
- * Every extensionless relative specifier gains the explicit `.js` (or
- * `/index.js`) of the declaration it names. The emitter keeps specifiers as
- * written, and Node's own resolution (`NodeNext`) rejects a relative ESM import
- * without an extension, so without this a NodeNext consumer could not read any
- * shipped declaration.
- */
-const shippedDeclarationSpecifier = (file: string, specifier: string, shipped: ReadonlySet<string>): string | undefined => {
-  const module = moduleOfShipped(layout, file);
-
-  if (specifier.startsWith('./') || specifier.startsWith('../')) {
-    return relativeDeclarationSpecifier(file, specifier, shipped);
-  }
-
-  const toDeclarationSpecifier = (target: string): string => relativeSpecifier(file, target).replace(/\.d\.ts$/, '.js');
-
-  if (specifier.startsWith('#')) {
-    const source = resolvePackageImportSource(module?.packageDir ?? rootDir, specifier);
-    const shipped = source === undefined ? undefined : shippedPathForSource(layout, source);
-
-    if (source === undefined || shipped === undefined) {
-      throw new Error(`${file}: cannot resolve "${specifier}" to a shipped source`);
-    }
-
-    return module === undefined && moduleOfSource(layout, source) === undefined ? undefined : toDeclarationSpecifier(`${shipped}.d.ts`);
-  }
-
-  if (module !== undefined && specifier.startsWith('@codexo/')) {
-    const target = resolveCoreExport(layout, specifier, 'types');
-
-    if (target === undefined) {
-      throw new Error(`${file}: runtime module declarations may only name @codexo/exojs and its subpaths, found "${specifier}"`);
-    }
-
-    return toDeclarationSpecifier(target);
-  }
-
-  return undefined;
-};
-
-/** Re-anchors a moved declaration map's `sources` to the source files they named before the move. */
-const relocateDeclarationMap = (from: string, to: string): string => {
-  const map = JSON.parse(readFileSync(from, 'utf8')) as { sources: string[] };
-  map.sources = map.sources.map(source => relativePath(dirname(to), resolvePath(dirname(from), source)).replaceAll('\\', '/'));
-
-  return JSON.stringify(map);
-};
-
-const emitDeclarations = async (): Promise<void> => {
-  const stagingOut = join(DECLARATION_STAGING, 'out');
-  const configs = [
-    resolvePath(rootDir, 'tsconfig.json'),
-    ...RUNTIME_MODULES.map(module => resolvePath(rootDir, module.dir, 'tsconfig.json')),
-  ];
-  const files = [...new Set(configs.flatMap(programFiles))];
-  const configPath = join(DECLARATION_STAGING, 'tsconfig.json');
-
-  rmSync(DECLARATION_STAGING, { recursive: true, force: true });
-  mkdirSync(DECLARATION_STAGING, { recursive: true });
-  writeFileSync(
-    configPath,
-    JSON.stringify(
-      {
-        extends: resolvePath(rootDir, 'tsconfig.json'),
-        compilerOptions: { rootDir, outDir: stagingOut, declarationDir: stagingOut, customConditions: SOURCE_CONDITIONS },
-        files,
-        include: [],
-      },
-      null,
-      2,
-    ),
+const emitDeclarations = (): void => {
+  const { status } = runTypeScriptCompiler(
+    [
+      '-p',
+      'tsconfig.json',
+      '--emitDeclarationOnly',
+      '--rootDir',
+      'src',
+      '--declarationDir',
+      'dist/esm',
+      '--inlineSources',
+      '--incremental',
+      'false',
+    ],
+    { cwd: rootDir },
   );
 
-  try {
-    const { status } = runTypeScriptCompiler(['-p', configPath, '--emitDeclarationOnly', '--inlineSources', '--incremental', 'false'], {
-      cwd: rootDir,
+  if (status !== 0) {
+    throw new Error(`declaration emit failed (tsc exit ${status})`);
+  }
+
+  // NodeNext needs explicit extensions on relative imports. The package's
+  // private #* map already points at the matching declaration in this tree.
+  const declarations = new Set(globSync('dist/esm/**/*.d.ts', { cwd: rootDir }).map(path => resolvePath(rootDir, path)));
+
+  for (const file of declarations) {
+    const source = readFileSync(file, 'utf8');
+    const rewritten = rewriteModuleSpecifiers(file, source, specifier => {
+      if (specifier.startsWith('#') && !declarations.has(resolvePath(rootDir, 'dist/esm', `${specifier.slice(1)}.d.ts`))) {
+        throw new Error(`${file}: cannot resolve "${specifier}" to a shipped declaration`);
+      }
+
+      return relativeDeclarationSpecifier(file, specifier, declarations);
     });
 
-    if (status !== 0) {
-      throw new Error(`declaration emit failed (tsc exit ${status})`);
+    if (source !== rewritten) {
+      writeFileSync(file, rewritten);
     }
-
-    const emitted = listFiles(stagingOut).map(file => ({ file, target: shippedDeclarationPath(stagingOut, file) }));
-    const shipped = new Set(emitted.map(entry => entry.target).filter(target => target.endsWith('.d.ts')));
-
-    for (const { file, target } of emitted) {
-      mkdirSync(dirname(target), { recursive: true });
-
-      if (target.endsWith('.map')) {
-        writeFileSync(target, relocateDeclarationMap(file, target));
-      } else {
-        const text = readFileSync(file, 'utf8');
-        writeFileSync(
-          target,
-          rewriteModuleSpecifiers(target, text, specifier => shippedDeclarationSpecifier(target, specifier, shipped)),
-        );
-      }
-    }
-  } finally {
-    rmSync(DECLARATION_STAGING, { recursive: true, force: true });
   }
 };
 
 if (watchMode) {
   await emitBasisRuntime();
   await (await workerContext(meshoptWorker)).watch();
-  const jobs = [bundled(false), debugBundled(false), modules(), ...(await runtimeModuleJobs())];
+  const jobs = [bundled(false), debugBundled(false), modules()];
   const watcher = watch(jobs as never);
   watcher.on('event', event => {
     if (event.code === 'BUNDLE_END') {
@@ -506,15 +316,13 @@ if (watchMode) {
     }
   });
 } else {
-  // The runtime modules come after the Core tree they import.
-  const moduleJobs = await runtimeModuleJobs();
-  const jobs = [bundled(true), debugBundled(true), modules(), ...moduleJobs];
+  const jobs = [bundled(true), debugBundled(true), modules()];
 
   for (const job of jobs) {
     await runJob(job);
   }
 
-  await emitDeclarations();
+  emitDeclarations();
   await emitBasisRuntime();
   await buildWorker(meshoptWorker);
   writeSourceStamp(coreSourceRoots(rootDir), resolvePath(rootDir, 'dist'));

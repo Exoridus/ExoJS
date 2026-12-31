@@ -56,7 +56,7 @@ const bundle = async (engine: Engine, source: boolean, sync: boolean, allocation
             alias: {
               ...runtimeAliases(REPO_ROOT, true),
             },
-            conditions: ['@codexo/exojs-source', '@codexo/exojs-spatial-source'],
+            conditions: ['@codexo/exojs-source'],
             loader: { '.frag': 'text', '.vert': 'text', '.wgsl': 'text' } as const,
             define: { __DEV__: 'false', __VERSION__: '"source"', __REVISION__: '"source"' },
           }

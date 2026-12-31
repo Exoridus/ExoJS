@@ -131,7 +131,7 @@ export type LeaflessAssetKind = 'bmFont' | 'font' | 'image' | 'svg' | 'music' | 
  * bare resource while returning an `AssetRef` wrapper at runtime.
  *
  * ```ts
- * declare module '@codexo/exojs/assets' {
+ * declare module '#assets/AssetDefinitions' {
  *   interface AssetDefinitions {
  *     tileMap: { resource: TileMap; config: { source: string }; isValue: true };
  *   }
@@ -167,7 +167,7 @@ export type ValueAssetKind = CoreValueAssetKind | DeclaredValueAssetKind;
  * ```ts
  * import '@codexo/exojs/assets';
  *
- * declare module '@codexo/exojs/assets' {
+ * declare module '#assets/AssetDefinitions' {
  *   interface ExtensionKindMap { 'atlas.json': 'spriteAtlas'; }
  * }
  * ```

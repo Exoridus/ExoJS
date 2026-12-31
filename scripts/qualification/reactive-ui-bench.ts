@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import type { Observable, ReadonlyObservable } from '@codexo/exojs';
-import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import type { Container, RenderingContext, RenderNode } from '@codexo/exojs/rendering';
 import { buildSync, version as esbuildVersion } from 'esbuild';
 import { chromium } from 'playwright';

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import type { Application } from '@codexo/exojs';
-import type { GridSpace, PathResult } from '@codexo/exojs/navigation/2d';
+import type { GridSpace, PathResult } from '@codexo/exojs/navigation';
 import type { CharacterMovementComponent, MouseJoint, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { Container, Graphics, Sprite, View } from '@codexo/exojs/rendering';
 import type { ChunkStreamer, MapObjectDescriptor, TileLayer, TileMap } from '@codexo/exojs/tilemap';

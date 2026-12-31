@@ -46,10 +46,7 @@
     // the program type-checks against whatever build output happens to be lying
     // around, and fails outright on a clean checkout that has none.
     "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source",
-      "@codexo/exojs-spatial-source"
+      "@codexo/exojs-source"
     ],
     "allowImportingTsExtensions": true,
     "allowJs": true,

@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { posix } from 'node:path';
 
+import { unknownDomain } from './domains.ts';
+
 const GRAPH_MODULE = /\.(?:[cm]?[jt]sx?|vert|frag|glsl|wgsl|json)$/;
 const SOURCE_TREE = /^(?:src|test|examples)\/|^packages\/[^/]+\/(?:src|test)\/|^site\/src\//;
 const COMMIT = /^(?:[a-f\d]{40}|[a-f\d]{64})$/i;
@@ -13,6 +15,7 @@ export const isRelatedEligible = (files: readonly string[], exists: (file: strin
     file =>
       posix.normalize(file) === file &&
       SOURCE_TREE.test(file) &&
+      !unknownDomain(file) &&
       GRAPH_MODULE.test(file) &&
       !/\.d\.[cm]?ts$/.test(file) &&
       !file.includes('\0') &&

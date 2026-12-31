@@ -1,5 +1,5 @@
 import { Vector3 } from '@codexo/exojs/math';
-import { MorphToShape3D, ParticleColliders3D, ParticleShape3D, ParticleSystem3D, ShapeCorrespondence3D } from '@codexo/exojs/vfx';
+import { MorphToShape3D, ParticleColliders3D, ParticleShape3D, ParticleSystem3D, ShapeCorrespondence3D } from '@codexo/exojs/vfx/3d';
 import { vi } from 'vitest';
 
 import { createWebGpuTestBackend } from './_backendSetup';

@@ -13,8 +13,8 @@ import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
-import { cascadeUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { transportCascadeShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { cascadeUniforms } from '../../../src/lighting/2d/backends/radianceField';
+import { transportCascadeShader } from '../../../src/lighting/2d/backends/transportShaders';
 import { createWebGl2TestBackend, readWebGl2Pixel, renderWebGl2Once } from './_backendSetup';
 import {
   COARSE_LEVEL,

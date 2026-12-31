@@ -5,9 +5,9 @@ import { ShaderFilter, Sprite, Texture } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
-import { DensityMedium } from '../../../packages/exojs-lighting/src/DensityMedium';
-import { FieldEmission } from '../../../packages/exojs-lighting/src/FieldEmission';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
+import { DensityMedium } from '../../../src/lighting/2d/DensityMedium';
+import { FieldEmission } from '../../../src/lighting/2d/FieldEmission';
 import fragment from '../fixtures/density-seed.frag';
 import wgsl from '../fixtures/density-seed.wgsl';
 import { type ContactBackend, createContactHost } from './_lightmapContact';

@@ -1,7 +1,7 @@
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 
-import { morphShader } from '../../packages/exojs-vfx/src/transitions/ParticleMorphSceneTransition';
-import { particleTransitionShader } from '../../packages/exojs-vfx/src/transitions/particleTransitionShader';
+import { morphShader } from '../../src/vfx/transitions/ParticleMorphSceneTransition';
+import { particleTransitionShader } from '../../src/vfx/transitions/particleTransitionShader';
 
 /** Native static mesh assembly, with generated uniform blocks included. */
 export const particleTransitionShaderSources = [

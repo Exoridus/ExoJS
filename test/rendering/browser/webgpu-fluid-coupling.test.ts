@@ -9,7 +9,7 @@ import {
   type ExchangeParticle,
   fluidMomentum,
   referenceExchange,
-} from '../../../packages/exojs-vfx/test/fluidCouplingReference';
+} from '../../domains/vfx/fluidCouplingReference';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 import { createWebGpuTestBackend } from './_backendSetup';

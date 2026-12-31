@@ -16,7 +16,7 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import { IndexedDbStore } from '#assets/storage/IndexedDbStore';
 import { Connectivity } from '#core/Connectivity';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import type { NetworkHint, NetworkHintSource, PlatformSubscription } from '#platform/PlatformAdapter';
 
 /**

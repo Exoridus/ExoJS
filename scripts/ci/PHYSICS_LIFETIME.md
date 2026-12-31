@@ -21,7 +21,7 @@ idempotent destruction retain their existing behavior. The implementation adds
 no solver, clock, collision-quality, public API or runtime-dependency change.
 
 The permanent ownership regressions are in
-[teardown-retention.test.ts](../../packages/exojs-physics/test/teardown-retention.test.ts).
+[teardown-retention.test.ts](../../test/domains/physics/teardown-retention.test.ts).
 They exercise the retaining paths directly rather than depending on GC timing.
 Related world, removal-event, query, shape-cast, modifier, lifecycle and broadphase
 tests were also run: 170 tests passed for the measured implementation.

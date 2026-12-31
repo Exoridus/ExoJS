@@ -23,10 +23,7 @@
   "extends": ["@codexo/exojs-config/typescript/consumer.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
     "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source",
-      "@codexo/exojs-spatial-source"
+      "@codexo/exojs-source"
     ]
   },
   // `src/typings.d.ts` carries the engine build constants and the ambient

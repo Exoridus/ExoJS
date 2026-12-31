@@ -2,7 +2,7 @@ import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/
 import { Container, Graphics, type RenderingContext, Text } from '@codexo/exojs/rendering';
 import { TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { getLdtkIntGridValueAt, LdtkMap } from '@codexo/exojs-ldtk';
+import { getLdtkIntGridValueAt, LdtkMap } from '@codexo/exojs/ldtk';
 import { choice, demoPanel, toggle } from '@examples/runtime';
 
 // Both levels share a tileset. Each has a Walls IntGrid and an Entities layer.

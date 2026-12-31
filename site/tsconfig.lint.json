@@ -5,10 +5,7 @@
   "extends": ["./tsconfig.json", "../packages/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
     "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-spatial-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source"
+      "@codexo/exojs-source"
     ]
   },
   "include": ["src/home", "src/env.d.ts", "../src/typings.d.ts"]

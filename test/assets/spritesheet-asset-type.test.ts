@@ -3,7 +3,7 @@ import type { MockedFunction } from 'vitest';
 import { MemoryCacheStore } from '#assets/cache/MemoryCacheStore';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { parseSpritesheetDocument, Spritesheet, spritesheetType } from '#rendering/sprite/Spritesheet';
 
 const BASE = 'https://assets.test/';

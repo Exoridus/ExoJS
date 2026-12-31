@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
-import type { PcmCapture, PcmCaptureBlock } from '../../../packages/exojs-audio-fx/src/PcmCapture.ts';
+import type { PcmCapture, PcmCaptureBlock } from '../../../src/audio/dsp/PcmCapture.ts';
 import { browserProfile } from '../../ci/browser-profiles.ts';
 import { computeContentHash, hashTreeFiles } from '../../pages/site-manifest.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../../source-hash.ts';
@@ -331,7 +331,7 @@ try {
           [...(globalThis as CaptureWindow).__musicalCapture.roots].some(node => node.context.state === 'running'),
         );
         result['audio'] = await frame.evaluate(async (specifier: string) => {
-          const { PcmCapture } = (await import(specifier)) as typeof import('../../../packages/exojs-audio-fx/src/index.ts');
+          const { PcmCapture } = (await import(specifier)) as typeof import('../../../src/audio/music/index.ts');
           const state = (globalThis as CaptureWindow).__musicalCapture;
           const roots = [...state.roots];
 

@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics';
 import { Vector3 } from '@codexo/exojs/math';
 import { type ConvexHull3D, createConvexHull3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { Graphics, ScaleModes, Texture } from '@codexo/exojs/rendering';
@@ -13,7 +13,7 @@ import {
   Node3D,
   type SpatialPickResult,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { type Button, Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

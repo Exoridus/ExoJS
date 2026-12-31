@@ -17,7 +17,7 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
@@ -31,8 +31,8 @@ import {
   ParticleSystem,
   RibbonParticles,
   TrailParticles,
-} from '../../../packages/exojs-particles/src/index';
-import { WebGl2ParticleRenderer } from '../../../packages/exojs-particles/src/renderers/WebGl2ParticleRenderer';
+} from '../../../src/vfx/particles/index';
+import { WebGl2ParticleRenderer } from '../../../src/vfx/particles/renderers/WebGl2ParticleRenderer';
 import { readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';

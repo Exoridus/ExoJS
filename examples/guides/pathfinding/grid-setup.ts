@@ -1,4 +1,4 @@
-import { GridSpace } from '@codexo/exojs/navigation/2d';
+import { GridSpace } from '@codexo/exojs/navigation';
 
 declare const isWall: (x: number, y: number) => boolean;
 declare const isMud: (x: number, y: number) => boolean;

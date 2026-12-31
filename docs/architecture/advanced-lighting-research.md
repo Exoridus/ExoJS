@@ -167,7 +167,7 @@ Run the numerical reference and the normal spatial regression target from the re
 
 ```sh
 node --import tsx scripts/qualification/lighting/reference-runner.ts --output .workspace/qualification/lighting/reference-selected.json
-pnpm exec vitest run --project=exojs-spatial packages/exojs-spatial/test/lighting-reference.test.ts
+pnpm exec vitest run test/domains/spatial/lighting-reference.test.ts
 ```
 
 Actual-size comparisons and the retained ray-count/camera sweep are separate commands:

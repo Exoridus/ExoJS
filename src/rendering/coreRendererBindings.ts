@@ -1,6 +1,6 @@
 import type { RenderingApplicationOptions } from '#core/application/ApplicationOptions';
-import { defineRendererBinding } from '#extensions/defineRendererBinding';
-import type { RendererBinding } from '#extensions/Extension';
+import { defineRendererBinding } from '#core/extensions/defineRendererBinding';
+import type { RendererBinding } from '#core/extensions/Extension';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
@@ -26,7 +26,7 @@ import type { Renderer } from './Renderer';
 /**
  * Build the core renderer binding array for a given rendering options config.
  * Text and BitmapText share one binding (same renderer class).
- * Particles are in @codexo/exojs-particles, not in Core.
+ * Particles are in @codexo/exojs/vfx, not in Core.
  * @internal
  */
 export const buildCoreRendererBindings = (options: RenderingApplicationOptions): RendererBinding[] => {

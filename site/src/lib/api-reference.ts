@@ -96,12 +96,12 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
       'Use @codexo/exojs/physics/2d for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
   },
   aseprite: {
-    label: 'Aseprite (official extension)',
-    description: 'The @codexo/exojs-aseprite package: load Aseprite sprite sheets and their frame/tag animation data.',
+    label: 'Aseprite (Core subpath)',
+    description: 'The @codexo/exojs/aseprite subpath: load Aseprite sprite sheets and their frame/tag animation data.',
   },
   ldtk: {
-    label: 'LDtk (official extension)',
-    description: 'The @codexo/exojs-ldtk package: load LDtk levels and layers through the loader.',
+    label: 'LDtk (Core subpath)',
+    description: 'The @codexo/exojs/ldtk subpath: load LDtk levels and layers through the loader.',
   },
   'tilemap-physics': {
     label: 'Tilemap physics (Core subpath)',
@@ -110,12 +110,11 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   lighting: {
     label: 'Lighting (Core subpath)',
     description:
-      'Use @codexo/exojs/lighting/2d for 2D lighting and @codexo/exojs/lighting/3d for spatial lights, clustering and screen-space lighting.',
+      'Use @codexo/exojs/lighting/2d for 2D lighting and @codexo/exojs/lighting/3d for spatial lights. Clustering and screen-space lighting live in @codexo/exojs/rendering/3d.',
   },
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
-    description:
-      'Use @codexo/exojs/navigation/2d for weighted grids and waypoint graphs and @codexo/exojs/navigation/3d for navigation meshes and agents.',
+    description: 'Use @codexo/exojs/navigation for weighted grids, waypoint graphs, navigation meshes and agents.',
   },
   vfx: {
     label: 'Visual effects (Core subpath)',
@@ -124,7 +123,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   spatial: {
     label: 'Native spatial rendering (Core subpath)',
     description:
-      'Use @codexo/exojs/spatial for scene nodes, cameras, geometry and instancing, /math for vectors and transforms, and /lighting/3d for lights.',
+      'Use @codexo/exojs/rendering/3d for scene nodes, cameras, geometry and instancing, /math for vectors and transforms, and /lighting/3d for lights.',
   },
   skeleton: {
     label: 'Skeleton (Core subpath)',
@@ -133,7 +132,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   'skeleton-spine': {
     label: 'Spine import (Core subpath)',
-    description: 'The @codexo/exojs/skeleton/spine subpath: convert Spine JSON skeletons and atlases into native skeleton rigs.',
+    description: 'The @codexo/exojs/spine subpath: convert Spine JSON skeletons and atlases into native skeleton rigs.',
   },
 };
 

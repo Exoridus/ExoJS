@@ -33,7 +33,7 @@ git diff --check
 
 Do not raise or disable bundle limits to qualify this change. Build an independent checkout of the review base with the same dependencies and build command before comparing size. The ordinary Core 2D and native Spatial entries must exclude the optional glTF, PBR/environment and deformation implementations. A basic PBR consumer must also omit environment convolution, glTF and deformation.
 
-For focused investigation, the new unit tests are under `packages/exojs-spatial/test/{gltf,pbr,deformation,animation}`. Core regressions cover bounded binary acquisition, texture profile interpretation, hosted animation lifecycle and installed consumers. Native tests under `packages/exojs-spatial/test/**/browser` execute the production WebGL2 and WebGPU paths. The complete applicable lanes remain the acceptance gate; focused commands do not replace them.
+For focused investigation, the new unit tests are under `test/domains/spatial/{gltf,pbr,deformation,animation}`. Core regressions cover bounded binary acquisition, texture profile interpretation, hosted animation lifecycle and installed consumers. Native tests under `test/domains/spatial/**/browser` execute the production WebGL2 and WebGPU paths. The complete applicable lanes remain the acceptance gate; focused commands do not replace them.
 
 The installed consumer verifies all four optional export entries, shared class identity, Node-safe typed import analysis, generated authored-name types, direct GLB loading, independent model instances, material overrides and teardown. Raw/minified shader tests must preserve the declared deformation insertion points.
 

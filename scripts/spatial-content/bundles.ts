@@ -67,8 +67,8 @@ const git = (root: string, ...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trim();
 const core =
   "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
-const spatial = `${core}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};`;
-const allSpatial = `${core}import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;`;
+const spatial = `${core}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};`;
+const allSpatial = `${core}import * as spatial from '@codexo/exojs/rendering/3d';globalThis.spatial=spatial;`;
 const contentModules = /\/(?:gltf|pbr|deformation)\//;
 const cases: Readonly<Record<string, BundleCase>> = {
   'core-2d': { code: core, common: true, reference: 'core-2d' },
@@ -87,28 +87,29 @@ const cases: Readonly<Record<string, BundleCase>> = {
     required: [/\/gltf\//],
   },
   'basic-pbr': {
-    code: `${spatial}import {PbrMaterial3D} from '@codexo/exojs/spatial/pbr';globalThis.content={PbrMaterial3D};`,
+    code: `${spatial}import {PbrMaterial3D} from '@codexo/exojs/rendering/3d';globalThis.content={PbrMaterial3D};`,
     common: false,
     reference: 'core-plus-spatial-rendering',
     required: [/\/pbr\/PbrMaterial3D\./],
     forbidden: [/\/(?:gltf|deformation)\//, /\/pbr\/(?:PbrEnvironment|pbrEnvironmentBake|pbrMath)\./],
   },
   environment: {
-    code: `${spatial}import {PbrMaterial3D,PbrEnvironment} from '@codexo/exojs/spatial/pbr';globalThis.content={PbrMaterial3D,PbrEnvironment};`,
+    code: `${spatial}import {PbrMaterial3D,PbrEnvironment} from '@codexo/exojs/rendering/3d';globalThis.content={PbrMaterial3D,PbrEnvironment};`,
     common: false,
     reference: 'core-plus-spatial-rendering',
     required: [/\/pbr\/PbrMaterial3D\./, /\/pbr\/PbrEnvironment\./],
     forbidden: [/\/(?:gltf|deformation)\//],
   },
   skinning: {
-    code: `${spatial}import { DeformedMesh3D, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D } from '@codexo/exojs/animation/3d';globalThis.content={DeformedMesh3D,SkeletonDefinition3D,SkeletonPose3D,SkinWeights3D};`,
+    code: `${spatial}import { DeformedMesh3D, SkinWeights3D } from '@codexo/exojs/rendering/3d';
+import { SkeletonDefinition3D, SkeletonPose3D } from '@codexo/exojs/skeleton/3d';globalThis.content={DeformedMesh3D,SkeletonDefinition3D,SkeletonPose3D,SkinWeights3D};`,
     common: false,
     reference: 'core-plus-spatial-rendering',
     required: [/\/deformation\//],
     forbidden: [/\/(?:gltf|pbr)\//],
   },
   complete: {
-    code: `${allSpatial}import { Loader } from '@codexo/exojs/assets';import * as gltf from '@codexo/exojs/gltf';import * as pbr from '@codexo/exojs/spatial/pbr';import * as animation from '@codexo/exojs/animation/3d';globalThis.content={Loader,gltf,pbr,animation};`,
+    code: `${allSpatial}import { Loader } from '@codexo/exojs/assets';import * as gltf from '@codexo/exojs/gltf';import * as pbr from '@codexo/exojs/rendering/3d';import * as animation from '@codexo/exojs/animation';globalThis.content={Loader,gltf,pbr,animation};`,
     common: false,
     reference: 'core-plus-all-spatial',
     required: [/\/gltf\//, /\/pbr\//, /\/deformation\//],

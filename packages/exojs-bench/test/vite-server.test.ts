@@ -76,8 +76,8 @@ describe('benchmark engine source resolution', () => {
 
   test('resolves physics overlays through their public entry', async () => {
     expect(resolveEngineImport('#physics-debug', ENGINE_IMPORTER)).toBeNull();
-    expect(await resolvedId('@codexo/exojs/debug/physics/2d', ENGINE_IMPORTER)).toBe(
-      vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')),
+    expect(await resolvedId('@codexo/exojs/debug/physics', ENGINE_IMPORTER)).toBe(
+      vitePath(resolve(ROOT, 'src/debug/physics/index.ts')),
     );
   });
 
@@ -92,19 +92,9 @@ describe('benchmark engine source resolution', () => {
     },
   );
 
-  test.each(['exojs-particles', 'exojs-tilemap'])('defers package-local imports inside %s', packageName => {
-    expect(resolveEngineImport('#core/Clock', resolve(ROOT, `packages/${packageName}/src/index.ts`))).toBeNull();
-  });
-
-  test('does not treat a sibling with a shared prefix as an extension package', () => {
-    expect(resolveEngineImport('#core/Clock', resolve(ROOT, 'packages/exojs-particles-other/src/index.ts'))).toBe(
-      resolve(ROOT, 'src/core/Clock.ts'),
-    );
-  });
-
-  test('resolves package-local particle imports through their source condition', async () => {
-    expect(await resolvedId('#ParticleSystem', resolve(ROOT, 'packages/exojs-particles/src/index.ts'))).toBe(
-      vitePath(resolve(ROOT, 'packages/exojs-particles/src/ParticleSystem.ts')),
+  test('resolves particle sources through the engine condition', async () => {
+    expect(await resolvedId('#vfx/particles/ParticleSystem', resolve(ROOT, 'src/vfx/particles/index.ts'))).toBe(
+      vitePath(resolve(ROOT, 'src/vfx/particles/ParticleSystem.ts')),
     );
   });
 
@@ -112,9 +102,9 @@ describe('benchmark engine source resolution', () => {
     ['src', 'rendering/webgl2/shaders/sprite.vert'],
     ['src', 'rendering/shaders/output.frag'],
     ['src', 'rendering/shaders/output.wgsl'],
-    ['packages/exojs-vfx/src', 'shaders/vfx-refraction.frag'],
-    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.vert'],
-    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.wgsl'],
+    ['src/vfx/index', 'shaders/vfx-refraction.frag'],
+    ['src/vfx/index', 'shaders/chunks/particle-morph.vert'],
+    ['src/vfx/index', 'shaders/chunks/particle-morph.wgsl'],
   ] as const)('keeps the real shader source in its owning package: %s/%s', async (directory, source) => {
     const importer = resolve(ROOT, directory, 'index.ts');
     const path = resolve(ROOT, directory, source);

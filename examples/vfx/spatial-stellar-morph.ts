@@ -11,7 +11,7 @@ import {
   type Mesh3D,
   type SpatialPickResult,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
 import {
   DistortionSource3D,
@@ -20,7 +20,7 @@ import {
   ParticleShape3D,
   ParticleSystem3D,
   ShapeCorrespondence3D,
-} from '@codexo/exojs/vfx';
+} from '@codexo/exojs/vfx/3d';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 

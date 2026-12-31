@@ -9,8 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { lineOf, planShimCut, shimForwarderChanged, shimPeerRange } from './legacy-shims.ts';
-import { INDEPENDENT_PACKAGES, isEngineExtension, LEGACY_SHIMS, LOCKSTEP_PACKAGES, type PackageRole } from './lockstep-packages.ts';
+import { INDEPENDENT_PACKAGES, isEngineExtension, LOCKSTEP_PACKAGES, type PackageRole } from './lockstep-packages.ts';
 
 export const CORE_NAME = '@codexo/exojs';
 
@@ -44,17 +43,10 @@ export interface ManifestFacts {
   readonly dependencies?: Readonly<Record<string, string>>;
 }
 
-export interface ShimFacts extends ManifestFacts {
-  readonly line: string;
-  /** Whether the forwarders differ from the ones tagged under the current version. */
-  readonly forwarderChanged: boolean;
-}
-
 export interface ProjectionInput {
   readonly version: string;
   /** Core first, then the other lockstep packages in publish order. */
   readonly lockstep: readonly ManifestFacts[];
-  readonly shims: readonly ShimFacts[];
   readonly independent: readonly ManifestFacts[];
 }
 
@@ -75,7 +67,7 @@ export interface ReleaseProjection {
   readonly currentVersion: string;
   readonly version: string;
   readonly kind: ReleaseKind;
-  /** Lockstep packages, then the legacy shims, in publish order. */
+  /** Lockstep packages in publish order. */
   readonly packages: readonly ProjectedPackage[];
   readonly findings: readonly Finding[];
   /** Hash of every manifest change the cut writes; equal projections have equal fingerprints. */
@@ -189,8 +181,7 @@ const fingerprintOf = (version: string, packages: readonly ProjectedPackage[]): 
  * What the cut to `input.version` writes, and what stands in its way.
  *
  * Lockstep packages move to the version; an engine extension's peers on any
- * lockstep package move to the version's `M.m.x`. A legacy shim follows
- * `planShimCut`. Independent packages are never rewritten, so their peer
+ * lockstep package move to the version's `M.m.x`. Independent packages are never rewritten, so their peer
  * ranges and workspace dependencies are checked against the projected
  * versions instead.
  */
@@ -268,48 +259,6 @@ export const projectRelease = (input: ProjectionInput): ReleaseProjection => {
     });
   }
 
-  const offLine: string[] = [];
-
-  for (const shim of input.shims) {
-    const decision = planShimCut({
-      line: shim.line,
-      currentVersion: shim.version,
-      releaseVersion: input.version,
-      forwarderChanged: shim.forwarderChanged,
-    });
-    const to = decision.action === 'set' ? decision.version : shim.version;
-    const declared = shim.peerDependencies?.[CORE_NAME];
-    const range = declared ?? shimPeerRange(shim.version);
-    const peers: Record<string, { from: string; to: string }> =
-      decision.action === 'set' && declared !== decision.peerRange
-        ? { [CORE_NAME]: { from: declared ?? '(none)', to: decision.peerRange } }
-        : {};
-
-    versions.set(shim.name, to);
-    packages.push({
-      name: shim.name,
-      dir: shim.dir,
-      role: shim.role,
-      from: shim.version,
-      to,
-      peers,
-      publish: decision.action === 'set' || (shim.version === input.version && lineOf(shim.version) === shim.line),
-      reason: decision.reason,
-    });
-
-    if (target && lineOf(input.version) !== shim.line && satisfiesRange(input.version, range) === false) {
-      offLine.push(`${shim.name}@${shim.version} (${range})`);
-    }
-  }
-
-  if (offLine.length > 0) {
-    findings.push({
-      severity: 'info',
-      code: 'legacy-shim-off-line',
-      message: `${offLine.length} legacy shim(s) stay on their line and their Core peer excludes ${input.version}, so no project can install them next to the release Core: ${offLine.join(', ')}`,
-      action: 'Qualify them against a published Core on their own line, never against the release tarball.',
-    });
-  }
 
   for (const pkg of input.independent) {
     versions.set(pkg.name, pkg.version);
@@ -381,20 +330,9 @@ const facts = (rootDir: string, pkg: { name: string; dir: string; role: PackageR
   };
 };
 
-/**
- * Reads the manifests of `rootDir` for a projection to `version`. A shim's
- * forwarders are compared with its release tag only when the cut lands on the
- * shim's line, the one case where a change publishes it.
- */
 export const readProjectionInput = (rootDir: string, version: string): ProjectionInput => ({
   version,
   lockstep: LOCKSTEP_PACKAGES.map(pkg => facts(rootDir, pkg)),
-  shims: LEGACY_SHIMS.map(shim => {
-    const manifest = facts(rootDir, shim);
-    const onLine = lineOf(version) === shim.line && lineOf(manifest.version) === shim.line;
-
-    return { ...manifest, line: shim.line, forwarderChanged: onLine && shimForwarderChanged(rootDir, shim.dir, manifest.version) };
-  }),
   independent: INDEPENDENT_PACKAGES.map(pkg => facts(rootDir, pkg)),
 });
 

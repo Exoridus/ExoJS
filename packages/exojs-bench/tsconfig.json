@@ -1,66 +1,157 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "_comment": "The rendering domain benchmarks the engine through its internal `#*` subpath imports (resolved in the browser page by the driver's Vite alias, never in the Node CLI); the `#* -> ../../src/*` path reproduces the root package.json wildcard for the type-checker. The physics domain instead imports the `@codexo/exojs/physics/2d` subpath (which itself imports the `@codexo/exojs` barrel), and the rendering extension arms import `@codexo/exojs/vfx`, `@codexo/exojs/tilemap` and `@codexo/exojs/lighting/2d`; the Core exports map has no source condition, and its entries point at `dist`, which the type-check runs without, so their entries are mapped to source here - an arm that imports a package missing from this map type-checks locally off a stale `dist` and only fails in CI, where there is none; `@codexo/exojs-particles-source` is in `customConditions` for the same reason one level down, since the particles sources resolve their own `#*` imports through a package `imports` map that otherwise lands on stale `dist` declarations — mirroring the runtime aliasing in scripts/glsl-loader.ts and vitest.config.ts's aliasConfig.",
+  "_comment": "The rendering domain benchmarks the engine through its internal `#*` subpath imports (resolved in the browser page by the driver's Vite alias, never in the Node CLI); the `#* -> ../../src/*` path reproduces the root package.json wildcard for the type-checker. The physics domain instead imports the `@codexo/exojs/physics/2d` subpath (which itself imports the `@codexo/exojs` barrel), and the rendering extension arms import `@codexo/exojs/vfx`, `@codexo/exojs/tilemap` and `@codexo/exojs/lighting/2d`; the Core exports map has no source condition, and its entries point at `dist`, which the type-check runs without, so their entries are mapped to source here - an arm that imports a package missing from this map type-checks locally off a stale `dist` and only fails in CI, where there is none; `@codexo/exojs-particles-source` is in `customConditions` for the same reason one level down, since the particles sources resolve their own `#*` imports through a package `imports` map that otherwise lands on stale `dist` declarations \u2014 mirroring the runtime aliasing in scripts/glsl-loader.ts and vitest.config.ts's aliasConfig.",
   "extends": "@codexo/exojs-config/typescript/test.json",
   "compilerOptions": {
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-spatial-source",
-      "@codexo/exojs-vfx-source"
+      "@codexo/exojs-source"
     ],
-    "types": ["vitest/globals", "node", "@webgpu/types"],
+    "types": [
+      "vitest/globals",
+      "node",
+      "@webgpu/types"
+    ],
     "paths": {
-      "@codexo/exojs": ["../../src/index.ts"],
-      "@codexo/exojs/input": ["../../src/input/index.ts"],
-      "@codexo/exojs/platform": ["../../src/platform/index.ts"],
-      "@codexo/exojs/math": ["../../src/math/index.ts"],
-      "@codexo/exojs/ui": ["../../src/ui/index.ts"],
-      "@codexo/exojs/rendering": ["../../src/rendering/public.ts"],
-      "@codexo/exojs/renderer-sdk": ["../../src/renderer-sdk.ts"],
-      "@codexo/exojs/lighting/2d": ["../exojs-lighting/src/index.ts"],
-      "@codexo/exojs/lighting/3d": ["../exojs-spatial/src/lighting/index.ts"],
-      "@codexo/exojs/spatial": ["../exojs-spatial/src/index.ts"],
-      "@codexo/exojs/spatial/pbr": ["../exojs-spatial/src/pbr/index.ts"],
-      "@codexo/exojs/animation": ["../../src/animation/index.ts"],
-      "@codexo/exojs/animation/3d": ["../exojs-spatial/src/animation/index.ts"],
-      "@codexo/exojs/skeleton": ["../exojs-skeleton/src/index.ts"],
-      "@codexo/exojs/skeleton/spine": ["../exojs-skeleton/src/spine.ts"],
-      "@codexo/exojs/skeleton/formats": ["../exojs-skeleton/src/formats.ts"],
-      "@codexo/exojs/physics": ["../exojs-physics/src/shared.ts"],
-      "@codexo/exojs/physics/2d": ["../exojs-physics/src/index.ts"],
-      "@codexo/exojs/physics/3d": ["../exojs-physics/src/3d/index.ts"],
-      "@codexo/exojs/navigation/2d": ["../exojs-pathfinding/src/index.ts"],
-      "@codexo/exojs/navigation/3d": ["../exojs-pathfinding/src/navmesh/index.ts"],
-      "@codexo/exojs/network": ["../../src/network/index.ts"],
-      "@codexo/exojs/tilemap": ["../exojs-tilemap/src/index.ts"],
-      "@codexo/exojs/tilemap/physics": ["../exojs-tilemap-physics/src/index.ts"],
-      "@codexo/exojs/assets": ["../../src/assets/index.ts"],
-      "@codexo/exojs/assets/formats": ["../../src/formats.ts"],
-      "@codexo/exojs/exopack": ["../../src/exopack.ts"],
-      "@codexo/exojs/assets/streaming": ["../../src/streaming.ts"],
-      "@codexo/exojs/gltf": ["../exojs-spatial/src/gltf/index.ts"],
-      "@codexo/exojs/gltf/formats": ["../exojs-spatial/src/gltf/formats.ts"],
-      "@codexo/exojs/audio": ["../../src/audio/index.ts"],
-      "@codexo/exojs/audio/dsp": ["../exojs-audio-fx/src/index.ts"],
-      "@codexo/exojs/audio/music": ["../exojs-audio-fx/src/music.ts"],
-      "@codexo/exojs/audio/formats": ["../exojs-audio-fx/src/formats.ts"],
-      "@codexo/exojs/vfx": ["../exojs-vfx/src/index.ts"],
-      "@codexo/exojs/vfx/formats": ["../exojs-vfx/src/formats/index.ts"],
-      "@codexo/exojs/vfx/lighting": ["../exojs-vfx/src/lighting/index.ts"],
-      "@codexo/exojs/debug": ["../../src/debug/index.ts"],
-      "@codexo/exojs/debug/physics/2d": ["../exojs-physics/src/debug/index.ts"],
-      "@codexo/exojs/debug/physics/3d": ["../exojs-physics/src/3d/debug.ts"],
-      "@codexo/exojs/extensions": ["../../src/extensions/index.ts"],
-      "@codexo/exojs/jsx": ["../../src/jsx/index.ts"],
-      "@codexo/exojs/jsx-runtime": ["../../src/jsx/runtime.ts"],
-      "@codexo/exojs/jsx-dev-runtime": ["../../src/jsx/devRuntime.ts"],
-      "@codexo/exojs-module-particles": ["../exojs-particles/src/index.ts"],
-      "#*": ["../../src/*"]
+      "@codexo/exojs": [
+        "../../src/index.ts"
+      ],
+      "@codexo/exojs/math": [
+        "../../src/math/index.ts"
+      ],
+      "@codexo/exojs/platform": [
+        "../../src/platform/index.ts"
+      ],
+      "@codexo/exojs/input": [
+        "../../src/input/index.ts"
+      ],
+      "@codexo/exojs/ui": [
+        "../../src/ui/index.ts"
+      ],
+      "@codexo/exojs/jsx": [
+        "../../src/jsx/index.ts"
+      ],
+      "@codexo/exojs/jsx-runtime": [
+        "../../src/jsx/runtime.ts"
+      ],
+      "@codexo/exojs/jsx-dev-runtime": [
+        "../../src/jsx/devRuntime.ts"
+      ],
+      "@codexo/exojs/network": [
+        "../../src/network/index.ts"
+      ],
+      "@codexo/exojs/rendering": [
+        "../../src/rendering/public.ts"
+      ],
+      "@codexo/exojs/rendering/sdk": [
+        "../../src/rendering/sdk.ts"
+      ],
+      "@codexo/exojs/rendering/3d": [
+        "../../src/rendering/3d/index.ts"
+      ],
+      "@codexo/exojs/lighting/2d": [
+        "../../src/lighting/2d/index.ts"
+      ],
+      "@codexo/exojs/lighting/3d": [
+        "../../src/lighting/3d/index.ts"
+      ],
+      "@codexo/exojs/animation": [
+        "../../src/animation/index.ts"
+      ],
+      "@codexo/exojs/skeleton": [
+        "../../src/skeleton/index.ts"
+      ],
+      "@codexo/exojs/skeleton/3d": [
+        "../../src/skeleton/3d/index.ts"
+      ],
+      "@codexo/exojs/physics": [
+        "../../src/physics/shared.ts"
+      ],
+      "@codexo/exojs/physics/2d": [
+        "../../src/physics/2d/index.ts"
+      ],
+      "@codexo/exojs/physics/3d": [
+        "../../src/physics/3d/index.ts"
+      ],
+      "@codexo/exojs/navigation": [
+        "../../src/navigation/index.ts"
+      ],
+      "@codexo/exojs/tilemap": [
+        "../../src/tilemap/index.ts"
+      ],
+      "@codexo/exojs/tilemap/physics": [
+        "../../src/tilemap/physics/index.ts"
+      ],
+      "@codexo/exojs/vfx": [
+        "../../src/vfx/index.ts"
+      ],
+      "@codexo/exojs/vfx/3d": [
+        "../../src/vfx/3d/index.ts"
+      ],
+      "@codexo/exojs/vfx/lighting": [
+        "../../src/vfx/lighting/index.ts"
+      ],
+      "@codexo/exojs/audio": [
+        "../../src/audio/index.ts"
+      ],
+      "@codexo/exojs/audio/dsp": [
+        "../../src/audio/dsp/index.ts"
+      ],
+      "@codexo/exojs/audio/music": [
+        "../../src/audio/music/index.ts"
+      ],
+      "@codexo/exojs/debug": [
+        "../../src/debug/index.ts"
+      ],
+      "@codexo/exojs/debug/physics": [
+        "../../src/debug/physics/index.ts"
+      ],
+      "@codexo/exojs/assets": [
+        "../../src/assets/index.ts"
+      ],
+      "@codexo/exojs/assets/streaming": [
+        "../../src/assets/streaming/index.ts"
+      ],
+      "@codexo/exojs/exopack": [
+        "../../src/assets/exopack/index.ts"
+      ],
+      "@codexo/exojs/assets/formats": [
+        "../../src/assets/formats/index.ts"
+      ],
+      "@codexo/exojs/gltf": [
+        "../../src/importers/gltf/index.ts"
+      ],
+      "@codexo/exojs/gltf/formats": [
+        "../../src/importers/gltf/formats.ts"
+      ],
+      "@codexo/exojs/spine": [
+        "../../src/importers/spine/index.ts"
+      ],
+      "@codexo/exojs/ldtk": [
+        "../../src/importers/ldtk/index.ts"
+      ],
+      "@codexo/exojs/ldtk/formats": [
+        "../../src/importers/ldtk/formats.ts"
+      ],
+      "@codexo/exojs/aseprite": [
+        "../../src/importers/aseprite/index.ts"
+      ],
+      "@codexo/exojs/aseprite/formats": [
+        "../../src/importers/aseprite/formats.ts"
+      ],
+      "#*": [
+        "../../src/*"
+      ]
     }
   },
-  "include": ["src/**/*", "test/**/*", "../../src/typings.d.ts"],
-  "exclude": ["dist", "node_modules"]
+  "include": [
+    "src/**/*",
+    "test/**/*",
+    "../../src/typings.d.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
 }

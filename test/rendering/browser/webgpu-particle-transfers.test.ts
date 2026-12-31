@@ -8,14 +8,14 @@ import {
   UpdateModule,
 } from '@codexo/exojs/vfx';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { CollideWithPlane } from '../../../packages/exojs-particles/src/modules/CollideWithPlane';
-import { MorphToShape } from '../../../packages/exojs-particles/src/modules/MorphToShape';
-import { ParticleShape } from '../../../packages/exojs-particles/src/sampling/ParticleShape';
-import { ShapeCorrespondence } from '../../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
+import { CollideWithPlane } from '../../../src/vfx/particles/modules/CollideWithPlane';
+import { MorphToShape } from '../../../src/vfx/particles/modules/MorphToShape';
+import { ParticleShape } from '../../../src/vfx/particles/sampling/ParticleShape';
+import { ShapeCorrespondence } from '../../../src/vfx/particles/sampling/ShapeCorrespondence';
 import { createWebGl2TestBackend, createWebGpuTestBackend } from './_backendSetup';
 
 class SeedColor extends UpdateModule {

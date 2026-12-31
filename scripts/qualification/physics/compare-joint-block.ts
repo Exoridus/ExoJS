@@ -2,16 +2,14 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { Body as BodyState } from '../../../packages/exojs-physics/src/3d/Body';
-import type { Vec as Vector } from '../../../packages/exojs-physics/src/3d/math';
+import type { Body as BodyState } from '../../../src/physics/3d/Body';
+import type { Vec as Vector } from '../../../src/physics/3d/math';
 import { mulberry32 } from './harness.ts';
 
 const build = new URL('../../../dist/esm/physics/3d/', import.meta.url);
-const { Body }: typeof import('../../../packages/exojs-physics/src/3d/Body') = await import(new URL('Body.js', build).href);
-const { Vec }: typeof import('../../../packages/exojs-physics/src/3d/math') = await import(new URL('math.js', build).href);
-const { Block, Equation }: typeof import('../../../packages/exojs-physics/src/3d/JointBlock') = await import(
-  new URL('JointBlock.js', build).href
-);
+const { Body }: typeof import('../../../src/physics/3d/Body') = await import(new URL('Body.js', build).href);
+const { Vec }: typeof import('../../../src/physics/3d/math') = await import(new URL('math.js', build).href);
+const { Block, Equation }: typeof import('../../../src/physics/3d/JointBlock') = await import(new URL('JointBlock.js', build).href);
 const referenceFile = process.argv[2];
 assert.ok(referenceFile, 'Pass the baseline dist/esm/physics/3d/JointBlock.js path');
 const { Block: Prior }: { Block: typeof Block } = await import(pathToFileURL(resolve(referenceFile)).href);

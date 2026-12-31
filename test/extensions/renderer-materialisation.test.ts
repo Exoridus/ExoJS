@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RendererBinding } from '#extensions/Extension';
-import { materializeRendererBindings } from '#extensions/materialize';
+import type { RendererBinding } from '#core/extensions/Extension';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Drawable } from '#rendering/Drawable';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';

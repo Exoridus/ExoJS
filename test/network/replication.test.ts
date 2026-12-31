@@ -8,7 +8,7 @@ import {
   NetworkReplica,
   NetworkServer,
 } from '@codexo/exojs/network';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 import { expect, test, vi } from 'vitest';
 
 import { mission, pilot, protocol } from '../../scripts/network-lab/game.ts';

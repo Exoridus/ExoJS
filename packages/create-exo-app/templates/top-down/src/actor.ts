@@ -1,5 +1,5 @@
 import { type PointLike, Vector } from '@codexo/exojs/math';
-import { NavigationAgentComponent, type TileNavigationSpace } from '@codexo/exojs/navigation/2d';
+import { NavigationAgentComponent, type TileNavigationSpace } from '@codexo/exojs/navigation';
 import {
   CircleShape,
   KinematicMovementComponent,

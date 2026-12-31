@@ -17,7 +17,7 @@ An extension adds capabilities to the application that selects it. The descripto
 An [`Extension`](/ExoJS/api/extension/) is a plain, immutable descriptor. It holds **no** `Application`, backend, GPU, or loader instances - only *bindings* that describe how to build those things later. The registry reads it exactly once, at `Application` construction, and never touches it on a hot path.
 
 ```ts
-import type { Extension } from '@codexo/exojs/extensions';
+import type { Extension } from '@codexo/exojs';
 
 const myExtension: Extension = {
     id: 'com.example.confetti', // globally unique; reverse-DNS or the npm package name
@@ -44,8 +44,7 @@ Each backend constructs its renderer instances from the renderer bindings. A fal
 An extension does nothing until an `Application` is given it. There is exactly one way to do that - `ApplicationOptions.extensions`:
 
 ```ts
-import { Application } from '@codexo/exojs';
-import type { Extension } from '@codexo/exojs/extensions';
+import { Application, type Extension } from '@codexo/exojs';
 
 const confettiExtension: Extension = { id: 'com.example.confetti' };
 
@@ -76,8 +75,7 @@ The binding arrays cover contributions the engine materializes for you. Use `ins
 Return a function to undo it. The application holds those disposers and runs them in **reverse installation order** when it goes down:
 
 ```ts
-import { Application } from '@codexo/exojs';
-import type { Extension } from '@codexo/exojs/extensions';
+import { Application, type Extension } from '@codexo/exojs';
 
 const frameCounterExtension: Extension = {
     id: 'com.example.frame-counter',
@@ -126,7 +124,7 @@ Add the resulting binding to your extension's `renderers` array. Returning `unde
 A renderer implements the [`Renderer`](/ExoJS/guide/debugging/custom-renderers/) contract - `connect(backend)`, `disconnect()`, `render(drawable)`, `flush()`, and optionally `destroy()` - mapping to GPU resource acquisition, release, per-drawable recording, batch submission, and final teardown (called once on registry destruction, after `disconnect()`).
 
 <Callout type="warning" title="Extend the abstract SDK renderers, not the concrete ones">
-Build your renderer by subclassing the abstract base renderers from `@codexo/exojs/renderer-sdk` (`AbstractWebGpuRenderer`, `AbstractWebGl2Renderer` / `AbstractWebGl2BatchedRenderer`) - exactly how the particles and tilemap packages build theirs. The engine's *concrete* renderers (e.g. `WebGl2SpriteRenderer`) are internal, coupled to private data paths, and not part of the SDK surface; subclassing them will break.
+Build your renderer by subclassing the abstract base renderers from `@codexo/exojs/rendering/sdk` (`AbstractWebGpuRenderer`, `AbstractWebGl2Renderer` / `AbstractWebGl2BatchedRenderer`) - exactly how the particles and tilemap packages build theirs. The engine's *concrete* renderers (e.g. `WebGl2SpriteRenderer`) are internal, coupled to private data paths, and not part of the SDK surface; subclassing them will break.
 </Callout>
 
 A serializer binding is `{ typeName, target, serializer }`. Its `typeName` is persisted in serialized scenes, `target` identifies the node constructor, and `serializer` is the stateless read/write implementation. Use a stable type name and keep it compatible with saved data. [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/)
@@ -149,7 +147,7 @@ Keep acquisition out of synchronous publication callbacks. Acquiring another ref
 
 ## Packaging policy
 
-For a separately published adapter, study `@codexo/exojs-tiled`. Built-in runtime modules such as `@codexo/exojs/vfx` instead ship inside Core; their private workspace implementations are not separate npm products.
+For a separately published adapter, study `@codexo/exojs-tiled`. Built-in domains such as `@codexo/exojs/vfx` ship as Core subpaths.
 
 Export the descriptor and API from the package root without performing registration at import time. Declare `sideEffects: false` if imports have no side effects. ExoJS belongs in `peerDependencies` so the application and its adapter share Core's constructor identities. Use the package as a development dependency too, so you can compile and test the adapter against its supported release.
 
@@ -175,7 +173,7 @@ Export the descriptor and API from the package root without performing registrat
 }
 ```
 
-**Use public package entry points.** The relevant entries for a renderer adapter are `@codexo/exojs` (core runtime types), `@codexo/exojs/extensions` (the `Extension` and binding types), and `@codexo/exojs/renderer-sdk` (the abstract base renderers, `RenderBackend`, and `RenderBackendType`). Anything reached by a deep path is internal and unstable.
+**Use public package entry points.** The relevant entries for a renderer adapter are `@codexo/exojs` (core runtime types), `@codexo/exojs` (the `Extension` and binding types), and `@codexo/exojs/rendering/sdk` (the abstract base renderers, `RenderBackend`, and `RenderBackendType`). Anything reached by a deep path is internal and unstable.
 
 ## Versioning pre-1.0
 

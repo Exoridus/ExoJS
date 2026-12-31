@@ -1,7 +1,7 @@
 // Collision world of a stage: fixed step, static scenery, loose crates and queries for the figures.
 import type { GltfModel } from '@codexo/exojs/gltf';
 import { BoxShape3D, createConvexHull3D, PhysicsBody3D, PhysicsWorld3D, type Shape3D } from '@codexo/exojs/physics/3d';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { LAYER } from './cast.js';
 import type { Ground, Vec3 } from './types.js';

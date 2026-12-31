@@ -2,7 +2,7 @@ import { AssetCache } from '#assets/cache/AssetCache';
 import type { AssetCacheError } from '#assets/cache/AssetCacheError';
 import type { CacheLayout } from '#assets/cache/CacheLayout';
 import type { CacheStore } from '#assets/cache/CacheStore';
-import type { AssetPack } from '#assets/pack/AssetPack';
+import type { AssetPack } from '#assets/exopack/AssetPack';
 import type { Connectivity } from '#core/Connectivity';
 import { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';

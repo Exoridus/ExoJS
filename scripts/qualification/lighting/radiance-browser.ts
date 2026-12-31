@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
 import type { RadianceLighting } from '@codexo/exojs/lighting/2d';
-import type { RenderPassDescriptor } from '@codexo/exojs/renderer-sdk';
+import type { RenderPassDescriptor } from '@codexo/exojs/rendering/sdk';
 import { type RenderTexture } from '@codexo/exojs/rendering';
 import type { FluidField } from '@codexo/exojs/vfx';
 
@@ -9,7 +9,7 @@ import {
   type RadianceShowcaseMotion,
   type RadianceShowcaseOptions,
 } from '../../../examples/shared/radiance-showcase.ts';
-import type { RadianceBackend } from '../../../packages/exojs-lighting/src/backends/RadianceBackend.ts';
+import type { RadianceBackend } from '../../../src/lighting/2d/backends/RadianceBackend.ts';
 import { fail, installMeasurement, type MeasuredLightingScene, observation, settings, start } from './browser-common.ts';
 import { RadianceTransportFixture } from './radiance-fixture.ts';
 

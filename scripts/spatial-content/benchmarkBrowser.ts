@@ -1,13 +1,14 @@
 import { Application, Color, Scene } from '@codexo/exojs';
 import { type AnimationController } from '@codexo/exojs/animation';
-import { createSpatialAnimationController, DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import { createSpatialAnimationController } from '@codexo/exojs/animation';
+import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/rendering/3d';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { Box3 } from '@codexo/exojs/math';
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DataTexture, type RenderingContext, Texture, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, createSphere3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import { Camera3D, createBox3D, createSphere3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
+import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/rendering/3d';
 
 import { wayfarerUpperBody } from '../../examples/shared/wayfarer-animation.ts';
 import { finishMeasuredFrames } from '../qualification/spatial/completion.ts';

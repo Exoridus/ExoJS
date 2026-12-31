@@ -40,7 +40,7 @@ ruleTester.run('no-deprecated-api', noDeprecatedApi, {
     },
     {
       // Subpath imports match the configured base package.
-      code: "import { Old } from '@codexo/exojs/extensions';",
+      code: "import { Old } from '@codexo/exojs';",
       options,
       errors: [{ messageId: 'deprecated', data: { name: 'Old', reason: 'Use New instead.' } }],
     },

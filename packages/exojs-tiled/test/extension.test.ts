@@ -5,7 +5,7 @@ import '../src/index';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
-import { buildSnapshot } from '../../../src/extensions/snapshot';
+import { buildSnapshot } from '../../../src/core/extensions/snapshot';
 import { tiledExtension } from '../src/tiledExtension';
 import { TiledMap } from '../src/TiledMap';
 import { tiledSourceType } from '../src/tiledSourceType';

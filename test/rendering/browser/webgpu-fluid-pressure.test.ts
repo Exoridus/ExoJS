@@ -2,7 +2,7 @@ import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo
 import { ComputePressure, type ComputePressureOptions, FluidField, FluidObstacle, type GpuField } from '@codexo/exojs/vfx';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 
-import { referenceGradientMode, referenceNorm, referenceProject } from '../../../packages/exojs-vfx/test/fluidReference';
+import { referenceGradientMode, referenceNorm, referenceProject } from '../../domains/vfx/fluidReference';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 import { createWebGpuTestBackend } from './_backendSetup';

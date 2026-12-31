@@ -7,7 +7,7 @@ The implementation follows the [Khronos glTF 2.0 specification](https://registry
 ## Load, instantiate and release
 
 ```ts
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 import { GltfAssetType } from '@codexo/exojs/gltf';
 
 const scope = app.loader.createScope({ name: 'characters' });
@@ -308,7 +308,7 @@ The build plugin keeps multi-file relative references under its asset root and g
 
 ## Fixtures and qualification
 
-The parser tests use six byte-exact fixtures from the maintained Khronos glTF Sample Assets repository, pinned to commit `e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea`. Original Git blob hashes are checked by tests. [Fixture attribution and complete licenses](../../packages/exojs-spatial/test/gltf/fixtures/README.md) identify Triangle, SimpleSkin, SimpleMorph, SimpleSparseAccessor, BoxInterleaved and AnimatedMorphCube.
+The parser tests use six byte-exact fixtures from the maintained Khronos glTF Sample Assets repository, pinned to commit `e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea`. Original Git blob hashes are checked by tests. [Fixture attribution and complete licenses](../../test/domains/spatial/gltf/fixtures/README.md) identify Triangle, SimpleSkin, SimpleMorph, SimpleSparseAccessor, BoxInterleaved and AnimatedMorphCube.
 
 An additional integration test loads the original BoxTextured document, external binary and PNG from the public demo assets through actual native Loader dependencies. It verifies byte acquisition, image preflight, decode options, sampler settings, sharing and last-owner release. Its browser image decoder is mocked in the unit environment; this test alone is not image rasterization evidence.
 

@@ -24,23 +24,23 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const output = resolve(root, process.argv.find(argument => argument.startsWith('--output='))?.slice(9) ?? '.tmp/musical-timeline');
 await mkdir(output, { recursive: true });
 const sources = [
-  'packages/exojs-audio-fx/src/AudioTimeline.ts',
-  'packages/exojs-audio-fx/src/AudioTimelineTrack.ts',
-  'packages/exojs-audio-fx/src/AudioTimelineVoice.ts',
-  'packages/exojs-audio-fx/src/MusicalSequence.ts',
-  'packages/exojs-audio-fx/src/MusicalSequencePlayer.ts',
-  'packages/exojs-audio-fx/src/TempoMap.ts',
-  'packages/exojs-audio-fx/src/TimeSignatureMap.ts',
-  'packages/exojs-audio-fx/src/TimelineResources.ts',
-  'packages/exojs-audio-fx/src/TimelineControls.ts',
-  'packages/exojs-audio-fx/src/TimelineGainAutomation.ts',
-  'packages/exojs-audio-fx/src/TimelineCleanup.ts',
-  'packages/exojs-audio-fx/src/musicalAutomation.ts',
+  'src/audio/music/AudioTimeline.ts',
+  'src/audio/music/AudioTimelineTrack.ts',
+  'src/audio/music/AudioTimelineVoice.ts',
+  'src/audio/music/MusicalSequence.ts',
+  'src/audio/music/MusicalSequencePlayer.ts',
+  'src/audio/music/TempoMap.ts',
+  'src/audio/music/TimeSignatureMap.ts',
+  'src/audio/music/TimelineResources.ts',
+  'src/audio/music/TimelineControls.ts',
+  'src/audio/music/TimelineGainAutomation.ts',
+  'src/audio/music/TimelineCleanup.ts',
+  'src/audio/music/musicalAutomation.ts',
   'src/audio/SampleInstrumentVoice.ts',
   'src/audio/InstrumentAutomation.ts',
   'test/audio/browser/musical-timeline.audio.test.ts',
-  'packages/exojs-audio-fx/test/browser/audio-timeline-live.audio.test.ts',
-  'packages/exojs-audio-fx/test/musical-timeline-performance.test.ts',
+  'test/domains/audio-fx/browser/audio-timeline-live.audio.test.ts',
+  'test/domains/audio-fx/musical-timeline-performance.test.ts',
   'scripts/qualification/musical-audio/timeline.ts',
   'scripts/qualification/musical-audio/vitest.config.ts',
 ];
@@ -84,13 +84,13 @@ const native = await run<Record<string, unknown>>(
     `--project=browser-audio-${process.env.EXOJS_AUDIO_BROWSER ?? 'chromium'}`,
     '--reporter=verbose',
     'test/audio/browser/musical-timeline.audio.test.ts',
-    'packages/exojs-audio-fx/test/browser/audio-timeline-live.audio.test.ts',
+    'test/domains/audio-fx/browser/audio-timeline-live.audio.test.ts',
   ],
   'timeline-pcm',
 );
 const scheduler = await run<SchedulerRecord>(
   'scheduler',
-  ['--project=exojs-audio-fx', '--reporter=verbose', 'packages/exojs-audio-fx/test/musical-timeline-performance.test.ts'],
+  ['--project=exojs-audio-fx', '--reporter=verbose', 'test/domains/audio-fx/musical-timeline-performance.test.ts'],
   'timeline-benchmark',
 );
 const result = {

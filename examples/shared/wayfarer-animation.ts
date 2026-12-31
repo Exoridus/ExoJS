@@ -1,4 +1,4 @@
-import type { SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import type { SpatialAnimationClip } from '@codexo/exojs/animation';
 import type { GltfModel } from '@codexo/exojs/gltf';
 
 export interface WayfarerUpperBody {

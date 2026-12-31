@@ -1,5 +1,5 @@
 import { Registry } from '#core/Registry';
-import type { RendererBinding } from '#extensions/Extension';
+import type { RendererBinding } from '#core/extensions/Extension';
 
 import type { Drawable } from './Drawable';
 import type { RenderBackend } from './RenderBackend';

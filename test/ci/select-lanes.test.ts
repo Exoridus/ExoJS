@@ -40,7 +40,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('VFX fields and shaders require native backend and package qualification', () => {
-    for (const file of ['packages/exojs-vfx/src/GpuField.ts', 'packages/exojs-vfx/src/shaders/field.frag']) {
+    for (const file of ['src/vfx/GpuField.ts', 'src/vfx/shaders/field.frag']) {
       const { areas, lanes } = decide(file);
       expect(areas.engine).toBe(true);
       expect(lanes.unit).toBe(true);
@@ -52,7 +52,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('tilemap SOURCE change runs every engine lane (unit, coverage, package-verify, all browsers) and site', () => {
-    const { areas, lanes } = decide('packages/exojs-tilemap/src/TileMap.ts');
+    const { areas, lanes } = decide('src/tilemap/TileMap.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: true });
     expect(lanes.browserAudio).toBe(false);
     expect(lanes.unit).toBe(true);
@@ -67,7 +67,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('tilemap TEST-only change still runs unit + engine lanes', () => {
-    const { areas, lanes } = decide('packages/exojs-tilemap/test/view.test.ts');
+    const { areas, lanes } = decide('test/domains/tilemap/view.test.ts');
     expect(areas.engine).toBe(true);
     expect(lanes.unit).toBe(true);
     expect(lanes.coverage).toBe(true);
@@ -86,7 +86,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('physics SOURCE change runs every engine lane and site', () => {
-    const { areas, lanes } = decide('packages/exojs-physics/src/PhysicsWorld.ts');
+    const { areas, lanes } = decide('src/physics/2d/PhysicsWorld.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: false });
     expect(lanes.unit).toBe(true);
     expect(lanes.coverage).toBe(true);
@@ -104,7 +104,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('package README-only change is docs/site, NOT engine (no unit/coverage/package-verify/browser)', () => {
-    const { areas, lanes } = decide('packages/exojs-tilemap/README.md');
+    const { areas, lanes } = decide('docs/domains/tilemap.md');
     expect(areas).toMatchObject({ engine: false, site: true, audioFx: false, tilemapWorker: false });
     expect(lanes.unit).toBe(false);
     expect(lanes.coverage).toBe(false);
@@ -125,7 +125,7 @@ describe('CI lane selection — engine/site areas', () => {
       audioFx: false,
       tilemapWorker: false,
     });
-    expect(selectAreas(['packages/exojs-particles/CHANGELOG.md'])).toMatchObject({
+    expect(selectAreas(['packages/exojs-tiled/CHANGELOG.md'])).toMatchObject({
       engine: false,
       site: true,
       audioFx: false,
@@ -198,7 +198,7 @@ describe('CI lane selection — engine/site areas', () => {
     // A tilemap-only change validates the dependent tiled package transitively
     // because the unit lane runs every jsdom project, and triggers the browser
     // lanes (the root tilemap browser tests import both package sources).
-    const { lanes } = decide('packages/exojs-tilemap/src/TileMapView.ts');
+    const { lanes } = decide('src/tilemap/TileMapView.ts');
     expect(lanes.unit).toBe(true);
     expect(lanes.browserWebgl2).toBe(true);
     expect(lanes.packageVerify).toBe(true);
@@ -233,7 +233,7 @@ describe('CI lane selection — engine/site areas', () => {
   });
 
   it('handles Windows backslash separators and blank/whitespace entries', () => {
-    expect(selectAreas(['packages\\exojs-tilemap\\src\\TileMap.ts', '', '   '])).toMatchObject({
+    expect(selectAreas(['src\\tilemap\\TileMap.ts', '', '   '])).toMatchObject({
       engine: true,
       site: true,
       audioFx: false,
@@ -309,10 +309,10 @@ describe('CI lane selection — package-only change must not skip engine lanes',
     'packages/exojs-tiled/test/tiledLoadOptions.test.ts',
     'packages/exojs-tiled/test/tiledRuntimeMapBinding.test.ts',
     'packages/exojs-tiled/test/toTileMap.test.ts',
-    'packages/exojs-tilemap/README.md',
-    'packages/exojs-tilemap/src/TileMapBand.ts',
-    'packages/exojs-tilemap/src/chunkGeometry.ts',
-    'packages/exojs-tilemap/test/view.test.ts',
+    'docs/domains/tilemap.md',
+    'src/tilemap/TileMapBand.ts',
+    'src/tilemap/chunkGeometry.ts',
+    'test/domains/tilemap/view.test.ts',
   ];
 
   it('selects every lane that a naive package-only check would wrongly skip', () => {
@@ -343,7 +343,7 @@ describe('CI lane selection — browser-audio lane', () => {
   );
 
   it('audio-fx SOURCE change runs the browser-audio lane (and the engine lanes)', () => {
-    const { areas, lanes } = decide('packages/exojs-audio-fx/src/worklets/pitch-shift.worklet.ts');
+    const { areas, lanes } = decide('src/audio/dsp/worklets/pitch-shift.worklet.ts');
     expect(areas.audioFx).toBe(true);
     expect(areas.engine).toBe(true); // audio-fx is a runtime package
     expect(lanes.browserAudio).toBe(true);
@@ -351,12 +351,12 @@ describe('CI lane selection — browser-audio lane', () => {
   });
 
   it('audio-fx browser-test change runs the browser-audio lane', () => {
-    const { lanes } = decide('packages/exojs-audio-fx/test/browser/pitch-shift.audio.test.ts');
+    const { lanes } = decide('test/domains/audio-fx/browser/pitch-shift.audio.test.ts');
     expect(lanes.browserAudio).toBe(true);
   });
 
   it('audio-fx README-only change does NOT run the browser-audio lane', () => {
-    const { areas, lanes } = decide('packages/exojs-audio-fx/README.md');
+    const { areas, lanes } = decide('docs/domains/audio-fx.md');
     expect(areas.audioFx).toBe(false);
     expect(areas.engine).toBe(false);
     expect(lanes.browserAudio).toBe(false);
@@ -364,7 +364,7 @@ describe('CI lane selection — browser-audio lane', () => {
 
   it('a non-audio engine change does NOT run the browser-audio lane', () => {
     expect(decide('src/rendering/Drawable.ts').lanes.browserAudio).toBe(false);
-    expect(decide('packages/exojs-physics/src/PhysicsWorld.ts').lanes.browserAudio).toBe(false);
+    expect(decide('src/physics/2d/PhysicsWorld.ts').lanes.browserAudio).toBe(false);
   });
 
   it('vitest config / shared config / workflow changes run the browser-audio lane', () => {
@@ -376,7 +376,7 @@ describe('CI lane selection — browser-audio lane', () => {
 
 describe('CI lane selection — browser-tilemap-worker lane', () => {
   it('tilemap SOURCE change runs the browser-tilemap-worker lane (and the engine lanes)', () => {
-    const { areas, lanes } = decide('packages/exojs-tilemap/src/WorkerSampledChunkSource.ts');
+    const { areas, lanes } = decide('src/tilemap/WorkerSampledChunkSource.ts');
     expect(areas.tilemapWorker).toBe(true);
     expect(areas.engine).toBe(true); // tilemap is a runtime package
     expect(lanes.browserTilemapWorker).toBe(true);
@@ -384,20 +384,20 @@ describe('CI lane selection — browser-tilemap-worker lane', () => {
   });
 
   it('tilemap browser-test change runs the browser-tilemap-worker lane', () => {
-    const { lanes } = decide('packages/exojs-tilemap/test/browser/WorkerSampledChunkSource.test.ts');
+    const { lanes } = decide('test/domains/tilemap/browser/WorkerSampledChunkSource.test.ts');
     expect(lanes.browserTilemapWorker).toBe(true);
   });
 
   it('tilemap README-only change does NOT run the browser-tilemap-worker lane', () => {
-    const { areas, lanes } = decide('packages/exojs-tilemap/README.md');
+    const { areas, lanes } = decide('docs/domains/tilemap.md');
     expect(areas.tilemapWorker).toBe(false);
     expect(lanes.browserTilemapWorker).toBe(false);
   });
 
   it('a non-tilemap engine change does NOT run the browser-tilemap-worker lane', () => {
     expect(decide('src/rendering/Drawable.ts').lanes.browserTilemapWorker).toBe(false);
-    expect(decide('packages/exojs-physics/src/PhysicsWorld.ts').lanes.browserTilemapWorker).toBe(false);
-    expect(decide('packages/exojs-audio-fx/src/worklets/pitch-shift.worklet.ts').lanes.browserTilemapWorker).toBe(false);
+    expect(decide('src/physics/2d/PhysicsWorld.ts').lanes.browserTilemapWorker).toBe(false);
+    expect(decide('src/audio/dsp/worklets/pitch-shift.worklet.ts').lanes.browserTilemapWorker).toBe(false);
   });
 
   it('vitest config / shared config / workflow changes run the browser-tilemap-worker lane', () => {
@@ -447,8 +447,8 @@ describe('CI lane selection - example-smoke lane', () => {
   // unit and rendering suite does not prove the catalog still draws.
   it('engine and package source changes run the lane', () => {
     expect(decide('src/rendering/Drawable.ts').lanes.exampleSmoke).toBe(true);
-    expect(decide('packages/exojs-particles/src/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
-    expect(decide('packages/exojs-tilemap/src/TileMap.ts').lanes.exampleSmoke).toBe(true);
+    expect(decide('src/vfx/particles/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
+    expect(decide('src/tilemap/TileMap.ts').lanes.exampleSmoke).toBe(true);
   });
 
   it('package documentation alone does NOT run the lane', () => {
@@ -509,23 +509,22 @@ describe('CI lane selection - prose outside the documentation folders', () => {
     expect(decide('packages/create-exo-app/templates/top-down/src/main.ts').lanes.createExoAppVerify).toBe(true);
   });
 
-  it.each([
-    'packages/exojs-particles/src/ParticleSystem.ts',
-    'packages/exojs-particles/src/gpu/ParticleGlState.ts',
-    'packages/exojs-particles/package.json',
-  ])('a particles-only change runs the structural gate: %s', file => {
-    // The `particles-*` archetypes measure the particle package's renderers, so
-    // a change confined to it alters the counters `gate:bench:structural` guards.
-    // Without this, the WebGL2 particle simulation's move to transform feedback
-    // took `particles-lifecycle` from 1/0/1 to 6/12/10 and the gate could not
-    // have noticed.
-    expect(decide(file).lanes.benchStructural).toBe(true);
-  });
+  it.each(['src/vfx/particles/ParticleSystem.ts', 'src/vfx/particles/gpu/ParticleGlState.ts', 'package.json'])(
+    'a particles-only change runs the structural gate: %s',
+    file => {
+      // The `particles-*` archetypes measure the particle package's renderers, so
+      // a change confined to it alters the counters `gate:bench:structural` guards.
+      // Without this, the WebGL2 particle simulation's move to transform feedback
+      // took `particles-lifecycle` from 1/0/1 to 6/12/10 and the gate could not
+      // have noticed.
+      expect(decide(file).lanes.benchStructural).toBe(true);
+    },
+  );
 
   it('prose in the particle package is still prose', () => {
     // The gate follows the code that decides the counters, and the rule that
     // gates code on its own is unchanged.
-    expect(decide('packages/exojs-particles/README.md').lanes.benchStructural).toBe(false);
+    expect(decide('docs/domains/particles.md').lanes.benchStructural).toBe(false);
   });
 
   it('a licence file is prose too', () => {
@@ -597,7 +596,7 @@ describe('CI lane selection — site data gates the unit lane', () => {
   });
 
   it('runtime package code still runs the example catalog', () => {
-    expect(decide('packages/exojs-particles/src/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
+    expect(decide('src/vfx/particles/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
     expect(decide('packages/exojs-assets/package.json').lanes.exampleSmoke).toBe(true);
     expect(decide('packages/exojs-bench/src/rendering/adapters/exojs.ts').lanes.exampleSmoke).toBe(true);
   });
@@ -631,7 +630,7 @@ describe('CI lane selection — site data gates the unit lane', () => {
       });
     }
 
-    expect(decide('packages/exojs-tilemap/README.md').lanes.unit).toBe(false);
+    expect(decide('docs/domains/tilemap.md').lanes.unit).toBe(false);
   });
 
   it('a top-down or platformer template change runs the unit lane that plays the starter, alongside its own verify lane', () => {

@@ -4,7 +4,7 @@ import type { TiledWangSetData } from './data';
 
 /**
  * Best-effort conversion of a {@link TiledWangSetData} to a runtime
- * {@link WangSet} from `@codexo/exojs-tilemap`.
+ * {@link WangSet} from `@codexo/exojs/tilemap`.
  *
  * ## Supported types
  *

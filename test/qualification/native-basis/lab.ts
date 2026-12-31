@@ -1,5 +1,5 @@
 import { Application, Color, ManualCanvasSizing } from '@codexo/exojs';
-import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { RenderBackendType, Texture } from '@codexo/exojs/rendering';
 
 import { BasisKtx2Runtime } from '#assets/factories/BasisKtx2Runtime';

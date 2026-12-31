@@ -2,7 +2,7 @@ import { TileMapNode } from '@codexo/exojs/tilemap';
 import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Matrix } from '#math/Matrix';
 import { Rectangle } from '#math/Rectangle';
 import { ColorMatrixFilter } from '#rendering/filters/ColorMatrixFilter';

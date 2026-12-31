@@ -32,11 +32,11 @@ const hash = (bytes: Uint8Array | string): string => createHash('sha256').update
 const core =
   "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.core={Application,Scene,Sprite,Texture,Graphics,View};";
 const spatial =
-  "import{Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D}from'@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D};";
+  "import{ Node3D, Camera3D, Mesh3D, LitMaterial3D, InstancedMesh3D, SpatialView, createBox3D } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D};";
 const cases = {
   'ordinary-2d': core,
   'ordinary-spatial': core + spatial,
-  'spatial-indirect': `${core}${spatial}import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';globalThis.indirect=ScreenSpaceLighting;`,
+  'spatial-indirect': `${core}${spatial}import { ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';globalThis.indirect=ScreenSpaceLighting;`,
 };
 const measurements: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = { schema: 1, status: 'running', measurements };

@@ -8,15 +8,15 @@
 
 // Side-effect imports: the `declare module '@codexo/exojs/assets'` augmentations ride
 // on each package's public surface.
-import '@codexo/exojs-aseprite';
-import '@codexo/exojs-ldtk';
+import '@codexo/exojs/aseprite';
+import '@codexo/exojs/ldtk';
 import '@codexo/exojs-tiled';
 
 import { type AssetRef, Assets, type KindByPath, type Loader, type LoadingQueue } from '@codexo/exojs/assets';
 import { type Texture } from '@codexo/exojs/rendering';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { AsepriteSheet } from '@codexo/exojs-aseprite';
-import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
+import { AsepriteSheet } from '@codexo/exojs/aseprite';
+import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 import type { CatalogValueLeaf } from './helpers/catalog-leaf';

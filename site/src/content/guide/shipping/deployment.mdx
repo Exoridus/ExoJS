@@ -71,13 +71,13 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
       "@codexo/exojs/rendering": "./vendor/exojs/esm/rendering/public.js",
       "@codexo/exojs/math": "./vendor/exojs/esm/math/index.js",
       "@codexo/exojs/input": "./vendor/exojs/esm/input/index.js",
-      "@codexo/exojs/debug/physics/2d": "./vendor/exojs/esm/physics/debug/index.js"
+      "@codexo/exojs/debug/physics": "./vendor/exojs/esm/debug/physics/index.js"
     }
   }
 </script>
 <script type="module">
   import { Application, Scene } from '@codexo/exojs';
-  import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+  import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';
 </script>
 ```
 
@@ -105,7 +105,7 @@ Use [Diagnose a broken scene](/ExoJS/guide/debugging/debugging-and-inspection/#d
 
 ### Runtime imports move to Core subpaths
 
-The seven runtime implementations now ship inside `@codexo/exojs`. Their private workspace packages are not installed by applications. Import the same symbols from a Core subpath:
+The seven runtime implementations ship inside `@codexo/exojs`. Import the same symbols from a Core subpath:
 
 | Package before 0.20 | Import from |
 | --- | --- |
@@ -115,10 +115,10 @@ The seven runtime implementations now ship inside `@codexo/exojs`. Their private
 | `@codexo/exojs-physics` | `@codexo/exojs/physics/2d` |
 | `@codexo/exojs-tilemap-physics` | `@codexo/exojs/tilemap/physics` |
 | `@codexo/exojs-lighting` | `@codexo/exojs/lighting/2d` |
-| `@codexo/exojs-pathfinding` | `@codexo/exojs/navigation/2d` |
-| `@codexo/exojs-physics/debug` | `@codexo/exojs/debug/physics/2d` |
+| `@codexo/exojs-pathfinding` | `@codexo/exojs/navigation` |
+| `@codexo/exojs-physics/debug` | `@codexo/exojs/debug/physics` |
 
-Shared drawing, input, math, audio, animation and UI classes also have their own entries. Use your editor's import suggestion, or look up the symbol in the [API reference](/ExoJS/api/). The adapters `@codexo/exojs-tiled`, `@codexo/exojs-ldtk`, `@codexo/exojs-aseprite` and `@codexo/exojs-react` stay separate packages and declare a compatible Core peer.
+Shared drawing, input, math, audio, animation and UI classes also have their own entries. Use your editor's import suggestion, or look up the symbol in the [API reference](/ExoJS/api/). Core includes `@codexo/exojs/ldtk` and `@codexo/exojs/aseprite`. The adapters `@codexo/exojs-tiled` and `@codexo/exojs-react` stay separate packages and declare a compatible Core peer.
 
 Move the import specifiers, then remove the seven shim package names from your `package.json` dependencies and install the matching `@codexo/exojs` version. Keep separately published adapters and their compatible Core peers. The codemod lives in an ExoJS repository checkout, outside the installed package. Run these commands there after replacing `../my-game/src` with the path to your application. Commit your work first.
 
@@ -139,7 +139,7 @@ v0.20 ships no `exo.iife.js` / `exo.full.iife.js` and no `Exo` global. A page th
     "imports": {
       "@codexo/exojs": "./vendor/exojs/esm/index.js",
       "@codexo/exojs/rendering": "./vendor/exojs/esm/rendering/public.js",
-      "@codexo/exojs/physics/2d": "./vendor/exojs/esm/physics/index.js"
+      "@codexo/exojs/physics/2d": "./vendor/exojs/esm/physics/2d/index.js"
     }
   }
 </script>

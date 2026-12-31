@@ -1,6 +1,6 @@
 import { Color } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
-import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import {
   Container,
   DataTexture,
@@ -34,7 +34,7 @@ import {
   referenceGradientMode,
   referenceNorm,
   referenceProject,
-} from '../../../packages/exojs-vfx/test/fluidReference';
+} from '../../domains/vfx/fluidReference';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 

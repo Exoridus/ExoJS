@@ -1,12 +1,11 @@
 // One playable figure: runtime asset, materials, detail levels, animation states and everything that reacts to the world.
 import { type Application, type Scene } from '@codexo/exojs';
-import { createSpatialAnimationController, type SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { createSpatialAnimationController, type SpatialAnimationClip } from '@codexo/exojs/animation';
 import { Loader } from '@codexo/exojs/assets';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import type { Vector3 } from '@codexo/exojs/math';
 import { CapsuleShape3D, PhysicsBody3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import type { Node3D } from '@codexo/exojs/spatial';
-import type { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import type { Node3D, PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/rendering/3d';
 import { MeshoptDecoder } from 'meshoptimizer';
 
 import { CAST, type FigureInfo, type Gait, GEAR, type GearInfo, LAYER, type Motion } from './cast.js';

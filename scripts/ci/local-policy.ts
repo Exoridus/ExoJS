@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { runtimeSources } from '../lib/runtime-entries.ts';
+import { domainFor, DOMAINS, unknownDomain } from './domains.ts';
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
 import { CHECKED_README_PATHS, isApiGenerator, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
@@ -74,49 +74,12 @@ const packages = (): PackageManifest[] =>
       }
     });
 
-const RUNTIME_MODULE_PREFIX = '@codexo/exojs-module-';
-
-const listSources = (dir: string): string[] =>
-  existsSync(dir)
-    ? readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-        const path = resolve(dir, entry.name);
-
-        if (entry.isDirectory()) {
-          return listSources(path);
-        }
-
-        return /\.tsx?$/.test(entry.name) ? [path] : [];
-      })
-    : [];
-
 const packageConsumers = () => {
   const manifests = packages();
-  const owners = new Map<string, string>();
-
-  for (const manifest of manifests) {
-    if (manifest.name.startsWith(RUNTIME_MODULE_PREFIX)) {
-      for (const [entry, source] of Object.entries(runtimeSources)) {
-        if (source.startsWith(`packages/${manifest.directory}/`)) {
-          owners.set(entry, manifest.name);
-        }
-      }
-    }
-  }
-
   const edges = new Map<string, string[]>();
 
   for (const manifest of manifests) {
     const dependencies = new Set(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies }));
-
-    for (const file of ['src', 'test'].flatMap(dir => listSources(resolve('packages', manifest.directory, dir)))) {
-      for (const [, entry] of readFileSync(file, 'utf8').matchAll(/['"](@codexo\/exojs\/[\w/-]+)['"]/g)) {
-        const owner = owners.get(entry!);
-
-        if (owner) {
-          dependencies.add(owner);
-        }
-      }
-    }
 
     edges.set(manifest.name, [...dependencies]);
   }
@@ -274,7 +237,7 @@ const historyInputs = (): Set<string> => {
 
 /** Local pre-push selection. Unknown files take the complete policy; CI keeps its own authoritative matrix. */
 export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy => {
-  const files = changedFiles.filter(Boolean);
+  const files = changedFiles.map(file => file.replaceAll('\\', '/')).filter(Boolean);
   const policy = emptyPolicy();
   const gates = new Set<string>();
   const projects = new Set<string>();
@@ -298,7 +261,8 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       add('docs:history:check');
     }
 
-    if (isGlobal(file)) {
+    const id = domainFor(file);
+    if (isGlobal(file) || unknownDomain(file)) {
       broad = true;
       continue;
     }
@@ -337,12 +301,32 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         siteUnits = true;
         policy.needsDist = true;
       }
+    } else if (id && id !== 'tiled') {
+      const owner = DOMAINS[id];
+      siteOnlyUnits = false;
+      add(...CORE_GATES, 'typecheck:packages');
+      projects.add(owner.project);
+
+      if (owner.graphics) {
+        browsers.add('webgl');
+        browsers.add('webgpu');
+        policy.smoke = true;
+        policy.needsDist = true;
+      }
+
+      if (owner.browser) {
+        browsers.add(owner.browser);
+      }
+
+      policy.bench ||= owner.bench === true || file.startsWith('src/rendering/');
+      policy.allocation ||= owner.allocation === true || file.startsWith('src/rendering/');
+      policy.physicsPerf ||= owner.physicsPerf === true;
     } else if (file.startsWith('src/')) {
       siteOnlyUnits = false;
       add(...CORE_GATES);
       projects.add('exojs');
 
-      if (/^src\/(index\.ts|renderer-sdk\.ts|extensions\/)/.test(file) || file.endsWith('/index.ts')) {
+      if (/^src\/(index\.ts|rendering\/sdk\.ts|core\/extensions\/)/.test(file) || file.endsWith('/index.ts')) {
         add('typecheck:packages', 'dist:check');
         policy.needsDist = true;
 
@@ -370,13 +354,6 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         policy.smoke = true;
         policy.needsDist = true;
       }
-    } else if (file.startsWith('packages/legacy/')) {
-      // Generated forwarders: the generator check and the release tests that
-      // install them next to the Core tarball are what can notice a change.
-      siteOnlyUnits = false;
-      add('legacy-shims:check', 'format:check');
-      projects.add('exojs');
-      policy.needsDist = true;
     } else if (file.startsWith('packages/')) {
       siteOnlyUnits = false;
       const packageDirectory = file.split('/')[1]!;
@@ -403,34 +380,15 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         }
       }
 
-      if (
-        packageDirectory === 'exojs-particles' ||
-        packageDirectory === 'exojs-tilemap' ||
-        packageDirectory === 'exojs-tiled' ||
-        packageDirectory === 'exojs-lighting' ||
-        packageDirectory === 'exojs-vfx' ||
-        packageDirectory === 'exojs-spatial'
-      ) {
+      if (packageDirectory === 'exojs-tiled') {
         browsers.add('webgl');
         browsers.add('webgpu');
         policy.smoke = true;
         policy.needsDist = true;
       }
 
-      if (packageDirectory === 'exojs-particles' || (packageDirectory === 'exojs-bench' && selectAreas([file]).benchStructural)) {
+      if (packageDirectory === 'exojs-bench' && selectAreas([file]).benchStructural) {
         policy.bench = true;
-      }
-
-      if (packageDirectory === 'exojs-tilemap') {
-        browsers.add('tilemap');
-      }
-
-      if (packageDirectory === 'exojs-pathfinding') {
-        policy.allocation = true;
-      }
-
-      if (packageDirectory === 'exojs-physics') {
-        policy.physicsPerf = true;
       }
     } else if (file.startsWith('examples/')) {
       add('typecheck:examples', 'examples:sync:check', 'assets:compact:check', ...SITE_GATES);

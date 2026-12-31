@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { Node3D, type SpatialFrameMetrics } from '@codexo/exojs/spatial';
+import { Node3D, type SpatialFrameMetrics } from '@codexo/exojs/rendering/3d';
 import { describe, expect, test } from 'vitest';
 
 import { planArms, unchangedSpatialWorld } from '../../scripts/qualification/spatial/campaign';

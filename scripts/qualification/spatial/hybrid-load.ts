@@ -2,17 +2,7 @@
 import { Color, type Scene, Time } from '@codexo/exojs';
 import { BoxShape, CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, type RenderingContext, RenderTexture, Texture, TextureFormat } from '@codexo/exojs/rendering';
-import {
-  createBox3D,
-  createQuad3D,
-  Material3D,
-  Mesh3D,
-  type Node3D,
-  PlanarPhysicsBinding,
-  SpatialFieldBinding,
-  SpatialPlane,
-  Sprite3D,
-} from '@codexo/exojs/spatial';
+import { createBox3D, createQuad3D, Material3D, Mesh3D, type Node3D, PlanarPhysicsBinding, SpatialFieldBinding, SpatialPlane, Sprite3D } from '@codexo/exojs/rendering/3d';
 import { AlphaFadeOverLifetime, FluidField, FluidObstacle, FluidSource, ParticleSystem } from '@codexo/exojs/vfx';
 
 export class HybridLoad {

@@ -3,7 +3,7 @@
  * shipped declarations.
  *
  * The declaration build strips anything tagged `@internal`, but the barrel's
- * re-export line stays: a consumer of `@codexo/exojs/renderer-sdk` then gets a
+ * re-export line stays: a consumer of `@codexo/exojs/rendering/sdk` then gets a
  * declaration file that names a member its source module no longer exports,
  * and every program that includes the subpath fails to type-check. Nothing
  * else in the repository sees this - the in-repo type-check resolves the
@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(__dirname, '../..');
-const barrel = readFileSync(resolve(root, 'src/renderer-sdk.ts'), 'utf8');
+const barrel = readFileSync(resolve(root, 'src/rendering/sdk.ts'), 'utf8');
 
 /** Each `export [type] { a, b as c } from '#path'` of the barrel as [names, source file]. */
 const reExports = (input = barrel): Array<[string[], string]> =>
