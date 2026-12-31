@@ -238,8 +238,9 @@ interface ModuleEvidence {
   readonly renderedCodeSha256: string | null;
 }
 
-// Keep the pre-split Core boundary for incremental probes. Resolve only exact
-// runtime entries, so transitive imports of optional implementations still count.
+// A consolidated build imports Core leaves directly. Include only the exact
+// leaves of each flattened Core entry, never entire directories or transitive
+// dependencies. A baseline build still imports those entries by filename.
 const coreEntries = (checkout: string): Map<string, string> => {
   const entries = runtimeAliases(checkout);
   const names = [
@@ -263,6 +264,17 @@ const coreEntries = (checkout: string): Map<string, string> => {
 
     if (file) {
       files.set(file, name);
+
+      if (existsSync(file) && entries['@codexo/exojs/rendering/sdk']) {
+        for (const match of readFileSync(file, 'utf8').matchAll(/^import .* from "([.][^"]+)"/gm)) {
+          const leaf = resolve(dirname(file), match[1]);
+          const id = posix(relative(join(checkout, 'dist/esm'), leaf));
+
+          if (!/^(?:animation\/3d|rendering\/3d|vfx|lighting|particles)\//.test(id)) {
+            files.set(leaf, name);
+          }
+        }
+      }
     }
   }
 
@@ -277,17 +289,51 @@ const measure = async (item: BundleCase) => {
   const target = posix(join(checkout, 'dist/esm', item.entry));
   const imports = item.exports === '*' ? '* as measured' : `{ ${item.exports.join(', ')} }`;
   const retained = item.exports === '*' ? 'measured' : `{ ${item.exports.join(', ')} }`;
-  const source =
-    item.entry === 'vfx/particles/ParticleSystem.js'
-      ? ['ParticleSystem', 'ApplyForce', 'BurstSpawn']
-          .map(name => {
-            const file = name === 'ParticleSystem' ? target : posix(join(dirname(target), 'modules', `${name}.js`));
+  // Keep the installed particle leaves in their original traversal order. The
+  // direct control imports no VFX barrel or other effect implementation.
+  let entry = target;
 
-            return `import { ${name} } from ${JSON.stringify(file)};`;
-          })
-          .join('\n')
-      : `import ${imports} from ${JSON.stringify(target)};`;
-  writeFileSync(entryFile, `${source}\nglobalThis.__exoBundleMeasurement = ${retained};\n`);
+  if (item.entry === 'vfx/particles/ParticleSystem.js') {
+    const barrel = join(checkout, 'dist/esm/vfx/index.js');
+    const leaves = [...readFileSync(barrel, 'utf8').matchAll(/^import (\{[^}]+\}) from "(\.\/particles\/[^"]+\.js)";/gm)];
+    const particleNames = new Set(
+      leaves.flatMap(([, group]) =>
+        group
+          .slice(1, -1)
+          .split(',')
+          .map(name => name.trim()),
+      ),
+    );
+
+    if (particleNames.size !== 58 || !ordinaryParticles.every(name => particleNames.has(name))) {
+      throw new Error('Expected all 58 installed particle exports, including the three measured bindings.');
+    }
+
+    entry = posix(join(outputDirectory, `${item.name}.implementation.mjs`));
+    const direct = leaves.map(([, names, path]) => `export ${names} from ${JSON.stringify(posix(resolve(dirname(barrel), path)))};`);
+    writeFileSync(entry, direct.join('\n'));
+  }
+
+  const publicEntries = runtimeAliases(checkout);
+  const texture = posix(publicEntries['@codexo/exojs/rendering']);
+  const preamble = item.name.includes('ordinary-particles-')
+    ? `import { Texture } from ${JSON.stringify(texture)};\nglobalThis.texture = Texture.empty;\n`
+    : '';
+  // Fix external declaration order before tree shaking. Unused imports
+  // disappear because Core entries are side-effect-free, leaving the same
+  // three selected particle exports and the same external dependencies.
+  const orderedCore =
+    item.incremental && preamble.length > 0
+      ? ['', '/rendering/sdk', '/renderer-sdk', '/math']
+          .map(suffix => publicEntries[`@codexo/exojs${suffix}`])
+          .filter(Boolean)
+          .map(file => `import ${JSON.stringify(posix(file))};\n`)
+          .join('')
+      : '';
+  writeFileSync(
+    entryFile,
+    `${preamble}${orderedCore}import ${imports} from ${JSON.stringify(entry)};\nglobalThis.__exoBundleMeasurement = ${retained};\n`,
+  );
   const canonicalCore = boundaries[item.arm];
   const externalized = new Set<string>();
   const warnings: Array<{ level: string; code: string | undefined; message: string }> = [];
@@ -315,7 +361,7 @@ const measure = async (item: BundleCase) => {
 
           externalized.add(posix(relative(checkout, path)));
 
-          return { id: canonical, external: true };
+          return { id: canonical, external: true, moduleSideEffects: false };
         },
       },
     ],
@@ -384,12 +430,11 @@ const report = {
   harnessSha256: sha256(readFileSync(new URL(import.meta.url))),
   interpretation: {
     incremental:
-      'Only the root, renderer SDK and the exact domain entries split from Core become external. Particle, VFX, lighting and other optional implementations remain counted.',
-    bodies:
-      'Byte identity compares actual generated minified code, with canonical Core external specifiers. Module evidence separately records rendered membership and per-module code hashes.',
+      'Only the root, renderer SDK, Core entries and their direct public leaves become external. Particle, VFX, lighting and other optional implementations remain counted.',
+    bodies: 'Byte identity compares the entire flattened minified output, including the consumer and canonical external imports.',
     gzip: 'gzip level 9 per generated output; totals are summed exact bytes, not rounded KB.',
     matched:
-      'legacy-fields fixes the eleven original Session B runtime exports. ordinary-particles fixes ParticleSystem/BurstSpawn/ApplyForce. Expanded full-unified is a new API closure, not a matched baseline workload.',
+      'legacy-fields fixes the eleven original Session B runtime exports. ordinary-particles fixes ParticleSystem/BurstSpawn/ApplyForce with Texture.empty as the shared input. Expanded full-unified is a new API closure, not a matched baseline workload.',
     budgets:
       'The unchanged checkout size-limit configuration executes independently of these exploratory bundles. A failed budget remains a failed gate.',
   },
@@ -517,11 +562,11 @@ for (const item of measured.values()) {
 
 const baselineBudget = report.builds.baseline?.sizeBudgetConfigurationSha256;
 const candidateBudget = report.builds.candidate?.sizeBudgetConfigurationSha256;
-// Pin the entire reviewed entry migration, including the three byte-limit changes.
+// Pin the reviewed d2c1a5c089c6 and consolidated workloads. All 28 byte limits are unchanged.
 // Any subsequent adjustment remains a failed comparison. Both original gates run below.
 const domainMigration =
-  baselineBudget === 'b39ef38766c338566196dede0dbffc7b725e1a0103531ee080040338c3a86cd8' &&
-  candidateBudget === '6204bec99a1395a388cf4ef518fe33c85d604acf59be28ac36635c8832589561';
+  baselineBudget === '6388a0227443e0956eb3fe97c170362bbc2e5b567bda026c380f93fdd8333a8d' &&
+  candidateBudget === '1ba3cf80e017ac150fd51e6b94fa57e895d0a6840293512dbc6fde257474e585';
 check(
   'size-budget configuration unchanged or exact domain migration',
   baselineBudget !== undefined && (baselineBudget === candidateBudget || domainMigration),
