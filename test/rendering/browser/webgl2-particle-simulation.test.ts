@@ -28,13 +28,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
-import {
-  AlphaFadeOverLifetime,
-  Curve,
-  particlesExtension,
-  ParticleSystem,
-  QuadParticles,
-} from '../../../src/vfx/particles/index';
+import { AlphaFadeOverLifetime, Curve, particlesExtension, ParticleSystem, QuadParticles } from '../../../src/vfx/particles/index';
 import { wireCoreRenderers } from './_coreRenderers';
 
 const canvasSize = 64;

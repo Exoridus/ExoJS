@@ -29,12 +29,7 @@ import {
 } from '@codexo/exojs/vfx';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import {
-  referenceDivergence,
-  referenceGradientMode,
-  referenceNorm,
-  referenceProject,
-} from '../../domains/vfx/fluidReference';
+import { referenceDivergence, referenceGradientMode, referenceNorm, referenceProject } from '../../domains/vfx/fluidReference';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 

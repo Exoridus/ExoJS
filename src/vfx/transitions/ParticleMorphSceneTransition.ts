@@ -1,4 +1,10 @@
-import { SceneTransition, type SceneTransitionEnvironment, type SceneTransitionFrame, type SceneTransitionRequirements, type SceneTransitionSession } from '#core/scene/SceneTransition';
+import {
+  SceneTransition,
+  type SceneTransitionEnvironment,
+  type SceneTransitionFrame,
+  type SceneTransitionRequirements,
+  type SceneTransitionSession,
+} from '#core/scene/SceneTransition';
 import type { Seconds } from '#core/units';
 import { Matrix } from '#math/Matrix';
 import { Geometry } from '#rendering/geometry/Geometry';

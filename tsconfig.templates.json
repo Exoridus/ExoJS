@@ -22,9 +22,7 @@
   // gate on a developer machine and a red one in CI.
   "extends": ["@codexo/exojs-config/typescript/consumer.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
-    "customConditions": [
-      "@codexo/exojs-source"
-    ]
+    "customConditions": ["@codexo/exojs-source"]
   },
   // `src/typings.d.ts` carries the engine build constants and the ambient
   // `?worklet` module, both of which the engine and package sources this

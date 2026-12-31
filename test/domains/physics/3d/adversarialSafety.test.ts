@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createHeightfield3D, createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D } from '../../../../src/physics/3d/index';
+import {
+  createHeightfield3D,
+  createTriangleMesh3D,
+  PhysicsBody3D,
+  PhysicsWorld3D,
+  SphericalJoint3D,
+} from '../../../../src/physics/3d/index';
 import { Body } from '../../../../src/physics/3d/Body';
 import type { HybridCcd, HybridWorldHost } from '../../../../src/physics/3d/HybridCcd';
 import { certifiedBoxPrefix, createLocalSweepScratch } from '../../../../src/physics/3d/HybridCcdBounds';

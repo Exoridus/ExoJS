@@ -7,7 +7,12 @@ import { getWebGpuBlendState } from '#rendering/webgpu/blendState';
 import { isSampleableTexture } from '#rendering/texture/deferredTexture';
 import { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
 import { packSnapViewport } from '#rendering/webgpu/snapViewport';
-import { retainedGroupUniformBytes, type WebGpuRetainedBatchPayload, type WebGpuRetainedBatchReplayer, type WebGpuRetainedNodeIndexRange } from '#rendering/webgpu/retainedGroupResources';
+import {
+  retainedGroupUniformBytes,
+  type WebGpuRetainedBatchPayload,
+  type WebGpuRetainedBatchReplayer,
+  type WebGpuRetainedNodeIndexRange,
+} from '#rendering/webgpu/retainedGroupResources';
 import { stencilContentDepthStencilState, WebGpuStencilMode } from '#rendering/webgpu/stencilState';
 import type { WebGpuActiveRenderPass } from '#rendering/webgpu/WebGpuPassCoordinator';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';

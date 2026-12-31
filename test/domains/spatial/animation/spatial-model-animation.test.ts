@@ -250,13 +250,13 @@ describe('imported spatial clips use the native animation runtime', () => {
   test('invalid animation payloads fail explicitly and destroyed targets cannot receive animation', () => {
     expect(() => new AnimationClip3D({ channels: [channel('translation', [0, 0], [0, 0, 0, 1, 1, 1], 3)] })).toThrow('increasing');
     expect(() => new AnimationClip3D({ channels: [channel('rotation', [0], [0, 0, 0, 0], 4)] })).toThrow('nonzero');
-    expect(
-      () => new AnimationClip3D({ channels: [channel('translation', [0], new Array<number>(9).fill(0), 3, 'CUBICSPLINE')] }),
-    ).toThrow('two keys');
+    expect(() => new AnimationClip3D({ channels: [channel('translation', [0], new Array<number>(9).fill(0), 3, 'CUBICSPLINE')] })).toThrow(
+      'two keys',
+    );
     expect(() => new AnimationClip3D({ channels: [channel('weights', [0, 1], [1, 2, 3], 2)] })).toThrow('output count');
-    expect(
-      () => new AnimationClip3D({ channels: [channel('scale', [0], [1, 1, 1], 3), channel('scale', [1], [2, 2, 2], 3)] }),
-    ).toThrow('twice');
+    expect(() => new AnimationClip3D({ channels: [channel('scale', [0], [1, 1, 1], 3), channel('scale', [1], [2, 2, 2], 3)] })).toThrow(
+      'twice',
+    );
     const node = new Node3D();
     const target = new ModelAnimationTarget3D([node]);
     const clip = new AnimationClip3D({ channels: [channel('translation', [0], [1, 2, 3], 3)] });

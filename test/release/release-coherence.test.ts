@@ -68,9 +68,9 @@ describe('release coherence', () => {
 
   it('Tiled reaches the tilemap runtime through its Core peer only', () => {
     const manifest = readManifest(resolve(packagesDir, 'exojs-tiled/package.json'));
-      const declared = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies });
+    const declared = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies });
 
-      expect(manifest.peerDependencies?.['@codexo/exojs']).toBeDefined();
-      expect(declared.filter(name => name.startsWith('@codexo/exojs-') && name !== '@codexo/exojs-config')).toEqual([]);
+    expect(manifest.peerDependencies?.['@codexo/exojs']).toBeDefined();
+    expect(declared.filter(name => name.startsWith('@codexo/exojs-') && name !== '@codexo/exojs-config')).toEqual([]);
   });
 });

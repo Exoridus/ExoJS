@@ -112,8 +112,53 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
       expect(entry).toEqual({ types: entry.import.replace(/\.js$/, '.d.ts'), import: entry.import, default: entry.import });
     }
 
-    expect(Object.keys(exports).sort()).toEqual([
-'.', './math', './platform', './input', './ui', './jsx', './jsx-runtime', './jsx-dev-runtime', './network', './rendering', './rendering/sdk', './rendering/3d', './lighting/2d', './lighting/3d', './animation', './skeleton', './skeleton/3d', './physics', './physics/2d', './physics/3d', './navigation', './tilemap', './tilemap/physics', './vfx', './vfx/3d', './vfx/lighting', './audio', './audio/dsp', './audio/music', './debug', './debug/physics', './assets', './assets/streaming', './exopack', './assets/formats', './gltf', './gltf/formats', './spine', './ldtk', './ldtk/formats', './aseprite', './aseprite/formats', './package.json'].sort());
+    expect(Object.keys(exports).sort()).toEqual(
+      [
+        '.',
+        './math',
+        './platform',
+        './input',
+        './ui',
+        './jsx',
+        './jsx-runtime',
+        './jsx-dev-runtime',
+        './network',
+        './rendering',
+        './rendering/sdk',
+        './rendering/3d',
+        './lighting/2d',
+        './lighting/3d',
+        './animation',
+        './skeleton',
+        './skeleton/3d',
+        './physics',
+        './physics/2d',
+        './physics/3d',
+        './navigation',
+        './tilemap',
+        './tilemap/physics',
+        './vfx',
+        './vfx/3d',
+        './vfx/lighting',
+        './audio',
+        './audio/dsp',
+        './audio/music',
+        './debug',
+        './debug/physics',
+        './assets',
+        './assets/streaming',
+        './exopack',
+        './assets/formats',
+        './gltf',
+        './gltf/formats',
+        './spine',
+        './ldtk',
+        './ldtk/formats',
+        './aseprite',
+        './aseprite/formats',
+        './package.json',
+      ].sort(),
+    );
   });
 
   it('ships every exports target in the tarball', () => {

@@ -44,7 +44,7 @@ This is a dedicated menu scene with no competing gameplay ActionMap. In an in-ga
 
 Use a `Stack` for a row or column and a `Panel` for its visual grouping. Keep the content's measured size and the panel's intended size consistent. An anchor is not a general flexbox engine: complex forms still need an intentional layout policy for small screens, long translations, and changing content.
 
-A widget's UI dimensions, drawable bounds, origin, and text ink bounds are related but different. For example, rotating a panel around its center needs an appropriate origin; changing a sprite-style normalized anchor is not a substitute for understanding a container's content box.
+A widget's UI dimensions, drawable bounds, pivot, and text ink bounds are related but different. For example, rotating a panel around its center needs a centered pivot; changing a sprite-style normalized anchor is not a substitute for understanding a container's content box.
 
 ## Choose widgets by task
 

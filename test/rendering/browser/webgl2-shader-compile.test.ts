@@ -40,26 +40,14 @@ import { spriteFragmentGlsl } from '#rendering/webgl2/WebGl2SpriteRenderer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
 import { alphaMaskShader } from '../../../src/lighting/2d/backends/alphaMask';
-import {
-  lightCompositeShader,
-  lightQuadUniforms,
-  sunQuadUniforms,
-} from '../../../src/lighting/2d/backends/FrameLightingBackend';
+import { lightCompositeShader, lightQuadUniforms, sunQuadUniforms } from '../../../src/lighting/2d/backends/FrameLightingBackend';
 import { cascadeUniforms, gatherUniforms } from '../../../src/lighting/2d/backends/radianceField';
 import { shadowMarchShader, sunShadowMarchShader } from '../../../src/lighting/2d/backends/shadowMarch';
-import {
-  angularAverageShader,
-  transportCascadeShader,
-  transportGatherShader,
-} from '../../../src/lighting/2d/backends/transportShaders';
+import { angularAverageShader, transportCascadeShader, transportGatherShader } from '../../../src/lighting/2d/backends/transportShaders';
 import { createFieldEmissionShader } from '../../../src/lighting/2d/FieldEmission';
 import { litSpriteShader } from '../../../src/lighting/2d/LitMaterial';
 import { composeParticleGlSource } from '../../../src/vfx/particles/gpu/particleGlSource';
-import {
-  meshParticleShader,
-  quadParticleShader,
-  stripParticleShader,
-} from '../../../src/vfx/particles/renderModes/particleShaders';
+import { meshParticleShader, quadParticleShader, stripParticleShader } from '../../../src/vfx/particles/renderModes/particleShaders';
 import { composePbrLayers, transmissionBit } from '../../../src/rendering/3d/pbr/pbrLayers';
 import { createPbrShaderSources } from '../../../src/rendering/3d/pbr/pbrShaderSources';
 import { spatialLightSourceGlsl, spatialShaderSources } from '../../../src/rendering/3d/rendering/spatialShaderSources';

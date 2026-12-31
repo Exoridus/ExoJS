@@ -1,7 +1,16 @@
 import type { PointLike } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
-import { BoxShape, CapsuleShape, ChainShape, CircleShape, PhysicsBody, PhysicsWorld, SegmentShape, type ShapeCastHit } from '../../../src/physics/2d/index';
+import {
+  BoxShape,
+  CapsuleShape,
+  ChainShape,
+  CircleShape,
+  PhysicsBody,
+  PhysicsWorld,
+  SegmentShape,
+  type ShapeCastHit,
+} from '../../../src/physics/2d/index';
 import type { AnyShape } from '../../../src/physics/2d/shapes/AnyShape';
 import { measureAllocationRate } from './allocationSampler';
 import { colliderAt } from './support';

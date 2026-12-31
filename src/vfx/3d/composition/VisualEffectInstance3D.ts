@@ -11,7 +11,12 @@ import type { EffectTimelineEntry3D } from './EffectDefinition3D';
 import { borrowedEffectResources } from '#vfx/composition/effectDefinitionData';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import type { EffectLayerRuntime3D } from './EffectLayerType3D';
-import { EffectPlayback, type EffectPlaybackLayerContext, type EffectPlaybackOptions, type VisualEffectState } from '#vfx/composition/EffectPlayback';
+import {
+  EffectPlayback,
+  type EffectPlaybackLayerContext,
+  type EffectPlaybackOptions,
+  type VisualEffectState,
+} from '#vfx/composition/EffectPlayback';
 import { type EffectAttachmentOptions3D, type EffectAttachmentTarget3D, SpatialEffectAttachment } from './SpatialEffectAttachment';
 import type { VisualEffect3D } from './VisualEffect3D';
 

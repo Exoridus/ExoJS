@@ -239,7 +239,7 @@ The source decides how the samples are read. Image, canvas, SVG and video source
 
 ## Sprite transforms in the graph
 
-A `Sprite` inherits from `Drawable`, which extends `RenderNode`. This means every sprite carries a full transform (position, rotation, scale, origin) and participates in the scene graph as a node. When a sprite is a child of a rotated `Container`, it rotates with the container. When it has its own `filters` array, those filters apply to the sprite's rendered quad before it composites into the parent.
+A `Sprite` inherits from `Drawable`, which extends `RenderNode`. This means every sprite carries a full transform (position, rotation, scale, pivot) and participates in the scene graph as a node. When a sprite is a child of a rotated `Container`, it rotates with the container. When it has its own `filters` array, those filters apply to the sprite's rendered quad before it composites into the parent.
 
 Collision helpers — `sprite.contains(x, y)` for point tests and `sprite.getBounds()` for AABB queries — work on the sprite's world-space quad and account for rotation.
 

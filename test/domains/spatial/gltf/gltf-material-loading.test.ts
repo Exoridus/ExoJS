@@ -19,9 +19,7 @@ const png = Uint8Array.from(
 );
 const dataUri = (bytes: Uint8Array, mime = 'image/png'): string => `data:${mime};base64,${btoa(String.fromCharCode(...bytes))}`;
 const webp = Uint8Array.from(atob('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='), char => char.charCodeAt(0));
-const avif = Uint8Array.from(
-  readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/modern-images/color.avif')),
-);
+const avif = Uint8Array.from(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/modern-images/color.avif')));
 
 class GltfBitmap {
   public readonly width = 1;

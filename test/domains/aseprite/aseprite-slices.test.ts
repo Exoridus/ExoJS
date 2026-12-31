@@ -9,7 +9,8 @@ import { AsepriteSheet } from '../../../src/importers/aseprite/AsepriteSheet';
 import { asepriteType } from '../../../src/importers/aseprite/AsepriteSheet';
 import { AsepriteFormatError } from '../../../src/importers/aseprite/asepriteType';
 
-const raw = (): AsepriteData => JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'knight.slices.json'), 'utf-8')) as AsepriteData;
+const raw = (): AsepriteData =>
+  JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'knight.slices.json'), 'utf-8')) as AsepriteData;
 
 const sheet = (): AsepriteSheet => {
   const texture = new Texture();

@@ -8,11 +8,7 @@ import { CollideWithPlane } from '../../src/vfx/particles/modules/CollideWithPla
 import { CurlNoise } from '../../src/vfx/particles/modules/CurlNoise';
 import { MorphToShape } from '../../src/vfx/particles/modules/MorphToShape';
 import { Turbulence } from '../../src/vfx/particles/modules/Turbulence';
-import {
-  meshParticleShader,
-  quadParticleShader,
-  stripParticleShader,
-} from '../../src/vfx/particles/renderModes/particleShaders';
+import { meshParticleShader, quadParticleShader, stripParticleShader } from '../../src/vfx/particles/renderModes/particleShaders';
 import { ParticleShape } from '../../src/vfx/particles/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../../src/vfx/particles/sampling/ShapeCorrespondence';
 import { spatialParticleSimulationSource } from '../../src/vfx/3d/gpu/GpuParticlePopulation3D';

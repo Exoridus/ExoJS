@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TileMapObject, TilePropertyObjectRef, TilePropertyPoint, TilePropertyTileRef, TilePropertyValue } from '../../../src/tilemap/index';
+import type {
+  TileMapObject,
+  TilePropertyObjectRef,
+  TilePropertyPoint,
+  TilePropertyTileRef,
+  TilePropertyValue,
+} from '../../../src/tilemap/index';
 import { TileMapObjectKind, ObjectLayer, TileMap, TilePropertyKind } from '../../../src/tilemap/index';
 
 const rectangle = (id: number, name: string, type: string, properties: Record<string, TilePropertyValue> = {}): TileMapObject => ({

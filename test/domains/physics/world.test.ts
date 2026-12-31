@@ -3,7 +3,16 @@ import { Container, Drawable } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { createAabb, expandAabb } from '../../../src/physics/2d/Aabb';
-import { BoxShape, ChainShape, CircleShape, Collider, DistanceJoint, PhysicsBody, PhysicsWorld, SegmentShape } from '../../../src/physics/2d/index';
+import {
+  BoxShape,
+  ChainShape,
+  CircleShape,
+  Collider,
+  DistanceJoint,
+  PhysicsBody,
+  PhysicsWorld,
+  SegmentShape,
+} from '../../../src/physics/2d/index';
 import { colliderAt } from './support';
 
 interface FakeNode {

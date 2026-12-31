@@ -51,9 +51,12 @@ describe('buildRegistryPlan - order', () => {
 });
 
 describe('buildRegistryPlan - refusals', () => {
-  it.each(['*', '0.20.*', '0.20.x', '^0.20.0', '~0.20.0', '>=0.20.0', 'latest', '0.20', ''])('refuses the package version "%s"', version => {
-    expect(() => buildRegistryPlan(input({ lockstep: [{name:'@codexo/exojs-tiled', version}] }))).toThrow(RegistryPlanError);
-  });
+  it.each(['*', '0.20.*', '0.20.x', '^0.20.0', '~0.20.0', '>=0.20.0', 'latest', '0.20', ''])(
+    'refuses the package version "%s"',
+    version => {
+      expect(() => buildRegistryPlan(input({ lockstep: [{ name: '@codexo/exojs-tiled', version }] }))).toThrow(RegistryPlanError);
+    },
+  );
 
   it.each(['*', '0.20.x', 'latest'])('refuses the release version "%s"', version => {
     expect(() => buildRegistryPlan(input({ releaseVersion: version }))).toThrow(RegistryPlanError);
@@ -162,5 +165,4 @@ describe('the registry plan cannot reach the registry', () => {
 
     expect(readFileSync(resolve(repoRoot, 'scripts/release/publish.ts'), 'utf8')).not.toMatch(/deprecate|unpublish/);
   });
-
 });

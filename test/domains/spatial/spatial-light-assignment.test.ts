@@ -16,11 +16,7 @@ import {
   spatialLightListThresholdStatic,
   spatialLightsPerCluster,
 } from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
-import {
-  SpatialLightAssignment,
-  spatialLightRecordTexel,
-  spatialLightTextureWidth,
-} from '#lighting/3d/SpatialLightAssignment';
+import { SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextureWidth } from '#lighting/3d/SpatialLightAssignment';
 import { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 
 const random = (seed: number): (() => number) => {

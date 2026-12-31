@@ -1,4 +1,9 @@
-import { PhasedSceneTransition, type PhasedSceneTransitionOptions, type SceneTransitionPhaseContext, type SceneTransitionPhaseRequirements } from '#core/scene/PhasedSceneTransition';
+import {
+  PhasedSceneTransition,
+  type PhasedSceneTransitionOptions,
+  type SceneTransitionPhaseContext,
+  type SceneTransitionPhaseRequirements,
+} from '#core/scene/PhasedSceneTransition';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ScaleModes } from '#rendering/types';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';

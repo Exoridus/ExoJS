@@ -29,12 +29,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import {
-  ApplyForce,
-  ParticleModuleKeyCollisionError,
-  particlesExtension,
-  ParticleSystem,
-} from '../../../src/vfx/particles/index';
+import { ApplyForce, ParticleModuleKeyCollisionError, particlesExtension, ParticleSystem } from '../../../src/vfx/particles/index';
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';

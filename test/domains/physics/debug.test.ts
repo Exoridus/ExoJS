@@ -5,7 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createRenderBackendDouble } from '../../support/render-backend-double';
 import { PhysicsDebugDraw } from '../../../src/debug/physics/PhysicsDebugDraw';
-import { BoxShape, CapsuleShape, ChainShape, CircleShape, DistanceJoint, PhysicsBody, PhysicsWorld, SegmentShape } from '../../../src/physics/2d/index';
+import {
+  BoxShape,
+  CapsuleShape,
+  ChainShape,
+  CircleShape,
+  DistanceJoint,
+  PhysicsBody,
+  PhysicsWorld,
+  SegmentShape,
+} from '../../../src/physics/2d/index';
 import { colliderAt } from './support';
 
 const fakeApp = {} as Application;

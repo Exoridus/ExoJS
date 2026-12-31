@@ -8,5 +8,10 @@
     "noEmit": true,
     "rootDir": "."
   },
-  "include": ["src/audio/dsp/worklets/*.worklet.ts", "src/audio/dsp/worklets/worklet-globals.d.ts", "src/audio/dsp/processors/*.ts", "test/domains/audio-fx/fixtures/*.worklet.ts"]
+  "include": [
+    "src/audio/dsp/worklets/*.worklet.ts",
+    "src/audio/dsp/worklets/worklet-globals.d.ts",
+    "src/audio/dsp/processors/*.ts",
+    "test/domains/audio-fx/fixtures/*.worklet.ts"
+  ]
 }

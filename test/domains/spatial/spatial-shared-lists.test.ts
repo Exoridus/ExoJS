@@ -5,7 +5,10 @@ import { enableClusteredLights } from '#rendering/3d/clustered-lights/enableClus
 import { Node3D } from '#rendering/3d/Node3D';
 import { PointLight3D } from '#lighting/3d/PointLight3D';
 import { PunctualLight3D } from '#lighting/3d/PunctualLight3D';
-import { ClusteredSpatialLightAssignment, spatialLightClusterCount } from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
+import {
+  ClusteredSpatialLightAssignment,
+  spatialLightClusterCount,
+} from '#rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { WebGpuLightAssignmentTexture } from '#rendering/3d/rendering/lightAssignment/lightAssignmentTextures';
 import {
   spatialLightInputHeader,

@@ -1,4 +1,9 @@
-export type { SpatialGeometryData, SpatialMaterialData, SpatialPrefabData, SpatialPrefabNodeData } from '#rendering/3d/assets/spatialAssetData';
+export type {
+  SpatialGeometryData,
+  SpatialMaterialData,
+  SpatialPrefabData,
+  SpatialPrefabNodeData,
+} from '#rendering/3d/assets/spatialAssetData';
 export * from '#rendering/3d/assets/SpatialGeometryAssetType';
 export * from '#rendering/3d/assets/SpatialMaterialAssetType';
 export { SpatialPrefab } from '#rendering/3d/assets/SpatialPrefab';

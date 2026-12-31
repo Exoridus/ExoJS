@@ -1,5 +1,10 @@
 import { Color } from '#core/Color';
-import { PhasedSceneTransition, type PhasedSceneTransitionOptions, type SceneTransitionPhaseContext, type SceneTransitionPhaseRequirements } from '#core/scene/PhasedSceneTransition';
+import {
+  PhasedSceneTransition,
+  type PhasedSceneTransitionOptions,
+  type SceneTransitionPhaseContext,
+  type SceneTransitionPhaseRequirements,
+} from '#core/scene/PhasedSceneTransition';
 import { Matrix } from '#math/Matrix';
 import { Geometry } from '#rendering/geometry/Geometry';
 import { Graphics } from '#rendering/primitives/Graphics';

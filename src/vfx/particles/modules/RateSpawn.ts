@@ -1,4 +1,5 @@
-import { Color } from '#core/Color';;import { Vector } from '#math/Vector';;
+import { Color } from '#core/Color';
+import { Vector } from '#math/Vector';
 
 import type { Distribution } from '#vfx/particles/distributions/Distribution';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';

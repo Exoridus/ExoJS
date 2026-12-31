@@ -5,7 +5,11 @@ import { packTile, type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TilePr
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
-import { type TileNavigationChunk, type TileNavigationSource, TileNavigationSpace } from '../../../src/navigation/2d/tilemap/TileNavigationSpace';
+import {
+  type TileNavigationChunk,
+  type TileNavigationSource,
+  TileNavigationSpace,
+} from '../../../src/navigation/2d/tilemap/TileNavigationSpace';
 import type { NavigationSpace } from '../../../src/navigation/types';
 
 const FLOOR = 0;

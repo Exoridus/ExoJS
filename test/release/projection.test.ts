@@ -19,10 +19,7 @@ import {
 const repoRoot = join(import.meta.dirname, '..', '..');
 
 /** The manifests as `next` carried them before the v0.21 cut, at `line`. */
-const fixture = (
-  version: string,
-  options: { demoPeer?: string;  } = {},
-): Omit<ProjectionInput, 'version'> => {
+const fixture = (version: string, options: { demoPeer?: string } = {}): Omit<ProjectionInput, 'version'> => {
   const line = version.split('.').slice(0, 2).join('.');
   const adapter = (name: string): ManifestFacts => ({
     name,
@@ -241,9 +238,7 @@ describe('readProjectionInput on this repository', () => {
     const version = (JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
     const projection = projectRelease(readProjectionInput(repoRoot, nextVersions(version).patch));
 
-    expect(projection.packages.map(pkg => pkg.name)).toEqual(
-      LOCKSTEP_PACKAGES.map(pkg => pkg.name),
-    );
+    expect(projection.packages.map(pkg => pkg.name)).toEqual(LOCKSTEP_PACKAGES.map(pkg => pkg.name));
     expect(projection.findings.filter(finding => finding.severity === 'error')).toEqual([]);
   });
 });

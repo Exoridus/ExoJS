@@ -1,7 +1,12 @@
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 import { AbstractWebGl2Renderer } from '#rendering/webgl2/AbstractWebGl2Renderer';
-import { uploadBufferRange, uploadBufferStore, WebGl2RenderBuffer, type WebGl2RenderBufferRuntime } from '#rendering/webgl2/WebGl2RenderBuffer';
+import {
+  uploadBufferRange,
+  uploadBufferStore,
+  WebGl2RenderBuffer,
+  type WebGl2RenderBufferRuntime,
+} from '#rendering/webgl2/WebGl2RenderBuffer';
 import { createWebGl2ShaderProgram } from '#rendering/webgl2/shaderProgram';
 import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from '#rendering/webgl2/WebGl2VertexArrayObject';
 import type { AttributeType, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';

@@ -89,9 +89,9 @@ For full control with no wrapper element, drop down to `useExoApplication`.
 
 ## Declarative scenes
 
-`<Scenes>` switches the one active scene by name. Declare each scene with `<Scene>` and select the active one through the `active` prop. The first activation calls `app.start(SceneClass)` to initialize the backend and start the frame loop. Later switches call `app.scenes.change(SceneClass, options)` with the optional transition.
+`<Scenes>` switches the one active scene by name. Declare each scene with `<SceneDeclaration>` and select the active one through the `active` prop. The first activation calls `app.start(SceneClass)` to initialize the backend and start the frame loop. Later switches call `app.scenes.change(SceneClass, options)` with the optional transition.
 
-Register each ordinary ExoJS scene class in `options.scenes`. React's `<Scene>` declarations select a registered class and its overlay. The sample uses visibly different scene contents so you can tell that activation finished.
+Register each ordinary ExoJS scene class in `options.scenes`. React's `<SceneDeclaration>` declarations select a registered class and its overlay. The sample uses visibly different scene contents so you can tell that activation finished.
 
 <SourceSnippet
   source="packages/exojs-react/examples/guides/scenes.ts"
@@ -107,7 +107,7 @@ Register each ordinary ExoJS scene class in `options.scenes`. React's `<Scene>` 
   title="packages/exojs-react/examples/guides/scene-switching.tsx"
 />
 
-Each `<Scene>` takes a unique `name`, its `component` constructor, and optional `children` for the active overlay. Keep declarations as direct children of `<Scenes>` so it can find them. The `transition` applies after the first activation. A missing `active` name logs a warning, removes the overlay, and leaves the current engine scene running. Check the names and look for fragments or wrappers around the declarations if you see that warning.
+Each `<SceneDeclaration>` takes a unique `name`, its `component` constructor, and optional `children` for the active overlay. Keep declarations as direct children of `<Scenes>` so it can find them. The `transition` applies after the first activation. A missing `active` name logs a warning, removes the overlay, and leaves the current engine scene running. Check the names and look for fragments or wrappers around the declarations if you see that warning.
 
 `useActiveScene()` reads the live scene instance from the nearest `<Scenes>`, so an overlay can react to scene state. Pass a scene class to narrow it: `useActiveScene(GameScene)` returns the active scene only while it is a `GameScene` (checked with `instanceof`), and `null` otherwise:
 

@@ -18,7 +18,7 @@ A position needs a coordinate space. Most placement and camera bugs come from pa
 | Logical canvas | The application's design space, from `(0, 0)` to `(app.width, app.height)`. |
 | Backing pixels | The actual render-surface resolution after sizing and pixel ratio. |
 
-`node.setPosition(...)` sets a **local** position. It coincides with world position only when the parent transform makes that true. A sprite's anchor or a container's origin affects where its geometry lies relative to that position; neither removes the parent transform.
+`node.setPosition(...)` sets a **local** position. It coincides with world position only when the parent transform makes that true. A sprite's anchor or a container's pivot affects where its geometry lies relative to that position; neither removes the parent transform.
 
 <GuideDiagram kind="coordinates" />
 

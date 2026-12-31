@@ -1,8 +1,4 @@
-import type {
-  ParticleShaderContribution,
-  ParticleUniformField,
-  ParticleUniformPrimitive,
-} from './ParticleShaderContribution';
+import type { ParticleShaderContribution, ParticleUniformField, ParticleUniformPrimitive } from './ParticleShaderContribution';
 
 /**
  * What an {@link ParticleUpdateModule} contributes to the system's composite compute

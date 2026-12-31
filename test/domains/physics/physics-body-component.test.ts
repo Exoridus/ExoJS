@@ -2,7 +2,15 @@ import { Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
 import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { BoxShape, CircleShape, DistanceJoint, MouseJoint, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '../../../src/physics/2d/index';
+import {
+  BoxShape,
+  CircleShape,
+  DistanceJoint,
+  MouseJoint,
+  PhysicsBody,
+  PhysicsBodyComponent,
+  PhysicsWorld,
+} from '../../../src/physics/2d/index';
 import { createAppStub } from './sceneHarness';
 
 const DT = Time.seconds(1 / 60);

@@ -15,7 +15,20 @@ import { CORE_SUBPATHS, runNodeCheck } from '../../scripts/release/external-cons
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const ADAPTERS = ['packages/exojs-tiled'] as const;
-const OPTIONAL_TREES = ['rendering/3d', 'audio/dsp', 'audio/music', 'debug', 'importers', 'tilemap/physics', 'tilemap', 'physics', 'lighting', 'navigation', 'skeleton', 'vfx'] as const;
+const OPTIONAL_TREES = [
+  'rendering/3d',
+  'audio/dsp',
+  'audio/music',
+  'debug',
+  'importers',
+  'tilemap/physics',
+  'tilemap',
+  'physics',
+  'lighting',
+  'navigation',
+  'skeleton',
+  'vfx',
+] as const;
 
 const IDENTITY_PROBE = `import { registerHooks } from 'node:module';
 

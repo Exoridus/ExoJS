@@ -1,7 +1,11 @@
 import { Vector3 } from '@codexo/exojs/math';
 
 import { ParticleColliders3D } from '../../../src/vfx/3d/collision/ParticleColliders3D';
-import { CpuParticlePopulation3D, normalizeParticleSubEmission3D, type ParticleSimulation3D } from '../../../src/vfx/3d/CpuParticlePopulation3D';
+import {
+  CpuParticlePopulation3D,
+  normalizeParticleSubEmission3D,
+  type ParticleSimulation3D,
+} from '../../../src/vfx/3d/CpuParticlePopulation3D';
 import { MorphToShape3D } from '../../../src/vfx/3d/MorphToShape3D';
 import { ParticleShape3D } from '../../../src/vfx/3d/ParticleShape3D';
 import { hashParticle3D, particleCommandWords3D } from '../../../src/vfx/3d/particleState3D';

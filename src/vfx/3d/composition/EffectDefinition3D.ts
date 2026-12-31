@@ -2,7 +2,12 @@ import type { Vector3Like } from '#math/Vector3';
 
 import type { ParticleSubEmission3D } from '#vfx/3d/particleTypes3D';
 
-import type { CustomEffectLayer, EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from '#vfx/composition/EffectDefinition';
+import type {
+  CustomEffectLayer,
+  EffectParameterDeclarations,
+  EffectTimelineEntry,
+  VisualEffectDocument,
+} from '#vfx/composition/EffectDefinition';
 
 /** A bounded command at layer-local seconds. Position and velocity use the layer's simulation units. */
 export interface ParticleEffectEmission3D {

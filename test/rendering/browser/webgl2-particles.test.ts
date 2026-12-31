@@ -25,13 +25,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
-import {
-  MeshParticles,
-  particlesExtension,
-  ParticleSystem,
-  RibbonParticles,
-  TrailParticles,
-} from '../../../src/vfx/particles/index';
+import { MeshParticles, particlesExtension, ParticleSystem, RibbonParticles, TrailParticles } from '../../../src/vfx/particles/index';
 import { WebGl2ParticleRenderer } from '../../../src/vfx/particles/renderers/WebGl2ParticleRenderer';
 import { readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';

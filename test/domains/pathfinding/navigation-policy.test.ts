@@ -9,13 +9,7 @@ import {
   TileNavigationSpace,
   WaypointGraph,
 } from '@codexo/exojs/navigation';
-import {
-  bakeNavigation3D,
-  NavigationAgent3D,
-  type NavigationLink3D,
-  NavigationMesh3D,
-  NavigationQuery3D,
-} from '@codexo/exojs/navigation';
+import { bakeNavigation3D, NavigationAgent3D, type NavigationLink3D, NavigationMesh3D, NavigationQuery3D } from '@codexo/exojs/navigation';
 import { describe, expect, it, vi } from 'vitest';
 
 const p = (x: number, y = 0, z = 1) => ({ x, y, z });

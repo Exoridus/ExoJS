@@ -53,7 +53,12 @@ export type { RibbonParticlesOptions } from '#vfx/particles/renderModes/RibbonPa
 export { RibbonParticles } from '#vfx/particles/renderModes/RibbonParticles';
 export type { TrailParticlesOptions } from '#vfx/particles/renderModes/TrailParticles';
 export { TrailParticles } from '#vfx/particles/renderModes/TrailParticles';
-export type { ParticlePathOptions, ParticlePixelOptions, ParticlePixelSource, ParticleSurfaceOptions } from '#vfx/particles/sampling/ParticleShape';
+export type {
+  ParticlePathOptions,
+  ParticlePixelOptions,
+  ParticlePixelSource,
+  ParticleSurfaceOptions,
+} from '#vfx/particles/sampling/ParticleShape';
 export { ParticleShape } from '#vfx/particles/sampling/ParticleShape';
 export type { ParticleSurfaceSource } from '#vfx/particles/sampling/ParticleSurface';
 export type { ShapeCorrespondenceOptions } from '#vfx/particles/sampling/ShapeCorrespondence';

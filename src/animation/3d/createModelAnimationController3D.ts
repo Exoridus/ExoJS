@@ -1,4 +1,12 @@
-import { AnimationController, type AnimationControllerOptions, type AnimationLayerOptions, type AnimationMask, type AnimationParameters, type AnimationParameterShape, type AnimationStateOptions } from '#animation/AnimationController';
+import {
+  AnimationController,
+  type AnimationControllerOptions,
+  type AnimationLayerOptions,
+  type AnimationMask,
+  type AnimationParameters,
+  type AnimationParameterShape,
+  type AnimationStateOptions,
+} from '#animation/AnimationController';
 import type { AnimationEvent, AnimationSource } from '#animation/AnimationClip';
 
 import { AnimationClip3D } from './AnimationClip3D';

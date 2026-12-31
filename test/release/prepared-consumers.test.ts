@@ -43,7 +43,11 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('reuse prepared artifacts for additional consumer coverage', () => {
   it('selects the exact hashed smoke-test tarballs without packing again', () => {
-    expect(preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toEqual(manifest.packages.filter(record => LOCKSTEP_PACKAGES.some(pkg => pkg.inOfflineSmoke && pkg.name === record.name)).map(record => join(dir, record.file)));
+    expect(preparedConsumerTarballs(dir, join(dir, 'release-manifest.json'))).toEqual(
+      manifest.packages
+        .filter(record => LOCKSTEP_PACKAGES.some(pkg => pkg.inOfflineSmoke && pkg.name === record.name))
+        .map(record => join(dir, record.file)),
+    );
   });
 
   it('refuses another checkout identity even when package bytes match', () => {
