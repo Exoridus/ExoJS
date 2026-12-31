@@ -251,9 +251,14 @@ const checkRequests = async (page: Page, mode: '2d' | '3d'): Promise<void> => {
       const pending = new Set(Object.keys(readers));
 
       for (const [reader, names] of Object.entries(readers)) {
+        const entry = importMap[`@codexo/exojs/${reader}`];
+        if (!entry || paths.has(entry)) {
+          throw new Error(`Missing mapping or eager request for ${reader}`);
+        }
+
         await importEntries(page, { [reader]: names });
 
-        if (!paths.has(importMap[`@codexo/exojs/${reader}`]!)) {
+        if (!paths.has(entry)) {
           throw new Error(`No request for lazy importer ${reader}`);
         }
 

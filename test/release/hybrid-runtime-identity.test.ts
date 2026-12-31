@@ -225,6 +225,15 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
     expect({ one: shape(one), several: shape(several) }).toEqual({ one: single, several: single });
 
     expect(shippedTrees(one)).toEqual(['tilemap']);
-    expect(shippedTrees(several).sort()).toEqual(['debug', 'lighting', 'physics', 'rendering/3d', 'tilemap', 'tilemap/physics', 'vfx']);
+    expect(shippedTrees(several).sort()).toEqual([
+      'debug',
+      'importers',
+      'lighting',
+      'physics',
+      'rendering/3d',
+      'tilemap',
+      'tilemap/physics',
+      'vfx',
+    ]);
   }, 120_000);
 });

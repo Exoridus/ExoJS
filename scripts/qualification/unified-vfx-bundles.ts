@@ -562,7 +562,7 @@ for (const item of measured.values()) {
 
 const baselineBudget = report.builds.baseline?.sizeBudgetConfigurationSha256;
 const candidateBudget = report.builds.candidate?.sizeBudgetConfigurationSha256;
-// Pin the reviewed d2c1a5c089c6 and consolidated workloads. All 28 byte limits are unchanged.
+// Pin the reviewed original and consolidated workloads. All 28 byte limits are unchanged.
 // Any subsequent adjustment remains a failed comparison. Both original gates run below.
 const domainMigration =
   baselineBudget === '6388a0227443e0956eb3fe97c170362bbc2e5b567bda026c380f93fdd8333a8d' &&

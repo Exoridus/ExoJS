@@ -1,2 +1,2 @@
-/** Only a domain supplies a pre-bound query to the agent constructor. @internal */
+/** Only a domain supplies a pre-bound query to NavigationAgent. @internal */
 export const routeBinding = Symbol('routeBinding');

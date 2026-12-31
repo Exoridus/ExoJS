@@ -194,10 +194,11 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     const dangling: string[] = [];
 
     for (const file of declarations) {
-      for (const { specifier } of findModuleSpecifiers(file, readFileSync(file, 'utf8'))) {
+      const text = readFileSync(file, 'utf8');
+      for (const { specifier, start } of findModuleSpecifiers(file, text)) {
         if (specifier.startsWith('#') && !existsSync(resolve(tree, `${specifier.slice(1)}.d.ts`))) {
           dangling.push(`${file}: ${specifier}`);
-        } else if (specifier === '@codexo/exojs/assets') {
+        } else if (specifier === '@codexo/exojs/assets' && /declare\s+module\s+$/.test(text.slice(0, start))) {
           // Importer declarations augment the public asset registry in this same tarball.
           const types = manifest.exports['./assets']?.types;
           if (!types?.startsWith('./dist/esm/') || !existsSync(resolve(consumer.coreDir, types))) {

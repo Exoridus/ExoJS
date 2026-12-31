@@ -157,7 +157,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   public readonly onStatusChange = new Signal<[status: NavigationStatus]>();
   public readonly space: NavigationSpace<Payload>;
   public readonly movement: NavigationMovement;
-  /** Query the same provider and space without changing the agent's destination. */
+  /** Query the same provider and space without changing the current destination. */
   public readonly routes: BoundRoutes<Payload>;
   private readonly _discoverScheduler: boolean;
   private _scheduler: NavigationScheduler | null;
