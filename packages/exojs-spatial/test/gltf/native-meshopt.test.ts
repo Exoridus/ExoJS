@@ -413,3 +413,30 @@ test('sync and signalled paths agree across all modes, filters and sparse or all
     expect(Buffer.compare(asyncOut, expected)).toBe(0);
   }
 });
+
+test('returns little-endian bytes from native words and preserves narrow filter component order', async () => {
+  // Hand-authored bytes keep both sides independent of the host and encoder byte order.
+  const check = async (count: number, stride: number, stream: Uint8Array, mode: string, filter: string, expected: number[]) => {
+    for (const signal of [undefined, new AbortController().signal]) {
+      const result = await native.decodeGltfBufferAsync(count, stride, stream, mode, filter, signal);
+      expect([...result]).toEqual(expected);
+    }
+  };
+
+  await check(2, 2, Uint8Array.of(0xd1, 4, 4, 0, 0, 0, 0), 'INDICES', 'NONE', [1, 0, 2, 0]);
+  await check(3, 4, Uint8Array.of(0xe1, 0xf0, ...new Uint8Array(16)), 'TRIANGLES', 'NONE', [0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
+
+  const seed = async (filter: string, bytes: number[], expected: number[]) => {
+    const controls = bytes.length / 4;
+    const source = new Uint8Array(1 + controls + 24);
+    source[0] = 0xa1;
+    source.fill(0xaa, 1, 1 + controls);
+    source.set(bytes, source.length - controls - bytes.length);
+    await check(1, bytes.length, source, attributes, filter, expected);
+  };
+
+  await seed('NONE', [1, 2, 3, 4], [1, 2, 3, 4]);
+  await seed('OCTAHEDRAL', [4, 0, 7, 171], [102, 0, 76, 171]);
+  await seed('COLOR', [52, 18, 1, 0, 2, 0, 255, 255], [51, 18, 54, 18, 49, 18, 255, 255]);
+  await seed('EXPONENTIAL', [1, 0, 0, 0], [0, 0, 128, 63]);
+});
