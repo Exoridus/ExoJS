@@ -1098,7 +1098,7 @@ export class PhysicsWorld implements BodyOwner {
    *
    * @example
    * ```ts
-   * const hit = world.shapeCast(new CircleShape(8), body.position, { x: 0, y: 120 }, { exclude: [body] });
+   * const hit = world.castShape(new CircleShape(8), body.position, { x: 0, y: 120 }, { exclude: [body] });
    *
    * if (hit !== null && !hit.initialOverlap) {
    *   console.log(`ground ${hit.distance}px below, normal`, hit.normal);

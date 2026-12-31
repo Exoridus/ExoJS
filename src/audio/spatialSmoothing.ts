@@ -4,7 +4,7 @@
  * `AudioParam`s through this layer instead of calling `setValueAtTime` directly
  * every frame.
  *
- * The {@link AudioListener} does not: it is virtual, and the real WebAudio
+ * The {@link VirtualAudioListener} does not: it is virtual, and the real WebAudio
  * listener stays pinned at the origin, so listener motion reaches the mix as
  * part of each voice's relative position and is smoothed there - see
  * {@link SpatialSmoothingSettings.teleportThreshold} for the one place that
@@ -64,7 +64,7 @@ export interface SpatialSmoothingSettings {
    *
    * Measured on the **source-to-listener offset**, not on either absolute
    * position - voices are panned relative to their own application's
-   * {@link AudioListener}, which is virtual. Practically: warping the listener
+   * {@link VirtualAudioListener}, which is virtual. Practically: warping the listener
    * is a teleport for every spatial voice at once (each snaps its own panner),
    * and a source that warps *together with* the listener does not cross the
    * threshold at all, because its offset never changed.
@@ -180,7 +180,7 @@ const MIN_VELOCITY_DT = 1e-3;
 
 /**
  * Rolling velocity-sample state for one tracked point (a {@link BaseVoice}'s
- * position, or the {@link AudioListener}'s). Owned and mutated in place by
+ * position, or the {@link VirtualAudioListener}'s). Owned and mutated in place by
  * {@link deriveVelocity} - `x`/`y` are the last derived velocity components.
  */
 export interface VelocitySample {
@@ -196,7 +196,7 @@ export const createVelocitySample = (): VelocitySample => ({ lastPosition: null,
 /**
  * Auto-derive a 2D velocity from the position delta since the last sample,
  * updating `sample` in place. Shared by {@link BaseVoice} and
- * {@link AudioListener} so both sides of a Doppler calculation resolve
+ * {@link VirtualAudioListener} so both sides of a Doppler calculation resolve
  * "auto-derived velocity" the same way.
  *
  * Below {@link POSITION_EPSILON} of movement the sample is treated as

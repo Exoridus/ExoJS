@@ -144,7 +144,7 @@ export const onAudioPlaybackBlocked = new Signal<[system: AudioSystem]>();
 /**
  * Per-{@link Application} owner of the audio mix: three pre-configured
  * {@link AudioBus} instances (`master` ← `music` + `sound`), a single
- * {@link AudioListener} for spatial audio, and a registry of any extra busses
+ * {@link VirtualAudioListener} for spatial audio, and a registry of any extra busses
  * the user constructs.
  *
  * The `AudioContext` is shared process-wide, but each Application owns its own
@@ -160,7 +160,7 @@ export class AudioSystem {
   public readonly listener: VirtualAudioListener;
   /**
    * Tunable smoothing applied to per-frame panner position updates on every
-   * spatial voice, in the same settings object the {@link AudioListener} reads
+   * spatial voice, in the same settings object the {@link VirtualAudioListener} reads
    * its Doppler tuning from. Adjust
    * `smoothing` (the `setTargetAtTime` time constant) or `teleportThreshold`
    * (the snap-instead-of-ramp jump distance) to trade responsiveness against
