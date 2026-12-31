@@ -1,4 +1,3 @@
-import type { BaseVoice } from './BaseVoice';
 import { seconds } from '#core/units';
 
 import type { AudioBus } from './AudioBus';
@@ -6,10 +5,11 @@ import { getAudioContext, isAudioContextReady } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
 import { AudioRegion, type AudioRegionOptions } from './AudioRegion';
 import type { AudioSystem } from './AudioSystem';
+import type { BaseVoice } from './BaseVoice';
 import { Envelope } from './Envelope';
 import { validateInstrumentExpression } from './instrumentExpression';
 import { NoopVoice } from './NoopVoice';
-import type { Pausable, Preparable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import type { Pausable, PlayOptions, Preparable, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import type { PlaybackPreparationOptions } from './PreparedPlayback';
 import { type InstrumentLayer, SampleInstrumentVoice } from './SampleInstrumentVoice';

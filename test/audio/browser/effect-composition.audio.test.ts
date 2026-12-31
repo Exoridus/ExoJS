@@ -3,13 +3,13 @@ import { userEvent } from 'vitest/browser';
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext } from '#audio/audioContext';
 import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
+import { AudioSystem } from '#audio/AudioSystem';
 import { BaseVoice } from '#audio/BaseVoice';
 import type { PlayOptions } from '#audio/Playable';
-import { Time } from '#core/units';
-import { AudioSystem } from '#audio/AudioSystem';
 import { snapshotEffects } from '#audio/playbackEffects';
 import { PreparedPlayback } from '#audio/PreparedPlayback';
 import { SoundVoice } from '#audio/SoundVoice';
+import { Time } from '#core/units';
 
 const rate = 48000;
 

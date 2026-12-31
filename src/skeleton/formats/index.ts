@@ -4,8 +4,8 @@
  *
  * @module
  */
-import type { AssetImportFormat } from '#assets/formats/index';
-import { isJsonRecord, jsonNames, jsonRecord } from '#assets/formats/index';
+import type { AssetImportFormat } from '#assets/formats/contract';
+import { isJsonRecord, jsonNames, jsonRecord } from '#assets/formats/analysis';
 
 import { skeletonFormat } from './skeletonFormat';
 

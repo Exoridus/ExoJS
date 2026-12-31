@@ -1,4 +1,3 @@
-import type { BaseVoice } from './BaseVoice';
 import { mediaErrorMessage } from '#core/mediaError';
 import { Signal } from '#core/Signal';
 import type { PlaybackOptions } from '#core/types';
@@ -8,7 +7,8 @@ import { getAudioContext } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
 import { AudioStreamVoice } from './AudioStreamVoice';
 import type { AudioSystem } from './AudioSystem';
-import type { Playable, Preparable, PlayOptions, Seekable, Pausable, Loopable, RatePitched, Voice, VoiceProfile } from './Playable';
+import type { BaseVoice } from './BaseVoice';
+import type { Loopable, Pausable, Playable, PlayOptions, Preparable, RatePitched, Seekable, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 

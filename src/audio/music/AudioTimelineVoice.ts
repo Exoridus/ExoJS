@@ -1,13 +1,13 @@
-import type { Seconds } from '#core/units';
-import { Signal } from '#core/Signal';
 import { AudioBus } from '#audio/AudioBus';
+import { getAudioContext } from '#audio/audioContext';
 import { AudioInstrument, type InstrumentVoice } from '#audio/AudioInstrument';
 import { AudioRegion } from '#audio/AudioRegion';
 import type { AudioSystem } from '#audio/AudioSystem';
 import { BaseVoice } from '#audio/BaseVoice';
-import { getAudioContext } from '#audio/audioContext';
 import { NoopVoice } from '#audio/NoopVoice';
 import type { Voice } from '#audio/Playable';
+import { Signal } from '#core/Signal';
+import type { Seconds } from '#core/units';
 
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { AudioTimelinePlayback, AudioTimelinePlayOptions, AudioTimelineSource, MusicalMixTransition } from './audioTimelineTypes';

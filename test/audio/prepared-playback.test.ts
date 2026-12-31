@@ -6,8 +6,9 @@ import { AudioSystem } from '#audio/AudioSystem';
 import { BiquadEffect } from '#audio/BiquadEffect';
 import { Envelope } from '#audio/Envelope';
 import type { Voice } from '#audio/Playable';
-import { mutable } from '../support/mutable';
 import { Sound } from '#audio/Sound';
+
+import { mutable } from '../support/mutable';
 
 describe('prepared playback transport and failures', () => {
   const cleanup: Array<() => void> = [];

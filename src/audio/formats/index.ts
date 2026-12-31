@@ -1,5 +1,5 @@
 /** Data-only musical format descriptors for asset imports; safe to load in build tools. */
-import type { AssetImportFormat } from '#assets/formats/index';
+import type { AssetImportFormat } from '#assets/formats/contract';
 
 import {
   audioInstrumentBankFormat,

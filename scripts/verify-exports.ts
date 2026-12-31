@@ -1,3 +1,4 @@
+import { checkDomainEdges } from './ci/check-domain-edges.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -168,3 +169,5 @@ for (const [name, paths] of owners) {
 }
 
 console.log(`verify-exports: checked ${targets.size} package entry targets and ${owners.size} public names.`);
+
+checkDomainEdges();

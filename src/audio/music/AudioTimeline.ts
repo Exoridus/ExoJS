@@ -1,7 +1,7 @@
-import type { BaseVoice } from '#audio/BaseVoice';
 import { AudioInstrument } from '#audio/AudioInstrument';
 import { AudioRegion } from '#audio/AudioRegion';
 import type { AudioSystem } from '#audio/AudioSystem';
+import type { BaseVoice } from '#audio/BaseVoice';
 import type { Preparable } from '#audio/Playable';
 import type { PlaybackPreparationOptions } from '#audio/PreparedPlayback';
 import { Sound } from '#audio/Sound';

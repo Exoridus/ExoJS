@@ -1,4 +1,4 @@
-import type { AssetImportFormat } from '#assets/formats/index';
+import type { AssetImportFormat } from '#assets/formats/contract';
 
 import { normalizeEffectDocument } from '#vfx/composition/effectValidation';
 import { normalizeEffectDocument3D } from '#vfx/3d/composition/effectValidation3D';
