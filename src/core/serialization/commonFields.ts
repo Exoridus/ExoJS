@@ -47,11 +47,11 @@ export const writeCommonFields = (node: SceneNode, out: SerializedNode): void =>
     out.shearY = node.shearY;
   }
 
-  if (node.origin.x !== 0) {
+  if (node.origin.x !== 0 || (node instanceof Drawable && node.anchor.x !== 0)) {
     out.originX = node.origin.x;
   }
 
-  if (node.origin.y !== 0) {
+  if (node.origin.y !== 0 || (node instanceof Drawable && node.anchor.y !== 0)) {
     out.originY = node.origin.y;
   }
 

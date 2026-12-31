@@ -1061,6 +1061,32 @@ describe('serialization — anchor', () => {
     expect(restored.origin.y).toBe(8);
   });
 
+  it.each([
+    [0.5, 0.5, 0, 7],
+    [0.5, 0.5, 7, 0],
+    [0.5, 0.5, 0, 0],
+    [0.5, 0, 0, 0],
+    [0, 0.5, 0, 0],
+    [0.5, 0.5, -2, 7],
+    [0, 0, 0, 0],
+  ] as const)('preserves explicit origin with anchor (%s, %s) at (%s, %s)', (ax, ay, x, y) => {
+    const texture = createTexture(32, 48);
+    const loader = fakeLoader([{ type: Texture, source: 'hero.png', resource: texture }]);
+    let sprite = new Sprite(texture)
+      .setTextureFrame(new Rectangle(0, 0, 20, 20))
+      .setAnchor(ax, ay)
+      .setOrigin(x, y);
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const data = JSON.parse(JSON.stringify(serializeTree(sprite, loader))) as SerializedNode;
+      expect(data.originX).toBe(ax || x ? x : undefined);
+      expect(data.originY).toBe(ay || y ? y : undefined);
+      sprite = deserializeTree(data, loader) as Sprite;
+      expect([sprite.anchor.x, sprite.anchor.y, sprite.origin.x, sprite.origin.y]).toEqual([ax, ay, x, y]);
+    }
+    sprite.setTextureFrame(new Rectangle(0, 0, 12, 16));
+    if (ax && ay) expect([sprite.origin.x, sprite.origin.y]).toEqual([6, 8]);
+  });
+
   it('lets an explicitly stored origin win over the anchor it would derive', () => {
     const texture = createTexture(64, 32);
     const loader = fakeLoader([{ type: Texture, source: 'hero.png', resource: texture }]);
