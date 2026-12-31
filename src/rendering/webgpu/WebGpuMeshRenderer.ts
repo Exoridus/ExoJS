@@ -345,7 +345,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   private readonly _instancedPipelines = new Map<string, GPURenderPipeline>();
   private readonly _geometryCache = new Map<Geometry, GeometryCacheEntry>();
   private readonly _automaticBatches = new AutomaticMeshBatchCache();
-  private _textureBindGroups = new WeakMap<Texture | RenderTexture, { group: GPUBindGroup; view: GPUTextureView }>();
+  private _textureBindGroups: CustomShaderResources['meshTextureBindGroups'] = new WeakMap();
   private readonly _customShaders = new Map<AnyMaterial, CustomShaderResources>();
   private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();
   /** Dispose subscriptions for cached custom shaders; released with the cache so a shared material never retains this renderer. */
@@ -1554,7 +1554,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       this._resetInstancedBatchPass();
       this._pipelines.clear();
       this._instancedPipelines.clear();
-      this._textureBindGroups = new WeakMap<Texture | RenderTexture, { group: GPUBindGroup; view: GPUTextureView }>();
+      this._textureBindGroups = new WeakMap();
 
       this._automaticBatches.clear();
 
@@ -1744,16 +1744,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _getTextureBindGroup(backend: WebGpuBackend, texture: Texture | RenderTexture): GPUBindGroup {
-    // Resolve the binding every call so a mutable DataTexture (e.g. an
-    // audio spectrogram mutated each frame) uploads its dirty region before it
-    // is sampled. Reuse the cached bind group only while the underlying view is
-    // unchanged - the backend swaps the view when it recreates the GPU texture
-    // on resize. A plain cache hit that skipped this would freeze the texture
-    // on its first-frame contents.
+    // Resolution uploads dirty texels. Sampling modes can change independently of the view and content version.
     const binding = backend.getTextureBinding(texture);
     const cached = this._textureBindGroups.get(texture);
 
-    if (cached?.view === binding.view) {
+    if (cached?.view === binding.view && cached.sampler === binding.sampler) {
       return cached.group;
     }
 
@@ -1766,7 +1761,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       ],
     });
 
-    this._textureBindGroups.set(texture, { group, view: binding.view });
+    this._textureBindGroups.set(texture, { group, view: binding.view, sampler: binding.sampler });
 
     return group;
   }

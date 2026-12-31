@@ -27,7 +27,7 @@ import { LinearGradient } from '#rendering/gradient/LinearGradient';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { Texture } from '#rendering/texture/Texture';
-import { ScaleModes, TextureFormat } from '#rendering/types';
+import { ScaleModes, TextureFormat, WrapModes } from '#rendering/types';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { readWebGpuPixels, renderWebGpuEncoded } from './_backendSetup';
@@ -114,6 +114,45 @@ const renderMesh = async (
 };
 
 describe('WebGPU mesh tint and texture sampling', () => {
+  test('refreshes the sampler on an existing mesh when filtering and wrapping change', async ctx => {
+    const backend = await setupBackend();
+    const data = new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255]);
+    const texture = new DataTexture({
+      width: 2,
+      height: 1,
+      format: TextureFormat.Rgba8,
+      data,
+      textureOptions: { scaleMode: ScaleModes.Nearest, wrapMode: WrapModes.ClampToEdge },
+    });
+    const uvs = fullQuadUvs().map((value, i) => (i % 2 === 0 ? value * 2 : value));
+    const mesh = new Mesh({ vertices: fullQuadVertices(), uvs, texture });
+
+    try {
+      const version = texture.version;
+
+      for (const [scale, wrap, x, level] of [
+        [ScaleModes.Nearest, WrapModes.ClampToEdge, 15, 0],
+        [ScaleModes.Linear, WrapModes.ClampToEdge, 15, 120],
+        [ScaleModes.Linear, WrapModes.ClampToEdge, 39, 255],
+        [ScaleModes.Linear, WrapModes.Repeat, 39, 8],
+        [ScaleModes.Nearest, WrapModes.Repeat, 39, 0],
+      ] as const) {
+        texture.setScaleMode(scale).setWrapMode(wrap);
+        expect(texture.version).toBe(version);
+
+        if (!(await renderMesh(ctx, backend, mesh))) {
+          return;
+        }
+
+        expectPixelNear(readWebGpuPixels(backend, canvasSize)(x, 32), [level, level, level, 255]);
+      }
+    } finally {
+      mesh.destroy();
+      texture.destroy();
+      backend.destroy();
+    }
+  });
+
   test('samples intermediate DataTexture grayscale levels without saturating', async ctx => {
     const backend = await setupBackend();
     const levels = [32, 96, 160, 224];
