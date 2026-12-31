@@ -134,6 +134,8 @@ export abstract class Component<N extends ComponentNode = SceneNode> {
    * @internal
    */
   public _runtime: ComponentRuntime | null = null;
+  /** Distinguish an attachment from a later one, even on the same node. @internal */
+  public _attachment = 0;
   /** Whether {@link _runtime} has published this component to its index. @internal */
   public _member = false;
   /** Monotonic stamp of the publication; iterations started earlier skip it. @internal */
@@ -298,32 +300,67 @@ export abstract class Component<N extends ComponentNode = SceneNode> {
 
   /** Bind to `node` and run {@link onAttach}; rolls the binding back if the hook throws. @internal */
   public _attachTo(node: ComponentNodeRuntime, rollback: () => void): void {
+    const attachment = this._attachment;
     this._node = node as unknown as N;
 
     try {
       requireSynchronousComponentHook(this, 'onAttach', this.onAttach());
     } catch (error) {
-      this._node = null;
-      rollback();
+      if (this._attachment === attachment) {
+        this._node = null;
+        rollback();
+      }
 
       throw error;
     }
   }
 
   /** Unbind from the node and run {@link onDetach}. @internal */
-  public _detachFromNode(): void {
-    this._node = null;
-    requireSynchronousComponentHook(this, 'onDetach', this.onDetach());
+  public _detachFromNode(releaseSlot: () => void): void {
+    const attachment = this._attachment;
+    const errors: unknown[] = [];
+
+    try {
+      this._runtime?.leave(this);
+    } catch (error) {
+      errors.push(error);
+    }
+
+    // A disable or scene-change hook may already have removed this binding.
+    if (this._attachment === attachment) {
+      this._attachment++;
+      releaseSlot();
+      this._node = null;
+
+      try {
+        requireSynchronousComponentHook(this, 'onDetach', this.onDetach());
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    rethrowFirst(errors);
+  }
+
+  /** A sibling teardown may already have transferred this component. @internal */
+  public _destroyIfAttachedTo(node: ComponentNode): void {
+    if (this._node === node) {
+      this.destroy();
+    }
   }
 
   /** Mark active and run {@link onEnable}; a throwing hook leaves it inactive. @internal */
   public _enable(): void {
+    const attachment = this._attachment;
+    const runtime = this._runtime;
     this._active = true;
 
     try {
       requireSynchronousComponentHook(this, 'onEnable', this.onEnable());
     } catch (error) {
-      this._active = false;
+      if (attachment === this._attachment && runtime === this._runtime) {
+        this._active = false;
+      }
 
       throw error;
     }

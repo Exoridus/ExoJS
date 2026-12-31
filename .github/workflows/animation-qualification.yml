@@ -57,6 +57,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          tooling: 'false'
           browser: chromium
           apt: ffmpeg
 
@@ -109,6 +110,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          tooling: 'false'
           browser: chromium
           apt: ffmpeg xvfb
 

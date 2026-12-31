@@ -78,6 +78,16 @@ import { canvasSourceToDataUrl } from './utils';
 
 export { ApplicationState } from './ApplicationState';
 
+const guardCleanup =
+  (failures: unknown[]) =>
+  (step: () => void): void => {
+    try {
+      step();
+    } catch (error) {
+      failures.push(error);
+    }
+  };
+
 /**
  * How the teardown {@link Application.destroy} ran ended.
  *
@@ -504,6 +514,12 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       this.platform =
         appSettings.platform ?? (this.element === null ? new OffscreenPlatform(this.canvas) : new BrowserPlatform(this.element));
 
+      // Only an adapter created here is ours to release - an injected one stays
+      // the caller's on the failure path, exactly as in `destroy()`.
+      if (this._ownsPlatform) {
+        constructed.track(this.platform);
+      }
+
       // Reads the host through the same adapter as everything else, so a
       // platform that reports no network makes the whole application agree.
       this._ownsConnectivity = appSettings.connectivity === undefined;
@@ -518,18 +534,15 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // deterministic - there is no second, global clock behind it.
       this._scheduler = new FrameLoop(
         this.platform,
-        timestamp => {
-          this.update(timestamp);
-        },
+        timestamp => this.update(timestamp),
         appSettings.fixedTimeStep !== undefined ? appSettings.fixedTimeStep * 1000 : defaultFixedStepMs,
         appSettings.displayFrameTime !== undefined ? seconds(appSettings.displayFrameTime) : undefined,
+        error => {
+          this._stopFrameLoop();
+          this._setState(ApplicationState.Stopped);
+          this._errors.report(error instanceof Error ? error : new Error('Frame scheduling failed.', { cause: error }), false);
+        },
       );
-
-      // Only an adapter created here is ours to release - an injected one stays
-      // the caller's on the failure path, exactly as in `destroy()`.
-      if (this._ownsPlatform) {
-        constructed.track(this.platform);
-      }
 
       this.options = {
         clearColor: appSettings.clearColor ?? Color.black,
@@ -724,30 +737,18 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
     const failures: unknown[] = [];
 
-    const attempt = (step: () => void): void => {
-      try {
-        step();
-      } catch (error) {
-        failures.push(error);
-      }
-    };
+    const attempt = guardCleanup(failures);
 
     // Neither of these is a `Destroyable`, so neither can be a scope entry -
     // and both outlive us if left: the observer is held by a live DOM node,
     // and an injected platform adapter keeps the visibility subscription.
-    attempt(() => {
-      this._geometry.detachPolicy();
-    });
-    attempt(() => {
-      this._releasePlatformSubscriptions();
-    });
+    attempt(() => this._geometry.detachPolicy());
+    this._releasePlatformSubscriptions(attempt);
 
     // Same reasoning: the canvas may already be mounted and the parent already
     // restyled by the time a later construction step throws, and the caller
     // never gets an instance to call `destroy()` on.
-    attempt(() => {
-      this._releaseDom();
-    });
+    attempt(() => this._releaseDom());
 
     attempt(() => this._dirtyIndex.reset());
 
@@ -763,11 +764,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     // here too but are owned by the Application, so unregister them and let
     // `constructed` destroy each exactly once - same reason
     // `_disposeManagedResources` does it.
-    attempt(() => {
-      for (const system of [...this._coreSystems].reverse()) {
-        this.systems._removeCoreSystem(system);
-      }
-    });
+    for (const system of [...this._coreSystems].reverse()) {
+      attempt(() => this.systems._removeCoreSystem(system));
+    }
 
     attempt(() => this.systems.destroy());
 
@@ -778,9 +777,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     attempt(() => this.coroutines.destroy());
     attempt(() => this._audio.destroy());
 
-    attempt(() => {
-      constructed.destroy();
-    });
+    attempt(() => constructed.destroy());
 
     attempt(() => this._scheduler.destroy());
     attempt(() => this.onResize.destroy());
@@ -1824,12 +1821,21 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
   }
 
   /** Undo the host subscriptions held directly rather than through a destroy scope. */
-  private _releasePlatformSubscriptions(): void {
-    this._visibilitySubscription?.();
+  private _releasePlatformSubscriptions(attempt: (step: () => void) => void): void {
+    const visibility = this._visibilitySubscription;
+    const gesture = this._audioGestureSubscription;
     this._visibilitySubscription = null;
-    this._audioGestureSubscription?.();
     this._audioGestureSubscription = null;
-    this._geometry.destroy();
+
+    if (visibility !== null) {
+      attempt(visibility);
+    }
+
+    if (gesture !== null) {
+      attempt(gesture);
+    }
+
+    attempt(() => this._geometry.destroy());
   }
 
   /** Append the canvas to a mount element or CSS selector, if provided. */
@@ -1967,19 +1973,25 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     // runs transition teardown synchronously, and its failures belong to this
     // outcome too.
     this._teardownFailures = [];
-    this._releasePlatformSubscriptions();
-    this._geometry.detachPolicy();
-    this._releaseDom();
+    const failures: unknown[] = [];
+    const attempt = guardCleanup(failures);
+    this._releasePlatformSubscriptions(attempt);
+    attempt(() => this._geometry.detachPolicy());
+    attempt(() => this._releaseDom());
 
     if (this._scheduler.active) {
       if (this._state === ApplicationState.Running) {
         this._setState(ApplicationState.Halting);
       }
 
-      this._stopFrameLoop();
+      attempt(() => this._stopFrameLoop());
     }
 
     this._setState(ApplicationState.Destroying);
+
+    for (const failure of failures) {
+      this._reportTeardownError(failure);
+    }
 
     void this._disposeManagedResources()
       .catch((error: unknown) => {
@@ -2032,13 +2044,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
     // Every stage is guarded on its own: a throw from one subsystem must not
     // leave the backend, platform subscriptions or Signals behind it alive.
-    const attempt = (stage: () => void): void => {
-      try {
-        stage();
-      } catch (error) {
-        failures.push(error);
-      }
-    };
+    const attempt = guardCleanup(failures);
 
     // Extensions installed last, so they are undone first - while the loader,
     // backend, audio and their own systems are all still alive for a disposer
@@ -2052,11 +2058,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     // the registry - which destroys whatever is still registered when it goes
     // down. Unregister them first so they are torn down exactly once, here, in
     // reverse registration order.
-    attempt(() => {
-      for (const system of [...this._coreSystems].reverse()) {
-        this.systems._removeCoreSystem(system);
-      }
-    });
+    for (const system of [...this._coreSystems].reverse()) {
+      attempt(() => this.systems._removeCoreSystem(system));
+    }
 
     attempt(() => this.systems._destroy(error => failures.push(error)));
 
@@ -2127,7 +2131,13 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * `Destroyed`, and deliver every failure to the other listeners.
    */
   private _reportTeardownError(error: unknown): void {
-    const normalized = error instanceof Error ? error : new Error(String(error));
+    let normalized: Error;
+
+    try {
+      normalized = error instanceof Error ? error : new Error(String(error));
+    } catch {
+      normalized = new Error('Teardown failed with an unprintable value.', { cause: error });
+    }
 
     this._teardownFailures?.push(normalized);
     logger.error('Application.destroy() failed during teardown.', { source: 'Application', error: normalized });

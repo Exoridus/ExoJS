@@ -54,6 +54,24 @@ describe('DestroyScope', () => {
     expect(log).toEqual(['c', 'b', 'a']);
   });
 
+  test('retracking released objects restores reverse order by their last admission', () => {
+    const scope = new DestroyScope();
+    const log: string[] = [];
+    const items = Array.from({ length: 100 }, (_, i) => scope.track(new Tracker(String(i), log)));
+
+    for (const item of items) {
+      if (Number(item.name) % 2 === 0) {
+        expect(scope.untrack(item)).toBe(true);
+        scope.track(item);
+      }
+    }
+
+    scope.destroy();
+    expect(log).toEqual(
+      [...items.filter((_, i) => i % 2 === 0).reverse(), ...items.filter((_, i) => i % 2 !== 0).reverse()].map(item => item.name),
+    );
+  });
+
   test('destroy is idempotent', () => {
     const scope = new DestroyScope();
     const log: string[] = [];

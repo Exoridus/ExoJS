@@ -44,31 +44,22 @@ export class FixedTimestep {
 
   /** Add a frame's elapsed time and return how many fixed steps to run now (capped at `maxSteps`). */
   public advance(frameDeltaMs: number): number {
-    this._accumulatorMs += frameDeltaMs;
-
-    // Tolerance so an accumulator that lands a rounding-error below a whole
-    // multiple of the step (e.g. 3×step) still yields that many steps.
-    const epsilon = this._stepMs * 1e-9;
-    let steps = 0;
-
-    while (this._accumulatorMs >= this._stepMs - epsilon && steps < this._maxSteps) {
-      this._accumulatorMs -= this._stepMs;
-      steps++;
+    if (!Number.isFinite(frameDeltaMs) || frameDeltaMs <= 0) {
+      return 0;
     }
 
-    // Capped: drop the whole-step backlog, keep only the sub-step remainder so
-    // alpha stays in [0, 1) and the next frame does not replay the lost time.
-    // The comparison is `>=`, not `>`: a backlog that is an exact multiple of
-    // the step would otherwise be left untouched at exactly one whole step and
-    // report `alpha === 1`. The uncapped path never reaches here - the loop
-    // only exits below `stepMs - epsilon` unless `maxSteps` stopped it.
-    if (this._accumulatorMs >= this._stepMs) {
-      this._accumulatorMs %= this._stepMs;
-    }
+    const total = this._accumulatorMs + frameDeltaMs;
+    const step = this._stepMs;
+    // Use the same tick tolerance for the cap and the fractional remainder.
+    // Repeated subtraction can leave almost a full discarded tick in alpha.
+    const due = Math.floor(total / step + 1e-9);
+    const steps = Math.min(due, this._maxSteps);
 
-    // Clamp the tiny negative the epsilon subtraction can leave.
-    if (this._accumulatorMs < 0) {
-      this._accumulatorMs = 0;
+    if (due > steps) {
+      const remainder = total % step;
+      this._accumulatorMs = remainder >= step * (1 - 1e-9) ? 0 : remainder;
+    } else {
+      this._accumulatorMs = Math.max(0, total - steps * step);
     }
 
     return steps;

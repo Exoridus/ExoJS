@@ -48,7 +48,7 @@ export type LogSink = (entry: LogEntry) => void;
  * Sink failures are isolated so logging cannot interrupt engine error handling.
  */
 export class Logger {
-  private readonly _sinks: LogSink[] = [];
+  private _sinks: readonly LogSink[] = [];
   private readonly _seenOnce = new Set<string>();
 
   private _log(severity: LogSeverity, message: string, options?: LogOptions): void {
@@ -104,14 +104,12 @@ export class Logger {
 
   /** Register a sink; call the returned function to unsubscribe it. */
   public addSink(sink: LogSink): () => void {
-    this._sinks.push(sink);
+    // Change the list on registration, so logging itself can walk a stable list.
+    const registration: LogSink = entry => sink(entry);
+    this._sinks = [...this._sinks, registration];
 
     return () => {
-      const idx = this._sinks.indexOf(sink);
-
-      if (idx !== -1) {
-        this._sinks.splice(idx, 1);
-      }
+      this._sinks = this._sinks.filter(current => current !== registration);
     };
   }
 

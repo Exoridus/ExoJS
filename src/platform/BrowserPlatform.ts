@@ -333,20 +333,35 @@ export class BrowserPlatform implements PlatformAdapter {
   }
 
   public destroy(): void {
+    const errors: unknown[] = [];
+
+    const release = (cleanup: () => void): void => {
+      try {
+        cleanup();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+
     for (const unsubscribe of [...this._subscriptions]) {
-      unsubscribe();
+      release(unsubscribe);
     }
 
-    this._subscriptions.clear();
     this._textInputs.clear();
     this._visibilityListeners.clear();
     this._pixelRatioListeners.clear();
     this._pointerLockListeners.clear();
-    this._unbindVisibility();
-    this._unbindPointerLock();
-    this._disarmPixelRatioQuery();
-    this._networkHints?.destroy();
-    this._networkHints = null;
+    release(() => this._unbindVisibility());
+    release(() => this._unbindPointerLock());
+    release(() => this._disarmPixelRatioQuery());
+    release(() => {
+      this._networkHints?.destroy();
+      this._networkHints = null;
+    });
+
+    if (errors.length > 0) {
+      throw errors[0];
+    }
   }
 
   /**
@@ -373,7 +388,7 @@ export class BrowserPlatform implements PlatformAdapter {
     });
   }
 
-  /** Wrap `undo` so it runs at most once and stops being held by {@link destroy}. */
+  /** Release a subscription once its host confirms removal. */
   private _track(undo: () => void): PlatformSubscription {
     let done = false;
 
@@ -383,8 +398,17 @@ export class BrowserPlatform implements PlatformAdapter {
       }
 
       done = true;
+
+      try {
+        undo();
+      } catch (error) {
+        // Keep a failed removal available for retry on the next teardown.
+        done = false;
+
+        throw error;
+      }
+
       this._subscriptions.delete(subscription);
-      undo();
     };
 
     this._subscriptions.add(subscription);
@@ -430,8 +454,8 @@ export class BrowserPlatform implements PlatformAdapter {
       return;
     }
 
-    this._visibilityBound = false;
     this._document.removeEventListener('visibilitychange', this._visibilityHandler);
+    this._visibilityBound = false;
   }
 
   private _bindPointerLock(): void {
@@ -449,7 +473,7 @@ export class BrowserPlatform implements PlatformAdapter {
       return;
     }
 
-    this._pointerLockBound = false;
     this._document.removeEventListener('pointerlockchange', this._pointerLockHandler);
+    this._pointerLockBound = false;
   }
 }

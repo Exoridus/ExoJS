@@ -1560,21 +1560,13 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   public clear(color?: Color): this {
+    // A queued batch may not have opened a pass yet. Drain it under the old
+    // load op, then end its pass so the next one consumes this clear.
+    this._setActiveRenderer(null);
+    this._passCoordinatorInstance?.endPass();
+
     if (color) {
       this.setClearColor(color);
-    }
-
-    // With a pass kept open across batch flushes, a mid-frame clear must end
-    // (submit) that open pass NOW. Otherwise the next `acquirePass` early-returns
-    // the still-open pass without consuming the clear, so the clear silently
-    // defers to a later pass open - surviving this frame, then detonating at the
-    // next open (wiping content drawn after this point, or leaking into the next
-    // frame). Ending here means the next fresh pass resolves loadOp='clear' at
-    // exactly this request point: the clear wipes prior content and nothing else.
-    // The open pass is always the currently bound target, so this is precisely
-    // the target the clear applies to.
-    if (this._passCoordinatorInstance?.hasActivePass === true) {
-      this._flushActiveRendererAndEndPass();
     }
 
     this._clearRequested = true;

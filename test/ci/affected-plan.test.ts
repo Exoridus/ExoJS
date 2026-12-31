@@ -1,12 +1,12 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { parseAffectedPlanOptions, parseAffectedVitestOptions } from '../../scripts/ci/affected-plan.ts';
+import { cancelWhenStarted, runningTest, startupConfig } from './fixtures/affected-cancellation';
 
 describe('affected-test command scope', () => {
   it('keeps native Vitest arguments separate from selection arguments', () => {
@@ -88,7 +88,7 @@ describe('affected-test execution through the real Vitest API', () => {
   const plan = (): { head: string; selections: Array<{ mode: string; inventory: unknown[]; tests: Array<{ file: string }> }> } =>
     JSON.parse(readFileSync(join(root, '.workspace/plan.json'), 'utf8'));
 
-  beforeEach(() => {
+  beforeEach(({ onTestFinished }) => {
     for (const [key, value] of Object.entries(process.env)) {
       if (key.startsWith('GIT_') && value !== undefined) {
         savedGitEnv.set(key, value);
@@ -97,6 +97,8 @@ describe('affected-test execution through the real Vitest API', () => {
     }
 
     root = realpathSync(mkdtempSync(join(tmpdir(), 'exojs-affected-run-')));
+    // Finished hooks unwind in reverse order. Stop any child before deleting its working directory.
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     symlinkSync(modules, join(root, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     write('.gitignore', 'node_modules\n.workspace\n.cache\n');
     write('package.json', '{"type":"module"}\n');
@@ -118,8 +120,6 @@ describe('affected-test execution through the real Vitest API', () => {
   });
 
   afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-
     for (const [key, value] of savedGitEnv) {
       process.env[key] = value;
     }
@@ -249,10 +249,7 @@ describe('affected-test execution through the real Vitest API', () => {
     transport: 'signal' | 'controller';
     signal: 'SIGINT' | 'SIGTERM';
   }): Promise<void> => {
-    write(
-      'test/leaf.test.ts',
-      "import { writeFileSync } from 'node:fs'; import { it } from 'vitest'; it('running', async () => { writeFileSync('.workspace/started', 'yes'); writeFileSync('.workspace/executed', 'yes'); await new Promise(resolve => setTimeout(resolve, 500)); });\n",
-    );
+    write('test/leaf.test.ts', runningTest);
     write('setup.ts', "import { writeFileSync } from 'node:fs'; export default () => () => writeFileSync('.workspace/closed', 'yes');\n");
     write(
       'reporter.ts',
@@ -264,10 +261,7 @@ describe('affected-test execution through the real Vitest API', () => {
     );
 
     if (phase === 'startup') {
-      write(
-        'vitest.config.ts',
-        "import { writeFileSync } from 'node:fs'; export default async () => { writeFileSync('.workspace/started', 'yes'); await new Promise(resolve => setTimeout(resolve, 200)); return { cacheDir: '.cache/vite', plugins: [{ name: 'cleanup-probe', closeBundle() { writeFileSync('.workspace/closed', 'yes'); } }], test: { name: 'fixture', include: ['test/*.test.ts'], maxWorkers: 1 } }; };\n",
-      );
+      write('vitest.config.ts', startupConfig);
     }
 
     git('add', '-A');
@@ -276,55 +270,12 @@ describe('affected-test execution through the real Vitest API', () => {
     write('.workspace/prepared', 'yes');
     write('src/leaf.ts', 'export const value = 1;\n\n');
 
-    const args = argumentsFor('--run');
-    const child = spawn(
-      process.execPath,
-      transport === 'controller' ? [resolve('test/ci/fixtures/affected-controller.ts'), ...args] : args,
-      {
-        cwd: root,
-        stdio: transport === 'controller' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
-      },
-    );
-    let output = '';
+    await cancelWhenStarted(root, argumentsFor('--run'), transport, signal);
 
-    child.stdout!.on('data', chunk => {
-      output += String(chunk);
-    });
-    child.stderr!.on('data', chunk => {
-      output += String(chunk);
-    });
-    const completed = new Promise<number | null>((resolvePromise, reject) => {
-      child.once('error', reject);
-      child.once('close', resolvePromise);
-    });
-
-    try {
-      for (let attempts = 0; attempts < 300 && !existsSync(join(root, '.workspace/started')) && child.exitCode === null; attempts++) {
-        await setTimeout(10);
-      }
-
-      expect({ started: existsSync(join(root, '.workspace/started')), output }).toMatchObject({ started: true });
-
-      if (transport === 'controller') {
-        child.send(signal);
-      } else {
-        child.kill(signal);
-      }
-
-      expect({ code: await completed, output }).toMatchObject({ code: signal === 'SIGINT' ? 130 : 143 });
-      expect(existsSync(join(root, '.workspace/closed'))).toBe(true);
-      expect(readFileSync(join(root, '.workspace/closed'), 'utf8')).toBe('yes');
-
-      if (phase === 'startup') {
-        expect(existsSync(join(root, '.workspace/executed'))).toBe(false);
-      } else {
-        expect(readFileSync(join(root, '.workspace/end-reason'), 'utf8')).toBe('interrupted');
-      }
-    } finally {
-      if (child.exitCode === null && child.signalCode === null) {
-        child.kill('SIGKILL');
-        await completed;
-      }
+    if (phase === 'startup') {
+      expect(existsSync(join(root, '.workspace/executed'))).toBe(false);
+    } else {
+      expect(readFileSync(join(root, '.workspace/end-reason'), 'utf8')).toBe('interrupted');
     }
   };
 

@@ -117,6 +117,23 @@ describe('asset descriptions', () => {
     expect(assetPathForDeclaration('act1.quests.d.json.ts')).toBe('act1.quests.json');
   });
 
+  test('declarations accept a JSON BOM and preserve the last valid schema on malformed UTF-8', () => {
+    const path = 'a.quests.json';
+    const root = join(work, 'public');
+    const declaration = join(root, 'a.quests.d.json.ts');
+    const json = '{"quests":[{"id":"forest"}]}';
+    writeFile('public/a.quests.json', `\uFEFF${json}`);
+    expect(syncAssetDeclarations(root, [quests]).problems).toEqual([]);
+    const current = readFileSync(declaration, 'utf8');
+    expect(current).toContain("'forest'");
+
+    const broken = Buffer.from(json);
+    broken[json.indexOf('forest')] = 0xff;
+    writeFileSync(join(root, path), broken);
+    expect(syncAssetDeclarations(root, [quests]).problems).toMatchObject([{ path }]);
+    expect(readFileSync(declaration, 'utf8')).toBe(current);
+  });
+
   test('declarations follow symbolic links inside the root, once per directory', () => {
     writeFile('shared/linked.quests.json', { quests: [{ id: 'linked' }] });
     mkdirSync(join(work, 'public'), { recursive: true });

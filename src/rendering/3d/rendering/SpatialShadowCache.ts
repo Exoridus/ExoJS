@@ -3,6 +3,7 @@ import type { Camera3D } from '#rendering/3d/Camera3D';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 
 import type { PreparedLayer } from './spatialRendering';
+import { spatialSamplerKey } from './spatialSamplers';
 
 /** One bounded shadow result shared only by identical caster and light contracts. */
 export class SpatialShadowCache {
@@ -49,7 +50,11 @@ export class SpatialShadowCache {
       this._append(bindings.textureArray?.version);
       this._append(bindings.textures.length);
 
-      for (const texture of bindings.textures) {
+      for (let slot = 0; slot < bindings.textures.length; slot++) {
+        const texture = bindings.textures[slot]!;
+        // Cutout coverage depends on the slot override, even for an unchanged texture.
+        const sampler = bindings.samplers?.[slot];
+        this._append(sampler ? spatialSamplerKey(sampler) : undefined);
         this._append(texture);
 
         if (texture instanceof RenderTexture) {

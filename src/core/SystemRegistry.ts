@@ -284,6 +284,7 @@ export class SystemRegistry implements Destroyable {
   private _activeCount = 0;
   private _frameActive = false;
   private _halted = false;
+  private _destroyed = false;
   private _preFrameDirty = false;
   private _fixedDirty = false;
   private _updateDirty = false;
@@ -337,6 +338,8 @@ export class SystemRegistry implements Destroyable {
    * frame is released there first, so it is detached before it is attached here.
    * Distinct instances of one class can be registered anywhere.
    *
+   * Throws once teardown has begun.
+   *
    * Takes ownership: the registry calls `system.destroy?.()` when it is
    * removed by the registry's own {@link SystemRegistry.destroy}, in reverse
    * registration order. `remove()` does not destroy - see its own docs - so
@@ -351,6 +354,8 @@ export class SystemRegistry implements Destroyable {
    * other, so the system runs again from the next frame on.
    */
   public add<T extends System>(system: T, options?: SystemRegistrationOptions): T {
+    this._assertOpen();
+
     if (this._pendingAdds.has(system) || this._attaching.has(system)) {
       return system;
     }
@@ -396,6 +401,9 @@ export class SystemRegistry implements Destroyable {
     if (!this._frameActive) {
       this._assertInsertable(system, options);
     }
+
+    // Finalizing a previous owner can run hooks that dispose this registry.
+    this._assertOpen();
 
     // Owned from here, before onAttach runs, so the hook cannot hand the system
     // to a second registry; onAttach itself may add or remove it reentrantly.
@@ -820,11 +828,8 @@ export class SystemRegistry implements Destroyable {
    *
    * Failures are logged, never propagated - including in development, where
    * {@link DestroyScope.destroy} rethrows an `AggregateError` instead. The
-   * difference is the caller: `Application._disposeManagedResources` invokes
-   * this method unguarded, part-way through an ordered teardown, so a throw
-   * here would strand the rendering context, audio, input, backend, platform
-   * and clocks that come after it - reinstating the very leak this guard
-   * closes.
+   * application and scene owners collect these failures in their own
+   * teardown reports.
    */
   public destroy(): void {
     this._destroy(error => {
@@ -841,6 +846,12 @@ export class SystemRegistry implements Destroyable {
    * failures through its own error pipeline.
    */
   public _destroy(onFailure: (error: unknown) => void): void {
+    if (this._destroyed) {
+      return;
+    }
+
+    this._destroyed = true;
+
     // A system whose onAttach destroys its registry is detached once that hook returns.
     for (const system of this._attaching) {
       this._cancelledAttach.add(system);
@@ -880,6 +891,7 @@ export class SystemRegistry implements Destroyable {
     }
 
     for (const system of this._pendingAdds) {
+      this._pendingAdds.delete(system);
       this._detachSystem(system, report);
     }
 
@@ -897,6 +909,12 @@ export class SystemRegistry implements Destroyable {
 
     for (const error of failures) {
       onFailure(error);
+    }
+  }
+
+  private _assertOpen(): void {
+    if (this._destroyed) {
+      throw new Error('SystemRegistry.add(): the registry has been destroyed.');
     }
   }
 
@@ -1001,7 +1019,7 @@ export class SystemRegistry implements Destroyable {
   }
 
   private _enable(registration: SystemRegistration): void {
-    if (!this._live || !registration.active || registration.enabled) {
+    if (this._destroyed || !this._live || !registration.active || registration.enabled) {
       return;
     }
 

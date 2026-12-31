@@ -1,5 +1,5 @@
 import { Tween } from '#animation/Tween';
-import { TweenSequencer } from '#animation/TweenSequencer';
+import { TweenSequencer, TweenSequencerState } from '#animation/TweenSequencer';
 import { TweenSystem } from '#animation/TweenSystem';
 import { TweenState } from '#animation/types';
 import type { Application } from '#core/Application';
@@ -13,8 +13,8 @@ import { type Seconds, Time } from '#core/units';
 // matrix through a real Application lives in scene-availability.test.ts.
 
 const sec = (seconds: number): Seconds => Time.seconds(seconds);
-const tickerCount = (system: TweenSystem): number => (system as unknown as { _tickers: unknown[] })._tickers.length;
-const tweenCount = (system: TweenSystem): number => (system as unknown as { _tweens: unknown[] })._tweens.length;
+const tickerCount = (system: TweenSystem): number => system['_tickers'].size;
+const tweenCount = (system: TweenSystem): number => system['_tweens'].size;
 
 interface Fixture {
   system: TweenSystem;
@@ -245,6 +245,21 @@ describe('SceneTweens — before the first activation', () => {
     tweens.create({ x: 0 }, { when: SceneAvailability.Paused });
 
     expect(tickerCount(system)).toBe(1);
+  });
+
+  test('an expired facade cannot strand new runs or steal an active tween', async () => {
+    const { system, tweens } = fixture();
+    const sequence = tweens.createSequencer().wait(1);
+    tweens.destroy();
+    sequence.start();
+    expect(sequence.state).toBe(TweenSequencerState.Stopped);
+    const run = tweens.create({ x: 0 }).to({ x: 1 }, 1).start();
+    await expect(run.done).resolves.toEqual({ status: 'cancelled' });
+    const live = system.create({ x: 0 }).to({ x: 1 }, 1).play();
+    tweens.add(live);
+    system.preFrame(sec(1));
+    expect(live.state).toBe(TweenState.Complete);
+    expect(tickerCount(system)).toBe(0);
   });
 
   test('a scope destroyed before it ever activated never touches the application-wide system', () => {

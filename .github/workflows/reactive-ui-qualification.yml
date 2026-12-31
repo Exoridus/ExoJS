@@ -55,6 +55,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          tooling: 'false'
           browser: chromium
           apt: xvfb
 

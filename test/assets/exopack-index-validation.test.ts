@@ -96,6 +96,26 @@ const rawOptions = (json: string): Fixture => {
 };
 
 describe('ExoPack independent index reader agreement', () => {
+  test('keeps leading U+FEFF in length-delimited UTF-8 fields distinct from unprefixed strings', () => {
+    const key = '\uFEFFa.bin';
+    const domain = '\uFEFFdomain';
+    const base = fixture();
+    const { entries, blocks } = decodeAssetPackIndex(base.bytes, base.header);
+    const first = entries[0]!;
+    const last = { ...first, key, variant: '\uFEFFhd', dependencies: [first.key] };
+    const bytes = encodeAssetPackIndex(domain, [{ ...first, dependencies: [key] }, last], blocks);
+    const header = { ...base.header, byteLength: 256 + bytes.length, indexLength: bytes.length, indexHash: packHash(bytes) };
+    const browser = new AssetPackIndex(bytes, header);
+    const tools = decodeAssetPackIndex(bytes, header);
+
+    expect(browser.domain).toBe(domain);
+    expect(tools.domain).toBe(domain);
+    expect([...browser.keys()]).toEqual([first.key, key]);
+    expect(browser.entry(first.key)?.dependencies).toEqual([key]);
+    expect(browser.entry(key)).toEqual(last);
+    expect(tools.entries).toEqual([browser.entry(first.key), last]);
+  });
+
   test('valid partitions preserve empty assets and block deduplication', () => {
     const { bytes, header } = fixture();
     const browser = new AssetPackIndex(bytes, header);

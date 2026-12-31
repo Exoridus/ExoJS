@@ -179,7 +179,7 @@ export const resolveHost = (context: CanvasSizingContext, policy: string): HTMLE
 export class HostTracker {
   private _observer: ResizeObserver | null = null;
   private _probeTimer: ReturnType<typeof setInterval> | null = null;
-  private _active = false;
+  private _generation = 0;
   private _width = 0;
   private _height = 0;
   private _scale: CanvasSizingDisplayScale = unitDisplayScale;
@@ -200,7 +200,7 @@ export class HostTracker {
     measureScale?: () => CanvasSizingDisplayScale | null,
   ): void {
     this.stop();
-    this._active = true;
+    const generation = this._generation;
     this._scale = unitDisplayScale;
 
     const measureHost = (): void => {
@@ -220,7 +220,7 @@ export class HostTracker {
 
     // Absent in a non-DOM test realm. There is nothing to fall back to - a
     // policy without an observer keeps the size it measured above.
-    if (typeof ResizeObserver === 'undefined') {
+    if (generation !== this._generation || typeof ResizeObserver === 'undefined') {
       return;
     }
 
@@ -228,7 +228,7 @@ export class HostTracker {
       // A callback already queued when the observer was disconnected can still
       // be delivered, and by then the application it would commit into may be
       // torn down.
-      if (!this._active) {
+      if (generation !== this._generation) {
         return;
       }
 
@@ -243,7 +243,7 @@ export class HostTracker {
     }
 
     this._probeTimer = setInterval(() => {
-      if (!this._active || host.ownerDocument.visibilityState === 'hidden') {
+      if (generation !== this._generation || host.ownerDocument.visibilityState === 'hidden') {
         return;
       }
 
@@ -260,7 +260,7 @@ export class HostTracker {
 
   /** Disconnect the observer and the probe, if any. Safe to call repeatedly. */
   public stop(): void {
-    this._active = false;
+    this._generation++;
     this._observer?.disconnect();
     this._observer = null;
 

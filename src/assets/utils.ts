@@ -255,6 +255,10 @@ export const resolveSubAssetPath = (ref: string, source: string): string => {
     return ref;
   }
 
+  if (source.startsWith('//')) {
+    return new URL(ref, `https:${source}`).href.slice('https:'.length);
+  }
+
   try {
     return new URL(ref, source).href;
   } catch {
