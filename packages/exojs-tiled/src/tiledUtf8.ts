@@ -12,12 +12,23 @@ export const tiledUtf8 = (bytes: ArrayBuffer | Uint8Array, source: string, kind:
     throw new TiledFormatError(source, kind, 'XML document exceeds 32 Mi characters');
   }
 
+  let text: string;
+
   try {
     // eslint-disable-next-line @typescript-eslint/naming-convention -- Web API option.
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     throw new TiledFormatError(source, kind, 'invalid UTF-8');
   }
+
+  // Only bytes have a known encoding. Leave declaration syntax to the scanner.
+  const encoding = /^\uFEFF?<\?xml[ \t\r\n][^?]*?encoding[ \t\r\n]*=[ \t\r\n]*["']([A-Za-z0-9._-]+)["']/.exec(text)?.[1];
+
+  if (encoding && !/^utf-?8$/i.test(encoding)) {
+    throw new TiledFormatError(source, kind, 'XML byte input must declare UTF-8 or omit the encoding');
+  }
+
+  return text;
 };
 
 // A dependency load wraps the binary codec's limit error with the asset URL.

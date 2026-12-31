@@ -74,7 +74,7 @@ declare module '@codexo/exojs/assets' {
 
 The XML reader handles CSV, XML tile elements and base64 (plain, gzip or zlib), including infinite-map chunks. Use external images. Embedded image data and zstd are unsupported.
 
-Save TMX, TSX and TX files as UTF-8, with or without a BOM. The native reader checks XML 1.0 well-formedness without DTDs, custom entities, schema validation or namespace expansion. It treats colons as part of a name, so `x:map` does not match `map`. It accepts the five predefined entities and decimal and hexadecimal character references. An encoding declaration does not switch the decoder. Comments and processing instructions are ignored. The reader never resolves external resources. The loader still resolves Tiled dependencies.
+Save TMX, TSX and TX files as UTF-8, with or without a BOM. The native reader checks XML 1.0 well-formedness without DTDs, custom entities, schema validation or namespace expansion. It treats colons as part of a name, so `x:map` does not match `map`. It accepts the five predefined entities and decimal and hexadecimal character references. Byte inputs may omit the encoding or declare UTF-8 (also UTF8, case-insensitive). For already decoded strings the reader checks declaration syntax only. Comments and processing instructions are ignored. The reader never resolves external resources. The loader still resolves Tiled dependencies.
 
 Each XML file can contain up to 32 Mi UTF-16 code units, 128 levels, 500,000 elements, 1,000,000 attributes, 1,000,000 references and 1,000,000 text or CDATA fragments. A name can contain up to 4,096 UTF-16 code units. An element can have up to 1,024 attributes. Polygons and polylines share a limit of 500,000 points per file.
 

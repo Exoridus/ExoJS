@@ -386,6 +386,20 @@ describe('Tiled XML byte acquisition', () => {
     await expect(decode(await xml.codec.fromResponse(new Response(`\uFEFF${text}`), context))).rejects.toThrow(TiledFormatError);
   });
 
+  it.each(['<?xml version="1.0" encoding="UTF-16"?>', "\uFEFF<?xml version='1.0' encoding='iso-8859-1'?>"])(
+    'rejects contradictory byte declarations in %s without reinterpreting decoded strings',
+    async declaration => {
+      const text = declaration + level('');
+      await expect(xml.codec.fromResponse(new Response(text), context)).rejects.toThrow(/world.tmx.*UTF-8/);
+      await expect(decode(text)).resolves.toBeDefined();
+    },
+  );
+
+  it('only checks the encoding of the XML declaration', async () => {
+    const text = `\uFEFF<?xml version='1.0'\r\nencoding = "uTf-8"?><?xml-stylesheet encoding="UTF-16"?>${level('')}`;
+    await expect(decode(await xml.codec.fromResponse(new Response(text), context))).resolves.toBeDefined();
+  });
+
   it.each([
     ['art.tsx', 'tileset', '<tileset firstgid="1" source="art.tsx"/>'],
     ['base.tx', 'template', '<objectgroup id="1"><object id="1" x="0" y="0" template="base.tx"/></objectgroup>'],
