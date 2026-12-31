@@ -1,11 +1,22 @@
 {
   "name": "@codexo/exojs-tiled",
   "version": "0.23.1",
-  "description": "Tiled map format asset extension for ExoJS.",
+  "description": "Load Tiled JSON and TMX maps, tilesets and object layers in ExoJS.",
+  "keywords": [
+    "exojs",
+    "tiled",
+    "tilemap",
+    "tmj",
+    "tmx"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-tiled"
+  },
+  "homepage": "https://exoridus.github.io/ExoJS/",
+  "bugs": {
+    "url": "https://github.com/Exoridus/ExoJS/issues"
   },
   "type": "module",
   "sideEffects": false,

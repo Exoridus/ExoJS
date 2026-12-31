@@ -1,11 +1,21 @@
 {
   "name": "@codexo/exojs-aseprite",
   "version": "0.23.1",
-  "description": "Aseprite sprite sheet asset extension for ExoJS.",
+  "description": "Load Aseprite files and JSON sprite sheets in ExoJS with frame timing and animation tags.",
+  "keywords": [
+    "aseprite",
+    "exojs",
+    "pixel-art",
+    "sprite-sheet"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-aseprite"
+  },
+  "homepage": "https://exoridus.github.io/ExoJS/",
+  "bugs": {
+    "url": "https://github.com/Exoridus/ExoJS/issues"
   },
   "type": "module",
   "sideEffects": false,
