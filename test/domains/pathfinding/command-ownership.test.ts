@@ -36,6 +36,7 @@ describe('route command ownership', () => {
       expect(expanded).toBeGreaterThan(0);
       expect(scheduler.stats.expandedNodesThisStep).toBe(expanded);
     }
+
     expect(agent.status).toBe('idle');
     expect(agent.destination).toBeNull();
     expect(agent.path).toBeNull();
@@ -45,6 +46,7 @@ describe('route command ownership', () => {
   it.each([false, true])('defers a redirect until the next fixed step (existing path %s)', async previous => {
     const { agent, movement, node, frame, searches, search } = await setup();
     agent.moveTo(first);
+
     if (previous) {
       frame();
       agent.repath();
@@ -78,6 +80,7 @@ describe('route command ownership', () => {
         ...result,
         get points() {
           agent.stop();
+
           return result.points;
         },
       };
@@ -93,7 +96,9 @@ describe('route command ownership', () => {
   it('respects cancellation by a status listener', async () => {
     const { agent, movement, frame } = await setup();
     agent.onStatusChange.add(status => {
-      if (status === 'navigating') agent.stop();
+      if (status === 'navigating') {
+        agent.stop();
+      }
     });
     agent.moveTo(first);
     frame();
@@ -117,6 +122,7 @@ describe('route command ownership', () => {
     const { agent, frame, searches } = await setup();
     searches.mockImplementationOnce(() => {
       agent.stop();
+
       throw new Error('cancelled query failed');
     });
     agent.moveTo(first);

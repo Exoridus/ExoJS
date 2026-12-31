@@ -262,6 +262,7 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
     }
 
     const id = domainFor(file);
+
     if (isGlobal(file) || unknownDomain(file)) {
       broad = true;
       continue;

@@ -61,29 +61,35 @@ describe('domain project and lane coverage', () => {
         expect(local.browser).toContain(row);
         required.push(row);
       }
+
       for (const row of required) {
-        expect(
-          plan.test.find(job => job.id === row),
-          row,
-        ).toMatchObject({ junit: true });
+        expect(plan.test).toContainEqual(expect.objectContaining({ id: row, junit: true }));
       }
+
       if (['particles', 'vfx', 'tilemap', 'spatial', 'lighting'].includes(id)) {
         expect(local.browser).toEqual(expect.arrayContaining(['webgl', 'webgpu', 'lighting-visual']));
         expect(local.smoke).toBe(true);
       }
+
       if (id === 'particles') {
         expect(local.bench).toBe(true);
         expect(plan.test.map(job => job.id)).toContain('bench');
       }
-      if (id === 'physics') expect(local.physicsPerf).toBe(true);
-      if (id === 'pathfinding' || id === 'skeleton') expect(local.allocation).toBe(true);
+
+      if (id === 'physics') {
+        expect(local.physicsPerf).toBe(true);
+      }
+
+      if (id === 'pathfinding' || id === 'skeleton') {
+        expect(local.allocation).toBe(true);
+      }
     }
   });
 
   it('routes each declared prefix and fails closed on unknown domains', () => {
     for (const [id, domain] of Object.entries(DOMAINS)) {
       for (const prefix of [...domain.sources, domain.test]) {
-        expect(domainFor(prefix), prefix).toBe(id);
+        expect(domainFor(prefix)).toBe(id);
       }
     }
 

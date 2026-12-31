@@ -200,11 +200,12 @@ const importEntries = async (page: Page, entries: Record<string, string[]>): Pro
   await page.evaluate(async checks => {
     await Promise.all(
       Object.entries(checks).map(async ([path, symbols]) => {
-        const name = path ? '@codexo/exojs/' + path : '@codexo/exojs';
+        const name = path ? `@codexo/exojs/${path}` : '@codexo/exojs';
         const entry = await import(name);
+
         for (const symbol of symbols) {
           if (typeof entry[symbol] !== (symbol === 'Keyboard' ? 'object' : 'function')) {
-            throw new Error(name + ' did not expose ' + symbol);
+            throw new Error(`${name} did not expose ${symbol}`);
           }
         }
       }),
@@ -214,13 +215,16 @@ const importEntries = async (page: Page, entries: Record<string, string[]>): Pro
 
 const checkRequests = async (page: Page, mode: '2d' | '3d'): Promise<void> => {
   const paths = new Set<string>();
+
   const record = (request: Request): void => {
     paths.add(new URL(request.url()).pathname);
   };
+
   page.on('request', record);
 
   const check = (label: string, forbidden: readonly string[]): void => {
-    const unexpected = [...paths].filter(path => forbidden.some(prefix => path.startsWith('/esm/' + prefix)));
+    const unexpected = [...paths].filter(path => forbidden.some(prefix => path.startsWith(`/esm/${prefix}`)));
+
     if (unexpected.length) {
       throw new Error(`${label} fetched ${unexpected.join(', ')}`);
     }
@@ -241,11 +245,14 @@ const checkRequests = async (page: Page, mode: '2d' | '3d'): Promise<void> => {
       check('mixed', ['importers/']);
 
       const pending = new Set(Object.keys(readers));
+
       for (const [reader, names] of Object.entries(readers)) {
         await importEntries(page, { [reader]: names });
+
         if (!paths.has(importMap[`@codexo/exojs/${reader}`]!)) {
           throw new Error(`No request for lazy importer ${reader}`);
         }
+
         pending.delete(reader);
         check(
           reader,
@@ -269,6 +276,7 @@ const main = async (): Promise<void> => {
   const { server, base } = await startServer();
   const browser = await chromium.launch({ headless: true }).catch(error => {
     server.close();
+
     throw error;
   });
   const page = await browser.newPage({ baseURL: base });
