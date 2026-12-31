@@ -13,47 +13,11 @@ Import spatial classes from the optional subpath. Existing `Sprite`, `Container`
 
 ## A spatial world inside an ordinary Scene
 
-Replace `src/main.ts` in the minimal starter with this complete program. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
+Choose Copy full source in Example options to try the complete program in the minimal starter. Look for a green box beneath a white label. Change the first argument of `createBox3D` from `2` to `4`. The box widens while the label stays in place.
 
 The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
 
-```ts
-import { Application, Color, Scene } from '@codexo/exojs';
-import { Label } from '@codexo/exojs/ui';
-import { type RenderingContext } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
-
-class SpatialScene extends Scene {
-  private readonly world = this.track(new Node3D('world'));
-  private readonly camera = this.track(new Camera3D());
-  private readonly view = this.track(new SpatialView(this.world, this.camera, { present: false }));
-
-  public override init(): void {
-    this.attachComponentRoot(this.world);
-    const geometry = this.track(createBox3D(2, 2, 2));
-    const material = this.track(new LitMaterial3D({ color: 0x78bda9 }));
-    const mesh = new Mesh3D(geometry, material);
-    this.world.addChild(mesh);
-    this.camera.setOrbit(0.65, 0.4, 8, 0, 0, 0);
-    this.view.environment.sun.shadows = true;
-    this.root.addChild(this.view.display);
-    const label = new Label('Native spatial world', { fontSize: 24, fillColor: Color.white });
-    label.setPosition(24, 24);
-    this.ui.addChild(label);
-  }
-
-  public override draw(context: RenderingContext): void {
-    this.view.render(context);
-    context.render(this.root);
-  }
-}
-
-const app = new Application({
-  scenes: { SpatialScene },
-  canvas: { width: 960, height: 600, mount: document.body },
-});
-await app.start(SpatialScene);
-```
+<ExamplePreview chapter="guide-fixtures" slug="spatial-box" />
 
 Save it as `src/main.ts` in the [minimal starter](/ExoJS/guide/getting-started/setup/). You should see a still green box, viewed from above one corner. Change the orbit distance `8` to `4` and the box fills more than twice as much of the view. Set the first angle, `0.65`, to `0` and only its front and top remain visible. The camera moves in both cases. The box stays at the world origin.
 

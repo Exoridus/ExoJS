@@ -7,17 +7,8 @@ interface Props {
 }
 
 const { partSlug } = Astro.props;
-const part = GUIDE_PART_BY_SLUG.get(partSlug);
-
-if (!part) {
-  throw new Error(`Unknown guide part: ${partSlug}`);
-}
-
-const firstChapter = part.chapters[0];
-
-if (!firstChapter) {
-  throw new Error(`Guide part has no chapters: ${partSlug}`);
-}
+const destination = GUIDE_PART_DESTINATIONS[partSlug] ?? GUIDE_PART_BY_SLUG.get(partSlug)?.chapters[0]?.path;
+if (!destination) throw new Error(`Unknown guide part: ${partSlug}`);
 ---
 
-<GuideChapterRedirect chapterPath={GUIDE_PART_DESTINATIONS[partSlug] ?? firstChapter.path} />
+<GuideChapterRedirect chapterPath={destination} />

@@ -12,6 +12,30 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
   page.setDefaultTimeout(30_000);
 
   try {
+    const project = `${baseUrl}guide/projects/first-2d-game/#pickup`;
+    await page.goto(project);
+    await page.locator('#pickup .dive a').first().click();
+    const back = page.getByRole('link', { name: 'Back to First 2D Game / Collect and count' });
+    assert.equal(await back.evaluate(link => (link as HTMLAnchorElement).href), project);
+    await back.click();
+    await page.reload();
+    assert.equal(page.url(), project);
+    await page.locator('#pickup .tasks a').last().click();
+    assert.equal(new URL(page.url()).hash, '#hud');
+    await page.goBack();
+    assert.equal(page.url(), project);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const open = page.locator('[data-guide-mobile-open]');
+    await open.click();
+    await page.locator('#guide-tab-contents').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#guide-tab-onpage').getAttribute('aria-selected'), 'true');
+    await page.locator('[data-guide-mobile-onpage] a[href="#hud"]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-guide-mobile-open'));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    checks.push('named project return, task history, reload and mobile navigation by keyboard');
+
     // The first lesson: a missing image is a failure with a way back, never an empty orbit.
     await page.route('**/kenney-satellite-c.png', route => route.abort());
     await page.goto(`${baseUrl}guide/`);

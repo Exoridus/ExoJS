@@ -4,9 +4,16 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright';
 
+import { GUIDE_PROJECTS } from '../src/lib/guide-projects';
+
 const base = new URL(process.argv[2] ?? 'http://localhost:4321/ExoJS/');
 const root = resolve(import.meta.dirname, '..');
 const refs = new Set<string>();
+for (const project of GUIDE_PROJECTS) {
+  for (const task of project.tasks) {
+    if (task.example) refs.add(task.example);
+  }
+}
 
 for (const file of globSync('src/content/guide/**/*.mdx', { cwd: root })) {
   const guide = readFileSync(resolve(root, file), 'utf8');

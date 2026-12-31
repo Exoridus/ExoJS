@@ -45,6 +45,11 @@ const titleOf = (path: string): string => {
     </div>
     <h1>{project.title}</h1>
     <p>{project.intro}</p>
+    {project.id === 'first-3d-game' && (
+      <p>
+        <a href={`${base}playground/?version=current&example=spatial/tide-runner`}>Compare with Tide Runner in Playground ↗</a>
+      </p>
+    )}
     {project.finish && (
       <p>
         New to ExoJS? Start with <a href={`${base}guide/projects/foundations/`}>Foundations</a>. Use a keyboard for these tasks. Focus the

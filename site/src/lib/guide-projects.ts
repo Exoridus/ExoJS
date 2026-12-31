@@ -122,7 +122,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
           'Replace the single target with moving orbs on a larger field. Remove green hits. Pass the final score and elapsed time to GameOverScene on red. This version draws the score after the world in draw(). Follow the full round in the linked walkthrough.',
         check: 'Catch green, touch red and compare the final score. Press R or Space. A fresh round starts at zero.',
         example: 'showcase/collect-survive',
-        chapters: ['recipes/build-orb-dodge', 'runtime/scenes-and-lifecycle', 'recipes/game-feel'],
+        chapters: ['recipes/build-orb-dodge', 'runtime/scenes-and-lifecycle'],
       },
       {
         id: 'ship',
@@ -131,6 +131,70 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
           'Download the project from the round above. Install its dependencies, run npm run build and serve dist over HTTP. Reload the page. For a level with authored spawn points, explore Tiled or LDtk.',
         check: 'Play a new round from the built files. Restart twice and check for a single player and a fresh timer each time.',
         chapters: ['shipping/deployment', 'assets/tiled-maps', 'assets/ldtk'],
+      },
+    ],
+  },
+  {
+    id: 'first-3d-game',
+    title: 'First 3D Game',
+    finish: 'guide-fixtures/ferry-crossing',
+    intro:
+      'Deliver a parcel across a channel. Turn the first box into a player, build two piers and ride a moving deck. This small game uses the controller and ferry technique from Tide Runner.',
+    tasks: [
+      {
+        id: 'box',
+        title: 'Place one box',
+        change:
+          'Track geometry and material in the scene. Put the mesh in the spatial world and its view under the 2D label. In the source, double the first dimension from 2 to 4.',
+        snippet: { source: 'examples/guide-fixtures/spatial-box.ts', region: 'box' },
+        check: 'The green box widens. The label keeps its size and position.',
+        example: 'guide-fixtures/spatial-box',
+        chapters: ['rendering/native-spatial'],
+      },
+      {
+        id: 'depth',
+        title: 'Reveal the second box',
+        change: 'Return to width 2. Share the geometry with an orange box farther along negative Z. Press Space to orbit around both.',
+        snippet: { source: 'examples/guide-fixtures/spatial-depth.ts', region: 'orbit' },
+        check: 'The green box hides part of the orange one. The second angle reveals both. Space restores the first view.',
+        example: 'guide-fixtures/spatial-depth',
+        chapters: ['runtime/coordinates-and-views'],
+      },
+      {
+        id: 'light',
+        title: 'Light the materials',
+        change:
+          'Stay in the previous preview. Press Space for the side view and L twice. Both meshes use LitMaterial3D. A single sun lights them together. Try a glTF model later if you want an animated courier.',
+        snippet: { source: 'examples/guide-fixtures/spatial-depth.ts', region: 'sun' },
+        check: 'Side faces change brightness, then recover. Neither silhouette moves.',
+        chapters: ['rendering/native-spatial', 'rendering/gltf-character'],
+      },
+      {
+        id: 'controller',
+        title: 'Walk on the pier',
+        change:
+          'Stretch boxes into piers and give them matching static colliders. Drive a capsule in fixedUpdate and copy its position to the parcel. Use W or S to step off the blue pier.',
+        snippet: { source: 'examples/guide-fixtures/ferry-crossing.ts', region: 'walk' },
+        check: 'The parcel falls and returns to the start. Walk a short distance with D and release. It stays on the pier.',
+        example: 'guide-fixtures/ferry-crossing',
+        chapters: ['input/keyboard-and-actions', 'physics/physics-basics'],
+      },
+      {
+        id: 'ferry',
+        title: 'Ride to the goal',
+        change:
+          'Use the crossing above. Hold D until the prompt changes, then release. The kinematic deck moves before the controller step. Once docked, walk right onto green. Explore render targets to add a hybrid map inset.',
+        snippet: { source: 'examples/guide-fixtures/ferry-crossing.ts', region: 'cross' },
+        check: 'The deck carries the parcel without input. Delivered appears only after landing on the green pier.',
+        chapters: ['rendering/render-targets', 'runtime/ui-and-widgets'],
+      },
+      {
+        id: 'replay',
+        title: 'Test a fresh crossing',
+        change:
+          'Press R after delivery. Download the crossing, install dependencies and run npm run dev. Reload mid-trip. Compare the small crossing with the larger Tide Runner showcase in Playground.',
+        check: 'The parcel returns to blue and the ferry docks on the left. Cross again to verify movement still works.',
+        chapters: ['debugging/debugging-and-inspection'],
       },
     ],
   },
