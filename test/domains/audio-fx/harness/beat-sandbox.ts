@@ -186,9 +186,7 @@ export const runDetector = (
   const { blockSize = 128, processorOptions = {}, startFrame = 0, sampleRate: rate = SAMPLE_RATE, prepare } = options;
 
   // Build (or reuse cached) processor class
-  if (!_processorCtor) {
-    _processorCtor = buildBeatProcessor();
-  }
+  _processorCtor ??= buildBeatProcessor();
 
   const Processor = _processorCtor;
 

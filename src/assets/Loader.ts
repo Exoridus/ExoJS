@@ -264,7 +264,7 @@ export class Loader {
   private _sourcesFor(scope: LoaderScope, name: string): DependencySources | undefined {
     const captured = this._dependencySources.get(scope);
 
-    return captured?.has(name) ? captured : undefined;
+    return captured?.has(name) === true ? captured : undefined;
   }
 
   /**

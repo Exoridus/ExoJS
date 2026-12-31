@@ -43,6 +43,7 @@ export const captureDependencySources = (
 
   while (pending.length > 0) {
     const name = pending.pop();
+
     if (name === undefined) {
       throw new TypeError('Expected a mounted dependency name.');
     }

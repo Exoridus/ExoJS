@@ -103,7 +103,7 @@ describe('createSampledChunkSource', () => {
     expect(payload.tiles[3]).toBe(0);
   });
 
-  it('calls sample/mapValueToTile with correct absolute tile coordinates for a non-origin chunk', () => {
+  it('calls sample/mapValueToTile with correct absolute tile coordinates for a non-origin chunk', async () => {
     const tileset = makeTileset();
     const layer = makeUnboundedLayer(tileset, 16, 16);
     const seenCoords: Array<{ tx: number; ty: number }> = [];
@@ -116,7 +116,7 @@ describe('createSampledChunkSource', () => {
       mapValueToTile: () => null,
     });
 
-    source.getChunk(2, 3);
+    await source.getChunk(2, 3);
 
     expect(seenCoords).toHaveLength(256);
     expect(seenCoords).toContainEqual({ tx: 32, ty: 48 });
@@ -125,7 +125,7 @@ describe('createSampledChunkSource', () => {
     expect(seenCoords.every(({ ty }) => ty >= 48 && ty <= 63)).toBe(true);
   });
 
-  it('calls sample/mapValueToTile with correct negative absolute tile coordinates', () => {
+  it('calls sample/mapValueToTile with correct negative absolute tile coordinates', async () => {
     const tileset = makeTileset();
     const layer = makeUnboundedLayer(tileset, 4, 4);
     const seenCoords: Array<{ tx: number; ty: number }> = [];
@@ -138,7 +138,7 @@ describe('createSampledChunkSource', () => {
       mapValueToTile: () => null,
     });
 
-    source.getChunk(-1, -1);
+    await source.getChunk(-1, -1);
 
     expect(seenCoords).toContainEqual({ tx: -4, ty: -4 });
     expect(seenCoords).toContainEqual({ tx: -1, ty: -1 });

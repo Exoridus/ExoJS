@@ -204,7 +204,7 @@ describe('VisualEffectComponent', () => {
     holder.removeComponent(component);
     session.destroy();
     session = await spawner.spawn(map);
-    (session.get('7') as Container).setPosition(200, 40);
+    session.get('7')!.setPosition(200, 40);
     holder.addComponent(component);
     frame();
     expect(component.instance!.getWorldTransform().x).toBeCloseTo(200);

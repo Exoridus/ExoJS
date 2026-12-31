@@ -83,17 +83,18 @@ export const mountAssetPack = (
         // provider cannot interrupt its own I/O. Observe late rejections too.
         if (pack.open !== undefined) {
           const { signal } = record.controller;
-          const open = pack.open;
+          const open = pack.open.bind(pack);
           await new Promise<void>((resolve, reject) => {
-            const abort = (): void => reject(signal.reason);
+            const abort = (): void => reject(signal.reason as DOMException);
             const cleanup = (): void => signal.removeEventListener('abort', abort);
             signal.addEventListener('abort', abort, { once: true });
 
             try {
-              open.call(pack, { signal }).then(resolve, reject).finally(cleanup);
+              void open({ signal }).then(resolve, reject).finally(cleanup);
             } catch (error) {
               cleanup();
-              reject(error);
+
+              throw error;
             }
           });
         }

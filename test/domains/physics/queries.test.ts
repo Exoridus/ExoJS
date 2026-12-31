@@ -2,7 +2,6 @@ import { Random } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
 import type { Collider } from '../../../src/physics/2d/Collider';
-import type { RayHit } from '../../../src/physics/2d/index';
 import { BoxShape, CircleShape, PhysicsWorld, PolygonShape } from '../../../src/physics/2d/index';
 import { QueryEngine } from '../../../src/physics/2d/query/QueryEngine';
 import { type CollisionFilter, resolveFilterInto } from '../../../src/physics/types';
@@ -96,9 +95,9 @@ describe('queries', () => {
 
     const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 });
     expect(hit).not.toBeNull();
-    expect((hit as RayHit).collider).toBe(box);
-    expect((hit as RayHit).distance).toBeCloseTo(90, 6);
-    expect((hit as RayHit).normal.x).toBeCloseTo(-1, 6);
+    expect(hit!.collider).toBe(box);
+    expect(hit!.distance).toBeCloseTo(90, 6);
+    expect(hit!.normal.x).toBeCloseTo(-1, 6);
   });
 
   it.each([new CircleShape(10), new BoxShape(20, 20)])('ray casts ignore a solid containing the origin (%s)', shape => {
@@ -120,8 +119,8 @@ describe('queries', () => {
 
     const hit = world.castRay({ x: 0, y: 0 }, { x: 0, y: 2 });
     expect(hit).not.toBeNull();
-    expect((hit as RayHit).distance).toBeCloseTo(90, 6);
-    expect((hit as RayHit).normal.y).toBeCloseTo(-1, 6);
+    expect(hit!.distance).toBeCloseTo(90, 6);
+    expect(hit!.normal.y).toBeCloseTo(-1, 6);
   });
 
   it('rayCast misses when nothing is along the ray and throws on a zero direction', () => {
@@ -218,7 +217,7 @@ describe('queries', () => {
 
     const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 }, { category: 0x0001, mask: 0x0001 });
     expect(hit).not.toBeNull();
-    expect((hit as RayHit).collider).toBe(far);
+    expect(hit!.collider).toBe(far);
   });
 
   it('rayCast tracks the nearest hit as closer and farther colliders are encountered', () => {
@@ -230,7 +229,7 @@ describe('queries', () => {
 
     const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 });
     expect(hit).not.toBeNull();
-    expect((hit as RayHit).collider).toBe(near);
+    expect(hit!.collider).toBe(near);
   });
 
   it('rayCast respects maxDistance and reports no hit past it', () => {
@@ -365,8 +364,8 @@ describe('QueryEngine spatial-index narrowing parity', () => {
     const indexedNearest = world.castRay(origin, direction);
     const linearNearest = unindexed.rayCast(origin, direction);
     expect(indexedNearest).not.toBeNull();
-    expect((indexedNearest as RayHit).collider).toBe((linearNearest as RayHit).collider);
-    expect((indexedNearest as RayHit).distance).toBeCloseTo((linearNearest as RayHit).distance, 6);
+    expect(indexedNearest!.collider).toBe(linearNearest!.collider);
+    expect(indexedNearest!.distance).toBeCloseTo(linearNearest!.distance, 6);
 
     const indexedAll = world
       .castRayAll(origin, direction)

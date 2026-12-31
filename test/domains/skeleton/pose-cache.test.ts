@@ -34,7 +34,7 @@ const rig = (): SkeletonData =>
     { regions },
   );
 
-const sprite = (skeleton: Skeleton): Sprite => skeleton.children.find(child => child instanceof Sprite) as Sprite;
+const sprite = (skeleton: Skeleton): Sprite => skeleton.children.find(child => child instanceof Sprite)!;
 
 describe('pose caches', () => {
   test('a frame size change made by the sprite itself is overwritten by an unchanged pose', () => {

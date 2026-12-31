@@ -23,7 +23,7 @@ describe('slot blend modes', () => {
     ['screen', BlendModes.Screen],
   ])('%s composites the slot drawable with the matching blend mode', (blend, mode) => {
     const skeleton = new Skeleton(rig(blend));
-    const sprite = skeleton.children.find(child => child instanceof Sprite) as Sprite;
+    const sprite = skeleton.children.find(child => child instanceof Sprite)!;
 
     expect(skeleton.slot('glow').blendMode).toBe(mode);
     expect(sprite.blendMode).toBe(mode);
@@ -32,7 +32,7 @@ describe('slot blend modes', () => {
 
   test('a runtime change applies on the next pose and setToSetupPose restores it', () => {
     const skeleton = new Skeleton(rig('additive'));
-    const sprite = skeleton.children.find(child => child instanceof Sprite) as Sprite;
+    const sprite = skeleton.children.find(child => child instanceof Sprite)!;
 
     skeleton.slot('glow').blendMode = BlendModes.Screen;
     skeleton.updatePose();
