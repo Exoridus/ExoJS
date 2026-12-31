@@ -910,6 +910,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   private _steer(x: number, y: number, step: Seconds): void {
+    const generation = this._planGeneration;
     const points = this._path!.points;
     const last = points.length - 1;
     const maxSpeed = this.movement.maxSpeed;
@@ -961,10 +962,14 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._setStatus('navigating');
     }
 
+    if (!this._ownsPlan(generation)) {
+      return;
+    }
+
     this._trackProgress(x, y, final ? Math.min(stepDistance, distance) : stepDistance);
 
     // A status listener or the progress check may just have ended navigation.
-    if (!this._hasGoal || this._status !== 'navigating') {
+    if (!this._ownsPlan(generation) || this._status !== 'navigating') {
       return;
     }
 

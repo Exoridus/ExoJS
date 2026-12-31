@@ -93,6 +93,23 @@ describe('route command ownership', () => {
     expect(movement.moves).toBe(0);
   });
 
+  it('discards steering when an arrival listener replaces the goal after displacement', async () => {
+    const { node, agent, movement, frame } = await setup();
+    agent.moveTo(start);
+    frame();
+    expect(agent.status).toBe('arrived');
+    node.x = 70;
+    agent.onStatusChange.once(status => {
+      if (status === 'navigating') {
+        agent.moveTo(replacement);
+      }
+    });
+    frame();
+    expect(movement.moves).toBe(0);
+    frame();
+    expect(node.x).toBeLessThan(70);
+  });
+
   it('respects cancellation by a status listener', async () => {
     const { agent, movement, frame } = await setup();
     agent.onStatusChange.add(status => {
