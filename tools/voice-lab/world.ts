@@ -28,11 +28,15 @@ export class World implements VoiceAccess {
   private objects = new NetworkAuthority<Pilot, null>({ version: 1, state, action: none }, { epoch: Date.now(), decide: () => undefined });
   private clock = new NetworkServer({ version: 1, input: none, snapshot: none }, { replication: this.objects, tickRate: 20 });
   private ids = new Map<string, number>();
+  private owners = new Map<string, string>();
   private targets = new Map<string, Point>();
   private tickets = new Map<string, { key: string; until: number }>();
 
-  spawn(name: string, team: string, x: number, y: number, beacon = false, room = 'inlet') {
+  spawn(name: string, team: string, x: number, y: number, owner?: string) {
     const key = randomUUID();
+    const beacon = owner !== undefined;
+    if (beacon) this.owners.set(key, owner);
+    const room = 'inlet';
     this.ids.set(
       key,
       this.objects.spawn({ key, name, x, y, beacon, team, room, teamOnly: false, hidden: false, listen: !beacon, publish: true }),
@@ -40,8 +44,13 @@ export class World implements VoiceAccess {
     return key;
   }
 
+  private permitted(key: string) {
+    const pilot = this.read(key);
+    return pilot && !pilot.hidden && (pilot.publish || pilot.listen);
+  }
+
   issue(key: string) {
-    if (!this.ids.has(key)) throw new Error('Expired grant');
+    if (!this.permitted(key)) throw new Error('Expired grant');
     for (const [id, ticket] of this.tickets) if (ticket.key === key) this.tickets.delete(id);
     const id = randomUUID();
     this.tickets.set(id, { key, until: performance.now() + 8000 });
@@ -51,25 +60,41 @@ export class World implements VoiceAccess {
   redeem(id: string) {
     const ticket = this.tickets.get(id);
     this.tickets.delete(id);
-    if (ticket && ticket.until > performance.now() && this.ids.has(ticket.key)) return ticket.key;
+    if (ticket && ticket.until > performance.now() && this.permitted(ticket.key)) return ticket.key;
     return undefined;
   }
 
   remove(key: string) {
     this.objects.despawn(this.ids.get(key)!);
     this.ids.delete(key);
+    this.owners.delete(key);
     this.targets.delete(key);
     for (const [id, ticket] of this.tickets) if (ticket.key === key) this.tickets.delete(id);
   }
 
-  read(key: string) {
+  private stateOf(key: string) {
     const id = this.ids.get(key);
     return id ? this.objects.get(id)?.state : undefined;
   }
 
-  set(key: string, patch: Partial<Omit<Pilot, 'key'>>) {
-    const p = this.read(key);
-    if (p) this.objects.set(this.ids.get(key)!, { ...p, ...patch });
+  read(key: string) {
+    const pilot = this.stateOf(key);
+    if (!pilot?.beacon) return pilot;
+    // Keep ownership out of replicated pilot state. A buoy cannot outlive its pilot's publishing rights.
+    const owner = this.stateOf(this.owners.get(key)!);
+    if (!owner || owner.hidden || !owner.publish || owner.room !== pilot.room) {
+      return { ...pilot, hidden: true, publish: false };
+    }
+    return pilot;
+  }
+
+  set(key: string, patch: Partial<Omit<Pilot, 'key' | 'beacon'>>) {
+    const p = this.stateOf(key);
+    if (!p) return;
+    this.objects.set(this.ids.get(key)!, { ...p, ...patch });
+    if ('hidden' in patch || 'publish' in patch || 'listen' in patch || 'room' in patch) {
+      for (const [id, ticket] of this.tickets) if (!this.permitted(ticket.key)) this.tickets.delete(id);
+    }
   }
 
   visible(key: string) {

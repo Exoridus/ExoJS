@@ -314,11 +314,19 @@ async function scene() {
     await page.click('#join');
     await until('leave voice independently', () => !lab.voice.peers.size);
     assert.ok(lab.world.read(p.key));
+    await page.click('#join');
+    const buoys = () => Array.from(lab.voice.peers.values()).filter(peer => lab.world.read(peer.key)?.beacon && peer.producer);
+    await until('both delegated publishers', () => buoys().length === 2);
+    const publishers = buoys();
+    lab.world.set(p.key, { hidden: true });
+    await until('pilot and buoy revocation', () => !lab.voice.peers.size && publishers.every(peer => peer.up?.closed && peer.down?.closed));
+    assert.equal((await lab.router.dump()).transportIds.length, 0);
     await page.close();
     receipt.scene = {
       route: ['West buoy', 'silence', 'East buoy', 'team denial', 'West buoy'],
       capture: 'Chromium fake device, device ID, PTT/open/release, release plus cancelled late grant, 2 ended tracks and injected denial',
       implicitCapture: 0,
+      revokedBuoys: publishers.length,
     };
   } finally {
     lab.close();

@@ -77,8 +77,7 @@ export async function start(port = 0, beacons = true) {
       const key = world.spawn(subject, i % 2 ? 'Ember' : 'Ice', 385 + Math.floor(i / 2) * 146, 258 + 118 * (i % 2));
       const owned = [key];
       pilots.set(id, { connection, key, owned });
-      if (beacons && i === 0)
-        owned.push(world.spawn('West buoy', 'Ice', 245, 195, true), world.spawn('East buoy', 'Ember', 780, 310, true));
+      if (beacons && i === 0) owned.push(world.spawn('West buoy', 'Ice', 245, 195, key), world.spawn('East buoy', 'Ember', 780, 310, key));
     },
     project: (_, member) => pilots.get(member.id)!.owned,
     disconnected({ id }) {

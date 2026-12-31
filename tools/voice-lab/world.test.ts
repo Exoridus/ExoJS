@@ -31,3 +31,21 @@ test('server controls movement and limits visible state', () => {
   world.advance(50);
   assert.equal(world.read(key)?.x, 128);
 });
+
+test('delegated buoys lose their grants when the controlling pilot loses publishing access', () => {
+  const world = new World();
+  const owner = world.spawn('A', 'one', 120, 180);
+  const buoy = world.spawn('Buoy', 'two', 150, 180, owner);
+  assert.equal(world.redeem(world.issue(buoy)), buoy);
+  for (const patch of [{ hidden: true }, { publish: false }, { room: 'away' }]) {
+    const pending = world.issue(buoy);
+    world.set(owner, patch);
+    assert.equal(world.read(buoy)?.publish, false);
+    assert.throws(() => world.issue(buoy));
+    world.set(owner, { hidden: false, publish: true, room: 'inlet' });
+    assert.equal(world.redeem(pending), undefined);
+    assert.equal(world.read(buoy)?.publish, true);
+  }
+  world.remove(owner);
+  assert.throws(() => world.issue(buoy));
+});
