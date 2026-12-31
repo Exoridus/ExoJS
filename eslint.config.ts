@@ -842,7 +842,7 @@ export default defineConfig([
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ['src/audio/dsp/worklets/*.worklet.ts'],
+    files: ['src/audio/dsp/worklets/*.worklet.ts', 'test/domains/audio-fx/fixtures/*.worklet.ts'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -1170,6 +1170,21 @@ export default defineConfig([
       'max-lines': 'off',
     },
   },
+  // The domain fixtures are excluded from test/tsconfig.json. Keep the test
+  // rules and point typed lint at the same isolated realms as the compiler.
+  {
+    files: ['test/domains/audio-fx/fixtures/*.worklet.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './tsconfig.worklets.json' },
+    },
+  },
+  {
+    files: ['test/domains/tilemap/browser/fixtures/sum-sampler.worker.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './tsconfig.workers.json' },
+    },
+  },
+
   // Vitest test-quality rules, over both the root suite and every package's.
   ...vitestConfig({ files: ['test/**/*.{ts,tsx}', 'packages/exojs-*/test/**/*.{ts,tsx}', 'packages/eslint-plugin-exojs/test/**/*.ts'] }),
   // Node's built-in test runner, not Vitest: these tests launch real child
