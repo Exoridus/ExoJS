@@ -6,6 +6,8 @@ description: 'Serialize scenes to JSON and back, capture reusable prefabs, persi
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Serialization & prefabs
 
 ExoJS can turn a scene-graph subtree into plain JSON and rebuild it later. The serializer captures **data and structure** — transforms, visuals, asset references, and the tree shape — **not behavior**. Update logic, signal handlers, tweens, and systems live in your `Scene` / `System` code and are re-attached after a load. That boundary keeps the format small and matches the engine's code-first design.
@@ -109,3 +111,7 @@ The format deliberately stops at structure:
 - **Runtime-only assets** — a `RenderTexture` or other resource not loaded through the `Loader` has no source key, so the reference is omitted.
 
 Every value the serializer writes is JSON-serialisable; caches, matrices, and dirty flags never appear in the output.
+
+Compare the copy made from the live node with the copy loaded from a saved document.
+
+<ExamplePreview chapter="scene-graph" slug="prefab-format-3" />

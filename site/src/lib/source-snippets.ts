@@ -41,7 +41,7 @@ const REGION_CLOSE_RE = /^[ \t]*\/\/ #endregion guide:(.+)$/;
  * `import.meta.dirname` points to the bundle output directory, not the
  * original source directory.
  */
-const repoRoot = (): string => {
+export const repoRoot = (): string => {
   let dir = process.cwd();
 
   for (let i = 0; i < 8; i++) {

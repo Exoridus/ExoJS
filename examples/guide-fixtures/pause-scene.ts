@@ -33,6 +33,7 @@ class GameScene extends Scene {
     this.player.rotate(90 * delta);
   }
 
+  // #region guide:pause-scene-detail
   private togglePause(): void {
     if (this.paused) {
       this.app.scenes.resume();
@@ -47,6 +48,7 @@ class GameScene extends Scene {
       this.pausePanel.visible = true;
     }
   }
+  // #endregion guide:pause-scene-detail
 }
 
 const app = new Application({

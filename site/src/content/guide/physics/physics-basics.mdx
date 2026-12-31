@@ -20,7 +20,7 @@ npm install --save-exact @codexo/exojs
 
 This scene creates its own geometry, so no external assets are needed:
 
-<SourceSnippet source="examples/guides/physics-basics/falling-box.ts" region="falling-box" language="ts" title="A scene-owned world with a static floor and a dynamic box" />
+<ExamplePreview chapter="guide-fixtures" slug="falling-box" />
 
 `this.systems.add(world, ...)` lets the scene's system registry drive and destroy the world. `world.attach` creates a body and collider and binds the node to the simulated transform. The scene root owns the visible graphics. Those are separate ownership relationships even though one helper connects them.
 
@@ -110,7 +110,9 @@ Give a scene node a `PhysicsBodyComponent` with `authority: 'node'` to sample it
 
 The example attaches the sensor directly to a fixed-clock rig's BoneSocket on a moving actor. The core animation pass finalizes the sockets before physics samples them. A body-driven ancestor uses its current simulation pose for sampling even when the renderer interpolates that ancestor. The sensor node keeps its independent scene presentation. Mirroring or scaling the rig can change the sensor's placement and angle. Its authored collider dimensions, offsets and handedness remain constant.
 
-<SourceSnippet source="examples/guides/physics-basics/kinematic-sensor-pose.ts" region="kinematic-sensor-pose" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
+<SourceSnippet source="examples/guide-fixtures/kinematic-sensor-pose.ts" region="kinematic-sensor-pose-detail" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
+
+<ExamplePreview chapter="guide-fixtures" slug="kinematic-sensor-pose" />
 
 Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline marks the sensor. Red fill reports overlap with the blue target at a sampled physics step.
 

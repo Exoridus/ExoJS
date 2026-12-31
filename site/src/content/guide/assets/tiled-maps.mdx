@@ -6,6 +6,8 @@ description: 'Load Tiled (.tmj and .tmx) tilemaps as assets through the built-in
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Tiled maps
 
 [Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The `@codexo/exojs/tiled` entry loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
@@ -358,3 +360,7 @@ Tiles that stay inside their cells batch into one draw per texture and chunk: an
 An object placed from a template stores only its id, its position, and the fields it overrides. When the map loads, every template is fetched once through the map's dependency scope and merged into its instances: the instance keeps its own id, position, and overrides, inherits every other field, and merges properties by name. A tile template's tile is renumbered into the map's gids for the same tileset. `TiledObject.template` keeps the template path.
 
 A map built from data without the Loader keeps its templates unresolved, and `toTileMap()` rejects it rather than producing objects that lack their template's fields.
+
+Switch between the TMX and TMJ maps. Check that the tiles stay in the same cells.
+
+<ExamplePreview chapter="tilemap" slug="tiled-map-import" />

@@ -6,6 +6,8 @@ description: 'Route agents over a weighted grid with @codexo/exojs/navigation: b
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Grid pathfinding
 
 `@codexo/exojs/navigation` answers one question — *how does this actor get from here to there* — and it answers it over a world you describe, not one it owns. There is no scene node, no renderer, no asset type and no extension to activate: you build a **navigation space**, you construct a **`Pathfinder`**, and you own both.
@@ -136,3 +138,7 @@ Share a pathfinder freely; just do not mutate a space while a query against it i
 <Callout type="hint" title="Next">
 A grid cannot express "jump across this gap". [Waypoint graphs](/ExoJS/guide/pathfinding/waypoint-graphs/) can.
 </Callout>
+
+Choose a destination. Change the diagonal rule and compare the route to that same cell.
+
+<ExamplePreview chapter="pathfinding" slug="grid-navigation" />

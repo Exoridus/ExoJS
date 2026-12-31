@@ -6,6 +6,8 @@ description: 'Load native Aseprite documents and JSON sprite sheet exports as As
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Aseprite sprite sheets
 
 [Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The `@codexo/exojs/aseprite` importer loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
@@ -187,3 +189,7 @@ The scope that loads an `AsepriteSheet` owns its claim, and a JSON sheet's depen
 - **Importer reference:** [`@codexo/exojs/aseprite`](https://github.com/Exoridus/ExoJS/blob/next/docs/domains/aseprite.md) — install, entry points, and the supported-format matrix.
 - **API reference:** [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) documents `clips`, `slices`, `spritesheet`, and `createAnimatedSprite()`; [`AnimatedSprite`](/ExoJS/api/animated-sprite/) documents clip definition (`repeat`, `frameDurations`, `frameOffsets`) and playback; [`Loader`](/ExoJS/api/loader/) documents `load(...)` and explicit `{ type, source }` descriptors.
 - **Guides:** [Sprites](/ExoJS/guide/rendering/sprites/) and [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) cover the rendering and asset model the sheet plugs into.
+
+Switch the spirit between its native Aseprite file and its exported sheet. Watch the frame sequence.
+
+<ExamplePreview chapter="tilemap" slug="tiled-map-import" />

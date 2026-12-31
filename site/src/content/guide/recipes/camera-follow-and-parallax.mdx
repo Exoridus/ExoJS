@@ -72,7 +72,7 @@ Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. T
 For menu screens, background effects, or mouse-driven depth, offset layers proportionally to the pointer position relative to the screen center:
 
 <SourceSnippet
-  source="examples/guides/camera-follow-and-parallax/parallax.ts"
+  source="examples/guide-fixtures/parallax-scene.ts"
   region="mouse-parallax"
   language="ts"
   title="Mouse parallax"
@@ -89,7 +89,7 @@ A layer that only fills the viewport shows its edge the moment parallax shifts i
 For side-scrolling games, offset background layers relative to the camera position rather than the pointer:
 
 <SourceSnippet
-  source="examples/guides/camera-follow-and-parallax/parallax.ts"
+  source="examples/guide-fixtures/parallax-scene.ts"
   region="scroll-parallax"
   language="ts"
   title="Scroll parallax"
@@ -101,7 +101,7 @@ Define `factor` as the fraction of camera travel visible on screen. With a share
 
 This program draws its own clouds, hills, player, and ground, mounts the canvas, moves with A/D, and shows manual canvas-to-world picking. The detached background roots contain Graphics and are tracked for destruction. If you replace them with path sprites, preload their textures explicitly: `track` and a render call do not acquire assets. Application resize and pointer subscriptions are removed when the scene ends.
 
-<SourceSnippet source="examples/guides/camera-follow-and-parallax/parallax.ts" region="parallax-scene" language="ts" title="Camera follow, parallax, and world picking in one application" />
+<ExamplePreview chapter="guide-fixtures" slug="parallax-scene" />
 
 Picking uses the same View and logical canvas size as rendering. Passing a View to `context.render` does not reconfigure automatic world-pointer routing. A custom interactive world also needs its interaction View configured. This recipe does manual picking only. For zoom, rotation, shake, or split views, convert through the actual rendered View and viewport instead of extending this horizontal parallax formula by guesswork.
 

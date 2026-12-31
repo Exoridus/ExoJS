@@ -22,7 +22,7 @@ Buttons center their visible glyph fill in the widget. Theme insets define the c
 
 This complete scene renders only UI, so it does not need a world `draw` hook:
 
-<SourceSnippet source="examples/guides/ui/basic-hud.ts" region="basic-hud" language="ts" title="Screen-fixed labels, a health bar, and a button" />
+<ExamplePreview chapter="guide-fixtures" slug="basic-hud" />
 
 The UI layer owns the widgets and releases them with the scene. Destroying a button releases its `onClick` listeners, including any remaining listeners in an activation already being delivered. Removing it from a parent preserves the button and its listeners for reuse. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
 
@@ -32,7 +32,7 @@ Do not render `scene.ui` again from `draw`. That would duplicate the automatic o
 
 This complete program uses `TextInput`, `Button`, `Label`, and `Stack`. Pointer activation, focused Enter/Space on the button, text-field Submit, and the explicit gamepad Confirm path all call the same validation. It needs no assets or optional runtime module.
 
-<SourceSnippet source="examples/guides/ui-and-widgets/name-form.ts" region="name-form" language="ts" title="A mounted form with shared submit validation" />
+<ExamplePreview chapter="guide-fixtures" slug="name-form" />
 
 Click or tab into the canvas. This menu explicitly claims Tab with `this.inputs.onTrigger(Keyboard.Tab)`, so Tab/Shift-Tab traverse its widgets instead of moving browser focus outside the canvas. D-pad navigation is built in. This form adds South only when the Save button is focused and effectively enabled. It does not synthesize Enter globally. The scene owns the widgets and input registrations, so they clean up together. The text field uses the DOM editing/IME bridge rather than gameplay key-to-character conversion.
 

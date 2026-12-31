@@ -423,7 +423,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('name form edits through the browser transport and validates Enter, click and Tab activation', async () => {
-    const app = await boot(() => import('../../../examples/guides/ui-and-widgets/name-form'), 'NameFormScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/name-form'), 'NameFormScene');
     const scene = currentScene(app);
     const nodes = [...descendants(scene.ui)];
     const field = nodes.find(node => node instanceof TextInput)!;
@@ -543,7 +543,7 @@ describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
   }, 30_000);
 
   test('parallax moves and picks through its actual camera, including after resize', async () => {
-    const app = await boot(() => import('../../../examples/guides/camera-follow-and-parallax/parallax'), 'ScrollParallaxScene');
+    const app = await boot(() => import('../../../examples/guide-fixtures/parallax-scene'), 'ScrollParallaxScene');
     // Read the authored scene's state; no export or hook is added to the recipe.
     const scene = currentScene(app) as Scene & { camera: View; player: Container; sky: Graphics; hills: Graphics; marker: Graphics };
 

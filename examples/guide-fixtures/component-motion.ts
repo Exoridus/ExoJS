@@ -1,4 +1,3 @@
-// #region guide:state
 import {
   Application,
   BehaviorComponent,
@@ -11,6 +10,7 @@ import {
 } from '@codexo/exojs';
 import { Container, Graphics, Sprite, Texture } from '@codexo/exojs/rendering';
 
+// #region guide:state
 class Health extends Component {
   public current: number;
 
@@ -48,7 +48,7 @@ class Highlight extends Component<Container> {
 
   protected override onEnable(): void {
     this.ring.clear();
-    this.ring.lineWidth = 2;
+    this.ring.lineWidth = 4;
     this.ring.lineColor = Color.yellow;
     this.ring.drawCircle(0, 0, 40);
     this.node.addChild(this.ring);
@@ -93,6 +93,10 @@ class MovementSystem {
     this.movers?.forEach((node, velocity) => {
       node.x += velocity.x * delta;
       node.y += velocity.y * delta;
+
+      if (node.x >= 720 || node.x <= 80) {
+        velocity.x = node.x >= 720 ? -Math.abs(velocity.x) : Math.abs(velocity.x);
+      }
     });
   }
 }
@@ -105,15 +109,15 @@ class ArenaScene extends Scene {
 
   public override init(): void {
     const body = new Sprite(Texture.white);
-    body.width = 32;
-    body.height = 32;
+    body.width = 52;
+    body.height = 52;
     body.anchor.set(0.5, 0.5);
-    this.hero.position.set(100, 300);
+    this.hero.position.set(400, 225);
 
     body.addComponent(new Spin(90));
     this.hero.addChild(body);
     this.hero.addComponent(this.heroHealth);
-    this.hero.addComponent(new Velocity(40, 0));
+    this.hero.addComponent(new Velocity(110, 0));
     this.hero.addComponent(new Highlight());
     this.addChild(this.hero);
 
@@ -137,10 +141,8 @@ class ArenaScene extends Scene {
 // #region guide:bootstrap
 const app = new Application({
   scenes: [ArenaScene],
-  canvas: { width: 800, height: 600, mount: 'body' },
+  canvas: { width: 800, height: 450, mount: 'body' },
   clearColor: new Color(21, 35, 52),
 });
 await app.start(ArenaScene);
 // #endregion guide:bootstrap
-
-export { ArenaScene };

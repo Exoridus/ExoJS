@@ -8,6 +8,8 @@ import OrbitLesson from '../../../components/OrbitLesson.astro';
 import NextStep from '../../../components/NextStep.astro';
 import TryIt from '../../../components/TryIt.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Your first scene
 
 Run the `minimal` project from [Setup](/ExoJS/guide/getting-started/setup/). Look for a rotating square. You can change its motion without loading any images or audio.
@@ -69,6 +71,10 @@ This is the basic loop: create state, change it during updates, and let the scen
 The [First Animated Sprite example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
+
+Tap the key to pause it. Tap again to resume at the same angle.
+
+<ExamplePreview chapter="getting-started" slug="hello-world" />
 
 ## From spin to orbit
 

@@ -66,7 +66,7 @@ describe('snippet context', () => {
   });
 
   it('distinguishes asset inputs, project entries and isolated declarations', () => {
-    const context = describeSnippet('examples/guides/build-orb-dodge/movement.ts', 'first-movement');
+    const context = describeSnippet('examples/guide-fixtures/first-movement.ts', 'first-movement');
     expect(describeListing("import { Main } from './main';", context).label).toBe('Project file');
 
     for (const path of ['coin.ogg', 'font.woff2', 'map.json', 'hero.svg', 'shader.wgsl']) {
@@ -79,7 +79,7 @@ describe('snippet context', () => {
   });
 
   it('separates complete programs, modules and excerpts in the maintained sources', () => {
-    expect(describeSnippet('examples/guides/build-orb-dodge/movement.ts', 'first-movement').kind).toBe('program');
+    expect(describeSnippet('examples/guide-fixtures/first-movement.ts', 'first-movement').kind).toBe('program');
     expect(describeSnippet('examples/guides/orbit/orbit.ts', 'orbit').kind).toBe('module');
     expect(describeSnippet('examples/guides/audio-basics/audio-scene.ts', 'audio-scene').kind).toBe('excerpt');
     expect(describeSnippet('examples/guides/character-movement/animated-character.ts', 'animated-character')).toMatchObject({

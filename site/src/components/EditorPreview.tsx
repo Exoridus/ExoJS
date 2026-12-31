@@ -74,6 +74,7 @@ export interface EditorPreviewProps {
   onAssets?(sources: readonly string[] | null): void;
   onInteraction?(): void;
   onEscape?(): void;
+  guideMode?: 'passive' | 'interactive';
 }
 
 export const EditorPreview = ({
@@ -86,6 +87,7 @@ export const EditorPreview = ({
   onAssets,
   onInteraction,
   onEscape,
+  guideMode,
   output,
   ref,
   runId = 0,
@@ -489,6 +491,7 @@ export const EditorPreview = ({
 
         if (
           event.key === 'Escape' &&
+          (!guideMode || !isPreviewEditingTarget(target)) &&
           !loadedDocument.fullscreenElement &&
           escapeRef.current &&
           !event.defaultPrevented &&
@@ -526,7 +529,30 @@ export const EditorPreview = ({
         }
       }, 500);
 
+      // A native input or EditContext belongs to the running scene even while
+      // the keyboard scrolls its containing page.
+      const exposeControl = (event: FocusEvent): void => {
+        const field = event.target as HTMLElement | null;
+
+        if (field && field.hasAttribute('aria-hidden') && isPreviewEditingTarget(field)) {
+          field.removeAttribute('aria-hidden');
+
+          if ('editContext' in field && field.editContext) {
+            field.setAttribute('role', 'textbox');
+          }
+
+          if (!field.hasAttribute('aria-label')) {
+            field.setAttribute('aria-label', field.getAttribute('placeholder') ?? `${exampleMeta?.title ?? 'Scene'} text input`);
+          }
+        }
+      };
+
+      if (guideMode === 'interactive') {
+        loadedDocument.addEventListener('focusin', exposeControl);
+      }
+
       rendererCleanupRef.current = () => {
+        loadedDocument.removeEventListener('focusin', exposeControl);
         window.clearInterval(assetTimer);
         backingSize.disconnect();
         loadedDocument.removeEventListener('fullscreenchange', fullscreenChanged);
@@ -575,13 +601,19 @@ export const EditorPreview = ({
       executionStatusRef.current?.('error');
     };
 
+    if (guideMode) {
+      const touch = loadedDocument.createElement('style');
+      touch.textContent = 'canvas { touch-action: pinch-zoom !important; }';
+      loadedDocument.head.append(touch);
+    }
+
     iframeBody.tabIndex = -1;
     void executePreviewSource(iframeBody, source, exampleRef.current, reportExecutionFailure).catch(error => {
       reportExecutionFailure(createPreviewErrorEntry(error));
     });
     watchForCanvas(iframeBody);
 
-    if (document.activeElement === document.body || document.activeElement === iframe) {
+    if (!guideMode && (document.activeElement === document.body || document.activeElement === iframe)) {
       focusPreviewSurface(iframe);
     }
   };
@@ -623,8 +655,9 @@ export const EditorPreview = ({
             focusPreviewSurface(iframeRef.current);
           }
         }}
-        allow="autoplay; fullscreen"
-        tabIndex={0}
+        allow={guideMode ? 'fullscreen' : 'autoplay; fullscreen'}
+        inert={guideMode === 'passive'}
+        tabIndex={guideMode === 'passive' ? -1 : 0}
         src={buildPreviewUrl(
           { noCache: previewRequest.id, modulesKey: previewRequest.modulesKey, projectKey: previewRequest.projectKey },
           selectedVersionId,

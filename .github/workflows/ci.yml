@@ -99,7 +99,7 @@ jobs:
             guide_motion:
               - 'examples/guides/animation/sprite-animation.ts'
               - 'examples/guides/character-movement/animated-character.ts'
-              - 'examples/guides/camera-follow-and-parallax/parallax.ts'
+              - 'examples/guide-fixtures/parallax-scene.ts'
               - 'examples/guides/model-b-plus/scene-navigation.ts'
               - 'test/rendering/browser/webgl2-guide-workflows.test.ts'
               - 'test/rendering/browser/guideMotionCommands.ts'

@@ -6,6 +6,8 @@ description: 'Move actors with collision-aware kinematic movement, send them to 
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Navigation agents
 
 A path is a list of points. Getting an actor along it — progressing from waypoint to waypoint, slowing down onto the destination, sliding along walls, noticing that the route went stale — is the part every game used to write itself. Three pieces cover it, each usable on its own:
@@ -21,7 +23,7 @@ None of them imports another. The agent talks to its movement through the [`Navi
 A kinematic body ignores contacts — it goes wherever its velocity takes it, through walls included. `KinematicMovementComponent` adds the missing collision response for the common case of an actor that should be stopped rather than pushed:
 
 <SourceSnippet
-  source="examples/guides/pathfinding/navigation-agents.ts"
+  source="examples/guide-fixtures/chase.ts"
   region="kinematic-movement"
   language="ts"
   title="Kinematic movement"
@@ -40,7 +42,7 @@ The movement is translation only and makes no platformer decisions: no stepping 
 `TileNavigationSpace` wraps a tile layer in a navigation space. The cost callback is your traversal policy — the same layer can be read differently by different spaces:
 
 <SourceSnippet
-  source="examples/guides/pathfinding/navigation-agents.ts"
+  source="examples/guide-fixtures/chase.ts"
   region="tile-navigation"
   language="ts"
   title="Tile navigation"
@@ -61,7 +63,7 @@ Routes are in the layer's logical space — the space its physics colliders live
 In the full example, move the blue player with WASD. The red hunter follows on a `GridSpace`. To use a tile map instead, pass the `tiles` space from `doorNavigation` to the agent.
 
 <SourceSnippet
-  source="examples/guides/pathfinding/navigation-agents.ts"
+  source="examples/guide-fixtures/chase.ts"
   region="navigation-agent"
   language="ts"
   title="Follow a moving player"
@@ -90,7 +92,7 @@ The latest command owns the route. If a query calls `stop()` or redirects the ag
 Per-agent staggering spreads automatic replans across fixed steps. A [`NavigationScheduler`](/ExoJS/api/navigation-scheduler/) caps the combined number of queries. Register it in `scene.systems` and the scene's agents discover it automatically. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
 
 <SourceSnippet
-  source="examples/guides/pathfinding/navigation-agents.ts"
+  source="examples/guide-fixtures/chase.ts"
   region="navigation-scheduling"
   language="ts"
   title="Navigation scheduling"
@@ -139,13 +141,17 @@ Register [NavigationCrowd](/ExoJS/api/navigation-crowd/) after planning and befo
 Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`, `move` and `stop` is a movement, and any [`NavigationSpace`](/ExoJS/api/navigation-space/) is a space. `move` receives a unit direction and the distance still to cover; honouring that cap is what stops an actor on its destination even when one request ends up driving several steps, as a manually stepped physics world does:
 
 <SourceSnippet
-  source="examples/guides/pathfinding/navigation-agents.ts"
+  source="examples/guide-fixtures/chase.ts"
   region="custom-movement"
   language="ts"
   title="Custom movement"
 />
 
 In [Town Courier](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation), tap a house to set the courier's destination. Tap the lock or press G while moving to see a new path around the gate. The cart follows the courier. The guard patrols a waypoint graph. Walk with WASD or the arrow keys, deliver with Space or Enter, and reset with R. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.
+
+Move the target while the hunter is travelling. Compare its changing destination with the courier's fixed route.
+
+<ExamplePreview chapter="guide-fixtures" slug="chase" />
 
 ## Navigate stacked 3D surfaces
 

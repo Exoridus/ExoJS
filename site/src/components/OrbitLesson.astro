@@ -109,6 +109,17 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
       settings.speed = speed.valueAsNumber;
       describe();
     });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        void stop();
+      }
+    });
+    observer.observe(canvas.parentElement!);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        void stop();
+      }
+    });
     window.addEventListener('pagehide', () => void stop());
   }
 </script>
@@ -122,6 +133,8 @@ const satellite = `${base}vendor/exojs-assets/media/images/kenney-satellite-c.pn
 
   .stage {
     position: relative;
+    overflow: clip;
+    pointer-events: none;
   }
 
   .stage img,

@@ -2,9 +2,8 @@
 import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
-import { siteBuild } from '../lib/site-build-info';
 import { describeListing, describeSnippet, type SnippetContext } from '../lib/snippet-context';
-import { extractSnippetRegion, readSnippetSource, snippetRegionLines } from '../lib/source-snippets';
+import { extractSnippetRegion } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
 type CodeLang = NonNullable<Parameters<typeof Code>[0]['lang']>;
@@ -22,9 +21,6 @@ interface Props {
 
 const { source, region, language = 'ts', title } = Astro.props;
 
-/** Longer lists stop helping; the full source is one link away. */
-const MAX_NAMES = 6;
-
 let code: string;
 let context: SnippetContext;
 
@@ -38,40 +34,25 @@ try {
   });
 }
 
-const { first, last } = snippetRegionLines(readSnippetSource(source), source, region);
-const range = `L${first + 1}-L${last + 1}`;
-const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}#${range}`;
-const { declaredElsewhere, enclosing, needsExampleProject } = context;
-const names = declaredElsewhere.slice(0, MAX_NAMES);
-const { label, local, assets, packages } = describeListing(code, context);
-const showImports = packages.length > 0 && !enclosing && !names.length;
+const { label, local, assets } = describeListing(code, context);
 ---
 
 <figure class="source-snippet guide-code">
   <figcaption class="code-tools">
-    <span>
-      {title ?? source.split('/').pop()} · {range}
-    </span>
+    <span>{title ?? source.split('/').pop()}</span>
     <b data-complete={label === 'Complete'}>{label}</b>
-    <a href={sourceHref}>Full source ↗</a>
     <button type="button" data-copy>
       Copy
     </button>
   </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
-  {(enclosing || names.length > 0 || assets || local || needsExampleProject || showImports) && (
+  {(local || assets || context.needsExampleProject) && (
     <div class="code-context" data-pagefind-ignore>
-      {enclosing && <span>Inside {enclosing}. </span>}
-      {names.length > 0 && (
-        <span>
-          Uses {names.join(', ')}
-          {names.length < declaredElsewhere.length ? ' and more' : ''} from {source.split('/').pop()}.{' '}
-        </span>
-      )}
-      {showImports && <span>Full source imports from {packages.join(', ')}. </span>}
-      {needsExampleProject && <span>Use the example project for its helpers and media. </span>}
-      {local && <span>Keep the local imports alongside this file. </span>}
-      {assets && !needsExampleProject && <span>Supply the assets at the paths shown.</span>}
+      {context.needsExampleProject
+        ? 'Requires the example project.'
+        : local
+          ? 'Keep the imported files together.'
+          : 'Use the asset paths shown.'}
     </div>
   )}
 </figure>

@@ -6,6 +6,7 @@ import { getCollection, render } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
+import { chapterSources } from '../../lib/guide-sources';
 import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_PARTS } from '../../lib/guide-structure';
 import DocsSidebar from '../DocsSidebar.astro';
 import GuideMeta from '../GuideMeta.astro';
@@ -167,6 +168,14 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <div class="chapter-content">
       <Content />
+      {chapterSources(entry.body ?? '').length > 0 && (
+        <p data-pagefind-ignore>
+          <a href={`${guideHref(chapterPath)}sources.zip`} download={`${chapterSlug}-sources.zip`}>
+            Download chapter sources
+          </a>{' '}
+          to read the excerpts in their original files. The ZIP contains source files only.
+        </p>
+      )}
     </div>
 
     {relatedApi.length > 0 && (
@@ -359,6 +368,12 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     color: var(--fg-faint);
     font-family: var(--f-mono);
     flex-wrap: wrap;
+  }
+
+  @media (width <= 760px) {
+    .chapter-prose .crumbs {
+      display: none;
+    }
   }
 
   .chapter-prose .crumbs .sep {
@@ -584,7 +599,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     if (!button || !code) {
       return;
     }
-    const label = button.hasAttribute('data-full') ? 'Copy source' : 'Copy';
+    const label = 'Copy';
     try {
       await navigator.clipboard.writeText(code.textContent ?? '');
       button.textContent = 'Copied';

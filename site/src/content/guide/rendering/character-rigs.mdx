@@ -87,7 +87,9 @@ Declare the complete event union at the authoring boundary. `AnimationClipDefini
 
 For a skeletal rig, put the union on `SkeletonDefinition<Event>` or `SkeletonData<Event>`. Compilation preserves it in every clip returned by `data.animation(name)`. This complete program mounts an asset-free training rig, attaches its controller through `Skeleton.animate()`, and uses the fixed clock for both the rig and controller:
 
-<SourceSnippet source="examples/guides/animation/typed-events.ts" region="typed-events" language="ts" title="A mounted fixed-clock rig with typed markers" />
+<SourceSnippet source="examples/guide-fixtures/typed-events.ts" region="typed-events-detail" language="ts" title="A mounted fixed-clock rig with typed markers" />
+
+<ExamplePreview chapter="guide-fixtures" slug="typed-events" />
 
 The hit-open branch reads `window` and `damageScale` after narrowing `event.name`. It needs no payload assertion. The rig also emits footsteps and both payload-bearing and payload-free recovery markers, so the recovery branch checks `event.data`. Include all markers authored by the rig in its union, even if a particular gameplay listener ignores some of them. State and attack identity checks remain gameplay policy.
 

@@ -6,6 +6,8 @@ description: 'Load LDtk (.ldtk) level files and convert each level to a renderab
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # LDtk levels
 
 [LDtk](https://ldtk.io/) is a modern, open-source level editor. The `@codexo/exojs/ldtk` importer loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/api/tile-map/) you can drop straight into the scene graph.
@@ -199,3 +201,7 @@ For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its run
 - **API reference:** [`LdtkMap`](/ExoJS/api/ldtk-map/) documents `levels`, `getLevelByName`, and `data`; [`TileMap`](/ExoJS/api/tile-map/) and [`TileMapNode`](/ExoJS/api/tile-map-node/) document the runtime tilemap and its renderer.
 - **Streaming and spawning:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) covers per-level loading with `LdtkProject`, the world/neighbour model, and turning authored objects into game objects.
 - **Loading model:** [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.
+
+Switch levels, then toggle the IntGrid overlay. Compare the marked cells with the visible terrain.
+
+<ExamplePreview chapter="tilemap" slug="ldtk-world-import" />

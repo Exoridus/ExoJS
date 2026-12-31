@@ -18,11 +18,13 @@ One scene, one UI layer. The pause overlay (a `Panel` + `Label`) lives on `scene
 Click the canvas and press Escape. The blue bar stops rotating while the world blurs and the PAUSED label stays sharp. Press Escape again: the bar continues from the angle where it stopped. The label is a child of the panel, so hiding the panel hides the entire overlay.
 
 <SourceSnippet
-  source="examples/guides/pause-menu/pause-scene.ts"
-  region="pause-scene"
+  source="examples/guide-fixtures/pause-scene.ts"
+  region="pause-scene-detail"
   language="ts"
   title="Pause scene"
 />
+
+<ExamplePreview chapter="guide-fixtures" slug="pause-scene" />
 
 <Callout type="hint" title="Modal menus that must block clicks">
 This recipe's overlay is informational only — `scene.ui` widgets stay clickable regardless of pause state, which is fine here since nothing else is interactive underneath. For a menu that must swallow clicks so they never reach gameplay nodes beneath it, register it once with `this.interaction.scope(this.pausePanel, { when: SceneAvailability.Paused })`: the scope is pushed while the scene is paused and released when it resumes. An interaction scope is a real focus trap: it confines hit-testing, `Tab` traversal, and programmatic `focus(node)` calls to that subtree, blurs anything focused outside it the instant it activates, and restores that prior focus when it releases.

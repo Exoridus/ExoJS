@@ -6,41 +6,26 @@ description: 'Attach state and per-object behaviour to scene nodes with Componen
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Components
 
-A component is an object you attach to a scene node to give it state or a capability: a health pool, a velocity, a highlight ring, a spin. Every `SceneNode` — containers, sprites, text, UI widgets — can carry components, and the node stays the object you build your scene from. There is no separate entity type and no world to create.
+Give a sprite a spin and its parent a velocity. The sprite turns as the parent crosses the scene. Both motions use the same frame time, but the code that controls them lives in different places.
 
-Components are ordinary classes. You construct them yourself, keep them in fields when you want direct access, and look them up by class when you do not.
+You can attach a component to any scene node, including a container, sprite or UI widget. Keep a reference when you need frequent access, or look up the component by its class.
 
 ## State on a node
 
 Derive from [`Component`](/ExoJS/api/component/) and attach an instance with `addComponent()`. It returns the same instance, typed as you passed it, so it can go straight into a field:
 
 <SourceSnippet
-  source="examples/guides/components/components.ts"
+  source="examples/guide-fixtures/component-motion.ts"
   region="state"
   language="ts"
   title="State"
 />
 
-The node API is small:
-
-```ts
-import { Component } from '@codexo/exojs';
-import { Container } from '@codexo/exojs/rendering';
-
-class Health extends Component {
-  public current = 100;
-}
-
-const hero = new Container();
-
-const health = hero.addComponent(new Health()); // Health
-const found = hero.getComponent(Health); // Health | null
-const present = hero.hasComponent(Health); // boolean
-const removed = hero.removeComponent(health); // Health | null - by class or by instance
-const all = hero.components; // readonly snapshot, in attach order
-```
+Attach the health pool with `const health = hero.addComponent(new Health(100))`. Use `hero.hasComponent(Health)` to check for it or `hero.getComponent(Health)` to retrieve it. The latter returns `null` if the class is absent. The `hero.components` snapshot lists components in attachment order.
 
 A node holds at most one component per exact class. Attaching the instance that is already attached is a no-op; attaching a second instance of the same class, or an instance that is attached to another node, throws. Lookup is by exact class: a `BossHealth extends Health` is found under `BossHealth`, not under `Health`.
 
@@ -51,7 +36,7 @@ A node holds at most one component per exact class. Attaching the instance that 
 A plain component is never called per frame. Behaviour that must run every frame derives from [`BehaviorComponent`](/ExoJS/api/behavior-component/) and overrides `update()`, `fixedUpdate()`, or both:
 
 <SourceSnippet
-  source="examples/guides/components/components.ts"
+  source="examples/guide-fixtures/component-motion.ts"
   region="behavior"
   language="ts"
   title="Behavior"
@@ -73,7 +58,7 @@ Only hooks a class actually overrides are scheduled, and drawing never calls the
 ## Lifecycle
 
 <SourceSnippet
-  source="examples/guides/components/components.ts"
+  source="examples/guide-fixtures/component-motion.ts"
   region="lifecycle"
   language="ts"
   title="Lifecycle"
@@ -102,7 +87,7 @@ Pausing a scene stops behaviors from being called, nothing more. Components stay
 [`Scene.query()`](/ExoJS/api/scene/) selects the nodes under the root and UI layer that carry every requested class. It returns a reusable [`ComponentQuery`](/ExoJS/api/component-query/); asking again with the same classes returns the same query, so a system can keep it:
 
 <SourceSnippet
-  source="examples/guides/components/components.ts"
+  source="examples/guide-fixtures/component-motion.ts"
   region="query-system"
   language="ts"
   title="Query system"
@@ -135,7 +120,7 @@ The registry calls `destroy()` for systems still registered when it is destroyed
 ## Putting it together
 
 <SourceSnippet
-  source="examples/guides/components/components.ts"
+  source="examples/guide-fixtures/component-motion.ts"
   region="scene"
   language="ts"
   title="Scene"
@@ -143,15 +128,17 @@ The registry calls `destroy()` for systems still registered when it is destroyed
 
 Start the scene from the same module:
 
-<SourceSnippet source="examples/guides/components/components.ts" region="bootstrap" language="ts" title="Run the component example" />
+<SourceSnippet source="examples/guide-fixtures/component-motion.ts" region="bootstrap" language="ts" title="Run the component example" />
 
-The white sprite spins inside a moving container. The yellow ring is a separate component-owned visual. Try `this.heroHealth.damage(80)` at the end of `init()`: the next update removes the ring while movement and spinning continue. Damage the remaining health to destroy the whole node and all its components. Keep shared asset textures owned by their asset scope. A component should only destroy resources it created or acquired for itself.
+<ExamplePreview chapter="guide-fixtures" slug="component-motion" />
+
+Watch the square reverse direction at each edge. Its spin stays the same. The yellow ring is a separate component-owned visual. Try `this.heroHealth.damage(80)` at the end of `init()`: the next update removes the ring while movement and spinning continue. Damage the remaining health to destroy the whole node and all its components. Keep shared asset textures owned by their asset scope. A component should only destroy resources it created or acquired for itself.
 
 ## Pooling components already attached to a scene
 
 For repeated short-lived objects, reserve native nodes and components during scene setup, then reuse them by changing their state. Keep simulation in a cached native query. The pool below owns only availability and node lifetime. It is application code in the example, with projectile-specific reset fields and an explicit capacity.
 
-The complete recipe consists of `projectile-pool.ts` and `pooled-projectiles.ts`. Each listing links to its full source. Copy both files together and call `startPooledProjectileExample()` from your browser entry point to run the asset-free scene. Its capacity of 256 is an example workload choice. Choose your own bound from the largest population and retained memory your game can afford.
+The Code tab below includes the pool, the scene and its entry point in a single file. Its capacity of 256 is an example workload choice. Choose your own bound from the largest population and retained memory your game can afford.
 
 ### Reserve before the frame boundary
 
@@ -159,23 +146,23 @@ The complete recipe consists of `projectile-pool.ts` and `pooled-projectiles.ts`
 
 A component attached during a display frame joins queries at the next frame boundary. A reserved component whose membership was already published remains in the query index while disabled, so `.enabled()` can see it as soon as its `enabled` flag changes, including in each of several fixed steps in one display frame. Activation hooks, `.active()` and BehaviorComponent dispatch still follow their normal frame-boundary rules. This recipe uses a plain data component and a scene-owned system. It does not rely on `onEnable()` running before the current fixed step's query.
 
-<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-scene" language="ts" title="Reserve during initialization and spawn before simulation" />
+<SourceSnippet source="examples/guide-fixtures/pooled-projectiles.ts" region="projectile-scene" language="ts" title="Reserve during initialization and spawn before simulation" />
 
 The scene's fixed hook spawns before the motion system's pass. Query filters are evaluated as candidates are visited: releasing and reacquiring an already published component during a pass does not create a new structural join. A candidate whose turn is still ahead can be visited with its new state. A candidate already visited is not revisited. Spawn before the pass when every new checkout must receive exactly one complete simulation update.
 
-<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-motion" language="ts" title="Simulate through the cached native enabled query" />
+<SourceSnippet source="examples/guide-fixtures/pooled-projectiles.ts" region="projectile-motion" language="ts" title="Simulate through the cached native enabled query" />
 
 ### Reset and checkout ownership
 
 The projectile reset covers position and previous position, velocity, age, lifetime, hit identities, rotation, tint and scale. Add every game-specific field that belongs to one lifetime. Reset runs synchronously while the sprite is disabled and hidden. The pool enables and shows the item only after it succeeds. Reset must leave those lifecycle switches to the pool.
 
-<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pooled-projectile" language="ts" title="State and cleanup belonging to one projectile lifetime" />
+<SourceSnippet source="examples/guide-fixtures/pooled-projectiles.ts" region="pooled-projectile" language="ts" title="State and cleanup belonging to one projectile lifetime" />
 
 `pendingCleanup` is optional synchronous cleanup for work this checkout owns, such as cancelling its own pending callback. Release hides and disables first, invalidates `generation`, clears the cleanup reference, and then calls it. Do not cancel shared controller, audio or asset work through this hook. Cancellation code can also run while a node is being destroyed. Do not read `item.node` after the component has detached.
 
 When asynchronous work cannot be cancelled, capture the numeric `generation` before starting it and compare it again before applying a result. Also check `destroyed`. Reusing the same component object does not make an old callback belong to its new lifetime. No lease object is allocated by acquire; asynchronous work created by game code has its own allocation and lifetime costs.
 
-<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pool-acquire-release" language="ts" title="Track actual checkouts independently of component.enabled" />
+<SourceSnippet source="examples/guide-fixtures/pooled-projectiles.ts" region="pool-acquire-release" language="ts" title="Track actual checkouts independently of component.enabled" />
 
 The complete pool implementation also handles reservation and teardown. Its contracts are:
 
@@ -194,7 +181,11 @@ The parent and texture are borrowed. Destroying this pool leaves both alone. The
 
 Use `forEach()` to avoid a query row allocation for each projectile. Pooling keeps these Sprite/Projectile instances and their slots reusable. It does not make arbitrary resets, native query passes, scene activation, spawning data or rendering allocation-free. Measure the complete native fixed-step workload and retained resources for your game before claiming a frame-rate or memory improvement.
 
-<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-bootstrap" language="ts" title="Run the pooled projectile scene at 120 fixed steps per second" />
+<SourceSnippet source="examples/guide-fixtures/pooled-projectiles.ts" region="projectile-bootstrap" language="ts" title="Run the pooled projectile scene at 120 fixed steps per second" />
+
+Watch each wave disappear after 1.8 seconds. Change the capacity and the reservation together to 48. When all slots are in use, the next wave has to wait for older projectiles to expire.
+
+<ExamplePreview chapter="guide-fixtures" slug="pooled-projectiles" />
 
 ## Saving scenes with components
 

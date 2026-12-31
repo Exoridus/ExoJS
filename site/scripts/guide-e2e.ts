@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 
 import type { Browser } from 'playwright';
 
+import { checkGuideInteraction } from './guide-interaction';
+
 /** Behaviour that a reader depends on and that no source or link check can observe. */
 export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise<string[]> => {
   const checks: string[] = [];
@@ -50,10 +52,10 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await page.goto(`${baseUrl}guide/recipes/pause-menu/`);
     // Previews hydrate when they come into view.
     await page.locator('.example-preview').first().scrollIntoViewIfNeeded();
-    const start = page.getByRole('button', { name: /Run scene/u, disabled: false }).first();
+    const start = page.getByRole('button', { name: /Interact/u, disabled: false }).first();
     await start.focus();
     await page.keyboard.press('Enter');
-    const stop = page.getByRole('button', { name: 'Stop', exact: true });
+    const stop = page.getByRole('button', { name: 'Done', exact: true });
     await stop.focus();
     await page.keyboard.press('Enter');
     await start.waitFor();
@@ -62,7 +64,7 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     assert.equal(await preview.locator('iframe').count(), 0);
     await preview.getByRole('tab', { name: 'Scene' }).focus();
     await page.keyboard.press('ArrowRight');
-    await preview.getByRole('button', { name: 'Copy source' }).waitFor();
+    await preview.getByRole('button', { name: 'Copy', exact: true }).waitFor();
     assert((await preview.locator('pre.astro-code span').count()) > 0);
     await page.keyboard.press('ArrowLeft');
     assert(await start.isVisible());
@@ -70,7 +72,7 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
 
     const sceneTab = preview.getByRole('tab', { name: 'Scene' });
     const codeTab = preview.getByRole('tab', { name: 'Code' });
-    const request = '**/showcase/pause-blur.js';
+    const request = '**/guide-fixtures/pause-scene.js';
     await page.route(request, route => route.abort());
     await start.click();
     await preview.getByRole('alert').waitFor();
@@ -83,12 +85,12 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await preview.getByRole('button', { name: 'Retry' }).click();
     await preview.locator('[data-running=true]').waitFor();
     await codeTab.click();
-    await stop.click();
+    await preview.locator('iframe').waitFor({ state: 'detached' });
     assert.equal(await preview.locator('iframe').count(), 0);
     assert(await codeTab.evaluate(tab => tab === document.activeElement));
     await page.keyboard.press('ArrowLeft');
     assert(await start.isVisible());
-    checks.push('retry preserves tab navigation and stopping from Code keeps focus on Code');
+    checks.push('retry preserves tab navigation and opening Code keeps focus on Code');
 
     await page.goto(`${baseUrl}guide/runtime/scenes-and-lifecycle/`);
 
@@ -111,6 +113,9 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
   } finally {
     await context.close();
   }
+
+  await checkGuideInteraction(browser, baseUrl);
+  checks.push('passive scrolling, reduced motion, ownership, keyboard composition and application disposal');
 
   return checks;
 };

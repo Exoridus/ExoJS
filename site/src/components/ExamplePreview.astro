@@ -4,6 +4,7 @@ import { Code } from 'astro:components';
 import { getExampleSource } from '../lib/example-sources';
 import { getExamplesForChapter } from '../lib/examples-catalog';
 import { SHIKI_THEMES } from '../lib/shiki-theme';
+import { siteBuild } from '../lib/site-build-info';
 import { GuideExamplePreview } from './GuideExamplePreview';
 
 interface Props {
@@ -22,7 +23,9 @@ if (!example || source.startsWith('// Missing source:')) {
 
 <section class="example-preview" aria-label={example.title}>
   <GuideExamplePreview
-    client:visible
+    client:visible={{ rootMargin: '240px' }}
+    sourceHref={`https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/examples/${chapter}/${slug}.ts`}
+    entryOnly={/from ['"](?:@examples\/|@codexo\/exojs-assets|\.)|vendor\/|guide-art\//u.test(source)}
     playgroundHref={`${import.meta.env.BASE_URL}playground/?version=current&example=${chapter}/${slug}`}
     baseUrl={import.meta.env.BASE_URL}
     chapter={chapter}

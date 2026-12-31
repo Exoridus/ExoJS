@@ -6,6 +6,8 @@ description: 'Model traversal a grid cannot express — jumps, falls, ladders, t
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Waypoint graphs
 
 A grid answers "which cells may I stand on". That is the whole question in a top-down world and almost none of it in a sidescroller, where getting from one platform to the next is a *jump* with an impulse, a *fall* off a ledge, or a ladder — none of which is a property of a cell.
@@ -117,3 +119,7 @@ Two contracts matter:
 - **`heuristic` must never overestimate** the remaining cost. Returning `0` is always safe and turns the search into Dijkstra; anything else has to be a genuine lower bound, or paths stop being optimal in ways that are very hard to notice.
 
 `nodeToPoint`, `pointToNode`, `nearestNode`, `describeEdge`, `smoothPath` and `pruning` are the optional extras: implement the ones your world can answer, and the queries that need the rest degrade rather than break.
+
+Raise the ferry cost until the courier prefers the bridge. The endpoints stay the same.
+
+<ExamplePreview chapter="pathfinding" slug="otter-post" />

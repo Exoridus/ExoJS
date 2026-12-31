@@ -6,6 +6,8 @@ description: 'Package custom renderers, asset handlers, and node serializers as 
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Authoring extensions
 
 Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/vfx`, `@codexo/exojs/tilemap` and `@codexo/exojs/tiled` entries use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
@@ -191,9 +193,13 @@ An extension package would export `linesType` and `linesExtension`. The consumin
 
 The `AssetType` subclass above is the descriptor API for an extension's `assets` array. For an application-local type, you can declare a resource class with a stable `type` string and a `decode` function via `ApplicationOptions.assetTypes` or `app.assets.define()`. This scene shows the application-level options form.
 
-<SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="custom-type" language="ts" title="Define an asset type" />
+<SourceSnippet source="examples/application-scenes/typed-custom-assets.ts" region="custom-palette-type" language="ts" title="Define an asset type" />
 
 `decode` receives the fetched data, read as bytes, text, JSON or a `Blob` according to `read`, and returns the resource synchronously or as a promise. A type that needs per-application state, such as a worker or a compiled module, supplies a `loader` factory instead. Give each application its own factory instance, because the application that owns it destroys it. A type id belongs to one class and a class has one active definition. A format with versions adds a `parser` (runtime validation of untrusted data) and, optionally, `version`, `minVersion` and `migrations`. A migration receives an older document body and returns the next version, and a document newer than the runtime reads is rejected before any migration runs. Persisted references use the type id, so renaming it breaks saved data.
+
+Compare the valid palette with the rejected document. Find the check in the custom asset type that stops numeric values from reaching the scene.
+
+<ExamplePreview chapter="application-scenes" slug="typed-custom-assets" />
 
 ## Where to go next
 

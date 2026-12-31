@@ -6,6 +6,8 @@ description: 'Connect physics bodies with distance, revolute, weld, prismatic, w
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Joints, sleeping & CCD
 
 This chapter builds on [Physics basics](/ExoJS/guide/physics/physics-basics/) — a [`PhysicsWorld`](/ExoJS/api/physics-world/) registered as a scene system, which the application's fixed step drives, with static and dynamic bodies. Here we connect those bodies with **joints**, let bodies at rest **sleep**, and stop fast bodies from **tunnelling** with continuous collision.
@@ -247,3 +249,7 @@ A heavy body resting on a light one degrades gradually. What decides whether it 
 
 - **API reference:** [`DistanceJoint`](/ExoJS/api/distance-joint/), [`RevoluteJoint`](/ExoJS/api/revolute-joint/), [`WeldJoint`](/ExoJS/api/weld-joint/), [`PrismaticJoint`](/ExoJS/api/prismatic-joint/), [`WheelJoint`](/ExoJS/api/wheel-joint/), [`MouseJoint`](/ExoJS/api/mouse-joint/) and [`PhysicsWorld`](/ExoJS/api/physics-world/).
 - **Start here:** [Physics basics](/ExoJS/guide/physics/physics-basics/) covers worlds, bodies, colliders, stepping and sprite binding.
+
+Drag the end of the arm. Watch which point stays fixed as the arm swings.
+
+<ExamplePreview chapter="physics" slug="joint-driven-shadows" />

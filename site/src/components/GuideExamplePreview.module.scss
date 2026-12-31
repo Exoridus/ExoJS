@@ -49,15 +49,32 @@
     color: #b9b1ce;
   }
 
-  a {
+  .control {
     margin-left: auto;
-    font-size: 12px;
+    width: 6.2em;
+    min-height: 36px;
+    background: #ffc329;
+    color: #201538;
+    font-weight: 700;
+    border: 0;
+  }
+
+  .control:hover {
+    background: #ffda79;
+  }
+
+  .control:focus-visible {
+    outline-color: #201538;
+  }
+
+  .control:disabled {
+    visibility: hidden;
   }
 
   [role='tab'] {
     height: 44px;
     border: 0;
-    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
     color: #cbc2dd;
   }
 
@@ -102,32 +119,50 @@
   padding-block: 10px;
   flex-wrap: nowrap;
   color: #dfd9eb;
-
-  button {
-    flex: none;
-    background: #ffc329;
-    border: 0;
-    color: #201538;
-    font-weight: 700;
-    min-height: 36px;
-  }
-
-  button:hover {
-    background: #ffda79;
-  }
-
-  button:focus-visible {
-    outline-color: #201538;
-  }
 }
 
-.stop[data-running='true']::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background: #63deb3;
-  margin-right: 6px;
+.root[data-mode='passive'] .stage {
+  pointer-events: none;
+}
+
+.menu {
+  position: relative;
+
+  summary {
+    min-width: 40px;
+    line-height: 40px;
+    text-align: center;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid #ffc329;
+  }
+
+  div {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 3;
+    width: max-content;
+    background: #211834;
+    border: 1px solid #524764;
+    box-shadow: 0 6px 16px #100b2040;
+  }
+
+  a,
+  button {
+    display: block;
+    text-align: left;
+    width: 100%;
+    border: 0;
+    padding: 11px 16px;
+  }
 }
 
 .listing {

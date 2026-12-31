@@ -8,7 +8,13 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
 ---
 
 {notice && (
-  <aside class="version-notice" data-tone={notice.tone} role="note" aria-label="Version status">
+  <aside
+    class="version-notice"
+    data-tone={notice.tone}
+    data-next={!pr && siteBuild.channel === 'next' ? '' : undefined}
+    role="note"
+    aria-label="Version status"
+  >
     <div>
       <strong>{notice.title}</strong>
       <span>{notice.message}</span>
@@ -101,5 +107,17 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
     flex-shrink: 0;
     font-weight: 600;
     text-decoration: underline;
+  }
+
+  @media (width <= 760px) {
+    .version-notice[data-next] {
+      padding: 5px 12px;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+
+    .version-notice[data-next] span {
+      display: none;
+    }
   }
 </style>

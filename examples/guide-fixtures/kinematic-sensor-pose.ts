@@ -53,12 +53,14 @@ class SensorPoseScene extends Scene {
     contactFill.visible = false;
     sensorNode.addChild(contactFill, sensorOutline);
 
+    // #region guide:kinematic-sensor-pose-detail
     const rig = new Skeleton(rigData, { clock: 'fixed' });
     rig.attach('arm', arm);
     const socket = rig.attach('arm', sensorNode, { x: 50, inheritScale: false });
     actor.addChild(rig, mount);
     this.root.addChild(target, actor);
     rig.animate({ states: { scan: rigData.animation('scan') } });
+    // #endregion guide:kinematic-sensor-pose-detail
 
     const actorBody = world.add(
       new PhysicsBody({

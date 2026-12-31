@@ -58,14 +58,8 @@ class PlatformScene extends Scene {
 
     // #region guide:controls
     class PlayerControls extends BehaviorComponent {
-      // `jump.tick` hands each press to exactly one fixed step, however many steps
-      // a frame runs - `jump.pressed` describes the frame instead.
       public override fixedUpdate(): void {
         character.move(walk.value);
-
-        if (jump.tick.pressed && character.grounded) {
-          character.launch({ x: 0, y: -520 });
-        }
       }
     }
 
@@ -95,6 +89,7 @@ class PlatformScene extends Scene {
         }
       }
     }
+    hero.addComponent(new DoubleJump());
     // #endregion guide:double-jump
 
     // #region guide:one-way

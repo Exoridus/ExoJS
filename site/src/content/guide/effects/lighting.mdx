@@ -37,9 +37,9 @@ The two dashed rays touch the ends of the wall. A reading line 400 units from th
 
 ### Try it in the renderer
 
-Replace `src/main.ts` in the minimal starter with the complete program below. Change `lamp.x + 80` to `lamp.x + 160`. The wall moves right and the shadow narrows at a fixed point beyond it. Leave the polygon alone or you will offset the shadow twice.
+Open the scene in the Playground or copy its full source into `src/main.ts` in the minimal starter. Change `lamp.x + 80` to `lamp.x + 160`. The wall moves right and the shadow narrows at a fixed point beyond it. Leave the polygon alone or you will offset the shadow twice.
 
-<SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="A scene-owned lightmap, point light and wall occluder" />
+<ExamplePreview chapter="guide-fixtures" slug="basic-lightmap" />
 
 Adding the options-only lightmap to `this.systems` creates its renderer. Preparing the scene leaves the current frame alone. On activation the lightmap installs its frame passes, the lamp joins the system, and the wall registers its outline. Retention withdraws these registrations and the passes. Restoration reinstates them. The scene owns the system and its root owns the nodes. The light emits illumination. Add a separate drawable if the lamp itself should be visible.
 

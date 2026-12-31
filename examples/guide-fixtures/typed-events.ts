@@ -105,6 +105,7 @@ class TypedEventsScene extends Scene {
       initial: 'idle',
       fade: 0.075,
     });
+    // #region guide:typed-events-detail
     this.animator.onEvent.add((event, state) => {
       if (event.name === 'hit-open' && state === 'attack' && this.animator.state() === state) {
         if (event.data.attackId !== 'practice') {
@@ -122,6 +123,7 @@ class TypedEventsScene extends Scene {
         status.text = event.data === undefined ? 'Ready' : `Recovered: ${event.data.attackId}`;
       }
     });
+    // #endregion guide:typed-events-detail
     this.animator.onStateExit.add(state => {
       // Cancellation suppresses later markers, so exit also closes the window.
       if (state === 'attack') {

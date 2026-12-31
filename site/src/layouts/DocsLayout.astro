@@ -359,8 +359,7 @@ const isWideVariant = variant === 'wide';
         }
         const section = active.closest('.side-section');
         const sectionTitle = section?.querySelector('h6 span:last-child')?.textContent?.trim();
-        const chapterTitle = active.querySelector('span:last-child')?.textContent?.trim() ?? active.textContent?.trim() ?? 'Guide';
-        mobileContext.textContent = sectionTitle ? `${sectionTitle} / ${chapterTitle}` : chapterTitle;
+        mobileContext.textContent = sectionTitle || 'Guide';
       };
 
       const buildContentsList = () => {

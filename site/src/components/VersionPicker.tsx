@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 
+import { siteBuild } from '../lib/site-build-info';
 import { type VersionRegistry } from '../lib/version-content';
 import { versionContent, VersionContentClient } from '../lib/version-content-client';
 import { previewNumber, STABLE_SITE } from '../lib/version-notice';
@@ -66,6 +67,9 @@ export const VersionPicker = ({ baseUrl, currentPath, label }: Props): JSX.Eleme
         <a {...destination} href={href(`${stableBase}next/`)}>
           Next (development preview)
         </a>
+        {siteBuild.channel === 'next' && siteBuild.sourceSha && (
+          <a href={`https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceSha}`}>Commit {siteBuild.sourceSha.slice(0, 12)}</a>
+        )}
         {registry?.versions
           .filter(entry => entry.id.startsWith('v'))
           .map(entry => (

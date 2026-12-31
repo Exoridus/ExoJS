@@ -6,6 +6,8 @@ description: 'Warm a persistent cache ahead of time, and keep the application wo
 import Callout from '../../../components/Callout.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
 # Offline-capable asset loading
 
 A cache makes a second session faster. It only makes an application _work offline_ if two more things are true: the assets were put there **before** the connection went away, and the loader **refuses** to reach for the network once it has.
@@ -144,3 +146,7 @@ That is deliberate: a half-finished transfer being cancelled by an event it neve
 ## What this is not
 
 This is a cache policy, not a service worker. The application still has to be loaded from somewhere: `Connectivity` and `cacheSource` cover the assets an already-running application needs, and say nothing about the document, the bundle, or a request your own code makes with `fetch`.
+
+Warm one set of prompts, then enable offline mode. Compare a cached request with a request for the other set.
+
+<ExamplePreview chapter="application-scenes" slug="cached-assets-offline" />

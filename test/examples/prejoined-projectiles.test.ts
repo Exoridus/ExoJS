@@ -3,8 +3,15 @@ import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 
 import { SceneScope } from '#core/scene/SceneScope';
 
-import { PooledProjectileScene } from '../../examples/guides/components/pooled-projectiles';
-import { Projectile, ProjectilePool, type ProjectileSpawn } from '../../examples/guides/components/projectile-pool';
+import { PooledProjectileScene, Projectile, ProjectilePool, type ProjectileSpawn } from '../../examples/guide-fixtures/pooled-projectiles';
+
+// The browser entry starts a renderer. These tests drive the real scene through SceneScope.
+vi.mock(import('@codexo/exojs'), async original => ({
+  ...(await original()),
+  Application: class {
+    public async start(): Promise<void> {}
+  } as unknown as typeof Application,
+}));
 
 const step = Time.seconds(1 / 120);
 const spawn: ProjectileSpawn = { x: 10, y: 20, velocityX: 120, velocityY: -60, lifetime: 2 };
