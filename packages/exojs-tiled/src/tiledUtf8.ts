@@ -22,9 +22,10 @@ export const tiledUtf8 = (bytes: ArrayBuffer | Uint8Array, source: string, kind:
   }
 
   // Only bytes have a known encoding. Leave declaration syntax to the scanner.
-  const encoding = /^\uFEFF?<\?xml[ \t\r\n][^?]*?encoding[ \t\r\n]*=[ \t\r\n]*["']([A-Za-z0-9._-]+)["']/.exec(text)?.[1];
+  const start = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const encoding = /^<\?xml[ \t\r\n][^?]*?encoding[ \t\r\n]*=[ \t\r\n]*["']([A-Za-z0-9._-]+)["']/.exec(start)?.[1];
 
-  if (encoding && !/^utf-?8$/i.test(encoding)) {
+  if (encoding !== undefined && !/^utf-?8$/i.test(encoding)) {
     throw new TiledFormatError(source, kind, 'XML byte input must declare UTF-8 or omit the encoding');
   }
 
