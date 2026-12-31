@@ -9,7 +9,7 @@ import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 
-import { TransportTextures } from '../../../src/lighting/2d/backends/transportTextures';
+import { TransportTextures } from '../../../src/lighting/2d/backends/TransportTextures';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { PROBE_RADIANCE, PROBE_SIZE, probeFragmentSource, probeMask, probeUniforms, probeWgslSource } from './_transportProbe';
 

@@ -376,7 +376,7 @@ describe('CI lane selection — browser-audio lane', () => {
 
 describe('CI lane selection — browser-tilemap-worker lane', () => {
   it('tilemap SOURCE change runs the browser-tilemap-worker lane (and the engine lanes)', () => {
-    const { areas, lanes } = decide('src/tilemap/WorkerSampledChunkSource.ts');
+    const { areas, lanes } = decide('src/tilemap/workerSampledChunkSource.ts');
     expect(areas.tilemapWorker).toBe(true);
     expect(areas.engine).toBe(true); // tilemap is a runtime package
     expect(lanes.browserTilemapWorker).toBe(true);

@@ -431,7 +431,7 @@ describe('SceneNode.destroy() releases all owned resources', () => {
     const transformSpy = vi.spyOn(node['_transform'], 'destroy');
     const positionSpy = vi.spyOn(node['_position'], 'destroy');
     const scaleSpy = vi.spyOn(node['_scale'], 'destroy');
-    const originSpy = vi.spyOn(node['_origin'], 'destroy');
+    const pivotSpy = vi.spyOn(node['_pivot'], 'destroy');
     const flagsSpy = vi.spyOn(node.flags, 'destroy');
     const globalTransformSpy = vi.spyOn(node['_globalTransform'], 'destroy');
     const localBoundsSpy = vi.spyOn(node['_localBounds'], 'destroy');
@@ -444,7 +444,7 @@ describe('SceneNode.destroy() releases all owned resources', () => {
     expect(transformSpy).toHaveBeenCalledTimes(1);
     expect(positionSpy).toHaveBeenCalledTimes(1);
     expect(scaleSpy).toHaveBeenCalledTimes(1);
-    expect(originSpy).toHaveBeenCalledTimes(1);
+    expect(pivotSpy).toHaveBeenCalledTimes(1);
     expect(flagsSpy).toHaveBeenCalledTimes(1);
     expect(globalTransformSpy).toHaveBeenCalledTimes(1);
     expect(localBoundsSpy).toHaveBeenCalledTimes(1);

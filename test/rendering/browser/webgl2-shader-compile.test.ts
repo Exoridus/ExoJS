@@ -69,8 +69,7 @@ import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 import { vfxShaderSources } from '../vfxShaderSources';
 import { probeShader } from './_shaderHelperProbe';
 
-// Core shaders plus extension-owned stages and chunks. A glob over `src/`
-// alone would miss particles, lighting, spatial materials and other modules.
+// Include the domain-owned shader stages and chunks alongside the renderer.
 //
 // The filter and custom-material shaders live outside `webgl2/shaders/` and are
 // pulled in explicitly. Their browser specs render them, so the authored form
@@ -85,7 +84,7 @@ const shaderModules = import.meta.glob(
     // the whole `shaders/` directory, which also holds `srgb-decode.frag`,
     // a chunk with no `#version`/`main` of its own that cannot compile alone.
     '/src/rendering/shaders/output.frag',
-    '/packages/exojs-*/src/**/shaders/*.{vert,frag}',
+    '/src/{lighting,rendering/3d,tilemap,vfx}/**/shaders/*.{vert,frag}',
   ],
   {
     query: '?raw',

@@ -15,11 +15,14 @@ import { describe, expect, test } from 'vitest';
 
 // Core WebGL2 GLSL plus every extension package's shader stages and chunks.
 // The browser compile suite additionally covers filters and composed sources.
-const shaderModules = import.meta.glob(['/src/rendering/webgl2/shaders/*.{vert,frag}', '/packages/exojs-*/src/**/shaders/*.{vert,frag}'], {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+const shaderModules = import.meta.glob(
+  ['/src/rendering/webgl2/shaders/*.{vert,frag}', '/src/{lighting,rendering/3d,tilemap,vfx}/**/shaders/*.{vert,frag}'],
+  {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  },
+) as Record<string, string>;
 
 /**
  * What a file contributes to the program it ends up in. A whole stage opens

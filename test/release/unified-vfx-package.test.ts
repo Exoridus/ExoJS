@@ -17,15 +17,20 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/assets/forma
     }, 120_000);
     afterAll(() => consumer?.dispose());
 
-    const code = async (name: string, source: string): Promise<string> => {
-      const entry = join(consumer.dir, `${name}.mjs`);
-      writeFileSync(entry, source);
+    const code = async (source: string): Promise<string> => {
+      const entry = join(consumer.dir, 'particles.mjs');
+      writeFileSync(entry, `import { Texture } from '@codexo/exojs/rendering';\nglobalThis.texture = Texture.empty;\n${source}`);
       const build = await rolldown({ input: entry, cwd: consumer.dir, platform: 'browser', logLevel: 'silent' });
 
       try {
-        const { output } = await build.generate({ format: 'es', minify: true });
+        // Flattening assigns minified names in traversal order. Compare every emitted
+        // module byte for byte, including its imports and the consumer entry.
+        const { output } = await build.generate({ format: 'es', minify: true, preserveModules: true, entryFileNames: '[name].js' });
 
-        return output.map(item => (item.type === 'chunk' ? item.code : '')).join('\n');
+        return output
+          .map(item => (item.type === 'chunk' ? item.fileName + ' ' + item.code : ''))
+          .sort()
+          .join('\n');
       } finally {
         await build.close();
       }
@@ -97,14 +102,13 @@ console.log('UNIFIED_VFX_OK');
       // Preserve the order of the imports in the public barrel when comparing minified output.
       const names = 'ParticleSystem, BurstSpawn, ApplyForce';
       const implementation = await code(
-        'particles-implementation',
         `import { ParticleSystem } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/ParticleSystem.js';
-import { ApplyForce } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/modules/ApplyForce.js';
 import { BurstSpawn } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/modules/BurstSpawn.js';
+import { ApplyForce } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/modules/ApplyForce.js';
 globalThis.m = { ${names} };
 `,
       );
-      const unified = await code('particles-unified', `import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
+      const unified = await code(`import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
 
       expect(unified.length).toBeGreaterThan(10_000);
       expect(unified).toBe(implementation);

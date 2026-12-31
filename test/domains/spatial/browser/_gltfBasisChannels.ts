@@ -11,7 +11,7 @@ import { drawInto, expectBytes, spriteScene, srgbDecode } from '../../../renderi
 const extension = 'KHR_texture_basisu';
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAE0lEQVR4nGNscFBggAEmOAsvBwAtJADoOvXbvQAAAABJRU5ErkJggg==';
-const uri = (name: string): string => new URL(`../../../../test/fixtures/basis-channels/${name}.ktx2`, import.meta.url).href;
+const uri = (name: string): string => new URL(`../../../fixtures/basis-channels/${name}.ktx2`, import.meta.url).href;
 const samples = [
   { layout: 'r', values: [[49], [174]], color: false },
   {
