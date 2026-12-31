@@ -74,6 +74,9 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     const codeTab = preview.getByRole('tab', { name: 'Code' });
     const request = '**/guide-fixtures/pause-scene.js';
     await page.route(request, route => route.abort());
+    // A quick first request may have completed before Done. Remount to test a cold fetch.
+    await page.reload();
+    await preview.scrollIntoViewIfNeeded();
     await start.click();
     await preview.getByRole('alert').waitFor();
     assert.equal(await preview.getByText('Paused', { exact: true }).count(), 0);
