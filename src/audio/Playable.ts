@@ -7,6 +7,7 @@ import type { AudioBus } from './AudioBus';
 import type { AudioEffect, AudioEffectDefinition } from './AudioEffect';
 import type { AudioSend } from './AudioSend';
 import type { AudioSystem } from './AudioSystem';
+import type { BaseVoice } from './BaseVoice';
 
 /**
  * A live playback instance in the audio graph with a control surface.
@@ -287,8 +288,6 @@ export interface PlayOptions {
   effects?: readonly AudioEffect[] | undefined;
   /** @internal Captured once when a playback request is accepted. */
   _effectDefinitions?: readonly AudioEffectDefinition[];
-  /** @internal Allocate a real graph whose source has not started. */
-  _prepare?: boolean;
   /** @internal A deferred stream starts held until its owner finishes configuration and applies its current policy. */
   _startHeld?: boolean;
   /** Route this play through a specific {@link AudioBus}. */
@@ -367,14 +366,6 @@ export interface Playable {
    */
   createVoice(system: AudioSystem, options: PlayOptions): Voice;
   /**
-   * Create a silent, unstarted native voice for {@link AudioSystem.prepare}.
-   * Optional playback extensions implement this explicitly so preparing an
-   * arbitrary custom Playable can never accidentally start audible playback.
-   * The returned voice must use the native BaseVoice preparation lifecycle.
-   * @internal
-   */
-  _createPreparedVoice?(system: AudioSystem, options: PlayOptions): Voice;
-  /**
    * Describe the voice {@link Playable.createVoice} would start for `options`,
    * without starting it. Lets a deferred voice report the bus and capability
    * surface of a voice that does not exist yet. Without it, a deferred voice
@@ -382,6 +373,17 @@ export interface Playable {
    * @internal
    */
   _profileVoice?(system: AudioSystem, options: PlayOptions): VoiceProfile;
+}
+
+/**
+ * A source that can build a silent graph for {@link AudioSystem.prepare}.
+ * Forward the supplied options unchanged to another prepared factory, or create
+ * a fresh {@link BaseVoice} on this system with `prepare: true`. The hook
+ * receives the outer request's snapshotted defaults, including its effects.
+ * @advanced
+ */
+export interface Preparable<O extends PlayOptions = PlayOptions, V extends BaseVoice = BaseVoice> extends Playable {
+  readonly createPreparedVoice: (system: AudioSystem, options: O) => V;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { BaseVoice } from './BaseVoice';
 import { _stampMeta } from '#assets/assetMeta';
 import type { UndeclaredName } from '#core/declaredNames';
 import { LoadState, type LoadStateValue } from '#core/LoadState';
@@ -9,7 +10,7 @@ import { getAudioContext, isAudioContextReady } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
 import type { AudioSystem } from './AudioSystem';
 import { NoopVoice } from './NoopVoice';
-import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import type { Playable, Preparable, PlayOptions, Seekable, Pausable, Loopable, RatePitched, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundVoice, type SoundVoiceWindow } from './SoundVoice';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
@@ -160,7 +161,10 @@ interface PooledVoice {
  * // ui.sprite('unknown'); // compile error
  * ```
  */
-export class Sound<const Sprites extends string = string> implements Playable {
+export class Sound<const Sprites extends string = string> implements Preparable<
+  SoundPlayOptions,
+  BaseVoice & Seekable & Pausable & Loopable & RatePitched
+> {
   private _audioBuffer: AudioBuffer | null;
   private _sourceSampleRate: number | null;
   /**
@@ -688,6 +692,21 @@ export class Sound<const Sprites extends string = string> implements Playable {
    * repeatedly by this older request.
    */
   public createVoice(system: AudioSystem, options: SoundPlayOptions): Voice {
+    return this._createVoice(system, options, false);
+  }
+
+  /** Build a new held voice for {@link AudioSystem.prepare} without invoking ordinary playback. */
+  public createPreparedVoice(system: AudioSystem, options: SoundPlayOptions): BaseVoice & Seekable & Pausable & Loopable & RatePitched {
+    const voice = this._createVoice(system, options, true);
+
+    if (!(voice instanceof SoundVoice) || voice.ended) {
+      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    }
+
+    return voice;
+  }
+
+  private _createVoice(system: AudioSystem, options: SoundPlayOptions, prepare: boolean): Voice {
     options = snapshotPlayOptions(this, options);
 
     if (this.destroyed) {
@@ -726,7 +745,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
       return new NoopVoice(bus);
     }
 
-    return this._buildVoice(system, options, buffer, offset, { base, end, loopStart: base, loopEnd: end }, startAt);
+    return this._buildVoice(system, options, buffer, offset, { base, end, loopStart: base, loopEnd: end }, startAt, prepare);
   }
 
   /** @internal Capture playback defaults without allocating a voice. */
@@ -821,6 +840,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
     offset: number,
     window: SoundVoiceWindow,
     startAt: number | undefined,
+    prepare: boolean,
   ): Voice {
     const loop = options.loop ?? this.loop;
     const playbackRate = clamp(options.playbackRate ?? this.playbackRate, 0.1, 20);
@@ -858,7 +878,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
       offset,
       window,
       startAt: startAt ?? 0,
-      prepare: options._prepare ?? false,
+      prepare,
       skipLate: skipLate && startAt !== undefined,
     });
 

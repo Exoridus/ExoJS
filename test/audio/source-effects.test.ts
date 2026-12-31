@@ -253,6 +253,29 @@ describe('Source effect composition', () => {
     expect(() => prepared.start()).toThrow();
   });
 
+  test('aborting while a delegated insert is pending releases the graph and rejects with the abort reason', async () => {
+    const { sound, system } = fixture();
+    const template = new DeferredGain();
+    disposers.push(() => template.destroy());
+    const controller = new AbortController();
+    const prepared = system.prepare(
+      {
+        effects: [template],
+        createVoice: sound.createVoice.bind(sound),
+        createPreparedVoice: sound.createPreparedVoice.bind(sound),
+      },
+      { signal: controller.signal },
+    );
+    const effect = prepared.voice.effects[0] as DeferredGain;
+    const reason = new Error('left scene');
+    controller.abort(reason);
+    effect.release();
+    await expect(prepared.ready).rejects.toBe(reason);
+    expect(effect.destroyed).toBe(true);
+    expect(prepared.voice.ended).toBe(true);
+    expect(() => prepared.start()).toThrow(/cancelled/);
+  });
+
   test('prepared playback waits for inserts on its shared bus as well', async () => {
     const { sound, system } = fixture();
     const effect = new DeferredGain();

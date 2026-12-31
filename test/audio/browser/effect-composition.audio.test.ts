@@ -3,7 +3,10 @@ import { userEvent } from 'vitest/browser';
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext } from '#audio/audioContext';
 import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
-import type { AudioSystem } from '#audio/AudioSystem';
+import { BaseVoice } from '#audio/BaseVoice';
+import type { PlayOptions } from '#audio/Playable';
+import { Time } from '#core/units';
+import { AudioSystem } from '#audio/AudioSystem';
 import { snapshotEffects } from '#audio/playbackEffects';
 import { PreparedPlayback } from '#audio/PreparedPlayback';
 import { SoundVoice } from '#audio/SoundVoice';
@@ -192,4 +195,135 @@ test('cancelling an asynchronously prepared native graph renders only silence', 
   expect(result.getChannelData(0).every(sample => sample === 0)).toBe(true);
   expect(runtime.destroyed).toBe(true);
   template.destroy();
+});
+
+/** A live signal with an independent, explicitly held transport. */
+class MonitorVoice extends BaseVoice {
+  private readonly _source: ConstantSourceNode;
+  public advancing = false;
+
+  public constructor(system: AudioSystem, context: OfflineAudioContext, bus: AudioBus, options: PlayOptions) {
+    super({ system, audioContext: context as unknown as AudioContext, bus, output: context.createGain(), volume: 1, prepare: true });
+    this._source = context.createConstantSource();
+    this._source.connect(this._output);
+    this._source.start();
+    this._initializeOptions(options);
+  }
+
+  protected override _applyHold(): void {
+    this.advancing = !this._preparing && !this._held && !this._pauseRequested;
+  }
+
+  protected override _routeThroughPanner(panner: PannerNode): void {
+    this._source.disconnect();
+    this._source.connect(panner).connect(this._output);
+  }
+
+  protected override _routeDirect(): void {
+    this._source.disconnect();
+    this._source.connect(this._output);
+  }
+
+  protected override _teardownSource(): void {
+    this._source.stop();
+    this._source.disconnect();
+    this.advancing = false;
+  }
+}
+
+/** Produces its own signal even if the source gain is zero. */
+class GeneratingStage extends AudioEffect {
+  private _node!: AudioWorkletNode;
+
+  public constructor(context: OfflineAudioContext) {
+    super();
+    this._deferSetup(async () => {
+      const code = `registerProcessor('constant-stage', class extends AudioWorkletProcessor {
+        process(inputs, outputs) {
+          outputs[0][0].fill(0.25);
+          return true;
+        }
+      });`;
+      const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+
+      try {
+        await context.audioWorklet.addModule(url);
+        this._node = new AudioWorkletNode(context, 'constant-stage');
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
+  }
+
+  public get inputNode(): AudioNode {
+    return this._node;
+  }
+
+  public get outputNode(): AudioNode {
+    return this._node;
+  }
+
+  public override destroy(): void {
+    this._teardown();
+    this._node?.disconnect();
+  }
+}
+
+test('holds a custom voice across fades, bus changes, sends and a self-generating worklet', async () => {
+  const system = new AudioSystem();
+  const context = new OfflineAudioContext(4, 8192, rate);
+  const merger = context.createChannelMerger(4);
+  merger.connect(context.destination);
+  const route = (channel: number): AudioBus => {
+    const input = context.createGain();
+    input.connect(merger, 0, channel);
+
+    return { getInputNode: () => input, parent: null, effectsReady: Promise.resolve(), _effectsInstalled: true } as unknown as AudioBus;
+  };
+  const oldBus = route(0);
+  const newBus = route(1);
+  const send = route(2);
+  const source = {
+    createVoice: (): never => {
+      throw new Error('ordinary playback');
+    },
+    createPreparedVoice: (owner: AudioSystem, options: PlayOptions) => new MonitorVoice(owner, context, oldBus, options),
+  };
+  const prepared = system.prepare(source, { sends: [{ bus: send }] });
+  const voice = prepared.voice;
+  const effect = new GeneratingStage(context);
+  voice.addEffect(effect);
+  voice.processedOutput.connect(merger, 0, 3);
+  voice.volume = 0.75;
+  voice.fade(0.4, Time.seconds(0.01));
+  const reroute = context.suspend(2048 / rate);
+  const start = context.suspend(4096 / rate);
+  const rendering = context.startRendering();
+
+  try {
+    await reroute;
+    voice.bus = newBus;
+    voice.sends[0]!.level = 0.5;
+    voice.addSend(send, 0.5);
+    await prepared.ready;
+    await context.resume();
+    await start;
+    expect(voice.advancing).toBe(false);
+    expect(prepared.start().advancing).toBe(true);
+    await context.resume();
+    const result = await rendering;
+    for (const [channel, level] of [0, 0.25, 0.4, 0.25].entries()) {
+      const samples = result.getChannelData(channel);
+      expect(samples.subarray(0, 4096).every(sample => sample === 0)).toBe(true);
+      expect(samples[6144]).toBeCloseTo(level, 5);
+    }
+  } finally {
+    system.destroy();
+    effect.destroy();
+    merger.disconnect();
+
+    if (context.state === 'suspended') {
+      await context.resume();
+    }
+  }
 });

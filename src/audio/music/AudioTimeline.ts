@@ -1,7 +1,8 @@
+import type { BaseVoice } from '#audio/BaseVoice';
 import { AudioInstrument } from '#audio/AudioInstrument';
 import { AudioRegion } from '#audio/AudioRegion';
 import type { AudioSystem } from '#audio/AudioSystem';
-import type { Playable } from '#audio/Playable';
+import type { Preparable } from '#audio/Playable';
 import type { PlaybackPreparationOptions } from '#audio/PreparedPlayback';
 import { Sound } from '#audio/Sound';
 
@@ -32,7 +33,7 @@ export interface AudioTimelineSnapshot {
  * Direct sample and instrument authoring over the native AudioContext scheduler.
  * Each AudioSystem.play call snapshots authored data and returns an independent native voice.
  */
-export class AudioTimeline implements Playable {
+export class AudioTimeline implements Preparable<AudioTimelinePlayOptions, BaseVoice & AudioTimelinePlayback> {
   public tempo: TempoMap;
   public timeSignatures: TimeSignatureMap;
   public loop: boolean | MusicalSequenceLoop;
@@ -207,9 +208,24 @@ export class AudioTimeline implements Playable {
 
   /** Implements Playable. Start music through AudioSystem.play. */
   public createVoice(system: AudioSystem, options: AudioTimelinePlayOptions = {}): AudioTimelinePlayback {
+    return this._createVoice(system, options, false);
+  }
+
+  /** Build a new held voice for {@link AudioSystem.prepare} without invoking ordinary playback. */
+  public createPreparedVoice(system: AudioSystem, options: AudioTimelinePlayOptions): BaseVoice & AudioTimelinePlayback {
+    const voice = this._createVoice(system, options, true);
+
+    if (!(voice instanceof AudioTimelineVoice) || voice.ended) {
+      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    }
+
+    return voice;
+  }
+
+  private _createVoice(system: AudioSystem, options: AudioTimelinePlayOptions, prepare: boolean): AudioTimelinePlayback {
     this._assertLive();
     const snapshot = options._timeline ?? this._snapshot();
-    const voice = AudioTimelineVoice.create(system, this, snapshot, options);
+    const voice = AudioTimelineVoice.create(system, this, snapshot, options, prepare);
 
     if (!voice.ended) {
       this._voices.add(voice);
@@ -217,11 +233,6 @@ export class AudioTimeline implements Playable {
     }
 
     return voice;
-  }
-
-  /** @internal Explicit preparation hook; the native graph starts only when its PreparedPlayback starts. */
-  public _createPreparedVoice(system: AudioSystem, options: AudioTimelinePlayOptions): AudioTimelinePlayback {
-    return this.createVoice(system, { ...options, _prepare: true });
   }
 
   /** @internal Scene lifecycle capability profile, with seconds-based seeking kept distinct from seekBeat. */

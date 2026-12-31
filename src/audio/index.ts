@@ -44,6 +44,7 @@ export type {
   Loopable,
   Pausable,
   Playable,
+  Preparable,
   PlayOptions,
   RatePitched,
   Seekable,

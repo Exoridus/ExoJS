@@ -133,6 +133,7 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
     timeline: AudioTimeline,
     snapshot: AudioTimelineSnapshot,
     options: AudioTimelinePlayOptions,
+    prepare: boolean,
   ): AudioTimelinePlayback {
     const bus = options.bus ?? system.music;
 
@@ -144,10 +145,16 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
       return new SkippedTimelineVoice(bus, snapshot);
     }
 
-    return new AudioTimelineVoice(system, timeline, snapshot, options);
+    return new AudioTimelineVoice(system, timeline, snapshot, options, prepare);
   }
 
-  private constructor(system: AudioSystem, _timeline: AudioTimeline, snapshot: AudioTimelineSnapshot, options: AudioTimelinePlayOptions) {
+  private constructor(
+    system: AudioSystem,
+    _timeline: AudioTimeline,
+    snapshot: AudioTimelineSnapshot,
+    options: AudioTimelinePlayOptions,
+    prepare: boolean,
+  ) {
     const context = getAudioContext();
     const input = context.createGain();
     const output = context.createGain();
@@ -157,7 +164,7 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
       bus: options.bus ?? system.music,
       system,
       volume: options.muted ? 0 : (options.volume ?? 1),
-      prepare: options._prepare ?? false,
+      prepare,
     });
     this._input = input;
     input.connect(output);

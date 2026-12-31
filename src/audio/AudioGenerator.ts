@@ -1,3 +1,4 @@
+import type { BaseVoice } from './BaseVoice';
 import { clamp } from '#math/utils';
 
 import { getAudioContext, isAudioContextReady } from './audioContext';
@@ -6,7 +7,7 @@ import { AudioGeneratorVoice } from './AudioGeneratorVoice';
 import type { AudioSystem } from './AudioSystem';
 import type { Envelope } from './Envelope';
 import { NoopVoice } from './NoopVoice';
-import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import type { Playable, Preparable, PlayOptions, Pausable, RatePitched, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundPoolStrategy } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
@@ -73,7 +74,7 @@ interface PooledGeneratorVoice {
  *
  * Routes through the system's `sound` bus by default.
  */
-export class AudioGenerator implements Playable {
+export class AudioGenerator implements Preparable<PlayOptions, BaseVoice & Pausable & RatePitched> {
   /** Current oscillator frequency in Hz. Snapshotted into each new voice. */
   public frequency: number;
   /** Current oscillator waveform. */
@@ -149,6 +150,21 @@ export class AudioGenerator implements Playable {
    * this call then returns an already-ended voice without starting an oscillator.
    */
   public createVoice(system: AudioSystem, options: PlayOptions): Voice {
+    return this._createVoice(system, options, false);
+  }
+
+  /** Build a new held voice for {@link AudioSystem.prepare} without invoking ordinary playback. */
+  public createPreparedVoice(system: AudioSystem, options: PlayOptions): BaseVoice & Pausable & RatePitched {
+    const voice = this._createVoice(system, options, true);
+
+    if (!(voice instanceof AudioGeneratorVoice) || voice.ended) {
+      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    }
+
+    return voice;
+  }
+
+  private _createVoice(system: AudioSystem, options: PlayOptions, prepare: boolean): Voice {
     options = snapshotPlayOptions(this, options);
     const settings = (options as GeneratorRequest)[generatorSettings] ?? {
       // A custom Playable can delegate after its own effect snapshot. Capture
@@ -190,7 +206,7 @@ export class AudioGenerator implements Playable {
       type: settings.type,
       detune,
       envelope: settings.envelope,
-      prepare: options._prepare ?? false,
+      prepare,
     });
 
     installVoiceEffects(voice, options);

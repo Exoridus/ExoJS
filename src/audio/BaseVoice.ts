@@ -59,7 +59,7 @@ export interface BaseVoiceInit {
    * audible until explicitly routed.
    */
   autoConnect?: boolean;
-  /** @internal Build the transport without starting its source. */
+  /** Hold the bus, sends and processed output until prepared start. Keep the source transport stopped while `_preparing`. */
   prepare?: boolean;
 }
 
@@ -85,6 +85,44 @@ export interface SpatialVoice extends Voice {
  * {@link BaseVoice._teardownSource}.
  */
 export abstract class BaseVoice implements Voice {
+  // Scope registration to the synchronous hook. A nested preparation has its
+  // own graph, and a previously created voice never belongs to this request.
+  private static _construction: BaseVoice[] | null = null;
+
+  /** @internal Adopt only a newly constructed held voice and unwind failed constructions. */
+  public static _prepareVoice(system: AudioSystem, build: () => BaseVoice): BaseVoice {
+    const outer = BaseVoice._construction;
+    const created: BaseVoice[] = [];
+    BaseVoice._construction = created;
+    let result: BaseVoice | undefined;
+    let adopted: BaseVoice | undefined;
+
+    try {
+      result = build();
+
+      if (!(result instanceof BaseVoice) || !created.includes(result) || result._system !== system || !result._preparing || result.ended) {
+        throw new Error('createPreparedVoice must return a fresh, live BaseVoice constructed with prepare: true on this AudioSystem.');
+      }
+
+      adopted = result;
+
+      return result;
+    } finally {
+      BaseVoice._construction = outer;
+
+      for (const voice of created) {
+        // Unrelated ordinary playback (e.g. pool onEnd listeners) keeps its lifetime.
+        if (voice !== adopted && (voice === result || voice._preparing)) {
+          try {
+            voice._cancelImmediately();
+          } catch {
+            // Cleanup must not hide a factory failure or strand the remaining graphs.
+          }
+        }
+      }
+    }
+  }
+
   /** Initialize an optional native source with the same routing order as built-in voices. */
   protected _initializeOptions(options: PlayOptions): void {
     try {
@@ -182,6 +220,7 @@ export abstract class BaseVoice implements Voice {
     // covered regardless of how it was constructed - `open()`, sprite playback
     // and pooled replays all go through this constructor. `_finish` deregisters.
     this._system._registerVoice(this);
+    BaseVoice._construction?.push(this);
   }
 
   // -------------------------------------------------------------------------
@@ -207,8 +246,10 @@ export abstract class BaseVoice implements Voice {
   }
 
   /**
-   * Bring a pausable voice's actual output in line with `_held` and the caller's pause.
-   * @internal
+   * Reconcile the source transport when a scene hold or preparation changes.
+   * Override to suspend the playhead while `_preparing`, `_held` or
+   * `_pauseRequested` is true. Start or resume only once all three clear.
+   * Apply the same rule during construction and on caller pause or resume.
    */
   protected _applyHold(): void {
     // A voice that cannot pause has nothing it could hold.
@@ -334,6 +375,12 @@ export abstract class BaseVoice implements Voice {
     }
 
     this._preparing = false;
+    this._rebuildEffectChain();
+
+    for (const send of this._sends) {
+      send._retarget(this._output);
+    }
+
     this._applyHold();
   }
 
@@ -680,7 +727,7 @@ export abstract class BaseVoice implements Voice {
       throw new Error('Cannot open an audio send on a voice that has already ended.');
     }
 
-    const send = new AudioSend(this._audioContext, this._output, bus, level);
+    const send = new AudioSend(this._audioContext, this._preparing ? null : this._output, bus, level);
 
     this._sends.push(send);
 
@@ -707,7 +754,7 @@ export abstract class BaseVoice implements Voice {
       return;
     }
 
-    send._retarget(this._output);
+    send._retarget(this._preparing ? null : this._output);
     this._sends.push(send);
   }
 
@@ -1002,6 +1049,13 @@ export abstract class BaseVoice implements Voice {
   /** Connect `tail` to the bus input, or to the destination with a deferred reroute while the bus is still locked. */
   protected _connectTail(tail: AudioNode): void {
     this._disconnectBusRoute();
+
+    // Disconnect at the final route, independently of volume automation and
+    // of inserts that can generate audio even with no incoming signal.
+    if (this._preparing) {
+      return;
+    }
+
     const input = this._bus.getInputNode();
 
     if (input !== null) {
@@ -1095,7 +1149,7 @@ export abstract class BaseVoice implements Voice {
       }
     }
 
-    if (this._processedOutput !== null) {
+    if (this._processedOutput !== null && !this._preparing) {
       this._connectEffectEdge(prev, this._processedOutput);
       prev = this._processedOutput;
     }

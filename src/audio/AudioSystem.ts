@@ -11,7 +11,7 @@ import { AudioListener } from './AudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
 import type { MediaAudio } from './MediaAudio';
-import type { Loopable, Pausable, Playable, PlayOptions, RatePitched, Seekable, Voice } from './Playable';
+import type { Loopable, Pausable, Playable, PlayOptions, Preparable, RatePitched, Seekable, Voice } from './Playable';
 import { installVoiceEffects, snapshotEffects, snapshotPlayOptions } from './playbackEffects';
 import { type PlaybackPreparationOptions, PreparedPlayback } from './PreparedPlayback';
 import type { Sound, SoundPlayOptions } from './Sound';
@@ -424,11 +424,11 @@ export class AudioSystem {
     source: AudioGenerator,
     options?: PlayOptions & PlaybackPreparationOptions,
   ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
-  public prepare<Source extends Playable>(
-    source: Source,
-    options?: Parameters<Source['createVoice']>[1] & PlaybackPreparationOptions,
-  ): PreparedPlayback<ReturnType<Source['createVoice']>>;
-  public prepare(source: Playable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
+  public prepare<O extends PlayOptions, V extends BaseVoice>(
+    source: Preparable<O, V>,
+    options?: NoInfer<O> & PlaybackPreparationOptions,
+  ): PreparedPlayback<V>;
+  public prepare(source: Preparable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
     this._assertLive('prepare');
     options.signal?.throwIfAborted();
 
@@ -436,12 +436,12 @@ export class AudioSystem {
       throw new Error('Audio must be unlocked before preparing playback.');
     }
 
-    const snapshot = snapshotPlayOptions(source, { ...options, _prepare: true });
-    const voice = source._createPreparedVoice ? source._createPreparedVoice(this, snapshot) : source.createVoice(this, snapshot);
-
-    if (!(voice instanceof BaseVoice) || voice.ended) {
-      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    if (typeof source.createPreparedVoice !== 'function') {
+      throw new TypeError('AudioSystem.prepare requires a source with createPreparedVoice.');
     }
+
+    const snapshot = snapshotPlayOptions(source, options);
+    const voice = BaseVoice._prepareVoice(this, () => source.createPreparedVoice(this, snapshot));
 
     return new PreparedPlayback(voice, voice, options);
   }

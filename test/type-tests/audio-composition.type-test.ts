@@ -1,6 +1,11 @@
 import { Time } from '@codexo/exojs';
 import {
   type AudioEffectDefinition,
+  BaseVoice,
+  type BaseVoiceInit,
+  type Playable,
+  type PlayOptions,
+  type Preparable,
   type AudioGenerator,
   type AudioInput,
   type AudioStream,
@@ -62,3 +67,32 @@ new AudioRecording(opened, { duration: 1 });
 new AudioRecording(sound, options);
 // @ts-expect-error A generator voice cannot seek.
 generated.voice.seek(1);
+
+class PreparedAlert extends BaseVoice {
+  public constructor(init: BaseVoiceInit, options: PlayOptions) {
+    super({ ...init, prepare: true });
+    this._initializeOptions(options);
+  }
+
+  public get waiting(): boolean {
+    return this._preparing;
+  }
+
+  protected override _applyHold(): void {}
+  protected override _routeThroughPanner(_panner: PannerNode): void {}
+  protected override _routeDirect(): void {}
+  protected override _teardownSource(): void {}
+}
+
+declare const playOnly: Playable;
+declare const alert: Preparable<PlayOptions & { pitch?: number }, PreparedAlert>;
+const preparedAlert = audio.prepare(alert, { pitch: 440 });
+assertType<Equal<typeof preparedAlert.voice, PreparedAlert>>();
+assertType<Equal<ReturnType<typeof preparedAlert.start>, PreparedAlert>>();
+assertType<Equal<ReturnType<typeof alert.createVoice>, Voice>>();
+// @ts-expect-error Preparing a source requires its explicit prepared hook.
+audio.prepare(playOnly);
+// @ts-expect-error A plain Voice has no preparation lifecycle.
+audio.prepare({ ...playOnly, createPreparedVoice: playOnly.createVoice });
+// @ts-expect-error Only the hook defines additional preparation options.
+audio.prepare(alert, { unsupported: 1 });
