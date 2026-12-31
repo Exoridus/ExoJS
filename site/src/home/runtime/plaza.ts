@@ -10,9 +10,9 @@ import {
   createQuad3D,
   Mesh3D,
   Node3D,
+  PbrMaterial3D,
   SpatialView,
   UnlitMaterial3D,
-  PbrMaterial3D,
 } from '@codexo/exojs/rendering/3d';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 

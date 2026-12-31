@@ -1,4 +1,4 @@
-import { createSpatialShaderSources, SpatialShader, PbrMaterial3D } from '@codexo/exojs/rendering/3d';
+import { createSpatialShaderSources, PbrMaterial3D, SpatialShader } from '@codexo/exojs/rendering/3d';
 
 /**
  * Surfaces of the plaza. They keep the engine's PBR vertex stage, bindings and passes and
