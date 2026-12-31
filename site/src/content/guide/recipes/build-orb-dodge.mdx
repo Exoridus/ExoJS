@@ -27,7 +27,7 @@ Replace the starter's `src/main.ts` with this first checkpoint. Click or tab to 
 
 <SourceSnippet source="examples/guides/build-orb-dodge/movement.ts" region="first-movement" language="ts" title="First checkpoint: a player you can steer" />
 
-For the remaining checkpoints, open [Collect & Survive in the Playground](/ExoJS/playground/?version=current&example=showcase/collect-survive) and run the example or copy its whole TypeScript source into the same entry file. This is the game the excerpts below come from. It uses only `@codexo/exojs`; the sound experiment at the end needs one short recording.
+For the remaining checkpoints, open [Collect & Survive in the Playground](/ExoJS/playground/?version=current&example=showcase/collect-survive) and run the example or copy its whole TypeScript source into the same entry file. This is the game the excerpts below come from. It uses only `@codexo/exojs`. The sound experiment at the end needs one short recording.
 
 ## Application setup
 
@@ -37,7 +37,7 @@ The finished game registers both scene constructors and mounts a fixed 1280 x 72
   source="examples/showcase/collect-survive.ts"
   region="application-setup"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Application setup"
 />
 
 `clearColor` sets the background the engine paints at the start of each frame, before `draw` runs. A dark near-black makes the colored orbs stand out clearly.
@@ -52,7 +52,7 @@ Define a constant set for canvas dimensions and game parameters at the top so bo
   source="examples/showcase/collect-survive.ts"
   region="constants"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Constants"
 />
 
 For each new round, `init()` creates the player and HUD, `update(delta)` advances the game in seconds, and `draw(context)` renders the world followed by the labels. A separate `load()` hook can prepare assets before `init` needs them, as in the [pickup feedback experiment](#add-a-pickup-sound-and-score-animation).
@@ -65,7 +65,7 @@ The player is a filled circle drawn with `Graphics`. A `VectorAction` combines k
   source="examples/showcase/collect-survive.ts"
   region="play-init"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Play init"
 />
 
 <Callout type="hint" title="Give each round its own controls">
@@ -78,7 +78,7 @@ In `update`, multiply the action vector by speed in pixels per second and elapse
   source="examples/showcase/collect-survive.ts"
   region="play-update"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Play update"
 />
 
 Change `PLAYER_SPEED` from 260 to 130 and run again. Crossing the same stretch of arena takes twice as long. Orb speed comes from separate constants, so chasing a pickup becomes harder.
@@ -91,7 +91,7 @@ Orbs are created dynamically during `update` on a timer. Each orb spawns just ou
   source="examples/showcase/collect-survive.ts"
   region="spawn-orb"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Spawn orb"
 />
 
 Orbs are stored in an array of `{ gfx, vx, vy, danger }` objects. Danger orbs are red stars and collectible orbs are green circles. Halve `SPAWN_INTERVAL` from 0.9 to 0.45 seconds. A new orb enters about twice as often, but an individual orb still travels at its original speed.
@@ -104,7 +104,7 @@ Each frame, move every orb and check its distance to the player. Use the sum of 
   source="examples/showcase/collect-survive.ts"
   region="collision-loop"
   language="ts"
-  title="examples/showcase/collect-survive.ts - collision loop"
+  title="Collision loop"
 />
 
 Orbs that leave the canvas are also removed. After the loop, if `gameEnded` is true, call `change` to switch to the game-over screen. The flag prevents a second score or scene change after the fatal hit. Touch a green orb and stay where it was: the score increases just once because the collected orb leaves both the world and the array. At much higher speeds a single-frame overlap can miss a crossing. The [sweep examples](/ExoJS/guide/recipes/gameplay-collision/#swept-continuous-collision-detection) cover that case.
@@ -117,7 +117,7 @@ Score and elapsed time sit on top of the world as plain `Text` nodes - rendered 
   source="examples/showcase/collect-survive.ts"
   region="play-draw"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Play draw"
 />
 
 `Text` content is updated by assigning to `.text`:
@@ -135,7 +135,7 @@ this.timeText.text  = `${this.elapsed.toFixed(1)} s`;
   source="examples/showcase/collect-survive.ts"
   region="game-over-scene"
   language="ts"
-  title="examples/showcase/collect-survive.ts - GameOverScene"
+  title="Game over scene"
 />
 
 Collect a green orb, hit a red star, and read the result before pressing Space. The result should match the last score. Hold a movement key during restart and check that a fresh round has only one player. When the player restarts, `change(PlayScene)` switches back. `SceneDirector` always constructs a fresh `PlayScene` instance and calls its `init()` - the scene starts from scratch, so no manual reset is needed. Input bindings registered in `init` via `this.inputs` are disposed and recreated automatically with each scene activation.
@@ -154,7 +154,7 @@ When `SceneDirector` switches scenes it calls `destroy()` on the outgoing scene.
   source="examples/showcase/collect-survive.ts"
   region="play-destroy"
   language="ts"
-  title="examples/showcase/collect-survive.ts"
+  title="Play destroy"
 />
 
 Destroy the world container to release the player and any remaining children. Track the HUD and game-over text through `this.track(...)` so the scene releases those nodes when it is destroyed.
@@ -198,7 +198,7 @@ Bind Space to test the same effect that a damage callback would start. In this s
   source="examples/guides/game-feel/damage-flash.ts"
   region="damage-flash"
   language="ts"
-  title="examples/guides/game-feel/damage-flash.ts"
+  title="Damage flash"
 />
 
 Tap Space again during recovery. Stopping the previous run and restarting the same tween gives the new hit a full flash. Each tween update calls `setTint` to notify the renderer. The tint multiplies the sprite's rendered output. White (`[255, 255, 255, 1]`) is identity - no tint. Red mutes green and blue. The tween interpolates the `r`, `g`, `b` components of the `Color` object back to 255 over 200ms, producing a smooth recovery.
@@ -211,10 +211,10 @@ Tap Space again during recovery. Stopping the previous run and restarting the sa
   source="examples/guides/game-feel/screen-shake.ts"
   region="screen-shake"
   language="ts"
-  title="examples/guides/game-feel/screen-shake.ts"
+  title="Screen shake"
 />
 
-Render the particle system with the view you shake. This tap handler converts the pointer to world coordinates, then to coordinates relative to the translated particle system; it assumes no rotated or scaled parent. A HUD on `scene.ui` stays still. Combine the shake with a particle burst for a complete explosion feel - particles provide the visual debris, the shake provides the impact. The shake displaces the view center; the particles render inside that view, so they move with the shake. The effect is coherent: the whole scene rattles.
+Render the particle system with the view you shake. This tap handler converts the pointer to world coordinates, then to coordinates relative to the translated particle system. It assumes no rotated or scaled parent. A HUD on `scene.ui` stays still. Combine the shake with a particle burst for a complete explosion feel - particles provide the visual debris, the shake provides the impact. The shake displaces the view center. The particles render inside that view, so they move with the shake. The effect is coherent: the whole scene rattles.
 
 ### Tween-heavy feedback
 
@@ -224,7 +224,7 @@ Tweens are the workhorse of game feel. A few reusable patterns:
   source="examples/guides/game-feel/damage-flash.ts"
   region="tween-punch"
   language="ts"
-  title="examples/guides/game-feel/damage-flash.ts"
+  title="Tween punch"
 />
 
 Call `.play()` in an event handler to start a configured tween. If the handler needs to identify or cancel that specific execution, use `.start()` and retain the returned `TweenRun`. Lifetime still matters: use scene-scoped tweens for scene-owned targets, or retain and stop application-level tweens before their targets are destroyed. Repeated triggers also need an explicit interrupt-or-replace policy.
@@ -237,16 +237,16 @@ For held actions — thrust, charging, spinning up — continuous feedback creat
   source="examples/guides/game-feel/thrust.ts"
   region="thrust-feedback"
   language="ts"
-  title="examples/guides/game-feel/thrust.ts"
+  title="Thrust feedback"
 />
 
-Give `RateSpawn` a `Constant` and update its `value` as thrust changes. Start one engine voice after [audio unlock](/ExoJS/guide/audio/audio-basics/#audiocontext-auto-unlock) with `this.audio.play(new AudioGenerator({ type: 'sawtooth', frequency: 90 }), { volume: 0, when: SceneAvailability.Active })`. Raising and lowering that voice's volume avoids restarting the oscillator every frame. Releasing thrust stops new particles; the existing trail fades over its lifetime. This excerpt manually updates the particle system. If you register it with `this.systems`, remove that manual update so it advances once.
+Give `RateSpawn` a `Constant` and update its `value` as thrust changes. Start one engine voice after [audio unlock](/ExoJS/guide/audio/audio-basics/#audiocontext-auto-unlock) with `this.audio.play(new AudioGenerator({ type: 'sawtooth', frequency: 90 }), { volume: 0, when: SceneAvailability.Active })`. Raising and lowering that voice's volume avoids restarting the oscillator every frame. Releasing thrust stops new particles. The existing trail fades over its lifetime. This excerpt manually updates the particle system. If you register it with `this.systems`, remove that manual update so it advances once.
 
 ### Layering timing
 
 The best feedback combines immediate and gradual responses. When an event fires:
 
-1. **Frame 0**: Screen shake starts (instant displacement). Particle burst spawns (instant visual). Tint flash fires (instant colour change).
+1. **Frame 0**: Screen shake starts (instant displacement). Particle burst spawns (instant visual). Tint flash fires (instant color change).
 2. **Next 200ms**: Tween recovers the tint back to white. Shake decays.
 3. **Next 500ms**: Particles fade out via `AlphaFadeOverLifetime`.
 

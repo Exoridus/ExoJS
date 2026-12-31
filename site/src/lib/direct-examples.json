@@ -234,7 +234,7 @@
       "path": "scene-graph/nested-transforms.js",
       "language": "typescript",
       "title": "Parent and World Transforms",
-      "description": "Compare parent, local and world transforms in a sun, planet and moon hierarchy. Space or Pause stops the motion. Parent +15 degrees changes world positions, keeping local offsets.",
+      "description": "Tap or press Space to pause. Press Right to rotate the parent by 15 degrees.",
       "backend": "core",
       "tags": ["scene-graph", "animation"],
       "level": "intermediate"
@@ -244,7 +244,7 @@
       "path": "scene-graph/pivot-and-anchor.js",
       "language": "typescript",
       "title": "Pivot and Anchor",
-      "description": "Compare three pivot and anchor origins on the same asymmetric sprite. Red cross: position / pivot. Cyan: world bounds. Same texture and angle.",
+      "description": "Tap or press Space to pause. Press Right to step 15 degrees. Watch the red pivot and cyan bounds.",
       "backend": "core",
       "tags": ["scene-graph", "sprite"],
       "level": "intro"

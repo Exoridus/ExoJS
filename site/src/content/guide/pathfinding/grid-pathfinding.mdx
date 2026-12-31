@@ -28,7 +28,7 @@ There is no `extensions: [...]` entry. Nothing in this package renders, loads or
   source="examples/guides/pathfinding/grid-setup.ts"
   region="grid-setup"
   language="ts"
-  title="examples/guides/pathfinding/grid-setup.ts"
+  title="Grid setup"
 />
 
 The callback receives **absolute cell coordinates** — the same numbers your map uses — so the grid never needs to know where its window sits. `cellSize` is how the grid converts between cells and world pixels, which is what makes coordinate queries and `PathResult.points` work.
@@ -39,7 +39,7 @@ Everything outside the window counts as blocked. That is deliberate, and it is t
   source="examples/guides/pathfinding/grid-setup.ts"
   region="grid-edit"
   language="ts"
-  title="examples/guides/pathfinding/grid-setup.ts"
+  title="Grid edit"
 />
 
 Changing a stored cost inside the window advances `grid.revision`. Repeating the same cost or setting a cell outside the window leaves it unchanged. Close a door on the current route and compare its stored revision to the grid: the mismatch tells the actor to plan from where it is now.
@@ -50,7 +50,7 @@ Changing a stored cost inside the window advances `grid.revision`. Repeating the
   source="examples/guides/pathfinding/queries.ts"
   region="query"
   language="ts"
-  title="examples/guides/pathfinding/queries.ts"
+  title="Query"
 />
 
 `findPath` takes node ids; `findPathBetween` takes world coordinates and resolves them for you. Both return a [`PathResult`](/ExoJS/api/path-result/) whose `status` is a **value, not an exception** — "there is no way through" is an ordinary game state, not an error:
@@ -69,7 +69,7 @@ Set `snapToNearest` for a click on a wall or an unreachable goal when the actor 
   source="examples/guides/pathfinding/queries.ts"
   region="staleness"
   language="ts"
-  title="examples/guides/pathfinding/queries.ts"
+  title="Staleness"
 />
 
 ## Shaping the route
@@ -100,7 +100,7 @@ The package has **no dependency on `@codexo/exojs/tilemap`**, in either directio
   source="examples/guides/pathfinding/tilemap-bridge.ts"
   region="tilemap-bridge"
   language="ts"
-  title="examples/guides/pathfinding/tilemap-bridge.ts"
+  title="Tilemap bridge"
 />
 
 Keep the two in step wherever you edit the map:
@@ -109,7 +109,7 @@ Keep the two in step wherever you edit the map:
   source="examples/guides/pathfinding/tilemap-bridge.ts"
   region="tilemap-edit"
   language="ts"
-  title="examples/guides/pathfinding/tilemap-bridge.ts"
+  title="Tilemap edit"
 />
 
 For a [`TileLayer`](/ExoJS/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) packages this bridge as a class: it takes the same cost callback, follows edits, chunk loads and evictions on its own, and resamples only what changed - see [Navigation agents](/ExoJS/guide/pathfinding/navigation-agents/), and the [Town Courier](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation) example that uses it.
@@ -122,7 +122,7 @@ For a [`TileLayer`](/ExoJS/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/api/
   source="examples/guides/pathfinding/reachable-area.ts"
   region="flood"
   language="ts"
-  title="examples/guides/pathfinding/reachable-area.ts"
+  title="Flood"
 />
 
 ## Determinism and cost

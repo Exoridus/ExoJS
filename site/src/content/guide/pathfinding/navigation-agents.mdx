@@ -24,12 +24,12 @@ A kinematic body ignores contacts — it goes wherever its velocity takes it, th
   source="examples/guides/pathfinding/navigation-agents.ts"
   region="kinematic-movement"
   language="ts"
-  title="examples/guides/pathfinding/navigation-agents.ts"
+  title="Kinematic movement"
 />
 
 `move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.castShape`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
 
-A command lasts exactly one world step. Stop issuing it and the body stops; there is no velocity to clear when the controlling code is disabled. `blocked` and `contactNormal` report what stopped the last step.
+A command lasts exactly one world step. Stop issuing it and the body stops. There is no velocity to clear when the controlling code is disabled. `blocked` and `contactNormal` report what stopped the last step.
 
 <Callout type="info" title="What it deliberately does not do">
 The movement is translation only and makes no platformer decisions: no stepping over ledges, no slope limits, no grounded state, no gravity. Dynamic bodies in the way block it rather than being pushed. Surface movement is [`CharacterMovementComponent`](/ExoJS/guide/physics/character-movement/), which composes over this movement and, while enabled, is the only thing that commands it — an agent cannot steer the same movement then.
@@ -43,10 +43,10 @@ The movement is translation only and makes no platformer decisions: no stepping 
   source="examples/guides/pathfinding/navigation-agents.ts"
   region="tile-navigation"
   language="ts"
-  title="examples/guides/pathfinding/navigation-agents.ts"
+  title="Tile navigation"
 />
 
-Synchronisation is pull-based. Reading the space's `revision` — which every search and every agent does — compares the layer's revision first and returns at once when nothing changed. When something did, only the chunks whose own revision moved are resampled, chunk loads and evictions included, and the space's revision advances only if a cell's cost actually changed. An unbounded, streamed layer needs an explicit `window` of cells to navigate; nothing outside it is allocated or walkable.
+Each search reads the space's `revision`. If the layer changed, the space samples only the chunks that changed, including newly loaded or evicted chunks. Its revision advances only when a cell's cost changes. For an unbounded layer, set a `window` of cells. Cells outside it require no storage and have no walkable routes.
 
 If the layer is destroyed, the space becomes `invalidated`: every cell turns blocked, one warning is logged, and agents navigating it come to rest as `unreachable`.
 
@@ -58,11 +58,13 @@ Routes are in the layer's logical space — the space its physics colliders live
 
 ## Sending an agent
 
+In the full example, move the blue player with WASD. The red hunter follows on a `GridSpace`. To use a tile map instead, pass the `tiles` space from `doorNavigation` to the agent.
+
 <SourceSnippet
   source="examples/guides/pathfinding/navigation-agents.ts"
   region="navigation-agent"
   language="ts"
-  title="examples/guides/pathfinding/navigation-agents.ts"
+  title="Follow a moving player"
 />
 
 `moveTo` copies a fixed destination; `follow` reads a target's position every fixed step - a physics body, a vector you update, anything with `x` and `y`. On the final stretch it steers toward the point and stops within `arrivalDistance`. In the example the two bodies cannot occupy the same point, so the tolerance includes both radii plus a small margin. It reports its progress through `status` and `onStatusChange`: `navigating`, `arrived`, `unreachable` when no route exists, or `blocked` when a route exists but the movement made no progress along it.
@@ -91,12 +93,12 @@ Per-agent staggering spreads automatic replans across fixed steps. A [`Navigatio
   source="examples/guides/pathfinding/navigation-agents.ts"
   region="navigation-scheduling"
   language="ts"
-  title="examples/guides/pathfinding/navigation-agents.ts"
+  title="Navigation scheduling"
 />
 
-The constructor accepts `NavigationSchedulerOptions`. Its `maxQueriesPerStep` must be a positive safe integer. It limits complete `findPathBetween` calls in each scheduler fixed phase, including catch-up steps within one rendered frame. Each agent has at most one queued request. A newer goal replaces the queued work while keeping its FIFO position; the latest target, position and navigation revision are read when that slot is serviced. Applications can keep formation placement, destination reservations and command priorities in their own systems while sharing this allowance for engine path searches.
+The constructor accepts `NavigationSchedulerOptions`. Its `maxQueriesPerStep` must be a positive safe integer. It limits complete `findPathBetween` calls in each scheduler fixed phase, including catch-up steps within one rendered frame. Each agent has at most one queued request. A newer goal replaces the queued work while keeping its FIFO position. The latest target, position and navigation revision are read when that slot is serviced. Applications can keep formation placement, destination reservations and command priorities in their own systems while sharing this allowance for engine path searches.
 
-Scheduling adds a deliberate phase boundary. Agents queue in their component fixed phase, the scheduler searches in the subsequent system phase, and agents apply completed results in their next component fixed phase. A request at the front therefore starts steering one component phase later than synchronous planning; a busy queue adds further fixed steps. `agent.planning` is `true` while a query is queued or a completed result is awaiting consumption. It is `false` before a command has reached the component phase, and while its scheduler is unavailable. The existing `status` still describes the last navigation outcome, so a first queued command can have `status === 'idle'` and `planning === true`.
+Scheduling adds a deliberate phase boundary. Agents queue in their component fixed phase, the scheduler searches in the subsequent system phase, and agents apply completed results in their next component fixed phase. A request at the front therefore starts steering one component phase later than synchronous planning. A busy queue adds further fixed steps. `agent.planning` is `true` while a query is queued or a completed result is awaiting consumption. It is `false` before a command has reached the component phase, and while its scheduler is unavailable. The existing `status` still describes the last navigation outcome, so a first queued command can have `status === 'idle'` and `planning === true`.
 
 An existing route can continue while a replacement waits if its navigation revision still matches. When a component observes a changed revision, it stops following that route until a current result arrives. Results from older goals or revisions are discarded. If physics or another system moves the actor into a different navigation node between search and consumption, the agent holds movement and queues a route from its new node. A component disabled, removed or destroyed cancels its pending work; disabling preserves the goal but discards a scheduled route, so re-enabling waits for a fresh result.
 
@@ -114,7 +116,7 @@ The scheduler is owned by the scene registry. Removing it, destroying it, or ret
 | `queriesThisStep` | Scheduled query attempts started in the most recent scheduler fixed phase, including attempts that throw. |
 | `expandedNodesThisStep` | Settled nodes from all search passes in queries that returned in that phase. |
 
-The existing `search.maxExpandedNodes` is a limit **per search pass**. An unreachable pruned search with `snapToNearest` can run an unpruned fallback with its own allowance; `PathResult.expandedNodes` and the scheduler's counter include both passes. Successor scans inside jump-point search, nearest-node lookup, path reconstruction and smoothing are additional work. A scheduled attempt that throws during preparation, search or result validation consumes one query allowance, without contributing a completed expansion count. This includes failures in live position/target reads and navigation-space callbacks before the pathfinder is reached. The original exception propagates through the application's normal error handling. If the same navigation command is still active and the scheduler remains available, the next component phase queues a retry behind agents already waiting. A callback that cancels the command, ends the component's activation or issues a new command keeps its resulting state, whether it returns or throws. A validation failure when the component consumes a completed result also preserves retry of the same active command; no partial route is published. Exceptions from status listeners after successful route publication retain their existing notification behavior and do not repeat an already applied query.
+The existing `search.maxExpandedNodes` is a limit **per search pass**. An unreachable pruned search with `snapToNearest` can run an unpruned fallback with its own allowance; `PathResult.expandedNodes` and the scheduler's counter include both passes. Successor scans inside jump-point search, nearest-node lookup, path reconstruction and smoothing are additional work. A scheduled attempt that throws during preparation, search or result validation consumes one query allowance, without contributing a completed expansion count. This includes failures in live position/target reads and navigation-space callbacks before the pathfinder is reached. The original exception propagates through the application's normal error handling. If the same navigation command is still active and the scheduler remains available, the next component phase queues a retry behind agents already waiting. A callback that cancels the command, ends the component's activation or issues a new command keeps its resulting state, whether it returns or throws. A validation failure when the component consumes a completed result also preserves retry of the same active command. No partial route is published. Exceptions from status listeners after successful route publication retain their existing notification behavior and do not repeat an already applied query.
 
 This API promises a query-count bound. It does not impose a hard aggregate expansion budget or a millisecond deadline, and a single query can still be expensive. Use the counters and queue latency to choose a budget for your navigation model. For reproducible synthetic load, the pathfinding package includes `navigation-workload.test.ts` with 100, 250, 500 and 1,000 native agents, warmup, three command bursts, moving targets, obstacle edits, cancellation, retention and arrival checks. It measures logical work and movement outcomes, not browser frame rate.
 
@@ -140,7 +142,7 @@ Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`
   source="examples/guides/pathfinding/navigation-agents.ts"
   region="custom-movement"
   language="ts"
-  title="examples/guides/pathfinding/navigation-agents.ts"
+  title="Custom movement"
 />
 
 In [Town Courier](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation), tap a house to set the courier's destination. Tap the lock or press G while moving to see a new path around the gate. The cart follows the courier. The guard patrols a waypoint graph. Walk with WASD or the arrow keys, deliver with Space or Enter, and reset with R. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.

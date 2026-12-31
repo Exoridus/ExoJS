@@ -1,7 +1,11 @@
 import type { Vector } from '@codexo/exojs/math';
-import type { NavigationSpace } from '@codexo/exojs/navigation';
+import { type NavigationSpace, Pathfinder } from '@codexo/exojs/navigation';
 
-declare const rooms: ReadonlyArray<{ x: number; y: number; exits: readonly number[]; travelTime: number }>;
+const rooms = [
+  { x: 0, y: 0, exits: [1], travelTime: 2 },
+  { x: 120, y: 0, exits: [0, 2], travelTime: 3 },
+  { x: 120, y: 80, exits: [1], travelTime: 1 },
+];
 
 // #region guide:custom-space
 /** A room graph: one node per room, cost in seconds of travel. */
@@ -36,10 +40,11 @@ class RoomSpace implements NavigationSpace {
     out.set(rooms[node]!.x, rooms[node]!.y);
   }
 
-  public pointToNode(): number {
-    return -1;
+  public pointToNode(x: number, y: number): number {
+    return rooms.findIndex(room => room.x === x && room.y === y);
   }
 }
 // #endregion guide:custom-space
 
-void RoomSpace;
+const route = new Pathfinder().findPath(new RoomSpace(), 0, 2);
+console.table(route.points);

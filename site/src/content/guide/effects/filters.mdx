@@ -14,24 +14,14 @@ A [`Filter`](/ExoJS/api/filter/) is a post-render effect applied to a single dra
 Filters are the right tool for per-node visual effects: soften an avatar with blur, tint a background container, apply a CRT shader to a whole scene layer. They are not screen-wide post-processing — that belongs to [Post-processing](/ExoJS/guide/effects/post-processing/), which combines `RenderTexture` targets with filter chains. The relationship: a filter is the building block; post-processing is the composition technique.
 
 <Callout type="info" title="Budget the capture and the effect">
-Filtering a node first captures its pixels. A colour matrix draws once, while a separable blur sweeps horizontally and vertically and bloom builds a chain of intermediate images. The number of filters alone cannot tell you the GPU cost.
+Filtering a node first captures its pixels. A color matrix draws once, while a separable blur sweeps horizontally and vertically and bloom builds a chain of intermediate images. The number of filters alone cannot tell you the GPU cost.
 </Callout>
 
 ## Attaching filters
 
 Filters go on the drawable. The array is processed in order — filter 0 receives the node's raw render, filter 1 receives filter 0's output, and so on:
 
-```ts
-import { BlurFilter, ColorMatrixFilter, Sprite } from '@codexo/exojs/rendering';
-import { Color } from '@codexo/exojs';
-
-declare const sprite: Sprite;
-
-const blur = new BlurFilter({ strength: 3 });
-const tint = new ColorMatrixFilter().tint(new Color(140, 210, 255));
-
-sprite.filters = [blur, tint];
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="filter-sprite" title="Filter sprite" />
 
 Set `filters` to an empty array to clear the chain. Assigning a new array replaces the old one — you don't need to manually remove individual filters. An empty array means no extra render passes.
 
@@ -49,48 +39,23 @@ Set `cacheAsTexture = true` on a filtered subtree that doesn't change each frame
 
 A separable Gaussian blur: the input is swept along X into a scratch target, then that scratch is swept along Y into the output, each sweep sampling the whole kernel in one draw. Chaining the two sweeps is what makes the kernel isotropic — it reaches diagonally, not only along the axes:
 
-```ts
-import { BlurFilter, Sprite } from '@codexo/exojs/rendering';
-
-declare const sprite: Sprite;
-declare const tween: { progress: number };
-
-const blur = new BlurFilter({ strength: 4 });
-sprite.filters = [blur];
-
-// Live — animate the strength without reconstructing anything
-blur.strength = tween.progress * 6;
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="animate-blur" title="Animate blur" />
 
 `strength` is the Gaussian standard deviation in logical units and clamps to >= 0 (0 = no blur). It is the same quantity CSS `blur()` and Pixi's `strength` take, so a value carried over from either produces the same blur here.
 
 The tap count follows the strength on its own — there is nothing to match by hand. `quality` is an optional cap on the taps one sweep may take per side, for trading smoothness against texture fetches on a weak device; capping does not shorten the blur, it widens the taps' spacing inside the same kernel.
 
-A blur reaches `strength * 3` logical units outside the drawable it is applied to, on every edge — the point the Gaussian is truncated at — and that extra extent is part of what gets rendered; see [Effects can change a drawable's extent](#effects-can-change-a-drawables-extent).
+A blur reaches `strength * 3` logical units outside the drawable it is applied to, on every edge — the point the Gaussian is truncated at — and that extra extent is part of what gets rendered. See [Effects can change a drawable's extent](#effects-can-change-a-drawables-extent).
 
 ## ColorMatrixFilter
 
 One affine color transform of everything the filter is handed — `RGBA' = M·RGBA + bias`, carried as a 4×5 row-major matrix. Brightness, contrast, saturation, inversion, sepia and flat tinting are all the same matrix, so they are conveniences that concatenate onto it rather than a filter class each:
 
-```ts
-import { Color } from '@codexo/exojs';
-import { ColorMatrixFilter, Sprite } from '@codexo/exojs/rendering';
-
-declare const sprite: Sprite;
-
-const grade = new ColorMatrixFilter().grayscale().brightness(1.1);
-sprite.filters = [grade];
-
-// Live — every convenience concatenates and invalidates, no rebuild needed
-grade.reset().tint(new Color(255, 160, 120));
-
-// Or hand it a matrix directly: swap red and blue, leave alpha alone
-grade.matrix = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0];
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="grade-sprite" title="Grade sprite" />
 
 The transform runs on straight alpha — the shader divides the premultiplied sample by its alpha, transforms, and multiplies it back — so a half-transparent edge grades the same way an opaque pixel does.
 
-The matrix is applied in an explicit domain, chosen with the `colorSpace` option and defaulting to `'srgb'`. That keeps display-grading intent: the sample is converted to encoded sRGB, transformed and clamped to the displayable range there, and converted back to linear premultiplied colour. Pass `'linear-srgb'` to apply the same numbers to linear light instead. The clamp is deliberate, so a matrix cannot carry values above display white through:
+The matrix is applied in an explicit domain, chosen with the `colorSpace` option and defaulting to `'srgb'`. That keeps display-grading intent: the sample is converted to encoded sRGB, transformed and clamped to the displayable range there, and converted back to linear premultiplied color. Pass `'linear-srgb'` to apply the same numbers to linear light instead. The clamp is deliberate, so a matrix cannot carry values above display white through:
 
 ```ts
 import { ColorMatrixFilter } from '@codexo/exojs/rendering';
@@ -99,7 +64,7 @@ const display = new ColorMatrixFilter().grayscale();
 const linear = new ColorMatrixFilter(undefined, { colorSpace: 'linear-srgb' }).grayscale();
 ```
 
-A neutral matrix returns colour and alpha unchanged in either domain.
+A neutral matrix returns color and alpha unchanged in either domain.
 
 For a plain per-drawable multiply, prefer [`Drawable.tint`](/ExoJS/guide/rendering/sprites/): it costs no render target at all. Reach for this filter when the transform is more than a multiply, or when it has to cover a whole subtree as one image.
 
@@ -107,22 +72,7 @@ For a plain per-drawable multiply, prefer [`Drawable.tint`](/ExoJS/guide/renderi
 
 `CrtFilter` combines display curvature, scanlines, grain, a vignette and horizontal RGB separation. Its `strength` controls the display treatment from `0` to `1`; `rgbSeparation` is independent and measures the horizontal offset as a fraction of the captured width.
 
-```ts
-import { Container, CrtFilter } from '@codexo/exojs/rendering';
-import { type Seconds } from '@codexo/exojs';
-
-declare const layer: Container;
-declare const delta: Seconds;
-
-const crt = new CrtFilter({ strength: 0.8, rgbSeparation: 0.006 });
-layer.filters = [crt];
-
-// Advance from the scene's update; a fixed time freezes the grain.
-crt.time += delta;
-
-// Keep only chromatic aberration, or set both values to zero for unchanged input.
-crt.strength = 0;
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="scan-lines" title="Scan lines" />
 
 The filter supports WebGL2 and WebGPU, including transparent sprites and text. RGB fringes use the largest alpha of the three channel samples, and grain never fills empty pixels. The capture bounds stay unchanged, so samples outside that area are transparent and fringes are clipped at its edges. Attach the filter to a container when the effect should cover a larger scene region.
 
@@ -132,20 +82,7 @@ The filter supports WebGL2 and WebGPU, including transparent sprites and text. R
 
 A soft, offset silhouette of the filtered node drawn behind it. The shadow is the input's coverage flattened to `color` (its alpha is the opacity), blurred by `blur`, and composited at `offsetX`/`offsetY` under the unchanged source; `shadowOnly` leaves the source out, which turns the same filter into a glow or a detached shadow:
 
-```ts
-import { Color } from '@codexo/exojs';
-import { DropShadowFilter, Sprite } from '@codexo/exojs/rendering';
-
-declare const label: Sprite;
-declare const orb: Sprite;
-
-label.filters = [new DropShadowFilter({ offsetX: 2, offsetY: 3, blur: 3 })];
-
-// A coloured glow: no offset, wide blur, saturated colour, drawn on its own
-// behind the sprite.
-const glow = new DropShadowFilter({ offsetX: 0, offsetY: 0, blur: 12, color: new Color(80, 200, 255, 0.8) });
-orb.filters = [glow];
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="cast-shadow" title="Cast shadow" />
 
 All lengths are logical units, so the shadow keeps its on-screen size at every pixel ratio and filter resolution, and the filter declares the extra reach it needs through `getOutputBounds`, so a shadow is never clipped by the sprite's own bounds. Every setter (`offsetX`, `offsetY`, `blur`, `quality`, `color`, `shadowOnly`) invalidates, so the shadow can be animated.
 
@@ -153,19 +90,9 @@ All lengths are logical units, so the shadow keeps its on-screen size at every p
 
 A soft glow around the bright parts of the image. Pixels whose Rec. 709 luminance passes `threshold` are extracted through a soft knee, carried down a chain of `levels` halvings, blurred by `strength` on the smallest of them, carried back up, and added on top of the unchanged input:
 
-```ts
-import { BloomFilter, Container } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="bloom-world" title="Bloom world" />
 
-declare const world: Container;
-
-const bloom = new BloomFilter({ threshold: 0.7, intensity: 1.4, strength: 12 });
-world.filters = [bloom];
-
-// Live - every setter invalidates, so the glow can be animated or tuned
-bloom.intensity = 2;
-```
-
-Only the *excess* over the threshold glows, not the whole pixel, so a scene keeps its own colours instead of washing out. The soft knee puts `threshold` in the middle of the transition rather than at a hard cut, which is why light a little below it still contributes a little glow.
+Only the *excess* over the threshold glows, not the whole pixel, so a scene keeps its own colors instead of washing out. The soft knee puts `threshold` in the middle of the transition rather than at a hard cut, which is why light a little below it still contributes a little glow.
 
 The glow is added **light**, not coverage: it carries no alpha of its own. A halo spreading onto the scene behind it can only brighten that scene, never dim it, and a half-transparent subject comes back with exactly the alpha it went in with — which is what lets a glowing sprite stay a fade target.
 
@@ -180,44 +107,19 @@ Maps every pixel through a Look-Up Table texture. Two modes:
 - **RGB 1D LUT** (`'rgb1d'`): `N×1` texture holding three independent per-channel curves — red graded through the LUT's red channel, green through green, blue through blue. Levels/curves-style grading, color ramps, posterisation.
 - **3D LUT** (color grading): `N²×N` unwrapped cube texture with trilinear interpolation. Cinematic color grading, film stock emulation, tone mapping.
 
-```ts
-import { LutFilter, type Sprite, type Texture } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="swap-lookup" title="Swap lookup" />
 
-declare const myPngImage: HTMLImageElement; // loaded 289 x 17 LUT strip
-declare const differentLutTexture: Texture; // second numeric LUT of the same size
-declare const sprite: Sprite;
-const lutTexture = LutFilter.fromImage(myPngImage);
-const filter = new LutFilter({ mode: '3d', size: 17 }).setLut(lutTexture);
-sprite.filters = [filter];
-
-// Switch LUTs live without rebuilding the filter
-filter.setLut(differentLutTexture);
-```
-
-`LutFilter.fromImage(image)` wraps an `HTMLImageElement` or `HTMLCanvasElement` as a texture with LUT-appropriate defaults (linear filtering, clamp-to-edge, no mipmaps). `identityLut1D()` and `identityLut3D()` create no-op identity textures for testing. The `setLut()` method swaps textures at runtime — instant, no shader recompilation. Like `ColorMatrixFilter`, the lookup runs in a `colorSpace` domain, `'srgb'` by default: the input is encoded to sRGB to index the table, the table's texels are the graded output in that domain, and the result returns to linear premultiplied colour. The filter unassociates alpha before the lookup and re-associates it afterwards, so an identity LUT stays an identity at fractional alpha. LUT textures are numeric data, not colour: `setLut()` throws for a texture that does not resolve to `colorSpace: 'none'` (an ordinary loaded image resolves to `'srgb'`, and `'linear-srgb'` is colour too), so build the texture with `fromImage()`, a `DataTexture`, or declare `colorSpace: 'none'` on it. The check repeats every time the filter applies.
+`LutFilter.fromImage(image)` wraps an `HTMLImageElement` or `HTMLCanvasElement` as a texture with LUT-appropriate defaults (linear filtering, clamp-to-edge, no mipmaps). `identityLut1D()` and `identityLut3D()` create no-op identity textures for testing. The `setLut()` method swaps textures at runtime — instant, no shader recompilation. Like `ColorMatrixFilter`, the lookup runs in a `colorSpace` domain, `'srgb'` by default: the input is encoded to sRGB to index the table, the table's texels are the graded output in that domain, and the result returns to linear premultiplied color. The filter unassociates alpha before the lookup and re-associates it afterwards, so an identity LUT stays an identity at fractional alpha. LUT textures are numeric data, not color: `setLut()` throws for a texture that does not resolve to `colorSpace: 'none'` (an ordinary loaded image resolves to `'srgb'`, and `'linear-srgb'` is color too), so build the texture with `fromImage()`, a `DataTexture`, or declare `colorSpace: 'none'` on it. The check repeats every time the filter applies.
 
 ## DisplacementFilter
 
 Warps the filtered node by a direction read out of a texture — heat haze, water refraction, glass, shockwaves. The map's red channel drives the horizontal direction and its green channel the vertical, both decoded from `[0, 1]` to `[-1, 1]`, so a flat `(0.5, 0.5)` grey displaces nothing:
 
-```ts
-import { DisplacementFilter, Sprite, Texture } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="displace-water" title="Displace water" />
 
-declare const water: Sprite;
-declare const rippleMap: Texture; // loaded with colorSpace: 'none'
-declare const delta: number; // seconds since the last update
+`scale` is the maximum displacement in logical units (one number for both axes, or `[x, y]`), so the distortion keeps its on-screen size at every pixel ratio. `offsetU`/`offsetV` move where the map is sampled, in the map's own UV units — give the map `WrapModes.Repeat` for a scroll that never runs off its edge. The filter reports the reach through `getOutputBounds`, so a subject at rest keeps the room its distortion needs. A fragment displaced past the edge of that domain comes out transparent rather than smearing the border texel.
 
-const haze = new DisplacementFilter({ map: rippleMap, scale: 24 });
-
-water.filters = [haze];
-
-// From the scene's update: scroll the map to animate the distortion.
-haze.offsetV += delta * 0.1;
-```
-
-`scale` is the maximum displacement in logical units (one number for both axes, or `[x, y]`), so the distortion keeps its on-screen size at every pixel ratio. `offsetU`/`offsetV` move where the map is sampled, in the map's own UV units — give the map `WrapModes.Repeat` for a scroll that never runs off its edge. The filter reports the reach through `getOutputBounds`, so a subject at rest keeps the room its distortion needs; a fragment displaced past the edge of that domain comes out transparent rather than smearing the border texel.
-
-The map is sampled as numeric data, so it must resolve to exactly `colorSpace: 'none'`: an image `Texture` declares that itself (a `DataTexture` already is numeric). A map that resolves to `'srgb'` is rejected, because an sRGB view would hardware-decode the displacement direction, and so is `'linear-srgb'`, which is still colour and gets colour alpha handling. The check repeats every time the filter applies, so a texture reinterpreted after it was assigned fails there instead of displacing with a corrupted direction.
+The map is sampled as numeric data, so it must resolve to exactly `colorSpace: 'none'`: an image `Texture` declares that itself (a `DataTexture` already is numeric). A map that resolves to `'srgb'` is rejected, because an sRGB view would hardware-decode the displacement direction, and so is `'linear-srgb'`, which is still color and gets color alpha handling. The check repeats every time the filter applies, so a texture reinterpreted after it was assigned fails there instead of displacing with a corrupted direction.
 
 ## Custom shader filters
 
@@ -227,16 +129,16 @@ The map is sampled as numeric data, so it must resolve to exactly `colorSpace: '
   source="examples/guides/filters/wave-filter.ts"
   region="wave-filter"
   language="ts"
-  title="examples/guides/filters/wave-filter.ts"
+  title="Wave filter"
 />
 
 The stripes are built once. Only the time uniform changes during playback. Both fragment shaders multiply the vertical sample offset by `uOrientation` so that the wave moves the same way on screen. Both sources are optional on their own, but a filter is only portable when it carries both: `backend: 'auto'` decides which backend an application ends up on, and a filter missing that backend's language throws `ShaderFilterBackendError` the moment it is attached — before it compiles anything. Ask `filter.supports(backendType)` if you want to check first.
 
-The WGSL side is one module. Name the fragment entry point `fragmentMain`; a module without a `@vertex` stage gets the default fullscreen-quad vertex stage (`vertexMain`) prepended, and one that declares its own must name it `vertexMain` and emit `@location(0) vUv: vec2<f32>`.
+The WGSL side is one module. Name the fragment entry point `fragmentMain`. A module without a `@vertex` stage gets the default fullscreen-quad vertex stage (`vertexMain`) prepended, and one that declares its own must name it `vertexMain` and emit `@location(0) vUv: vec2<f32>`.
 
 WGSL user uniforms live in `@group(1)`: every non-texture uniform packs into one buffer at `@binding(0)`, each in a 16-byte slot **in the order you passed them**, and textures follow from `@binding(1)`, each with its sampler in the next slot. The GLSL side binds by name instead, with texture uniforms taking slots 1..N.
 
-The filter input is linear, premultiplied colour, and the fragment must return colour in that same representation: no decode on the way in, no encode on the way out. A shader that only moves samples needs no colour conversion at all. Numeric inputs such as UVs, pointer positions and orientation are plain numbers, and a texture you sample as data must resolve to `colorSpace: 'none'`.
+The filter input is linear, premultiplied color, and the fragment must return color in that same representation: no decode on the way in, no encode on the way out. A shader that only moves samples needs no color conversion at all. Numeric inputs such as UVs, pointer positions and orientation are plain numbers, and a texture you sample as data must resolve to `colorSpace: 'none'`.
 
 Both auto-bind `uTexture` (the filter input), `uResolution` (output dimensions) and `uOrientation` (the v-axis sign, below) — you don't declare these in your fragment source unless you want to read them. Write custom uniforms with `setUniform(name, value)` or `setUniforms({ ... })`: they are flushed before each pass AND they invalidate the nodes rendering the filter, which writing into the read-only `uniforms` view could not do. Accepted value types: `number`, `[n, n]`/`[n, n, n]`/`[n, n, n, n]` tuples, `Float32Array`, `Int32Array`, `Texture`, and `RenderTexture`.
 
@@ -263,17 +165,7 @@ Offsets that are not directional — a radial blur kernel, a symmetric neighbour
 
 Filters on a `Container` apply to the container's entire rendered subtree — every child is drawn into an off-screen target first, then the filter chain processes that target. A blur on a container blurs all children together, not individually:
 
-```ts
-import { BlurFilter, Container, Sprite } from '@codexo/exojs/rendering';
-
-declare const hero: Sprite;
-declare const enemy: Sprite;
-
-const world = new Container();
-world.filters = [new BlurFilter({ strength: 2 })];
-world.addChild(hero);   // hero is drawn into container's RT, then blurred
-world.addChild(enemy);  // enemy is drawn into same RT, then blurred
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="blur-group" title="Blur group" />
 
 Filters on individual children inside an unfiltered container each get their own pass. The cost model: one filtered container with N children costs 1 + filter_count passes (children batch into one RT). N individually filtered children cost N * (1 + filter_count) passes.
 
@@ -285,16 +177,7 @@ A drawable's own bounds are not necessarily the bounds of what it finally looks 
 
 Every filter answers one question: *given these logical bounds, what bounds can I produce?* ExoJS asks each filter in the chain in turn, with the previous filter's answer as its input, and allocates the capture domain from the resulting rectangle:
 
-```ts
-import { BlurFilter, Sprite } from '@codexo/exojs/rendering';
-
-declare const sprite: Sprite; // 100 x 50 logical units
-
-// 12 units of reach (3 x 4), then 6 more (3 x 2) out of that result: 18 units
-// on every edge, so the capture domain is 136 x 86 and the composite lands
-// 18 units up-left.
-sprite.filters = [new BlurFilter({ strength: 4 }), new BlurFilter({ strength: 2 })];
-```
+<SourceSnippet source="examples/guides/filters/recipes.ts" region="measure-blur" title="Measure blur" />
 
 Filters that only recolour what they are handed — `ColorMatrixFilter`, `LutFilter`, most custom shader filters — preserve their input bounds and need to do nothing. A custom filter that samples away from its own fragment should override `getOutputBounds` so its result is not clipped:
 
@@ -302,18 +185,18 @@ Filters that only recolour what they are handed — `ColorMatrixFilter`, `LutFil
   source="examples/guides/filters/glow-filter.ts"
   region="custom-filter"
   language="ts"
-  title="examples/guides/filters/glow-filter.ts"
+  title="Custom filter"
 />
 
 The edges move independently, so an effect that only reaches one way — a drop shadow — declares exactly that, and one that reduces its output declares that instead.
 
-The bounds are always in **logical units**, never device pixels. Rendering the same chain on a `pixelRatio: 2` surface allocates twice the texels on each axis; the blur's 12-unit reach is still 12 units.
+The bounds are always in **logical units**, never device pixels. Rendering the same chain on a `pixelRatio: 2` surface allocates twice the texels on each axis. The blur's 12-unit reach is still 12 units.
 
 <Callout type="info" title="A clip still cuts">
 Effects expand what a drawable looks like; `clip` is how you take that back. A node with `clip = true` confines its final, filtered output to its clip region, blur tail included. That is intentional, not a bug — reach for it when a filtered node has to stay inside a panel.
 </Callout>
 
-Mutating a filter after attaching it is enough on its own. `blur.strength = 12` tells every node the filter is attached to that its output is stale, so a `cacheAsTexture` node re-bakes at the new extent; you never have to remove and re-add the filter. A custom filter with state of its own should call `this.invalidate()` after a change that affects what it draws.
+Mutating a filter after attaching it is enough on its own. `blur.strength = 12` tells every node the filter is attached to that its output is stale, so a `cacheAsTexture` node re-bakes at the new extent. You never have to remove and re-add the filter. A custom filter with state of its own should call `this.invalidate()` after a change that affects what it draws.
 
 ## Filter resolution
 
@@ -334,7 +217,7 @@ world.filters = [blur];
 Two things to know before reaching for it:
 
 - **A chain shares one target size**, so the whole chain runs at the lowest resolution any of its filters asks for. One filter at `0.5` makes every filter in that list render at `0.5`.
-- **Pixel-valued filter parameters are in logical units**, not target texels. `BlurFilter.strength` covers the same on-screen distance at every resolution and every device pixel ratio; the filter scales it into texels itself. A custom filter that offsets by pixels has to do the same with the `resolution` argument its `apply` receives.
+- **Pixel-valued filter parameters are in logical units**, not target texels. `BlurFilter.strength` covers the same on-screen distance at every resolution and every device pixel ratio. The filter scales it into texels itself. A custom filter that offsets by pixels has to do the same with the `resolution` argument its `apply` receives.
 
 Very large filtered subtrees are clamped: if `bounds × resolution` would exceed the device's maximum texture size, the resolution drops until it fits rather than the frame failing.
 

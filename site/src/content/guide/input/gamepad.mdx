@@ -3,6 +3,7 @@ title: 'Gamepad'
 description: 'Read controller input and support multiple connected gamepads.'
 ---
 
+import { GuideLab } from '../../../components/GuideLab';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import TryIt from '../../../components/TryIt.astro';
@@ -10,74 +11,40 @@ import Callout from '../../../components/Callout.astro';
 
 # Gamepad
 
-ExoJS manages gamepads through four stable slot mailboxes. Each slot is a [`Gamepad`](/ExoJS/api/gamepad/) instance that lives for the application's full lifetime — a physical controller moves in when connected, moves out when disconnected, and your listeners stay attached through both transitions. Address pads by slot (0–3, stable across reconnect) rather than by browser index (which the browser may reassign).
+ExoJS gives each player slot a [`Gamepad`](/ExoJS/api/gamepad/). A slot exists even when no controller is connected. Bind controls to slots 0 through 3 so players can connect after the scene starts.
 
 ## The four-slot model
 
-```ts
-import type { Application } from '@codexo/exojs';
+Connect a controller and press a button. In the [controller lesson](#buttons), South changes the marker opacity and the left stick moves it.
 
-declare const application: Application;
-
-const pad0 = application.input.gamepads[0];  // always exists, may be disconnected
-const pad1 = application.input.getGamepad(1); // same thing, reads more clearly
-
-if (pad0.connected && pad0.info) {
-    console.log(pad0.info.name); // e.g. "Xbox Wireless Controller"
-}
-```
+<SourceSnippet source="examples/guides/gamepad/controller.ts" region="slots" title="Read the first slot" />
 
 The `gamepads` array is always length 4. Check `pad.connected` before reading pad state. Convenience accessors on the input system:
 
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.input.hasGamepad               // true when at least one pad is connected
-application.input.connectedGamepadCount    // how many slots are occupied
-application.input.firstConnectedGamepad    // first in slot order, or null
-application.input.connectedGamepads        // subset of gamepads[] that are connected
-```
+| Property on `app.input` | Result |
+| --- | --- |
+| `hasGamepad` | Whether any slot is occupied |
+| `connectedGamepadCount` | Number of occupied slots |
+| `firstConnectedGamepad` | First occupied slot, or `null` |
+| `connectedGamepads` | All occupied slots |
 
 <Callout type="warning" title="A gamepad is invisible until its first button press">
-On most browsers a connected controller isn't reported until the user presses a button - a security restriction. The four slots already exist in `init`. Check `app.input.connectedGamepads` for actual devices and listen for `onGamepadConnected` for later arrivals.
+Some browsers wait for a button press before reporting a controller. Ask players to press a button before you show a disconnected state.
 </Callout>
 
 ## Lifecycle: connect and disconnect
 
-Subscribe to lifecycle signals at either level:
+Subscribe to a slot to follow one controller. Use the input system to observe every slot.
 
-```ts
-import type { Application } from '@codexo/exojs';
+<SourceSnippet source="examples/guides/gamepad/controller.ts" region="connection" title="Watch for a controller" />
 
-declare const application: Application;
-const pad0 = application.input.getGamepad(0);
-
-// Per-slot — fires only for that specific slot
-pad0.onConnect.add(() => {
-    console.log('Controller connected to slot 0');
-});
-pad0.onDisconnect.add(() => {
-    console.log('Slot 0 disconnected');
-});
-
-// Global — fires for any slot
-application.input.onGamepadConnected.add(pad => {
-    console.log(`Controller connected to slot ${pad.slot}`);
-});
-application.input.onGamepadDisconnected.add(pad => {
-    console.log(`Slot ${pad.slot} disconnected`);
-});
-```
-
-Listeners survive disconnect/reconnect cycles. A binding registered on an empty slot activates automatically when a pad connects later.
+Listeners stay attached to their slot when a player unplugs a controller.
 
 ## Slot strategies
 
 Two strategies control how slots fill and empty, set via `input.gamepadSlotStrategy` in the application options:
 
-- **`'sticky'`** (default): Each pad keeps its slot. A disconnect leaves a gap; the next pad fills the lowest empty slot. This preserves button-prompts like "Press A (controller 1)" across reconnect.
+- **`'sticky'`** (default): Each pad keeps its slot. A disconnect leaves a gap. The next pad fills the lowest empty slot. This preserves button prompts like "Press A (controller 1)" across reconnect.
 - **`'compact'`**: On disconnect, higher-numbered slots shift down to keep `gamepads[0..N-1]` densely populated. "Controller 2" becomes "controller 1" if the first player disconnects. Use this for local multiplayer where player number maps directly to slot.
 
 When a compact shift occurs, `pad.onPadReassigned` fires on the receiving slot with the source slot it moved from.
@@ -86,36 +53,7 @@ When a compact shift occurs, `pad.onPadReassigned` fires on the receiving slot w
 
 The [`GamepadButton`](/ExoJS/api/gamepad-button/) namespace provides 24 named button channels. Buttons use cross-platform semantic names rather than per-console labels:
 
-```ts
-import { Gamepad, GamepadButton } from '@codexo/exojs/input';
-
-declare const pad: Gamepad;
-declare const player: {
-    jump(): void;
-    attack(value: number): void;
-    stopAttack(): void;
-};
-
-// --- Binding-style listeners (attach to a specific pad) ---
-pad.onTrigger(GamepadButton.South, () => {
-    player.jump();  // A on Xbox, ✕ on PlayStation, B on Switch
-});
-
-pad.onActive(GamepadButton.West, value => {
-    player.attack(value);  // X on Xbox, □ on PlayStation, Y on Switch
-});
-pad.onStop(GamepadButton.West, () => {
-    player.stopAttack();
-});
-
-// --- Signal-style listeners (per-button transition events) ---
-pad.onButtonDown.add((button, value) => {
-    console.log(`${button.constructor.name} pressed at ${value}`);
-});
-pad.onButtonUp.add((button, value) => {
-    console.log(`${button.constructor.name} released`);
-});
-```
+<SourceSnippet source="examples/guides/gamepad/controller.ts" region="buttons" title="Dim the marker with South" />
 
 The buttons you usually reach for:
 
@@ -133,13 +71,11 @@ The buttons you usually reach for:
 
 The [`GamepadButton` API reference](/ExoJS/api/gamepad-button/) lists the full 24-button namespace including `Guide`, `Share`, `Capture`, `Touchpad`, and `Paddle1–Paddle4` for Elite/Edge/Steam Deck controllers.
 
-<Callout type="invalid" title="Not every pad has every input">
-Paddles, a second stick, touchpads and rumble are all controller-specific — a detached Joy-Con has no right stick, a basic pad has no paddles or actuators. Gate optional inputs with `pad.hasChannel(channel)` and rumble with `pad.canVibrate` before wiring them, so absent hardware fails gracefully rather than silently.
-</Callout>
-
-For timing diagnostics, [`app.input.onCapture`](/ExoJS/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held; keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
+For timing diagnostics, [`app.input.onCapture`](/ExoJS/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held. Keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
 
 ## Axes
+
+<GuideLab kind="stick" client:visible />
 
 The [`GamepadAxis`](/ExoJS/api/gamepad-axis/) namespace provides both split-direction and aggregate signed channels:
 
@@ -159,44 +95,26 @@ GamepadAxis.LeftStickX      GamepadAxis.LeftStickY
 GamepadAxis.RightStickX     GamepadAxis.RightStickY
 ```
 
-A single signed value per axis — negative is left/up, positive is right/down. The callback receives the full -1..1 range, making a single line of code drive 2D movement:
+Negative X moves left and negative Y moves up. The marker returns to the center when you release the stick.
 
-```ts
-import { Gamepad, GamepadAxis } from '@codexo/exojs/input';
+<SourceSnippet source="examples/guides/gamepad/controller.ts" region="axes" title="Move the marker with the left stick" />
 
-declare const pad: Gamepad;
-const move = { x: 0, y: 0 };
-
-pad.onActive(GamepadAxis.LeftStickX, value => {
-    move.x = value;  // -1..1, already deadzoned
-});
-pad.onStop(GamepadAxis.LeftStickX, () => {
-    move.x = 0;
-});
-pad.onActive(GamepadAxis.LeftStickY, value => {
-    move.y = value;
-});
-pad.onStop(GamepadAxis.LeftStickY, () => {
-    move.y = 0;
-});
-```
-
-Aggregate channels are bipolar — they preserve the full signed range and apply a deadzone (default 0.2). Values within the deadzone read as 0.
+The stick uses both axes to measure distance from the center. At or below the default radius of 0.2, both channels read zero. Beyond it, the remaining travel maps to a magnitude from 0 to 1 without changing direction.
 
 **Touchpad channels** (`TouchpadX/Y`, `Touchpad2X/Y`) cover PlayStation and Steam Deck touchpad surfaces in 0..1 range.
 
 ## Capability detection
 
-Not every controller has every button or axis. A detached Joy-Con has no right stick; a basic pad has no paddles. Use `hasChannel()` to build prompts for the device currently connected. Rebuild these hints on connection or reassignment, when the slot may represent a different controller:
+Not every controller has every button or axis. A detached Joy-Con has no right stick. A basic pad has no paddles. Use `hasChannel()` to build prompts for the device currently connected. Rebuild these hints on connection or reassignment, when the slot may represent a different controller:
 
 <SourceSnippet
   source="examples/guides/gamepad/capability-probe.ts"
   region="capability-probe"
   language="ts"
-  title="examples/guides/gamepad/capability-probe.ts"
+  title="Capability probe"
 />
 
-Binding to a channel the pad doesn't declare is harmless — the listener simply never fires — but `hasChannel()` lets you offer alternative controls or skip setup entirely.
+Binding to a channel the pad doesn't declare is harmless — the listener never fires — but `hasChannel()` lets you offer alternative controls or skip setup entirely.
 
 ## Local multiplayer: one map per pad
 
@@ -206,34 +124,22 @@ An action binds the semantic control — `GamepadButton.South`, not "player 2's 
   source="examples/guides/gamepad/versus.ts"
   region="two-players"
   language="ts"
-  title="examples/guides/gamepad/versus.ts"
+  title="Two players"
 />
 
-The two maps are completely independent, and neither binding mentions a slot — which is exactly why both players can share one saved control scheme. A pad is runtime context, never part of a binding and never serialized.
+Both players can share a saved control scheme. Assign the controller slot when the player joins.
 
 Keyboard and gamepad multiplayer works the same way, with one map per player: one built from `Keyboard` channels and one given a `gamepad`. ExoJS deliberately derives no player identity of its own — "keyboard plus pad 0" means whatever your game decides it means.
 
-<Callout type="info" title="Slots are runtime, not identity">
-`Gamepad.slot` is stable for the application's lifetime, which makes it a good runtime handle - but it says nothing about which human is holding the device, so it never reaches a save file. Assign a player when they join each session. After a disconnect, confirm who is holding the replacement before restoring control.
-</Callout>
-
 ## Device family and button prompts
 
-Gameplay binds `GamepadButton.South` regardless of hardware. A prompt UI needs the opposite: what does THIS device print on that button, and which icon set should it draw?
+Bind the action to `GamepadButton.South`. Ask the connected device for the label to show in the prompt.
 
-```ts
-import type { Gamepad, GamepadMappingFamily } from '@codexo/exojs/input';
-
-declare const pad: Gamepad;
-declare const icons: Partial<Record<GamepadMappingFamily, string>>;
-
-const iconSet = pad.family === null ? 'keyboard' : icons[pad.family];
-const label = pad.getLabel('ButtonSouth'); // "A" on Xbox, "Cross" on PlayStation, "B" on Switch
-```
+<SourceSnippet source="examples/guides/gamepad/controller.ts" region="label" title="Show the label for the connected device" />
 
 `family` is the value to key your own artwork on — Xbox, PlayStation, Switch Pro, Joy-Con (left and right separately), Steam Controller, Steam Deck, arcade stick, or the generic dual-analog fallback. `getLabel` resolves against the connected device rather than only its family, so a DualShock 4 reports `Share` and a DualSense `Create` for the same `Select` control.
 
-ExoJS ships no glyph assets. Choosing and drawing the artwork stays yours; `family` and `getLabel` are what make that choice a one-liner.
+Supply your own artwork if you want to show icons alongside the labels.
 
 ## Describing an unrecognised device
 
@@ -254,7 +160,7 @@ const dancePad = new GamepadMapping({
 });
 ```
 
-Pass `layout: GamepadMappingLayout.Raw` when the indices follow the device's raw HID report order rather than the W3C standard layout; a raw mapping is discarded automatically if the browser turns out to normalise that device after all.
+Pass `layout: GamepadMappingLayout.Raw` when the indices follow the device's raw HID report order rather than the W3C standard layout. A raw mapping is discarded automatically if the browser turns out to normalise that device after all.
 
 ## Vibration
 
@@ -264,14 +170,14 @@ The Web Gamepad API exposes dual-rumble actuators on most modern controllers. Ch
   source="examples/guides/gamepad/capability-probe.ts"
   region="vibration"
   language="ts"
-  title="examples/guides/gamepad/capability-probe.ts"
+  title="Stop vibration on teardown"
 />
 
 `vibrate()` is async and resolves when the effect finishes or is cancelled. Call `stopVibration()` to cut a running effect short (e.g. when the player releases a trigger). Both methods are silent no-ops on unsupported hardware.
 
 ## Per-pad vs. global listeners
 
-Two patterns coexist:
+Choose a listener based on which slots you need to watch.
 
 | Pattern | How | Lifecycle |
 |---------|-----|-----------|
@@ -283,13 +189,13 @@ Use a scene-attached action map for a player whose controls include a specific s
 
 ## Connected-gamepad detection at init
 
-The `gamepads` array is populated before `init` runs, but the browser's gamepad API only reports connected pads after a button press on some platforms (a browser security restriction). In `init`, check `app.input.connectedGamepads`; if empty, wait for the `onGamepadConnected` signal:
+Read `app.input.firstConnectedGamepad` in `init`. Refresh the selection whenever a controller connects or disconnects.
 
 <SourceSnippet
   source="examples/guides/gamepad/capability-probe.ts"
   region="hotplug"
   language="ts"
-  title="examples/guides/gamepad/capability-probe.ts"
+  title="Follow the first connected controller"
 />
 
 Unplug the first pad with a second pad connected. The example above refreshes its selected slot from the current list. Disconnect both and it becomes `null`; reconnect either and the scene can display its prompts again. Each `subscribe` returns an unsubscribe function that `this.track` runs when the scene ends permanently, so the global listeners do not outlive it.
@@ -298,12 +204,12 @@ Unplug the first pad with a second pad connected. The example above refreshes it
 
 <ExamplePreview chapter="input" slug="gamepad" />
 
-Visual gamepad state display: buttons, sticks, D-pad, and triggers mapped to on-screen sprites.
+Press a button, pull a trigger, then move each stick. Match each input to the highlighted control.
 
 <a id="multi-gamepad"></a>
 <ExamplePreview chapter="application-scenes" slug="multi-view-split-screen" />
 
-Two players, each controlled by a separate gamepad slot or keyboard, with a camera following each one.
+Move one player with the keyboard or a gamepad and watch which camera follows.
 
 <TryIt
   examples={['input/gamepad', 'application-scenes/multi-view-split-screen']}

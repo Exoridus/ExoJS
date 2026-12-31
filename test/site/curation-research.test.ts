@@ -7,11 +7,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SceneNode } from '#core/SceneNode';
 
-const guide = readFileSync('site/src/content/guide/input/mouse-and-pointer.mdx', 'utf8');
+const gestures = readFileSync('examples/guides/mouse-and-pointer/recipes.ts', 'utf8');
 
 describe('executable teaching contracts', () => {
   it.each([Math.PI / 2, -Math.PI / 2])('follows a screen-space gesture of %s radians in the same direction', angleDelta => {
-    const callback = /application\.input\.onRotate\.add\(angleDelta => \{([\s\S]*?)\n\}\);/.exec(guide)?.[1];
+    const callback = /application\.input\.onRotate\.add\(angleDelta => \{([\s\S]*?)\n\s*\}\);/.exec(gestures)?.[1];
     expect(callback).toBeDefined();
     const map = new SceneNode();
     runInNewContext(callback!, { angleDelta, map });

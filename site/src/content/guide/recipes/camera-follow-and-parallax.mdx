@@ -13,17 +13,17 @@ Parallax means layers at different depths move at different rates relative to th
 
 ## Camera follow
 
-A `Camera2D` controls what portion of the world is visible. A `View` combines that camera with a viewport, root and optional destination. Use `camera.follow(node)`, or the forwarding `view.follow(node)`, for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot; a parent node with a zero pivot is useful when that parent is the intended target. The first example retains the positional View constructor, which creates and owns its camera, and renders the world through that same View:
+A `Camera2D` controls what portion of the world is visible. A `View` combines that camera with a viewport, root and optional destination. Use `camera.follow(node)`, or the forwarding `view.follow(node)`, for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot. A parent node with a zero pivot is useful when that parent is the intended target. The first example retains the positional View constructor, which creates and owns its camera, and renders the world through that same View:
 
 <Callout type="hint" title="Lerp the camera centre for a smooth follow">
-Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight = 1 - Math.exp(-response * delta)` and `cur += (target - cur) * weight`. This exponential response remains bounded for long frames; the response is measured per second.
+Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight = 1 - Math.exp(-response * delta)` and `cur += (target - cur) * weight`. This exponential response remains bounded for long frames. The response is measured per second.
 </Callout>
 
 <SourceSnippet
   source="examples/guides/camera-follow-and-parallax/camera.ts"
   region="camera-follow"
   language="ts"
-  title="examples/guides/camera-follow-and-parallax/camera.ts"
+  title="Camera follow"
 />
 
 For a time-based follow, leave automatic following disabled and interpolate the center in `update`. If a view already follows the player, call `clearFollow()` before taking control of its center for a pan or cutscene:
@@ -32,10 +32,10 @@ For a time-based follow, leave automatic following disabled and interpolate the 
   source="examples/guides/camera-follow-and-parallax/camera.ts"
   region="camera-smoothing"
   language="ts"
-  title="examples/guides/camera-follow-and-parallax/camera.ts"
+  title="Camera smoothing"
 />
 
-A larger response catches up faster. `View.follow(target, { lerp })` instead uses a fraction per rendered frame; the same `lerp` value feels different at 60 and 144 Hz. Choose the explicit exponential update when the intended response is time-based.
+A larger response catches up faster. `View.follow(target, { lerp })` instead uses a fraction per rendered frame. The same `lerp` value feels different at 60 and 144 Hz. Choose the explicit exponential update when the intended response is time-based.
 
 ## Compose a camera rig
 
@@ -59,13 +59,13 @@ For example, pan up over an obstacle and finish at a fixed landmark. Supply its 
 
 <SourceSnippet source="examples/guides/camera-follow-and-parallax/landmark-reveal.ts" region="landmark-reveal" language="ts" title="A curved reveal ending at a fixed landmark" />
 
-The middle point bends the curve; the shot passes through the two endpoints. Create the spline when the reveal starts so its cached lengths can be reused for the whole shot. To move another object along the same rail at a speed in world units per second, accumulate distance from `speed * delta` and sample `path.positionAtDistance(distance, position)` into a reusable vector. At `path.length` the sample reaches the endpoint. For a sequence that owns the shot, use `yield* context.waitFor(revealLandmark(camera, landmark), { cancelOnExit: true })`.
+The middle point bends the curve. The shot passes through the two endpoints. Create the spline when the reveal starts so its cached lengths can be reused for the whole shot. To move another object along the same rail at a speed in world units per second, accumulate distance from `speed * delta` and sample `path.positionAtDistance(distance, position)` into a reusable vector. At `path.length` the sample reaches the endpoint. For a sequence that owns the shot, use `yield* context.waitFor(revealLandmark(camera, landmark), { cancelOnExit: true })`.
 
-While a controller owns a camera, that camera's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and the controller's `shake()` method for the controlled shot. Registered controllers freeze with a paused scene, including direct controller `update()` calls. A cut requested during pause stays pending until the scene resumes. Controllers release the camera when retained or detached; a detached controller can be driven standalone and no longer follows its former scene's pause state. Destroy a standalone controller to release its claim. A controller constructed through a View also ends when that View is destroyed; a controller constructed directly from Camera2D follows the camera's lifetime.
+While a controller owns a camera, that camera's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and the controller's `shake()` method for the controlled shot. Registered controllers freeze with a paused scene, including direct controller `update()` calls. A cut requested during pause stays pending until the scene resumes. Controllers release the camera when retained or detached. A detached controller can be driven standalone and no longer follows its former scene's pause state. Destroy a standalone controller to release its claim. A controller constructed through a View also ends when that View is destroyed. A controller constructed directly from Camera2D follows the camera's lifetime.
 
 <ExamplePreview chapter="showcase" slug="camera-rig-director" />
 
-Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. The camera blends into the player/scout group and the cancelled sequence skips the boss impact. Press 5 to see the authored rail drawn and traveled; press 1 to return to player follow.
+Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. The camera blends into the player/scout group and the cancelled sequence skips the boss impact. Press 5 to see the authored rail drawn and traveled. Press 1 to return to player follow.
 
 ## Pointer-driven parallax
 
@@ -75,7 +75,7 @@ For menu screens, background effects, or mouse-driven depth, offset layers propo
   source="examples/guides/camera-follow-and-parallax/parallax.ts"
   region="mouse-parallax"
   language="ts"
-  title="examples/guides/camera-follow-and-parallax/parallax.ts"
+  title="Mouse parallax"
 />
 
 The speed multiplier per layer creates the illusion of depth. A background layer with `speed = 0.15` moves slowly — it feels far away. A foreground layer with `speed = 0.6` moves quickly — it feels close. The pointer offset from the logical canvas center gives direction: moving the mouse right shifts layers left, as if the "camera" moved right.
@@ -92,7 +92,7 @@ For side-scrolling games, offset background layers relative to the camera positi
   source="examples/guides/camera-follow-and-parallax/parallax.ts"
   region="scroll-parallax"
   language="ts"
-  title="examples/guides/camera-follow-and-parallax/parallax.ts"
+  title="Scroll parallax"
 />
 
 Define `factor` as the fraction of camera travel visible on screen. With a shared unrotated, fixed-zoom View, set each layer to `base + (1 - factor) * travel`, where `travel = camera.center.x - initialCenterX`. The View subtracts the camera travel, leaving a screen displacement of `-factor * travel`. For 100 units of camera travel, a layer at factor 0.3 moves 30 units left on screen while a foreground object at factor 1 moves 100. Try swapping the sky and hills factors in the program below and watch their apparent depths reverse. Factor 1 leaves an object fixed in the world; factor 0 cancels scrolling so it remains fixed on screen. Use `scene.ui` for a real screen-space HUD.
@@ -103,7 +103,7 @@ This program draws its own clouds, hills, player, and ground, mounts the canvas,
 
 <SourceSnippet source="examples/guides/camera-follow-and-parallax/parallax.ts" region="parallax-scene" language="ts" title="Camera follow, parallax, and world picking in one application" />
 
-Picking uses the same View and logical canvas size as rendering. Passing a View to `context.render` does not reconfigure automatic world-pointer routing; a custom interactive world also needs its interaction View configured. This recipe does manual picking only. For zoom, rotation, shake, or split views, convert through the actual rendered View and viewport instead of extending this horizontal parallax formula by guesswork.
+Picking uses the same View and logical canvas size as rendering. Passing a View to `context.render` does not reconfigure automatic world-pointer routing. A custom interactive world also needs its interaction View configured. This recipe does manual picking only. For zoom, rotation, shake, or split views, convert through the actual rendered View and viewport instead of extending this horizontal parallax formula by guesswork.
 
 ## Wide layers
 
@@ -113,7 +113,7 @@ Parallax layers need to be wider than the viewport, or you see edges when the ca
   source="examples/guides/camera-follow-and-parallax/tiling-a-parallax-layer.ts"
   region="tiling-a-parallax-layer"
   language="ts"
-  title="examples/guides/camera-follow-and-parallax/tiling-a-parallax-layer.ts"
+  title="Tiling a parallax layer"
 />
 
 ## Examples

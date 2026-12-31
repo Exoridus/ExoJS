@@ -7,7 +7,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Build and deploy
 
-A `create-exo-app` project produces static HTML, JavaScript, and assets. Deploy the production output, not the source tree or the development server. No ExoJS server process is required for a client-only application; any backend services your game uses remain a separate concern.
+A `create-exo-app` project produces static HTML, JavaScript, and assets. Deploy the production output, not the source tree or the development server. No ExoJS server process is required for a client-only application. Any backend services your game uses remain a separate concern.
 
 ## Verify the production output
 
@@ -55,7 +55,7 @@ Use a static host that can serve the entire output with correct relative paths a
 
 For GitHub Pages or another CI-based host, use its maintained deployment workflow and publish the contents of `dist/` as the site root. A publish directory containing `dist/index.html` one level down produces the wrong URL layout. Keep hosting credentials in the host's secret store, outside the JavaScript bundle.
 
-Verify JavaScript MIME types, font and media responses, HTTPS, and any required CORS headers. Both `text/javascript` and other standards-compatible JavaScript MIME types can be valid; an HTML fallback or `text/plain` response for a module is a common failure.
+Verify JavaScript MIME types, font and media responses, HTTPS, and any required CORS headers. Both `text/javascript` and other standards-compatible JavaScript MIME types can be valid. An HTML fallback or `text/plain` response for a module is a common failure.
 
 ## Using a release bundle without a bundler
 
@@ -81,7 +81,7 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
 </script>
 ```
 
-Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see [Upgrade a pre-0.20 project](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) for the replacement patterns.
+Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20. See [Upgrade a pre-0.20 project](/ExoJS/guide/shipping/deployment/#upgrade-a-pre-020-project) for the replacement patterns.
 
 The debug bundle (`exo.debug.esm.js`) is external-Core and needs the root, `/rendering`, `/math` and `/input` resolved to the same ESM tree, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
 
@@ -89,7 +89,7 @@ The debug bundle (`exo.debug.esm.js`) is external-Core and needs the root, `/ren
 
 Test the application's actual capability requirements. Automatic backend selection does not supply a missing shader language, unsupported target format, or raw WebGPU implementation of your own code. Surface a useful startup or feature-disabled state instead of leaving a blank canvas.
 
-A Content Security Policy must permit the resources the application actually uses. Blob-backed workers and worklets require particular policy allowances; use [Typed worklets and workers](/ExoJS/guide/shipping/typed-worklets-and-workers/) for that boundary rather than adding broad allowances speculatively.
+A Content Security Policy must permit the resources the application actually uses. Blob-backed workers and worklets require particular policy allowances. Use [Typed worklets and workers](/ExoJS/guide/shipping/typed-worklets-and-workers/) for that boundary rather than adding broad allowances speculatively.
 
 Audio needs a user-gesture path. Fonts and cross-origin media need successful requests and appropriate access. Persistent asset storage is not an application-shell service worker; [Offline and caching](/ExoJS/guide/assets/offline/) explains what the loader does and does not make available offline.
 
@@ -152,4 +152,4 @@ Import maps require module scripts and a JavaScript MIME type for every file the
 
 ### TypeScript resolution
 
-Core's declarations resolve under `"moduleResolution": "bundler"` and under `node16`/`nodenext`; every shipped declaration names its imports with explicit `.js` specifiers. No consumer `paths` mapping or `skipLibCheck` is needed.
+Core's declarations resolve under `"moduleResolution": "bundler"` and under `node16`/`nodenext`. Every shipped declaration names its imports with explicit `.js` specifiers. No consumer `paths` mapping or `skipLibCheck` is needed.

@@ -15,7 +15,7 @@ Use it for a canvas-based game, visualization, tool, or interactive surface. It 
 
 An [`Application`](/ExoJS/api/application/) owns the canvas, rendering backend, frame loop, and application-level services. A [`Scene`](/ExoJS/api/scene/) organizes one screen or activity: it loads resources, sets up objects, updates state, and chooses what to draw.
 
-The scene's `root` is a hierarchy of drawable objects. Adding a child makes it part of the default scene draw; override `draw(context)` when you need to choose views, subtrees, or render targets. The separate `scene.ui` layer is a screen-fixed overlay and is rendered automatically. Scene-scoped services follow the scene's lifetime; application-scoped services can be shared across scenes.
+The scene's `root` is a hierarchy of drawable objects. Adding a child makes it part of the default scene draw. Override `draw(context)` when you need to choose views, subtrees, or render targets. The separate `scene.ui` layer is a screen-fixed overlay and is rendered automatically. Scene-scoped services follow the scene's lifetime; application-scoped services can be shared across scenes.
 
 You do not need custom renderers, an entity-component framework, or an extension to draw your first object. Begin with one application and one scene, then add structure when the project needs it.
 

@@ -112,3 +112,19 @@ describe('guide excerpts and previews', () => {
     }
   });
 });
+
+describe('published guide material', () => {
+  it.each(GUIDE_CHAPTERS)('ships a poster for each scene and uses real inputs in $path', ({ path }) => {
+    const body = bodyOf(path);
+    expect(body).not.toMatch(/\bdeclare const\b/u);
+
+    for (const [, file] of body.matchAll(/<SourceSnippet\b[^>]*source="([^"]+)"/gu)) {
+      expect(readFileSync(file, 'utf8')).not.toMatch(/\bdeclare const\b/u);
+    }
+
+    for (const [, chapter, slug] of body.matchAll(/<ExamplePreview\s+chapter="([\w-]+)"\s+slug="([\w-]+)"/gu)) {
+      const poster = readFileSync(`site/public/guide-posters/${chapter}/${slug}.webp`);
+      expect(poster.toString('ascii', 8, 12)).toBe('WEBP');
+    }
+  });
+});

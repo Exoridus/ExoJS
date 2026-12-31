@@ -50,21 +50,23 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await page.goto(`${baseUrl}guide/recipes/pause-menu/`);
     // Previews hydrate when they come into view.
     await page.locator('.example-preview').first().scrollIntoViewIfNeeded();
-    const start = page.getByRole('button', { name: /^Play Preview/u }).first();
+    const start = page.getByRole('button', { name: /Run scene/u, disabled: false }).first();
     await start.focus();
     await page.keyboard.press('Enter');
-    const stop = page.getByRole('button', { name: 'Stop preview' });
+    const stop = page.getByRole('button', { name: 'Stop', exact: true });
     await stop.focus();
     await page.keyboard.press('Enter');
     await start.waitFor();
     assert.equal(await start.evaluate(button => button === document.activeElement), true, 'Stopping a preview loses keyboard focus');
-    await page.keyboard.press('Tab');
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.classList.contains('embed-source')),
-      true,
-      'The source cannot be scrolled',
-    );
-    checks.push('stopping a preview returns focus, and its source is the next stop');
+    const preview = page.locator('.example-preview').first();
+    assert.equal(await preview.locator('iframe').count(), 0);
+    await preview.getByRole('tab', { name: 'Scene' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await preview.getByRole('button', { name: 'Copy source' }).waitFor();
+    assert((await preview.locator('pre.astro-code span').count()) > 0);
+    await page.keyboard.press('ArrowLeft');
+    assert(await start.isVisible());
+    checks.push('stopping a preview returns focus and the keyboard opens highlighted source');
 
     // Inline code styling must not reach a code block inside a list item.
     await page.goto(`${baseUrl}guide/assets/tiled-maps/`);

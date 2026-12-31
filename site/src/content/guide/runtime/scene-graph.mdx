@@ -3,13 +3,14 @@ title: 'Scene graph'
 description: 'Parent-child structure, transform inheritance, render order, masks, and how the tree stays composable.'
 ---
 
+import { GuideLab } from '../../../components/GuideLab';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
 # Scene graph
 
-A scene's drawables form a tree: every renderable node has zero or one parent and zero or more children. Transforms cascade down the tree, drawing follows the tree's order, and you compose larger groups by nesting smaller ones. The result is that "this object follows that object" stops being a special case — it's the default.
+Attach a weapon to a character and it moves with the character. Each node can have one parent and any number of children. The parent sets the coordinate system for its children.
 
 ## Containers and nodes
 
@@ -17,16 +18,7 @@ A scene's drawables form a tree: every renderable node has zero or one parent an
 
 A character can own its equipment directly:
 
-```ts
-import { Sprite, type Texture } from '@codexo/exojs/rendering';
-
-declare const playerTexture: Texture;
-declare const weaponTexture: Texture;
-
-const player = new Sprite(playerTexture);
-const weapon = new Sprite(weaponTexture).setPosition(18, 4);
-player.addChild(weapon);
-```
+<SourceSnippet source="examples/guides/scene-graph/layers.ts" region="equipment" title="Attach a weapon" />
 
 Use a `Node2D` or `Container` when a structural grouping has no geometry of its own. Nodes without children share an empty child list and do not allocate child indices, aggregate render bounds or retained child plans. Specialized composites can impose a narrower rule: `Graphics` owns its generated meshes and still accepts only mesh children.
 
@@ -36,7 +28,6 @@ Every scene starts with one container already in place — `this.root`. Adding a
   source="examples/guides/scene-graph/layers.ts"
   region="add-children"
   language="ts"
-  title="examples/guides/scene-graph/layers.ts"
 />
 
 For larger scenes, build sub-containers and add nodes to them instead:
@@ -45,29 +36,31 @@ For larger scenes, build sub-containers and add nodes to them instead:
   source="examples/guides/scene-graph/layers.ts"
   region="layers"
   language="ts"
-  title="examples/guides/scene-graph/layers.ts"
 />
 
-Nodes can be added, removed, and moved between compatible parents at any time. Native 2D admission is checked at runtime as well as by TypeScript. A future spatial node cannot silently enter this transform hierarchy; composition goes through an explicit view and texture.
+Nodes can be added, removed, and moved between compatible parents at any time. Native 2D admission is checked at runtime as well as by TypeScript. To include a spatial scene in a 2D hierarchy, render its view to a texture.
 
 ## Transforms cascade
 
-When a parent transforms, its children move with it. If you set the parent's position to `(100, 0)` and a child's position to `(20, 0)`, the child renders at world position `(120, 0)`:
+The player starts at (100, 50). Its weapon sits 20 units to the right in local coordinates.
 
 <SourceSnippet
   source="examples/guides/scene-graph/layers.ts"
   region="nested-nodes"
   language="ts"
-  title="examples/guides/scene-graph/layers.ts"
 />
 
-Now moving `this.player` moves the head and body together. Rotating the player rotates them around the player's pivot. The same applies to scale.
+Moving the player moves its weapon too. Rotate the player to swing the weapon around the player's pivot.
 
 Each node carries its own transform. Helpers such as `setPosition`, `setRotation`, `setScale`, `setShear` and `setPivot` describe where the node lives relative to its parent. Positions are local units; rotation and shear angles are degrees. The owned `node.transform` access object exposes the same authoritative position, scale, pivot, rotation and shear state. It is created only on first access. Sprites separately provide `setAnchor(...)`, which derives a pivot from the geometry's size.
 
-Use `node.transform.getWorldMatrix(out)` or `node.getWorldTransform()` for true world coordinates. Under a `RetainedGroup`, internal render matrices and `getBounds()` can be group-relative; the world queries cross that boundary. The transform access object also provides `toWorld`, `toLocal` and `getInverseWorldMatrix`, with caller-owned output storage. An inverse query throws before changing its output when the authored transform or an ancestor is singular.
+Use `node.transform.getWorldMatrix(out)` or `node.getWorldTransform()` for true world coordinates. Under a `RetainedGroup`, internal render matrices and `getBounds()` can be group-relative. The world queries cross that boundary. The transform access object also provides `toWorld`, `toLocal` and `getInverseWorldMatrix`, with caller-owned output storage. An inverse query throws before changing its output when the authored transform or an ancestor is singular.
 
 For a parent with a zero pivot at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by positive 90 degrees and the same child origin becomes world `(100, 30)`: ExoJS node rotation turns local +X toward -Y. The child's stored position has not changed. Keep camera conversion separate: `Camera2D` supplies projection and a `View` maps it to a presentation.
+
+<GuideLab kind="transform" client:visible />
+
+<GuideLab kind="pivot" client:visible />
 
 ## Shear
 
@@ -78,86 +71,37 @@ Shear changes the directions of the local basis axes. ExoJS preserves its existi
 
 Both are in degrees, consistent with `rotation`. Use the compound setter when setting both at once:
 
-```ts
-import { Sprite } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/scene-graph/layers.ts" region="shear" title="Slant the character" />
 
-declare const hero: Sprite;
-
-hero.shearX = 15;         // local +X tilts toward +Y
-hero.shearY = -5;         // local +Y tilts toward -X
-
-hero.setShear(15, -5);    // one invalidation for both angles
-hero.transform.setShear(10); // same state; sets both angles to 10
-```
-
-The pivot is subtracted first, then the basis `[[scaleX, tan(shearY)], [tan(shearX), scaleY]]` is applied, then negative rotation, then position is added. Shear coefficients are not multiplied by scale in this preserved convention. Parent transforms compose afterward. Angles near odd multiples of 90 degrees are ill-conditioned; a basis with `scaleX * scaleY - tan(shearX) * tan(shearY) = 0` has no unique inverse. Bounds use the transformed geometry's axis-aligned envelope, while picking uses its actual geometry.
-
-Common uses:
-- **Pseudo-3D effects** — slant a floor or wall tile without a shader.
-- **UI slant** — angled buttons or callout boxes.
-- **Squash/stretch animation** — combine with scale for directional deformation.
-- **Impact lean** — have a character sprite lean into movement or absorb a hit.
+The pivot is subtracted first, then the basis `[[scaleX, tan(shearY)], [tan(shearX), scaleY]]` is applied, then negative rotation, then position is added. Shear coefficients are not multiplied by scale in this preserved convention. Parent transforms compose afterward. Angles near odd multiples of 90 degrees are ill-conditioned. A basis with `scaleX * scaleY - tan(shearX) * tan(shearY) = 0` has no unique inverse. Bounds use the transformed geometry's axis-aligned envelope, while picking uses its actual geometry.
 
 ## Render order
 
-Children render in the order they were added. The first child drawn ends up at the back; the last child drawn ends up on top. To put a sprite in front of another, add it later — or change its position in the parent's child list:
+Children render in the order they were added. The first child drawn ends up at the back. The last child drawn ends up on top. To put a sprite in front of another, add it later — or change its position in the parent's child list:
 
 <SourceSnippet
   source="examples/guides/scene-graph/layers.ts"
   region="draw-order"
   language="ts"
-  title="examples/guides/scene-graph/layers.ts"
 />
 
-For dynamic z-order - characters that need to layer correctly based on their y position - assign `zIndex` to each child. ExoJS resolves sibling order from `zIndex` during render-plan playback (tie-breaker: child list order), without mutating `container.children`. A renderable parent paints its own geometry before its children. Its `zIndex` places the whole subtree among its siblings; a child's `zIndex` orders within that subtree and cannot escape it. Painter ordering is separate from coordinate-space depth.
-
-<Callout type="info" title="Add order is paint order">
-Children paint in the order you add them — last added sits on top. For depth that changes at runtime (a character stepping behind a wall), set `zIndex` rather than reordering the child list.
-</Callout>
+For dynamic z-order - characters that need to layer correctly based on their y position - assign `zIndex` to each child. ExoJS resolves sibling order from `zIndex` during render-plan playback (tie-breaker: child list order), without mutating `container.children`. A renderable parent paints its own geometry before its children. Its `zIndex` places the whole subtree among its siblings. A child's `zIndex` orders within that subtree and cannot escape it. Painter ordering is separate from coordinate-space depth.
 
 ## Adding, removing, and rearranging
 
 The container API covers the common cases:
 
-```ts
-import { Container } from '@codexo/exojs/rendering';
+<SourceSnippet source="examples/guides/scene-graph/layers.ts" region="reorder" title="Reorder siblings" />
 
-declare const parent: Container;
-declare const child: Container;
-declare const a: Container;
-declare const b: Container;
-const index = 0;
-
-parent.addChild(child);              // append (variadic — pass multiple)
-parent.addChildAt(child, index);     // insert at a specific index
-parent.removeChild(child);           // remove by reference
-parent.removeChildAt(index);         // remove by index
-parent.removeChildren();             // clear all children
-parent.swapChildren(a, b);           // swap two children's positions
-parent.setChildIndex(child, index);  // move a child to a new position
-```
-
-Removing a child doesn't destroy it — you can keep the reference and re-add it later. Destroy the node separately when it should no longer own resources or participate in the scene at all.
-
-<Callout type="pitfall" title="removeChild doesn't free the node">
-`removeChild` only detaches — the node keeps its textures, listeners and children in memory, ready to re-add. When you're done with it for good, call `destroy()` too, or it lingers as a leak.
+<Callout type="pitfall" title="Detach or destroy?">
+Use `removeChild` to move a node or reuse it later. Call `destroy()` to release its resources and detach it permanently. Adding a destroyed node throws.
 </Callout>
-
-The reverse direction needs no bookkeeping: `destroy()` unlinks the node from its parent for you, so `child.destroy()` on its own leaves no dangling entry in the child list. A destroyed node is permanently spent, though — re-adding one throws rather than silently rendering nothing.
 
 ## Finding nodes
 
 Keep a reference to the nodes your code drives — that is the cheapest lookup there is. For a subtree you did not build yourself, such as an instantiated prefab, `find` returns the first descendant of a class and `findAll` returns every one:
 
-```ts
-import { Container, Sprite } from '@codexo/exojs/rendering';
-
-declare const level: Container;
-declare const isAwake: (sprite: Sprite) => boolean;
-
-const player = level.find(Sprite, { name: 'player' });   // Sprite | null
-const sleepers = level.findAll(Sprite, { name: 'enemy', where: sprite => !isAwake(sprite) });
-```
+<SourceSnippet source="examples/guides/scene-graph/layers.ts" region="find" title="Find the character and coins" />
 
 Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/guide/runtime/components/) instead — it is index-driven.
 
@@ -169,7 +113,7 @@ Each level is independent: rotating the player rotates everything inside it with
 
 ## Inherited modulation and composed opacity
 
-`modulate` multiplies each compatible descendant's colour in linear light, including the node's own geometry. `alpha` multiplies each descendant's coverage independently. A drawable's existing `tint` affects only its own geometry. Set `modulate` to a `Color`, or call `setModulate`; after mutating the returned colour in place, call `invalidateContent()` just as for an in-place tint mutation.
+`modulate` multiplies each compatible descendant's color in linear light, including the node's own geometry. `alpha` multiplies each descendant's coverage independently. A drawable's existing `tint` affects only its own geometry. Set `modulate` to a `Color`, or call `setModulate`. After mutating the returned color in place, call `invalidateContent()` just as for an in-place tint mutation.
 
 `groupOpacity` fades the completed subtree once, after its internal blending and filters. It creates an offscreen composition boundary when below one. Two overlapping children at `alpha = 0.5` accumulate coverage; two opaque children composed first and then faded with `groupOpacity = 0.5` retain their internal occlusion. Simple inherited tint and alpha do not require an offscreen capture.
 
@@ -193,18 +137,7 @@ Filters, clipping, masks and texture caching remain independent effects. A deep 
 
 Each render node has a `mask` property that clips its rendering to a shape. The mask source can be a `Rectangle`, a `Texture`, another `RenderNode`, or `null` (no mask). Masks are applied during render, not during transform — children of a masked container are still positioned normally, but only the visible region is drawn.
 
-```ts
-import { Container } from '@codexo/exojs/rendering';
-import { Rectangle } from '@codexo/exojs/math';
-
-declare const sceneRoot: Container;
-declare const world: Container;
-
-const viewport = new Container();
-viewport.mask = new Rectangle(0, 0, 400, 300);
-viewport.addChild(world);
-sceneRoot.addChild(viewport);
-```
+<SourceSnippet source="examples/guides/scene-graph/layers.ts" region="mask" title="Clip the world to a viewport" />
 
 This pattern is useful for HUD windows, minimaps, and any area where you want to clip a complex subtree to a simple shape.
 
@@ -220,11 +153,11 @@ Compare transformed corners against an independent scalar reference while changi
 
 <ExamplePreview chapter="scene-graph" slug="nested-transforms" />
 
-Watch the nested transforms, then change a child's local position while leaving its parent unchanged. Next change only the parent's rotation. The child's local numbers stay the same while its world position moves. Use the source's hierarchy to predict which descendants inherit each change.
+Tap the scene or press Space to pause. Press Right to rotate the parent by 15 degrees. Compare the changing world positions with the fixed local offsets.
 
 <ExamplePreview chapter="scene-graph" slug="pivot-and-anchor" />
 
-How `setPivot` and `setAnchor` change where a node rotates and where its position points.
+Tap to pause, then press Right to step through the rotation. The red crosses mark the pivots and the cyan outlines show the bounds.
 
 <ExamplePreview chapter="debug-layer" slug="pointer-and-hittest" />
 
@@ -236,4 +169,4 @@ Move the pointer to carry the mask across the picture. Tap or press Space to swi
 
 ## Where to go next
 
-Continue with [Components](/ExoJS/guide/runtime/components/), which attaches state and per-frame behaviour to the nodes in this tree. For cameras and screen coordinates, go to [Coordinates, cameras, and split views](/ExoJS/guide/runtime/coordinates-and-views/).
+Continue with [Components](/ExoJS/guide/runtime/components/), which attaches state and per-frame behavior to the nodes in this tree. For cameras and screen coordinates, go to [Coordinates, cameras, and split views](/ExoJS/guide/runtime/coordinates-and-views/).

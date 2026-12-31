@@ -1,7 +1,10 @@
 import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 
-declare const unit: { tileX: number; tileY: number; movement: number };
-declare const highlight: (x: number, y: number, cost: number) => void;
+const unit = { tileX: 4, tileY: 6, movement: 5 };
+
+const highlight = (x: number, y: number, cost: number): void => {
+  console.log(`Tile (${x}, ${y}) costs ${cost}`);
+};
 
 const grid = new GridSpace(64, 40, { cellSize: 32 });
 const pathfinder = new Pathfinder();

@@ -17,7 +17,7 @@ Since v0.21 a lighting system can belong to the scene that registers it. Import 
 
 | Model | Use it for | Important boundary |
 | --- | --- | --- |
-| `ForwardLighting` | Per-sprite material lighting, including authored normals. | Each lit fragment considers the active lights; the light count is capacity-bounded. It does not cast the screen-space shadows of the other models. |
+| `ForwardLighting` | Per-sprite material lighting, including authored normals. | Each lit fragment considers the active lights. The light count is capacity-bounded. It does not cast the screen-space shadows of the other models. |
 | `LightmapLighting` | Lights and registered shadows over a composed frame. | It owns frame passes and offscreen targets. Normal mapping uses registered surfaces in a prepass. |
 | `RadianceLighting` | Light propagation and source-sized penumbrae through occluding geometry. | It samples a radiance field, needs a renderable float target, and has different visual and cost characteristics. Registered normal surfaces are shaded against, with the finest cascade's four directions as the only angular resolution. |
 
@@ -41,7 +41,7 @@ Replace `src/main.ts` in the minimal starter with the complete program below. Ch
 
 <SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="A scene-owned lightmap, point light and wall occluder" />
 
-Adding the options-only lightmap to `this.systems` creates its renderer. Preparing the scene leaves the current frame alone. On activation the lightmap installs its frame passes, the lamp joins the system, and the wall registers its outline. Retention withdraws these registrations and the passes. Restoration reinstates them. The scene owns the system and its root owns the nodes. The light emits illumination; add a separate drawable if the lamp itself should be visible.
+Adding the options-only lightmap to `this.systems` creates its renderer. Preparing the scene leaves the current frame alone. On activation the lightmap installs its frame passes, the lamp joins the system, and the wall registers its outline. Retention withdraws these registrations and the passes. Restoration reinstates them. The scene owns the system and its root owns the nodes. The light emits illumination. Add a separate drawable if the lamp itself should be visible.
 
 A light or enabled occluder component first looks in `scene.systems`. One lighting system there wins. With none, the member looks for a single system in `app.systems`. Two or more at the selected level leave it unregistered, even if another level has a single candidate. Adding or removing systems re-evaluates automatic membership. If two systems serve different layers, call `lighting.add(lamp)` to choose one explicitly. That registration survives removal from the scene tree. Release it with `lighting.remove(lamp)`. If the lamp is still attached, it can join automatically on a later registry change or scene activation. Use `lamp.enabled = false` to switch off its light while keeping its registration.
 
@@ -65,7 +65,7 @@ Choose the blocking geometry to match what casts the shadow. `new OccluderCompon
 
 A component withdraws its source when disabled or detached. Use its second argument, `{ lighting }`, to choose a system explicitly and keep that component lifetime. For map-wide or separately owned geometry, register directly with `lighting.occludeFrom(source)` and release that explicit registration with `lighting.stopOccluding(source)`. If an active component also uses the source, it keeps casting until that component releases it.
 
-Use geometry the project already owns when it matches the desired shadow. A tree canopy and its trunk may need different visual and shadow shapes; that is a reason for a separate occluder, not a missing flag on `Sprite`.
+Use geometry the project already owns when it matches the desired shadow. A tree canopy and its trunk may need different visual and shadow shapes. That is a reason for a separate occluder, not a missing flag on `Sprite`.
 
 Alpha and mesh extraction have boundaries. A render texture is not a synchronously readable alpha image. An animated atlas can reuse a silhouette per frame, but changing pixels inside the same frame rectangle is not the same cache key. A deforming mesh or video texture does not automatically become a newly traced outline every frame.
 
@@ -77,15 +77,15 @@ Drag the light past the rectangular wall and cross-shaped sprite. Watch each sha
 
 ## Normal maps
 
-Forward lighting reads normals from a `LitMaterial`; lightmap and radiance lighting use `normalsFrom` to register a drawable and its normal source. Without a registered normal source, those paths light that surface without the normal prepass contribution. Radiance weights the four directions the finest cascade holds by what the surface takes of each, as if every ray arrived at a fixed elevation over the plane, so a flat normal keeps the light it had without normals and ambient and bounce are not changed by the weighting; the light direction is resolved coarsely, so a strongly tilted normal shades with a harder edge than under lightmap. A normal map changes surface response; it does not create occluding geometry.
+Forward lighting reads normals from a `LitMaterial`; lightmap and radiance lighting use `normalsFrom` to register a drawable and its normal source. Without a registered normal source, those paths light that surface without the normal prepass contribution. Radiance weights the four directions the finest cascade holds by what the surface takes of each, as if every ray arrived at a fixed elevation over the plane, so a flat normal keeps the light it had without normals and ambient and bounce are not changed by the weighting. The light direction is resolved coarsely, so a strongly tilted normal shades with a harder edge than under lightmap. A normal map changes surface response. It does not create occluding geometry.
 
 The default authored convention is OpenGL-style tangent space: red points right, green points toward the top of the image, and blue points out of the sprite plane. For a DirectX-style asset, declare `new NormalMap(texture, { convention: 'directx' })`. Flipping the green channel is not the same operation as flipping the texture vertically, and neither changes the engine's y-down world coordinates.
 
-A normal map is sampled as numeric data, so it must resolve to exactly `colorSpace: 'none'`: a loaded image declares that itself, and a `DataTexture` already is numeric. A map that resolves to `'srgb'` is rejected, because an sRGB view would hardware-decode the normal, and so is `'linear-srgb'`, which is still colour. The check repeats when a lit draw consumes the map, so a texture reinterpreted after the `NormalMap` was built fails there.
+A normal map is sampled as numeric data, so it must resolve to exactly `colorSpace: 'none'`: a loaded image declares that itself, and a `DataTexture` already is numeric. A map that resolves to `'srgb'` is rejected, because an sRGB view would hardware-decode the normal, and so is `'linear-srgb'`, which is still color. The check repeats when a lit draw consumes the map, so a texture reinterpreted after the `NormalMap` was built fails there.
 
-Colour and data stay separate throughout. Albedo textures are ordinary sRGB colour. Light and ambient `Color` values are authored sRGB and are converted to linear light once, and the light term is accumulated and multiplied against albedo in linear light. Normal maps, the lightmap's own accumulation buffers and radiance transport records are numeric and never pass through a colour transform.
+Colour and data stay separate throughout. Albedo textures are ordinary sRGB color. Light and ambient `Color` values are authored sRGB and are converted to linear light once, and the light term is accumulated and multiplied against albedo in linear light. Normal maps, the lightmap's own accumulation buffers and radiance transport records are numeric and never pass through a color transform.
 
-Use the same atlas layout for albedo and normals. A material binding is shared by the sprites using that material, so a second atlas generally needs its own corresponding material. `AlphaNormals` derives surface detail from a silhouette; it cannot reconstruct interior detail that the alpha channel does not contain.
+Use the same atlas layout for albedo and normals. A material binding is shared by the sprites using that material, so a second atlas generally needs its own corresponding material. `AlphaNormals` derives surface detail from a silhouette. It cannot reconstruct interior detail that the alpha channel does not contain.
 
 The normal prepass of the lightmap and radiance models stores one normal per covered pixel. Overlapping registered surfaces resolve by registration order within that prepass, not by an inferred full scene ordering. Test layered surfaces rather than assuming that a single normal buffer describes every overlap.
 
@@ -107,7 +107,7 @@ A cookie is a mask carried by a light. Its coordinates follow the light's boundi
 
 Frame lighting uses the active `app.rendering.view` for its light field, normal prepass, and occluder collection. A custom scene camera must be assigned there while that scene owns the frame. Passing a different view only to `context.render(root, { view })` changes that draw, while frame lighting continues to use the active world view. Keep the same view object for both and restore the previous active view when its owning scene releases it. Check camera panning and zoom with a fixed light and caster to detect a mismatch.
 
-`DirectionalLight` travels along its world rotation and casts parallel shadows. Its `elevationSlope` describes the slope used for surface illumination; it does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
+`DirectionalLight` travels along its world rotation and casts parallel shadows. Its `elevationSlope` describes the slope used for surface illumination. It does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
 
 Keep `fieldMargin` large enough to include the upstream geometry that should shadow the visible scene. It defaults to `0.25` of the view width and height on each side. Geometry outside that collected region is unavailable to the shadow calculation. Inspect the same world location while panning and zooming: a caster within the margin should continue shading the receiver when the caster itself leaves the image. Increasing ambient light cannot restore missing blocking geometry.
 
@@ -127,24 +127,24 @@ The same field may feed both, for example a flame that glows and also dims the l
 | `fieldEmission` (source) | Bounded GPU gather; not shadowed, not attenuated by a medium, ignores normals | Not accepted | Cascade emitter: propagates, is stopped by occluders, is attenuated by a medium |
 | `densityMedium` transmittance | Per light ray to each receiver; multiplies shadow | Per lit fragment and light | Along every cascade walk, so it also dims bounce |
 | `densityMedium` in-scattering | Single scattering per light, independent of the normal | Single scattering per light | Single scattering on the gathered light, scaled by normal shading when normals are registered |
-| Occluders | Shadow term | No shadows | End each walk; the medium behind a wall contributes nothing |
+| Occluders | Shadow term | No shadows | End each walk. The medium behind a wall contributes nothing |
 
-Scattering is single-order with an isotropic phase function in all three: a receiver in a medium column of density `rho` glows by `scattering * (1 - exp(-sigma * rho * scatteringDepth))` of the light that reached it. There is no multiple scattering, scattered light does not illuminate other receivers, and a varying medium is sampled along walks with a bounded midpoint rule. RadianceLighting takes both options at construction and keeps them for the system's lifetime; the model, costs and measured references are in the lighting package's density-medium reference.
+Scattering is single-order with an isotropic phase function in all three: a receiver in a medium column of density `rho` glows by `scattering * (1 - exp(-sigma * rho * scatteringDepth))` of the light that reached it. There is no multiple scattering, scattered light does not illuminate other receivers, and a varying medium is sampled along walks with a bounded midpoint rule. RadianceLighting takes both options at construction and keeps them for the system's lifetime. The model, costs and measured references are in the lighting package's density-medium reference.
 
 ## Radiance quality and temporal behavior
 
-Radiance settings control field sampling, directional coverage, and the represented region. Start with the default field, then vary one quality parameter while moving lights and the camera. Inspect thin walls, near-source regions, screen edges, and overlapping emitters; a still image does not reveal temporal sampling artifacts.
+Radiance settings control field sampling, directional coverage, and the represented region. Start with the default field, then vary one quality parameter while moving lights and the camera. Inspect thin walls, near-source regions, screen edges, and overlapping emitters. A still image does not reveal temporal sampling artifacts.
 
-Bounced light uses prior-frame information. Setting `bounce` to zero removes that contribution; it does not turn radiance into forward lighting. Test the temporal response your scene can tolerate instead of describing a sampled field as an exact light-transport solution.
+Bounced light uses prior-frame information. Setting `bounce` to zero removes that contribution. It does not turn radiance into forward lighting. Test the temporal response your scene can tolerate instead of describing a sampled field as an exact light-transport solution.
 
 To isolate light crossing a wall, freeze the emitter clear of the occluder, turn off bounce and compare a receiver behind the wall with the same point when the lamp is disabled. Check the doorway separately so an unobstructed path cannot skew the comparison.
 
 ## HDR, filters, and ownership
 
-`lighting.hdr` reports whether the active path accumulates with headroom above one. Lightmap lighting can fall back to an `rgba8` target where its float target is unavailable; that clips earlier and changes what a thresholded bloom can detect. Radiance has its own float-target requirement. Inspect capabilities rather than assuming that one model's fallback applies to another.
+`lighting.hdr` reports whether the active path accumulates with headroom above one. Lightmap lighting can fall back to an `rgba8` target where its float target is unavailable. That clips earlier and changes what a thresholded bloom can detect. Radiance has its own float-target requirement. Inspect capabilities rather than assuming that one model's fallback applies to another.
 
-A post filter operates on the shaded frame, and the application's output transform still runs after it. Lighting accumulation headroom and the application's working format are separate switches: lighting can accumulate above one internally, but the frame only carries values above display white to the output transform when `rendering.color.workingFormat` is `'hdr'`; on the default SDR working target they clip when the lit frame is written. Exposure and tone mapping belong to the output transform, not to a bloom or a filter. Keep source colour interpretation, lighting accumulation, and display conversion conceptually separate, and read [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) for the output side.
+A post filter operates on the shaded frame, and the application's output transform still runs after it. Lighting accumulation headroom and the application's working format are separate switches: lighting can accumulate above one internally, but the frame only carries values above display white to the output transform when `rendering.color.workingFormat` is `'hdr'`. On the default SDR working target they clip when the lit frame is written. Exposure and tone mapping belong to the output transform, not to a bloom or a filter. Keep source color interpretation, lighting accumulation, and display conversion conceptually separate, and read [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) for the output side.
 
-The lighting system owns its renderer resources. Light nodes, occluder sources, the host, normal sources, and filters supplied by the caller retain their own ownership. Track or dispose caller-created resources at their actual lifetime boundary; do not destroy a shared loader texture to remove one light.
+The lighting system owns its renderer resources. Light nodes, occluder sources, the host, normal sources, and filters supplied by the caller retain their own ownership. Track or dispose caller-created resources at their actual lifetime boundary. Do not destroy a shared loader texture to remove one light.
 
 Use the [Lighting API](/ExoJS/api/lighting/) for exact registration and capability contracts and [Performance](/ExoJS/guide/debugging/performance/) to measure the complete effect rather than a fixed pass-count slogan.

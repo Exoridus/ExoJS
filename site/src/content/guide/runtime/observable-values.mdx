@@ -24,7 +24,7 @@ health.value = 90; // Object.is equality: no second notification
 stop();
 ```
 
-A handle provides `value`, `subscribe(listener)`, and `map(project)` through `ReadonlyObservable<T>`. Subscriptions do not run initially. Keep the returned disposer with the subscriber's owner, or use an owned effect when you want an initial reaction and automatic dependency tracking. `destroy()` removes an observable's subscriptions; its last value remains readable.
+A handle provides `value`, `subscribe(listener)`, and `map(project)` through `ReadonlyObservable<T>`. Subscriptions do not run initially. Keep the returned disposer with the subscriber's owner, or use an owned effect when you want an initial reaction and automatic dependency tracking. `destroy()` removes an observable's subscriptions. Its last value remains readable.
 
 An ordinary object or array uses replacement semantics. In-place mutation needs the explicit existing change protocol:
 
@@ -45,9 +45,9 @@ A valid mutation revision is preserved even when object identity stays the same.
 
 `player.health` is a `number`; `player.health -= 10` writes its underlying cell. Undecorated properties stay ordinary properties. `@observable` accepts public and private instance auto-accessors, not fields, static members, or getter-only properties. Accessing a decorated property before its initializer ran throws, so base constructors must not read subclass state before subclass initialization.
 
-`@computed` accepts public or private instance getters. It keeps a separate memo for each instance. An inherited decorated getter uses that instance's dependencies; an override follows normal JavaScript getter dispatch. An ordinary getter also participates in tracking when a consumer reads it, but receives no shared memo of its own.
+`@computed` accepts public or private instance getters. It keeps a separate memo for each instance. An inherited decorated getter uses that instance's dependencies. An override follows normal JavaScript getter dispatch. An ordinary getter also participates in tracking when a consumer reads it, but receives no shared memo of its own.
 
-These are standard TypeScript decorators, supported by TypeScript 5 and newer. Do not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. The repository checks TypeScript's standard decorator contexts and compiles executable decorator tests. Vite/OXC alone in the checked toolchain preserves standard decorator syntax; use the existing `exojs()` build preset from `@codexo/exojs-build`, its small `createDecoratorPlugin()`, or a standard TypeScript compilation step to lower it. This is syntax translation, not a JSX-expression compiler. No native browser support for uncompiled decorator syntax is assumed.
+These are standard TypeScript decorators, supported by TypeScript 5 and newer. Do not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. The repository checks TypeScript's standard decorator contexts and compiles executable decorator tests. Vite/OXC alone in the checked toolchain preserves standard decorator syntax. Use the existing `exojs()` build preset from `@codexo/exojs-build`, its small `createDecoratorPlugin()`, or a standard TypeScript compilation step to lower it. This is syntax translation, not a JSX-expression compiler. No native browser support for uncompiled decorator syntax is assumed.
 
 Auto-accessors are prototype accessors, not enumerable own data fields. `Object.keys`, object spread, and JSON serialization do not automatically include them. Serialize explicit values or use a separate data record. Struct accessors, below, are enumerable own properties.
 
@@ -68,7 +68,7 @@ stats.inventory = [...stats.inventory, 'sword'];
 
 Each initial ordinary value keeps its value type. The shape is fixed: adding or deleting properties is unsupported. Property replacement is observable; ordinary nested objects and arrays are not deeply observed. `stats.inventory.push('shield')` alone does not notify. Nest `Observable.struct()` explicitly where nested reactive properties are useful.
 
-Destructuring a primitive reads a snapshot: `const { health } = stats` does not remain linked. Use `() => stats.health` or `computed(() => stats.health)` for a live value. Enumeration, spread, and serialization read the current enumerable accessor values; the resulting copy is ordinary data.
+Destructuring a primitive reads a snapshot: `const { health } = stats` does not remain linked. Use `() => stats.health` or `computed(() => stats.health)` for a live value. Enumeration, spread, and serialization read the current enumerable accessor values. The resulting copy is ordinary data.
 
 An explicitly supplied observable remains handle-valued data. `Observable.struct({ health: sharedHealth })` retains the handle, so read and write `stats.health.value` in that intentional case. Replacing `stats.health` replaces the handle itself. The struct does not own or destroy a supplied handle. A nested struct similarly retains its own independent accessor properties.
 
@@ -99,9 +99,9 @@ Computeds are lazy, synchronous, pure, and cached. Only reads performed by the c
 
 Calling the same ordinary helper from two readers performs two separate calculations. Share a computed handle when both consumers should reuse one memo. Methods with arguments are not automatically memoized.
 
-A failed calculation remains invalid and is retried on a subsequent read; the old result is not advertised as current. Recursive computations are diagnosed. State writes inside pure computed and binding calculations are rejected. Return a synchronous value: a Promise is an error, and reads after an asynchronous interruption cannot belong to the completed tracking run.
+A failed calculation remains invalid and is retried on a subsequent read. The old result is not advertised as current. Recursive computations are diagnosed. State writes inside pure computed and binding calculations are rejected. Return a synchronous value: a Promise is an error, and reads after an asynchronous interruption cannot belong to the completed tracking run.
 
-`map`, `combineObservables`, and `live` remain available for explicit handles and use the same core. `combineObservables` keeps its explicit source list; changing that array later does not replace dependencies. `live` accepts observable substitutions; an already evaluated primitive substitution is a snapshot.
+`map`, `combineObservables`, and `live` remain available for explicit handles and use the same core. `combineObservables` keeps its explicit source list; changing that array later does not replace dependencies. `live` accepts observable substitutions. An already evaluated primitive substitution is a snapshot.
 
 <SourceSnippet source="examples/guides/observable-values/combined-hud.tsx" region="combined-hud" language="tsx" title="Shared computed values in a native HUD" />
 
@@ -134,11 +134,11 @@ An updater runs once and untracked. If it throws, this cell is unchanged; unrela
 
 ## Batches and bound methods
 
-`Observable.batch(fn)` is a synchronous public-notification boundary. Nested batches flush at the outermost boundary. Values, versions, and internal invalidation change immediately, so reads and explicitly requested renders inside the batch see each intermediate write. There is no snapshot isolation or rollback; a throw preserves writes and still closes the batch. A Promise result is rejected, and a batch never remains open across `await`.
+`Observable.batch(fn)` is a synchronous public-notification boundary. Nested batches flush at the outermost boundary. Values, versions, and internal invalidation change immediately, so reads and explicitly requested renders inside the batch see each intermediate write. There is no snapshot isolation or rollback. A throw preserves writes and still closes the batch. A Promise result is rejected, and a batch never remains open across `await`.
 
 `@batch` wraps a synchronous method using the same boundary and preserves its receiver, arguments, result, and exception. `@bound` binds a public instance method once during instance initialization and preserves stable identity on repeated reads. It does not batch by itself. A bound base method also binds the most-derived override; static and private methods are rejected. Either decorator order is supported when combining `@bound` and `@batch`. Arrow fields and explicit `.bind()` remain valid alternatives.
 
-Generic `Signal.dispatch()` stays synchronous and delivers each event. Native UI routing batches its complete synchronous operation so model reactions settle after its handlers; it does not discard or combine distinct input events. Visual bindings coalesce writes until demand independently of whether the event handler uses `@batch`.
+Generic `Signal.dispatch()` stays synchronous and delivers each event. Native UI routing batches its complete synchronous operation so model reactions settle after its handlers. It does not discard or combine distinct input events. Visual bindings coalesce writes until demand independently of whether the event handler uses `@batch`.
 
 ## Owned effects
 
@@ -161,17 +161,17 @@ Use `scene.track(new ReactiveEffect(...))` or `DestroyScope.track(...)` for owne
 
 ## Native bindings and demand
 
-`bindProperty(target, key, source)` accepts an explicit handle or tracked reader. It applies the initial value immediately and returns an idempotent disposer. On native nodes, later changes wait for a relevant property read, bounds/layout/input query, or render demand; the same node is updated. `context.render(root)`, direct native rendering, and render-texture paths synchronize relevant work before retained-cache and visibility decisions. Geometry demand does not automatically paint every widget.
+`bindProperty(target, key, source)` accepts an explicit handle or tracked reader. It applies the initial value immediately and returns an idempotent disposer. On native nodes, later changes wait for a relevant property read, bounds/layout/input query, or render demand. The same node is updated. `context.render(root)`, direct native rendering, and render-texture paths synchronize relevant work before retained-cache and visibility decisions. Geometry demand does not automatically paint every widget.
 
-Native property readers remain ordinary values. Unchanged reader results do not invoke setters or invalidate layout/paint caches. Mutable values with explicit change revisions are applied again when needed. Multiple renders in one batch can intentionally demand different intermediate values; there is no unconditional once-per-frame cache.
+Native property readers remain ordinary values. Unchanged reader results do not invoke setters or invalidate layout/paint caches. Mutable values with explicit change revisions are applied again when needed. Multiple renders in one batch can intentionally demand different intermediate values. There is no unconditional once-per-frame cache.
 
 Custom widget `_relayout()` and `_repaint()` preparation hooks are synchronous, like scene lifecycle hooks. Their `Synchronous` return contract rejects async overrides, with a runtime Promise check for JavaScript callers. Prepare native geometry and resources there; ordinary model reactions belong in effects or event handlers. Layout settles before dependent paint preparation, and revisions preserve invalidations raised during preparation.
 
-General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent; use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/guide/runtime/jsx-construction/).
+General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent. Use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/guide/runtime/jsx-construction/).
 
-Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only native property slots that have been bound receive read synchronization. Once tracked, a slot retains its local instrumentation until node destruction so even an unobserved computed can follow local assignments or a replacement binding after unbinding; the old source subscription ends immediately. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding; there is no global getter interception.
+Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only native property slots that have been bound receive read synchronization. Once tracked, a slot retains its local instrumentation until node destruction so even an unobserved computed can follow local assignments or a replacement binding after unbinding. The old source subscription ends immediately. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding. There is no global getter interception.
 
-<SourceSnippet source="examples/ui/player-stats.ts" region="player-stats" title="examples/ui/player-stats.ts" />
+<SourceSnippet source="examples/ui/player-stats.ts" region="player-stats" title="Player stats" />
 
 <ExamplePreview chapter="ui" slug="player-stats" />
 

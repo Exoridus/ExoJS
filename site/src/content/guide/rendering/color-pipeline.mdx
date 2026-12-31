@@ -8,7 +8,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Colour pipeline
 
-ExoJS separates three questions that are easy to blur together: what a sample **means** (sRGB colour, linear colour, or numeric data), how it is **stored** (which texture format), and how it is **presented** (the single transform between the finished frame and the canvas). Getting the first answer right at the source is what lets blending, filtering and lighting behave the same way for every image you load.
+ExoJS separates three questions that are easy to blur together: what a sample **means** (sRGB color, linear color, or numeric data), how it is **stored** (which texture format), and how it is **presented** (the single transform between the finished frame and the canvas). Getting the first answer right at the source is what lets blending, filtering and lighting behave the same way for every image you load.
 
 The working space is linear light with premultiplied alpha. Colour you author or load is decoded into it, everything is composed there, and a single output transform encodes the result for the display once.
 
@@ -18,47 +18,47 @@ Every texture sample is one of three things, and `colorSpace` says which:
 
 | `colorSpace` | Meaning | Typical sources |
 | --- | --- | --- |
-| `'srgb'` | Encoded colour. RGB is decoded to linear light when sampled; alpha stays linear coverage. | PNG, JPEG, WebP, SVG, canvas, video, sRGB KTX2 |
-| `'linear-srgb'` | Colour that is already in linear light. No transfer decode. | Linear-transfer KTX2, procedurally generated linear colour |
+| `'srgb'` | Encoded color. RGB is decoded to linear light when sampled; alpha stays linear coverage. | PNG, JPEG, WebP, SVG, canvas, video, sRGB KTX2 |
+| `'linear-srgb'` | Colour that is already in linear light. No transfer decode. | Linear-transfer KTX2, procedurally generated linear color |
 | `'none'` | Numeric data. Never decoded, premultiplied or tone mapped. | Normal maps, displacement maps, masks, lookup tables, index and parameter tables |
 
-An image, canvas or video source is sRGB colour unless you say otherwise, so ordinary sprites, tilemaps and UI art need nothing extra. Anything that carries numbers rather than colour must be declared, because an sRGB view would hardware-decode the value before your shader or filter reads it. A loaded image declares it in its texture options:
+An image, canvas or video source is sRGB color unless you say otherwise, so ordinary sprites, tilemaps and UI art need nothing extra. Anything that carries numbers rather than color must be declared, because an sRGB view would hardware-decode the value before your shader or filter reads it. A loaded image declares it in its texture options:
 
 ```ts
 export const brickNormals = { type: 'texture', source: 'normals/brick.png', textureOptions: { colorSpace: 'none' } } as const;
 ```
 
-For a loaded image, `'none'` also decodes the file without the browser's own colour conversion, so the bytes reach the GPU exactly as stored. A `DataTexture` already is numeric. `NormalMap`, `DisplacementFilter` and `LutFilter` sample their maps as data and require a texture that resolves to `'none'`. Both `'srgb'` and `'linear-srgb'` describe colour and are rejected for these numeric inputs.
+For a loaded image, `'none'` also decodes the file without the browser's own color conversion, so the bytes reach the GPU exactly as stored. A `DataTexture` already is numeric. `NormalMap`, `DisplacementFilter` and `LutFilter` sample their maps as data and require a texture that resolves to `'none'`. Both `'srgb'` and `'linear-srgb'` describe color and are rejected for these numeric inputs.
 
-A generated texture is classified where it is created. White, black and missing-texture placeholders and canvas-drawn glyphs are colour; SDF glyph atlases, masks, normal maps and transform, index and particle tables are numeric. `Gradient.toTexture` is a colour producer even though it writes through a `DataTexture`: it converts the interpolated sRGB gradient to linear premultiplied samples itself, so the texture holds what a colour shader would have sampled.
+A generated texture is classified where it is created. White, black and missing-texture placeholders and canvas-drawn glyphs are color; SDF glyph atlases, masks, normal maps and transform, index and particle tables are numeric. `Gradient.toTexture` is a color producer even though it writes through a `DataTexture`: it converts the interpolated sRGB gradient to linear premultiplied samples itself, so the texture holds what a color shader would have sampled.
 
 ## Alpha
 
-`alphaMode` states whether a source's RGB is already multiplied by its alpha (`'premultiplied'`) or not (`'straight'`). It describes the data, not how the canvas composites. `premultiplyAlpha` is the upload request that goes with it: a straight-alpha colour source is premultiplied once when it is uploaded, in linear light and before filtering and mip generation, so a bilinear sample at a transparent edge blends colour and coverage together instead of dragging in the colour hidden under transparent pixels. It defaults to on for colour textures, does nothing to a source already premultiplied, and is unavailable for `'none'` data.
+`alphaMode` states whether a source's RGB is already multiplied by its alpha (`'premultiplied'`) or not (`'straight'`). It describes the data, not how the canvas composites. `premultiplyAlpha` is the upload request that goes with it: a straight-alpha color source is premultiplied once when it is uploaded, in linear light and before filtering and mip generation, so a bilinear sample at a transparent edge blends color and coverage together instead of dragging in the color hidden under transparent pixels. It defaults to on for color textures, does nothing to a source already premultiplied, and is unavailable for `'none'` data.
 
-Two limits are worth knowing. A `Canvas` or `ImageBitmap` you hand over may already have lost low-alpha precision, and the engine cannot recover it. And compressed KTX2 blocks are never recompressed: a straight-alpha compressed texture is filtered straight and premultiplied in the draw shader, after filtering, so it does not have the edge guarantee above. For quality-sensitive transparency, ship premultiplied compressed assets or dilate the colour under transparent pixels and author correct mips.
+Two limits are worth knowing. A `Canvas` or `ImageBitmap` you hand over may already have lost low-alpha precision, and the engine cannot recover it. And compressed KTX2 blocks are never recompressed: a straight-alpha compressed texture is filtered straight and premultiplied in the draw shader, after filtering, so it does not have the edge guarantee above. For quality-sensitive transparency, ship premultiplied compressed assets or dilate the color under transparent pixels and author correct mips.
 
 ## Authored colour
 
-`Color`, CSS and hex strings, tints, gradient stops and text colours are **sRGB-authored**. `Color.toArray()` still returns the authored components. The engine converts to linear light where it needs to: a tint is decoded before it multiplies a sample, and a gradient interpolates its stops in sRGB and converts each result to linear light, so a gradient looks the way its stops read. `Color.writeLinear` gives you the linear form without allocating, for CPU-side constants such as a light colour handed to your own shader.
+`Color`, CSS and hex strings, tints, gradient stops and text colors are **sRGB-authored**. `Color.toArray()` still returns the authored components. The engine converts to linear light where it needs to: a tint is decoded before it multiplies a sample, and a gradient interpolates its stops in sRGB and converts each result to linear light, so a gradient looks the way its stops read. `Color.writeLinear` gives you the linear form without allocating, for CPU-side constants such as a light color handed to your own shader.
 
-A custom shader that produces colour must return **linear, premultiplied RGB with linear alpha**. Numeric shader arrays stay numeric, and a shader that samples data reads it without any decode. A custom renderer that draws into the frame must draw into the render target the backend currently has bound, using that target's format, and never straight into the canvas.
+A custom shader that produces color must return **linear, premultiplied RGB with linear alpha**. Numeric shader arrays stay numeric, and a shader that samples data reads it without any decode. A custom renderer that draws into the frame must draw into the render target the backend currently has bound, using that target's format, and never straight into the canvas.
 
 ## Blending and filters
 
-Compositing runs in linear light on premultiplied colour, which is why blends read like light adding instead of encoded numbers adding: 50% white over black is the encoded value 188, where an encoded-space blend gives 128. The named modes follow the W3C equations with a fractional destination alpha:
+Compositing runs in linear light on premultiplied color, which is why blends read like light adding instead of encoded numbers adding: 50% white over black is the encoded value 188, where an encoded-space blend gives 128. The named modes follow the W3C equations with a fractional destination alpha:
 
-- `Normal` is source-over on colour and alpha.
-- `Additive` sums colour without clamping and takes ordinary source-over alpha.
+- `Normal` is source-over on color and alpha.
+- `Additive` sums color without clamping and takes ordinary source-over alpha.
 - `Multiply` and `Screen` use the linear blend function with source-over alpha.
 - `Subtract` keeps its historic attenuation equation, `backdrop * (1 - source)`. It is not arithmetic subtraction.
 - The remaining artistic modes apply their named function to clamped straight RGB. They do not carry values above display white.
 
-Filters follow the same rule. Blur, resampling and mip generation weight colour and alpha together in linear light. `DisplacementFilter` reads its map as data. `BloomFilter` thresholds linear luminance, and its intermediates follow the input's working format: with the HDR working format they are float and keep values above `1`, while the default SDR format keeps its eight-bit range. `ColorMatrixFilter` and `LutFilter` are display-grading tools: they take a `colorSpace` option that defaults to `'srgb'`, convert into that domain, apply and clamp there, and return to linear premultiplied colour, so a matrix written against encoded values keeps its look. Pass `'linear-srgb'` to grade in linear light. A custom `ShaderFilter` receives linear premultiplied colour and returns the same.
+Filters follow the same rule. Blur, resampling and mip generation weight color and alpha together in linear light. `DisplacementFilter` reads its map as data. `BloomFilter` thresholds linear luminance, and its intermediates follow the input's working format: with the HDR working format they are float and keep values above `1`, while the default SDR format keeps its eight-bit range. `ColorMatrixFilter` and `LutFilter` are display-grading tools: they take a `colorSpace` option that defaults to `'srgb'`, convert into that domain, apply and clamp there, and return to linear premultiplied color, so a matrix written against encoded values keeps its look. Pass `'linear-srgb'` to grade in linear light. A custom `ShaderFilter` receives linear premultiplied color and returns the same.
 
 ## Working format and output
 
-Every frame has exactly one output transform, including a frame drawn straight to the canvas. Scene passes and filters run before it, and it runs last: exposure, then a mapping to the displayable range, then the sRGB encode. The default is an eight-bit `Rgba8Srgb` working target, exposure `0` and no tone operator, which reproduces authored colour on an SDR canvas. Configure it through `rendering.color`:
+Every frame has exactly one output transform, including a frame drawn straight to the canvas. Scene passes and filters run before it, and it runs last: exposure, then a mapping to the displayable range, then the sRGB encode. The default is an eight-bit `Rgba8Srgb` working target, exposure `0` and no tone operator, which reproduces authored color on an SDR canvas. Configure it through `rendering.color`:
 
 ```ts
 import { Application } from '@codexo/exojs';
@@ -86,15 +86,15 @@ KTX2 files are read to the native profile described in [Compressed textures and 
 
 ## Migrating
 
-The linear-light pipeline is the only path; there is no switch to restore the previous behaviour. Expect these visible changes.
+The linear-light pipeline is the only path. There is no switch to restore the previous behavior. Expect these visible changes.
 
 - Blends, gradients as textures, blur halos, lighting and bloom look different, generally brighter and less muddy, because they are computed in linear light. This is a change of contract, not a regression to baseline away.
 - `Additive` and `Multiply` alpha follow the equations above, and `Subtract` is documented as attenuation.
 - `BloomFilter.threshold` is linear luminance, so a threshold tuned against encoded values sits at a different point.
 - `ColorMatrixFilter` and `LutFilter` gained a `colorSpace` option that defaults to `'srgb'`, and `LutFilter` now handles premultiplied input correctly.
-- A normal, displacement or lookup image must declare `colorSpace: 'none'`; a texture that resolves to `'srgb'` is rejected where the engine reads it as data.
-- A `RenderTexture` you create holding scene colour should pass `format: TextureFormat.Rgba8Srgb`. The default `Rgba8` still stores values as written.
-- A custom WebGPU or WebGL renderer draws into the bound target and its format, not the canvas, and custom shaders return linear premultiplied colour.
+- A normal, displacement or lookup image must declare `colorSpace: 'none'`. A texture that resolves to `'srgb'` is rejected where the engine reads it as data.
+- A `RenderTexture` you create holding scene color should pass `format: TextureFormat.Rgba8Srgb`. The default `Rgba8` still stores values as written.
+- A custom WebGPU or WebGL renderer draws into the bound target and its format, not the canvas, and custom shaders return linear premultiplied color.
 - KTX2 loading is strict. A missing or malformed descriptor, unsupported primaries or transfer, a transfer that contradicts the format, and inconsistent level data now throw an `AssetDecodeError`. Raw RGBA8 payloads keep every supplied mip level and no longer pass through a browser image decode.
 
 ## Examples

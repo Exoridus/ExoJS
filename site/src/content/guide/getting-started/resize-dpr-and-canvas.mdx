@@ -46,7 +46,7 @@ With `pixelRatio: 2`, an 800×600 canvas renders into a 1600×1200 backing store
   title="Resize to the window"
 />
 
-The first call after adding the listener sets the initial size; the listener keeps it in sync as the window changes. The width and height you pass are logical (CSS) pixels — `pixelRatio` is applied internally, so you never multiply by it yourself.
+The first call after adding the listener sets the initial size. The listener keeps it in sync as the window changes. The width and height you pass are logical (CSS) pixels — `pixelRatio` is applied internally, so you never multiply by it yourself.
 
 ## Re-laying out on size change
 
@@ -64,7 +64,7 @@ The example calls `layout()` every frame from `update`, which is simple and alwa
   source="examples/guides/resize-dpr-and-canvas/custom-sizing.ts"
   region="relayout-on-resize"
   language="ts"
-  title="examples/guides/resize-dpr-and-canvas/custom-sizing.ts"
+  title="Relayout on resize"
 />
 
 The subscription returns an unsubscribe function. `this.track` releases it when the scene ends permanently, so this layout needs no separate listener field or teardown hook. Existing `add` and `remove` calls remain available for direct listener management.
@@ -108,7 +108,7 @@ A policy measures the parent element and sizes the canvas inside it. It never wr
 
 ### Displayed size and sharpness
 
-The CSS size is what the page lays out, but not always what the screen shows. A CSS `transform: scale()` on the canvas or on any element around it changes how large the canvas appears without changing its layout box. If the backing store stays at the layout size, the browser has to resample every finished frame to the size it is shown at, and resampling an already rendered image softens edges and thin text strokes. Rendering more pixels into the same backing store cannot undo that; only a backing store sized to what the screen shows can.
+The CSS size is what the page lays out, but not always what the screen shows. A CSS `transform: scale()` on the canvas or on any element around it changes how large the canvas appears without changing its layout box. If the backing store stays at the layout size, the browser has to resample every finished frame to the size it is shown at, and resampling an already rendered image softens edges and thin text strokes. Rendering more pixels into the same backing store cannot undo that. Only a backing store sized to what the screen shows can.
 
 `CappedResolutionCanvasSizing` and `ResponsiveCanvasSizing` handle this automatically. Their render resolution follows the size the canvas is shown at, so a canvas scaled to 81.25% renders 81.25% of the pixels and the browser shows them one to one. ExoJS checks the displayed size whenever the parent resizes and twice a second otherwise, because no event reports a transform change. Enlarging is capped like the automatic pixel ratio, at two device pixels per CSS pixel. Only plain axis-aligned scaling is compensated: rotation, skew and perspective keep the backing store at the layout size, and a transform applied outside the canvas's own document, such as a scaled `<iframe>`, cannot be seen from inside it. Size the iframe itself instead of transforming it.
 
@@ -175,7 +175,7 @@ document.addEventListener('fullscreenchange', () => {
   source="examples/guides/resize-dpr-and-canvas/custom-sizing.ts"
   region="custom-sizing"
   language="ts"
-  title="examples/guides/resize-dpr-and-canvas/custom-sizing.ts"
+  title="Custom sizing"
 />
 
 `context.apply()` is the only channel into the application: it resizes the backing store (`renderWidth × pixelRatio`), writes the CSS box, moves the logical coordinate system and dispatches `onResize`. `detach()` has to release everything `attach()` created — the application calls it when the policy is replaced and when it is destroyed.

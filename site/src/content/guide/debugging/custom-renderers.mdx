@@ -44,13 +44,13 @@ For ordinary clears use `pass.clear(color)`. A raw backend command is responsibl
 
 Use `@codexo/exojs/rendering/sdk` for the abstract renderer bases and binding helpers. Do not subclass a concrete internal sprite or mesh renderer: its private data path is not an extension contract.
 
-A renderer connects to a backend, records compatible drawables, flushes recorded work, and disconnects to release GPU resources. The registry resolves one renderer per drawable constructor and can follow the prototype chain. Contribute a new drawable type or branch inside its renderer; do not assume that registering a second renderer for the same constructor silently replaces the first.
+A renderer connects to a backend, records compatible drawables, flushes recorded work, and disconnects to release GPU resources. The registry resolves one renderer per drawable constructor and can follow the prototype chain. Contribute a new drawable type or branch inside its renderer. Do not assume that registering a second renderer for the same constructor silently replaces the first.
 
 Package a binding in an application-selected extension as described in [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/). Importing the package should not mutate global registration.
 
 ## Own raw resources deliberately
 
-Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate command encoder that clears the swapchain can overwrite the engine's frame; an unbalanced target or clip stack can corrupt later drawing. Coordinate raw work with the application's pass ordering instead of submitting an unrelated frame from inside `draw`.
+Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate command encoder that clears the swapchain can overwrite the engine's frame. An unbalanced target or clip stack can corrupt later drawing. Coordinate raw work with the application's pass ordering instead of submitting an unrelated frame from inside `draw`.
 
 Recreate resources after backend loss, invalidate cached handles, and release everything on disconnect. Avoid retaining an application's lazily created pass coordinator across device recovery. Provide a supported alternative or a clear capability requirement when the custom path works on only one backend.
 
@@ -60,7 +60,7 @@ The [custom triangle example](/ExoJS/playground/?example=custom-renderers/custom
 
 A renderer that works alone may fail after another renderer, under a mask, inside a retained group, on the second frame, or after device loss. Test empty flushes, repeated connection and teardown, resource growth, interleaving, and the capabilities it claims to support.
 
-[The renderer SDK contract](/ExoJS/guide/debugging/custom-renderers/#the-renderer-sdk-contract) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts; a correct conservative path is preferable to replaying stale GPU state.
+[The renderer SDK contract](/ExoJS/guide/debugging/custom-renderers/#the-renderer-sdk-contract) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts. A correct conservative path is preferable to replaying stale GPU state.
 
 ## The renderer SDK contract
 
@@ -159,7 +159,7 @@ Depth targets clear to the far plane even when the pass contains no depth-writin
 
 ### Extension resource accounting and texture observation
 
-Use `backend.resourceAccounting` for resources allocated by an extension on the native device. Its `GpuResourceAccounting` contract exposes `allocate(bytes)`, `free(bytes)`, `reallocate(previousBytes, nextBytes)`, `recordBufferUpload(bytes)` and `recordTextureUpload(bytes)`, plus `liveBytes`. Account the storage the extension owns, including alignment and sample counts, and pair it with frees during resize, disconnect and destruction. Managed textures and backend-owned buffers are already counted. These values estimate owned storage and submitted transfer bytes; they are not physical VRAM queries or GPU execution timings. Allocating an empty render texture increases storage without inventing a CPU-to-GPU texture transfer.
+Use `backend.resourceAccounting` for resources allocated by an extension on the native device. Its `GpuResourceAccounting` contract exposes `allocate(bytes)`, `free(bytes)`, `reallocate(previousBytes, nextBytes)`, `recordBufferUpload(bytes)` and `recordTextureUpload(bytes)`, plus `liveBytes`. Account the storage the extension owns, including alignment and sample counts, and pair it with frees during resize, disconnect and destruction. Managed textures and backend-owned buffers are already counted. These values estimate owned storage and submitted transfer bytes. They are not physical VRAM queries or GPU execution timings. Allocating an empty render texture increases storage without inventing a CPU-to-GPU texture transfer.
 
 `observeTextureChanges(observer, texture)` accepts the dimension-neutral `TextureChangeObserver` interface. It borrows the texture and returns a disposer. The observer supplies `destroyed`, `invalidateCache()` and the explicitly documented SDK callback `_invalidateTexturePixels()`. Size or payload changes invalidate cached content; unchanged-dimension pixel refreshes use the pixel callback. Dispose on texture reassignment or consumer destruction. The existing `RenderNode` calls use the same path and incur no adapter allocation.
 

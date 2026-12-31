@@ -28,22 +28,7 @@ The application's input system emits these pointer signals:
 
 Each signal's callback receives the `Pointer` instance:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const application: Application;
-declare const crosshair: Sprite;
-declare function placeBuilding(x: number, y: number): void;
-
-application.input.onPointerMove.add(pointer => {
-    crosshair.position.set(pointer.x, pointer.y);
-});
-
-application.input.onPointerTap.add(pointer => {
-    placeBuilding(pointer.x, pointer.y);
-});
-```
+<SourceSnippet source="examples/guides/mouse-and-pointer/recipes.ts" region="bind-building-placement" title="Bind building placement" />
 
 The pointer's `position` is in canvas-local design space — `(0, 0)` is the top-left of the canvas, regardless of CSS size, device pixel ratio, or page scroll.
 
@@ -59,7 +44,7 @@ The pointer's `position` is in canvas-local design space — `(0, 0)` is the top
   source="examples/guides/mouse-and-pointer/pointer-scenes.ts"
   region="pointer-active"
   language="ts"
-  title="examples/guides/mouse-and-pointer/pointer-scenes.ts"
+  title="Pointer active"
 />
 
 The signal-style API (`app.input.onPointerMove`) is typically more ergonomic for pointer input than the binding API, since pointer data includes position, pressure, and tilt — not just an active/inactive boolean.
@@ -74,7 +59,7 @@ Each pointer gets a slot index (0–15). Per-slot channel constants let you trac
   source="examples/guides/mouse-and-pointer/pointer-scenes.ts"
   region="pointer-slots"
   language="ts"
-  title="examples/guides/mouse-and-pointer/pointer-scenes.ts"
+  title="Pointer slots"
 />
 
 For a paint stroke or a two-finger control, keep a position for each active contact ID. A browser cancellation must release the same state as a normal lift. These listeners belong to the application input system, so remove them when their scene ends:
@@ -83,39 +68,14 @@ For a paint stroke or a two-finger control, keep a position for each active cont
   source="examples/guides/mouse-and-pointer/pointer-scenes.ts"
   region="multi-touch"
   language="ts"
-  title="examples/guides/mouse-and-pointer/pointer-scenes.ts"
+  title="Multi touch"
 />
 
 ## Gesture recognition
 
 The input system includes built-in gesture recognizers for common multi-touch patterns:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Container, type View } from '@codexo/exojs/rendering';
-
-declare const application: Application;
-declare const camera: View;
-declare const map: Container;
-declare function showContextMenu(x: number, y: number): void;
-
-application.input.onPinch.add((scale, centerX, centerY) => {
-    const before = camera.screenToWorld(centerX, centerY, application.width, application.height);
-    camera.setZoom(Math.max(0.25, Math.min(4, camera.zoomLevel * scale)));
-    const after = camera.screenToWorld(centerX, centerY, application.width, application.height);
-    camera.setCenter(camera.center.x + before.x - after.x, camera.center.y + before.y - after.y);
-});
-
-application.input.onRotate.add(angleDelta => {
-    // Gestures use clockwise radians; SceneNode uses counterclockwise degrees.
-    map.rotate((-angleDelta * 180) / Math.PI);
-});
-
-application.input.onLongPress.add(pointer => {
-    // pointer held without significant movement for >= 500 ms
-    showContextMenu(pointer.x, pointer.y);
-});
-```
+<SourceSnippet source="examples/guides/mouse-and-pointer/recipes.ts" region="bind-map-gestures" title="Bind map gestures" />
 
 The pinch handler keeps the world point at the two-finger midpoint in place. Try pinching near an edge of the map. Without the center correction the landmark under your fingers drifts toward the edge as you zoom. These gesture events build on the raw pointer signals. They track two pointers for pinch/rotate and a single pointer with a 500 ms timer for long-press. No additional setup is required beyond subscribing.
 
@@ -123,16 +83,7 @@ The pinch handler keeps the world point at the two-finger midpoint in place. Try
 
 Pointer positions are in **design space** (`0..app.width` × `0..app.height`), independent of device pixel ratio or how the canvas is displayed. To map them into scene world coordinates — for placing objects, selecting units, or aiming — pass them through the active view's `screenToWorld`, which undoes the camera's pan / zoom / rotation:
 
-```ts
-import { Pointer } from '@codexo/exojs/input';
-import { View } from '@codexo/exojs/rendering';
-
-declare const pointer: Pointer;
-declare const view: View;
-
-const world = view.screenToWorld(pointer.x, pointer.y);
-// world.x, world.y are now in scene world space
-```
+<SourceSnippet source="examples/guides/mouse-and-pointer/recipes.ts" region="read-world-point" title="Read world point" />
 
 The inverse is `worldToScreen(worldX, worldY)`, and the two round-trip. The two-argument form maps over the view's design space — the size it was created or resized with — so zooming changes how much world is visible but not which pointer coordinates are accepted. If the default centered camera is active (no pan/zoom), design space already equals world space, so `screenToWorld` is the identity and no mapping is needed. `app.screenToWorld(x, y)` maps through the active camera.
 
@@ -146,7 +97,7 @@ A `Sprite` (or any `RenderNode`) can be made interactive and draggable directly:
   source="examples/guides/mouse-and-pointer/pointer-scenes.ts"
   region="draggable-sprite"
   language="ts"
-  title="examples/guides/mouse-and-pointer/pointer-scenes.ts"
+  title="Draggable sprite"
 />
 
 Setting `interactive = true` makes the sprite participate in hit testing. Setting `draggable = true` lets the user drag it with the pointer — the engine handles pointer tracking and position updates.
@@ -155,22 +106,7 @@ Setting `interactive = true` makes the sprite participate in hit testing. Settin
 
 By default a node is picked by its bounds — the axis-aligned box for an unrotated node, the true oriented box once it is rotated or sheared. That is right for a rectangular sprite and wrong for almost anything else: a circular button claims its corners, and an L-shaped panel claims the notch it does not cover. Set `hitArea` to a `Rectangle`, `Circle`, `Ellipse` or `Polygon` and that shape decides the pick instead:
 
-```ts
-import { Circle, Polygon, Vector } from '@codexo/exojs/math';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const knob: Sprite;
-declare const panel: Sprite;
-
-// A round knob: the bounds corners stop responding.
-knob.interactive = true;
-knob.hitArea = new Circle(32, 32, 32);
-
-// A concave L-shape - containment is an even-odd ray cast, so the notch
-// between the two arms is a miss, not a hit.
-panel.interactive = true;
-panel.hitArea = new Polygon([new Vector(0, 0), new Vector(60, 0), new Vector(60, 60), new Vector(120, 60), new Vector(120, 120), new Vector(0, 120)]);
-```
+<SourceSnippet source="examples/guides/mouse-and-pointer/recipes.ts" region="set-hit-areas" title="Set hit areas" />
 
 The shape is in the node's **local** space, the same space its untransformed geometry lives in. The pointer position is mapped back through the inverse of the node's global transform before the test, so the region rotates, scales and moves with the node and never needs recomputing — the opposite of `cullArea`, which is world-space and does go stale when its node moves.
 
@@ -185,17 +121,13 @@ Setting `hitArea` back to `null` restores the bounds test.
 
 The `Pointer` instance passed to every signal callback carries the properties you typically need:
 
-```ts
-import { Pointer } from '@codexo/exojs/input';
-
-declare const pointer: Pointer;
-
-pointer.x, pointer.y   // design-space pixel position (0..app.width, 0..app.height)
-pointer.position       // Vector with current x and y
-pointer.buttons        // bitmask: 1=left, 2=right, 4=middle
-pointer.isPrimary      // true for mouse or first finger to touch
-pointer.type           // 'mouse', 'touch', or 'pen'
-```
+| Property | Meaning |
+| --- | --- |
+| `pointer.x, pointer.y` | design-space pixel position (0..app.width, 0..app.height) |
+| `pointer.position` | Vector with current x and y |
+| `pointer.buttons` | bitmask: 1=left, 2=right, 4=middle |
+| `pointer.isPrimary` | true for mouse or first finger to touch |
+| `pointer.type` | 'mouse', 'touch', or 'pen' |
 
 For hover-vs-drag discrimination, check `pointer.down` in `onPointerMove` — it fires for every movement, including when no button is pressed. The API reference documents the full property set including `pressure`, `tiltX`/`tiltY` (pen tilt), `pressPosition`/`releasePosition`, `maxDistanceFromPress` (the press excursion tap/swipe logic is built on), and `currentState`.
 

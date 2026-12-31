@@ -33,7 +33,7 @@ Omit `--template` to use the interactive picker, or choose one explicitly:
 | `ui-app` | A settings screen using the Core UI widgets. |
 | `audio-reactive` | Shapes and animation driven by an audio analyser. |
 
-The specialized templates include more systems; they are starting projects, not prerequisites for learning the engine. Template availability follows the version of `create-exo-app` you run. This Guide describes the repository's current template set, which may be ahead of an older installed release.
+The specialized templates include more systems. They are starting projects, not prerequisites for learning the engine. Template availability follows the version of `create-exo-app` you run. This Guide describes the repository's current template set, which may be ahead of an older installed release.
 
 ## Project layout
 
@@ -55,13 +55,13 @@ my-game/
 
 `src/main.ts` creates the application, registers the scene class, mounts the canvas, and awaits `app.start(MainScene)`. `src/scenes/MainScene.ts` holds the objects, frame updates, and drawing. The next chapter explains both files using the maintained template source.
 
-Keep asset files under `public/assets/` when you want them served unchanged. `public/` is not part of the URL: `public/assets/hero.png` is requested as `assets/hero.png`. A loader `basePath` can supply the common directory; do not repeat it in individual asset paths. With `loader: { basePath: 'assets/' }`, `new Sprite('hero.png')` loads it when the scene first needs it, as [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/#the-short-path-construct-from-a-path) explains. Deployment under a subdirectory needs the base-path treatment in [Deployment](/ExoJS/guide/shipping/deployment/).
+Keep asset files under `public/assets/` when you want them served unchanged. `public/` is not part of the URL: `public/assets/hero.png` is requested as `assets/hero.png`. A loader `basePath` can supply the common directory. Do not repeat it in individual asset paths. With `loader: { basePath: 'assets/' }`, `new Sprite('hero.png')` loads it when the scene first needs it, as [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/#the-short-path-construct-from-a-path) explains. Deployment under a subdirectory needs the base-path treatment in [Deployment](/ExoJS/guide/shipping/deployment/).
 
 ## Copy a working example
 
-A standalone entry imports public packages and starts its own application. Guide excerpts can instead show one method of a scene. Follow the source link to see its surrounding imports and fields. In a code block, `declare const` supplies a type for an existing value. It creates no object at runtime.
+A **Complete** listing starts its own application. Copy it into your starter's entry file. For an **Excerpt**, follow **Full source** to see where it runs.
 
-Source using `@examples/runtime` or `@codexo/exojs-assets` needs the example project. Use the Playground export to obtain the helper files, local dependencies and licensed media. Install in the exported directory. In your own starter, use ordinary served paths and replace the example startup helper with `await app.start(MainScene)` once you have removed its other helper dependencies.
+Open **Code** on a scene to copy its entry file. Choose **Download project** to get the matching engine, helper files and licensed media. The archive includes dependencies such as `@examples/runtime` and `@codexo/exojs-assets`. Extract it and run `npm install`, then `npm run dev`.
 
 ## Production build
 
@@ -70,7 +70,7 @@ npm run build
 npm run preview
 ```
 
-`build` produces the static application in `dist/`. `preview` serves that build locally; it is a way to check the output, not a production hosting service. Verify the production build as well as the development server, especially asset URLs and capability-dependent code.
+`build` produces the static application in `dist/`. `preview` serves that build locally. It is a way to check the output, not a production hosting service. Verify the production build as well as the development server, especially asset URLs and capability-dependent code.
 
 ## Add ExoJS to an existing application
 
@@ -78,7 +78,7 @@ npm run preview
 npm install --save-exact @codexo/exojs
 ```
 
-Use the package's ESM entry point from your bundler. TypeScript declarations are included. The Vite starters use `"moduleResolution": "bundler"`; the shipped declarations also support `node16` and `nodenext` resolution without consumer path aliases. Module resolution does not make browser rendering available in a Node-only process. Pin compatible exact versions for the separately published React adapter `@codexo/exojs-react`.
+Use the package's ESM entry point from your bundler. TypeScript declarations are included. The Vite starters use `"moduleResolution": "bundler"`. The shipped declarations also support `node16` and `nodenext` resolution without consumer path aliases. Module resolution does not make browser rendering available in a Node-only process. Pin compatible exact versions for the separately published React adapter `@codexo/exojs-react`.
 
 A canvas can be supplied or created by the application:
 
@@ -93,7 +93,7 @@ if (canvas === null) {
 const app = new Application({ canvas: { element: canvas } });
 ```
 
-This configures an application; it does not start a scene. Register and start one as shown next. For a generated canvas, use `canvas.mount` to place it in the DOM. `app.element` is the HTML canvas, or `null` for an offscreen surface. A framework host must also destroy the application when that host is permanently removed; the [React guide](/ExoJS/guide/integrations/react/) covers the maintained React boundary.
+This configures an application. It does not start a scene. Register and start one as shown next. For a generated canvas, use `canvas.mount` to place it in the DOM. `app.element` is the HTML canvas, or `null` for an offscreen surface. A framework host must also destroy the application when that host is permanently removed. The [React guide](/ExoJS/guide/integrations/react/) covers the maintained React boundary.
 
 ## Use a coding agent with this build
 

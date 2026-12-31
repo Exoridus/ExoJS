@@ -10,7 +10,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Your first scene
 
-Start with the `minimal` project from [Setup](/ExoJS/guide/getting-started/setup/). It draws a rotating square without downloading textures or audio. A visible object gives you a working baseline before you need to reason about loading and network failures.
+Run the `minimal` project from [Setup](/ExoJS/guide/getting-started/setup/). Look for a rotating square. You can change its motion without loading any images or audio.
 
 ## Define the scene
 
@@ -25,7 +25,7 @@ The maintained starter's scene contains one graphics object:
 
 `Graphics` stores the rectangle. The rectangle is centered around the object's local origin, then placed at `(400, 300)` in the starter's 800 by 600 canvas. `addChild` attaches it to the scene's root container.
 
-The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
+The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services. Use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
 
 For an optional texture, save a small PNG as `public/assets/hero.png`. In `src/scenes/MainScene.ts`, add `Sprite` to the same import as `Graphics`. In the constructor, insert the single line `this.root.addChild(new Sprite('assets/hero.png'));` after `this.addChild(this._box);`.
 
@@ -35,7 +35,7 @@ Look for the image in the upper left while the square keeps spinning. If only th
 
 `update(delta)` receives elapsed time in **seconds**. The starter rotates the square by `90 * delta`, giving a rate of 90 degrees per second. Without `delta`, a faster display would spin the square faster.
 
-The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`; it should use state that already exists.
+The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`. It should use state that already exists.
 
 The application clears its output each frame by default. Persistent-frame effects are a separate rendering workflow, not something this scene needs.
 

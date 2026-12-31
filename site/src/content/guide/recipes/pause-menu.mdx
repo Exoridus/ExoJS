@@ -21,7 +21,7 @@ Click the canvas and press Escape. The blue bar stops rotating while the world b
   source="examples/guides/pause-menu/pause-scene.ts"
   region="pause-scene"
   language="ts"
-  title="examples/guides/pause-menu/pause-scene.ts"
+  title="Pause scene"
 />
 
 <Callout type="hint" title="Modal menus that must block clicks">
@@ -32,7 +32,7 @@ This recipe's overlay is informational only — `scene.ui` widgets stay clickabl
 
 `app.scenes.pause()` sets `app.scenes.paused` (and `scene.paused`) to `true` — the scene's `state` stays `Active`:
 
-- **Freezes scene simulation.** The director skips the frame and fixed updates of the scene, its behaviours, and its registered systems on subsequent steps. The current fixed step finishes if it already started.
+- **Freezes scene simulation.** The director skips the frame and fixed updates of the scene, its behaviors, and its registered systems on subsequent steps. The current fixed step finishes if it already started.
 - **Keeps drawing** — the scene still renders every frame, so the world remains visible behind the overlay.
 - **Animates the menu while paused.** The blur tween belongs to `this.tweens` and uses `SceneAvailability.Paused`. It receives time during the pause and the scene releases it on teardown. An application-owned tween would outlive the scene.
 - **Scene input bindings default to `SceneAvailability.Active` only** — pass `{ when: SceneAvailability.Paused }` for a binding that should fire only while paused (e.g. a menu confirm button), or `{ when: SceneAvailability.Always }` for one that must work in both states (the Escape toggle above).
@@ -51,7 +51,7 @@ To add buttons to the example, increase the panel height to 200 and position the
   source="examples/guides/pause-menu/menu-buttons.ts"
   region="menu-buttons"
   language="ts"
-  title="examples/guides/pause-menu/menu-buttons.ts"
+  title="Menu buttons"
 />
 
 ## Examples

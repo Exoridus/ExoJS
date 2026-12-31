@@ -1,7 +1,7 @@
 import { GridSpace } from '@codexo/exojs/navigation';
 
-declare const isWall: (x: number, y: number) => boolean;
-declare const isMud: (x: number, y: number) => boolean;
+const isWall = (x: number, y: number): boolean => x === 12 && y !== 7;
+const isMud = (x: number, y: number): boolean => x > 20 && y < 10;
 
 // #region guide:grid-setup
 const grid = GridSpace.from(
@@ -25,4 +25,4 @@ grid.setCost(12, 7, 1); // and opens again
 const revision = grid.revision; // changed, so every path taken before is suspect
 // #endregion guide:grid-edit
 
-void revision;
+console.log('Grid revision', revision);

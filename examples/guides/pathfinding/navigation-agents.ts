@@ -1,5 +1,5 @@
-import { BehaviorComponent, Scene, type Seconds, SystemOrder, Time } from '@codexo/exojs';
-import { type VectorAction } from '@codexo/exojs/input';
+import { Application, BehaviorComponent, Color, Scene, type Seconds, SystemOrder, Time } from '@codexo/exojs';
+import { ActionMap, Keyboard, VectorAction } from '@codexo/exojs/input';
 import { type PointLike } from '@codexo/exojs/math';
 import {
   GridSpace,
@@ -11,17 +11,17 @@ import {
   WaypointGraph,
 } from '@codexo/exojs/navigation';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
-import { Container } from '@codexo/exojs/rendering';
-import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
-import { type Label } from '@codexo/exojs/ui';
+import { Container, Graphics } from '@codexo/exojs/rendering';
+import { type ResolvedTile, type TileLayer } from '@codexo/exojs/tilemap';
+import { Label } from '@codexo/exojs/ui';
 
-declare const world: PhysicsWorld;
-declare const ground: TileLayer;
-declare const hero: Container;
-declare const hunter: Container;
-declare const courier: Container;
-declare const statusLabel: Label;
-declare const moveAction: VectorAction;
+const world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
+const navigation = new GridSpace(24, 14, { cellSize: 32 });
+const hero = new Container().setPosition(120, 120);
+const hunter = new Container().setPosition(320, 120);
+const courier = new Container().setPosition(80, 80);
+const statusLabel = new Label('Waiting');
+const moveAction = new VectorAction({ left: Keyboard.A, right: Keyboard.D, up: Keyboard.W, down: Keyboard.S });
 
 // #region guide:kinematic-movement
 const heroPhysics = hero.addComponent(new PhysicsBodyComponent(world, { type: 'kinematic', colliders: [{ shape: new CircleShape(16) }] }));
@@ -39,22 +39,26 @@ hero.addComponent(new PlayerControl());
 // #endregion guide:kinematic-movement
 
 // #region guide:tile-navigation
-const navigation = new TileNavigationSpace(ground, {
-  cost: tile => {
-    if (tile === null) {
-      return 0;
-    }
+export const doorNavigation = (ground: TileLayer) => {
+  const tiles = new TileNavigationSpace(ground, {
+    cost: tile => {
+      if (tile === null) {
+        return 0;
+      }
 
-    const definition = tile.tileset.getTileDefinition(tile.localTileId);
+      const definition = tile.tileset.getTileDefinition(tile.localTileId);
 
-    return definition?.collision ? 0 : 1;
-  },
-});
+      return definition?.collision ? 0 : 1;
+    },
+  });
 
-// Edit the layer as usual. The navigation space notices the new revision on
-// its next read and resamples only the chunk that changed.
-const closeDoor = (x: number, y: number, door: ResolvedTile): void => {
-  ground.setTileAt(x, y, door);
+  // Edit the layer as usual. The navigation space notices the new revision on
+  // its next read and resamples only the chunk that changed.
+  const closeDoor = (x: number, y: number, door: ResolvedTile): void => {
+    ground.setTileAt(x, y, door);
+  };
+
+  return { tiles, closeDoor };
 };
 // #endregion guide:tile-navigation
 
@@ -143,5 +147,26 @@ roads.connect(depot, market);
 courier.addComponent(new NavigationAgentComponent({ space: roads, movement: new NodeMovement(courier, 120) })).moveTo({ x: 640, y: 80 });
 // #endregion guide:custom-movement
 
-void closeDoor;
-void CrowdScene;
+class ChaseScene extends Scene {
+  override init(): void {
+    this.systems.add(world, { order: SystemOrder.Physics });
+    this.inputs.attach(new ActionMap({ move: moveAction }));
+    this.ui.addChild(statusLabel);
+
+    for (const [node, color] of [
+      [hero, new Color(90, 220, 245)],
+      [hunter, new Color(255, 100, 100)],
+      [courier, new Color(255, 202, 70)],
+    ] as const) {
+      const disk = new Graphics();
+      disk.fillColor = color;
+      disk.drawCircle(0, 0, 14);
+      node.addChild(disk);
+      this.addChild(node);
+    }
+  }
+}
+const app = new Application({ scenes: { ChaseScene }, canvas: { mount: document.body, width: 768, height: 448, tabIndex: 0 } });
+await app.start(ChaseScene);
+
+export { CrowdScene };

@@ -604,16 +604,16 @@ const isWideVariant = variant === 'wide';
   }
 
   .docs-shell--guide {
-    width: min(1280px, 100% - 2.5rem);
+    width: min(1480px, 100% - 3rem);
     margin: 0 auto;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: var(--s-7);
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: clamp(28px, 3vw, 44px);
     padding: var(--s-7) 0 var(--s-11);
     align-items: start;
   }
 
   .docs-shell--guide.docs-shell--with-rail {
-    grid-template-columns: 280px minmax(0, 1fr) 240px;
+    grid-template-columns: 256px minmax(0, 1fr) 216px;
   }
 
   .docs-shell--guide .docs-shell__content {
@@ -956,7 +956,7 @@ const isWideVariant = variant === 'wide';
   @media (width <= 760px) {
     .docs-shell--guide {
       grid-template-columns: minmax(0, 1fr);
-      width: min(1280px, 100% - 1rem);
+      width: calc(100% - 2rem);
       gap: var(--s-4);
       padding: var(--s-4) 0 var(--s-8);
     }
@@ -1025,15 +1025,17 @@ const isWideVariant = variant === 'wide';
     }
   }
 
-  @media (width >= 761px) and (width <= 1180px) {
+  @media (width >= 761px) and (width <= 1219px) {
     .docs-shell--guide.docs-shell--with-rail {
-      grid-template-columns: 280px minmax(0, 1fr);
+      grid-template-columns: 232px minmax(0, 1fr);
     }
 
     .docs-shell--guide .docs-shell__rail {
       display: none;
     }
+  }
 
+  @media (width >= 761px) and (width <= 1180px) {
     .docs-shell--api.docs-shell--with-rail {
       grid-template-columns: 280px minmax(0, 1fr);
     }
@@ -1046,7 +1048,7 @@ const isWideVariant = variant === 'wide';
   @media (width >= 761px) and (width <= 960px) {
     .docs-shell--guide,
     .docs-shell--guide.docs-shell--with-rail {
-      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-columns: 212px minmax(0, 1fr);
     }
   }
 </style>

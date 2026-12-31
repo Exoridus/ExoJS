@@ -18,7 +18,7 @@ Start with the first error in the console or failed network request, not the las
 
 | Symptom | First checks |
 | --- | --- |
-| Empty canvas | Await startup; check mounting, size, scene activation, and the draw call. |
+| Empty canvas | Await startup. Check mounting, size, scene activation, and the draw call. |
 | Missing API or unexpected type error | Check installed versions, public import paths, and duplicate Core copies. |
 | Missing texture or data | Inspect the actual request URL, response, decoder error, and owner scope. |
 | No sound | Check a real user gesture, audio state, bus volume, and voice lifetime. |
@@ -28,7 +28,7 @@ Start with the first error in the console or failed network request, not the las
 
 ### Canvas shows nothing
 
-Await `app.start(YourScene)` and surface its rejection. Calling `app.start()` without a target starts the application but does not activate a scene. Register scene classes in `ApplicationOptions.scenes`; do not register preconstructed instances.
+Await `app.start(YourScene)` and surface its rejection. Calling `app.start()` without a target starts the application but does not activate a scene. Register scene classes in `ApplicationOptions.scenes`. Do not register preconstructed instances.
 
 Check that the canvas is mounted and that its element and container have nonzero visible dimensions. An application can perform work on a canvas that the page never displays.
 
@@ -36,7 +36,7 @@ A scene renders its root by default, so a node added with `this.addChild` is dra
 
 <SourceSnippet source="examples/guides/troubleshooting/draw-hook.ts" region="draw-root" language="ts" title="Keep the root pass in an override" />
 
-The application clears the frame by default. If an overriding `draw` never submits content, a flat clear color is expected. Also check whether the object belongs to the submitted tree, is inside the current view, has usable dimensions, and is hidden by opacity, clipping, or masking. A custom pipeline can submit different roots; do not add a second root draw blindly to a pipeline that already renders it.
+The application clears the frame by default. If an overriding `draw` never submits content, a flat clear color is expected. Also check whether the object belongs to the submitted tree, is inside the current view, has usable dimensions, and is hidden by opacity, clipping, or masking. A custom pipeline can submit different roots. Do not add a second root draw blindly to a pipeline that already renders it.
 
 The scene's `ui` layer is automatic and separate from `root`. A visible HUD with an empty world is a useful clue that startup succeeded but the world draw or camera is wrong.
 
@@ -46,13 +46,13 @@ To isolate an asset from a drawing problem, temporarily add an unfiltered `Graph
 
 Inspect the installed dependency tree and use the public package entry points. A package's README states its peers; importing a second Core copy or mismatched runtime packages can break identity-based registration.
 
-Scene-bound services are unavailable in constructors and field initializers. Move `this.app`, `this.loader`, or `this.inputs` access into the appropriate attached lifecycle hook. Await asynchronous prerequisites in `load`; keep `init`, update hooks, and `destroy` synchronous. See [Scenes and lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/).
+Scene-bound services are unavailable in constructors and field initializers. Move `this.app`, `this.loader`, or `this.inputs` access into the appropriate attached lifecycle hook. Await asynchronous prerequisites in `load`. Keep `init`, update hooks, and `destroy` synchronous. See [Scenes and lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/).
 
 If a method from the Guide is missing, check the installed version first. In an npm project, `npm ls @codexo/exojs` shows which version each package resolves. Compare that release's API reference and notes with the code sample's version.
 
 ### Assets not loading
 
-Inspect the requested URL in the Network panel. `loader.basePath` and the descriptor path together determine that URL; it is not necessarily relative to the TypeScript file or the page directory you expected.
+Inspect the requested URL in the Network panel. `loader.basePath` and the descriptor path together determine that URL. It is not necessarily relative to the TypeScript file or the page directory you expected.
 
 Files in a Vite project's `public/` directory are served without the `public/` prefix. Do not repeat an `assets/` directory that is already in `basePath`. Check exact filename casing, deployed files, redirects, HTTP status, and cross-origin response headers. A successful HTTP response containing an HTML fallback is not a valid image or JSON asset.
 
@@ -72,7 +72,7 @@ For a cross-origin stream, verify the server's CORS behavior as well as audibili
 
 ### Input does not respond
 
-Give the canvas focus and inspect whether another element, modal interaction scope, or scene availability policy owns the input. Scene bindings normally follow active gameplay; a pause toggle must deliberately remain available while paused.
+Give the canvas focus and inspect whether another element, modal interaction scope, or scene availability policy owns the input. Scene bindings normally follow active gameplay. A pause toggle must deliberately remain available while paused.
 
 `Keyboard` names physical key positions, not typed characters. Its arrow keys are `Left`, `Up`, `Right`, and `Down`. For text entry and IME composition, use the appropriate text-input widget or DOM input rather than reconstructing text from gameplay channels.
 
@@ -135,11 +135,11 @@ Enable `debug.layers.assetCache.visible` or press F7 to inspect the application'
 
 If memory grows after repeatedly entering a scene, inspect the same asset before opening that scene, while it is active, and after a replacement transition finishes. A scene claim should disappear with its owner. A surviving application or child-scope claim explains continuing residency and identifies which owner to inspect next.
 
-The [Asset Browser](/ExoJS/tools/asset-browser/) is a media catalog and preview tool, while the AssetCacheLayer describes this application's live residency. Estimated payload bytes are not measured GPU memory. Performance counters and available GPU timing answer different questions; the render-pass inspector describes structure, not hardware time per pass.
+The [Asset Browser](/ExoJS/tools/asset-browser/) is a media catalog and preview tool, while the AssetCacheLayer describes this application's live residency. Estimated payload bytes are not measured GPU memory. Performance counters and available GPU timing answer different questions. The render-pass inspector describes structure, not hardware time per pass.
 
 ## Visibility and input
 
-Use bounding boxes to check placement, anchor, scale, and the active camera before changing the renderer. A missing or surprising box narrows the investigation; it does not identify every possible cause of an invisible object. Also check loading state, opacity, masking, clipping, and whether the object is submitted from `draw`.
+Use bounding boxes to check placement, anchor, scale, and the active camera before changing the renderer. A missing or surprising box narrows the investigation. It does not identify every possible cause of an invisible object. Also check loading state, opacity, masking, clipping, and whether the object is submitted from `draw`.
 
 For pointer problems, enable both the hit-test and pointer-stack layers. Check which node is on top, whether a modal interaction scope limits the candidates, and whether a previous press still owns pointer capture. Screen coordinates and world coordinates are different: use the view that rendered the interactive object when converting between them.
 
@@ -180,6 +180,6 @@ In the playground, the Output panel under the preview shows what the running exa
 
 ## Turn the observation into a regression test
 
-Once the failure is understood, capture the smallest useful contract: a resource releases when its scope ends, a scene navigation rejects cleanly, an interaction scope traps focus, or a render tree contains the intended filter. A structural assertion catches structural drift; a visual or GPU claim still needs the corresponding rendering evidence.
+Once the failure is understood, capture the smallest useful contract: a resource releases when its scope ends, a scene navigation rejects cleanly, an interaction scope traps focus, or a render tree contains the intended filter. A structural assertion catches structural drift. A visual or GPU claim still needs the corresponding rendering evidence.
 
 Use [Performance](/ExoJS/guide/debugging/performance/) for measurement and [Compare WebGPU and WebGL2](/ExoJS/guide/debugging/performance/#compare-webgpu-and-webgl2) for capability and parity questions. Keep the test tied to the behavior rather than to the prose that happened to describe it.

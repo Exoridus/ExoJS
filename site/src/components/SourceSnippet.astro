@@ -1,36 +1,10 @@
 ---
-/**
- * SourceSnippet — renders a named region from a real source file.
- *
- * Regions are delimited in the source file with:
- *   // #region guide:<name>
- *   ...
- *   // #endregion guide:<name>
- *
- * Example MDX usage:
- *   import SourceSnippet from '../../../components/SourceSnippet.astro';
- *
- *   <SourceSnippet
- *     source="examples/showcase/orb-dodge.ts"
- *     region="application-setup"
- *     language="ts"
- *     title="Application Setup"
- *   />
- *
- * `source` is relative to the repo root.
- * Build fails with a clear error on missing file, missing region, empty
- * region, or duplicate region names in the same file.
- *
- * A listing that cannot stand alone is marked as an excerpt, followed by the
- * imports and names it takes from the rest of its file. See snippet-context.ts.
- */
-
 import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
 import { siteBuild } from '../lib/site-build-info';
 import { describeSnippet, type SnippetContext } from '../lib/snippet-context';
-import { extractSnippetRegion } from '../lib/source-snippets';
+import { extractSnippetRegion, readSnippetSource, snippetRegionLines } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
 type CodeLang = NonNullable<Parameters<typeof Code>[0]['lang']>;
@@ -47,7 +21,6 @@ interface Props {
 }
 
 const { source, region, language = 'ts', title } = Astro.props;
-const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}`;
 
 /** Longer lists stop helping; the full source is one link away. */
 const MAX_NAMES = 6;
@@ -65,126 +38,39 @@ try {
   });
 }
 
-const { kind, imports, declaredElsewhere, enclosing, needsExampleProject } = context;
-const label = { program: 'Complete program', module: null, excerpt: 'Excerpt' }[kind];
+const { first, last } = snippetRegionLines(readSnippetSource(source), source, region);
+const range = `L${first + 1}-L${last + 1}`;
+const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}#${range}`;
+const { kind, declaredElsewhere, enclosing, needsExampleProject } = context;
 const names = declaredElsewhere.slice(0, MAX_NAMES);
-const hiddenNames = declaredElsewhere.length - names.length;
-const playgroundHref = `${import.meta.env.BASE_URL}playground/`;
+const media = needsExampleProject || /vendor\/|\.(?:ldtk|tmj|glb|png)\b/u.test(code);
+const complete = kind === 'program' && !media && !/from ['"]\./u.test(code);
 ---
 
-<figure class="source-snippet">
-  <figcaption class="source-snippet__title">
-    <span>{title ?? source}</span>
-    <span class="source-snippet__meta">
-      {label && <span class="source-snippet__kind">{label}</span>}
-      <a href={sourceHref}>Full source</a>
+<figure class="source-snippet guide-code">
+  <figcaption class="code-tools">
+    <span>
+      {title ?? source.split('/').pop()} · {range}
     </span>
+    <b data-complete={complete}>{complete ? 'Complete' : kind === 'excerpt' ? 'Excerpt' : media ? 'Needs assets' : 'Module'}</b>
+    <a href={sourceHref}>Full source ↗</a>
+    <button type="button" data-copy>
+      Copy
+    </button>
   </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
-  {(kind === 'excerpt' || needsExampleProject) && (
-    <div class="source-snippet__context" data-pagefind-ignore>
-      {(enclosing || names.length > 0) && (
-        <p>
-          {enclosing && (
-            <>
-              Inside <code>{enclosing}</code>.{' '}
-            </>
-          )}
-          {names.length > 0 && (
-            <>
-              Uses{' '}
-              {names.map((name, index) => (
-                <>
-                  {index > 0 && ', '}
-                  <code>{name}</code>
-                </>
-              ))}
-              {hiddenNames > 0 && ` and ${hiddenNames} more`} from the rest of its file.
-            </>
-          )}
-        </p>
+  {(enclosing || names.length > 0 || media) && (
+    <div class="code-context" data-pagefind-ignore>
+      {enclosing && <span>Inside {enclosing}. </span>}
+      {names.length > 0 && (
+        <span>
+          Uses {names.join(', ')}
+          {names.length < declaredElsewhere.length ? ' and more' : ''} from {source.split('/').pop()}.{' '}
+        </span>
       )}
-      {imports.length > 0 && (
-        <details>
-          <summary>Imports for this excerpt</summary>
-          <Code code={imports.join('\n')} lang="ts" themes={SHIKI_THEMES} />
-        </details>
-      )}
-      {needsExampleProject && (
-        <p>
-          Uses demo media that is not published on npm. Paste a complete program into the <a href={playgroundHref}>Playground</a> to run it.
-          To use it in your own project, replace each <code>assets.*</code> entry with the path of a file in <code>public/</code>.
-        </p>
+      {media && (
+        <span>{needsExampleProject ? 'Use the example project for the bundled media.' : 'Supply the media at the paths shown.'}</span>
       )}
     </div>
   )}
 </figure>
-
-<style>
-  .source-snippet {
-    margin: var(--s-5, 1.25rem) 0;
-  }
-
-  .source-snippet__title {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 16px;
-    font-family: var(--f-mono, monospace);
-    font-size: 12px;
-    color: var(--fg-muted, #6e7781);
-    padding: 6px 14px 0;
-    margin-bottom: -6px;
-
-    /* Visually connects the caption to the code block below it. */
-    border: 1px solid var(--line-soft, #d0d7de);
-    border-bottom: none;
-    background: var(--bg-canvas, #fff);
-  }
-
-  .source-snippet__title span {
-    overflow-wrap: anywhere;
-  }
-
-  .source-snippet__title a {
-    flex-shrink: 0;
-    color: var(--accent);
-  }
-
-  .source-snippet__meta {
-    display: inline-flex;
-    gap: 12px;
-  }
-
-  .source-snippet__context {
-    margin-top: calc(-1 * var(--s-4, 1rem));
-    padding: 10px 14px;
-    border: 1px solid var(--line-soft, #d0d7de);
-    border-top: none;
-    font-size: 13px;
-    color: var(--fg-muted, #6e7781);
-    background: var(--bg-canvas, #fff);
-  }
-
-  .source-snippet__context p {
-    margin: 0;
-    font-size: inherit;
-    color: inherit;
-  }
-
-  .source-snippet__context > * + * {
-    margin-top: 8px;
-  }
-
-  .source-snippet__context summary {
-    /* Comfortable to tap without separating it from the text above. */
-    padding: 4px 0;
-    cursor: pointer;
-    color: var(--fg);
-  }
-
-  .source-snippet__context summary:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-  }
-</style>

@@ -3,26 +3,16 @@ title: 'Pixel snapping'
 description: 'Keep sprites, panels, and tilemaps crisp by snapping rendered output to the device-pixel grid — render-only, camera- and DPR-aware.'
 ---
 
+import SourceSnippet from '../../../components/SourceSnippet.astro';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Pixel snapping
 
 When a drawable lands between device pixels — a camera at a fractional offset, a tween easing to rest, a 1.25× zoom on a high-DPR display — texel edges fall across pixel boundaries and crisp art starts to shimmer and blur. Every [`Drawable`](/ExoJS/api/drawable/) carries a `pixelSnapMode` property that fixes this at render time:
 
-```ts
-import { type NineSliceSprite, PixelSnapMode, type Sprite } from '@codexo/exojs/rendering';
-import type { TileMapNode } from '@codexo/exojs/tilemap';
+<SourceSnippet source="examples/guides/pixel-snapping/recipes.ts" region="snap-nodes" title="Snap nodes" />
 
-declare const sprite: Sprite;
-declare const panel: NineSliceSprite;
-declare const mapNode: TileMapNode;
-
-sprite.pixelSnapMode = PixelSnapMode.Position; // snap the rendered origin
-panel.pixelSnapMode = PixelSnapMode.Geometry;  // panel is a NineSliceSprite — also snap its slice edges
-mapNode.pixelSnapMode = PixelSnapMode.Geometry; // mapNode is a TileMapNode (or TileMapView) — cascades to chunks
-```
-
-The value is a member of the numeric `PixelSnapMode` enum imported above — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behaviour). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
+The value is a member of the numeric `PixelSnapMode` enum imported above — `PixelSnapMode.None` (0), `PixelSnapMode.Position` (1), `PixelSnapMode.Geometry` (2) — and defaults to `PixelSnapMode.None` (existing behavior). Log the enum object itself to see every option at once. Setting the current value is a no-op; setting anything outside the enum throws and leaves the prior mode unchanged.
 
 ## Render-only, by contract
 
@@ -40,17 +30,7 @@ A tween moving a snapped sprite still animates its logical position smoothly —
 
 `PixelSnapMode.Geometry` does that and additionally snaps the drawable's shared boundary plan: nine-slice edges, repeat-segment boundaries, the sprite quad, tilemap chunk and layer origins. Every boundary is rounded to the device grid in the vertex shader by the same pure function, so two neighbours that share a boundary value snap to the same result — seams cannot open between adjacent slices, segments, or chunks.
 
-```ts
-import { NineSliceSprite, PixelSnapMode, RepeatingSprite, Texture } from '@codexo/exojs/rendering';
-
-declare const uiTexture: Texture;
-
-const panel = new NineSliceSprite(uiTexture, { slices: 12, width: 240, height: 96 });
-panel.pixelSnapMode = PixelSnapMode.Geometry; // slice edges land on whole device pixels
-
-const backdrop = new RepeatingSprite(uiTexture, { width: 640, height: 360 });
-backdrop.pixelSnapMode = PixelSnapMode.Geometry; // repeat boundaries stay seam-free
-```
+<SourceSnippet source="examples/guides/pixel-snapping/recipes.ts" region="create-panel" title="Create panel" />
 
 ## Device pixels, not world units
 
@@ -75,21 +55,7 @@ Both modes are resolved in the vertex shaders against the composed device grid, 
 
 `@codexo/exojs/tilemap` exposes the same property on its scene nodes — `TileMapNode`, `TileMapView`, and `TileLayerNode`. Setting it cascades to every chunk node, current and rebuilt:
 
-```ts
-import { PixelSnapMode } from '@codexo/exojs/rendering';
-import { TileLayerNode, TileMap, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
-
-declare const map: TileMap;
-
-const mapNode = new TileMapNode(map);
-mapNode.pixelSnapMode = PixelSnapMode.Geometry; // forwarded to every TileLayerNode and chunk
-
-declare const mapView: TileMapView;
-declare const groundLayer: TileLayerNode;
-
-mapView.pixelSnapMode = PixelSnapMode.Geometry;     // same property on a composed view (bands)
-groundLayer.pixelSnapMode = PixelSnapMode.Position; // or per individual layer node
-```
+<SourceSnippet source="examples/guides/pixel-snapping/recipes.ts" region="snap-map" title="Snap map" />
 
 Chunk origins snap on the shared device grid, and a chunk's internal tile geometry uses integer tile pitch — so snapping the origin keeps every tile edge exact, and adjacent chunks and layers cannot drift apart. Tile data, layer offsets, chunk revisions, and culling are unaffected.
 
@@ -97,7 +63,7 @@ Chunk origins snap on the shared device grid, and a chunk's internal tile geomet
 
 - **Not a layout system.** There is no screen-space/UI layout rounding — logical widths, heights, and positions are never rounded for you.
 - **One rounding policy.** Both modes round entirely in the vertex shaders (`floor(x + 0.5)`, the exact device-pixel nearest-rounding both backends agree on): `PixelSnapMode.Position` rounds the drawable's origin, and `PixelSnapMode.Geometry` additionally rounds each shared boundary to the device grid. There is no CPU snap path — the same nearest-device-pixel policy runs on WebGL2 and WebGPU alike.
-- **Logical bounds stay logical.** `getBounds()` reports unsnapped values; the rasterised result may differ from them by less than one device pixel.
+- **Logical bounds stay logical.** `getBounds()` reports unsnapped values. The rasterised result may differ from them by less than one device pixel.
 
 ## Where to go next
 

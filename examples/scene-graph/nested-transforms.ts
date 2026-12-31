@@ -1,7 +1,7 @@
 import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
 import { Container, Graphics, Text } from '@codexo/exojs/rendering';
-import { demoPanel, startExample } from '@examples/runtime';
+import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 class NestedTransformsScene extends Scene {
   private readonly planetOrbit = new Container();
@@ -16,7 +16,6 @@ class NestedTransformsScene extends Scene {
     new Text('', { fillColor: new Color(112, 224, 240), fontSize: 14 }),
     new Text('', { fillColor: new Color(112, 224, 240), fontSize: 14 }),
   ];
-  private panel!: ReturnType<typeof demoPanel<Record<string, never>>>;
   private playing = true;
   private readonly dataBackground = new Graphics();
 
@@ -41,29 +40,25 @@ class NestedTransformsScene extends Scene {
     this.planetOrbit.addChild(path, sun, this.planet, this.moonOrbit);
     this.moonOrbit.addChild(moonPath, this.moon);
     this.root.addChild(this.planetOrbit, this.dataBackground, ...this.localLabels, ...this.worldLabels);
-    this.panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: {},
-      actions: {
-        'Pause / Resume': () => {
-          this.playing = !this.playing;
-        },
-        'Parent +15°': () => {
-          this.playing = false;
-          this.planetOrbit.rotate(15);
-        },
-      },
-    });
-    this.inputs.onTrigger(Keyboard.Space, () => {
+
+    const toggle = (): void => {
       this.playing = !this.playing;
+    };
+
+    this.track(this.app.input.onPointerTap.subscribe(toggle));
+    this.inputs.onTrigger(Keyboard.Space, toggle);
+    this.inputs.onTrigger(Keyboard.Right, () => {
+      this.playing = false;
+      this.planetOrbit.rotate(15);
     });
   }
 
   override update(delta: Seconds): void {
     // This layout uses top-left coordinates even as the host changes aspect.
     this.app.rendering.view.setCenter(this.app.width / 2, this.app.height / 2);
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const scale = unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement);
+    const width = this.app.width / scale;
+    const contentHeight = this.app.height / scale;
     this.root.setScale(scale);
     const dataHeight = 78;
     const diagramHeight = Math.max(20, contentHeight - dataHeight);
@@ -88,8 +83,6 @@ class NestedTransformsScene extends Scene {
       this.worldLabels[index].text = `World (${world.x.toFixed(0)}, ${world.y.toFixed(0)})`;
       this.worldLabels[index].setPosition(labelX, diagramHeight + 38);
     }
-
-    this.panel.status(`${this.playing ? 'Running' : 'Paused'} | amber: local offset | cyan: world position`);
   }
 }
 

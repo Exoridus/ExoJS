@@ -1,8 +1,33 @@
 import { GridSpace } from '@codexo/exojs/navigation';
-import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
+import { Texture, TextureRegion } from '@codexo/exojs/rendering';
+import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet } from '@codexo/exojs/tilemap';
 
-declare const ground: TileLayer;
-declare const loaded: { x: number; y: number; width: number; height: number };
+const loaded = { x: 0, y: 0, width: 16, height: 12 };
+const canvas = document.createElement('canvas');
+canvas.width = 64;
+canvas.height = 32;
+const tileset = new TileSet({
+  name: 'Path',
+  texture: new TextureRegion(new Texture(canvas), { x: 0, y: 0, width: 64, height: 32 }),
+  tileWidth: 32,
+  tileHeight: 32,
+  tileCount: 2,
+  columns: 2,
+});
+tileset.setDefinitions([{ localTileId: 1, properties: { moveCost: 4 } }]);
+const ground = new TileLayer({
+  id: 1,
+  name: 'terrain',
+  width: loaded.width,
+  height: loaded.height,
+  tileWidth: 32,
+  tileHeight: 32,
+  tilesets: [tileset],
+});
+
+for (let x = 0; x < loaded.width; x++) {
+  ground.setTileAt(x, 5, { tileset, localTileId: 0, transform: TILE_TRANSFORM_IDENTITY });
+}
 
 // #region guide:tilemap-bridge
 // The pathfinding package has no tilemap dependency. The bridge is this
@@ -37,4 +62,5 @@ const setTile = (x: number, y: number, tile: ResolvedTile): void => {
 };
 // #endregion guide:tilemap-edit
 
-void setTile;
+setTile(4, 5, { tileset, localTileId: 1, transform: TILE_TRANSFORM_IDENTITY });
+console.log('Updated path cost', walkCost(ground.getTileAt(4, 5)));

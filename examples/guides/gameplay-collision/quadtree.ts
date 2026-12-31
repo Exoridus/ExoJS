@@ -1,18 +1,47 @@
-import { Scene } from '@codexo/exojs';
+import { Application, Color, Scene } from '@codexo/exojs';
 import { Quadtree, type QuadtreeItem, Rectangle } from '@codexo/exojs/math';
-import { type Sprite } from '@codexo/exojs/rendering';
+import { Graphics } from '@codexo/exojs/rendering';
 
-// The game's own hit reaction: the guide shows which pairs reach it, not what
-// it does with them.
-declare const resolveCollision: (a: Sprite, b: Sprite) => void;
+const resolveCollision = (a: Graphics, b: Graphics): void => {
+  a.alpha = 0.5;
+  b.alpha = 0.5;
+};
 
 class QuadtreeScene extends Scene {
-  private enemies: Sprite[] = [];
-  private player!: Sprite;
+  private enemies: Graphics[] = [];
+  private player = new Graphics();
+
+  override init(): void {
+    this.player.fillColor = new Color(115, 214, 242);
+    this.player.drawRectangle(-16, -16, 32, 32);
+    this.player.setPosition(400, 300);
+    this.addChild(this.player);
+
+    for (let i = 0; i < 48; i++) {
+      const enemy = new Graphics().setPosition(50 + (i % 8) * 100, 50 + Math.floor(i / 8) * 100);
+      enemy.fillColor = new Color(255, 190, 60);
+      enemy.drawCircle(0, 0, 14);
+      this.addChild(enemy);
+      this.enemies.push(enemy);
+    }
+
+    this.track(
+      this.app.input.onPointerMove.subscribe(pointer => {
+        this.player.setPosition(pointer.x, pointer.y);
+        this.player.alpha = 1;
+
+        for (const enemy of this.enemies) {
+          enemy.alpha = 1;
+        }
+
+        this.resolveHits();
+      }),
+    );
+  }
 
   // #region guide:quadtree
-  private readonly tree = this.track(new Quadtree<Sprite>(new Rectangle(0, 0, 800, 600)));
-  private readonly nearby: Array<QuadtreeItem<Sprite>> = [];
+  private readonly tree = this.track(new Quadtree<Graphics>(new Rectangle(0, 0, 800, 600)));
+  private readonly nearby: Array<QuadtreeItem<Graphics>> = [];
 
   private resolveHits(): void {
     this.tree.clear();
@@ -33,4 +62,5 @@ class QuadtreeScene extends Scene {
   // #endregion guide:quadtree
 }
 
-export { QuadtreeScene };
+const app = new Application({ scenes: { QuadtreeScene }, canvas: { mount: document.body, width: 800, height: 600 } });
+await app.start(QuadtreeScene);

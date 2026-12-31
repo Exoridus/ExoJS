@@ -1,4 +1,6 @@
 ---
+import '../../styles/guide-code.scss';
+
 import type { CollectionEntry } from 'astro:content';
 import { getCollection, render } from 'astro:content';
 
@@ -289,33 +291,63 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
 <style>
   .chapter-prose {
-    max-width: 720px;
-    overflow-wrap: anywhere;
+    max-width: 920px;
+    overflow-wrap: break-word;
   }
 
-  /* The header stays pinned from 761px up. Without this offset a deep link hides its own heading. */
-  @media (width >= 761px) {
-    .chapter-content :global([id]) {
-      scroll-margin-top: var(--header-height);
-    }
+  .chapter-prose .lead,
+  .chapter-content > :global(p, ul, ol, h2, h3, .callout) {
+    max-width: 68ch;
   }
 
-  .chapter-content :global(:not(pre) > code) {
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  /* Leave the destination visible below the sticky desktop header. */
   @media (width > 760px) {
     .chapter-content :global([id]) {
       scroll-margin-top: calc(var(--header-height) + var(--s-3));
     }
   }
 
-  .chapter-content :global(table) {
-    display: block;
-    max-width: 100%;
+  .chapter-content :global(.table-wrap) {
     overflow-x: auto;
+    margin: var(--s-4) 0;
+  }
+
+  .chapter-content :global(table) {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .chapter-content :global(td code, th code) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .chapter-content :global(td) {
+    min-width: 9ch;
+  }
+
+  .chapter-content :global(code[data-api-kind]) {
+    color: var(--api-class);
+  }
+
+  .chapter-content :global(code:is([data-api-kind='interface'], [data-api-kind='type'])) {
+    color: var(--api-type);
+  }
+
+  .chapter-content :global(code[data-api-kind='member']) {
+    color: var(--api-member);
+  }
+
+  .chapter-content :global(code[data-api-kind='enum']) {
+    color: var(--api-enum);
+  }
+
+  .chapter-content :global(code[data-api-kind='function']) {
+    color: var(--api-function);
+  }
+
+  .chapter-content :global(.api-link) {
+    text-underline-offset: 0.2em;
+    text-decoration: underline;
   }
 
   .chapter-prose .crumbs {
@@ -523,3 +555,44 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     color: inherit;
   }
 </style>
+
+<script>
+  for (const pre of document.querySelectorAll<HTMLElement>('.chapter-content pre.astro-code')) {
+    if (pre.closest('.guide-code, .example-preview')) {
+      continue;
+    }
+    const box = document.createElement('div');
+    box.className = 'guide-code';
+    const header = document.createElement('div');
+    header.className = 'code-tools';
+    const title = document.createElement('span');
+    title.textContent = pre.dataset.language ?? 'Pattern';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.dataset.copy = '';
+    copy.textContent = 'Copy';
+    header.append(title, copy);
+    pre.before(box);
+    box.append(header, pre);
+  }
+  document.addEventListener('click', async event => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const button = event.target.closest('button[data-copy]');
+    const code = button?.closest('.guide-code')?.querySelector('pre code');
+    if (!button || !code) {
+      return;
+    }
+    const label = button.hasAttribute('data-full') ? 'Copy source' : 'Copy';
+    try {
+      await navigator.clipboard.writeText(code.textContent ?? '');
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Select and copy manually';
+    }
+    setTimeout(() => {
+      button.textContent = label;
+    }, 2000);
+  });
+</script>

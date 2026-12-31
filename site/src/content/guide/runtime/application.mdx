@@ -43,35 +43,11 @@ Options are organised into groups:
 - `loader` — base path, fetch options, caching (`LoaderOptions`).
 - `rendering` — WebGL2 debug, context attributes, batch sizes (`RenderingApplicationOptions`).
 - `input` — gamepad definitions, slot strategy, pointer threshold (`InputApplicationOptions`).
-- `clearColor` — the colour the canvas is painted with at the start of each frame.
+- `clearColor` — the color the canvas is painted with at the start of each frame.
 - `autoClear` — whether that per-frame clear happens at all. `true` by default; `false` hands the frame to a pipeline that preserves or clears it itself.
 - `backend` — `{ type: 'auto' }` (default), or pin to `'webgl2'` / `'webgpu'`.
 
-`clearColor` is not just a construction-time default — `app.clearColor` returns the render backend's live [`Color`](/ExoJS/api/color/) instance, so it stays readable and writable for the whole life of the application. Assigning a new `Color` copies its channels into the backend (effective from the next frame), which makes it a convenient way to react to game state without touching draw code:
-
-```ts
-import { Application, Color } from '@codexo/exojs';
-
-const app = new Application();
-
-function onLowHealth(isLow: boolean) {
-    app.clearColor = isLow ? new Color(0x8b0000) : new Color(0x6495ed);
-}
-```
-
-You can also mutate the existing instance in place instead of allocating a new `Color` each time:
-
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.clearColor.set(20, 20, 40, 1); // dusk
-```
-
-<Callout type="hint" title="clearColor stays live">
-`app.clearColor` is the backend's live `Color`, not just a startup value. Assign a new one or mutate it in place at any time to react to game state — no draw-code changes needed.
-</Callout>
+The backend exposes its live [`Color`](/ExoJS/api/color/) through `app.clearColor`. Call `app.clearColor.set(20, 20, 40, 1)` to change the background to dark blue. Assigning a new `Color` copies its channels into the existing object. Both changes take effect on the next frame.
 
 ## Choosing the canvas
 
@@ -118,18 +94,7 @@ Either way, `app.element` is the active `HTMLCanvasElement`. CSS rules, ResizeOb
 
 `app.canvas` is the surface the renderer draws into, and that is not always an element: `canvas.element` also accepts an `OffscreenCanvas`, which is what makes it possible to run an application off the main thread.
 
-```ts
-import { Application } from '@codexo/exojs';
-import { OffscreenPlatform } from '@codexo/exojs/platform';
-
-declare const surface: OffscreenCanvas;
-
-const platform = new OffscreenPlatform(surface);
-const app = new Application({
-    platform,
-    canvas: { element: surface, width: 800, height: 600 },
-});
-```
+<SourceSnippet source="examples/guides/application/recipes.ts" region="create-worker-app" title="Create worker app" />
 
 An `OffscreenCanvas` has no layout box, no styling and no events, so `mount`, `tabIndex` and `imageRendering` do not apply, the document-based `canvas.sizing` policies reject it outright, and `app.element` is `null`. The document keeps ownership of everything the surface lacks: forward pointer and key events into `platform.emitSurfaceEvent()` / `platform.emitWindowEvent()` as plain data, keep `platform.setSurfaceRect()` in step with the on-screen rect so pointer positions map correctly, and report focus and visibility through their setters.
 
@@ -182,16 +147,16 @@ Register a scene class and await startup to enter the game:
   source="examples/guides/application/start-loop.ts"
   region="start-loop"
   language="ts"
-  title="examples/guides/application/start-loop.ts"
+  title="Start loop"
 />
 
-`await app.start(SceneClass)` initializes the backend, prepares and activates the scene, and starts the frame loop. The promise resolves after startup; it does not wait for the game to finish. Await it or attach a rejection handler so a failed asset load or activation reaches your error UI. A reusable canvas tool may call `await app.start()` without a scene and render through application systems instead.
+`await app.start(SceneClass)` initializes the backend, prepares and activates the scene, and starts the frame loop. The promise resolves after startup. It does not wait for the game to finish. Await it or attach a rejection handler so a failed asset load or activation reaches your error UI. A reusable canvas tool may call `await app.start()` without a scene and render through application systems instead.
 
 To stop the loop, call `app.stop()`. To release the canvas and all GPU resources, call `app.destroy()`.
 
 ## Shutting down
 
-`app.stop()` halts the frame loop and ends the active scene; the application stays reusable. `app.destroy()` ends it for good: `app.state` is `Destroying` while the returned promise is pending and `Destroyed` afterwards, and a destroyed application cannot be started again.
+`app.stop()` halts the frame loop and ends the active scene. The application stays reusable. `app.destroy()` ends it for good: `app.state` is `Destroying` while the returned promise is pending and `Destroyed` afterwards, and a destroyed application cannot be started again.
 
 `await app.destroy()` waits for every scene — active, retained, and preloaded — to finish its teardown, including an awaitable `unload`, before it releases the loader, audio, input, and render backend those scenes may still use. The promise never rejects. Failures along the way are reported through `app.onError` and the remaining steps still run, so a fulfilled promise means the shutdown is over, not that it was clean.
 
@@ -224,11 +189,12 @@ The driver runs in the `postFrame` phase, after the backend has flushed, so its 
 That one rule is what lets the same primitive serve two shapes of work. A body that never looks at the budget advances exactly one unit per frame, which is what sequencing means:
 
 ```ts
-declare function toggle(): void;
+const indicator = document.createElement('output');
+document.body.append(indicator);
 
 function* blinkThreeTimes(): Generator<void, void> {
     for (let i = 0; i < 3; i++) {
-        toggle();
+        indicator.textContent = indicator.textContent ? '' : 'Ready';
         yield;
     }
 }
@@ -236,39 +202,13 @@ function* blinkThreeTimes(): Generator<void, void> {
 
 A body that does look at it fills whatever the frame has left. It is written curried so the call site needs no wrapper lambda, and what it yields becomes `coroutine.progress` — a loading bar needs no side channel:
 
-```ts
-import type { FrameBudget, Scene } from '@codexo/exojs';
-
-declare const scene: Scene;
-declare const chunks: readonly { place(): void }[];
-
-const buildWorld = (parts: readonly { place(): void }[]) =>
-    function* (budget: FrameBudget): Generator<number, number> {
-        let placed = 0;
-
-        while (placed < parts.length) {
-            do {
-                parts[placed++]!.place();
-            } while (placed < parts.length && budget.timeRemaining() > 0);
-
-            yield placed / parts.length;
-        }
-
-        return placed;
-    };
-
-const build = scene.coroutines.queue(buildWorld(chunks), { name: 'world' });
-
-build.done.then(placed => {
-    console.log(`placed ${placed} chunks`);
-});
-```
+<SourceSnippet source="examples/guides/application/recipes.ts" region="queue-world" title="Queue world" />
 
 `queue()` also takes a ready-made iterator (`scene.coroutines.queue(blinkThreeTimes())`) for the sequencing case, which has no use for a budget.
 
 The handle works from both worlds. Frame code polls `status`, `progress` and `result`; async code awaits `done`, which rejects when the body throws or the coroutine is cancelled. `cancel()` stops it at its current `yield` and runs entered `finally` blocks. Cancelling before the first step never enters the body or its `finally`, so acquire resources inside the generator or give earlier acquisitions an explicit cleanup owner. `priority` is writable so work the player is now waiting on can be promoted, and `{ signal }` reaches an existing `AbortSignal` in.
 
-A coroutine queued on `scene.coroutines` stops advancing while the scene is suspended, resumes exactly where it left off, and is cancelled when the scene ends. Pausing the scene does not stop it by default (`when: 'always'`); queue it with `{ when: 'active' }` when it should freeze while the scene is paused. The scene releases a settled handle synchronously; keep the returned handle yourself if you still need its result or progress.
+A coroutine queued on `scene.coroutines` stops advancing while the scene is suspended, resumes exactly where it left off, and is cancelled when the scene ends. Pausing the scene does not stop it by default (`when: 'always'`); queue it with `{ when: 'active' }` when it should freeze while the scene is paused. The scene releases a settled handle synchronously. Keep the returned handle yourself if you still need its result or progress.
 
 The budget defaults to a quarter of what the frame has left, capped at 4 ms, so a frame that is already behind withdraws instead of being handed more work. Set `app.coroutines.budget` to an absolute `Seconds` value if you want a fixed figure instead.
 
@@ -278,39 +218,13 @@ Yield often enough that a single step stays well inside the slice: the driver ca
 
 The application emits a small set of signals you can subscribe to without subclassing:
 
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.onFrame.add(time => {
-    console.log(`Frame at ${time.toFixed(3)}s`);
-});
-
-application.onResize.add((width, height) => {
-    // canvas resolution changed
-});
-```
+<SourceSnippet source="examples/guides/application/recipes.ts" region="watch-frames" title="Watch frames" />
 
 For most projects the scene's `update` and `draw` hooks are enough; reach for these signals when you need to coordinate work that lives outside the scene.
 
 ## Pausing while the tab is hidden
 
-Browsers slow down or stop animation frames in a hidden tab, and the rate differs between them. A game can therefore creep forward unseen. Set `pauseOnHidden` to skip update and render until the tab is visible again:
-
-```ts
-import type { Application } from '@codexo/exojs';
-
-declare const application: Application;
-
-application.pauseOnHidden = true;
-```
-
-Tools and background-active simulations should leave it off; games and animated demos should turn it on.
-
-<Callout type="info" title="Pause hidden tabs for games">
-A hidden tab may still deliver occasional frames. Set `app.pauseOnHidden = true` for games and demos; leave it off for tools and background simulations.
-</Callout>
+A hidden tab can still receive occasional frames. Set `app.pauseOnHidden = true` to suspend updates and rendering until the player returns. Leave it off for tools that need to keep working in the background.
 
 ## When the GPU is lost
 

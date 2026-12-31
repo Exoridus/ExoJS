@@ -164,7 +164,7 @@
   font-size: 0.92rem;
 }
 
-@media (width <= 1080px) {
+@media (width <= 1180px) {
   .header {
     gap: 14px;
   }
@@ -174,7 +174,7 @@
   }
 }
 
-@media (width <= 880px) {
+@media (width <= 940px) {
   .header {
     gap: 8px;
     padding-inline: 14px;
@@ -190,13 +190,7 @@
   }
 }
 
-@media (width <= 800px) {
-  .nav > a {
-    padding-inline: 4px;
-  }
-}
-
-@media (width <= 760px), (pointer: coarse) and (height <= 500px) {
+@media (width <= 840px), (pointer: coarse) and (height <= 500px) {
   .root {
     position: relative;
     top: auto;

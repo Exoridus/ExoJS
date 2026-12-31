@@ -14,11 +14,11 @@ ExoJS gives you three layers of animation control, each suited to a different ki
 2. **Tweens** — automated interpolation of numeric properties over time, with easing, delay, repeat, yoyo, chaining, and lifecycle callbacks. Driven by the application's `TweenSystem` (`app.tweens`).
 3. **Animated sprites** — frame-based sprite animation from named clips (`AnimatedSprite`), optionally sourced from a `Spritesheet`.
 
-All three can coexist in one scene. Use tweens for UI transitions and canned motion paths; use manual updates for physics, input-driven movement, and any logic where the next position depends on something other than time alone; use animated sprites for character animation playback.
+All three can coexist in one scene. Use tweens for UI transitions and canned motion paths. Use manual updates for physics, input-driven movement, and any logic where the next position depends on something other than time alone. Use animated sprites for character animation playback.
 
 ## A complete sprite and animation scene
 
-The still sprite uses `Sprite(path)`; the animated sprite uses `AnimatedSprite(new Texture(path), clips)`, the existing constructor contract. The supplied character sheet has known 128 x 128 frames at the listed atlas coordinates, so no dimensions-dependent setup needs to wait. Scene attachment starts both texture loads. The constructor copies the Rectangle inputs, which the example then releases.
+The still sprite uses `Sprite(path)`. The animated sprite uses `AnimatedSprite(new Texture(path), clips)`, the existing constructor contract. The supplied character sheet has known 128 x 128 frames at the listed atlas coordinates, so no dimensions-dependent setup needs to wait. Scene attachment starts both texture loads. The constructor copies the Rectangle inputs, which the example then releases.
 
 <SourceSnippet source="examples/guides/animation/sprite-animation.ts" region="sprite-animation" language="ts" title="Lazy textures, named clips, mounted canvas, and explicit pause policy" />
 
@@ -32,7 +32,7 @@ A [`Tween`](/ExoJS/api/tween/) interpolates numeric properties on any target obj
   source="examples/guides/animation/tween-scene.ts"
   region="tween-init"
   language="ts"
-  title="examples/guides/animation/tween-scene.ts"
+  title="Tween init"
 />
 
 `.play()` starts playback and returns the tween. The scene stores it so a later input can stop or retarget the movement. The tween captures its starting values when interpolation begins, after any delay. If the sprite moves during the delay, it starts from that new position.
@@ -82,7 +82,7 @@ State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'
   source="examples/guides/animation/tween-scene.ts"
   region="tween-callbacks"
   language="ts"
-  title="examples/guides/animation/tween-scene.ts"
+  title="Tween callbacks"
 />
 
 - `onStart` fires once when interpolation begins (after any delay).
@@ -102,30 +102,7 @@ For example, `Ease.cubicOut` decelerates a panel into place. `Ease.backOut` over
 
 Chain tweens to build sequenced motion without nesting callbacks:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Ease } from '@codexo/exojs/animation';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const application: Application;
-declare const sprite: Sprite;
-
-const moveRight = application.tweens.create(sprite.position)
-    .to({ x: 700 }, 1.0)
-    .easing(Ease.cubicInOut);
-
-const moveDown = application.tweens.create(sprite.position)
-    .to({ y: 500 }, 0.8)
-    .easing(Ease.cubicOut);
-
-const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.5)
-    .onUpdate(() => sprite.invalidateContent());
-
-moveRight.chain(moveDown);
-moveDown.chain(fadeOut);
-moveRight.play();
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="chain-movement" title="Chain movement" />
 
 The fade mutates the alpha component of the existing tint. Its update callback marks the changed pixels for rendering; assigning a whole tint with `setTint` does that automatically. Start only the first tween. `chain(next)` returns the successor, so `first.chain(second).play()` would start the second tween immediately. Create each link through the same scene facade with the same availability policy if the whole chain must pause together.
 
@@ -133,42 +110,11 @@ The fade mutates the alpha component of the existing tint. Its update callback m
 
 `chain()` links exactly one tween to exactly one successor — fine for a short relay, but it can't express "run these two tweens together, then move on" or "pause for a beat between steps" without extra bookkeeping. [`TweenSequencer`](/ExoJS/api/tween-sequencer/) covers those cases. Create one with `app.tweens.createSequencer()` and build it up with `.then()` and `.wait()`:
 
-```ts
-import { type Application } from '@codexo/exojs';
-import { Ease } from '@codexo/exojs/animation';
-import { Sprite } from '@codexo/exojs/rendering';
-
-declare const application: Application;
-declare const sprite: Sprite;
-
-const fadeIn = application.tweens.create(sprite.tint)
-    .to({ a: 1 }, 0.4)
-    .onUpdate(() => sprite.invalidateContent());
-
-const moveLeft = application.tweens.create(sprite.position)
-    .to({ x: 200 }, 0.6)
-    .easing(Ease.cubicOut);
-
-const scaleUp = application.tweens.create(sprite.scale)
-    .to({ x: 1.2, y: 1.2 }, 0.6)
-    .easing(Ease.cubicOut);
-
-const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.4)
-    .onUpdate(() => sprite.invalidateContent());
-
-application.tweens.createSequencer()
-    .then(fadeIn)
-    .wait(0.5)
-    .then([moveLeft, scaleUp])
-    .then(fadeOut)
-    .onComplete(() => console.log('sequence done'))
-    .start();
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="group-tweens" title="Group tweens" />
 
 Each `.then()` call adds a stage. Pass a single tween to run it alone, or an array of tweens to run them in parallel — the stage only advances once every tween in it has completed, which is how `moveLeft` and `scaleUp` above end up running side by side before `fadeOut` begins. `.wait(seconds)` inserts a timed pause as its own stage, without needing a dummy tween to hold up the sequence.
 
-The sequencer also has lifecycle controls of its own, independent of any individual tween's: `.repeat(count)` and `.yoyo()` replay the whole stage sequence (optionally reversed), `.onStart()` / `.onComplete()` fire once for the sequence as a whole, and `.pause()` / `.resume()` / `.stop()` act on whichever stage is currently active. `createSequencer()` binds the sequencer to `app.tweens`, so — like tweens created via `app.tweens.create()` — it's ticked automatically once `start()` is called; no manual `update()` calls needed.
+The sequencer also has lifecycle controls of its own, independent of any individual tween's: `.repeat(count)` and `.yoyo()` replay the whole stage sequence (optionally reversed), `.onStart()` / `.onComplete()` fire once for the sequence as a whole, and `.pause()` / `.resume()` / `.stop()` act on whichever stage is currently active. `createSequencer()` binds the sequencer to `app.tweens`, so — like tweens created via `app.tweens.create()` — it's ticked automatically once `start()` is called. No manual `update()` calls needed.
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
 
@@ -182,7 +128,7 @@ Calling `start()` or `play()` on an active tween restarts its clock and cancels 
   source="examples/guides/animation/tween-scene.ts"
   region="tween-interrupt"
   language="ts"
-  title="examples/guides/animation/tween-scene.ts"
+  title="Tween interrupt"
 />
 
 ### Only numeric properties interpolate
@@ -195,39 +141,13 @@ Tween interpolation is purely numeric. Attempting to tween a non-number property
 
 ### Defining clips
 
-```ts
-import { AnimatedSprite, Texture } from '@codexo/exojs/rendering';
-import { Rectangle } from '@codexo/exojs/math';
-
-declare const spriteTexture: Texture;
-
-const player = new AnimatedSprite(spriteTexture);
-
-player.addClip('walk', {
-    frames: [
-        new Rectangle(0, 0, 32, 32),
-        new Rectangle(32, 0, 32, 32),
-        new Rectangle(64, 0, 32, 32),
-        new Rectangle(96, 0, 32, 32),
-    ],
-    fps: 10,       // frames per second (default 12)
-    repeat: -1,    // full cycles to play; -1 loops indefinitely (default)
-});
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="create-player" title="Create player" />
 
 `repeat` counts full cycles through every frame: `-1` (the default when omitted) loops indefinitely, `1` plays the clip once and stops on its last frame, and any other positive integer plays exactly that many cycles before `onComplete` fires. Finite counts differ: clip `repeat: 1` plays once, while `tween.repeat(1)` adds one repeat and plays twice.
 
 Multiple clips can be registered on the same `AnimatedSprite`:
 
-```ts
-import { AnimatedSprite } from '@codexo/exojs/rendering';
-import { Rectangle } from '@codexo/exojs/math';
-
-declare const player: AnimatedSprite;
-
-player.addClip('idle', { frames: [new Rectangle(0, 32, 32, 32)], fps: 1 });              // repeat: -1 (default) — loops forever
-player.addClip('jump', { frames: [new Rectangle(128, 0, 32, 32)], fps: 1, repeat: 1 });  // plays once
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="add-clips" title="Add clips" />
 
 Call `setClips()` to replace all clips at once with a map.
 
@@ -239,56 +159,17 @@ Optional clip fields cover timing and trimmed-frame geometry:
 - **`frameOffsets`** - per-frame local draw offsets (`{ x, y }` in logical pixels), parallel to `frames`, locating trimmed content in its original canvas.
 - **`sourceSize`** - the original untrimmed `{ width, height }` in local logical pixels before node scale. Anchors use this canvas size, and metadata-bearing clips keep node scale across frame/tag changes. Give clips from the same authored canvas the same size. Without this optional field, existing clips retain the inferred-size and display-size fallback.
 
-```ts
-import { AnimatedSprite } from '@codexo/exojs/rendering';
-import { Rectangle } from '@codexo/exojs/math';
-import { Time } from '@codexo/exojs';
-
-declare const player: AnimatedSprite;
-declare const frame0: Rectangle;
-declare const frame1: Rectangle;
-declare const frame2: Rectangle;
-
-player.addClip('hit', {
-    frames: [frame0, frame1, frame2],
-    frameDurations: [Time.seconds(0.08), Time.seconds(0.04), Time.seconds(0.2)],  // frame1 is a quick flash, frame2 lingers
-    frameOffsets: [{ x: 0, y: 0 }, { x: -2, y: 1 }, { x: 0, y: 0 }],               // keep the trimmed frame1 anchored
-});
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="add-hit-clip" title="Add hit clip" />
 
 Both arrays are usually populated automatically rather than written by hand: the [Aseprite guide](/ExoJS/guide/assets/aseprite/) (`@codexo/exojs/aseprite`) fills `frameDurations` from each tag's per-frame export duration and `frameOffsets` from trimmed `spriteSourceSize` data. Set them yourself when building clips directly from a `Spritesheet` or raw `Rectangle`s and you need the same fidelity.
 
 ### Playback control
 
-```ts
-import { AnimatedSprite } from '@codexo/exojs/rendering';
-
-declare const player: AnimatedSprite;
-
-player.play('walk');                        // start from frame 0
-player.play('walk', { restart: false });    // resume if same clip
-player.play('walk', { repeat: 1 });         // override repeat count for this play
-
-player.pause();    // freeze playback
-player.resume();   // continue
-player.stop();     // stop and rewind to frame 0
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="control-playback" title="Control playback" />
 
 Call `play` when the state changes. Calling `play('walk')` from every update resets the clip to frame zero. A long update can cross several clip frames before the screen is drawn. The `onFrame` signal fires on restart and for each crossed frame; `onComplete` fires when the clip completes its final `repeat` cycle:
 
-```ts
-import { AnimatedSprite } from '@codexo/exojs/rendering';
-
-declare const player: AnimatedSprite;
-
-player.onFrame.add((clip, frame) => {
-    console.log(`Frame ${frame} of clip "${clip}"`);
-});
-
-player.onComplete.add(clip => {
-    player.play('idle');
-});
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="watch-frames" title="Watch frames" />
 
 Playback advances by itself. Choose `scene.animations.add(sprite, { when: SceneAvailability.Active })` when it must stop during gameplay pause; untracked automatic animation has application scheduling. Once the sprite is part of the scene tree, the engine's `AnimationSystem` (`app.animations`) ticks every playing `AnimatedSprite` once per frame — there is nothing to call from your own `update`:
 
@@ -296,34 +177,18 @@ Playback advances by itself. Choose `scene.animations.add(sprite, { when: SceneA
   source="examples/guides/animation/tween-scene.ts"
   region="animated-sprite-scene"
   language="ts"
-  title="examples/guides/animation/tween-scene.ts"
+  title="Animated sprite scene"
 />
 
 A sprite you never add to the tree — one drawn immediate-mode via `context.render(sprite)` — has no owning application to reach, so drive it yourself with `update(deltaSeconds)`. The argument is **seconds**, the same unit as `Tween.update`:
 
-```ts
-import { AnimatedSprite } from '@codexo/exojs/rendering';
-
-declare const detached: AnimatedSprite;
-declare const frameSeconds: number;
-
-detached.update(frameSeconds);
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="advance-player" title="Advance player" />
 
 ### From a Spritesheet
 
 If a `Spritesheet` has animation data, `AnimatedSprite.fromSpritesheet()` creates a configured instance directly:
 
-```ts
-import { AnimatedSprite, Spritesheet, type SpritesheetData, Texture } from '@codexo/exojs/rendering';
-
-declare const spriteTexture: Texture;
-declare const sheetData: SpritesheetData;
-
-const sheet = new Spritesheet(spriteTexture, sheetData);
-const hero = AnimatedSprite.fromSpritesheet(sheet);
-hero.play('walk');
-```
+<SourceSnippet source="examples/guides/animation/recipes.ts" region="create-hero" title="Create hero" />
 
 The spritesheet's `animations` map — ordered lists of frame names — becomes named `AnimatedSprite` clips (repeating indefinitely, since `repeat` isn't set), each frame rectangle sourced from the spritesheet's `frames` map.
 

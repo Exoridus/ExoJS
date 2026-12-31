@@ -69,6 +69,11 @@ html[data-theme='dark'] {
   --color-card: var(--color-surface);
   --color-code-bg: #0f0a1c;
   --color-inline-code-bg: #281e41;
+  --api-class: #ffd15c;
+  --api-type: #93ccff;
+  --api-member: #d4b8ff;
+  --api-enum: #ffab9a;
+  --api-function: #7dd6e2;
 
   --color-border: #564878;
   --color-border-soft: #372c54;
@@ -135,6 +140,11 @@ html[data-theme='light'] {
   --color-card: var(--color-surface);
   --color-code-bg: #161026;
   --color-inline-code-bg: #e4dfe9;
+  --api-class: #442f8c;
+  --api-type: #17528c;
+  --api-member: #5a2c99;
+  --api-enum: #97281c;
+  --api-function: #145e6b;
 
   --color-border: #a99dbd;
   --color-border-soft: #cbc2d6;

@@ -54,7 +54,7 @@ The hook treats most options as captured-at-creation, but live-syncs a few witho
 - `canvas.width` / `canvas.height` are applied **live** via `app.resize(...)`.
 - `clearColor` is applied **live** via the `app.clearColor` setter (keyed on its channel values, so a fresh `Color` with identical channels does not re-assign).
 - Other options, including `canvas.pixelRatio`, `seed`, and `extensions`, are captured at creation. Remount to apply changes to them.
-- `canvas.sizing` is captured at creation as well. A sizing policy is an object, so a fresh instance on every render would detach and re-attach the previous one each time; assign `app.sizing` yourself to switch strategies at runtime.
+- `canvas.sizing` is captured at creation as well. A sizing policy is an object, so a fresh instance on every render would detach and re-attach the previous one each time. Assign `app.sizing` yourself to switch strategies at runtime.
 
 On unmount the hook calls `app.destroy()`. React remains responsible for removing the canvas element. Keep a single owner for startup and teardown. For example, when `<Scenes>` owns activation, reserve `onReady` for setup outside scene navigation.
 

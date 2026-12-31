@@ -1,6 +1,9 @@
 import { Pathfinder, WaypointGraph } from '@codexo/exojs/navigation';
 
-declare const controller: { walkTo: (x: number, y: number) => void; jump: (impulse: number) => void };
+const controller = {
+  walkTo: (x: number, y: number) => console.log('Walk to', x, y),
+  jump: (impulse: number) => console.log('Jump with impulse', impulse),
+};
 
 // #region guide:waypoint-graph
 interface Move {

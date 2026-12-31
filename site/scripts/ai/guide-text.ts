@@ -72,7 +72,7 @@ export const guideText = (mdx: string, relativeLink: (url: string) => string): s
 
           return `[${content.trim()}](${url})`;
         })
-        .replace(/<(?:TryIt|NextStep|GuideDiagram|ParityMatrix)\b[^>]*?\/>|<\/?Callout\b[^>]*>|<a id="[^"]+"><\/a>/g, '')
+        .replace(/<(?:TryIt|NextStep|GuideLab|GuideDiagram|ParityMatrix)\b[^>]*?\/>|<\/?Callout\b[^>]*>|<a id="[^"]+"><\/a>/g, '')
         .replace(/\]\(\/ExoJS\/([^\s)]+)\)/g, (_, url: string) => `](${relativeLink(url)})`);
     })
     .join('')

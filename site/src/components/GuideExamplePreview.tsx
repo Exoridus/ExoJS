@@ -1,121 +1,216 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import type { Capability } from '../lib/examples-catalog';
+import type { CatalogEntry } from '../lib/examples-catalog';
+import { getMissingCapabilities } from '../lib/runtime-support';
 import type { Example } from '../lib/types';
 import { configureUrlsFromLocation } from '../lib/url-builder';
 import { EditorPreview } from './EditorPreview';
 import styles from './GuideExamplePreview.module.scss';
-import { css } from './react-utils';
+import { useClientValue } from './react-utils';
 
-// Only hydration changes this snapshot. No external events are needed.
-const subscribe = () => () => undefined;
-const EMPTY_CAPABILITIES: Capability[] = [];
-
-export interface GuideExamplePreviewProps {
+interface GuideExamplePreviewProps {
+  playgroundHref: string;
   baseUrl: string;
-  capabilities?: Capability[] | string;
   chapter: string;
-  slug: string;
-  sourceCode: string;
-  title: string;
+  example: CatalogEntry;
+  children: ReactNode;
 }
+type Stage = 'paused' | 'loading' | 'running' | 'error';
 
-export const GuideExamplePreview = ({
-  baseUrl,
-  capabilities = EMPTY_CAPABILITIES,
-  chapter,
-  slug,
-  sourceCode,
-  title,
-}: GuideExamplePreviewProps): JSX.Element => {
-  const ready = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-  const [started, setStarted] = useState(false);
-  const playButtonRef = useRef<HTMLButtonElement>(null);
-  const restoreFocusRef = useRef(false);
-
+export const GuideExamplePreview = ({ baseUrl, chapter, example, children, playgroundHref }: GuideExamplePreviewProps): JSX.Element => {
+  const ready = useClientValue(() => true, false);
+  const [stage, setStage] = useState<Stage>('paused');
+  const [source, setSource] = useState('');
+  const [code, setCode] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [download, setDownload] = useState('');
+  const runRef = useRef<HTMLButtonElement>(null);
+  const stopRef = useRef<HTMLButtonElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const active = stage === 'running' || stage === 'loading';
+  const ref = `${chapter}/${example.slug}`;
+  const meta: Example = { ...example, backend: example.backend === 'webgpu' ? 'webgpu' : 'core', section: chapter };
+  const missing = stage === 'error' ? getMissingCapabilities(example.capabilities ?? []) : null;
+  const hardware = example.capabilities?.filter(cap => ['gamepad', 'audio', 'touch', 'webgpu'].includes(cap));
   useEffect(() => {
     configureUrlsFromLocation(baseUrl);
   }, [baseUrl]);
-
-  // Stopping unmounts the focused Stop button, which would drop keyboard focus to the page.
   useEffect(() => {
-    if (!started && restoreFocusRef.current) {
-      restoreFocusRef.current = false;
-      playButtonRef.current?.focus({ preventScroll: true });
+    if (stage !== 'loading') {
+      return;
     }
-  }, [started]);
 
-  const parsedCapabilities = useMemo(() => parseCapabilities(capabilities), [capabilities]);
-  const exampleMeta: Example = useMemo(
-    () => ({
-      slug,
-      path: `${chapter}/${slug}.js`,
-      title: title || slug,
-      description: '',
-      backend: 'core',
-      section: chapter,
-      tags: [],
-      capabilities: parsedCapabilities,
-    }),
-    [chapter, parsedCapabilities, slug, title],
-  );
+    const controller = new AbortController();
+    const timeout = setTimeout(() => setStage('error'), 30000);
+    void fetch(`${baseUrl}examples/${example.path}`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(response.statusText);
+        }
 
-  if (!started) {
-    const previewTitle = title || slug;
+        const text = await response.text();
 
-    return (
-      <div className={css(styles, 'root')}>
-        <div className={css(styles, 'preview-gate')}>
-          <button
-            ref={playButtonRef}
-            type="button"
-            className={css(styles, 'preview-play')}
-            aria-label={ready ? `Play Preview: ${previewTitle}` : `Preparing preview… ${previewTitle}`}
-            disabled={!ready}
-            onClick={() => setStarted(true)}
-          >
-            <span className={css(styles, 'preview-play__icon')} aria-hidden="true" />
-            <span>{ready ? 'Play Preview' : 'Preparing preview…'}</span>
-          </button>
-          <p className={css(styles, 'preview-hint')}>Preview is paused until you click Play.</p>
-        </div>
-      </div>
-    );
-  }
+        if (!controller.signal.aborted) {
+          setSource(text);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStage('error');
+        }
+      });
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [baseUrl, example.path, stage]);
+  const restoreRef = useRef(false);
+  useEffect(() => {
+    if (stage === 'loading' && !code) {
+      stopRef.current?.focus({ preventScroll: true });
+    }
+
+    if (!code && (restoreRef.current || stage === 'error')) {
+      restoreRef.current = false;
+      runRef.current?.focus({ preventScroll: true });
+    }
+  }, [stage, code]);
+
+  const downloadSource = async () => {
+    setDownload('Preparing project...');
+
+    try {
+      const [{ loadGuideProject }, { downloadProject }] = await Promise.all([
+        import('../lib/project-source'),
+        import('../lib/project-export'),
+      ]);
+      await downloadProject(await loadGuideProject(meta));
+      setDownload('');
+    } catch (error) {
+      setDownload(error instanceof Error ? error.message : 'Project download failed. Try again.');
+    }
+  };
 
   return (
-    <div className={css(styles, 'root')}>
-      <button
-        className={css(styles, 'preview-stop')}
-        type="button"
-        onClick={() => {
-          restoreFocusRef.current = true;
-          setStarted(false);
-        }}
-      >
-        Stop preview
-      </button>
-      <div className={css(styles, 'preview')}>
-        <EditorPreview sourceCode={sourceCode} exampleMeta={exampleMeta} selectedVersionId="current" />
+    <div className={styles.root}>
+      <div className={styles.bar}>
+        <strong>{example.title}</strong>
+        {hardware?.map(cap => (
+          <small key={cap}>{cap}</small>
+        ))}
+        <div
+          role="tablist"
+          aria-label={example.title}
+          ref={tabsRef}
+          onKeyDown={event => {
+            if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+              event.preventDefault();
+              const next = event.key === 'End' || (event.key !== 'Home' && !code);
+              setCode(next);
+              tabsRef.current?.querySelectorAll('button')[Number(next)]?.focus();
+            }
+          }}
+        >
+          {['Scene', 'Code'].map((name, index) => (
+            <button
+              type="button"
+              key={name}
+              id={`${ref + name}Tab`}
+              role="tab"
+              aria-selected={code === Boolean(index)}
+              aria-controls={ref + name}
+              tabIndex={code === Boolean(index) ? 0 : -1}
+              onClick={() => setCode(Boolean(index))}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {active && (
+          <button
+            ref={stopRef}
+            type="button"
+            className={styles.stop}
+            data-running={stage === 'running'}
+            onClick={() => {
+              restoreRef.current = true;
+              setCode(false);
+              setStage('paused');
+              setSource('');
+            }}
+          >
+            Stop
+          </button>
+        )}
+        <a href={playgroundHref}>Open in Playground ↗</a>
+      </div>
+      <div role="tabpanel" hidden={code} id={`${ref}Scene`} aria-labelledby={`${ref}SceneTab`}>
+        <div className={styles.stage}>
+          {active && source && (
+            <EditorPreview
+              exampleMeta={meta}
+              selectedVersionId="current"
+              sourceCode={source}
+              onExecutionStatus={status => {
+                const next = status === 'updated' ? 'running' : 'error';
+                setStage(previous => (previous === 'loading' || previous === 'running' ? next : previous));
+              }}
+            />
+          )}
+          {stage !== 'running' && (
+            <div className={styles.poster}>
+              <img src={`${baseUrl}guide-posters/${ref}.webp`} loading="lazy" alt="" width="960" height="540" />
+              <span role="status">{stage === 'loading' ? 'Loading scene...' : 'Paused'}</span>
+            </div>
+          )}
+        </div>
+        {!active && (
+          <div className={styles.launch}>
+            <button
+              ref={runRef}
+              type="button"
+              disabled={!ready}
+              onClick={() => {
+                setSource('');
+                setStage('loading');
+              }}
+            >
+              {stage === 'error' ? 'Retry' : '▶ Run scene'}
+            </button>
+            {stage === 'error' ? (
+              <span role="alert">
+                {missing?.length
+                  ? `This scene needs ${missing.join(', ')} support.`
+                  : 'Could not start this scene. Check your connection or open the Playground for details.'}
+              </span>
+            ) : (
+              example.description
+            )}
+          </div>
+        )}
+      </div>
+      <div role="tabpanel" hidden={!code} id={`${ref}Code`} aria-labelledby={`${ref}CodeTab`} data-pagefind-ignore>
+        <div className="guide-code" data-expanded={expanded}>
+          <div className="code-tools">
+            <span>{example.slug}.ts</span>
+            <button type="button" onClick={() => void downloadSource()} disabled={download === 'Preparing project...'}>
+              Download project
+            </button>
+            <button type="button" data-copy data-full>
+              Copy source
+            </button>
+          </div>
+          {download && <div role="status">{download}</div>}
+          <div className="code-context">Copy the entry file or download the project with its dependencies and assets.</div>
+          <div className={styles.listing} role="region" aria-label="Example source" tabIndex={0}>
+            {children}
+          </div>
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? 'Collapse source' : 'Show full source'}
+          </button>
+        </div>
       </div>
     </div>
   );
-};
-
-const parseCapabilities = (value: Capability[] | string): Capability[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-
-  try {
-    const raw = JSON.parse(value) as unknown;
-
-    return Array.isArray(raw) ? (raw as Capability[]) : [];
-  } catch {
-    return [];
-  }
 };

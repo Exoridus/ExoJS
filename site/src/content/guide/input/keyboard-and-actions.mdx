@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Keyboard & actions
 
-ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
+ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces. Use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus. When focus leaves, all held keys are released automatically.
 
 ## Move something first
 
@@ -32,15 +32,15 @@ The scene's `this.inputs` registry creates bindings that are automatically dispo
 | `onActive(channel, callback)` | Every frame while the key is held down |
 | `onStop(channel, callback)` | Once when the key transitions from active to inactive |
 
-The next two blocks are alternative method fragments for a scene such as `src/scenes/MainScene.ts`. Merge the bindings into a single `init()` if you combine them. The first assumes your own `player.jump()` and `togglePause()`. The second uses the movement fields in its linked source. Import `Keyboard` as shown there.
+Tap Space to move the circle up. Tap Escape within 200 ms to reset its position. In the movement example, hold WASD to move the circle. Tap Space or J to make it grow briefly. Open that example with `#actions` to try the fixed-step action map.
 
-Each returns an `InputBinding` you can call `.unbind()` on to detach early. The `threshold` option (in ms) overrides the 300 ms default for `onTrigger`:
+Each method returns an `InputBinding`. Call `.unbind()` to detach it early. The `threshold` option sets the tap duration in milliseconds.
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/trigger-threshold.ts"
   region="trigger-threshold"
   language="ts"
-  title="examples/guides/keyboard-and-actions/trigger-threshold.ts"
+  title="Set a shorter tap window"
 />
 
 If you handle a held key without an action map, track it with `onActive`/`onStop` and consume the flag in `update`:
@@ -49,7 +49,7 @@ If you handle a held key without an action map, track it with `onActive`/`onStop
   source="examples/guides/keyboard-and-actions/movement.ts"
   region="wasd-movement"
   language="ts"
-  title="examples/guides/keyboard-and-actions/movement.ts"
+  title="WASD movement"
 />
 
 ## Application-level signals
@@ -83,7 +83,7 @@ The `onKeyDown` signal accepts a callback that receives the raw channel number. 
   source="examples/guides/keyboard-and-actions/rebinding.ts"
   region="runtime-rebinding"
   language="ts"
-  title="examples/guides/keyboard-and-actions/rebinding.ts"
+  title="Runtime rebinding"
 />
 
 ## Available key constants
@@ -102,7 +102,7 @@ Keyboard.F1 .. Keyboard.F12
 Keyboard.NumPad0 .. Keyboard.NumPad9
 ```
 
-The full list includes punctuation, brackets, and navigation keys. Punctuation members carry the `code` name of the key (`Keyboard.Semicolon`, `Keyboard.Backquote`, `Keyboard.BracketLeft`, …), the same vocabulary the pattern tokens use (`keyboard.semicolon`) — the name is the US legend, the binding is the position, so on a QWERTZ keyboard `Keyboard.Semicolon` is the key printed "ö". Keys ExoJS does not track (media keys, IME/language keys) drive no channel at all. To resolve a raw DOM event yourself — in a rebinding UI, say — use `keyboardChannelFromCode(event.code)`; for a modifier this returns the side-specific channel (see below), never the aggregate.
+The full list includes punctuation, brackets, and navigation keys. Punctuation members carry the `code` name of the key (`Keyboard.Semicolon`, `Keyboard.Backquote`, `Keyboard.BracketLeft`, …), the same vocabulary the pattern tokens use (`keyboard.semicolon`) — the name is the US legend, the binding is the position, so on a QWERTZ keyboard `Keyboard.Semicolon` is the key printed "ö". Keys ExoJS does not track (media keys, IME/language keys) drive no channel at all. To resolve a raw DOM event yourself — in a rebinding UI, say — use `keyboardChannelFromCode(event.code)`. For a modifier this returns the side-specific channel (see below), never the aggregate.
 
 ### Modifier sides
 
@@ -132,7 +132,7 @@ app.input.onCanvasFocusChange.add(focused => {
 });
 ```
 
-A common pattern is to pause gameplay on focus loss and resume on return. The engine handles the key-release side; your scene only needs to react to the focus state.
+A common pattern is to pause gameplay on focus loss and resume on return. The engine handles the key-release side. Your scene only needs to react to the focus state.
 
 ## When to use which listener
 
@@ -145,7 +145,7 @@ All scene-scoped bindings are cleaned up when the scene's `destroy` hook runs �
 
 ## When input callbacks run
 
-Key, binding, gamepad, wheel and pointer frame callbacks do not run inside the browser's event handlers. Input is collected as it arrives and published once per frame, at the start of the frame, before any `fixedUpdate` or `update`. All input state — channels, bindings, action maps — is brought up to date first, so every frame callback, whatever its kind, reads any binding or action at the same frame's state; that includes a binding's own `value` and `active`, while the callback's argument carries the value of the one transition it reports. A key tapped twice in one frame reaches `onStart`/`onStop` and `onKeyDown`/`onKeyUp` twice, while an action's `pressed` and `released` sum up the frame. Because action maps are already sampled when frame callbacks run, a scope pushed or a scene paused from one takes effect for action maps on the next frame, and input a callback raises itself (a virtual button pressing a key) reaches bindings and action maps on the next frame too. The opt-in `onCapture` signal described below instead observes accepted raw changes during receipt, before this frame sampling and publication.
+Key, binding, gamepad, wheel and pointer frame callbacks do not run inside the browser's event handlers. Input is collected as it arrives and published once per frame, at the start of the frame, before any `fixedUpdate` or `update`. All input state — channels, bindings, action maps — is brought up to date first, so every frame callback, whatever its kind, reads any binding or action at the same frame's state. That includes a binding's own `value` and `active`, while the callback's argument carries the value of the one transition it reports. A key tapped twice in one frame reaches `onStart`/`onStop` and `onKeyDown`/`onKeyUp` twice, while an action's `pressed` and `released` sum up the frame. Because action maps are already sampled when frame callbacks run, a scope pushed or a scene paused from one takes effect for action maps on the next frame, and input a callback raises itself (a virtual button pressing a key) reaches bindings and action maps on the next frame too. The opt-in `onCapture` signal described below instead observes accepted raw changes during receipt, before this frame sampling and publication.
 
 Within a frame, notifications arrive by category — gamepad buttons and axes, bindings, keys, the wheel, then pointer events and context-menu requests in the order they happened — not in one global order across devices. Gamepad connect and disconnect are reported while the pads are polled, canvas focus and pointer-lock changes as soon as the browser reports them.
 
@@ -155,7 +155,7 @@ A callback that throws stops neither the other callbacks nor the rest of the fra
 
 Timing-sensitive input can subscribe to `app.input.onCapture`. It fires synchronously after an accepted source event has written its atomic channel batch and native journals, including any synchronous text-edit command. The ordinary frame callbacks and action sampling still run in their existing phases. A capture listener sees raw accepted changes and can retain the record; reading an action there does not advance it, and reading `tick` does not consume any fixed-step occurrence.
 
-Each `InputCapture` carries an increasing `sequence`, `channels`, `device`, `capturedAt`, `receivedAt`, `timestampSource` and `synthetic`. The sequence is the native batch order within this input system, including interleaved devices; it continues across frames and does not sort by timestamp. Modifier-side and aggregate channels stay in one batch. Mouse, touch and pen use `device: 'pointer'`; every changed pointer slot stays atomic. Gamepad records describe all changes accepted by one poll, after native mapping and deadzones. Unchanged values, ignored keys, auto-repeat and untracked pointer events produce no capture. Wheel and context-menu notifications do not write these channel batches and have no capture record.
+Each `InputCapture` carries an increasing `sequence`, `channels`, `device`, `capturedAt`, `receivedAt`, `timestampSource` and `synthetic`. The sequence is the native batch order within this input system, including interleaved devices. It continues across frames and does not sort by timestamp. Modifier-side and aggregate channels stay in one batch. Mouse, touch and pen use `device: 'pointer'`. Every changed pointer slot stays atomic. Gamepad records describe all changes accepted by one poll, after native mapping and deadzones. Unchanged values, ignored keys, auto-repeat and untracked pointer events produce no capture. Wheel and context-menu notifications do not write these channel batches and have no capture record.
 
 | Time or identity | Meaning |
 | --- | --- |
@@ -165,17 +165,17 @@ Each `InputCapture` carries an increasing `sequence`, `channels`, `device`, `cap
 | `action.tick.step` and counts | Which fixed simulation step owns the action occurrences. These are native simulation identities and counts, not absolute device timestamps. |
 | AudioContext time | The audio context's clock in seconds. A source playhead offset is also in seconds but has a different origin; neither can be compared directly with capture milliseconds. |
 
-`timestampSource: 'platform'` means the platform supplied a usable stamp. `observed` means `capturedAt === receivedAt`: the original capture instant is unavailable. Gamepads are always observed; polling cannot recover the physical switch time. Missing, negative, non-finite, future or unmappable event stamps also fall back to observed time. Zero is a valid origin-relative stamp. `synthetic: true` identifies the engine's keyboard releases on focus loss; they use observed time. A gamepad disconnect or reassignment is observed slot state, not a physical button release timestamp.
+`timestampSource: 'platform'` means the platform supplied a usable stamp. `observed` means `capturedAt === receivedAt`: the original capture instant is unavailable. Gamepads are always observed; polling cannot recover the physical switch time. Missing, negative, non-finite, future or unmappable event stamps also fall back to observed time. Zero is a valid origin-relative stamp. `synthetic: true` identifies the engine's keyboard releases on focus loss. They use observed time. A gamepad disconnect or reassignment is observed slot state, not a physical button release timestamp.
 
 The engine owns no capture history, and creates no capture snapshot without a subscriber. Retained records and channel entries are separate from the native journal and remain unchanged by later input. A consumer that queues them owns its capacity, overflow policy, expiry and actual drain time. Capture metadata does not remove delivery delay, and the frame/tick APIs continue to report their existing numeric arguments and counts rather than attaching per-capture timestamps to them. Keep the saved capture when that distinction matters to the application.
 
-This synthetic timing-control example has one keyboard scoring route and one native gamepad press route. It updates consumer-owned held keys even while scoring is disabled, so focus-reset releases cannot leave stale keys. `canScore` is the application's decision about active play, scene availability, menus and other routing; the keyboard route also excludes native text editing. A scene may own the instance with `this.track(controls)`; another host calls `controls.destroy()` during its own teardown.
+This synthetic timing-control example has one keyboard scoring route and one native gamepad press route. It updates consumer-owned held keys even while scoring is disabled, so focus-reset releases cannot leave stale keys. `canScore` is the application's decision about active play, scene availability, menus and other routing. The keyboard route also excludes native text editing. A scene may own the instance with `this.track(controls)`; another host calls `controls.destroy()` during its own teardown.
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/capture-timing.ts"
   region="capture-timing"
   language="ts"
-  title="examples/guides/keyboard-and-actions/capture-timing.ts"
+  title="Capture timing"
 />
 
 Use the keyboard callback's `capture.capturedAt` for a capture-based judgment and `capture.receivedAt` for receipt diagnostics. The gamepad callback deliberately reports the time its existing native button-down handler ran. A raw analog transition from `0.4` to `0.7` is still held, so gamepad `onCapture` records must not also score presses in this route. When migrating, replace the previous keyboard scoring callback instead of registering both. Remapping, Escape/Start, text input and menu routing remain separate application decisions.
@@ -219,7 +219,7 @@ If a fixed step throws, what it was handed counts as delivered and does not come
 
 Hard-coding `Keyboard.Space` for jump works until someone picks up a controller. Hard-coding `GamepadButton.South` works until someone prefers the keyboard. Action mapping means naming what the player intends to do — "jump", "move right", "pause" — and binding each intent to one or more input channels regardless of device.
 
-Use `ActionMap` with typed `ButtonAction`, `AxisAction`, or `VectorAction` values to name gameplay intent. Attach the map through `this.inputs.attach(actions)` so its bindings follow the scene lifetime, then read its values in `update`. The lower-level multi-channel bindings below remain useful for individual shortcuts; they are not a replacement for the action-map API.
+Use `ActionMap` with typed `ButtonAction`, `AxisAction`, or `VectorAction` values to name gameplay intent. Attach the map through `this.inputs.attach(actions)` so its bindings follow the scene lifetime, then read its values in `update`. The lower-level multi-channel bindings below remain useful for individual shortcuts. They are not a replacement for the action-map API.
 
 ### Multi-channel bindings
 
@@ -229,7 +229,7 @@ Every binding factory — `onTrigger`, `onStart`, `onActive`, `onStop` — accep
   source="examples/guides/keyboard-and-actions/movement.ts"
   region="multi-channel-binding"
   language="ts"
-  title="examples/guides/keyboard-and-actions/movement.ts"
+  title="Multi channel binding"
 />
 
 The callback receives the sampled value (0..1 for buttons, -1..1 for bipolar axes) from the most-active channel. For simple triggers this value is rarely needed — the important thing is that the action fires regardless of which key was pressed.
@@ -242,7 +242,7 @@ Give the player one movement action with two bindings. Read the vector once per 
   source="examples/guides/keyboard-and-actions/player-scene.ts"
   region="two-device-scene"
   language="ts"
-  title="examples/guides/keyboard-and-actions/player-scene.ts"
+  title="Two device scene"
 />
 
 Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/guide/recipes/build-orb-dodge/#what-you-need).
@@ -255,7 +255,7 @@ Put the device choices in an action map and leave the gameplay decision with the
   source="examples/guides/keyboard-and-actions/movement.ts"
   region="shared-intent"
   language="ts"
-  title="examples/guides/keyboard-and-actions/movement.ts"
+  title="Shared intent"
 />
 
 A controller press and a keyboard press follow the same jump rule. To change the rule, edit the grounded check. To change which control requests a jump, edit the binding.
@@ -268,7 +268,7 @@ Scene-scoped bindings (`this.inputs.onTrigger(...)`) are automatically disposed 
   source="examples/guides/keyboard-and-actions/gamepad-bindings.ts"
   region="pad-binding-lifetime"
   language="ts"
-  title="examples/guides/keyboard-and-actions/gamepad-bindings.ts"
+  title="Pad binding lifetime"
 />
 
 ## Named actions
@@ -279,7 +279,7 @@ Wiring listeners by hand is fine for a couple of keys. Once a control scheme has
   source="examples/guides/keyboard-and-actions/action-map.ts"
   region="action-map"
   language="ts"
-  title="examples/guides/keyboard-and-actions/action-map.ts"
+  title="Action map"
 />
 
 Attaching through `this.inputs` ties the map to the scene: it is detached when the scene ends, and its actions are reset across a suspend so a key held while the scene was away does not read as a fresh press on resume.
@@ -294,7 +294,7 @@ The rule of thumb: gameplay is `this.inputs`; system input is `app.input`.
 
 ### The action kinds
 
-- **`ButtonAction`** — `value` (0..1), `active`, `pressed`, `released`. Sources may be digital or analog; the strongest one wins. `pressed` and `released` both fire on the same frame for a tap that started and ended between two frames, so a fast press is never missed.
+- **`ButtonAction`** — `value` (0..1), `active`, `pressed`, `released`. Sources may be digital or analog. The strongest one wins. `pressed` and `released` both fire on the same frame for a tap that started and ended between two frames, so a fast press is never missed.
 - **`AxisAction`** — a signed `value` in -1..1, from a stick axis or from two opposing button groups (`{ negative, positive }`). Either side may be omitted for a one-sided axis.
 - **`VectorAction`** — a 2D `value`, from `{ x, y }` stick axes or from `{ up, down, left, right }` buttons. The result is clamped to unit length, so a digital diagonal is no faster than a cardinal direction.
 - **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. See [Chords and sequences](/ExoJS/guide/input/keyboard-and-actions/#chords-and-sequences).
@@ -337,7 +337,7 @@ Every control has a stable, lowercase token: `keyboard.space`, `keyboard.key-w`,
   source="examples/guides/keyboard-and-actions/binding-profile.ts"
   region="binding-profile"
   language="ts"
-  title="examples/guides/keyboard-and-actions/binding-profile.ts"
+  title="Binding profile"
 />
 
 A few properties are worth knowing:
@@ -357,7 +357,7 @@ A pause menu should take the keys it needs and leave the rest alone. That is wha
   source="examples/guides/keyboard-and-actions/input-scope.ts"
   region="input-scope"
   language="ts"
-  title="examples/guides/keyboard-and-actions/input-scope.ts"
+  title="Input scope"
 />
 
 While the menu scope is pushed, `Space` reaches only `confirm` — `jump` sees neither the value nor the press edge, so it cannot reconstruct one. `W`/`A`/`S`/`D` are not bound by the menu and keep reaching `move`.
@@ -372,7 +372,7 @@ The rules are short:
 
 A scope is not a `preventDefault()`: it decides which of your actions sees a control, not what the browser does with the event.
 
-`when` still answers a different question. It says whether a map is active at all given the scene's state (`'active'`, `'paused'`, `'always'`); a scope says which of the currently active contexts gets an overlapping control.
+`when` still answers a different question. It says whether a map is active at all given the scene's state (`'active'`, `'paused'`, `'always'`). A scope says which of the currently active contexts gets an overlapping control.
 
 ## Chords and sequences
 
@@ -382,12 +382,12 @@ A scope is not a `preventDefault()`: it decides which of your actions sees a con
   source="examples/guides/chords-and-sequences/combo-scene.ts"
   region="chords-and-sequences"
   language="ts"
-  title="examples/guides/chords-and-sequences/combo-scene.ts"
+  title="Chords and sequences"
 />
 
 `+` means simultaneous channels in one step; `>` advances to the next step; `|` alternates between whole alternatives within one step — see "Alternation" below. A single atomic platform batch never invents ordering: `A` and `B` entering together does not satisfy `A>B` — see below.
 
-`SequenceAction` also exposes `progress` — `completedSteps / totalSteps`, handy for rendering a partial-combo hint. It never reaches `1`: the same update that completes the final step sets `triggered` and snaps `progress` straight back to `0`, so the real range is `[0, (n-1)/n]` for `n` steps. It resets to `0` on a mismatch, or whenever the map itself is reset (a scene suspend, or losing availability under a `when` policy — see [pause menu](/ExoJS/guide/recipes/pause-menu/)). A `maxGap`/`timeout` expiry resets it too, but only once the NEXT relevant input event arrives (see "Tuning restart behavior" below) — a half-completed pattern can hold a stale, non-zero `progress` for an arbitrarily long real gap if nothing else touches a bound channel in the meantime; there is no timer ticking it down on its own.
+`SequenceAction` also exposes `progress` — `completedSteps / totalSteps`, handy for rendering a partial-combo hint. It never reaches `1`: the same update that completes the final step sets `triggered` and snaps `progress` straight back to `0`, so the real range is `[0, (n-1)/n]` for `n` steps. It resets to `0` on a mismatch, or whenever the map itself is reset (a scene suspend, or losing availability under a `when` policy — see [pause menu](/ExoJS/guide/recipes/pause-menu/)). A `maxGap`/`timeout` expiry resets it too, but only once the NEXT relevant input event arrives (see "Tuning restart behavior" below) — a half-completed pattern can hold a stale, non-zero `progress` for an arbitrarily long real gap if nothing else touches a bound channel in the meantime. There is no timer ticking it down on its own.
 
 The example consumes `triggered` in its frame update. If the special move launches a physics character, check `special.tick.triggered` in `fixedUpdate` instead. That prevents a frame with several physics steps from launching the move several times. Use `special.tick.triggerCount` when two completions before the next step should count twice.
 
@@ -415,7 +415,7 @@ A `ChannelEventBatch` is one atomic platform event — every channel it wrote ar
 
 `maxGap` (default `600`ms) bounds the time between two consecutive accepted steps; `timeout` (default `3000`ms) bounds the whole pattern from its first accepted step to its last. Both are checked against the source events' monotonic timestamps when the next relevant input event arrives — they do not schedule timers and do not wake an otherwise idle frame.
 
-By default (`resetOnMismatch: true`), an unrelated tracked channel entering resets progress to the start; the very same batch can still restart the pattern on its first step if that step's own channels are the only thing it touched. Set `resetOnMismatch: false` to ignore an out-of-order channel instead of discarding progress — the pattern simply keeps waiting for its actual next step.
+By default (`resetOnMismatch: true`), an unrelated tracked channel entering resets progress to the start. The very same batch can still restart the pattern on its first step if that step's own channels are the only thing it touched. Set `resetOnMismatch: false` to ignore an out-of-order channel instead of discarding progress — the pattern simply keeps waiting for its actual next step.
 
 
 ## Where to go next
