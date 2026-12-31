@@ -65,9 +65,9 @@ describe('3D world and body ownership', () => {
     body.setActive(false);
     step(world, 60);
     expect(body.position.x).toBe(20);
-    expect(world.raycast(v(), v(1), 30)).toBeNull();
+    expect(world.castRay(v(), v(1), 30)).toBeNull();
     body.setActive(true);
-    expect(world.raycast(v(), v(1), 30)?.body).toBe(body);
+    expect(world.castRay(v(), v(1), 30)?.body).toBe(body);
   });
 
   it('validates input atomically before disturbing finite state', () => {

@@ -1,7 +1,7 @@
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 import type { ParticleShape } from '#vfx/particles/sampling/ParticleShape';
 
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /** Initial values and a bounded reveal for {@link ShapeSpawn}. */
 export interface ShapeSpawnOptions {
@@ -24,7 +24,7 @@ export interface ShapeSpawnOptions {
  * Increase progress to move a dissolve boundary through the shape. reset() rearms
  * emission but deliberately leaves already emitted particles owned by the system.
  */
-export class ShapeSpawn extends SpawnModule {
+export class ShapeSpawn extends ParticleSpawnModule {
   public readonly shape: ParticleShape;
   public lifetime: number;
   public scale: number;

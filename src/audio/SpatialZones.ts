@@ -1,4 +1,4 @@
-import type { AudioListener } from './AudioListener';
+import type { VirtualAudioListener } from './VirtualAudioListener';
 import type { AudioSend } from './AudioSend';
 import type { AudioZone } from './AudioZone';
 import type { Voice } from './Playable';
@@ -108,7 +108,7 @@ export class SpatialZones {
    * the bookkeeping.
    * @internal - driven once per frame by {@link AudioSystem.preFrame}.
    */
-  public _tick(listener: AudioListener, voices: Iterable<Voice>): void {
+  public _tick(listener: VirtualAudioListener, voices: Iterable<Voice>): void {
     if (this._zones.length === 0) {
       // Nothing registered and nothing left over: the common case, and the reason
       // an application that never uses zones pays nothing per frame.

@@ -1,13 +1,13 @@
 import { CurlNoise } from '../../../src/vfx/particles/modules/CurlNoise';
 import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
-import type { UpdateModule } from '../../../src/vfx/particles/modules/UpdateModule';
+import type { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import type { ParticleBatch } from '../../../src/vfx/particles/ParticleStorage';
 
 const side = 41;
 const spacing = 0.37;
 
 /** Velocity change of each particle on a regular lattice after one module step from rest. */
-const field = (module: UpdateModule, dt: number): { vx: Float32Array; vy: Float32Array } => {
+const field = (module: ParticleUpdateModule, dt: number): { vx: Float32Array; vy: Float32Array } => {
   const count = side * side;
   const x = new Float32Array(count);
   const y = new Float32Array(count);

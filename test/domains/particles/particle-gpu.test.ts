@@ -18,7 +18,7 @@ import { AttractToPoint } from '../../../src/vfx/particles/modules/AttractToPoin
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
 import { colorLookupSize, ColorOverLifetime } from '../../../src/vfx/particles/modules/ColorOverLifetime';
 import { ColorOverSpeed } from '../../../src/vfx/particles/modules/ColorOverSpeed';
-import { DeathModule } from '../../../src/vfx/particles/modules/DeathModule';
+import { ParticleDeathModule } from '../../../src/vfx/particles/modules/ParticleDeathModule';
 import { Drag } from '../../../src/vfx/particles/modules/Drag';
 import { OrbitalForce } from '../../../src/vfx/particles/modules/OrbitalForce';
 import { RepelFromPoint } from '../../../src/vfx/particles/modules/RepelFromPoint';
@@ -26,7 +26,7 @@ import { RotateOverLifetime } from '../../../src/vfx/particles/modules/RotateOve
 import { ScaleOverLifetime } from '../../../src/vfx/particles/modules/ScaleOverLifetime';
 import { SpawnOnDeath } from '../../../src/vfx/particles/modules/SpawnOnDeath';
 import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
-import { UpdateModule } from '../../../src/vfx/particles/modules/UpdateModule';
+import { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { VelocityOverLifetime } from '../../../src/vfx/particles/modules/VelocityOverLifetime';
 import type { ParticleDeathContext } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
@@ -437,7 +437,7 @@ describe('ParticleSystem GPU mode — auto-routing', () => {
   });
 
   test('Custom CPU-only module forces CPU mode even when device is passed', () => {
-    class CpuOnly extends UpdateModule {
+    class CpuOnly extends ParticleUpdateModule {
       apply() {
         /* no-op */
       }
@@ -535,7 +535,7 @@ describe('ParticleSystem GPU mode — auto-routing', () => {
 
     expect(env.computePipelineDescriptors.length).toBe(pipelinesBefore + 1);
     expect(system.gpuMode).toBe(true);
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
     // The simulation buffers survive a program swap, so the positions buffer is
     // still the one the device has been integrating into.
     expect(findBufferByLabel(env, 'particle-positions').destroy).not.toHaveBeenCalled();
@@ -553,7 +553,7 @@ describe('ParticleSystem GPU mode — auto-routing', () => {
     system.update(tick(0.016));
     expect(system.gpuMode).toBe(true);
 
-    class CpuOnly extends UpdateModule {
+    class CpuOnly extends ParticleUpdateModule {
       public override apply(): void {}
     }
 
@@ -561,7 +561,7 @@ describe('ParticleSystem GPU mode — auto-routing', () => {
     system.update(tick(0.016));
 
     expect(system.gpuMode).toBe(false);
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
     expect(findBufferByLabel(env, 'particle-positions').destroy).toHaveBeenCalled();
   });
 
@@ -906,7 +906,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
     parent.addUpdateModule(new ApplyForce(0, 0));
     parent.addDeathModule(new SpawnOnDeath(child, new BurstSpawn({ schedule: [{ time: 0, count: 1 }], lifetime: new Constant(5) })));
     parent.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
           deaths.push(death);
         }
@@ -926,7 +926,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
     expect(parent._storage.lifetime[0]).toBe(-1);
     // Nothing is delivered from CPU storage: the record has to come back first.
     expect(deaths).toHaveLength(0);
-    expect(child.liveCount).toBe(0);
+    expect(child.slotUpperBound).toBe(0);
 
     stageDeathRecords(env, [
       { x: 120, y: -40, velocityX: 55, velocityY: 5, rotation: 0.5, scaleX: 2, scaleY: 3, color: 0xff00ff00, slot: 0, elapsed: 0.1 },
@@ -937,7 +937,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
     expect(deaths[0]).toMatchObject({ x: 120, y: -40, velocityX: 55, rotation: 0.5, scaleX: 2, scaleY: 3, color: 0xff00ff00 });
     // The lifetime comes from the CPU: the device only ever saw the sentinel.
     expect(deaths[0]!.lifetime).toBeCloseTo(0.05, 5);
-    expect(child.liveCount).toBe(1);
+    expect(child.slotUpperBound).toBe(1);
     expect(child._storage.posX[0]).toBe(120);
     expect(child._storage.posY[0]).toBe(-40);
   });
@@ -949,7 +949,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
 
     system.addUpdateModule(new ApplyForce(0, 0));
     system.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
           slots.push(death.x);
         }
@@ -990,7 +990,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
 
     system.addUpdateModule(new ApplyForce(0, 0));
     system.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
           slots.push(death.x);
         }
@@ -1039,7 +1039,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
     system.visible = false;
     system.addUpdateModule(new ApplyForce(0, 0));
     system.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(): void {
           /* delivery is covered elsewhere; this test is about the bookkeeping */
         }
@@ -1090,7 +1090,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
 
     system.addUpdateModule(new ApplyForce(0, 0));
     system.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
           seen.push(death.x);
         }
@@ -1143,7 +1143,7 @@ describe('ParticleSystem GPU mode — natural expiry death modules', () => {
 
     system.addUpdateModule(new ApplyForce(0, 0));
     system.addDeathModule(
-      new (class extends DeathModule {
+      new (class extends ParticleDeathModule {
         public override onDeath(): void {
           // The delivery itself is covered elsewhere; this test is about the bound.
         }
@@ -1228,7 +1228,7 @@ describe('ParticleGpuState direct construction', () => {
   test("throws if a registered module lacks wgsl(), bypassing ParticleSystem's own eligibility guard", () => {
     const env = makeMockDevice();
 
-    class NoWgslModule extends UpdateModule {
+    class NoWgslModule extends ParticleUpdateModule {
       public override apply(): void {
         /* no-op */
       }
@@ -1245,7 +1245,7 @@ describe('ParticleGpuState direct construction', () => {
     const values = allocation.subarray(128, 384).fill(0.375);
     let legacyCalls = 0;
 
-    class NeutralLookup extends UpdateModule {
+    class NeutralLookup extends ParticleUpdateModule {
       public override apply(): void {}
 
       public override wgsl() {
@@ -1278,7 +1278,7 @@ describe('ParticleGpuState direct construction', () => {
 
     let uploadCalls = 0;
 
-    class UploaderWithoutTextures extends UpdateModule {
+    class UploaderWithoutTextures extends ParticleUpdateModule {
       public override apply(): void {
         /* no-op */
       }
@@ -1518,7 +1518,7 @@ describe('ParticleGpuState module key collisions', () => {
   });
 });
 
-describe('UpdateModule.uploadTextures — missing map entry', () => {
+describe('ParticleUpdateModule.uploadTextures — missing map entry', () => {
   test('ColorOverLifetime.uploadTextures no-ops when the gradient texture is absent from the map', () => {
     const module = new ColorOverLifetime(
       new ColorGradient([
@@ -1590,13 +1590,13 @@ describe('SpawnOnDeath into a GPU-mode target system', () => {
     parent._storage.posY[parentSlot] = 50;
 
     const death = new SpawnOnDeath(target, new BurstSpawn({ schedule: [{ time: 0, count: 1 }], lifetime: new Constant(5) }));
-    const liveCountBefore = target.liveCount;
+    const liveCountBefore = target.slotUpperBound;
 
     death.onDeath(parent, parent._storage.snapshot(parentSlot));
 
     // The spawn refilled the hole, so liveCount is unchanged - the signal the
     // old count-diff heuristic relied on never fires here.
-    expect(target.liveCount).toBe(liveCountBefore);
+    expect(target.slotUpperBound).toBe(liveCountBefore);
     expect(target._storage.alive[1]).toBe(1);
     expect(target._storage.posX[1]).toBe(100);
     expect(target._storage.posY[1]).toBe(50);
@@ -1615,7 +1615,7 @@ describe('SpawnOnDeath into a GPU-mode target system', () => {
 
     death.onDeath(parent, parent._storage.snapshot(parentSlot));
 
-    expect(target.liveCount).toBe(1);
+    expect(target.slotUpperBound).toBe(1);
     expect(target._storage.posX[0]).toBe(-20);
     expect(target._storage.posY[0]).toBe(7);
   });

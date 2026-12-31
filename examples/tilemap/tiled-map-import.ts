@@ -1,7 +1,7 @@
 import { Application, Color, ResponsiveCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { type AssetLoadHandle } from '@codexo/exojs/assets';
 import { type AnimatedSprite, Graphics, type RenderingContext, ScaleModes, Text, View } from '@codexo/exojs/rendering';
-import { ObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind, type TileMap, TileMapNode, type TileMapObject } from '@codexo/exojs/tilemap';
 import { AsepriteAssetType, type AsepriteSheet, AsepriteBinaryAssetType } from '@codexo/exojs/aseprite';
 import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
@@ -15,11 +15,11 @@ const controls = {
 };
 
 const contains = (object: TileMapObject, x: number, y: number): boolean => {
-  if (object.kind === ObjectKind.Point) {
+  if (object.kind === TileMapObjectKind.Point) {
     return Math.hypot(x - object.x, y - object.y) <= 20;
   }
 
-  if (object.kind === ObjectKind.Ellipse) {
+  if (object.kind === TileMapObjectKind.Ellipse) {
     const nx = (x - object.x - object.width / 2) / (object.width / 2);
     const ny = (y - object.y - object.height / 2) / (object.height / 2);
 
@@ -115,7 +115,7 @@ class TiledMapImportScene extends Scene {
 
     for (const object of this.zones) {
       const label = new Text(object.name, { fillColor: new Color(30, 30, 48), fontSize: 7 });
-      label.setAnchor(0.5).setPosition(object.x + object.width / 2, object.y + object.height + (object.kind === ObjectKind.Point ? 13 : 7));
+      label.setAnchor(0.5).setPosition(object.x + object.width / 2, object.y + object.height + (object.kind === TileMapObjectKind.Point ? 13 : 7));
       this.labels.push(label);
     }
 
@@ -159,9 +159,9 @@ class TiledMapImportScene extends Scene {
           ? new Color(255, 116, 100, 0.1)
           : new Color(48, 166, 184, 0.14);
 
-      if (object.kind === ObjectKind.Point) {
+      if (object.kind === TileMapObjectKind.Point) {
         this.overlay.drawCircle(object.x, object.y, selected ? 6 : 4);
-      } else if (object.kind === ObjectKind.Ellipse) {
+      } else if (object.kind === TileMapObjectKind.Ellipse) {
         this.overlay.drawEllipse(object.x + object.width / 2, object.y + object.height / 2, object.width / 2, object.height / 2);
       } else {
         this.overlay.drawRectangle(object.x, object.y, object.width, object.height);

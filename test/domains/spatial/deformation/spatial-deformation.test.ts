@@ -110,13 +110,13 @@ describe('native spatial skeleton and morph resources', () => {
     expect([first.reads, second.reads]).toEqual([1, 1]);
     external.addChild(second);
     expect(pose.update()).toBe(true);
-    expect(pose.worldMatrices[28]).toBe(10);
+    expect(pose.worldSkinningMatrices[28]).toBe(10);
     external.position.x = 20;
     expect(pose.update()).toBe(true);
-    expect(pose.worldMatrices[28]).toBe(20);
+    expect(pose.worldSkinningMatrices[28]).toBe(20);
     root.addChild(second);
     expect(pose.update()).toBe(true);
-    expect(pose.worldMatrices[28]).toBe(2);
+    expect(pose.worldSkinningMatrices[28]).toBe(2);
     const reads = first.reads;
     expect(pose.update()).toBe(false);
     expect(first.reads).toBe(reads);

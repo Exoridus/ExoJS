@@ -61,7 +61,7 @@ const reset = (): void => {
     const drawing = drawings[index]!;
     drawing.clear();
     drawing.mask = null;
-    drawing.setPosition(0, 0).setScale(1).setRotation(0).setSkew(0, 0);
+    drawing.setPosition(0, 0).setScale(1).setRotation(0).setShear(0, 0);
     drawing.lineColor = colors[index % colors.length]!;
     drawing.lineWidth = 12;
     drawing.strokeOptions = {

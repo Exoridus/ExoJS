@@ -5,7 +5,7 @@ import type { ParticleEvent, ParticleEventTrigger } from '../../../src/vfx/parti
 import { ParticleEventModule } from '../../../src/vfx/particles/events/ParticleEventModule';
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
 import { DistanceSpawn } from '../../../src/vfx/particles/modules/DistanceSpawn';
-import { SpawnModule } from '../../../src/vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
 import { SpawnOnEvent } from '../../../src/vfx/particles/modules/SpawnOnEvent';
 import type { ParticleEmitter, ParticleWriter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
@@ -22,7 +22,7 @@ class RecordBoundaryEvents extends ParticleEventModule {
   }
 }
 
-class CancelBeforeEmission extends SpawnModule {
+class CancelBeforeEmission extends ParticleSpawnModule {
   public constructor(private readonly cancel: () => void) {
     super();
   }

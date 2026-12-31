@@ -151,7 +151,7 @@ describe('spatial hierarchy and transform ownership', () => {
 
   test('a standalone transform remains independent of scene allocation and accepts origin pivots', () => {
     const transform = new Transform3D().setPosition(3, 4, 5).setScale(2);
-    transform.origin.set(1, 1, 1);
+    transform.pivot.set(1, 1, 1);
     const out = transform.toWorld(new Vector3(2, 2, 2), new Vector3());
     expect([out.x, out.y, out.z]).toEqual([5, 6, 7]);
     expect(transform.getWorldMatrix()).toBe(transform.getLocalMatrix());

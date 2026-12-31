@@ -17,7 +17,7 @@ export interface CustomSolverQuality3D {
 }
 
 /** SI units. Defaults to four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
-export interface WorldOptions3D {
+export interface PhysicsWorldOptions3D {
   gravity?: Vector3Like;
   substeps?: number;
   iterations?: number;

@@ -18,7 +18,7 @@ import {
   Texture,
   View,
 } from '@codexo/exojs/rendering';
-import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
 import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
 import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
@@ -1837,9 +1837,9 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
       for (const object of layer.objects) {
         count += 1;
 
-        if (object.kind === ObjectKind.Point) {
+        if (object.kind === TileMapObjectKind.Point) {
           objects.drawCircle(object.x, object.y, 6);
-        } else if (object.kind === ObjectKind.Ellipse) {
+        } else if (object.kind === TileMapObjectKind.Ellipse) {
           objects.drawEllipse(object.x + object.width / 2, object.y + object.height / 2, object.width / 2, object.height / 2);
         } else {
           objects.drawRectangle(object.x, object.y, object.width, object.height);

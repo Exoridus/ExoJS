@@ -141,11 +141,11 @@ Treat custom properties as data from the map: check their shape before use, and 
 An object placed with Tiled's *insert tile* tool converts to a `TileObject` — `kind` is `'tile'` and `tile` carries the resolved `ResolvedTile` (tileset, local tile id, flip flags):
 
 ```ts
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 
 const tileMap = map.toTileMap();
 const [propLayer] = tileMap.objectLayers;
-const [chest] = propLayer.byKind(ObjectKind.Tile);
+const [chest] = propLayer.byKind(TileMapObjectKind.Tile);
 
 chest.tile.tileset;     // the runtime TileSet the tile came from
 chest.tile.localTileId; // index within that tileset
@@ -174,11 +174,11 @@ The two helpers behind this are exported for when you work with the parsed sourc
 An object drawn with Tiled's text tool converts to a `TextObject` — a `TileMapObject` whose `kind` is `'text'` and whose `text` field carries the styled content:
 
 ```ts
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 
 const tileMap = map.toTileMap();
 const [captionLayer] = tileMap.objectLayers;
-const [caption] = captionLayer.byKind(ObjectKind.Text);
+const [caption] = captionLayer.byKind(TileMapObjectKind.Text);
 
 caption.text.text;       // the text content
 caption.text.color;      // 0xRRGGBB, or null for the default colour

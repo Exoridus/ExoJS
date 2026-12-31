@@ -116,7 +116,7 @@ describe('SceneNode binding', () => {
           callback?.();
         }
 
-        return super.origin;
+        return super.pivot;
       }
     }
 

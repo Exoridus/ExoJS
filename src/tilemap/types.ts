@@ -11,7 +11,7 @@ import type { TileSet } from './TileSet';
  * Modelled as a frozen string map (not a TS `enum`) so the values stay
  * wire-stable, survive `verbatimModuleSyntax` (no emitted runtime helper),
  * and follow the package convention for enum-like constants (see
- * {@link import('./ObjectLayer').ObjectKind}).
+ * {@link import('./ObjectLayer').TileMapObjectKind}).
  * @stable
  */
 export const TilePropertyKind = {

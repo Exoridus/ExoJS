@@ -139,7 +139,7 @@ export class TwoBoneIk3D {
     for (let node: Node3D | null = end; node; node = node.parent) {
       const { x, y, z } = node.scale;
 
-      if (node.transform.origin.lengthSquared !== 0 && (node === root || node === middle || node === end)) {
+      if (node.transform.pivot.lengthSquared !== 0 && (node === root || node === middle || node === end)) {
         throw new RangeError('IK joint origins must be zero.');
       }
 

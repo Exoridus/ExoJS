@@ -9,10 +9,10 @@ import { TilePropertyKind } from './types';
  * wire-compatible with the Tiled string serialisation, survive
  * `verbatimModuleSyntax` (no emitted runtime helper), and follow the package
  * convention for enum-like constants. Use the members for ergonomic, typo-safe
- * call sites: `layer.byKind(ObjectKind.Polygon)`.
+ * call sites: `layer.byKind(TileMapObjectKind.Polygon)`.
  * @stable
  */
-export const ObjectKind = {
+export const TileMapObjectKind = {
   Rectangle: 'rectangle',
   Ellipse: 'ellipse',
   Polygon: 'polygon',
@@ -23,14 +23,7 @@ export const ObjectKind = {
 } as const;
 
 /** Geometry discriminant for a {@link TileMapObject}. */
-export type ObjectKind = (typeof ObjectKind)[keyof typeof ObjectKind];
-
-/**
- * Geometry discriminant for a {@link TileMapObject}.
- * Structural alias of {@link ObjectKind}; retained so existing code keeps
- * compiling. New code may prefer {@link ObjectKind}.
- */
-export type TileMapObjectKind = ObjectKind;
+export type TileMapObjectKind = (typeof TileMapObjectKind)[keyof typeof TileMapObjectKind];
 
 /** A point in object-layer space (pixels, relative to the object). */
 export interface ObjectPoint {
@@ -86,28 +79,28 @@ interface TileMapObjectBase<P extends TileProperties = TileProperties> {
 
 /** An axis-aligned rectangle object spanning `[x, y, width, height]`. */
 export interface RectangleObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Rectangle;
+  readonly kind: typeof TileMapObjectKind.Rectangle;
 }
 
 /** An ellipse inscribed in `[x, y, width, height]`. */
 export interface EllipseObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Ellipse;
+  readonly kind: typeof TileMapObjectKind.Ellipse;
 }
 
 /** A single point at `(x, y)`. */
 export interface PointObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Point;
+  readonly kind: typeof TileMapObjectKind.Point;
 }
 
 /** A closed polygon; `points` are relative to the object origin. */
 export interface PolygonObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Polygon;
+  readonly kind: typeof TileMapObjectKind.Polygon;
   readonly points: readonly ObjectPoint[];
 }
 
 /** An open polyline; `points` are relative to the object origin. */
 export interface PolylineObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Polyline;
+  readonly kind: typeof TileMapObjectKind.Polyline;
   readonly points: readonly ObjectPoint[];
 }
 
@@ -131,7 +124,7 @@ export interface PolylineObject<P extends TileProperties = TileProperties> exten
  * places the same tile.
  */
 export interface TileObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Tile;
+  readonly kind: typeof TileMapObjectKind.Tile;
   readonly tile: ResolvedTile;
   /** Image rotation pivot in layer coordinates, logical when projected. Adapters may omit it when unavailable. */
   readonly rotationOrigin?: ObjectPoint;
@@ -165,7 +158,7 @@ export interface TextStyle {
 
 /** A text object carrying styled text content within `[x, y, width, height]`. */
 export interface TextObject<P extends TileProperties = TileProperties> extends TileMapObjectBase<P> {
-  readonly kind: typeof ObjectKind.Text;
+  readonly kind: typeof TileMapObjectKind.Text;
   readonly text: TextStyle;
 }
 
@@ -488,11 +481,11 @@ export class ObjectLayer<S extends ObjectSchema = ObjectSchema> {
   }
 
   /**
-   * Objects of the given geometry {@link ObjectKind}, narrowed to that
-   * geometry's member type (e.g. `byKind(ObjectKind.Polygon)` yields
+   * Objects of the given geometry {@link TileMapObjectKind}, narrowed to that
+   * geometry's member type (e.g. `byKind(TileMapObjectKind.Polygon)` yields
    * {@link PolygonObject}s with their `points`). Returns a fresh array.
    */
-  public byKind<K extends ObjectKind>(kind: K): Array<Extract<TileMapObject, { kind: K }>> {
+  public byKind<K extends TileMapObjectKind>(kind: K): Array<Extract<TileMapObject, { kind: K }>> {
     return this.objects.filter(object => object.kind === kind) as Array<Extract<TileMapObject, { kind: K }>>;
   }
 

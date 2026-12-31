@@ -17,7 +17,7 @@ import type { WgslContribution } from './WgslContribution';
  * compiled. Remove and re-add a module after replacing lookup configuration;
  * uniform values are refreshed each frame without recompilation.
  */
-export abstract class UpdateModule {
+export abstract class ParticleUpdateModule {
   /** Runs only during CPU simulation; must not retain the borrowed particle batch. */
   public abstract apply(particles: ParticleBatch, dt: number): void;
 

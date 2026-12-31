@@ -7,7 +7,7 @@ import type { LightingBackend } from '#lighting/2d/backends/LightingBackend';
 import type { Light } from '#lighting/2d/lights/Light';
 import { LightRegistration } from '#lighting/2d/lights/LightRegistration';
 import { lightRadius } from '#lighting/2d/lights/reach';
-import { SunLight } from '#lighting/2d/lights/SunLight';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import type { NormalSource } from '#lighting/2d/normals/NormalSource';
 import type { NormalSurface, NormalSurfaceDrawable } from '#lighting/2d/normals/NormalSurface';
 import type { OccluderComponent } from '#lighting/2d/occluders/OccluderComponent';
@@ -819,7 +819,7 @@ export class Lighting {
     // A renderer that transports light through a field answers with the field
     // itself: what it can see is what is worth collecting, and a light's
     // nominal radius bounds neither.
-    const directional = lights.some(light => light instanceof SunLight && light.enabled && light.intensity > 0);
+    const directional = lights.some(light => light instanceof DirectionalLight && light.enabled && light.intensity > 0);
     const fieldRegion = this._backend.collectRegion(this._region, directional);
 
     if (fieldRegion && (this._backend.rasterisesOccluders || this._backend.quality === 'custom')) {

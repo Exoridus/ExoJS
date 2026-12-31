@@ -5,7 +5,7 @@ import { Random } from '#math/Random';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 import { type ParticleSurfaceSource, ParticleSurfaceTriangles } from '#vfx/particles/sampling/ParticleSurface';
 
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /** Options for {@link SurfaceSpawn}. */
 export interface SurfaceSpawnOptions {
@@ -26,9 +26,9 @@ export interface SurfaceSpawnOptions {
  * {@link AttachedSpawn}. Surfaces are limited to 65,536 triangles. Area-less surfaces emit nothing.
  * Host simulation only; device programs use `emitGpu({ fromSurface: true })`.
  */
-export class SurfaceSpawn extends SpawnModule {
+export class SurfaceSpawn extends ParticleSpawnModule {
   public readonly source: ParticleSurfaceSource;
-  public readonly spawner: SpawnModule;
+  public readonly spawner: ParticleSpawnModule;
 
   private readonly _triangles = new ParticleSurfaceTriangles();
   private readonly _matrix = new Matrix();
@@ -36,7 +36,7 @@ export class SurfaceSpawn extends SpawnModule {
   private _random: Random;
   private readonly _seed: number;
 
-  public constructor(source: ParticleSurfaceSource, spawner: SpawnModule, options: SurfaceSpawnOptions = {}) {
+  public constructor(source: ParticleSurfaceSource, spawner: ParticleSpawnModule, options: SurfaceSpawnOptions = {}) {
     super();
     this.source = source;
     this.spawner = spawner;

@@ -53,9 +53,9 @@ describe('real Blender-exported Wayfarer character', () => {
       animationSystem.preFrame(Time.seconds(0.35));
       first.skeletons[0]!.update();
       second.skeletons[0]!.update();
-      expect(first.skeletons[0]!.worldMatrices).not.toEqual(second.skeletons[0]!.worldMatrices);
+      expect(first.skeletons[0]!.worldSkinningMatrices).not.toEqual(second.skeletons[0]!.worldSkinningMatrices);
       expect(Array.from(socket.getWorldMatrix().elements)).not.toEqual(Array.from(before));
-      expect(Array.from(first.skeletons[0]!.worldMatrices).every(Number.isFinite)).toBe(true);
+      expect(Array.from(first.skeletons[0]!.worldSkinningMatrices).every(Number.isFinite)).toBe(true);
       first.playAnimation('Run', { fade: 0.25 });
       animationSystem.preFrame(Time.seconds(0.125));
       first.destroy();

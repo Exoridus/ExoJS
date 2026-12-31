@@ -2,7 +2,7 @@
 // canvas-ownership `Omit` on `ExoApplicationOptions`/`ExoCanvasProps`
 // (`element`/`mount`/`ref`/`width`/`height` are hook-managed, not
 // caller-supplied), the zero-arg `Scene`-subclass constructor
-// `SceneProps.component`/`useScene` require, the class witness `useActiveScene`
+// `SceneDeclarationProps.component`/`useScene` require, the class witness `useActiveScene`
 // narrows by, and the `Signal`-or-nullish
 // shape `useSignal` accepts. Compiled by this package's own `tsconfig.test.json`
 // via `pnpm --filter @codexo/exojs-react typecheck`, against the package
@@ -12,7 +12,7 @@ import { Scene, type Signal } from '@codexo/exojs';
 import {
   type ExoApplicationOptions,
   type ExoCanvasProps,
-  type SceneProps,
+  type SceneDeclarationProps,
   type ScenesProps,
   useActiveScene,
   useExoApp,
@@ -58,14 +58,14 @@ void canvasPropsWithWidth;
 const canvasPropsWithRef: ExoCanvasProps = { canvasProps: { ref: undefined as unknown as never } };
 void canvasPropsWithRef;
 
-// ── SceneProps.component / useScene: a zero-arg Scene subclass constructor ──
-const sceneDeclaration: SceneProps = { name: 'game', component: GameScene };
+// ── SceneDeclarationProps.component / useScene: a zero-arg Scene subclass constructor ──
+const sceneDeclaration: SceneDeclarationProps = { name: 'game', component: GameScene };
 void sceneDeclaration;
 // @ts-expect-error - component must extend Scene.
-const nonSceneDeclaration: SceneProps = { name: 'bad', component: NotAScene };
+const nonSceneDeclaration: SceneDeclarationProps = { name: 'bad', component: NotAScene };
 void nonSceneDeclaration;
 // @ts-expect-error - component must be a zero-argument constructor.
-const argfulSceneDeclaration: SceneProps = { name: 'bad', component: SceneNeedingArgs };
+const argfulSceneDeclaration: SceneDeclarationProps = { name: 'bad', component: SceneNeedingArgs };
 void argfulSceneDeclaration;
 
 useScene(GameScene);

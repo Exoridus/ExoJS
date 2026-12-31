@@ -5,7 +5,7 @@ import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
 import { ParticleCurveLookup, particleLookupGlsl, particleLookupWgsl, sampleCurveLookup, uploadParticleLookup } from './particleLookup';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -18,7 +18,7 @@ import type { WgslContribution } from './WgslContribution';
  * Uses a 256-sample float lookup table with linear interpolation on CPU,
  * WebGL2 and WebGPU. Features narrower than one lookup interval are approximated.
  */
-export class VelocityOverLifetime extends UpdateModule {
+export class VelocityOverLifetime extends ParticleUpdateModule {
   private readonly _lookup = new ParticleCurveLookup();
 
   public curve: Curve;

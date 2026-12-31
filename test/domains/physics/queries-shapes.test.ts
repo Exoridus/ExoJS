@@ -108,7 +108,7 @@ describe('rayCast across the shape set', () => {
   it.each(kinds)('hits %s and reports a normal facing the ray', kind => {
     const world = new PhysicsWorld();
     const collider = colliderAt(world, probe(kind), { x: 0, y: 0 });
-    const hit = world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 });
+    const hit = world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 });
 
     expect(hit?.collider).toBe(collider);
     expect(hit!.normal.y).toBeCloseTo(-1, 6);
@@ -119,8 +119,8 @@ describe('rayCast across the shape set', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CapsuleShape(-20, 0, 20, 0, 5), { x: 0, y: 0 });
 
-    const side = world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 });
-    const cap = world.rayCast({ x: -50, y: 0 }, { x: 1, y: 0 });
+    const side = world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 });
+    const cap = world.castRay({ x: -50, y: 0 }, { x: 1, y: 0 });
 
     expect(side!.distance).toBeCloseTo(45, 6);
     expect(side!.normal.y).toBeCloseTo(-1, 4);
@@ -132,7 +132,7 @@ describe('rayCast across the shape set', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CapsuleShape(-20, 0, 20, 0, 5), { x: 0, y: 0 });
 
-    const hit = world.rayCast({ x: -24.9995, y: -50 }, { x: 0, y: 1 }, undefined, 54.8);
+    const hit = world.castRay({ x: -24.9995, y: -50 }, { x: 0, y: 1 }, undefined, 54.8);
 
     expect(hit).not.toBeNull();
     expect(hit!.distance).toBeCloseTo(50 - Math.sqrt(25 - 4.9995 * 4.9995), 6);
@@ -142,39 +142,39 @@ describe('rayCast across the shape set', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new SegmentShape(-20, 0, 20, 0), { x: 0, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 })!.normal.y).toBeCloseTo(-1, 6);
-    expect(world.rayCast({ x: 0, y: 50 }, { x: 0, y: -1 })!.normal.y).toBeCloseTo(1, 6);
-    expect(world.rayCast({ x: -50, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 })!.normal.y).toBeCloseTo(-1, 6);
+    expect(world.castRay({ x: 0, y: 50 }, { x: 0, y: -1 })!.normal.y).toBeCloseTo(1, 6);
+    expect(world.castRay({ x: -50, y: 0 }, { x: 1, y: 0 })).toBeNull();
     // Past the endpoint: the boundary is finite.
-    expect(world.rayCast({ x: 21, y: -50 }, { x: 0, y: 1 })).toBeNull();
+    expect(world.castRay({ x: 21, y: -50 }, { x: 0, y: 1 })).toBeNull();
   });
 
   it('reports the authored chain for every edge a ray crosses', () => {
     const world = new PhysicsWorld();
     // An inverted V: a horizontal ray at y = −25 crosses both edges.
     const chain = colliderAt(world, new ChainShape(points(0, 0, 50, -50, 100, 0)), { x: 0, y: 0 });
-    const hits = world.rayCastAll({ x: -10, y: -25 }, { x: 1, y: 0 });
+    const hits = world.castRayAll({ x: -10, y: -25 }, { x: 1, y: 0 });
 
     expect(hits).toHaveLength(2);
     expect(hits.map(hit => hit.collider)).toEqual([chain, chain]);
     expect(hits[0]!.distance).toBeCloseTo(35, 6);
     expect(hits[1]!.distance).toBeCloseTo(85, 6);
-    expect(world.rayCast({ x: -10, y: -25 }, { x: 1, y: 0 })!.distance).toBeCloseTo(35, 6);
+    expect(world.castRay({ x: -10, y: -25 }, { x: 1, y: 0 })!.distance).toBeCloseTo(35, 6);
   });
 
   it('reports a chain from either side: solidity is a contact rule, not a visibility rule', () => {
     const world = new PhysicsWorld();
     const chain = colliderAt(world, new ChainShape(points(-50, 0, 50, 0)), { x: 0, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: 50 }, { x: 0, y: -1 })?.collider).toBe(chain);
-    expect(world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 })?.collider).toBe(chain);
+    expect(world.castRay({ x: 0, y: 50 }, { x: 0, y: -1 })?.collider).toBe(chain);
+    expect(world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 })?.collider).toBe(chain);
   });
 
   it('reports no entry hit from inside a solid, whatever its kind', () => {
     const world = new PhysicsWorld();
     colliderAt(world, probe('capsule'), { x: 0, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
   });
 });
 

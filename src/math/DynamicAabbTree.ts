@@ -209,7 +209,7 @@ export class DynamicAabbTree<T> {
    * the outer traversal). The stack is separate from `query`/`queryPoint`'s,
    * so a `rayCast` from within a `query` callback (or the reverse) is safe.
    */
-  public rayCast(
+  public queryRayCandidates(
     originX: number,
     originY: number,
     dirX: number,

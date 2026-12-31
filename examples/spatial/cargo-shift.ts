@@ -344,7 +344,7 @@ class CargoScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(pixel.x, pixel.y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 100, { includeSensors: false });
+    const hit = this.physics.castRay(ray.origin, ray.direction, 100, { includeSensors: false });
 
     if (!hit) {
       return;

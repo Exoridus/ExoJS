@@ -35,11 +35,11 @@ const widgetAnchor: unknown = widget.anchor;
 widget.setAnchor(0.5, 0.5);
 
 // `origin` stays on SceneNode: every node can carry an explicit pivot.
-const originX: number = node.origin.x;
-const containerOrigin: number = container.origin.y;
+const originX: number = node.pivot.x;
+const containerOrigin: number = container.pivot.y;
 
-node.setOrigin(4, 5);
-container.setOrigin(4, 5);
+node.setPivot(4, 5);
+container.setPivot(4, 5);
 
 // Drawables and their subclasses keep the anchor.
 const anchorX: number = drawable.anchor.x;

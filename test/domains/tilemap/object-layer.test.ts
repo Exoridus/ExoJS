@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TileMapObject, TilePropertyObjectRef, TilePropertyPoint, TilePropertyTileRef, TilePropertyValue } from '../../../src/tilemap/index';
-import { ObjectKind, ObjectLayer, TileMap, TilePropertyKind } from '../../../src/tilemap/index';
+import { TileMapObjectKind, ObjectLayer, TileMap, TilePropertyKind } from '../../../src/tilemap/index';
 
 const rectangle = (id: number, name: string, type: string, properties: Record<string, TilePropertyValue> = {}): TileMapObject => ({
   kind: 'rectangle',
@@ -272,20 +272,20 @@ describe('ObjectLayer typed accessors (byType / byKind / where)', () => {
   });
 
   it('byKind narrows by geometry discriminant', () => {
-    const rects = layer.byKind(ObjectKind.Rectangle);
+    const rects = layer.byKind(TileMapObjectKind.Rectangle);
     expect(rects).toHaveLength(5);
     expect(rects.every(o => o.kind === 'rectangle')).toBe(true);
 
-    const points = layer.byKind(ObjectKind.Point);
+    const points = layer.byKind(TileMapObjectKind.Point);
     expect(points.map(o => o.id)).toEqual([6]);
 
     // A kind that no object uses yields an empty array.
-    expect(layer.byKind(ObjectKind.Tile)).toHaveLength(0);
+    expect(layer.byKind(TileMapObjectKind.Tile)).toHaveLength(0);
   });
 
-  it('byKind accepts the raw wire string as well as the ObjectKind member', () => {
+  it('byKind accepts the raw wire string as well as the TileMapObjectKind member', () => {
     expect(layer.byKind('point')).toHaveLength(1);
-    expect(layer.byKind(ObjectKind.Point)).toHaveLength(1);
+    expect(layer.byKind(TileMapObjectKind.Point)).toHaveLength(1);
   });
 
   it('where combines byType with a predicate over the narrowed properties', () => {
@@ -306,7 +306,7 @@ describe('ObjectLayer typed accessors (byType / byKind / where)', () => {
     });
 
     expect(untyped.byType('spawn')).toHaveLength(1);
-    expect(untyped.byKind(ObjectKind.Point)).toHaveLength(1);
+    expect(untyped.byKind(TileMapObjectKind.Point)).toHaveLength(1);
     expect(untyped.where('spawn', o => o.properties.team === 'red')).toHaveLength(1);
     // query() is unchanged.
     expect(untyped.query({ type: 'spawn' })).toHaveLength(1);

@@ -365,7 +365,7 @@ describe('chain queries report the chain, never a proxy', () => {
   });
 
   it('returns the chain from a ray cast', () => {
-    const hit = world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 });
+    const hit = world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 });
 
     expect(hit?.collider).toBe(chain);
     expect(hit?.point.y).toBeCloseTo(0);

@@ -3,7 +3,7 @@ import { ParticleEventModule } from '#vfx/particles/events/ParticleEventModule';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 
-import type { SpawnModule } from './SpawnModule';
+import type { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /** Attribute composition for a child burst; positions are offsets in a shared simulation space. */
 export interface ParticleInheritance {
@@ -32,12 +32,12 @@ export interface SpawnOnEventOptions {
  */
 export class SpawnOnEvent extends ParticleEventModule {
   public readonly targetSystem: ParticleSystem;
-  public readonly spawner: SpawnModule;
+  public readonly spawner: ParticleSpawnModule;
   public readonly inherit: ParticleInheritance;
   public readonly maxParticles: number;
   private _destroyed = false;
 
-  public constructor(targetSystem: ParticleSystem, spawner: SpawnModule, options: SpawnOnEventOptions) {
+  public constructor(targetSystem: ParticleSystem, spawner: ParticleSpawnModule, options: SpawnOnEventOptions) {
     super(options.trigger);
     this.targetSystem = targetSystem;
     this.spawner = spawner;

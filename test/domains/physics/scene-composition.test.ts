@@ -318,13 +318,13 @@ describe('scene physics composition', () => {
       private readonly bounds = new Rectangle(0, 0, 16, 12);
     }
     const node = new Panel();
-    node.setOrigin(2, 3);
+    node.setPivot(2, 3);
     node.setScale(2, 3);
     const collider = Collider.boxFromBounds(node);
 
     expect(collider.shape).toMatchObject({ width: 32, height: 36 });
     expect([collider.offsetX, collider.offsetY]).toEqual([12, 9]);
-    node.setOrigin(Infinity, 3);
+    node.setPivot(Infinity, 3);
     expect(() => Collider.boxFromBounds(node)).toThrow(/finite center/);
   });
 

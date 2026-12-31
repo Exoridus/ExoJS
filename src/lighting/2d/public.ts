@@ -25,8 +25,8 @@ export type { PointLightOptions } from '#lighting/2d/lights/PointLight';
 export { PointLight } from '#lighting/2d/lights/PointLight';
 export type { SpotLightOptions } from '#lighting/2d/lights/SpotLight';
 export { SpotLight } from '#lighting/2d/lights/SpotLight';
-export type { SunLightOptions } from '#lighting/2d/lights/SunLight';
-export { SunLight } from '#lighting/2d/lights/SunLight';
+export type { DirectionalLightOptions } from '#lighting/2d/lights/DirectionalLight';
+export { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 export { AlphaNormals } from '#lighting/2d/normals/AlphaNormals';
 export type { DeriveNormalsOptions } from '#lighting/2d/normals/deriveNormals';
 export type { NormalMapOptions } from '#lighting/2d/normals/NormalMap';
@@ -51,5 +51,5 @@ export type {
 export { PhysicsOccluder } from '#lighting/2d/occluders/PhysicsOccluder';
 export type { PolygonOccluderOptions } from '#lighting/2d/occluders/PolygonOccluder';
 export { PolygonOccluder } from '#lighting/2d/occluders/PolygonOccluder';
-export type { OccluderTileCell, OccluderTileLayer, TilemapOccluderOptions } from '#lighting/2d/occluders/TilemapOccluder';
-export { TilemapOccluder } from '#lighting/2d/occluders/TilemapOccluder';
+export type { OccluderTileCell, OccluderTileLayer, TileLayerOccluderOptions } from '#lighting/2d/occluders/TileLayerOccluder';
+export { TileLayerOccluder } from '#lighting/2d/occluders/TileLayerOccluder';

@@ -81,7 +81,7 @@ export class Collider {
   public static boxFromBounds(node: SceneNode, options: Omit<ColliderOptions, 'shape' | 'offset' | 'rotation'> = {}): Collider {
     const scale = node.scale;
     const bounds = node.getLocalBounds();
-    const origin = node.origin;
+    const origin = node.pivot;
 
     if (!(scale.x > 0 && scale.y > 0) || node.shearX !== 0 || node.shearY !== 0) {
       throw new Error('Collider.boxFromBounds: expected positive scale and zero shear.');

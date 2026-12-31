@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 const makeSpring = (hertz: number, dampingRatio: number, gravity: number, subStepCount: number, initialLength = LENGTH) => {
-  const world = new PhysicsWorld({ gravity: { x: 0, y: gravity }, subStepCount, enableSleeping: false });
+  const world = new PhysicsWorld({ gravity: { x: 0, y: gravity }, substeps: subStepCount, enableSleeping: false });
   worlds.push(world);
 
   const anchor = world.add(new PhysicsBody({ type: 'static' }));
@@ -172,7 +172,7 @@ describe('distance springs', () => {
 
   it.each([0.1, 1, 10])('preserves relative spring motion and momentum at mass ratio %s', massRatio => {
     const reference = makeSpring(2, 0.25, 0, 4, LENGTH + 20);
-    const world = new PhysicsWorld({ subStepCount: 4, enableSleeping: false });
+    const world = new PhysicsWorld({ substeps: 4, enableSleeping: false });
     worlds.push(world);
 
     const bodyA = world.add(new PhysicsBody({ colliders: [{ shape: new CircleShape(5), density: massRatio }] }));
@@ -204,7 +204,7 @@ describe('distance springs', () => {
     const gravity = 600;
     const hertz = 5;
     const omega = 2 * Math.PI * hertz;
-    const world = new PhysicsWorld({ gravity: { x: 0, y: gravity }, subStepCount: 4, enableSleeping: false });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: gravity }, substeps: 4, enableSleeping: false });
     worlds.push(world);
 
     const anchor = world.add(new PhysicsBody({ type: 'static' }));

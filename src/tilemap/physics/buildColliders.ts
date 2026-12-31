@@ -6,7 +6,7 @@ import { ChainShape } from '#physics/2d/shapes/ChainShape';
 import { CircleShape } from '#physics/2d/shapes/CircleShape';
 import type { ColliderOptions } from '#physics/2d/Collider';
 import { toConvexPolygonShapes } from '#physics/2d/shapes/convexParts';
-import { ObjectKind, type TileMapObject } from '#tilemap/ObjectLayer';
+import { TileMapObjectKind, type TileMapObject } from '#tilemap/ObjectLayer';
 import type { TileCollisionGeometry, TileCollisionRect, TileCollisionShape } from '#tilemap/tileCollision';
 
 import { materialKey, type ResolvedMaterial, resolveMaterial } from './material';
@@ -98,7 +98,7 @@ const describe = (error: unknown): string => (error instanceof Error ? error.mes
  * enough to pick a shape. Both are structurally assignable to it.
  */
 export interface CollisionGeometry {
-  readonly kind: ObjectKind;
+  readonly kind: TileMapObjectKind;
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -126,7 +126,7 @@ export const collidersForGeometry = (
   const settings = applyMaterial(material);
 
   switch (geometry.kind) {
-    case ObjectKind.Rectangle: {
+    case TileMapObjectKind.Rectangle: {
       if (geometry.width <= 0 || geometry.height <= 0) {
         return [];
       }
@@ -143,7 +143,7 @@ export const collidersForGeometry = (
       ];
     }
 
-    case ObjectKind.Ellipse: {
+    case TileMapObjectKind.Ellipse: {
       const shape = ellipseShape(geometry.width, geometry.height);
 
       if (shape === null) {
@@ -155,7 +155,7 @@ export const collidersForGeometry = (
       return [{ shape, offset: { x: centre.x - originX, y: centre.y - originY }, rotation, ...settings }];
     }
 
-    case ObjectKind.Polygon: {
+    case TileMapObjectKind.Polygon: {
       const points = geometry.points ?? [];
 
       if (points.length < 3) {
@@ -173,7 +173,7 @@ export const collidersForGeometry = (
       }
     }
 
-    case ObjectKind.Polyline: {
+    case TileMapObjectKind.Polyline: {
       const points = geometry.points ?? [];
       const closed = isClosedRun(points);
       const run = closed ? points.slice(0, -1) : points;
@@ -193,9 +193,9 @@ export const collidersForGeometry = (
       }
     }
 
-    case ObjectKind.Point:
-    case ObjectKind.Tile:
-    case ObjectKind.Text:
+    case TileMapObjectKind.Point:
+    case TileMapObjectKind.Tile:
+    case TileMapObjectKind.Text:
     default:
       // Points carry no area and no boundary; tile and text objects never reach
       // here - the geometry extraction excludes them.

@@ -21,7 +21,7 @@ import type { ShapeHit3D } from './ShapeCast';
 import { checkLoads, dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
 import { root, union } from './SolverIslands';
 import { Tree } from './Tree';
-import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
+import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 import { WorldQueries3D } from './WorldQueries3D';
 
 const count = (n: number): number => {
@@ -99,7 +99,7 @@ export class PhysicsWorld3D {
     change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'teleport' | 'remove') => this._change(b, kind),
   };
 
-  public constructor(options: WorldOptions3D = {}) {
+  public constructor(options: PhysicsWorldOptions3D = {}) {
     this.substeps = count(options.substeps ?? 4);
     this.iterations = count(options.iterations ?? 5);
     this._gravity.copy(validate(options.gravity ?? { x: 0, y: -9.81, z: 0 }));
@@ -126,7 +126,7 @@ export class PhysicsWorld3D {
   }
 
   /** Apply convergence settings at the next solve. Existing body state, warm starts and the collision timestep are preserved. */
-  public setQuality(quality: NonNullable<WorldOptions3D['quality']>): void {
+  public setQuality(quality: NonNullable<PhysicsWorldOptions3D['quality']>): void {
     this._check();
     this._adaptive = new AdaptiveSolver(quality);
   }
@@ -444,11 +444,11 @@ export class PhysicsWorld3D {
   }
 
   /** Caller-owned hit. A solid containing the origin hits at zero with normal opposite the ray. */
-  public raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D | null {
+  public castRay(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D | null {
     return this._queries.raycast(origin, direction, maxDistance, filter);
   }
 
-  public raycastAll(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D[] {
+  public castRayAll(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D[] {
     return this._queries.raycastAll(origin, direction, maxDistance, filter);
   }
 

@@ -3,7 +3,7 @@ import { Color } from '#core/Color';;import { Vector } from '#math/Vector';;
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
 import { fillParticle, type ParticleSpawnFields } from './spawnFields';
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /**
  * Burst trigger schedule. The module fires at `time` seconds (since
@@ -39,10 +39,10 @@ export interface BurstSpawnConfig extends ParticleSpawnFields {
  *     schedule: [{ time: 0, count: 50 }, { time: 0.2, count: 25 }],
  *     interval: 2, // repeat the pair every two seconds
  *     velocity: ConeDirection.omni(150, 350),
- *     lifetime: new Range(0.4, 0.9),
+ *     lifetime: new UniformDistribution(0.4, 0.9),
  * });
  */
-export class BurstSpawn extends SpawnModule {
+export class BurstSpawn extends ParticleSpawnModule {
   public config: BurstSpawnConfig;
 
   /** @internal - restored by composition checkpoints. */

@@ -9,8 +9,8 @@ import { ConeDirection } from '../../../src/vfx/particles/distributions/ConeDire
 import { Constant } from '../../../src/vfx/particles/distributions/Constant';
 import { Curve } from '../../../src/vfx/particles/distributions/Curve';
 import { LineSegment } from '../../../src/vfx/particles/distributions/LineSegment';
-import { Range } from '../../../src/vfx/particles/distributions/Range';
-import { VectorRange } from '../../../src/vfx/particles/distributions/VectorRange';
+import { UniformDistribution } from '../../../src/vfx/particles/distributions/UniformDistribution';
+import { UniformVectorDistribution } from '../../../src/vfx/particles/distributions/UniformVectorDistribution';
 import { AlphaFadeOverLifetime } from '../../../src/vfx/particles/modules/AlphaFadeOverLifetime';
 import { ApplyForce } from '../../../src/vfx/particles/modules/ApplyForce';
 import { AttractToPoint } from '../../../src/vfx/particles/modules/AttractToPoint';
@@ -48,7 +48,7 @@ describe('ParticleSystem SoA storage', () => {
     expect(system._storage.velX.length).toBe(1024);
     expect(system._storage.color.length).toBe(1024);
     expect(system._storage.lifetime.length).toBe(1024);
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
   });
 
   test('rejects non-positive capacity', () => {
@@ -66,7 +66,7 @@ describe('ParticleSystem SoA storage', () => {
     expect(system._spawnSlot()).toBe(1);
     expect(system._spawnSlot()).toBe(2);
     expect(system._spawnSlot()).toBe(-1);
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
   });
 
   test('compaction removes expired particles in update()', () => {
@@ -81,7 +81,7 @@ describe('ParticleSystem SoA storage', () => {
     // After 0.1s, the short-lived particles (lifetime 0.05) expire.
     system.update(tick(0.1));
 
-    expect(system.liveCount).toBe(2);
+    expect(system.slotUpperBound).toBe(2);
     // Surviving slots should be the long-lived ones (i=0 and i=2).
     const xs = [system._storage.posX[0], system._storage.posX[1]].sort();
     expect(xs).toEqual([0, 2]);
@@ -113,7 +113,7 @@ describe('Distribution', () => {
   });
 
   test('Range stays within bounds', () => {
-    const r = new Range(10, 20);
+    const r = new UniformDistribution(10, 20);
 
     for (let i = 0; i < 50; i++) {
       const v = r.sample();
@@ -122,8 +122,8 @@ describe('Distribution', () => {
     }
   });
 
-  test('VectorRange writes both axes into out', () => {
-    const r = new VectorRange(0, 100, -50, 50);
+  test('UniformVectorDistribution writes both axes into out', () => {
+    const r = new UniformVectorDistribution(0, 100, -50, 50);
     const v = r.sample();
 
     expect(v.x).toBeGreaterThanOrEqual(0);
@@ -285,7 +285,7 @@ describe('Distribution', () => {
   });
 });
 
-describe('SpawnModule', () => {
+describe('ParticleSpawnModule', () => {
   test('RateSpawn skips spawning while the accumulated fraction is below one whole particle', () => {
     const system = new ParticleSystem(makeTexture(), { capacity: 8 });
 
@@ -300,7 +300,7 @@ describe('SpawnModule', () => {
     // module must return early without spawning or throwing.
     system.update(tick(0.01));
 
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
   });
 
   test('RateSpawn defaults spawned particles to a 1-second lifetime when omitted', () => {
@@ -312,9 +312,9 @@ describe('SpawnModule', () => {
     // same frame) equal the default lifetime, expiring particles instantly.
     system.update(tick(0.1));
 
-    expect(system.liveCount).toBeGreaterThan(0);
+    expect(system.slotUpperBound).toBeGreaterThan(0);
 
-    for (let i = 0; i < system.liveCount; i++) {
+    for (let i = 0; i < system.slotUpperBound; i++) {
       expect(system._storage.lifetime[i]).toBe(1);
     }
   });
@@ -333,8 +333,8 @@ describe('SpawnModule', () => {
     system.update(tick(1));
 
     // Allow ±1 for accumulator boundary (60 expected).
-    expect(system.liveCount).toBeGreaterThanOrEqual(59);
-    expect(system.liveCount).toBeLessThanOrEqual(60);
+    expect(system.slotUpperBound).toBeGreaterThanOrEqual(59);
+    expect(system.slotUpperBound).toBeLessThanOrEqual(60);
   });
 
   test('RateSpawn recovers from a negative rate sample instead of wedging', () => {
@@ -351,12 +351,12 @@ describe('SpawnModule', () => {
     // A distribution that dips below zero drives the accumulator down without
     // bound, so a later positive rate would take minutes to climb back.
     system.update(tick(1));
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
 
     rate = 10;
     system.update(tick(1));
 
-    expect(system.liveCount).toBe(10);
+    expect(system.slotUpperBound).toBe(10);
   });
 
   test('RateSpawn applies distributions to spawned particle fields', () => {
@@ -366,16 +366,16 @@ describe('SpawnModule', () => {
       new RateSpawn({
         rate: new Constant(10),
         lifetime: new Constant(5),
-        position: new VectorRange(0, 0, 0, 0),
-        velocity: new VectorRange(100, 100, -200, -200),
-        scale: new VectorRange(2, 2, 2, 2),
+        position: new UniformVectorDistribution(0, 0, 0, 0),
+        velocity: new UniformVectorDistribution(100, 100, -200, -200),
+        scale: new UniformVectorDistribution(2, 2, 2, 2),
         rotationSpeed: new Constant(45),
       }),
     );
 
     system.update(tick(0.1));
 
-    for (let i = 0; i < system.liveCount; i++) {
+    for (let i = 0; i < system.slotUpperBound; i++) {
       // position integrated by 0.1s of 100x/-200y velocity.
       expect(system._storage.posX[i]).toBeCloseTo(10);
       expect(system._storage.posY[i]).toBeCloseTo(-20);
@@ -393,7 +393,7 @@ describe('SpawnModule', () => {
 
     system.update(tick(1));
 
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
   });
 
   test('BurstSpawn defaults spawned particles to a 1-second lifetime when omitted', () => {
@@ -403,9 +403,9 @@ describe('SpawnModule', () => {
 
     system.update(tick(0.1));
 
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
 
-    for (let i = 0; i < system.liveCount; i++) {
+    for (let i = 0; i < system.slotUpperBound; i++) {
       expect(system._storage.lifetime[i]).toBe(1);
     }
   });
@@ -425,11 +425,11 @@ describe('SpawnModule', () => {
 
     // First tick fires the t=0 burst.
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(10);
+    expect(system.slotUpperBound).toBe(10);
 
     // Tick past t=0.5 fires the second burst.
     system.update(tick(0.5));
-    expect(system.liveCount).toBe(15);
+    expect(system.slotUpperBound).toBe(15);
   });
 
   test('BurstSpawn repeats the schedule once per interval', () => {
@@ -445,15 +445,15 @@ describe('SpawnModule', () => {
 
     // First tick fires the t=0 burst; the schedule is exhausted afterwards.
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(5);
+    expect(system.slotUpperBound).toBe(5);
 
     // Still inside the period, so no repeat.
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(5);
+    expect(system.slotUpperBound).toBe(5);
 
     // Past the period, the schedule wraps and fires again.
     system.update(tick(0.4));
-    expect(system.liveCount).toBe(10);
+    expect(system.slotUpperBound).toBe(10);
   });
 
   test('BurstSpawn emits the same bursts at 30 and at 60 frames per second', () => {
@@ -472,7 +472,7 @@ describe('SpawnModule', () => {
         system.update(tick(dt));
       }
 
-      return system.liveCount;
+      return system.slotUpperBound;
     };
 
     // Two simulated seconds either way: one burst at t=0 plus one per 0.3s
@@ -495,7 +495,7 @@ describe('SpawnModule', () => {
     // One second in one step covers t=0 plus the periods at 0.25, 0.5, 0.75
     // and 1.0.
     system.update(tick(1));
-    expect(system.liveCount).toBe(5);
+    expect(system.slotUpperBound).toBe(5);
   });
 
   test('BurstSpawn.reset() restarts the schedule from t=0', () => {
@@ -510,19 +510,19 @@ describe('SpawnModule', () => {
 
     // Fires once; without looping, the schedule stays exhausted afterwards.
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(5);
+    expect(system.slotUpperBound).toBe(5);
 
     system.update(tick(1));
-    expect(system.liveCount).toBe(5);
+    expect(system.slotUpperBound).toBe(5);
 
     // Explicit reset rewinds the schedule so the t=0 burst can fire again.
     burst.reset();
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(10);
+    expect(system.slotUpperBound).toBe(10);
   });
 });
 
-describe('UpdateModule', () => {
+describe('ParticleUpdateModule', () => {
   test('ApplyForce accumulates velocity', () => {
     const system = new ParticleSystem(makeTexture(), { capacity: 4 });
     const slot = system._spawnSlot();
@@ -916,7 +916,7 @@ describe('UpdateModule', () => {
   });
 });
 
-describe('DeathModule', () => {
+describe('ParticleDeathModule', () => {
   test('SpawnOnDeath defaults count to 1 when omitted', () => {
     const child = new ParticleSystem(makeTexture(), { capacity: 4 });
     const burst = new BurstSpawn({ schedule: [{ time: 0, count: 1 }], lifetime: new Constant(5) });
@@ -944,10 +944,10 @@ describe('DeathModule', () => {
 
     parent.update(tick(0.1));
 
-    expect(parent.liveCount).toBe(0);
-    expect(child.liveCount).toBe(3);
+    expect(parent.slotUpperBound).toBe(0);
+    expect(child.slotUpperBound).toBe(3);
 
-    for (let i = 0; i < child.liveCount; i++) {
+    for (let i = 0; i < child.slotUpperBound; i++) {
       expect(child._storage.posX[i]).toBeCloseTo(250);
       expect(child._storage.posY[i]).toBeCloseTo(100);
     }
@@ -977,7 +977,7 @@ describe('emit()', () => {
     expect(particle.color).toBe(0xffffffff);
     expect(particle.lifetime).toBe(1);
     expect(particle.frame).toBe(0);
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
   });
 
   test('returns null at capacity', () => {
@@ -996,7 +996,7 @@ describe('emit()', () => {
     first.lifetime = 0.01;
 
     system.update(Time.toSeconds(Time.milliseconds(20)));
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
 
     const second = system.emit()!;
 

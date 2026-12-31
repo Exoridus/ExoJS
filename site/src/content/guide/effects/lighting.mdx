@@ -107,7 +107,7 @@ A cookie is a mask carried by a light. Its coordinates follow the light's boundi
 
 Frame lighting uses the active `app.rendering.view` for its light field, normal prepass, and occluder collection. A custom scene camera must be assigned there while that scene owns the frame. Passing a different view only to `context.render(root, { view })` changes that draw, while frame lighting continues to use the active world view. Keep the same view object for both and restore the previous active view when its owning scene releases it. Check camera panning and zoom with a fixed light and caster to detect a mismatch.
 
-`SunLight` travels along its world rotation and casts parallel shadows. Its `height` describes the slope used for surface illumination; it does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
+`DirectionalLight` travels along its world rotation and casts parallel shadows. Its `elevationSlope` describes the slope used for surface illumination; it does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
 
 Keep `fieldMargin` large enough to include the upstream geometry that should shadow the visible scene. It defaults to `0.25` of the view width and height on each side. Geometry outside that collected region is unavailable to the shadow calculation. Inspect the same world location while panning and zooming: a caster within the margin should continue shading the receiver when the caster itself leaves the image. Increasing ambient light cannot restore missing blocking geometry.
 

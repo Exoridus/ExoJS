@@ -212,19 +212,19 @@ describe('segments in a world', () => {
     colliderAt(world, new SegmentShape(-40, 0, 40, 0), { x: 0, y: 0 });
     world.step(DT);
 
-    const fromAbove = world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 });
+    const fromAbove = world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 });
 
     expect(fromAbove).not.toBeNull();
     expect(fromAbove!.distance).toBeCloseTo(50, 6);
     expect(fromAbove!.normal.y).toBeCloseTo(-1);
 
-    const fromBelow = world.rayCast({ x: 0, y: 50 }, { x: 0, y: -1 });
+    const fromBelow = world.castRay({ x: 0, y: 50 }, { x: 0, y: -1 });
 
     expect(fromBelow).not.toBeNull();
     expect(fromBelow!.normal.y).toBeCloseTo(1);
 
     // Past the end of the segment, and parallel to it.
-    expect(world.rayCast({ x: 60, y: -50 }, { x: 0, y: 1 })).toBeNull();
-    expect(world.rayCast({ x: -60, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 60, y: -50 }, { x: 0, y: 1 })).toBeNull();
+    expect(world.castRay({ x: -60, y: 0 }, { x: 1, y: 0 })).toBeNull();
   });
 });

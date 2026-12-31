@@ -7,7 +7,7 @@ import type { FrameLightingBackend } from '../../../src/lighting/2d/backends/Fra
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
-import { SunLight } from '../../../src/lighting/2d/lights/SunLight';
+import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
 
 const makeHost = (): LightingHost =>
@@ -31,7 +31,7 @@ describe('directional shadow collection', () => {
     const host = makeHost();
     const lighting = new LightmapLighting(host, { ambient: Color.black, shadowResolution: 8, fieldMargin: 0.25 });
 
-    lighting.add(new SunLight({ softness: 0 }));
+    lighting.add(new DirectionalLight({ softness: 0 }));
     lighting.occludeFrom(
       new PolygonOccluder(
         [
@@ -61,7 +61,7 @@ describe('directional shadow collection', () => {
     const lighting = new LightmapLighting(host, { fieldMargin: 0.25 });
     const collected = new Rectangle();
 
-    lighting.add(new SunLight());
+    lighting.add(new DirectionalLight());
     lighting.add(new PointLight({ radius: 32 })).setPosition(-100, 32);
     lighting.occludeFrom({
       collect(bounds): void {
@@ -96,7 +96,7 @@ describe('directional shadow collection', () => {
       { closed: false },
     );
 
-    lighting.add(new SunLight());
+    lighting.add(new DirectionalLight());
     lighting.occludeFrom(wall);
 
     try {

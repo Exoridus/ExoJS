@@ -23,7 +23,7 @@ const anchorChannel: number = SceneNodeVectorChannel.Anchor;
  * Base class for every renderable scene object.
  *
  * Extends {@link RenderNode} with a per-object tint colour, blend mode, and the
- * normalized `anchor` that derives {@link SceneNode.origin} from the object's
+ * normalized `anchor` that derives {@link SceneNode.pivot} from the object's
  * layout box. The anchor lives here rather than on {@link SceneNode} because it
  * needs a box to measure: a {@link Container} carries no geometry of its own,
  * so an anchor on one would silently resolve to `(0, 0)` forever.
@@ -87,14 +87,14 @@ export class Drawable extends Container {
   private _anchor = new ObservableVector(this, SceneNodeVectorChannel.Anchor, 0, 0);
 
   /**
-   * Normalized anchor in 0..1 along each axis that derives `origin` from this
+   * Normalized anchor in 0..1 along each axis that derives `pivot` from this
    * drawable's layout box. `(0, 0)` = top-left, `(0.5, 0.5)` = centre,
-   * `(1, 1)` = bottom-right. Updates `origin` whenever the anchor or the
+   * `(1, 1)` = bottom-right. Updates `pivot` whenever the anchor or the
    * layout box changes.
    *
    * The mapping is a pure function of the anchor and the box size - the same
    * anchor value always yields the same origin, whatever it was set to before -
-   * so `(0, 0)`, the default, always means `origin = (0, 0)`. Set `origin`
+   * so `(0, 0)`, the default, always means `pivot = (0, 0)`. Set `pivot`
    * directly instead when the pivot is not a fraction of the box.
    */
   public get anchor(): ObservableVector {
@@ -233,7 +233,7 @@ export class Drawable extends Container {
     return this;
   }
 
-  /** Set the normalized {@link anchor} and re-derive `origin` from it. */
+  /** Set the normalized {@link anchor} and re-derive `pivot` from it. */
   public setAnchor(x: number, y: number = x): this {
     this._anchor.set(x, y);
 
@@ -249,7 +249,7 @@ export class Drawable extends Container {
    */
   public override _onObservableChange(channel: number): void {
     if (channel === anchorChannel) {
-      this._updateOrigin();
+      this._updatePivot();
 
       return;
     }
@@ -258,7 +258,7 @@ export class Drawable extends Container {
   }
 
   /**
-   * Re-derive `origin` from the fractional anchor and the CURRENT layout box.
+   * Re-derive `pivot` from the fractional anchor and the CURRENT layout box.
    * Uses local (untransformed) bounds on purpose: the transform multiplies the
    * origin by scale itself, so deriving from world bounds would double-apply
    * scale whenever the anchor is set after scaling. Subclasses whose layout box
@@ -269,7 +269,7 @@ export class Drawable extends Container {
    * extent, taken from its own local origin - and never against where its AABB
    * happens to start. Only the size term participates, so the mapping from
    * anchor to origin is a pure function of the anchor and the box size:
-   * `anchor = (0, 0)` always means `origin = (0, 0)`, whatever the anchor was
+   * `anchor = (0, 0)` always means `pivot = (0, 0)`, whatever the anchor was
    * set to before. Folding the bounds origin in would make it path-dependent
    * instead - a drawable whose rectangle starts off-origin would keep that
    * corner baked into its origin after returning to the default anchor.
@@ -278,11 +278,11 @@ export class Drawable extends Container {
    * measures against its typographic advance, an {@link AnimatedSprite} against
    * the untrimmed source frame rather than the per-frame trimmed rectangle.
    */
-  protected _updateOrigin(): void {
+  protected _updatePivot(): void {
     const { x, y } = this._anchor;
     const bounds = this.getLocalBounds();
 
-    this.setOrigin(bounds.width * x, bounds.height * y);
+    this.setPivot(bounds.width * x, bounds.height * y);
   }
 
   /** @internal */

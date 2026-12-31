@@ -1,11 +1,4 @@
-import {
-  type FindPathOptions,
-  GridSpace,
-  NavigationDomain,
-  Pathfinder,
-  type RouteQuery,
-  WaypointGraph,
-} from '@codexo/exojs/navigation';
+import { type FindPathOptions, GridSpace, NavigationDomain, Pathfinder, type RouteQuery, WaypointGraph } from '@codexo/exojs/navigation';
 import { describe, expect, it } from 'vitest';
 
 import { createNavigationHarness } from './navigationHarness';

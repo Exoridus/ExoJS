@@ -76,7 +76,7 @@ export interface OccluderSink {
  *
  * Implement this to feed shadows from anything: a navmesh, a server message, a
  * procedural generator. The stock occluders - {@link PhysicsOccluder},
- * {@link TilemapOccluder}, {@link AlphaOccluder}, {@link MeshOccluder} and
+ * {@link TileLayerOccluder}, {@link AlphaOccluder}, {@link MeshOccluder} and
  * {@link PolygonOccluder} - are ordinary implementations of the same
  * interface, with no privilege over yours.
  *

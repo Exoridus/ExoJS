@@ -305,9 +305,9 @@ describe('PhysicsWorld lifecycle and mass model', () => {
   });
 
   it('rejects an invalid subStepCount (non-integer or below 1)', () => {
-    expect(() => new PhysicsWorld({ subStepCount: 2.5 })).toThrow(RangeError);
-    expect(() => new PhysicsWorld({ subStepCount: 0 })).toThrow(RangeError);
-    expect(() => new PhysicsWorld({ subStepCount: -1 })).toThrow(RangeError);
+    expect(() => new PhysicsWorld({ substeps: 2.5 })).toThrow(RangeError);
+    expect(() => new PhysicsWorld({ substeps: 0 })).toThrow(RangeError);
+    expect(() => new PhysicsWorld({ substeps: -1 })).toThrow(RangeError);
   });
 
   it('destroying a body that was never added tears it down without crashing', () => {

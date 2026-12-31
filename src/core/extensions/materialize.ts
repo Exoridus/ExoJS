@@ -1,9 +1,10 @@
+import type { AnyAssetType } from '#assets/AssetType';
 import type { Loader } from '#assets/Loader';
 import type { SerializationRegistry } from '#core/serialization/SerializationRegistry';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { DrawableConstructor } from '#rendering/Renderer';
 
-import type { AssetEntry, RendererBinding, SerializerBinding } from './Extension';
+import type { RendererBinding, SerializerBinding } from './Extension';
 
 /**
  * Materialise all renderer bindings into the backend's renderer registry.
@@ -49,7 +50,7 @@ export const materializeRendererBindings = (backend: RenderBackend, bindings: re
  * applications never shares the mutable instance it describes.
  * @internal
  */
-export const materializeAssetTypes = (loader: Loader, entries: readonly AssetEntry[]): void => {
+export const materializeAssetTypes = (loader: Loader, entries: readonly AnyAssetType[]): void => {
   loader._installAssetTypes(entries);
 };
 

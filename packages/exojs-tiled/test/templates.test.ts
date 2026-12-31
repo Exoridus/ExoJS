@@ -1,4 +1,4 @@
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
 import { TILED_FLIPPED_HORIZONTALLY_FLAG } from '../src/gid';
@@ -153,9 +153,9 @@ describe('object templates', () => {
     const tileMap = (await loadLevel(level([{ id: 5, template: '../templates/chest.tj', x: 32, y: 64 }])).map).toTileMap();
     const object = tileMap.objectLayers[0]!.objects[0]!;
 
-    expect(object.kind).toBe(ObjectKind.Tile);
+    expect(object.kind).toBe(TileMapObjectKind.Tile);
 
-    if (object.kind === ObjectKind.Tile) {
+    if (object.kind === TileMapObjectKind.Tile) {
       expect(object.tile.tileset.name).toBe('props');
       expect(object.tile.localTileId).toBe(1);
       expect(object.tile.transform.flipX).toBe(true);

@@ -629,7 +629,7 @@ export default defineConfig([
     },
   },
 
-  // ObjectLayer exposes `ObjectKind`, a PascalCase `as const` enum-like value
+  // ObjectLayer exposes `TileMapObjectKind`, a PascalCase `as const` enum-like value
   // object whose members (Rectangle, Polygon, ...) are PascalCase by convention
   // and whose string values are the Tiled wire format. This matches how the
   // core engine declares enum-like constants; the package naming policy is
@@ -642,7 +642,7 @@ export default defineConfig([
   },
 
   // MapWorld exposes `MapLevelSide`, a PascalCase `as const` enum-like value
-  // object, declared the same way as `ObjectKind` above and relaxed for the
+  // object, declared the same way as `TileMapObjectKind` above and relaxed for the
   // same reason.
   {
     files: ['src/tilemap/MapWorld.ts'],
@@ -711,9 +711,9 @@ export default defineConfig([
   // lifecycle stubs.
   {
     files: [
-      'src/vfx/particles/modules/DeathModule.ts',
-      'src/vfx/particles/modules/SpawnModule.ts',
-      'src/vfx/particles/modules/UpdateModule.ts',
+      'src/vfx/particles/modules/ParticleDeathModule.ts',
+      'src/vfx/particles/modules/ParticleSpawnModule.ts',
+      'src/vfx/particles/modules/ParticleUpdateModule.ts',
       'src/vfx/particles/renderModes/ParticleRenderMode.ts',
     ],
     rules: {

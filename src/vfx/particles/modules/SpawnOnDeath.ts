@@ -1,11 +1,11 @@
 ﻿import type { ParticleDeathContext } from '#vfx/particles/ParticleStorage';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 
-import { DeathModule } from './DeathModule';
-import type { SpawnModule } from './SpawnModule';
+import { ParticleDeathModule } from './ParticleDeathModule';
+import type { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /**
- * Sub-emitter: triggers a child {@link SpawnModule} on a target system at the
+ * Sub-emitter: triggers a child {@link ParticleSpawnModule} on a target system at the
  * dying particle's position. Use for explosion-on-impact, sparks at end of
  * life, multi-stage VFX.
  *
@@ -20,14 +20,14 @@ import type { SpawnModule } from './SpawnModule';
  * read {@link ParticleDeathContext.velocityX} in a custom death module -
  * see that type's docs for how it can be one frame stale on the GPU backend.
  */
-export class SpawnOnDeath extends DeathModule {
+export class SpawnOnDeath extends ParticleDeathModule {
   public targetSystem: ParticleSystem;
-  public spawner: SpawnModule;
+  public spawner: ParticleSpawnModule;
 
   /** Number of times to invoke the spawner per dying particle. Default 1. */
   public count: number;
 
-  public constructor(targetSystem: ParticleSystem, spawner: SpawnModule, count = 1) {
+  public constructor(targetSystem: ParticleSystem, spawner: ParticleSpawnModule, count = 1) {
     super();
     this.targetSystem = targetSystem;
     this.spawner = spawner;

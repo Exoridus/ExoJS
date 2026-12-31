@@ -3,7 +3,11 @@ import { type PointLike, Vector } from '@codexo/exojs/math';
 import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
-import { NavigationAgentComponent, type NavigationAgentOptions, type NavigationStatus } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
+import {
+  NavigationAgentComponent,
+  type NavigationAgentOptions,
+  type NavigationStatus,
+} from '../../../src/navigation/2d/agents/NavigationAgentComponent';
 import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
 import type { NavigationSpace } from '../../../src/navigation/types';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
@@ -90,9 +94,14 @@ const setup = async <Payload = unknown>(
   node.setPosition(start.x, start.y);
 
   const movement = new NodeMovement(node, speed);
-  const agent = node.addComponent(options.query
-    ? new NavigationDomain<NavigationSpace<Payload>>(options.space, { query: options.query, scheduler: options.scheduler }).createAgent(movement, options)
-    : new NavigationAgentComponent<Payload>({ movement, ...options }));
+  const agent = node.addComponent(
+    options.query
+      ? new NavigationDomain<NavigationSpace<Payload>>(options.space, { query: options.query, scheduler: options.scheduler }).createAgent(
+          movement,
+          options,
+        )
+      : new NavigationAgentComponent<Payload>({ movement, ...options }),
+  );
   const statuses: NavigationStatus[] = [];
 
   agent.onStatusChange.add(status => statuses.push(status));

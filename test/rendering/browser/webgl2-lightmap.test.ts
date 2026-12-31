@@ -18,7 +18,7 @@ import {
   PolygonOccluder,
   RadianceLighting,
   SpotLight,
-  SunLight,
+  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 
 import { type Application } from '#core/Application';
@@ -488,7 +488,7 @@ describe('WebGL2 lightmap renderer', () => {
 
     // Unrotated, so the light travels along world +x and shadows fall to the
     // right of whatever blocks it.
-    lighting.add(new SunLight({ intensity: 1, softness: 0 }));
+    lighting.add(new DirectionalLight({ intensity: 1, softness: 0 }));
     drawWhiteFrame(host);
 
     try {
@@ -1240,7 +1240,7 @@ describe('WebGL2 lightmap renderer', () => {
 
     // Travelling along +x, so the side of the wall the sun comes from is lit
     // and the side behind it is in its shadow.
-    lighting.add(new SunLight({ intensity: 1 }));
+    lighting.add(new DirectionalLight({ intensity: 1 }));
     lighting.occludeFrom(
       new PolygonOccluder(
         [

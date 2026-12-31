@@ -12,13 +12,6 @@ import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Camera2D, type CameraFollowOptions, type CameraFollowTarget, type CameraOptions2D, type CameraShakeOptions } from './Camera2D';
 import type { RenderNode } from './RenderNode';
 
-/** Compatibility name for camera tracking targets. */
-export type ViewFollowTarget = CameraFollowTarget;
-/** Compatibility name for camera tracking options. */
-export type ViewFollowOptions = CameraFollowOptions;
-/** Compatibility name for camera shake options. */
-export type ViewShakeOptions = CameraShakeOptions;
-
 /** Options for a two-dimensional scene presentation. */
 export interface ViewOptions extends CameraOptions2D {
   /**
@@ -253,7 +246,7 @@ export class View {
     return this;
   }
 
-  public follow(target: ViewFollowTarget, options?: ViewFollowOptions): this {
+  public follow(target: CameraFollowTarget, options?: CameraFollowOptions): this {
     this.camera.follow(target, options);
 
     return this;
@@ -277,7 +270,7 @@ export class View {
     return this;
   }
 
-  public shake(intensity: number, duration: Seconds, options?: ViewShakeOptions): this {
+  public shake(intensity: number, duration: Seconds, options?: CameraShakeOptions): this {
     this.camera.shake(intensity, duration, options);
 
     return this;

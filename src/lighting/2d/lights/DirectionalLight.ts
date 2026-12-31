@@ -1,14 +1,14 @@
 import { Light, type LightOptions } from './Light';
 
-/** Construction options for {@link SunLight}. Every field is also mutable afterwards. */
-export interface SunLightOptions extends LightOptions {
+/** Construction options for {@link DirectionalLight}. Every field is also mutable afterwards. */
+export interface DirectionalLightOptions extends LightOptions {
   /**
    * Height above the sprite plane, as a fraction of the distance light travels
    * across it - so it is a slope rather than a length, which is the only thing
    * a source at no particular distance can mean. `0` rakes along the plane and
    * large values light it from straight above. Defaults to `1`.
    */
-  readonly height?: number;
+  readonly elevationSlope?: number;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface SunLightOptions extends LightOptions {
  * are parallel.
  *
  * ```ts
- * scene.addChild(new SunLight({ intensity: 0.8 }).setRotation(-35));
+ * scene.addChild(new DirectionalLight({ intensity: 0.8 }).setRotation(-35));
  * ```
  *
  * It travels along the node's own rotation, like every other light's axis, so
@@ -42,13 +42,13 @@ export interface SunLightOptions extends LightOptions {
  * Because the shape has no radius, {@link LightOptions.softness} widens the
  * penumbra in strips rather than in degrees - the same knob, a different unit.
  */
-export class SunLight extends Light {
-  /** Height above the sprite plane, as a slope. See {@link SunLightOptions.height}. */
-  public height: number;
+export class DirectionalLight extends Light {
+  /** Height above the sprite plane, as a slope. See {@link DirectionalLightOptions.elevationSlope}. */
+  public elevationSlope: number;
 
-  public constructor(options: SunLightOptions = {}) {
+  public constructor(options: DirectionalLightOptions = {}) {
     super(options);
 
-    this.height = options.height ?? 1;
+    this.elevationSlope = options.elevationSlope ?? 1;
   }
 }

@@ -159,8 +159,8 @@ describe('asepriteType - array fixture', () => {
     const sheet = await loading;
     const sprite = sheet.createAnimatedSprite().setAnchor(0.5, 0.75).play('walk');
 
-    expect(sprite.origin.x).toBe(32);
-    expect(sprite.origin.y).toBe(48);
+    expect(sprite.pivot.x).toBe(32);
+    expect(sprite.pivot.y).toBe(48);
     expect(sprite.getLocalBounds().x).toBe(29);
     expect(sprite.getLocalBounds().y).toBe(43);
     sprite.destroy();
@@ -285,8 +285,8 @@ describe('asepriteType - AsepriteFormatError on malformed input', () => {
     const sheet = await loadRaw({ ...fixture, frames });
     const sprite = sheet.createAnimatedSprite().setAnchor(0.5).play('walk');
 
-    expect(sprite.origin.x).toBe(8);
-    expect(sprite.origin.y).toBe(8);
+    expect(sprite.pivot.x).toBe(8);
+    expect(sprite.pivot.y).toBe(8);
     expect(sheet.clips.get('walk')!.sourceSize).toBeUndefined();
     sprite.destroy();
     sheet.destroy();
@@ -311,8 +311,8 @@ describe('asepriteType - AsepriteFormatError on malformed input', () => {
     const sprite = sheet.createAnimatedSprite().setAnchor(0.5).play('walk');
 
     expect(sheet.clips.get('walk')!.sourceSize).toBeUndefined();
-    expect(sprite.origin.x).toBe(37);
-    expect(sprite.origin.y).toBe(51);
+    expect(sprite.pivot.x).toBe(37);
+    expect(sprite.pivot.y).toBe(51);
     expect(sprite.getLocalBounds().x).toBe(58);
     expect(sprite.getLocalBounds().y).toBe(86);
     sprite.destroy();

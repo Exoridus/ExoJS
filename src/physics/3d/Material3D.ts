@@ -2,7 +2,7 @@ import type { Vector3Like } from '#math/Vector3';
 
 import { coefficient, ContactMaterial, type MaterialCombine, type MaterialOptions, mix, rule } from '#physics/ContactMaterial';
 
-export interface MaterialOptions3D extends MaterialOptions {
+export interface ContactMaterialOptions3D extends MaterialOptions {
   /** World velocity in m/s projected onto the contact tangent plane. */
   surfaceVelocity?: Vector3Like;
   /** Spin coefficient on a finite patch. Null follows sliding friction. */
@@ -32,7 +32,7 @@ export class Material3D extends ContactMaterial {
   private readonly _spin: number | null;
   private readonly _rule: number;
 
-  public constructor(options: MaterialOptions3D, previous?: Material3D) {
+  public constructor(options: ContactMaterialOptions3D, previous?: Material3D) {
     super(options, 0.5, previous);
     this._spin = options.torsionalFriction === undefined ? (previous?._spin ?? null) : options.torsionalFriction;
 

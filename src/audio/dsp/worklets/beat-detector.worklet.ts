@@ -1434,7 +1434,6 @@ class BeatDetectorProcessor extends DisposableProcessor {
       confidence: settled ? this._confidence : 0,
       beatConfidence: valid ? this._beatConfidence : 0,
       phaseConfidence: settled ? this._phaseConfidence : 0,
-      gridStability: settled ? this._confidence : 0,
       tempoCandidates,
       rms: this._rms,
       onsetStrength: this._onsetStrength,

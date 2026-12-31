@@ -1,15 +1,15 @@
 import { AnimationController, type AnimationControllerOptions, type AnimationLayerOptions, type AnimationMask, type AnimationParameters, type AnimationParameterShape, type AnimationStateOptions } from '#animation/AnimationController';
 import type { AnimationEvent, AnimationSource } from '#animation/AnimationClip';
 
-import { SpatialAnimationClip } from './SpatialAnimationClip';
-import type { SpatialModelAnimationTarget } from './SpatialModelAnimationTarget';
+import { AnimationClip3D } from './AnimationClip3D';
+import type { ModelAnimationTarget3D } from './ModelAnimationTarget3D';
 
-export interface SpatialAnimationControllerOptions<
+export interface ModelAnimationControllerOptions3D<
   P extends AnimationParameterShape<P> = AnimationParameters,
   S extends string = string,
   E extends AnimationEvent = AnimationEvent,
 > extends AnimationControllerOptions<P, S, E> {
-  readonly target: SpatialModelAnimationTarget;
+  readonly target: ModelAnimationTarget3D;
 }
 
 const resolveMask = (mask: AnimationMask | undefined, path: string): number => {
@@ -46,7 +46,7 @@ const validateLayer = <P extends AnimationParameterShape<P>, S extends string, E
 
     const source = 'bind' in state ? state : state.clip;
 
-    if (!(source instanceof SpatialAnimationClip)) {
+    if (!(source instanceof AnimationClip3D)) {
       continue;
     }
 
@@ -78,12 +78,12 @@ const validateLayer = <P extends AnimationParameterShape<P>, S extends string, E
  * Override rotation blends are normalized linear blends; translation, scale, and morph channels
  * retain the existing controller's numeric override/additive semantics. Mask callbacks must be pure.
  */
-export const createSpatialAnimationController = <
+export const createModelAnimationController3D = <
   P extends AnimationParameterShape<P> = AnimationParameters,
   const S extends string = string,
   E extends AnimationEvent = AnimationEvent,
 >(
-  options: SpatialAnimationControllerOptions<P, S, E>,
+  options: ModelAnimationControllerOptions3D<P, S, E>,
 ): AnimationController<P, S, E> => {
   validateLayer(options);
 

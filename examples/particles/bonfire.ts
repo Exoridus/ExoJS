@@ -9,11 +9,11 @@ import {
   Constant,
   Curve,
   ParticleSystem,
-  Range,
+  UniformDistribution,
   RateSpawn,
   ScaleOverLifetime,
   Turbulence,
-  VectorRange,
+  UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 
@@ -83,8 +83,8 @@ class BonfireScene extends Scene {
     this.smoke.addSpawnModule(
       new RateSpawn({
         rate: new Constant(7),
-        lifetime: new Range(3, 4.5),
-        position: new VectorRange(-18, 18, -6, 6),
+        lifetime: new UniformDistribution(3, 4.5),
+        position: new UniformVectorDistribution(-18, 18, -6, 6),
         velocity: new ConeDirection(-Math.PI / 2, Math.PI / 14, 30, 50),
         scale: new Constant(new Vector(0.22, 0.22)),
       }),
@@ -116,8 +116,8 @@ class BonfireScene extends Scene {
     this.flames.addSpawnModule(
       new RateSpawn({
         rate: this.flameRate,
-        lifetime: new Range(0.7, 1.15),
-        position: new VectorRange(-38, 38, -6, 6),
+        lifetime: new UniformDistribution(0.7, 1.15),
+        position: new UniformVectorDistribution(-38, 38, -6, 6),
         velocity: new ConeDirection(-Math.PI / 2, Math.PI / 30, 70, 110),
         scale: new Constant(new Vector(0.26, 0.26)),
       }),
@@ -149,8 +149,8 @@ class BonfireScene extends Scene {
     this.core.addSpawnModule(
       new RateSpawn({
         rate: this.coreRate,
-        lifetime: new Range(0.35, 0.6),
-        position: new VectorRange(-20, 20, -3, 3),
+        lifetime: new UniformDistribution(0.35, 0.6),
+        position: new UniformVectorDistribution(-20, 20, -3, 3),
         velocity: new ConeDirection(-Math.PI / 2, Math.PI / 40, 50, 80),
         scale: new Constant(new Vector(0.15, 0.15)),
       }),
@@ -179,8 +179,8 @@ class BonfireScene extends Scene {
     this.embers.addSpawnModule(
       new RateSpawn({
         rate: this.emberRate,
-        lifetime: new Range(1.4, 2.6),
-        position: new VectorRange(-30, 30, -4, 4),
+        lifetime: new UniformDistribution(1.4, 2.6),
+        position: new UniformVectorDistribution(-30, 30, -4, 4),
         velocity: new ConeDirection(-Math.PI / 2, Math.PI / 8, 90, 170),
         scale: new Constant(new Vector(0.022, 0.022)),
         tint: new Constant(new Color(255, 170, 70)),

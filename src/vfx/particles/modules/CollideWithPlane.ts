@@ -1,7 +1,7 @@
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 export interface ParticleCollisionOptions {
@@ -18,7 +18,7 @@ export interface ParticleCollisionOptions {
  * Supports CPU, transform feedback and compute; event subscribers select CPU simulation.
  * Resolves penetration, reflects inward velocity and applies tangential friction without PhysicsBody objects.
  */
-export class CollideWithPlane extends UpdateModule {
+export class CollideWithPlane extends ParticleUpdateModule {
   public readonly normalX: number;
   public readonly normalY: number;
   public offset: number;

@@ -1,5 +1,5 @@
 import { Color } from '@codexo/exojs';
-import { ForwardLighting, LightmapLighting, LineLight, LitMaterial, PointLight, SunLight } from '@codexo/exojs/lighting/2d';
+import { ForwardLighting, LightmapLighting, LineLight, LitMaterial, PointLight, DirectionalLight } from '@codexo/exojs/lighting/2d';
 import { Rectangle } from '@codexo/exojs/math';
 import { ShaderFilter, Sprite, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { GpuField } from '@codexo/exojs/vfx';
@@ -157,7 +157,7 @@ export const testDensityMedium = (kind: ContactBackend): void => {
       // A sun travelling along +x reaches (96.5, 96.5) across 32.5 units of the slab.
       medium.scattering = albedo as [number, number, number];
       lighting.remove(point);
-      lighting.add(new SunLight({ color: Color.white, intensity: 0.5 }));
+      lighting.add(new DirectionalLight({ color: Color.white, intensity: 0.5 }));
       const sun = await read(96, 96);
 
       for (let channel = 0; channel < 3; channel++) {
@@ -296,7 +296,7 @@ export const testDensityMedium = (kind: ContactBackend): void => {
     const medium = new DensityMedium(field, { extinction: [0.01, 0.02, 0.04], samples: 32 });
     const lighting = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1, densityMedium: medium });
     // Rotation 0 travels along +x, so every receiver looks back toward -x.
-    lighting.add(new SunLight({ color: Color.white, intensity: 0.5 }));
+    lighting.add(new DirectionalLight({ color: Color.white, intensity: 0.5 }));
     const control = new Float32Array([1, 0, 0, 0]);
     const fill = new ShaderFilter({ glsl: { fragment }, wgsl, uniforms: { uDensity: control } });
     const texture = (lighting.backend as LightmapBackend).lightTexture;

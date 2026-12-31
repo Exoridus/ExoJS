@@ -4,7 +4,7 @@ import type { Distribution } from '#vfx/particles/distributions/Distribution';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
 import { fillParticle, type ParticleSpawnFields } from './spawnFields';
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /** Spawn configuration for {@link RateSpawn}: the emission rate plus the shared per-property fields. */
 export interface RateSpawnConfig extends ParticleSpawnFields {
@@ -20,7 +20,7 @@ export interface RateSpawnConfig extends ParticleSpawnFields {
  * Each property is independently randomised via its {@link Distribution}.
  * Every spawned particle gets a fresh sample for every configured field.
  */
-export class RateSpawn extends SpawnModule {
+export class RateSpawn extends ParticleSpawnModule {
   public config: RateSpawnConfig;
 
   /** @internal - restored by composition checkpoints. */

@@ -79,13 +79,13 @@ describe('AnimatedSprite', () => {
       walk: { frames: createFrames(), fps: 10 },
     });
     sprite.setAnchor(0.5);
-    expect(sprite.origin.x).toBe(64);
-    expect(sprite.origin.y).toBe(32);
+    expect(sprite.pivot.x).toBe(64);
+    expect(sprite.pivot.y).toBe(32);
 
     sprite.play('walk');
 
-    expect(sprite.origin.x).toBe(8);
-    expect(sprite.origin.y).toBe(8);
+    expect(sprite.pivot.x).toBe(8);
+    expect(sprite.pivot.y).toBe(8);
   });
 
   test('clip can play and advance frames predictably', () => {
@@ -347,21 +347,21 @@ describe('AnimatedSprite', () => {
     if (pivot === 'anchor') {
       sprite.setAnchor(0.5, 0.75);
     } else {
-      sprite.setOrigin(64, 96);
+      sprite.setPivot(64, 96);
     }
 
     sprite.play('idle');
 
-    expect(sprite.origin.x).toBe(64);
-    expect(sprite.origin.y).toBe(96);
+    expect(sprite.pivot.x).toBe(64);
+    expect(sprite.pivot.y).toBe(96);
     expect(Array.from(sprite.vertices)).toEqual([88, 180, 112, 180, 112, 200, 88, 200]);
 
     sprite.play('walk');
 
     expect(sprite.scale.x).toBe(2);
     expect(sprite.scale.y).toBe(2);
-    expect(sprite.origin.x).toBe(64);
-    expect(sprite.origin.y).toBe(96);
+    expect(sprite.pivot.x).toBe(64);
+    expect(sprite.pivot.y).toBe(96);
     expect(Array.from(sprite.vertices)).toEqual([80, 176, 120, 176, 120, 200, 80, 200]);
 
     sprite.update(0.1);
@@ -380,7 +380,7 @@ describe('AnimatedSprite', () => {
     sourceSize.width = 256;
     sprite.setAnchor(0.5).play('idle');
 
-    expect(sprite.origin.x).toBe(64);
+    expect(sprite.pivot.x).toBe(64);
 
     const exported = sprite._getClipDefinitions();
 
@@ -388,7 +388,7 @@ describe('AnimatedSprite', () => {
     (exported.idle!.sourceSize as { width: number }).width = 512;
     sprite.setAnchor(0.25);
 
-    expect(sprite.origin.x).toBe(32);
+    expect(sprite.pivot.x).toBe(32);
     sprite.destroy();
   });
 
@@ -401,8 +401,8 @@ describe('AnimatedSprite', () => {
     expect(() => sprite.addClip('idle', { frames: createFrames(), sourceSize: { width: 128, height: value } })).toThrow(/sourceSize/);
 
     sprite.setAnchor(0.5).play('idle');
-    expect(sprite.origin.x).toBe(64);
-    expect(sprite.origin.y).toBe(64);
+    expect(sprite.pivot.x).toBe(64);
+    expect(sprite.pivot.y).toBe(64);
     sprite.destroy();
   });
 

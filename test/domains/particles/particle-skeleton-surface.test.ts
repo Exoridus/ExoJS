@@ -4,12 +4,12 @@ import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/spine';
 import { describe, expect, it } from 'vitest';
 
-import { SpawnModule } from '../../../src/vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
 import { SurfaceSpawn } from '../../../src/vfx/particles/modules/SurfaceSpawn';
 import type { ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 
-class Emit extends SpawnModule {
+class Emit extends ParticleSpawnModule {
   public override apply(emitter: ParticleEmitter): void {
     for (let i = 0; i < 100; i++) {
       emitter.emit()!.lifetime = 10;

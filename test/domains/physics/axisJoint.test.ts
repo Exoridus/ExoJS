@@ -59,7 +59,7 @@ it('keeps a slow velocity drive running below the sleep threshold', () => {
 });
 
 it.each([1, 4])('transmits a signed rotation ratio without holding either origin, %i substeps', subStepCount => {
-  const w = new PhysicsWorld({ gravity: v(), subStepCount });
+  const w = new PhysicsWorld({ gravity: v(), substeps: subStepCount });
   const a = w.add(body());
   const b = w.add(body(10));
   const options = { bodyA: a, bodyB: b, ratio: 2 };
@@ -125,7 +125,7 @@ it('uses a moving local frame and limits a driven coordinate without consuming a
 });
 
 it('matches implicit rotation with a capped or released drive and changed timestep', () => {
-  const w = new PhysicsWorld({ gravity: v(), subStepCount: 1 });
+  const w = new PhysicsWorld({ gravity: v(), substeps: 1 });
   const a = w.add(new PhysicsBody({ type: 'static' }));
   const b = w.add(body());
   const drive = { position: 1, velocity: 2, stiffness: 10, damping: 3, maxForce: 100 };
@@ -142,7 +142,7 @@ it('matches implicit rotation with a capped or released drive and changed timest
   expect(b.angularVelocity).toBeCloseTo(speed + (0.1 * h) / 2 / b.inertia, 8);
 });
 it.each([1, 4])('reports net support load once and allows callback reattachment with %i substeps', subStepCount => {
-  const w = new PhysicsWorld({ gravity: v(0, 100), subStepCount });
+  const w = new PhysicsWorld({ gravity: v(0, 100), substeps: subStepCount });
   const a = w.add(new PhysicsBody({ type: 'static' }));
   const b = w.add(body());
   const options = { bodyA: a, bodyB: b, axes: { y: 'locked' } as const };
@@ -169,7 +169,7 @@ it.each([1, 4])('reports net support load once and allows callback reattachment 
 });
 
 it('measures the greater gear torque at the second endpoint', () => {
-  const w = new PhysicsWorld({ gravity: v(), subStepCount: 1 });
+  const w = new PhysicsWorld({ gravity: v(), substeps: 1 });
   const a = w.add(body());
   const b = w.add(body(20));
   a.angularVelocity = 10;

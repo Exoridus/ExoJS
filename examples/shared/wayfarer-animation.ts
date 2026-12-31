@@ -1,8 +1,8 @@
-import type { SpatialAnimationClip } from '@codexo/exojs/animation';
+import type { AnimationClip3D } from '@codexo/exojs/animation';
 import type { GltfModel } from '@codexo/exojs/gltf';
 
 export interface WayfarerUpperBody {
-  readonly clip: SpatialAnimationClip;
+  readonly clip: AnimationClip3D;
   readonly mask: readonly string[];
   readonly jointNames: readonly string[];
 }

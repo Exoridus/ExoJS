@@ -1,6 +1,6 @@
 import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import {
-  ObjectKind,
+  TileMapObjectKind,
   ObjectLayer,
   TILE_TRANSFORM_IDENTITY,
   type TileDefinition,
@@ -20,7 +20,7 @@ const fakeRegion = (): TextureRegion => new TextureRegion(fakeTexture(), { heigh
 /** A tile-local collision shape, defaulting to a full tile rectangle. */
 export const shape = (overrides: Partial<TileMapObject> = {}): TileMapObject =>
   ({
-    kind: ObjectKind.Rectangle,
+    kind: TileMapObjectKind.Rectangle,
     id: 1,
     name: '',
     type: 'solid',

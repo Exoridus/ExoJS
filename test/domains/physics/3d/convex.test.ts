@@ -130,7 +130,7 @@ describe('3D convex narrowphase', () => {
     const far = 1e8;
     const octa = world.add(new PhysicsBody3D({ shape: createConvexHull3D(tips), type: 'static', position: v(far, far, far) }));
     const start = v(far + 0.25, far + 0.125, far + 3);
-    const hit = world.raycast(start, v(0, 0, -3), 4);
+    const hit = world.castRay(start, v(0, 0, -3), 4);
     expect(hit?.body).toBe(octa);
     expect(hit?.distance).toBeCloseTo(2.375, 6);
 
@@ -138,9 +138,9 @@ describe('3D convex narrowphase', () => {
       expect(hit?.normal[k]).toBeCloseTo(1 / Math.sqrt(3), 7);
     }
 
-    expect(world.raycast(start, v(0, 0, -1), 2.374)).toBeNull();
-    expect(world.raycast(v(far + 0.625, far + 0.5, far + 3), v(0, 0, -1), 6)).toBeNull();
-    const inside = world.raycast(v(far, far, far), v(1), 1);
+    expect(world.castRay(start, v(0, 0, -1), 2.374)).toBeNull();
+    expect(world.castRay(v(far + 0.625, far + 0.5, far + 3), v(0, 0, -1), 6)).toBeNull();
+    const inside = world.castRay(v(far, far, far), v(1), 1);
     expect(inside?.distance).toBe(0);
     expect(inside?.normal.x).toBe(-1);
   });

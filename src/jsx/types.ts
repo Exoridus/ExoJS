@@ -87,13 +87,9 @@ export interface JsxNodeProps {
   /** In degrees, like {@link SceneNode.rotation}. */
   readonly rotation?: JsxBindable<number>;
   readonly scale?: JsxBindable<JsxVectorInput>;
-  readonly origin?: JsxBindable<JsxVectorInput>;
+  readonly pivot?: JsxBindable<JsxVectorInput>;
   readonly shearX?: JsxBindable<number>;
   readonly shearY?: JsxBindable<number>;
-  /** @deprecated Use shearX. */
-  readonly skewX?: JsxBindable<number>;
-  /** @deprecated Use shearY. */
-  readonly skewY?: JsxBindable<number>;
   readonly visible?: JsxBindable<boolean>;
   readonly modulate?: JsxBindable<Color>;
   readonly alpha?: JsxBindable<number>;

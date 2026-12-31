@@ -24,7 +24,7 @@ import type { LightingHost } from '#lighting/2d/LightingHost';
 import type { Light } from '#lighting/2d/lights/Light';
 import { lightFalloff, lightHalfLength, lightHeight } from '#lighting/2d/lights/reach';
 import { SpotLight } from '#lighting/2d/lights/SpotLight';
-import { SunLight } from '#lighting/2d/lights/SunLight';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import { assertNumericNormalTexture, normalGreenSign } from '#lighting/2d/normals/NormalSource';
 import type { NormalSurface } from '#lighting/2d/normals/NormalSurface';
 import type { OccluderField } from '#lighting/2d/occluders/OccluderField';
@@ -1016,7 +1016,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     let lastDirtyRow = -1;
 
     for (const light of lights) {
-      if (!(light instanceof SunLight) || !light.enabled || light.intensity <= 0) {
+      if (!(light instanceof DirectionalLight) || !light.enabled || light.intensity <= 0) {
         continue;
       }
 
@@ -1068,7 +1068,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
       scratchSun.a_box[3] = range.halfHeight;
       scratchSun.a_sun[0] = range.alongX;
       scratchSun.a_sun[1] = range.alongY;
-      scratchSun.a_sun[2] = light.height;
+      scratchSun.a_sun[2] = light.elevationSlope;
       scratchSun.a_range[0] = range.spanMin;
       scratchSun.a_range[1] = range.spanSize;
       scratchSun.a_range[2] = range.depthMin;

@@ -7,7 +7,7 @@ import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserIntera
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
 import type { AudioInstrument, InstrumentPlayOptions, InstrumentVoice } from './AudioInstrument';
-import { AudioListener } from './AudioListener';
+import { VirtualAudioListener } from './VirtualAudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
 import type { MediaAudio } from './MediaAudio';
@@ -157,7 +157,7 @@ export class AudioSystem {
   public readonly master: AudioBus;
   public readonly music: AudioBus;
   public readonly sound: AudioBus;
-  public readonly listener: AudioListener;
+  public readonly listener: VirtualAudioListener;
   /**
    * Tunable smoothing applied to per-frame panner position updates on every
    * spatial voice, in the same settings object the {@link AudioListener} reads
@@ -266,7 +266,7 @@ export class AudioSystem {
     this.master = new AudioBus('master', { parent: null });
     this.music = new AudioBus('music', { parent: this.master });
     this.sound = new AudioBus('sound', { parent: this.master });
-    this.listener = new AudioListener(this.spatial);
+    this.listener = new VirtualAudioListener(this.spatial);
 
     // Built-ins are also lookup-able via getBus.
     this._registered.set('master', this.master);

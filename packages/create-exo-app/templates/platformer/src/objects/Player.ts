@@ -86,7 +86,7 @@ export class Player {
     // registers rather than flickering between grounded and not.
     const origin = { x: this.body.x, y: this.body.y + HEIGHT / 2 - 2 };
 
-    return this._world.rayCast(origin, { x: 0, y: 1 }, undefined, 8) !== null;
+    return this._world.castRay(origin, { x: 0, y: 1 }, undefined, 8) !== null;
   }
 
   /** Advances the player by one fixed step, before the world integrates it. */

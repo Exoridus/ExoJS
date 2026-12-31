@@ -178,5 +178,5 @@ it('refuses child identity exhaustion without disturbing the last valid collider
   expect(last.id).toBe(Number.MIN_SAFE_INTEGER);
   expect(() => body.addCollider({ shape: sphere() })).toThrow();
   expect(body.colliders).toHaveLength(2);
-  expect(world.raycast(v(), v(1), 4, { mask: 2 })?.collider).toBe(last);
+  expect(world.castRay(v(), v(1), 4, { mask: 2 })?.collider).toBe(last);
 });

@@ -720,19 +720,19 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
    * retain their offset-plus-frame estimate, computed once in {@link addClip};
    * a clip with neither canvas metadata nor offsets keeps its per-frame box.
    */
-  protected override _updateOrigin(): void {
+  protected override _updatePivot(): void {
     const clip = this._currentClipName !== null ? this._clips.get(this._currentClipName) : undefined;
     const sourceSize = clip?.sourceSize ?? clip?.inferredSourceSize;
 
     if (!sourceSize) {
-      super._updateOrigin();
+      super._updatePivot();
 
       return;
     }
 
     const { x, y } = this.anchor;
 
-    this.setOrigin(sourceSize.width * x, sourceSize.height * y);
+    this.setPivot(sourceSize.width * x, sourceSize.height * y);
   }
 
   /**
@@ -765,7 +765,7 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
       const { height, width } = this.getLocalBounds();
 
       // Moves the local rectangle's ORIGIN only. No origin re-derive is needed
-      // after it: {@link _updateOrigin} measures a trimmed clip against the
+      // after it: {@link _updatePivot} measures a trimmed clip against the
       // clip-wide source canvas, which this write cannot change, and the
       // origin pass inside `setTextureFrame` above already ran against it.
       this.setLocalBounds(offset.x, offset.y, width, height);

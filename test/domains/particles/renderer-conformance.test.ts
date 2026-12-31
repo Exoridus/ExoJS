@@ -38,7 +38,7 @@ const makeParticleSystem = (count: number): ParticleSystem => {
     particle!.lifetime = 10;
   }
 
-  expect(system.liveCount, 'the samples must actually carry live particles, otherwise the renderer draws nothing').toBe(count);
+  expect(system.slotUpperBound, 'the samples must actually carry live particles, otherwise the renderer draws nothing').toBe(count);
 
   return system;
 };

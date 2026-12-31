@@ -6,7 +6,7 @@ import { Texture } from '@codexo/exojs/rendering';
 
 import { Constant } from '#vfx/particles/distributions/Constant';
 import { BurstSpawn } from '#vfx/particles/modules/BurstSpawn';
-import { SpawnModule } from '#vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '#vfx/particles/modules/ParticleSpawnModule';
 import { SpawnOnDeath } from '#vfx/particles/modules/SpawnOnDeath';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 import { ParticleSystem } from '#vfx/particles/ParticleSystem';
@@ -43,8 +43,8 @@ describe('sub-emitter burst triggers', () => {
       for (let death = 1; death <= 3; death++) {
         emitDyingParticle(parent);
         parent.update(Time.seconds(1));
-        assert.equal(parent.liveCount, 0);
-        assert.equal(child.liveCount, death * 2);
+        assert.equal(parent.slotUpperBound, 0);
+        assert.equal(child.slotUpperBound, death * 2);
       }
     });
   });
@@ -58,7 +58,7 @@ describe('sub-emitter burst triggers', () => {
       emitDyingParticle(parent);
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 12);
+      assert.equal(child.slotUpperBound, 12);
     });
   });
 
@@ -75,7 +75,7 @@ describe('sub-emitter burst triggers', () => {
       parent.update(Time.seconds(1));
       emitDyingParticle(parent, 30, 40);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 2);
+      assert.equal(child.slotUpperBound, 2);
       assert.deepEqual(Array.from(child._storage.posX.slice(0, 2)), [12, 32]);
       assert.deepEqual(Array.from(child._storage.posY.slice(0, 2)), [23, 43]);
     });
@@ -92,18 +92,18 @@ describe('sub-emitter burst triggers', () => {
       });
 
       burst.apply(child, 1);
-      assert.equal(child.liveCount, 1);
+      assert.equal(child.slotUpperBound, 1);
       parent.addDeathModule(new SpawnOnDeath(child, burst));
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 2);
+      assert.equal(child.slotUpperBound, 2);
       burst.apply(child, 1);
-      assert.equal(child.liveCount, 5);
+      assert.equal(child.slotUpperBound, 5);
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 6);
+      assert.equal(child.slotUpperBound, 6);
       burst.apply(child, 10);
-      assert.equal(child.liveCount, 6);
+      assert.equal(child.slotUpperBound, 6);
     });
   });
 
@@ -114,14 +114,14 @@ describe('sub-emitter burst triggers', () => {
       parent.addDeathModule(new SpawnOnDeath(child, burst));
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 0);
+      assert.equal(child.slotUpperBound, 0);
       burst.apply(child, 2);
-      assert.equal(child.liveCount, 3);
+      assert.equal(child.slotUpperBound, 3);
     });
   });
 
   test('keeps the zero-delta default for custom subclasses', () => {
-    class CustomSpawn extends SpawnModule {
+    class CustomSpawn extends ParticleSpawnModule {
       public readonly deltas: number[] = [];
 
       public override apply(emitter: ParticleEmitter, dt: number): void {
@@ -141,7 +141,7 @@ describe('sub-emitter burst triggers', () => {
       emitDyingParticle(parent);
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 4);
+      assert.equal(child.slotUpperBound, 4);
       assert.deepEqual(spawner.deltas, [0, 0, 0, 0]);
     });
   });
@@ -149,7 +149,7 @@ describe('sub-emitter burst triggers', () => {
   test('accepts structural custom spawn modules without an internal trigger', () => {
     withSystems((parent, child) => {
       const deltas: number[] = [];
-      const spawner: SpawnModule = {
+      const spawner: ParticleSpawnModule = {
         apply(emitter, dt) {
           deltas.push(dt);
           const particle = emitter.emit();
@@ -165,7 +165,7 @@ describe('sub-emitter burst triggers', () => {
       emitDyingParticle(parent);
       emitDyingParticle(parent);
       parent.update(Time.seconds(1));
-      assert.equal(child.liveCount, 2);
+      assert.equal(child.slotUpperBound, 2);
       assert.deepEqual(deltas, [0, 0]);
     });
   });

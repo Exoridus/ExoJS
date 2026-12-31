@@ -1,16 +1,16 @@
-export { createSpatialAnimationController, type SpatialAnimationControllerOptions } from './createSpatialAnimationController';
+export { createModelAnimationController3D, type ModelAnimationControllerOptions3D } from './createModelAnimationController3D';
 export * from './LimbAnchor3D';
 export * from './MotionWarp3D';
 export * from './PoseModifierStack3D';
 export { type QuaternionAnimationOptions, QuaternionAnimationSource, type QuaternionKey } from './QuaternionAnimationSource';
 export * from './RootMotion3D';
 export {
-  type SpatialAnimationChannel,
-  SpatialAnimationClip,
-  type SpatialAnimationClipOptions,
-  type SpatialAnimationInterpolation,
-  type SpatialAnimationPath,
-} from './SpatialAnimationClip';
-export { SpatialAnimationTarget } from './SpatialAnimationTarget';
-export { SpatialModelAnimationTarget } from './SpatialModelAnimationTarget';
+  type AnimationClipChannel3D,
+  AnimationClip3D,
+  type AnimationClipOptions3D,
+  type AnimationClipInterpolation3D,
+  type AnimationClipPath3D,
+} from './AnimationClip3D';
+export { NodeAnimationTarget3D } from './NodeAnimationTarget3D';
+export { ModelAnimationTarget3D } from './ModelAnimationTarget3D';
 export * from './TwoBoneIk3D';

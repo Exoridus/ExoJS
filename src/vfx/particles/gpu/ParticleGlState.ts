@@ -3,9 +3,9 @@ import type { Texture } from '#rendering/texture/Texture';
 
 import type { GlslContribution } from '#vfx/particles/modules/GlslContribution';
 import { lookupSize } from '#vfx/particles/modules/particleLookup';
-import type { ParticleTextureBinding } from '#vfx/particles/modules/ParticleShaderContribution';
-import type { UpdateModule } from '#vfx/particles/modules/UpdateModule';
-import { getWgslFieldLayout, getWgslUniformByteSize, type WgslPrimitive } from '#vfx/particles/modules/WgslContribution';
+import type { ParticleTextureBinding, ParticleUniformPrimitive } from '#vfx/particles/modules/ParticleShaderContribution';
+import type { ParticleUpdateModule } from '#vfx/particles/modules/ParticleUpdateModule';
+import { getWgslFieldLayout, getWgslUniformByteSize } from '#vfx/particles/modules/WgslContribution';
 import type { ParticleStorage } from '#vfx/particles/ParticleStorage';
 import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
 
@@ -34,10 +34,10 @@ const varyingNames = [
 ];
 
 interface ModuleSlot {
-  module: UpdateModule;
+  module: ParticleUpdateModule;
   contribution: GlslContribution;
   data: DataView;
-  fields: Array<{ location: WebGLUniformLocation | null; offset: number; type: WgslPrimitive; values: Float32Array }>;
+  fields: Array<{ location: WebGLUniformLocation | null; offset: number; type: ParticleUniformPrimitive; values: Float32Array }>;
 }
 
 interface StagingSlot {
@@ -99,7 +99,7 @@ export class ParticleGlState {
   public constructor(
     public readonly gl: WebGL2RenderingContext,
     public readonly capacity: number,
-    modules: readonly UpdateModule[],
+    modules: readonly ParticleUpdateModule[],
     frames: readonly Rectangle[],
     texture: Texture,
     textureFrame: Rectangle,
@@ -186,7 +186,7 @@ export class ParticleGlState {
     return this._destroyed;
   }
 
-  public setProgram(modules: readonly UpdateModule[], reportsDeaths = false): void {
+  public setProgram(modules: readonly ParticleUpdateModule[], reportsDeaths = false): void {
     const gl = this.gl;
     const contributions = modules.map(module => {
       const contribution = module.glsl?.();

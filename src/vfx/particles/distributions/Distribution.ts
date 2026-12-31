@@ -14,8 +14,8 @@
  *   distribution's internal scratch (only valid until the next call).
  *
  * @example
- * const lifetime = new Range(0.5, 1.5);          // seconds, uniform
- * const velocity = new VectorRange(-50, 50, -200, -100);
+ * const lifetime = new UniformDistribution(0.5, 1.5);          // seconds, uniform
+ * const velocity = new UniformVectorDistribution(-50, 50, -200, -100);
  * const tint     = new ColorGradient([
  *     { t: 0,   color: Color.white },
  *     { t: 0.7, color: Color.yellow },

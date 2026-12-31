@@ -2,31 +2,31 @@ import { Time } from '@codexo/exojs';
 import { AnimationController, AnimationSystem } from '@codexo/exojs/animation';
 import { describe, expect, test } from 'vitest';
 
-import { createSpatialAnimationController } from '#animation/3d/createSpatialAnimationController';
-import { type SpatialAnimationChannel, SpatialAnimationClip } from '#animation/3d/SpatialAnimationClip';
-import { SpatialModelAnimationTarget } from '#animation/3d/SpatialModelAnimationTarget';
+import { createModelAnimationController3D } from '#animation/3d/createModelAnimationController3D';
+import { type AnimationClipChannel3D, AnimationClip3D } from '#animation/3d/AnimationClip3D';
+import { ModelAnimationTarget3D } from '#animation/3d/ModelAnimationTarget3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
 import { Node3D } from '#rendering/3d/Node3D';
 
 const channel = (
-  path: SpatialAnimationChannel['path'],
+  path: AnimationClipChannel3D['path'],
   times: number[],
   values: number[],
   itemSize: number,
-  interpolation: SpatialAnimationChannel['interpolation'] = 'LINEAR',
+  interpolation: AnimationClipChannel3D['interpolation'] = 'LINEAR',
   nodeIndex = 0,
-): SpatialAnimationChannel => ({ nodeIndex, path, times, values, itemSize, interpolation });
+): AnimationClipChannel3D => ({ nodeIndex, path, times, values, itemSize, interpolation });
 const rotation = (radians: number): number[] => [0, 0, Math.sin(radians / 2), Math.cos(radians / 2)];
 
 describe('imported spatial clips use the native animation runtime', () => {
   test('STEP and LINEAR sample exact keys, independent ranges, and preserve unanimated properties', () => {
     const node = new Node3D().setPosition(2, 3, 4).setScale(2, 3, 4);
     const morph = new MorphWeights3D(2, [0.2, 0.4]);
-    const clip = new SpatialAnimationClip({
+    const clip = new AnimationClip3D({
       channels: [channel('translation', [1, 2], [4, 5, 6, 8, 9, 10], 3, 'STEP'), channel('weights', [0, 2], [0, 1, 1, 0], 2)],
     });
     const controller = new AnimationController({
-      target: new SpatialModelAnimationTarget([node], new Map([[0, morph]])),
+      target: new ModelAnimationTarget3D([node], new Map([[0, morph]])),
       states: { move: clip },
     });
     controller.update(0);
@@ -50,14 +50,14 @@ describe('imported spatial clips use the native animation runtime', () => {
   test('cubic TRS and flattened morph keys scale in/out tangents by segment seconds', () => {
     const node = new Node3D();
     const morph = new MorphWeights3D(2);
-    const clip = new SpatialAnimationClip({
+    const clip = new AnimationClip3D({
       channels: [
         channel('translation', [1, 3], [0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0], 3, 'CUBICSPLINE'),
         channel('weights', [1, 3], [0, 0, 0, 1, 2, -2, 0, 0, 1, 0, 0, 0], 2, 'CUBICSPLINE'),
       ],
     });
     const controller = new AnimationController({
-      target: new SpatialModelAnimationTarget([node], new Map([[0, morph]])),
+      target: new ModelAnimationTarget3D([node], new Map([[0, morph]])),
       states: { curve: clip },
     });
     controller.update(0);
@@ -77,15 +77,15 @@ describe('imported spatial clips use the native animation runtime', () => {
 
   test('LINEAR quaternion sampling takes the short arc and cubic quaternion tangents retain their authored signs', () => {
     const node = new Node3D();
-    const linear = new SpatialAnimationClip({
+    const linear = new AnimationClip3D({
       channels: [channel('rotation', [0, 2], [...rotation((170 * Math.PI) / 180), ...rotation((-170 * Math.PI) / 180)], 4)],
     });
-    const cubic = new SpatialAnimationClip({
+    const cubic = new AnimationClip3D({
       channels: [
         channel('rotation', [0, 2], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0, 0.6, -0.8, 0, 0, 0, 0], 4, 'CUBICSPLINE'),
       ],
     });
-    const controller = new AnimationController({ target: new SpatialModelAnimationTarget([node]), states: { linear, cubic } });
+    const controller = new AnimationController({ target: new ModelAnimationTarget3D([node]), states: { linear, cubic } });
     controller.update(1);
     expect(Math.abs(node.rotation.z)).toBeCloseTo(1, 12);
     expect(node.rotation.w).toBeCloseTo(0, 12);
@@ -104,15 +104,15 @@ describe('imported spatial clips use the native animation runtime', () => {
   test('shared clips and source snapshots create independent native controller playback and weights', () => {
     const times = [0, 2];
     const values = [0, 0, 0, 8, 0, 0];
-    const clip = new SpatialAnimationClip({ channels: [channel('translation', times, values, 3), channel('weights', [0, 2], [0, 1], 1)] });
+    const clip = new AnimationClip3D({ channels: [channel('translation', times, values, 3), channel('weights', [0, 2], [0, 1], 1)] });
     times[1] = 100;
     values[3] = 100;
     const a = new Node3D();
     const b = new Node3D();
     const ma = new MorphWeights3D(1);
     const mb = new MorphWeights3D(1);
-    const ca = new AnimationController({ target: new SpatialModelAnimationTarget([a], new Map([[0, ma]])), states: { move: clip } });
-    const cb = new AnimationController({ target: new SpatialModelAnimationTarget([b], new Map([[0, mb]])), states: { move: clip } });
+    const ca = new AnimationController({ target: new ModelAnimationTarget3D([a], new Map([[0, ma]])), states: { move: clip } });
+    const cb = new AnimationController({ target: new ModelAnimationTarget3D([b], new Map([[0, mb]])), states: { move: clip } });
     ca.update(0.5);
     cb.update(1.5);
     expect(a.position.x).toBe(2);
@@ -138,20 +138,20 @@ describe('imported spatial clips use the native animation runtime', () => {
     const attachment = new Node3D().setPosition(1, 0, 0);
     root.addChild(hand);
     hand.addChild(attachment);
-    const left = new SpatialAnimationClip({
+    const left = new AnimationClip3D({
       duration: 2,
       channels: [channel('rotation', [0], rotation((170 * Math.PI) / 180), 4, 'LINEAR', 1)],
     });
-    const right = new SpatialAnimationClip({
+    const right = new AnimationClip3D({
       duration: 2,
       channels: [channel('rotation', [0], rotation((-170 * Math.PI) / 180), 4, 'LINEAR', 1)],
       events: [{ time: 0.4, name: 'grip' }],
     });
-    const offset = new SpatialAnimationClip({
+    const offset = new AnimationClip3D({
       duration: 2,
       channels: [channel('translation', [0], [100, 0, 0], 3), channel('translation', [0], [3, 0, 0], 3, 'LINEAR', 1)],
     });
-    const target = new SpatialModelAnimationTarget([root, hand], new Map(), 'fixed');
+    const target = new ModelAnimationTarget3D([root, hand], new Map(), 'fixed');
     const controller = new AnimationController({
       target,
       states: { left, right },
@@ -184,11 +184,11 @@ describe('imported spatial clips use the native animation runtime', () => {
   test.each([1, -1])('a complete turn blends against rest quaternion sign %s without cancellation', restSign => {
     const node = new Node3D();
     node.rotation.set(0, 0, 0, restSign);
-    const target = new SpatialModelAnimationTarget([node]);
-    const spin = new SpatialAnimationClip({
+    const target = new ModelAnimationTarget3D([node]);
+    const spin = new AnimationClip3D({
       channels: [channel('rotation', [0, 1, 2], [0, 0, 0, restSign, 0, 0, restSign, 0, 0, 0, 0, -restSign], 4)],
     });
-    const controller = createSpatialAnimationController({ target, states: { spin } });
+    const controller = createModelAnimationController3D({ target, states: { spin } });
 
     try {
       controller.evaluate();
@@ -214,10 +214,10 @@ describe('imported spatial clips use the native animation runtime', () => {
 
   test('partial quaternion layers and their crossfades use the current normalized orientation below', () => {
     const node = new Node3D();
-    const target = new SpatialModelAnimationTarget([node]);
-    const hold = (degrees: number): SpatialAnimationClip =>
-      new SpatialAnimationClip({ duration: 2, channels: [channel('rotation', [0], rotation((degrees * Math.PI) / 180), 4)] });
-    const controller = createSpatialAnimationController({
+    const target = new ModelAnimationTarget3D([node]);
+    const hold = (degrees: number): AnimationClip3D =>
+      new AnimationClip3D({ duration: 2, channels: [channel('rotation', [0], rotation((degrees * Math.PI) / 180), 4)] });
+    const controller = createModelAnimationController3D({
       target,
       states: { base: hold(170) },
       layers: {
@@ -248,18 +248,18 @@ describe('imported spatial clips use the native animation runtime', () => {
   });
 
   test('invalid animation payloads fail explicitly and destroyed targets cannot receive animation', () => {
-    expect(() => new SpatialAnimationClip({ channels: [channel('translation', [0, 0], [0, 0, 0, 1, 1, 1], 3)] })).toThrow('increasing');
-    expect(() => new SpatialAnimationClip({ channels: [channel('rotation', [0], [0, 0, 0, 0], 4)] })).toThrow('nonzero');
+    expect(() => new AnimationClip3D({ channels: [channel('translation', [0, 0], [0, 0, 0, 1, 1, 1], 3)] })).toThrow('increasing');
+    expect(() => new AnimationClip3D({ channels: [channel('rotation', [0], [0, 0, 0, 0], 4)] })).toThrow('nonzero');
     expect(
-      () => new SpatialAnimationClip({ channels: [channel('translation', [0], new Array<number>(9).fill(0), 3, 'CUBICSPLINE')] }),
+      () => new AnimationClip3D({ channels: [channel('translation', [0], new Array<number>(9).fill(0), 3, 'CUBICSPLINE')] }),
     ).toThrow('two keys');
-    expect(() => new SpatialAnimationClip({ channels: [channel('weights', [0, 1], [1, 2, 3], 2)] })).toThrow('output count');
+    expect(() => new AnimationClip3D({ channels: [channel('weights', [0, 1], [1, 2, 3], 2)] })).toThrow('output count');
     expect(
-      () => new SpatialAnimationClip({ channels: [channel('scale', [0], [1, 1, 1], 3), channel('scale', [1], [2, 2, 2], 3)] }),
+      () => new AnimationClip3D({ channels: [channel('scale', [0], [1, 1, 1], 3), channel('scale', [1], [2, 2, 2], 3)] }),
     ).toThrow('twice');
     const node = new Node3D();
-    const target = new SpatialModelAnimationTarget([node]);
-    const clip = new SpatialAnimationClip({ channels: [channel('translation', [0], [1, 2, 3], 3)] });
+    const target = new ModelAnimationTarget3D([node]);
+    const clip = new AnimationClip3D({ channels: [channel('translation', [0], [1, 2, 3], 3)] });
     const controller = new AnimationController({ target, states: { move: clip } });
     controller.update(0);
     node.destroy();
@@ -270,15 +270,15 @@ describe('imported spatial clips use the native animation runtime', () => {
 
   test('the native-controller factory rejects unsupported quaternion layer contracts before playback', () => {
     const node = new Node3D();
-    const target = new SpatialModelAnimationTarget([node]);
-    const spin = new SpatialAnimationClip({ channels: [channel('rotation', [0], rotation(0.5), 4)] });
-    expect(() => createSpatialAnimationController({ target, states: { spin }, blend: 'additive' })).toThrow('Additive quaternion');
-    expect(() => createSpatialAnimationController({ target, states: { spin }, mask: ['nodes/0/rotation/x'] })).toThrow('same weight');
-    expect(() => createSpatialAnimationController({ target, states: { spin }, mask: path => (path.endsWith('/w') ? 0.5 : 1) })).toThrow(
+    const target = new ModelAnimationTarget3D([node]);
+    const spin = new AnimationClip3D({ channels: [channel('rotation', [0], rotation(0.5), 4)] });
+    expect(() => createModelAnimationController3D({ target, states: { spin }, blend: 'additive' })).toThrow('Additive quaternion');
+    expect(() => createModelAnimationController3D({ target, states: { spin }, mask: ['nodes/0/rotation/x'] })).toThrow('same weight');
+    expect(() => createModelAnimationController3D({ target, states: { spin }, mask: path => (path.endsWith('/w') ? 0.5 : 1) })).toThrow(
       'same weight',
     );
-    const move = new SpatialAnimationClip({ channels: [channel('translation', [0], [1, 2, 3], 3)] });
-    const controller = createSpatialAnimationController({
+    const move = new AnimationClip3D({ channels: [channel('translation', [0], [1, 2, 3], 3)] });
+    const controller = createModelAnimationController3D({
       target,
       states: { spin },
       layers: { offset: { states: { move }, initial: 'move', blend: 'additive', mask: ['nodes/0/translation'] } },

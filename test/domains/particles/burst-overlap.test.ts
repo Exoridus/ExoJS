@@ -34,9 +34,9 @@ describe('overlapping burst schedules', () => {
               }
             }
 
-            assert.equal(system.liveCount, expected, `time=${time}`);
+            assert.equal(system.slotUpperBound, expected, `time=${time}`);
             system.update(Time.seconds(0));
-            assert.equal(system.liveCount, expected, 'zero dt must not repeat consumed events');
+            assert.equal(system.slotUpperBound, expected, 'zero dt must not repeat consumed events');
           }
         } finally {
           system.destroy();
@@ -61,13 +61,13 @@ describe('overlapping burst schedules', () => {
     try {
       system.addSpawnModule(burst);
       system.update(Time.seconds(1));
-      assert.equal(system.liveCount, 2);
+      assert.equal(system.slotUpperBound, 2);
       system.clearParticles();
       burst.reset();
       system.update(Time.seconds(0));
-      assert.equal(system.liveCount, 1);
+      assert.equal(system.slotUpperBound, 1);
       system.update(Time.seconds(2));
-      assert.equal(system.liveCount, 5);
+      assert.equal(system.slotUpperBound, 5);
     } finally {
       system.destroy();
       texture.destroy();
@@ -90,12 +90,12 @@ describe('overlapping burst schedules', () => {
         }),
       );
       system.update(Time.seconds(4));
-      assert.equal(system.liveCount, 2);
+      assert.equal(system.slotUpperBound, 2);
       system.clearParticles();
       system.update(Time.seconds(0));
-      assert.equal(system.liveCount, 0);
+      assert.equal(system.slotUpperBound, 0);
       system.update(Time.seconds(1));
-      assert.equal(system.liveCount, 2);
+      assert.equal(system.slotUpperBound, 2);
     } finally {
       system.destroy();
       texture.destroy();
@@ -120,7 +120,7 @@ describe('overlapping burst schedules', () => {
         );
         system.update(Time.seconds(4));
         system.update(Time.seconds(4));
-        assert.equal(system.liveCount, 5);
+        assert.equal(system.slotUpperBound, 5);
       } finally {
         system.destroy();
         texture.destroy();
@@ -152,9 +152,9 @@ describe('overlapping burst schedules', () => {
           system.update(Time.seconds(step));
         }
 
-        assert.equal(system.liveCount, 8);
+        assert.equal(system.slotUpperBound, 8);
         system.update(Time.seconds(0));
-        assert.equal(system.liveCount, 8);
+        assert.equal(system.slotUpperBound, 8);
       } finally {
         system.destroy();
         texture.destroy();

@@ -16,7 +16,7 @@ import {
   PointLight,
   PolygonOccluder,
   SpotLight,
-  SunLight,
+  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 import { page, server } from 'vitest/browser';
 
@@ -231,7 +231,7 @@ const createLight = (scene: ContactScene): Light => {
       return light;
     }
     case 'sun':
-      return new SunLight({ intensity, softness });
+      return new DirectionalLight({ intensity, softness });
   }
 };
 

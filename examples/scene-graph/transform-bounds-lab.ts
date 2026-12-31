@@ -13,14 +13,14 @@ const colors = {
   world: new Color(107, 235, 190),
   reference: new Color(255, 157, 130),
   render: new Color(114, 173, 255),
-  origin: new Color(255, 215, 120),
+  pivot: new Color(255, 215, 120),
 };
 
 const controls = () => ({
   rotation: slider('Ship rotation', { min: -180, max: 180, step: 1, value: 18, format: value => `${value}°` }),
   shear: slider('X basis shear', { min: -35, max: 35, step: 1, value: 12, format: value => `${value}°` }),
   scale: slider('X scale / reflection', { min: -1.6, max: 1.6, step: 0.05, value: 1.15 }),
-  pivot: slider('Origin offset', { min: -50, max: 50, step: 1, value: 0, format: value => `${value} px` }),
+  pivot: slider('Pivot offset', { min: -50, max: 50, step: 1, value: 0, format: value => `${value} px` }),
 });
 
 const text = (value: string, x: number, y: number, size = 16, color = colors.text): Text =>
@@ -57,8 +57,8 @@ const referenceWorldPoint = (node: SceneNode, x: number, y: number, out: Vector)
   let current: SceneNode | null = node;
 
   while (current !== null) {
-    const localX = x - current.origin.x;
-    const localY = y - current.origin.y;
+    const localX = x - current.pivot.x;
+    const localY = y - current.pivot.y;
     const basisX = localX * current.scale.x + localY * Math.tan((current.shearY * Math.PI) / 180);
     const basisY = localX * Math.tan((current.shearX * Math.PI) / 180) + localY * current.scale.y;
     const angle = (-current.rotation * Math.PI) / 180;
@@ -152,7 +152,7 @@ class TransformBoundsLab extends Scene {
     this.equipment.transform.setShear(0, -8);
     this.beacon.fillColor = colors.world;
     this.beacon.drawCircle(0, 0, 7);
-    this.beacon.fillColor = colors.origin;
+    this.beacon.fillColor = colors.pivot;
     this.beacon.drawCircle(0, 0, 2.8);
     this.beacon.transform.position.set(32, 0);
     // The renderable itself owns the attachment; the attachment owns its lamp.
@@ -160,7 +160,7 @@ class TransformBoundsLab extends Scene {
     this.equipment.addChild(this.beacon);
     this.retained.addChild(this.ship);
 
-    this.pivot.lineColor = colors.origin;
+    this.pivot.lineColor = colors.pivot;
     this.pivot.lineWidth = 2;
     this.pivot.drawCircle(0, 0, 6);
     this.pivot.drawLine(-11, 0, 11, 0);
@@ -185,7 +185,7 @@ class TransformBoundsLab extends Scene {
       text('● world geometry AABB', 50, 450, 13, colors.world),
       text('● subtree envelope', 300, 450, 13, colors.render),
       text('● reference corners', 550, 450, 13, colors.reference),
-      text('Origin is the gold cross. Anchor derives a pivot from the frame; the slider offsets that pivot.', 32, 526, 13, colors.muted),
+      text('The gold cross marks the pivot. Anchor sets it from the frame, and the slider offsets it.', 32, 526, 13, colors.muted),
     );
     this.root.addChild(this.presentation);
     this.panel = demoPanel({
@@ -241,7 +241,7 @@ class TransformBoundsLab extends Scene {
     this.ship.transform.rotation = values.rotation;
     this.ship.transform.scale.set(values.scale, 1);
     this.ship.transform.setShear(values.shear, 0);
-    this.ship.transform.origin.set(this.texture.width / 2 + values.pivot, this.texture.height / 2);
+    this.ship.transform.pivot.set(this.texture.width / 2 + values.pivot, this.texture.height / 2);
     this.equipment.transform.rotation = -12 + Math.sin(this.elapsed * 1.7) * 28;
     this.beacon.visible = Math.sin(this.elapsed * 4) > -0.5;
     this.inspectGeometry();
@@ -295,7 +295,7 @@ class TransformBoundsLab extends Scene {
     }
 
     this.drawBounds(this.renderOutline, this.renderBounds);
-    this.ship.transform.toWorld(this.ship.origin.x, this.ship.origin.y, this.enginePoint);
+    this.ship.transform.toWorld(this.ship.pivot.x, this.ship.pivot.y, this.enginePoint);
     this.pivot.setPosition(this.displayX(this.enginePoint.x), this.displayY(this.enginePoint.y));
     const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
     // Both parent scales are nonzero and the ship's Y shear is zero, so a
@@ -306,7 +306,7 @@ class TransformBoundsLab extends Scene {
     this.readout.text = [
       `Frame         ${local.width} × ${local.height}`,
       `Anchor        0.50, 0.50`,
-      `Origin        ${this.ship.origin.x.toFixed(1)}, ${this.ship.origin.y.toFixed(1)}`,
+      `Pivot         ${this.ship.pivot.x.toFixed(1)}, ${this.ship.pivot.y.toFixed(1)}`,
       `World AABB    ${this.ownBounds.width.toFixed(1)} × ${this.ownBounds.height.toFixed(1)}`,
       `Render space  ${this.useRetention ? 'group-relative' : 'world'}`,
       `Render AABB   ${render.width.toFixed(1)} × ${render.height.toFixed(1)}`,

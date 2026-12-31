@@ -191,7 +191,7 @@ export class MeshDeformation3D {
 
       for (let joint = 0; joint < skin.pose.jointCount; joint++) {
         if (this._loadBounds(bounds, joint * 6)) {
-          margin = Math.max(margin, growTransformed(total, this._box, skin.pose.worldMatrices, joint * 16));
+          margin = Math.max(margin, growTransformed(total, this._box, skin.pose.worldSkinningMatrices, joint * 16));
         }
       }
     }

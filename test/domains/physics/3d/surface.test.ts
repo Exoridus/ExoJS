@@ -98,7 +98,7 @@ describe('static triangle surfaces', () => {
     for (const y of [2, 4]) {
       const world = new PhysicsWorld3D();
       world.add(new PhysicsBody3D({ type: 'static', shape, position: v(0, y) }));
-      expect(world.raycast(v(0.5, 6, 0.5), v(0, -1), 8)?.distance).toBeCloseTo(6 - y, 8);
+      expect(world.castRay(v(0.5, 6, 0.5), v(0, -1), 8)?.distance).toBeCloseTo(6 - y, 8);
       world.destroy();
     }
   });
@@ -168,7 +168,7 @@ describe('static triangle surfaces', () => {
         const origin = v(((i * 11.2) % 29) - 2.1, i % 2 ? 4 : -4, ((i * 1.19) % 10) - 1);
         const direction = v(0.8 * Math.cos(1.2 * i), i % 2 ? -1 : 1, 0.3 * Math.sin(2.5 * i));
         const expected = ray(origin, direction);
-        const hit = world.raycast(origin, direction, 12);
+        const hit = world.castRay(origin, direction, 12);
 
         if (!Number.isFinite(expected)) {
           expect(hit).toBeNull();
@@ -192,7 +192,7 @@ describe('static triangle surfaces', () => {
     const wall = world.add(new PhysicsBody3D({ type: 'static', shape, position: v(1e7, 0, 0), rotation: turnZ(Math.PI / 2) }));
 
     for (const sign of [-1, 1]) {
-      const hit = world.raycast(v(1e7 + 2 * sign, 1, 1), v(-sign), 3);
+      const hit = world.castRay(v(1e7 + 2 * sign, 1, 1), v(-sign), 3);
       expect(hit?.body).toBe(wall);
       expect(hit?.distance).toBeCloseTo(2, 7);
       expect(hit?.normal.x).toBeCloseTo(sign, 7);
@@ -203,7 +203,7 @@ describe('static triangle surfaces', () => {
     expect(world.overlapShape({ shape: sphere(0.499), position })).toHaveLength(0);
     expect(world.overlapShape({ shape: sphere(0.501), position })).toEqual([wall]);
     wall.teleport(v());
-    expect(world.raycast(v(1e7 + 2), v(-1), 3)).toBeNull();
+    expect(world.castRay(v(1e7 + 2), v(-1), 3)).toBeNull();
   });
 
   it('crosses internal edges smoothly without injecting lateral impulses', () => {

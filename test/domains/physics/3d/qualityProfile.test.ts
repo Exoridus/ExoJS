@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D, type WorldOptions3D } from '../../../../src/physics/3d/index';
+import { PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D, type PhysicsWorldOptions3D } from '../../../../src/physics/3d/index';
 import type { AdaptiveSolver } from '../../../../src/physics/3d/AdaptiveSolver';
 
 const box = { type: 'box', halfExtents: { x: 0.1, y: 0.1, z: 0.1 } } as const;
 
-const settledJoint = (quality?: WorldOptions3D['quality']) => {
+const settledJoint = (quality?: PhysicsWorldOptions3D['quality']) => {
   const world = new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 }, ...(quality === undefined ? {} : { quality }) });
   const a = world.add(new PhysicsBody3D({ type: 'static', shape: box }));
   const b = world.add(new PhysicsBody3D({ shape: box, position: { x: 1, y: 0, z: 0 } }));

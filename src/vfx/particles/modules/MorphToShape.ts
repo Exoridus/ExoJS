@@ -4,7 +4,7 @@ import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 import type { ShapeCorrespondence } from '#vfx/particles/sampling/ShapeCorrespondence';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /** Motion and color controls for {@link MorphToShape}. */
@@ -62,7 +62,7 @@ const interpolateColor = (from: number, to: number, progress: number): number =>
  * to the particle system. CPU, WebGL2 and WebGPU use the same formulas, with ordinary
  * floating-point differences. No CPU readback is needed.
  */
-export class MorphToShape extends UpdateModule {
+export class MorphToShape extends ParticleUpdateModule {
   public readonly correspondence: ShapeCorrespondence;
   public readonly sourceOffset = new Vector();
   public readonly targetOffset = new Vector();

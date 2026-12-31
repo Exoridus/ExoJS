@@ -16,7 +16,7 @@ import {
   PolygonOccluder,
   RadianceLighting,
   SpotLight,
-  SunLight,
+  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 
 import type { Application } from '#core/Application';
@@ -419,7 +419,7 @@ describe('lightmap renderer WebGPU browser', () => {
 
     // Unrotated, so the light travels along world +x and shadows fall to the
     // right of whatever blocks it.
-    lighting.add(new SunLight({ intensity: 1, softness: 0 }));
+    lighting.add(new DirectionalLight({ intensity: 1, softness: 0 }));
     lighting.occludeFrom(
       new PolygonOccluder(
         [

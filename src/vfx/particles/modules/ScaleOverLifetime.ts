@@ -5,7 +5,7 @@ import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
 import { ParticleCurveLookup, particleLookupGlsl, particleLookupWgsl, sampleCurveLookup, uploadParticleLookup } from './particleLookup';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -19,7 +19,7 @@ import type { WgslContribution } from './WgslContribution';
  * CPU, WebGL2 and WebGPU use the same 256-sample lookup table with
  * explicit linear interpolation. Narrow keyframe features are approximated.
  */
-export class ScaleOverLifetime extends UpdateModule {
+export class ScaleOverLifetime extends ParticleUpdateModule {
   private readonly _lookup = new ParticleCurveLookup();
 
   public curve: Curve;

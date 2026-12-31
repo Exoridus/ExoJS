@@ -12,7 +12,7 @@ import type { SkeletonDefinition3D } from './SkeletonDefinition3D';
 export class SkeletonPose3D {
   public readonly joints: readonly Node3D[];
   /** Cached jointWorld * inverseBind, column-major. Call update before reading; do not mutate. */
-  public readonly worldMatrices: Float64Array;
+  public readonly worldSkinningMatrices: Float64Array;
   public readonly onDestroy = new Signal();
   private readonly _versions: Float64Array;
   private readonly _pendingVersions: Float64Array;
@@ -45,9 +45,9 @@ export class SkeletonPose3D {
         return node;
       }),
     );
-    this.worldMatrices = new Float64Array(this.joints.length * 16);
-    this._pendingMatrices = new Float64Array(this.worldMatrices.length);
-    this._palette = new Float32Array(this.worldMatrices.length);
+    this.worldSkinningMatrices = new Float64Array(this.joints.length * 16);
+    this._pendingMatrices = new Float64Array(this.worldSkinningMatrices.length);
+    this._palette = new Float32Array(this.worldSkinningMatrices.length);
     this._versions = new Float64Array(this.joints.length).fill(-1);
     this._pendingVersions = new Float64Array(this.joints.length);
   }
@@ -102,7 +102,7 @@ export class SkeletonPose3D {
       return false;
     }
 
-    this._pendingMatrices.set(this.worldMatrices);
+    this._pendingMatrices.set(this.worldSkinningMatrices);
 
     for (let index = 0; index < this.joints.length; index++) {
       if (this._pendingVersions[index] === this._versions[index]) {
@@ -116,12 +116,12 @@ export class SkeletonPose3D {
       }
     }
 
-    this.worldMatrices.set(this._pendingMatrices);
+    this.worldSkinningMatrices.set(this._pendingMatrices);
     this._versions.set(this._pendingVersions);
     let handedness: -1 | 0 | 1 = 0;
 
     for (let joint = 0; joint < this.jointCount; joint++) {
-      const sign = matrixHandedness(this.worldMatrices, joint * 16);
+      const sign = matrixHandedness(this.worldSkinningMatrices, joint * 16);
 
       if (sign === 0) {
         continue;
@@ -150,7 +150,7 @@ export class SkeletonPose3D {
       const inverse = this._inverseMesh.copy(meshWorld).invert().elements;
 
       for (let offset = 0; offset < this._palette.length; offset += 16) {
-        if (!multiplyAt(this._palette, inverse, this.worldMatrices, offset)) {
+        if (!multiplyAt(this._palette, inverse, this.worldSkinningMatrices, offset)) {
           throw new RangeError('Skin palettes must fit finite GPU floats.');
         }
       }

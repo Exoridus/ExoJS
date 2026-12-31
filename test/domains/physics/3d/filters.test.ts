@@ -14,8 +14,8 @@ it('reports one stable owned hit per matching collider and resolves ties consist
   expect(all.map(h => h.collider)).toEqual([c, a.collider, b.collider]);
   expect(all.map(h => h.fraction)).toEqual([0.25, 0.25, 0.5]);
   expect(w.castShape(q, v(8), filter)).toEqual(all[0]);
-  expect(w.raycastAll(v(), v(1), 8, filter).map(h => h.collider)).toEqual([c, a.collider, b.collider]);
-  expect(w.raycast(v(), v(1), 8, filter)?.collider).toBe(c);
+  expect(w.castRayAll(v(), v(1), 8, filter).map(h => h.collider)).toEqual([c, a.collider, b.collider]);
+  expect(w.castRay(v(), v(1), 8, filter)?.collider).toBe(c);
   expect(w.castShapeAll(q, v(8), { ...filter, includeSensors: false, excludeBody: b })).toHaveLength(1);
   expect(w.overlapShape({ shape: box(8) }, filter)).toHaveLength(2);
   expect(w.castShapeAll(q, v(8), { mask: 0 })).toEqual([]);
@@ -23,9 +23,9 @@ it('reports one stable owned hit per matching collider and resolves ties consist
   expect(all[0]!.point.x).toBeCloseTo(2.5);
   expect(all[0]!.normal.x).toBe(-1);
   c.setFilter({ group: -2, mask: -1 });
-  expect(w.raycast(v(), v(1), 8, { group: -2, layer: 1 })).toBeNull();
+  expect(w.castRay(v(), v(1), 8, { group: -2, layer: 1 })).toBeNull();
   expect(a.group).toBe(5);
-  expect(w.raycast(v(), v(1), 8, filter)?.collider).toBe(a.collider);
+  expect(w.castRay(v(), v(1), 8, filter)?.collider).toBe(a.collider);
 });
 
 it('retires and recreates sleeping trigger pairs only on a real filter transition', () => {
@@ -65,7 +65,7 @@ it.each(['static', 'discrete'] as const)('uses the same group override in %s hig
 
 it('validates filters atomically including empty queries, ownership and traversal', () => {
   const w = new PhysicsWorld3D({ gravity: v() });
-  expect(() => w.raycast(v(), v(1), 5, { layer: NaN })).toThrow();
+  expect(() => w.castRay(v(), v(1), 5, { layer: NaN })).toThrow();
   expect(() => w.overlapShape({ shape: sphere() }, { group: 2 ** 31 })).toThrow();
   const c = new Collider3D({ shape: sphere() });
   c.setFilter({ layer: 8 });

@@ -21,11 +21,5 @@ export interface RouteQuery<S extends NavigationSpace> {
 
 /** Route previews and planning restricted to an agent's own space. */
 export interface BoundRoutes<Payload> {
-  readonly findPathBetween: (
-    x: number,
-    y: number,
-    goalX: number,
-    goalY: number,
-    options?: FindPathOptions,
-  ) => PathResult<Payload>;
+  readonly findPathBetween: (x: number, y: number, goalX: number, goalY: number, options?: FindPathOptions) => PathResult<Payload>;
 }

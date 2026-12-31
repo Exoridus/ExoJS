@@ -85,7 +85,7 @@ export {
   TextureFormat,
   WrapModes,
 } from './types';
-export type { ViewFollowOptions, ViewFollowTarget, ViewOptions, ViewShakeOptions } from './View';
+export type { ViewOptions } from './View';
 export { View } from './View';
 export type { BloomFilterOptions } from '#rendering/filters/BloomFilter';
 export { BloomFilter } from '#rendering/filters/BloomFilter';

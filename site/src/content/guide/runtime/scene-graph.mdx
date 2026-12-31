@@ -63,11 +63,11 @@ When a parent transforms, its children move with it. If you set the parent's pos
 
 Now moving `this.player` moves the head and body together. Rotating the player rotates them around the player's pivot. The same applies to scale.
 
-Each node carries its own transform. Helpers such as `setPosition`, `setRotation`, `setScale`, `setShear` and `setOrigin` describe where the node lives relative to its parent. Positions are local units; rotation and shear angles are degrees. The owned `node.transform` access object exposes the same authoritative position, scale, origin, rotation and shear state. It is created only on first access. Sprites separately provide `setAnchor(...)`, which derives a pivot from the geometry's size.
+Each node carries its own transform. Helpers such as `setPosition`, `setRotation`, `setScale`, `setShear` and `setPivot` describe where the node lives relative to its parent. Positions are local units; rotation and shear angles are degrees. The owned `node.transform` access object exposes the same authoritative position, scale, pivot, rotation and shear state. It is created only on first access. Sprites separately provide `setAnchor(...)`, which derives a pivot from the geometry's size.
 
 Use `node.transform.getWorldMatrix(out)` or `node.getWorldTransform()` for true world coordinates. Under a `RetainedGroup`, internal render matrices and `getBounds()` can be group-relative; the world queries cross that boundary. The transform access object also provides `toWorld`, `toLocal` and `getInverseWorldMatrix`, with caller-owned output storage. An inverse query throws before changing its output when the authored transform or an ancestor is singular.
 
-For an origin-free parent at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by positive 90 degrees and the same child origin becomes world `(100, 30)`: ExoJS node rotation turns local +X toward -Y. The child's stored position has not changed. Keep camera conversion separate: `Camera2D` supplies projection and a `View` maps it to a presentation.
+For a parent with a zero pivot at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by positive 90 degrees and the same child origin becomes world `(100, 30)`: ExoJS node rotation turns local +X toward -Y. The child's stored position has not changed. Keep camera conversion separate: `Camera2D` supplies projection and a `View` maps it to a presentation.
 
 ## Shear
 
@@ -90,7 +90,7 @@ hero.setShear(15, -5);    // one invalidation for both angles
 hero.transform.setShear(10); // same state; sets both angles to 10
 ```
 
-Origin is subtracted first, then the basis `[[scaleX, tan(shearY)], [tan(shearX), scaleY]]` is applied, then negative rotation, then position is added. Shear coefficients are not multiplied by scale in this preserved convention. Parent transforms compose afterward. Angles near odd multiples of 90 degrees are ill-conditioned; a basis with `scaleX * scaleY - tan(shearX) * tan(shearY) = 0` has no unique inverse. Bounds use the transformed geometry's axis-aligned envelope, while picking uses its actual geometry. `skewX`, `skewY` and `setSkew` remain deprecated aliases with identical results.
+The pivot is subtracted first, then the basis `[[scaleX, tan(shearY)], [tan(shearX), scaleY]]` is applied, then negative rotation, then position is added. Shear coefficients are not multiplied by scale in this preserved convention. Parent transforms compose afterward. Angles near odd multiples of 90 degrees are ill-conditioned; a basis with `scaleX * scaleY - tan(shearX) * tan(shearY) = 0` has no unique inverse. Bounds use the transformed geometry's axis-aligned envelope, while picking uses its actual geometry.
 
 Common uses:
 - **Pseudo-3D effects** — slant a floor or wall tile without a shader.
@@ -216,7 +216,7 @@ Equip and stow the animated character's weapon, then compare inherited alpha wit
 
 <ExamplePreview chapter="scene-graph" slug="transform-bounds-lab" />
 
-Compare transformed corners against an independent scalar reference while changing shear, reflection, origin and retained grouping.
+Compare transformed corners against an independent scalar reference while changing shear, reflection, pivot and retained grouping.
 
 <ExamplePreview chapter="scene-graph" slug="nested-transforms" />
 
@@ -224,7 +224,7 @@ Watch the nested transforms, then change a child's local position while leaving 
 
 <ExamplePreview chapter="scene-graph" slug="pivot-and-anchor" />
 
-How `setOrigin` and `setAnchor` change where a node rotates and where its position points.
+How `setPivot` and `setAnchor` change where a node rotates and where its position points.
 
 <ExamplePreview chapter="debug-layer" slug="pointer-and-hittest" />
 

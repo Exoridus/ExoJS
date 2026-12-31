@@ -169,7 +169,7 @@ export interface PhysicsWorldOptions {
    * degrade tall-stack stability (a 10-box tower jitters at `1`), so the default
    * is load-bearing - do not lower it for performance.
    */
-  subStepCount?: number;
+  substeps?: number;
   /** Soft-contact stiffness in Hz (the contact behaves as a damped spring at this frequency). Default `30`. */
   contactHertz?: number;
   /** Soft-contact damping ratio (≥ 1 keeps contacts from oscillating). Default `10`. */
@@ -276,7 +276,7 @@ export interface AttachOptions {
  *   of the full shape, not just the centre) and clamped at the first impact.
  *   Rotation over the step is not swept - a long body spinning fast enough to
  *   sweep past an obstacle within one step can still miss it.
- * - **{@link PhysicsWorldOptions.subStepCount}** - the default `4` is
+ * - **{@link PhysicsWorldOptions.substeps}** - the default `4` is
  *   load-bearing for tall-stack stability; lowering it below `2` visibly
  *   degrades stacking, so do not reduce it for performance.
  * - **Broad phase is a dynamic AABB tree** (`AabbTreeBroadPhase`), stateful
@@ -322,7 +322,7 @@ export class PhysicsWorld implements BodyOwner {
   /** World gravity (px/s², +Y down). Integrated each sub-step. */
   public readonly gravity: Vector;
   /** TGS-Soft sub-steps per fixed step. */
-  public readonly subStepCount: number;
+  public readonly substeps: number;
   /** Soft-contact stiffness in Hz. */
   public readonly contactHertz: number;
   /** Soft-contact damping ratio. */
@@ -458,13 +458,13 @@ export class PhysicsWorld implements BodyOwner {
 
   public constructor(options: PhysicsWorldOptions = {}) {
     this.gravity = new Vector(options.gravity?.x ?? 0, options.gravity?.y ?? 0);
-    const subStepCount = options.subStepCount ?? 4;
+    const substeps = options.substeps ?? 4;
 
-    if (!Number.isInteger(subStepCount) || subStepCount < 1) {
-      throw new RangeError(`PhysicsWorld: subStepCount must be an integer ≥ 1, received ${subStepCount}.`);
+    if (!Number.isInteger(substeps) || substeps < 1) {
+      throw new RangeError(`PhysicsWorld: substeps must be an integer ≥ 1, received ${substeps}.`);
     }
 
-    this.subStepCount = subStepCount;
+    this.substeps = substeps;
     this.contactHertz = options.contactHertz ?? 30;
     this.dampingRatio = options.dampingRatio ?? 10;
     this.enableSleeping = options.enableSleeping ?? true;
@@ -838,8 +838,8 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   private _stepOnce(step: number): void {
-    const { subStepCount, contactHertz, dampingRatio } = this;
-    const h = step / subStepCount;
+    const { substeps, contactHertz, dampingRatio } = this;
+    const h = step / substeps;
     const gravityX = this.gravity.x;
     const gravityY = this.gravity.y;
     const hasJoints = this._joints.length > 0;
@@ -884,7 +884,7 @@ export class PhysicsWorld implements BodyOwner {
 
     const stepped = this._collectSteppedBodies();
 
-    for (let subStep = 0; subStep < subStepCount; subStep++) {
+    for (let subStep = 0; subStep < substeps; subStep++) {
       // Integrate gravity/forces over the sub-step (forces persist across
       // sub-steps; cleared once per frame by `_finalizePosition`).
       for (const body of stepped) {
@@ -1055,12 +1055,12 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   /** Nearest collider entry hit by the ray, or `null`. Solids containing the origin are ignored. */
-  public rayCast(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: QueryFilter, maxDistance?: number): RayHit | null {
+  public castRay(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: QueryFilter, maxDistance?: number): RayHit | null {
     return this._query.rayCast(origin, direction, filter, maxDistance);
   }
 
   /** All collider entry hits along the ray, sorted by distance. Solids containing the origin are ignored. Writes into `out` (cleared) if given. */
-  public rayCastAll(
+  public castRayAll(
     origin: Readonly<PointLike>,
     direction: Readonly<PointLike>,
     filter?: QueryFilter,
@@ -1105,7 +1105,7 @@ export class PhysicsWorld implements BodyOwner {
    * }
    * ```
    */
-  public shapeCast(
+  public castShape(
     shape: AnyShape,
     position: Readonly<PointLike>,
     displacement: Readonly<PointLike>,
@@ -1118,7 +1118,7 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   /** One owned result per blocking collider, including at most one hit per chain. Ordered by fraction, deepest initial overlap and collider ID. */
-  public shapeCastAll(
+  public castShapeAll(
     shape: AnyShape,
     position: Readonly<PointLike>,
     displacement: Readonly<PointLike>,

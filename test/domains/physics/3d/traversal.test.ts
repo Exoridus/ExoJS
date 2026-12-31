@@ -1,4 +1,4 @@
-import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/animation';
+import { MotionWarp3D, AnimationClip3D } from '@codexo/exojs/animation';
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
@@ -210,7 +210,7 @@ describe('capsule traversal', () => {
   });
 });
 
-const climb = new SpatialAnimationClip({
+const climb = new AnimationClip3D({
   channels: [
     {
       nodeIndex: 0,
@@ -256,7 +256,7 @@ describe('matched root motion', () => {
   });
   it('rejects a STEP excursion between preview samples on the first actual sweep', () => {
     const { motion, actor } = course();
-    const jump = new SpatialAnimationClip({
+    const jump = new AnimationClip3D({
       duration: 1,
       channels: [
         {

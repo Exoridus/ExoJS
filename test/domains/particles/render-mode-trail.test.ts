@@ -123,7 +123,7 @@ describe('TrailParticles', () => {
     step(system, mode, 10, 0.25);
 
     system.update(Time.seconds(0.75));
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
     const replacement = system.emit()!;
     replacement.lifetime = 1;
     replacement.position.x = 100;
@@ -144,7 +144,7 @@ describe('TrailParticles', () => {
     step(system, mode, 10, 0.25);
 
     system.update(Time.seconds(0.5));
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
     mode.build(system, system._storage);
     expect(mode.count).toBe(4);
     expect(vertex(mode, 2).x).toBeCloseTo(0);
@@ -290,7 +290,7 @@ describe('TrailParticles', () => {
     expect(mode.count).toBe(10);
 
     system.update(Time.seconds(0.1));
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
 
     step(system, mode, 10, 0.1);
 

@@ -5,7 +5,7 @@ import type { BodyType } from '#physics/types';
 import { Body } from './Body';
 import type { Collider3D, ColliderOptions3D } from './Collider3D';
 import type { Aabb3D, Shape3D } from './geometry';
-import type { MaterialOptions3D } from './Material3D';
+import type { ContactMaterialOptions3D } from './Material3D';
 
 /** Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution. */
 export type BodyOptions3D = (
@@ -16,7 +16,7 @@ export type BodyOptions3D = (
       shape?: never;
     }
 ) &
-  MaterialOptions3D & {
+  ContactMaterialOptions3D & {
     type?: `${BodyType}`;
     position?: Vector3Like;
     rotation?: QuaternionLike;
@@ -63,7 +63,7 @@ export interface PhysicsBody3D {
   /** Principal moments about the combined center of mass. */
   readonly inertia: Vector3Like;
   /** Copy material changes to all colliders and wake touching bodies. */
-  setMaterial(options: MaterialOptions3D): void;
+  setMaterial(options: ContactMaterialOptions3D): void;
   setVelocity(linear: Vector3Like, angular?: Vector3Like): void;
   teleport(position: Vector3Like, rotation?: QuaternionLike): void;
   /** Move toward a kinematic pose during the next fixed step. If a sweep cannot advance safely, motion stops short and the target is cleared. */

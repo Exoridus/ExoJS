@@ -210,7 +210,7 @@ The observation owns its frozen numeric data and points array, so you can retain
 | `accumulatedTangentImpulse` | Final signed friction accumulator in the same units. The positive tangent is `(-normal.y, normal.x)`, acting on B and oppositely on A. |
 | `step` | Duration of the complete fixed step in seconds. |
 
-Warm starting reapplies the cached impulse for every solver substep. For a resting load, the final normal accumulator is approximately `mass * gravity * (step / world.subStepCount)`. Summing final accumulator values over frames does not measure total momentum transfer or impact energy. Joint and CCD impulses are not included.
+Warm starting reapplies the cached impulse for every solver substep. For a resting load, the final normal accumulator is approximately `mass * gravity * (step / world.substeps)`. Summing final accumulator values over frames does not measure total momentum transfer or impact energy. Joint and CCD impulses are not included.
 
 `colliderA` and `colliderB` are the authored colliders. Chains can produce several manifolds; `partA` and `partB` contain zero-based chain edge indices, or `null` for an ordinary whole shape. The collider/part tuple identifies one manifold, and each point's `featureId` identifies its geometric feature within that manifold. `began` means this discrete manifold began touching; crossing to another chain edge can begin a manifold without another authored `onCollisionStart`.
 
@@ -220,7 +220,7 @@ Removal commands follow existing event deferral, and destroying the world stops 
 
 ## What the solver is built for
 
-Configure simulation frequency with `app.fixedTimeStep` or the standalone `TimeStepper`. Within each tick, use `subStepCount`, `contactHertz`, `dampingRatio`, `enableSleeping` and `isBullet` to tune simulation behavior.
+Configure simulation frequency with `app.fixedTimeStep` or the standalone `TimeStepper`. Within each tick, use `substeps`, `contactHertz`, `dampingRatio`, `enableSleeping` and `isBullet` to tune simulation behavior.
 
 That default has a shape worth knowing, because it decides whether a scene will look right or merely finite:
 

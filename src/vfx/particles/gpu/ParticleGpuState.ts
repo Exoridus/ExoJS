@@ -10,7 +10,7 @@ import type { Texture } from '#rendering/texture/Texture';
 
 import { lookupSize, uploadParticleLookup } from '#vfx/particles/modules/particleLookup';
 import type { ParticleTextureBinding } from '#vfx/particles/modules/ParticleShaderContribution';
-import type { UpdateModule } from '#vfx/particles/modules/UpdateModule';
+import type { ParticleUpdateModule } from '#vfx/particles/modules/ParticleUpdateModule';
 import type { WgslContribution } from '#vfx/particles/modules/WgslContribution';
 import { getWgslUniformByteSize } from '#vfx/particles/modules/WgslContribution';
 import type { ParticleStorage } from '#vfx/particles/ParticleStorage';
@@ -94,7 +94,7 @@ export interface ParticleDeathRecord {
 }
 
 interface ModuleSlot {
-  module: UpdateModule;
+  module: ParticleUpdateModule;
   contribution: WgslContribution;
   uniformByteOffset: number;
   uniformByteSize: number;
@@ -199,7 +199,7 @@ export class ParticleGpuState {
   public constructor(
     device: GPUDevice,
     capacity: number,
-    modules: readonly UpdateModule[],
+    modules: readonly ParticleUpdateModule[],
     frames: readonly Rectangle[],
     texture: Texture,
     textureFrame: Rectangle,
@@ -285,7 +285,7 @@ export class ParticleGpuState {
    * module list rebuilds the shader, its uniforms and its lookup textures while
    * every live particle keeps the position and velocity the GPU last integrated.
    */
-  public setProgram(modules: readonly UpdateModule[], reportsDeaths: boolean): void {
+  public setProgram(modules: readonly ParticleUpdateModule[], reportsDeaths: boolean): void {
     const contributions: WgslContribution[] = [];
 
     for (const m of modules) {

@@ -190,7 +190,7 @@ if (typeof (globalThis as Record<string, unknown>)['AudioWorkletNode'] === 'unde
 
 import { AudioBus } from '../../src/audio/AudioBus';
 import { getAudioContext } from '../../src/audio/audioContext';
-import { AudioListener } from '../../src/audio/AudioListener';
+import { VirtualAudioListener } from '../../src/audio/VirtualAudioListener';
 import { AudioSystem } from '../../src/audio/AudioSystem';
 import type { SpatialVoice } from '../../src/audio/BaseVoice';
 import { LowpassFilter } from '../../src/audio/filters/LowpassFilter';
@@ -384,7 +384,7 @@ const results: BenchmarkResult[] = [];
   // signal dispatch + state-update path via AudioSystem.update() with
   // a listener that tracks beat events.
 
-  const listener = new AudioListener();
+  const listener = new VirtualAudioListener();
 
   results.push(
     runScenario({

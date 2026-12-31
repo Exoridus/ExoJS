@@ -4,7 +4,7 @@ import type { Vector3Like as V } from '#math/Vector3';
 import { Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
 import { Hull } from './geometry';
 import type { Joint } from './Joint3D';
-import { Material3D, type MaterialOptions3D } from './Material3D';
+import { Material3D, type ContactMaterialOptions3D } from './Material3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
@@ -165,7 +165,7 @@ export class Body extends Hull implements PhysicsBody3D {
     return this.material.restitution;
   }
 
-  public setMaterial(options: MaterialOptions3D): void {
+  public setMaterial(options: ContactMaterialOptions3D): void {
     const material = new Material3D(options, this.material);
     this.invalidateContacts();
     this.material = material;

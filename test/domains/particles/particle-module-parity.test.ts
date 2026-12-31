@@ -14,7 +14,7 @@ import { RepelFromPoint } from '../../../src/vfx/particles/modules/RepelFromPoin
 import { RotateOverLifetime } from '../../../src/vfx/particles/modules/RotateOverLifetime';
 import { ScaleOverLifetime } from '../../../src/vfx/particles/modules/ScaleOverLifetime';
 import { Turbulence } from '../../../src/vfx/particles/modules/Turbulence';
-import type { UpdateModule } from '../../../src/vfx/particles/modules/UpdateModule';
+import type { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import { VelocityOverLifetime } from '../../../src/vfx/particles/modules/VelocityOverLifetime';
 import type { ParticleBatch } from '../../../src/vfx/particles/ParticleStorage';
 
@@ -41,7 +41,7 @@ describe('backend-neutral particle modules', () => {
     { t: 0, color: new Color(0, 0, 0) },
     { t: 1, color: new Color(255, 255, 255) },
   ]);
-  const modules: UpdateModule[] = [
+  const modules: ParticleUpdateModule[] = [
     new ApplyForce(1, 2),
     new Drag(1),
     new RotateOverLifetime(1),

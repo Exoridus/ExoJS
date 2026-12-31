@@ -1,13 +1,14 @@
+import type { ParticleUniformField } from '#vfx/particles/modules/ParticleShaderContribution';
 import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 import { fillShaderSource } from '#rendering/shader/fillShaderSource';
 
-import type { WgslContribution, WgslUniformField } from '#vfx/particles/modules/WgslContribution';
+import type { WgslContribution } from '#vfx/particles/modules/WgslContribution';
 
 import particleSimulateWgsl from '#vfx/particles/gpu/shaders/particle-simulate.wgsl';
 
 export const particleWorkgroupSize = 64;
 
-const renderModuleStruct = (key: string, fields: readonly WgslUniformField[]): string => {
+const renderModuleStruct = (key: string, fields: readonly ParticleUniformField[]): string => {
   const lines = fields.map(f => `    ${f.name}: ${f.type},`).join('\n');
 
   return `struct ${key}Uniforms {\n${lines}\n}`;

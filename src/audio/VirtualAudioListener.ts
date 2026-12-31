@@ -12,7 +12,7 @@ import {
 } from './spatialSmoothing';
 
 /**
- * Anything {@link AudioListener.target} can be set to. The listener reads
+ * Anything {@link VirtualAudioListener.target} can be set to. The listener reads
  * its world-space position from the target each frame:
  * - {@link SceneNode}: uses `getWorldTransform()` translation (true world
  *   space, composed through RetainedContainer transform-group boundaries)
@@ -20,12 +20,12 @@ import {
  * - Plain `{ x, y }` object: read directly
  * - `null`: no automatic tracking - set `position` manually.
  */
-export type AudioListenerTarget = SceneNode | View | { x: number; y: number } | null;
+export type VirtualAudioListenerTarget = SceneNode | View | { x: number; y: number } | null;
 
 /**
  * Observer position that spatial voices of one {@link Application} are panned
- * against. Read each frame from {@link AudioListener.target} when one is set,
- * else written directly via {@link AudioListener.position}.
+ * against. Read each frame from {@link VirtualAudioListener.target} when one is set,
+ * else written directly via {@link VirtualAudioListener.position}.
  *
  * **Virtual, not the WebAudio listener.** `AudioContext.listener` belongs to
  * the process-wide context, so it is a single global object - two Applications
@@ -53,22 +53,22 @@ export type AudioListenerTarget = SceneNode | View | { x: number; y: number } | 
  * (same fallback {@link BaseVoice.velocity} uses). That path is unaffected by
  * the virtualization: it has always worked in absolute world coordinates in JS.
  */
-export class AudioListener {
+export class VirtualAudioListener {
   public readonly position: Vector = new Vector(0, 0);
-  public target: AudioListenerTarget = null;
+  public target: VirtualAudioListenerTarget = null;
 
   /**
    * Height of the observer above (positive) or below (negative) the world plane,
    * in world units. Default `0`.
    *
-   * Not read from {@link AudioListener.target}: a scene node has no third axis,
+   * Not read from {@link VirtualAudioListener.target}: a scene node has no third axis,
    * so this is the caller's to set - and it is preserved across every target
    * tick rather than being reset to the plane each frame.
    */
   public elevation = 0;
 
   /**
-   * Vertical component of {@link AudioListener.velocity}, in world units per
+   * Vertical component of {@link VirtualAudioListener.velocity}, in world units per
    * second. Default `0`. Only Doppler reads it, and it is never auto-derived -
    * nothing tracks elevation for the listener to derive it from.
    */
@@ -110,8 +110,8 @@ export class AudioListener {
 
   /**
    * Internal: called by AudioSystem.update() once per frame. Refreshes
-   * {@link AudioListener.position} (and the derived velocity) from
-   * {@link AudioListener.target}. Deliberately writes nothing to the WebAudio
+   * {@link VirtualAudioListener.position} (and the derived velocity) from
+   * {@link VirtualAudioListener.target}. Deliberately writes nothing to the WebAudio
    * listener - that one is global and stays pinned at the origin; the voices
    * pan relative to this position instead. See the class docs.
    * @internal

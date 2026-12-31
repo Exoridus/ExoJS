@@ -79,8 +79,8 @@ describe('AsepriteSheet.parse — array form', () => {
     const sprite = sheet.createAnimatedSprite().setAnchor(0.5).play('walk');
 
     expect(sheet.clips.get('walk')!.sourceSize).toEqual({ width: 16, height: 16 });
-    expect(sprite.origin.x).toBe(8);
-    expect(sprite.origin.y).toBe(8);
+    expect(sprite.pivot.x).toBe(8);
+    expect(sprite.pivot.y).toBe(8);
     sprite.destroy();
     sheet.destroy();
     texture.destroy();
@@ -361,16 +361,16 @@ describe('AsepriteSheet.parse — trimmed-frame offsets', () => {
 
     sprite.play('idle');
 
-    expect(sprite.origin.x).toBe(expected.originX);
-    expect(sprite.origin.y).toBe(expected.originY);
+    expect(sprite.pivot.x).toBe(expected.originX);
+    expect(sprite.pivot.y).toBe(expected.originY);
     expect(sprite.getLocalBounds().x).toBe(expected.offsetX);
     expect(sprite.getLocalBounds().y).toBe(expected.offsetY);
 
     for (const name of ['walk', 'full', 'idle']) {
       sprite.play(name);
 
-      expect(sprite.origin.x).toBe(expected.originX);
-      expect(sprite.origin.y).toBe(expected.originY);
+      expect(sprite.pivot.x).toBe(expected.originX);
+      expect(sprite.pivot.y).toBe(expected.originY);
       expect(sprite.scale.x).toBe(2);
       expect(sprite.scale.y).toBe(2);
       expect(sheet.clips.get(name)!.sourceSize).toEqual({ width: expected.size, height: expected.size });

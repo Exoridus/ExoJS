@@ -7,11 +7,11 @@ import {
   Curve,
   type ParticleBatch,
   ParticleSystem,
-  Range,
+  UniformDistribution,
   RateSpawn,
   ScaleOverLifetime,
-  UpdateModule,
-  VectorRange,
+  ParticleUpdateModule,
+  UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 
 /** One emitter's tuning, as `buildSystem` reads it. */
@@ -33,7 +33,7 @@ interface EmitterConfig {
   lifetimeMax: number;
 }
 
-class TintCycle extends UpdateModule {
+class TintCycle extends ParticleUpdateModule {
   private palette: Color[];
   private next = 0;
 
@@ -134,11 +134,11 @@ class ParticleStressScene extends Scene {
     system.addSpawnModule(
       new RateSpawn({
         rate: new Constant(config.rate),
-        lifetime: new Range(config.lifetimeMin, config.lifetimeMax),
-        position: new VectorRange(-config.positionRangeX, config.positionRangeX, -config.positionRangeY, config.positionRangeY),
-        velocity: new VectorRange(-config.velocityRangeX, config.velocityRangeX, config.velocityMinY, config.velocityMaxY),
-        scale: new VectorRange(config.scaleMin, config.scaleStart, config.scaleMin, config.scaleStart),
-        rotationSpeed: new Range(-config.rotationMax, config.rotationMax),
+        lifetime: new UniformDistribution(config.lifetimeMin, config.lifetimeMax),
+        position: new UniformVectorDistribution(-config.positionRangeX, config.positionRangeX, -config.positionRangeY, config.positionRangeY),
+        velocity: new UniformVectorDistribution(-config.velocityRangeX, config.velocityRangeX, config.velocityMinY, config.velocityMaxY),
+        scale: new UniformVectorDistribution(config.scaleMin, config.scaleStart, config.scaleMin, config.scaleStart),
+        rotationSpeed: new UniformDistribution(-config.rotationMax, config.rotationMax),
       }),
     );
     system.addUpdateModule(new ApplyForce(config.force.x, config.force.y));

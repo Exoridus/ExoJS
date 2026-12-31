@@ -1,7 +1,7 @@
 ﻿import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -12,10 +12,10 @@ import type { WgslContribution } from './WgslContribution';
  * key of its own: two ApplyForce instances share the shader key and are
  * rejected by the GPU simulation backends (the CPU path does not check keys).
  *
- * GPU-eligible: implements {@link UpdateModule.wgsl} so this module runs in
+ * GPU-eligible: implements {@link ParticleUpdateModule.wgsl} so this module runs in
  * the system's compute shader on WebGPU backends with no CPU readback.
  */
-export class ApplyForce extends UpdateModule {
+export class ApplyForce extends ParticleUpdateModule {
   public accelerationX: number;
   public accelerationY: number;
 

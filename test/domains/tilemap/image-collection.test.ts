@@ -2,7 +2,7 @@ import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
 import { buildChunkPages } from '../../../src/tilemap/chunkGeometry';
-import { ObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
+import { TileMapObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
 import { buildTileCollisionGeometry } from '../../../src/tilemap/tileCollision';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileProjection } from '../../../src/tilemap/TileProjection';
@@ -181,7 +181,7 @@ describe('image-collection tile collision', () => {
   it('anchors the collision shapes of a tile to its own image, not to the largest one in the set', () => {
     const props = new TileSet({ name: 'props', tileWidth: 16, tileHeight: 48, tileImages: [image(16, 16), image(16, 48)] });
     const box = {
-      kind: ObjectKind.Rectangle,
+      kind: TileMapObjectKind.Rectangle,
       id: 1,
       name: '',
       type: 'solid',

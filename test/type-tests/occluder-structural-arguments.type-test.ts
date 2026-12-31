@@ -16,7 +16,7 @@ import {
   type OccluderPhysicsWorld,
   type OccluderTileLayer,
   PhysicsOccluder,
-  TilemapOccluder,
+  TileLayerOccluder,
 } from '@codexo/exojs/lighting/2d';
 import type { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { Mesh, Sprite, Video } from '@codexo/exojs/rendering';
@@ -46,10 +46,10 @@ takesMesh(mesh);
 
 // The factories themselves, as a caller writes them.
 new PhysicsOccluder(world, { staticOnly: true });
-new TilemapOccluder(layer);
+new TileLayerOccluder(layer);
 
 // `solid` infers the layer's own tile type, so a predicate can read a tile
 // definition without a cast.
-new TilemapOccluder(layer, { solid: tile => tile.tileset.getTileDefinition(tile.localTileId)?.collision !== undefined });
+new TileLayerOccluder(layer, { solid: tile => tile.tileset.getTileDefinition(tile.localTileId)?.collision !== undefined });
 new AlphaOccluder(sprite);
 new MeshOccluder(mesh);

@@ -25,7 +25,7 @@ export interface QuaternionAnimationOptions<E extends AnimationEvent = Animation
 /**
  * Immutable SLERP keys for the existing AnimationController. Uses its numeric
  * pose channels and events, with no second runtime. Override-layer crossfades
- * use normalized linear quaternion blending through SpatialAnimationTarget.
+ * use normalized linear quaternion blending through NodeAnimationTarget3D.
  * Masks must include all four rotation channels. Additive layers do not perform
  * quaternion composition and are intentionally unsupported.
  */

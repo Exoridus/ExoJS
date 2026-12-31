@@ -1,5 +1,5 @@
 import type { AnimationController } from '@codexo/exojs/animation';
-import { createSpatialAnimationController } from '@codexo/exojs/animation';
+import { createModelAnimationController3D } from '@codexo/exojs/animation';
 import type { GltfInstance, GltfModel } from '@codexo/exojs/gltf';
 import type { Node3D } from '@codexo/exojs/rendering/3d';
 
@@ -189,7 +189,7 @@ export class Figure {
         ];
       }),
     );
-    this.controller = createSpatialAnimationController<{ rate: number }>({
+    this.controller = createModelAnimationController3D<{ rate: number }>({
       target: this.root.animationTarget,
       states,
       initial: 'idle',

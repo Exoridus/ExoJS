@@ -1,7 +1,7 @@
 ﻿import type { MockInstance } from 'vitest';
 
 import { getAudioContext } from '#audio/audioContext';
-import { AudioListener } from '#audio/AudioListener';
+import { VirtualAudioListener } from '#audio/VirtualAudioListener';
 import { createSpatialSmoothingSettings } from '#audio/spatialSmoothing';
 import { Signal } from '#core/Signal';
 import { Drawable } from '#rendering/Drawable';
@@ -44,7 +44,7 @@ describe('AudioListener', () => {
 
     settings.dopplerFactor = 1;
 
-    const listener = new AudioListener(settings);
+    const listener = new VirtualAudioListener(settings);
     const target = { x: 0, y: 0 };
     let now = 0;
 
@@ -97,21 +97,21 @@ describe('AudioListener', () => {
 
   // 1. Construction - listener exists, default position 0,0.
   test('constructs with default position (0, 0)', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     expect(listener.position.x).toBe(0);
     expect(listener.position.y).toBe(0);
     listener.destroy();
   });
 
   test('constructs with default velocity (0, 0)', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     expect(listener.velocity.x).toBe(0);
     expect(listener.velocity.y).toBe(0);
     listener.destroy();
   });
 
   test('target defaults to null', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     expect(listener.target).toBeNull();
     listener.destroy();
   });
@@ -119,7 +119,7 @@ describe('AudioListener', () => {
   // 2. target = sceneNode: _tick() reads sceneNode.getWorldTransform (AU1:
   // the WORLD matrix, not the group-relative global one).
   test('_tick() reads position from SceneNode.getWorldTransform() when target is a SceneNode', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     const node = makeSceneNodeStub(100, 200);
     listener.target = node as unknown as Parameters<(typeof listener)['target'] extends infer T ? (t: T) => void : never>[0];
     listener._tick();
@@ -132,7 +132,7 @@ describe('AudioListener', () => {
   // AU1: a listener following a node inside a translated RetainedContainer
   // must observe the node's WORLD position.
   test('_tick() resolves the world position for a target node inside a translated RetainedContainer', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     const group = new RetainedContainer();
     const hero = new Drawable();
 
@@ -152,7 +152,7 @@ describe('AudioListener', () => {
 
   // 3. target = view: _tick() reads view.center
   test('_tick() reads position from View.center when target is a View', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     const view = makeViewStub(300, 400);
     listener.target = view as unknown as Parameters<(typeof listener)['target'] extends infer T ? (t: T) => void : never>[0];
     listener._tick();
@@ -163,7 +163,7 @@ describe('AudioListener', () => {
 
   // 4. target = { x, y }: _tick() reads plain
   test('_tick() reads position from plain {x, y} object when target is set', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.target = { x: 50, y: 75 };
     listener._tick();
     expect(listener.position.x).toBe(50);
@@ -173,7 +173,7 @@ describe('AudioListener', () => {
 
   // 5. target = null: _tick() does NOT modify position
   test('_tick() does not modify position when target is null', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.target = { x: 10, y: 20 };
     listener._tick();
     expect(listener.position.x).toBe(10);
@@ -192,7 +192,7 @@ describe('AudioListener', () => {
   // test/audio/listener-virtualization.test.ts.
   test('setup pins the global WebAudio listener at the origin', () => {
     const l = getListenerMock();
-    new AudioListener().destroy();
+    new VirtualAudioListener().destroy();
 
     expect(l.positionX.setValueAtTime).toHaveBeenCalledWith(0, expect.any(Number));
     expect(l.positionY.setValueAtTime).toHaveBeenCalledWith(0, expect.any(Number));
@@ -200,7 +200,7 @@ describe('AudioListener', () => {
   });
 
   test('_tick() never writes to the global WebAudio listener position', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     const l = getListenerMock() as unknown as {
       positionX: { setValueAtTime: MockInstance; setTargetAtTime: MockInstance };
       positionY: { setValueAtTime: MockInstance; setTargetAtTime: MockInstance };
@@ -230,7 +230,7 @@ describe('AudioListener', () => {
   test('construction sets up 2D orientation: forward (0,0,-1) and up (0,1,0)', () => {
     // The _setup method is called synchronously when AudioContext is running.
     const l = getListenerMock();
-    new AudioListener().destroy();
+    new VirtualAudioListener().destroy();
     expect(l.forwardZ.setValueAtTime).toHaveBeenCalledWith(-1, expect.any(Number));
     expect(l.forwardX.setValueAtTime).toHaveBeenCalledWith(0, expect.any(Number));
     expect(l.forwardY.setValueAtTime).toHaveBeenCalledWith(0, expect.any(Number));
@@ -241,14 +241,14 @@ describe('AudioListener', () => {
 
   // 8. destroy() clears state
   test('destroy() nulls out target and internal listener reference', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.target = { x: 1, y: 2 };
     listener.destroy();
     expect(listener.target).toBeNull();
   });
 
   test('destroy() can be called multiple times without throwing', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     expect(() => {
       listener.destroy();
       listener.destroy();
@@ -256,7 +256,7 @@ describe('AudioListener', () => {
   });
 
   test('_tick() is a no-op after destroy()', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.target = { x: 5, y: 10 };
     listener.destroy();
     // Should not throw
@@ -264,7 +264,7 @@ describe('AudioListener', () => {
   });
 
   test('changing target updates position on next _tick()', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.target = { x: 1, y: 2 };
     listener._tick();
     expect(listener.position.x).toBe(1);
@@ -280,7 +280,7 @@ describe('AudioListener', () => {
 
   // R1. _tick() does not throw even though WebAudio listener has no .context property
   test('_tick() does not throw when WebAudio listener has no .context property (regression)', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     // Verify the mock listener has no context property (real-browser parity)
     const l = getListenerMock();
     expect((l as unknown as { context?: unknown }).context).toBeUndefined();
@@ -295,7 +295,7 @@ describe('AudioListener', () => {
     const l = getListenerMock();
     l.positionX.setValueAtTime.mockClear();
 
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
 
     expect((l as unknown as { context?: unknown }).context).toBeUndefined();
     expect(l.positionX.setValueAtTime).toHaveBeenCalledWith(0, expect.any(Number));
@@ -310,7 +310,7 @@ describe('AudioListener', () => {
 
   // R3. _tick() with target = null does not update position and does not throw
   test('_tick() with target=null neither updates position nor throws', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     expect(() => listener._tick()).not.toThrow();
     expect(listener.position.x).toBe(0);
     expect(listener.position.y).toBe(0);
@@ -319,7 +319,7 @@ describe('AudioListener', () => {
 
   // R4. _tick() reads global transform from a SceneNode target
   test('_tick() reads the world transform from a SceneNode target', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     const node = makeSceneNodeStub(77, 88);
     listener.target = node as unknown as Parameters<(typeof listener)['target'] extends infer T ? (t: T) => void : never>[0];
     listener._tick();
@@ -355,7 +355,7 @@ describe('AudioListener', () => {
       onAudioContextReady: fakeSignal,
     }));
 
-    const { AudioListener: DeferredAudioListener } = await import('#audio/AudioListener');
+    const { VirtualAudioListener: DeferredAudioListener } = await import('#audio/VirtualAudioListener');
     const listener = new DeferredAudioListener();
 
     // Not set up yet - no orientation has been written.
@@ -392,7 +392,7 @@ describe('AudioListener', () => {
       onAudioContextReady: new Signal<[AudioContext]>(),
     }));
 
-    const { AudioListener: LegacyAudioListener } = await import('#audio/AudioListener');
+    const { VirtualAudioListener: LegacyAudioListener } = await import('#audio/VirtualAudioListener');
     const listener = new LegacyAudioListener();
 
     expect(setOrientation).toHaveBeenCalledWith(0, 0, -1, 0, 1, 0);
@@ -424,7 +424,7 @@ describe('AudioListener', () => {
       onAudioContextReady: new Signal<[AudioContext]>(),
     }));
 
-    const { AudioListener: BareAudioListener } = await import('#audio/AudioListener');
+    const { VirtualAudioListener: BareAudioListener } = await import('#audio/VirtualAudioListener');
     const listener = new BareAudioListener();
 
     listener.target = { x: 3, y: 4 };
@@ -442,7 +442,7 @@ describe('AudioListener', () => {
   // return;` cannot be reached through the public API. It is exercised
   // directly here purely for coverage of this defensive check.
   test('_readTargetPosition() is a no-op when called directly with a null target', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.position.set(1, 2);
     const readTargetPosition = (listener as unknown as { _readTargetPosition: () => void })._readTargetPosition.bind(listener);
 
@@ -455,7 +455,7 @@ describe('AudioListener', () => {
   });
 
   test('listener.velocity is settable and marks it explicit (no auto-derivation overwrite)', () => {
-    const listener = new AudioListener();
+    const listener = new VirtualAudioListener();
     listener.velocity = { x: 5, y: 5 };
     expect(listener.velocity.x).toBe(5);
     expect(listener.velocity.y).toBe(5);

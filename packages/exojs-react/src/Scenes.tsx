@@ -50,7 +50,7 @@ export function useActiveScene<T extends ExoScene>(SceneClass?: abstract new (..
 }
 
 /** Props for a {@link Scene} declaration. */
-export interface SceneProps {
+export interface SceneDeclarationProps {
   /** Unique name used to select this scene via {@link ScenesProps.active}. */
   readonly name: string;
   /** Scene class to instantiate when this scene becomes active. */
@@ -61,10 +61,10 @@ export interface SceneProps {
 
 /**
  * Declares one scene inside a {@link Scenes} switch. Renders nothing on its own -
- * {@link Scenes} reads its props and renders its {@link SceneProps.children} only
+ * {@link Scenes} reads its props and renders its {@link SceneDeclarationProps.children} only
  * while the scene is active.
  */
-export const Scene = (_props: SceneProps): ReactElement | null => null;
+export const SceneDeclaration = (_props: SceneDeclarationProps): ReactElement | null => null;
 
 /** Props for the {@link Scenes} switch. */
 export interface ScenesProps {
@@ -123,10 +123,10 @@ export const Scenes = ({ active, transition, children }: ScenesProps): ReactElem
 
   // Collect the <Scene> declarations from children (keyed by name).
   const registry = useMemo(() => {
-    const map = new Map<string, SceneProps>();
+    const map = new Map<string, SceneDeclarationProps>();
     Children.forEach(children, child => {
-      if (isValidElement(child) && child.type === Scene) {
-        const props = child.props as SceneProps;
+      if (isValidElement(child) && child.type === SceneDeclaration) {
+        const props = child.props as SceneDeclarationProps;
         map.set(props.name, props);
       }
     });

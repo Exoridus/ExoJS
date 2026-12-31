@@ -273,7 +273,6 @@ export class BeatDetector {
   private _confidence = 0;
   private _beatConfidence = 0;
   private _phaseConfidence = 0;
-  private _gridStability = 0;
   private _analysisTime = 0;
   private _analysisLatency = 0;
   private _tempoCandidates: readonly TempoCandidate[] = [];
@@ -484,11 +483,6 @@ export class BeatDetector {
   /** Current onset support for the tracked phase, 0..1 and uncalibrated. */
   public get phaseConfidence(): number {
     return this._predictionsValid() ? this._phaseConfidence : 0;
-  }
-
-  /** Legacy alias of confidence, not an independent measure of phase stability. */
-  public get gridStability(): number {
-    return this._predictionsValid() ? this._gridStability : 0;
   }
 
   /**
@@ -924,7 +918,6 @@ export class BeatDetector {
         this._confidence = (message.confidence as number) ?? 0;
         this._beatConfidence = (message.beatConfidence as number) ?? 0;
         this._phaseConfidence = (message.phaseConfidence as number) ?? 0;
-        this._gridStability = (message.gridStability as number) ?? 0;
         this._tempoCandidates = Object.freeze((message.tempoCandidates as TempoCandidate[]) ?? []);
         this._rms = (message.rms as number) ?? 0;
         this._onsetStrength = (message.onsetStrength as number) ?? 0;
@@ -1030,7 +1023,6 @@ export class BeatDetector {
     this._confidence = 0;
     this._beatConfidence = 0;
     this._phaseConfidence = 0;
-    this._gridStability = 0;
     this._analysisTime = 0;
     this._analysisLatency = 0;
     this._tempoCandidates = [];

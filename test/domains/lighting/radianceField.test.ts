@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { RadianceField, type TransportBinding } from '../../../src/lighting/2d/backends/radianceField';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
-import { SunLight } from '../../../src/lighting/2d/lights/SunLight';
+import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 
 /**
  * The filters are built inside {@link RadianceField.useTransport} and are not
@@ -201,7 +201,7 @@ describe('RadianceField transport wiring', () => {
     const field = fieldWith();
 
     field.useTransport(bindingFor(1, 9));
-    field.collectSources([new SunLight({ intensity: 100, softness: 0 })]);
+    field.collectSources([new DirectionalLight({ intensity: 100, softness: 0 })]);
     field.update(new View(32, 32, 64, 64), new View(32, 32, 80, 80), 1, Color.black);
 
     const sun = walkersOf(field).cascade!.uniforms['uSun']!;

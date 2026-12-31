@@ -1,6 +1,6 @@
 import { combineObservables } from '#core/combineObservables';
 import { computed } from '#core/computed';
-import { Effect } from '#core/Effect';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
 
 describe('reactive core independent review', () => {
@@ -30,7 +30,7 @@ describe('reactive core independent review', () => {
     const effectBody = vi.fn(() => {
       void mapped.value;
     });
-    const effect = new Effect(effectBody);
+    const effect = new ReactiveEffect(effectBody);
 
     try {
       source.value = 2;
@@ -68,7 +68,7 @@ describe('reactive core independent review', () => {
     });
     const selected = computed(() => (enabled.value ? conditional.value : -1));
     const seen: number[] = [];
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       seen.push(selected.value);
     });
 
@@ -130,7 +130,7 @@ describe('reactive core independent review', () => {
     });
     expect(conditional.value).toBe(1);
     const seen: number[] = [];
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       seen.push(enabled.value ? conditional.value : -1);
     });
 

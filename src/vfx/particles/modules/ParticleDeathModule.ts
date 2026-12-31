@@ -41,7 +41,7 @@ import type { ParticleSystem } from '#vfx/particles/ParticleSystem';
  * }
  * ```
  */
-export abstract class DeathModule {
+export abstract class ParticleDeathModule {
   public abstract onDeath(system: ParticleSystem, death: ParticleDeathContext): void;
   /** Optional cleanup hook called from `ParticleSystem.destroy`. */
   public destroy(): void {}

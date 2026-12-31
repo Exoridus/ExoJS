@@ -41,7 +41,6 @@ const makeState = (tempo: number, timeSec: number, confidence = 0.8): StateMessa
   beatPhase: 0,
   confidence,
   phaseConfidence: confidence,
-  gridStability: confidence,
   tempoCandidates: [{ bpm: tempo, score: 0.9 }],
   rms: 0.3,
   onsetStrength: 0.5,

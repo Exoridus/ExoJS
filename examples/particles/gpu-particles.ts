@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { Vector } from '@codexo/exojs/math';
 import { RenderBackendType, type RenderingContext } from '@codexo/exojs/rendering';
-import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, Range, RateSpawn } from '@codexo/exojs/vfx';
+import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, UniformDistribution, RateSpawn } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
@@ -31,7 +31,7 @@ class GpuParticlesScene extends Scene {
     this.system.addSpawnModule(
       new RateSpawn({
         rate: this.spawnRate,
-        lifetime: new Range(2.6, 3.8),
+        lifetime: new UniformDistribution(2.6, 3.8),
         velocity: new ConeDirection(-Math.PI / 2, Math.PI / 4, 120, 340),
         scale: new Constant(new Vector(0.22, 0.22)),
       }),

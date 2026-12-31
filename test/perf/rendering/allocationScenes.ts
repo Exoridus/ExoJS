@@ -325,7 +325,7 @@ export const ALLOCATION_REPORT_ONLY: readonly AllocationArchetype[] = [
 
             sprite.position.set((index % 40) * 18 + direction * 0.25, Math.floor(index / 40) * 18 + direction * 0.125);
             sprite.scale.set(1 + direction / 16, 1 - direction / 32);
-            sprite.setSkew(direction * 2.5, direction * 0.75);
+            sprite.setShear(direction * 2.5, direction * 0.75);
           }
         },
         teardown: () => root.destroy(),

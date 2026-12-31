@@ -328,7 +328,6 @@ describe('BeatDetector', () => {
         tempo: 128,
         beatPhase: 0.5,
         confidence: 0.7,
-        gridStability: 0.6,
         tempoCandidates: [{ bpm: 128, score: 0.9 }],
         rms: 0.3,
         onsetStrength: 1.2,
@@ -355,7 +354,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.5,
-        gridStability: 0.5,
         tempoCandidates: [],
         rms: 0.2,
         onsetStrength: 0.5,
@@ -379,7 +377,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.5,
-        gridStability: 0.5,
         tempoCandidates: [{ bpm: 120, score: 0.8 }],
         rms: 0.2,
         onsetStrength: 0.5,
@@ -622,7 +619,6 @@ describe('BeatDetector', () => {
           tempo: 120,
           beatPhase: 0,
           confidence: 0.8,
-          gridStability: 0.8,
           tempoCandidates: [],
           rms: 0.3,
           onsetStrength: 1,
@@ -652,7 +648,6 @@ describe('BeatDetector', () => {
           tempo: 120,
           beatPhase: 0,
           confidence: 0.8,
-          gridStability: 0.8,
           tempoCandidates: [],
           rms: 0.3,
           onsetStrength: 1,
@@ -675,7 +670,6 @@ describe('BeatDetector', () => {
           tempo: 120,
           beatPhase: 0,
           confidence: 0.8,
-          gridStability: 0.8,
           tempoCandidates: [],
           rms: 0.3,
           onsetStrength: 1,
@@ -742,7 +736,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0.3,
         onsetStrength: 1,
@@ -773,7 +766,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0.3,
         onsetStrength: 1,
@@ -805,7 +797,6 @@ describe('BeatDetector', () => {
       tempo: 120,
       beatPhase: 0,
       confidence: 0.8,
-      gridStability: 0.8,
       tempoCandidates: [],
       rms: 0.3,
       onsetStrength: 1,
@@ -903,7 +894,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.5,
-        gridStability: 0.5,
         tempoCandidates: [],
         rms: 0,
         onsetStrength: 0,
@@ -926,7 +916,7 @@ describe('BeatDetector', () => {
   // ---- Additional stage 1/2 state accessors ----
 
   describe('additional state accessors', () => {
-    it('exposes beatPhase, nextBeatTime, gridStability, rms, onsetStrength, bandEnergy, nextDownbeatTime from state messages', async () => {
+    it('exposes beatPhase, nextBeatTime, confidence, rms, onsetStrength, bandEnergy, nextDownbeatTime from state messages', async () => {
       const d = new BeatDetector();
       await d.ready;
       simulateMessage(d, {
@@ -934,7 +924,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0.25,
         confidence: 0.5,
-        gridStability: 0.75,
         tempoCandidates: [],
         rms: 0.4,
         onsetStrength: 0.9,
@@ -948,7 +937,7 @@ describe('BeatDetector', () => {
       });
       expect(d.beatPhase).toBeCloseTo(0.25);
       expect(d.nextBeatTime).toBeCloseTo(1.25);
-      expect(d.gridStability).toBeCloseTo(0.75);
+      expect(d.confidence).toBeCloseTo(0.5);
       expect(d.rms).toBeCloseTo(0.4);
       expect(d.onsetStrength).toBeCloseTo(0.9);
       expect(d.bandEnergy).toEqual({ low: 0.1, mid: 0.2, high: 0.3 });
@@ -965,7 +954,7 @@ describe('BeatDetector', () => {
       expect(d.nextBeatTime).toBe(0);
       expect(d.nextDownbeatTime).toBe(0);
       expect(d.confidence).toBe(0);
-      expect(d.gridStability).toBe(0);
+      expect(d.confidence).toBe(0);
       expect(d.tempoCandidates).toEqual([]);
       expect(d.rms).toBe(0);
       expect(d.onsetStrength).toBe(0);
@@ -998,7 +987,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0.5,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0,
         onsetStrength: 0,
@@ -1025,7 +1013,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0,
         onsetStrength: 0,
@@ -1049,7 +1036,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0,
         onsetStrength: 0,
@@ -1083,7 +1069,6 @@ describe('BeatDetector', () => {
         tempo: 120,
         beatPhase: 0.6,
         confidence: 0.8,
-        gridStability: 0.8,
         tempoCandidates: [],
         rms: 0,
         onsetStrength: 0,

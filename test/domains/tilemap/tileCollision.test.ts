@@ -2,7 +2,7 @@ import { TextureRegion } from '@codexo/exojs/rendering';
 import { type Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
-import { ObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
+import { TileMapObjectKind, type TileMapObject } from '../../../src/tilemap/ObjectLayer';
 import { buildTileCollisionGeometry } from '../../../src/tilemap/tileCollision';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileSet } from '../../../src/tilemap/TileSet';
@@ -26,7 +26,7 @@ const fakeRegion = (): TextureRegion => new TextureRegion(fakeTexture(), { heigh
 /** A tile-local collision shape, defaulting to a full 16×16 tile rectangle. */
 const shape = (overrides: Partial<TileMapObject> = {}): TileMapObject =>
   ({
-    kind: ObjectKind.Rectangle,
+    kind: TileMapObjectKind.Rectangle,
     id: 1,
     name: '',
     type: 'solid',
@@ -110,7 +110,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
     expect(geometry.rects).toEqual([]);
     expect(geometry.shapes).toHaveLength(1);
     expect(geometry.shapes[0]).toMatchObject({
-      kind: ObjectKind.Rectangle,
+      kind: TileMapObjectKind.Rectangle,
       x: 2 * 16 + 4,
       y: 3 * 16 + 8,
       width: 8,
@@ -135,7 +135,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
 
   it('passes a polygon through unmerged with correct layer-space coordinates', () => {
     const polygon = shape({
-      kind: ObjectKind.Polygon,
+      kind: TileMapObjectKind.Polygon,
       x: 2,
       y: 3,
       width: 0,
@@ -155,7 +155,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
     expect(geometry.rects).toEqual([]);
     expect(geometry.shapes).toHaveLength(1);
     expect(geometry.shapes[0]).toMatchObject({
-      kind: ObjectKind.Polygon,
+      kind: TileMapObjectKind.Polygon,
       x: 16 + 2,
       y: 16 + 3,
       rotation: 0,
@@ -169,7 +169,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
 
   it('passes an ellipse through unmerged with correct layer-space coordinates', () => {
     const tileset = makeTileset({
-      0: [shape({ kind: ObjectKind.Ellipse, x: 0, y: 4, width: 16, height: 8 })],
+      0: [shape({ kind: TileMapObjectKind.Ellipse, x: 0, y: 4, width: 16, height: 8 })],
     });
     const layer = makeLayer(tileset);
     place(layer, tileset, 3, 0);
@@ -179,7 +179,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
     expect(geometry.rects).toEqual([]);
     expect(geometry.shapes).toHaveLength(1);
     expect(geometry.shapes[0]).toMatchObject({
-      kind: ObjectKind.Ellipse,
+      kind: TileMapObjectKind.Ellipse,
       x: 48,
       y: 4,
       width: 16,
@@ -191,7 +191,7 @@ describe('buildTileCollisionGeometry — per-tile shapes', () => {
     const tileset = makeTileset({
       0: [
         shape({
-          kind: ObjectKind.Polygon,
+          kind: TileMapObjectKind.Polygon,
           x: 0,
           y: 0,
           width: 0,
@@ -368,7 +368,7 @@ describe('buildTileCollisionGeometry — offsets and transforms', () => {
 
   it('mirrors polygon points and preserves their winding on a flipped tile', () => {
     const polygon = shape({
-      kind: ObjectKind.Polygon,
+      kind: TileMapObjectKind.Polygon,
       x: 0,
       y: 0,
       width: 0,

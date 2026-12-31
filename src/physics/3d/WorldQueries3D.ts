@@ -9,7 +9,7 @@ import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
 import type { Tree } from './Tree';
-import type { QueryFilter3D, ShapeQuery3D } from './WorldOptions3D';
+import type { QueryFilter3D, ShapeQuery3D } from './PhysicsWorldOptions3D';
 
 const queryMask = (f?: QueryFilter3D): number => {
   if (f?.layer !== undefined) {

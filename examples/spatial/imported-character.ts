@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { type AnimationController, createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/animation';
+import { type AnimationController, createModelAnimationController3D, AnimationClip3D } from '@codexo/exojs/animation';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import { Keyboard } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
@@ -44,8 +44,8 @@ const courierEnvironment = (): PbrEnvironment => {
   return new PbrEnvironment({ width, height, data }, { irradianceSize: 8, specularSize: 32, sampleCount: 64, brdfSize: 32 });
 };
 
-const faceClip = (nodeIndex: number, smile: number, blink: number): SpatialAnimationClip =>
-  new SpatialAnimationClip({
+const faceClip = (nodeIndex: number, smile: number, blink: number): AnimationClip3D =>
+  new AnimationClip3D({
     duration: 3.8,
     loop: true,
     channels: [
@@ -174,7 +174,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
     }
 
     this.heroAnimation = this.hero.addComponent(
-      createSpatialAnimationController({
+      createModelAnimationController3D({
         target: this.hero.animationTarget,
         states,
         initial: 'Idle',

@@ -26,7 +26,7 @@ class GradientScene extends Scene {
       [1, 1],
     );
     this.background = new Sprite(this.backgroundGradient.toTexture(760, 360));
-    this.background.setOrigin(0.5).setPosition(centerX, centerY);
+    this.background.setPivot(0.5).setPosition(centerX, centerY);
 
     this.orbGradient = new RadialGradient(
       [
@@ -38,7 +38,7 @@ class GradientScene extends Scene {
       0.5,
     );
     this.orb = new Sprite(this.orbGradient.toTexture(180, 180));
-    this.orb.setOrigin(0.5).setPosition(centerX, centerY);
+    this.orb.setPivot(0.5).setPosition(centerX, centerY);
   }
 
   override update(delta: Seconds): void {

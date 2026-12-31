@@ -1,7 +1,7 @@
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -21,7 +21,7 @@ import type { WgslContribution } from './WgslContribution';
  * CPU and GPU use the same integer lattice hash, avoiding backend-specific
  * transcendental approximations. Interpolation still has float rounding error.
  */
-export class Turbulence extends UpdateModule {
+export class Turbulence extends ParticleUpdateModule {
   public strength: number;
   public frequency: number;
   public timeScale: number;

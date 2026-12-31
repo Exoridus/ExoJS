@@ -33,8 +33,8 @@ it('cooks instantiated glTF rest geometry with node transforms into a reusable w
   for (const z of [0, 3]) {
     const w = new PhysicsWorld3D();
     w.add(new PhysicsBody3D({ type: 'static', shape, position: v(0, 0, z) }));
-    expect(w.raycast(v(2, 2, 10), v(0, 0, -1), 15)?.distance).toBeCloseTo(8 - z, 6);
-    expect(w.raycast(v(1.25, 4, 10), v(0, 0, -1), 15)).toBeNull();
+    expect(w.castRay(v(2, 2, 10), v(0, 0, -1), 15)?.distance).toBeCloseTo(8 - z, 6);
+    expect(w.castRay(v(1.25, 4, 10), v(0, 0, -1), 15)).toBeNull();
     w.destroy();
   }
 });

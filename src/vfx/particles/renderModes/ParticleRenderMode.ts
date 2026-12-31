@@ -95,7 +95,7 @@ export abstract class ParticleRenderMode {
 
   /**
    * Whether this mode can run while the system is in GPU compute mode.
-   * Mirrors `UpdateModule.wgsl()`: a mode that cannot forces the whole system
+   * Mirrors `ParticleUpdateModule.wgsl()`: a mode that cannot forces the whole system
    * onto the CPU path, silently and observably via `ParticleSystem.gpuMode`.
    *
    * A GPU-eligible mode's layout must match what the compute pipeline emits

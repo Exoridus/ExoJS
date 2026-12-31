@@ -9,7 +9,7 @@ export interface NetworkPacket {
 export interface NetworkConnection {
   readonly state: 'connecting' | 'open' | 'closed';
   readonly reason: string | undefined;
-  readonly latest: boolean;
+  readonly supportsLatestDelivery: boolean;
   readonly queued: number;
   readonly bufferedBytes: number;
   send(text: string, delivery?: Delivery): boolean;

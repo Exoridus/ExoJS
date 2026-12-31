@@ -78,7 +78,7 @@ describe.each(['attach', 'component'] as const)('automatic world pivot via %s', 
   it('keeps an explicit pixel origin under rotation and scale', async () => {
     const node = sprite();
 
-    node.setOrigin(9, 13);
+    node.setPivot(9, 13);
     node.setRotation(90);
     node.setScale(2, 3);
 
@@ -121,7 +121,7 @@ describe.each(['attach', 'component'] as const)('automatic world pivot via %s', 
     owned.push(parent);
     parent.setPosition(300, 400);
     parent.setRotation(90);
-    parent.setOrigin(5, 7);
+    parent.setPivot(5, 7);
     node.setPosition(10, 20);
     node.anchor.set(0.5, 0.5);
     parent.addChild(node);

@@ -28,7 +28,7 @@ const paths = [
  * Register a controller with AnimationSystem using this explicit target. The
  * caller owns that controller and removes/destroys it with the borrowed node.
  */
-export class SpatialAnimationTarget implements AnimationTarget {
+export class NodeAnimationTarget3D implements AnimationTarget {
   public readonly animationClock: 'frame' | 'fixed';
   private readonly _values = new Float64Array(10) as SpatialPoseValues;
   private readonly _channels = new Map<string, AnimationChannel>();
@@ -42,7 +42,7 @@ export class SpatialAnimationTarget implements AnimationTarget {
     clock: 'frame' | 'fixed' = 'frame',
   ) {
     if (node.destroyed || !['frame', 'fixed'].includes(clock)) {
-      throw new Error('SpatialAnimationTarget requires a live node and a native animation clock.');
+      throw new Error('NodeAnimationTarget3D requires a live node and a native animation clock.');
     }
 
     this.animationClock = clock;

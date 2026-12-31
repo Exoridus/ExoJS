@@ -1,6 +1,6 @@
 // One playable figure: runtime asset, materials, detail levels, animation states and everything that reacts to the world.
 import { type Application, type Scene } from '@codexo/exojs';
-import { createSpatialAnimationController, type SpatialAnimationClip } from '@codexo/exojs/animation';
+import { createModelAnimationController3D, type AnimationClip3D } from '@codexo/exojs/animation';
 import { Loader } from '@codexo/exojs/assets';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import type { Vector3 } from '@codexo/exojs/math';
@@ -216,7 +216,7 @@ export class Character {
   };
   overlay: { name: string; left: number } | null = null;
   blend: Blend | null = null;
-  readonly controller: ReturnType<typeof createSpatialAnimationController<{ rate: number }>>;
+  readonly controller: ReturnType<typeof createModelAnimationController3D<{ rate: number }>>;
   readonly claws: Array<{ n: string; tips: Vec3[]; rest: Quat; back: Quat }>;
   readonly footwork: Footwork;
   tempo = 1;
@@ -342,9 +342,9 @@ export class Character {
   buildController() {
     const index = new Map(this.root.nodes.map((n, i) => [i, n.name ?? ''])),
       named = (f: (name: string) => boolean) => (p: string) => f(index.get(+p.split('/')[1]) ?? '');
-    const states: Record<string, { clip: SpatialAnimationClip; loop?: boolean; speed?: (p: { rate: number }) => number }> = {},
+    const states: Record<string, { clip: AnimationClip3D; loop?: boolean; speed?: (p: { rate: number }) => number }> = {},
       upper: typeof states = {},
-      clip = (n: string): SpatialAnimationClip => this.model.animations.find(a => a.name === n)!;
+      clip = (n: string): AnimationClip3D => this.model.animations.find(a => a.name === n)!;
 
     for (const [n, c] of this.clips) {
       if (n === 'grip') {
@@ -370,7 +370,7 @@ export class Character {
       }
     }
 
-    return createSpatialAnimationController({
+    return createModelAnimationController3D({
       target: this.root.animationTarget,
       states,
       initial: this.info.idle,

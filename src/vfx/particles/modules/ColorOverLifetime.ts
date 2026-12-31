@@ -5,7 +5,7 @@ import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
 import { ParticleColorLookup, particleLookupGlsl, particleLookupWgsl, sampleColorLookup, uploadParticleLookup } from './particleLookup';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -18,7 +18,7 @@ import type { WgslContribution } from './WgslContribution';
  * explicit linear interpolation. Narrow keyframe features are approximated.
  * Color channels are quantized to the nearest byte after interpolation.
  */
-export class ColorOverLifetime extends UpdateModule {
+export class ColorOverLifetime extends ParticleUpdateModule {
   private readonly _lookup = new ParticleColorLookup();
 
   public gradient: ColorGradient;

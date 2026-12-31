@@ -6,9 +6,9 @@ import { Constant } from '../../../src/vfx/particles/distributions/Constant';
 import type { ParticleEvent, ParticleEventTrigger } from '../../../src/vfx/particles/events/ParticleEvent';
 import { ParticleEventModule } from '../../../src/vfx/particles/events/ParticleEventModule';
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
-import { SpawnModule } from '../../../src/vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
 import { SpawnOnEvent } from '../../../src/vfx/particles/modules/SpawnOnEvent';
-import { UpdateModule } from '../../../src/vfx/particles/modules/UpdateModule';
+import { ParticleUpdateModule } from '../../../src/vfx/particles/modules/ParticleUpdateModule';
 import type { ParticleBatch, ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 
@@ -31,7 +31,7 @@ class RecordEvents extends ParticleEventModule {
   }
 }
 
-class ReplaceDuringSpawn extends SpawnModule {
+class ReplaceDuringSpawn extends ParticleSpawnModule {
   public constructor(private readonly target: ParticleSystem) {
     super();
   }
@@ -43,7 +43,7 @@ class ReplaceDuringSpawn extends SpawnModule {
   }
 }
 
-class Accelerate extends UpdateModule {
+class Accelerate extends ParticleUpdateModule {
   public override apply(particles: ParticleBatch): void {
     particles.velocity.x[0] = 100;
   }
@@ -72,7 +72,7 @@ describe('synchronous particle events', () => {
     expect(order).toEqual(['birth:1', 'death:1']);
     expect(births.events[0]).toMatchObject({ x: 3, y: 5, elapsed: 0 });
     expect(deaths.events[0]).toMatchObject({ x: 8, y: 4, elapsed: 0.5, lifetime: 0.5 });
-    expect(source.liveCount).toBe(0);
+    expect(source.slotUpperBound).toBe(0);
   });
 
   it('does not reenter simulation or redeliver the queue from a callback', () => {
@@ -288,7 +288,7 @@ describe('SpawnOnEvent inheritance and ownership', () => {
     parent.lifetime = 2;
     parent.seed = 123;
     source.update(Time.seconds(1));
-    expect(target.liveCount).toBe(2);
+    expect(target.slotUpperBound).toBe(2);
     expect(target._storage.posX[0]).toBe(16);
     expect(target._storage.posY[0]).toBe(29);
     expect(target._storage.velX[0]).toBe(3);
@@ -308,7 +308,7 @@ describe('SpawnOnEvent inheritance and ownership', () => {
     source.addEventModule(new SpawnOnEvent(target, new ReplaceDuringSpawn(target), { trigger: { type: 'birth' } }));
     source.emit()!.position.x = 100;
     source.update(Time.seconds(0));
-    expect(target.liveCount).toBe(1);
+    expect(target.slotUpperBound).toBe(1);
     expect(target._storage.posX[0]).toBe(40);
     expect(target._storage.eventDepth[0]).toBe(0);
   });
@@ -322,12 +322,12 @@ describe('SpawnOnEvent inheritance and ownership', () => {
     );
     source.emit()!.lifetime = 0.1;
     source.update(Time.seconds(0.2));
-    expect(source.liveCount).toBe(1);
+    expect(source.slotUpperBound).toBe(1);
     expect(source._storage.elapsed[0]).toBe(0);
     source.update(Time.seconds(0.2));
-    expect(source.liveCount).toBe(1);
+    expect(source.slotUpperBound).toBe(1);
     source.update(Time.seconds(0.2));
-    expect(source.liveCount).toBe(0);
+    expect(source.slotUpperBound).toBe(0);
     expect(source.droppedEvents).toBe(1);
   });
 

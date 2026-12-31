@@ -4,7 +4,7 @@ import { Vector } from '#math/Vector';
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
 import { fillParticle, type ParticleSpawnFields } from './spawnFields';
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 export interface DistanceSpawnConfig extends ParticleSpawnFields {
   /** Observed emission point in simulation coordinates. Mutate its coordinates before each update. */
@@ -23,7 +23,7 @@ export interface DistanceSpawnConfig extends ParticleSpawnFields {
  * Configured positions are offsets from each sampled point. Long-frame work and capacity overflow are bounded.
  * Segment interpolation is linear; curved attachment motion requires sufficiently frequent observations.
  */
-export class DistanceSpawn extends SpawnModule {
+export class DistanceSpawn extends ParticleSpawnModule {
   public readonly config: DistanceSpawnConfig;
   public dropped = 0;
   private readonly _vector = new Vector();

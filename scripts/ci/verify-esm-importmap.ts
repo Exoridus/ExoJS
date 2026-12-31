@@ -187,7 +187,7 @@ const spatial = {
   'lighting/3d': ['PointLight3D'],
   'physics/3d': ['PhysicsWorld3D'],
   navigation: ['NavigationQuery3D'],
-  animation: ['SpatialAnimationClip'],
+  animation: ['AnimationClip3D'],
 };
 const readers = {
   gltf: ['GltfAssetType'],

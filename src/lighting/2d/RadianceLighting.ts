@@ -79,7 +79,7 @@ export interface RadianceLightingOptions extends FrameLightingOptions {
  * leaves the second one dark, a source with a size casts a penumbra that widens
  * with distance, and a lit surface gives part of that light off again in its
  * own colour (see {@link RadianceLightingOptions.bounce}). A `SpotLight` emits
- * across its cone and a `SunLight` is the sky every unblocked ray ends in.
+ * across its cone and a `DirectionalLight` is the sky every unblocked ray ends in.
  *
  * It does NOT make a scene look the way {@link LightmapLighting} makes it look,
  * and it is the only renderer whose cost is per probe rather than per light.

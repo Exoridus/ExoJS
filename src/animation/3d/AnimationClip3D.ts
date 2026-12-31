@@ -7,13 +7,13 @@ import { requireValue } from '#math/deformationData';
 
 import { quaternionBlendSign } from './quaternionBlending';
 
-export type SpatialAnimationPath = 'translation' | 'rotation' | 'scale' | 'weights';
-export type SpatialAnimationInterpolation = 'STEP' | 'LINEAR' | 'CUBICSPLINE';
+export type AnimationClipPath3D = 'translation' | 'rotation' | 'scale' | 'weights';
+export type AnimationClipInterpolation3D = 'STEP' | 'LINEAR' | 'CUBICSPLINE';
 
-export interface SpatialAnimationChannel {
+export interface AnimationClipChannel3D {
   readonly nodeIndex: number;
-  readonly path: SpatialAnimationPath;
-  readonly interpolation?: SpatialAnimationInterpolation;
+  readonly path: AnimationClipPath3D;
+  readonly interpolation?: AnimationClipInterpolation3D;
   /** Seconds relative to the beginning of the clip, strictly increasing and nonnegative. */
   readonly times: ArrayLike<number>;
   /** Key-major data. Cubic keys store all in-tangents, all values, then all out-tangents. */
@@ -22,18 +22,18 @@ export interface SpatialAnimationChannel {
   readonly itemSize: number;
 }
 
-export interface SpatialAnimationClipOptions<E extends AnimationEvent = AnimationEvent> {
+export interface AnimationClipOptions3D<E extends AnimationEvent = AnimationEvent> {
   readonly name?: string;
   readonly duration?: number;
   readonly loop?: boolean;
-  readonly channels: readonly SpatialAnimationChannel[];
+  readonly channels: readonly AnimationClipChannel3D[];
   readonly events?: readonly E[];
 }
 
 interface ChannelData {
   readonly nodeIndex: number;
-  readonly path: SpatialAnimationPath;
-  readonly interpolation: SpatialAnimationInterpolation;
+  readonly path: AnimationClipPath3D;
+  readonly interpolation: AnimationClipInterpolation3D;
   readonly times: Float64Array;
   readonly values: Float64Array;
   readonly itemSize: number;
@@ -49,7 +49,7 @@ interface BoundChannel {
 
 const componentNames = ['x', 'y', 'z', 'w'] as const;
 
-const validateChannelDescriptor = (input: SpatialAnimationChannel): void => {
+const validateChannelDescriptor = (input: AnimationClipChannel3D): void => {
   const { nodeIndex, path, itemSize } = input;
   const interpolation = input.interpolation ?? 'LINEAR';
 
@@ -66,7 +66,7 @@ const validateChannelDescriptor = (input: SpatialAnimationChannel): void => {
   }
 };
 
-const copyChannel = (input: SpatialAnimationChannel): ChannelData => {
+const copyChannel = (input: AnimationClipChannel3D): ChannelData => {
   validateChannelDescriptor(input);
   const { nodeIndex, path, itemSize } = input;
   const interpolation = input.interpolation ?? 'LINEAR';
@@ -204,7 +204,7 @@ const sampleChannel = (bound: BoundChannel, time: number): void => {
  * crossfades are hemisphere-aligned normalized linear blends. Masks should
  * include a whole rotation; additive quaternion composition is unsupported.
  */
-export class SpatialAnimationClip<E extends AnimationEvent = AnimationEvent> implements AnimationSource<E> {
+export class AnimationClip3D<E extends AnimationEvent = AnimationEvent> implements AnimationSource<E> {
   public readonly name: string;
   public readonly duration: number;
   public readonly loop: boolean;
@@ -213,7 +213,7 @@ export class SpatialAnimationClip<E extends AnimationEvent = AnimationEvent> imp
   public readonly paths: readonly string[];
   private readonly _channels: readonly ChannelData[];
 
-  public constructor(options: SpatialAnimationClipOptions<E>) {
+  public constructor(options: AnimationClipOptions3D<E>) {
     this.name = options.name ?? '';
     this.loop = options.loop ?? false;
     const seen = new Set<string>();

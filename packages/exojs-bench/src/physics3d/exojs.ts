@@ -144,7 +144,7 @@ export const native =
         origin.x = x;
         origin.z = z;
 
-        return world.raycast(origin, dir, 20)?.distance ?? -1;
+        return world.castRay(origin, dir, 20)?.distance ?? -1;
       },
       destroy() {
         world.destroy();

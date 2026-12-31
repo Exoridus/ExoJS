@@ -34,11 +34,11 @@ describe('SceneInteraction', () => {
 
     const observation = interaction.observe(root);
 
-    observation.release();
+    observation.destroy();
     expect(app.interaction.detachRoot).toHaveBeenCalledWith(root);
     expect(app.interaction.detachRoot).toHaveBeenCalledTimes(1);
 
-    observation.release();
+    observation.destroy();
     expect(app.interaction.detachRoot).toHaveBeenCalledTimes(1); // idempotent — no second detach
   });
 
@@ -76,7 +76,7 @@ describe('SceneInteraction', () => {
 
     const observation = interaction.observe(root);
 
-    observation.release();
+    observation.destroy();
     interaction.destroy();
 
     expect(app.interaction.detachRoot).toHaveBeenCalledTimes(1);
@@ -138,7 +138,7 @@ describe('SceneInteraction', () => {
 
     const observation = interaction.observe(root);
     interaction.suspend();
-    observation.release();
+    observation.destroy();
     vi.mocked(app.interaction.attachRoot).mockClear();
 
     interaction.resume();
@@ -163,11 +163,11 @@ describe('SceneInteraction.scope()', () => {
     const interaction = new SceneInteraction(app, () => SceneState.Active);
     const scope = interaction.scope(fakeRoot());
 
-    scope.release();
+    scope.destroy();
     expect(app.interaction.popScope).toHaveBeenCalledTimes(1);
     expect(scope.active).toBe(false);
 
-    scope.release();
+    scope.destroy();
     expect(app.interaction.popScope).toHaveBeenCalledTimes(1); // idempotent
   });
 
@@ -192,7 +192,7 @@ describe('SceneInteraction.scope()', () => {
     expect(app.interaction.pushScope).toHaveBeenNthCalledWith(1, rootA);
     expect(app.interaction.pushScope).toHaveBeenNthCalledWith(2, rootB);
 
-    scopeB.release();
+    scopeB.destroy();
 
     // Popped B, nothing needed re-pushing below it (A was never popped).
     expect(app.interaction.popScope).toHaveBeenCalledTimes(1);
@@ -212,7 +212,7 @@ describe('SceneInteraction.scope()', () => {
 
     vi.mocked(app.interaction.pushScope).mockClear();
 
-    scopeA.release(); // out-of-order: A is at the bottom, B and C are above it
+    scopeA.destroy(); // out-of-order: A is at the bottom, B and C are above it
 
     // Exactly one targeted popScope call for A's own token - InteractionSystem
     // finds and splices that entry itself, wherever it sits; B and C, still
@@ -269,7 +269,7 @@ describe('SceneInteraction.scope()', () => {
     vi.mocked(app.interaction.popScope).mockClear();
     vi.mocked(app.interaction.pushScope).mockClear();
 
-    scopeB.release(); // out-of-order release while suspended: must not touch the live system at all
+    scopeB.destroy(); // out-of-order release while suspended: must not touch the live system at all
 
     expect(app.interaction.popScope).not.toHaveBeenCalled();
     expect(app.interaction.pushScope).not.toHaveBeenCalled();
@@ -303,7 +303,7 @@ describe('SceneInteraction — dormancy (registration while not Active)', () => 
     const root = fakeRoot();
 
     const observation = interaction.observe(root);
-    observation.release();
+    observation.destroy();
 
     expect(app.interaction.detachRoot).not.toHaveBeenCalled();
   });
@@ -380,7 +380,7 @@ describe('SceneInteraction — dormancy (registration while not Active)', () => 
     const root = fakeRoot();
 
     const scope = interaction.scope(root);
-    scope.release();
+    scope.destroy();
 
     expect(app.interaction.pushScope).not.toHaveBeenCalled();
     expect(app.interaction.popScope).not.toHaveBeenCalled();

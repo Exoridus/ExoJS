@@ -237,14 +237,14 @@ describe('Text', () => {
 
     const shortWidth = text.textBounds.width;
 
-    expect(text.origin.x).toBeCloseTo(shortWidth / 2);
+    expect(text.pivot.x).toBeCloseTo(shortWidth / 2);
 
     text.text = 'Much longer caption';
 
     const longWidth = text.textBounds.width;
 
     expect(longWidth).toBeGreaterThan(shortWidth);
-    expect(text.origin.x).toBeCloseTo(longWidth / 2);
+    expect(text.pivot.x).toBeCloseTo(longWidth / 2);
   });
 
   test('an unanchored text keeps its origin at zero when the text changes', () => {
@@ -252,8 +252,8 @@ describe('Text', () => {
 
     text.text = 'Much longer caption';
 
-    expect(text.origin.x).toBe(0);
-    expect(text.origin.y).toBe(0);
+    expect(text.pivot.x).toBe(0);
+    expect(text.pivot.y).toBe(0);
   });
 
   test('style getter returns the current TextStyle', () => {
@@ -474,9 +474,9 @@ describe('Text', () => {
 
     text.setAnchor(0.5, 0.5);
 
-    expect(text.origin.x).toBeCloseTo(advance.width / 2);
-    expect(text.origin.y).toBeCloseTo(advance.height / 2);
-    expect(text.origin.x).not.toBeCloseTo(ink.x + ink.width / 2);
+    expect(text.pivot.x).toBeCloseTo(advance.width / 2);
+    expect(text.pivot.y).toBeCloseTo(advance.height / 2);
+    expect(text.pivot.x).not.toBeCloseTo(ink.x + ink.width / 2);
   });
 
   test('a laid-out text at the default anchor keeps its origin at zero', () => {
@@ -485,8 +485,8 @@ describe('Text', () => {
     const text = new Text('Hi');
 
     expect(text.pageQuads.length).toBeGreaterThan(0);
-    expect(text.origin.x).toBe(0);
-    expect(text.origin.y).toBe(0);
+    expect(text.pivot.x).toBe(0);
+    expect(text.pivot.y).toBe(0);
   });
 
   test('mutating the options object after construction does not re-flow the node', () => {

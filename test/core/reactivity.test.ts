@@ -1,7 +1,7 @@
 import { computed } from '#core/computed';
 import { createState } from '#core/createState';
 import { DestroyScope } from '#core/DestroyScope';
-import { Effect } from '#core/Effect';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
 import { observeSource, readObservable, untrack, withNativePreparation } from '#core/reactivity';
 import { ObservableSize } from '#math/ObservableSize';
@@ -263,7 +263,7 @@ describe('state tuples and decorators', () => {
     ).toThrow('unchanged');
     expect(read()).toBe(2);
     const cause = new Observable(0);
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       void cause.value;
       write(previous => previous + 1);
     });
@@ -302,7 +302,7 @@ describe('owned synchronous effects', () => {
     const events: string[] = [];
     const scope = new DestroyScope();
     scope.track(
-      new Effect(() => {
+      new ReactiveEffect(() => {
         const value = source.value;
         events.push(`run ${value}`);
 
@@ -330,7 +330,7 @@ describe('owned synchronous effects', () => {
     const run = vi.fn(() => {
       void parity.value;
     });
-    const effect = new Effect(run);
+    const effect = new ReactiveEffect(run);
     source.value = 3;
     expect(run).toHaveBeenCalledOnce();
     Observable.batch(() => {
@@ -345,7 +345,7 @@ describe('owned synchronous effects', () => {
     const source = new Observable(0);
     const seen: number[] = [];
     let cleanupThrows = true;
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       seen.push(source.value);
 
       return () => {
@@ -354,7 +354,7 @@ describe('owned synchronous effects', () => {
         }
       };
     });
-    const other = new Effect(() => {
+    const other = new ReactiveEffect(() => {
       void source.value;
     });
     expect(() => {
@@ -381,7 +381,7 @@ describe('owned synchronous effects', () => {
       return value;
     });
     const seen: number[] = [];
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       seen.push(derived.value);
     });
     expect(() => {
@@ -396,7 +396,7 @@ describe('owned synchronous effects', () => {
   test('destroy inside a rerun releases a newly returned cleanup immediately', () => {
     const source = new Observable(0);
     const cleaned: number[] = [];
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       const value = source.value;
 
       if (value === 1) {
@@ -418,13 +418,13 @@ describe('owned synchronous effects', () => {
     const source = new Observable(0);
     expect(
       () =>
-        new Effect(() => {
+        new ReactiveEffect(() => {
           source.value++;
         }),
     ).toThrow(RangeError);
     expect(source.subscriberCount).toBe(0);
     const calls = vi.fn();
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       void source.value;
       calls();
     });

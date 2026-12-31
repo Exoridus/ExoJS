@@ -142,7 +142,7 @@ describe('3D queries', () => {
         }))
         .filter(hit => Number.isFinite(hit.t))
         .sort((a, b) => a.t - b.t);
-      const actual = world.raycastAll(origin, dir, 10);
+      const actual = world.castRayAll(origin, dir, 10);
       totalHits += actual.length;
       expect(actual.map(h => h.body.id)).toEqual(hits.map(h => h.body.id));
 
@@ -153,7 +153,7 @@ describe('3D queries', () => {
         expect(x * dir.x + y * dir.y + z * dir.z).toBeLessThan(0);
       }
 
-      expect(world.raycast(origin, dir, 10)?.body).toBe(hits[0]?.body);
+      expect(world.castRay(origin, dir, 10)?.body).toBe(hits[0]?.body);
     }
 
     expect(totalHits).toBeGreaterThan(50);
@@ -205,11 +205,11 @@ describe('3D queries', () => {
     const world = new PhysicsWorld3D();
     const sensor = world.add(new PhysicsBody3D({ shape: sphere(), sensor: true, layer: 0x80000000, position: v(2) }));
     const solid = world.add(new PhysicsBody3D({ shape: box(), layer: 2, position: v(4) }));
-    const hits = world.raycastAll(v(), v(1), 5);
-    expect(world.raycast(v(), v(1), 5, { includeSensors: false })?.body).toBe(solid);
-    expect(world.raycast(v(), v(1), 5, { mask: 2 })?.body).toBe(solid);
-    expect(world.raycast(v(), v(1), 5, { mask: 1 })).toBeNull();
-    expect(world.raycast(v(), v(1), 1.49)).toBeNull();
+    const hits = world.castRayAll(v(), v(1), 5);
+    expect(world.castRay(v(), v(1), 5, { includeSensors: false })?.body).toBe(solid);
+    expect(world.castRay(v(), v(1), 5, { mask: 2 })?.body).toBe(solid);
+    expect(world.castRay(v(), v(1), 5, { mask: 1 })).toBeNull();
+    expect(world.castRay(v(), v(1), 1.49)).toBeNull();
     expect(world.overlapShape({ shape: box(5, 1, 1) }, { mask: 0x80000000 })).toEqual([sensor]);
     sensor.teleport(v(7));
     expect(hits.map(h => h.point.x)).toEqual([1.5, 3.5]);
@@ -230,16 +230,16 @@ describe('3D queries', () => {
     );
     expect(body.colliderPosition.x).toBeCloseTo(5, 10);
     expect(body.colliderPosition.y).toBeCloseTo(5, 10);
-    expect(world.raycast(v(5), v(0, 1), 10)?.distance).toBeCloseTo(3.8, 9);
-    expect(world.raycast(v(0, 5), v(1), 10)?.distance).toBeCloseTo(4.8, 9);
-    expect(world.raycast(v(0, 6.12), v(1), 10)?.distance).toBeCloseTo(4.84, 8);
+    expect(world.castRay(v(5), v(0, 1), 10)?.distance).toBeCloseTo(3.8, 9);
+    expect(world.castRay(v(0, 5), v(1), 10)?.distance).toBeCloseTo(4.8, 9);
+    expect(world.castRay(v(0, 6.12), v(1), 10)?.distance).toBeCloseTo(4.84, 8);
   });
 
   it('preserves sub-metre granularity far from the origin', () => {
     const world = new PhysicsWorld3D();
     const far = 1e8;
     const body = world.add(new PhysicsBody3D({ shape: sphere(0.25), position: v(far + 0.5, far, far) }));
-    expect(world.raycast(v(far, far, far), v(1), 1)?.distance).toBeCloseTo(0.25, 7);
+    expect(world.castRay(v(far, far, far), v(1), 1)?.distance).toBeCloseTo(0.25, 7);
     expect(world.overlapShape({ shape: sphere(0.24), position: v(far, far, far) })).toHaveLength(0);
     expect(world.overlapShape({ shape: sphere(0.26), position: v(far, far, far) })).toEqual([body]);
   });
@@ -308,7 +308,7 @@ it('agrees with convex distance minimization for skew boxes and capsule segments
 it('treats a zero shaft as a sphere and finds grazing contacts on nearly parallel shafts', () => {
   const world = new PhysicsWorld3D();
   const body = world.add(new PhysicsBody3D({ shape: capsule(0.25, 0), position: v(0, 0, 1) }));
-  expect(world.raycast(v(), v(0, 0, 1), 2)?.distance).toBeCloseTo(0.75, 8);
+  expect(world.castRay(v(), v(0, 0, 1), 2)?.distance).toBeCloseTo(0.75, 8);
   body.destroy();
   const shaft = world.add(new PhysicsBody3D({ shape: capsule(0.25, 4) }));
   const pose = { shape: capsule(0.25, 4), rotation: turnZ(1e-8) };
@@ -328,7 +328,7 @@ it('keeps a tip contact when nearly parallel shaft directions round to a unit do
 it('preserves a distant capsule shaft radius without producing an undefined normal', () => {
   const world = new PhysicsWorld3D();
   world.add(new PhysicsBody3D({ shape: capsule(0.25, 0.5), position: v(1e8) }));
-  const hit = world.raycast(v(), v(1), 1e8);
+  const hit = world.castRay(v(), v(1), 1e8);
   expect(hit?.distance).toBeCloseTo(1e8 - 0.25, 6);
   expect(hit?.normal.x).toBeCloseTo(-1, 7);
 });

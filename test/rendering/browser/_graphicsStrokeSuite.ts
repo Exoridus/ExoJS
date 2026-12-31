@@ -453,7 +453,7 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
           // The local floor selects analytic coverage without changing any expected width in this fixture.
           const minScreenWidth = policy === 'local' ? 0.1 : policy === 'minimum' ? 3.5 : 0;
           graphics.strokeOptions = { widthSpace: policy === 'screen' ? 'screen' : 'local', minScreenWidth };
-          graphics.setPosition(64.2, 64.3).setScale(scaleX, scaleY).setRotation(rotation).setSkew(skew, 0);
+          graphics.setPosition(64.2, 64.3).setScale(scaleX, scaleY).setRotation(rotation).setShear(skew, 0);
           const transform = graphics.getGlobalTransform();
           const tangent = Math.hypot(transform.a, transform.c);
           const expectedLocalWidth = (2 * Math.abs(transform.a * transform.d - transform.b * transform.c)) / tangent;

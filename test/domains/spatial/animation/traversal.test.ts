@@ -1,8 +1,8 @@
 import {
-  createSpatialAnimationController,
+  createModelAnimationController3D,
   RootMotion3D,
-  SpatialAnimationClip,
-  SpatialModelAnimationTarget,
+  AnimationClip3D,
+  ModelAnimationTarget3D,
   TwoBoneIk3D,
 } from '@codexo/exojs/animation';
 import { Quaternion, Vector3 } from '@codexo/exojs/math';
@@ -92,10 +92,10 @@ describe('fixed animation before collision and IK', () => {
       times: [0, 1],
       values: [0, 0, 0, x, 0, 0],
     });
-    const walk = new SpatialAnimationClip({ channels: [channel(0, 2), channel(1, 0)] });
-    const reach = new SpatialAnimationClip({ channels: [channel(0, 20), channel(1, 1)] });
-    const controller = createSpatialAnimationController({
-      target: new SpatialModelAnimationTarget([rig, a], new Map(), 'fixed'),
+    const walk = new AnimationClip3D({ channels: [channel(0, 2), channel(1, 0)] });
+    const reach = new AnimationClip3D({ channels: [channel(0, 20), channel(1, 1)] });
+    const controller = createModelAnimationController3D({
+      target: new ModelAnimationTarget3D([rig, a], new Map(), 'fixed'),
       clock: 'fixed',
       states: { walk },
       layers: { arm: { states: { reach }, initial: 'reach', mask: ['nodes/1'], weight: 0.5 } },

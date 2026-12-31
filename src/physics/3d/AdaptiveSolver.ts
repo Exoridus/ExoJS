@@ -5,7 +5,7 @@ import { scalar } from './math';
 import type { Pair } from './Pair';
 import { solve } from './SoftStep';
 import { SolverIslands } from './SolverIslands';
-import type { WorldOptions3D } from './WorldOptions3D';
+import type { PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 
 export interface AdaptiveSolverDiagnostics {
   substepsSolved: number;
@@ -50,7 +50,7 @@ export class AdaptiveSolver {
   private readonly _contactTolSq;
   private readonly _precision;
 
-  public constructor(quality: WorldOptions3D['quality'] = 'precision') {
+  public constructor(quality: PhysicsWorldOptions3D['quality'] = 'precision') {
     this._precision = quality === 'precision';
 
     if (typeof quality === 'object') {

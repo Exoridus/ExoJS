@@ -226,7 +226,7 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     this._pendingMode = mode;
     this._pendingResources = resources;
     this._pendingGlState = simulation;
-    this._drawCount = simulation === null ? mode.count : system.liveCount;
+    this._drawCount = simulation === null ? mode.count : system.slotUpperBound;
 
     return this;
   }

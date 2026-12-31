@@ -33,14 +33,14 @@ describe('ShapeSpawn', () => {
     const particles = system();
     particles.addSpawnModule(spawner);
     particles.update(Time.seconds(0));
-    expect(particles.liveCount).toBe(2);
+    expect(particles.slotUpperBound).toBe(2);
     expect(Array.from(particles._storage.seed.slice(0, 2))).toEqual([1, 0]);
     expect(Array.from(particles._storage.color.slice(0, 2))).toEqual([2, 1]);
     expect(Array.from(particles._storage.scaleX.slice(0, 2))).toEqual([2, 2]);
     spawner.progress = 1;
     particles.update(Time.seconds(0));
     particles.update(Time.seconds(0));
-    expect(particles.liveCount).toBe(4);
+    expect(particles.slotUpperBound).toBe(4);
     expect(spawner.emittedCount).toBe(4);
     particles.destroy();
   });
@@ -50,7 +50,7 @@ describe('ShapeSpawn', () => {
     const particles = system(2);
     particles.addSpawnModule(spawner);
     particles.update(Time.seconds(0));
-    expect(particles.liveCount).toBe(1);
+    expect(particles.slotUpperBound).toBe(1);
     particles.update(Time.seconds(0));
     particles.update(Time.seconds(0));
     expect(spawner.emittedCount).toBe(2);
@@ -134,7 +134,7 @@ describe('MorphToShape', () => {
     particles.addUpdateModule(morph);
     particles.update(Time.seconds(0.2));
     particles.update(Time.seconds(0.2));
-    expect(particles.liveCount).toBe(1);
+    expect(particles.slotUpperBound).toBe(1);
     expect(particles._storage.seed[0]).toBe(0xffffffff);
     expect(particles._storage.posX[0]).toBe(110);
     expect(particles._storage.posY[0]).toBe(60);

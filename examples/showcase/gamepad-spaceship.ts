@@ -13,7 +13,7 @@ import {
   Curve,
   Drag,
   ParticleSystem,
-  Range,
+  UniformDistribution,
   ScaleOverLifetime,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
@@ -115,7 +115,7 @@ class GamepadSpaceshipScene extends Scene {
     this.systems.add(this.particles);
     this.burst = new BurstSpawn({
       schedule: [{ time: 0, count: 70 }],
-      lifetime: new Range(0.35, 0.8),
+      lifetime: new UniformDistribution(0.35, 0.8),
       position: new Constant(new Vector(0, 0)),
       velocity: ConeDirection.omni(80, 420),
       scale: new Constant(new Vector(0.08, 0.08)),

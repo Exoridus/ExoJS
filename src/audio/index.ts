@@ -15,7 +15,7 @@ export {
   type InstrumentVoice,
 } from './AudioInstrument';
 export { AudioInstrumentBank, type InstrumentProgram } from './AudioInstrumentBank';
-export { AudioListener, type AudioListenerTarget } from './AudioListener';
+export { VirtualAudioListener, type VirtualAudioListenerTarget } from './VirtualAudioListener';
 export { AudioOutputClock, type AudioOutputClockSnapshot } from './AudioOutputClock';
 export { AudioRegion, type AudioRegionOptions } from './AudioRegion';
 export { AudioSend } from './AudioSend';

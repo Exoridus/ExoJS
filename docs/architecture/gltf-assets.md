@@ -255,7 +255,7 @@ All three extensions work as optional or required declarations. The glTF cooker 
 | Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
 | Additional material extensions          | Sheen, anisotropy, iridescence and other unsupported required extensions fail. Optional use retains only the core fallback.                                                      |
 
-Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
+Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createModelAnimationController3D`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
 
 ## Review an export before shipping
 

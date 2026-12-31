@@ -30,7 +30,7 @@ export {
   SpringJoint3D,
   WeldJoint3D,
 } from './Joint3D';
-export type { ContactModifier3D, ContactModifierContext3D, MaterialOptions3D } from './Material3D';
+export type { ContactModifier3D, ContactModifierContext3D, ContactMaterialOptions3D } from './Material3D';
 export { PhysicsBinding3D } from './PhysicsBinding3D';
 export { type BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 export * from './PhysicsWorld3D';
@@ -44,4 +44,4 @@ export {
   type TriangleMeshOptions3D,
 } from './Surface3D';
 export type { SwingEllipse3D } from './SwingEllipse';
-export type * from './WorldOptions3D';
+export type * from './PhysicsWorldOptions3D';

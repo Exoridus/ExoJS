@@ -3,7 +3,7 @@ import type { PointLike } from '#math/PointLike';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 
 import type { Light } from '#lighting/2d/lights/Light';
-import { SunLight } from '#lighting/2d/lights/SunLight';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import { outsideShadowReach, shadowBlockSize } from '#lighting/2d/occluders/shadowMap';
 
 export interface ShadowRowState {
@@ -58,7 +58,7 @@ export const activeSunCount = (lights: readonly Light[]): number => {
   let count = 0;
 
   for (const light of lights) {
-    if (light instanceof SunLight && light.enabled && light.intensity > 0) {
+    if (light instanceof DirectionalLight && light.enabled && light.intensity > 0) {
       count++;
     }
   }

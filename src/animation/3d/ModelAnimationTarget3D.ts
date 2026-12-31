@@ -25,7 +25,7 @@ const components = ['x', 'y', 'z', 'w'] as const;
  * where property is translation, rotation, scale, or weights. Only resolved channels are owned;
  * unanimated node properties retain their other writers' values.
  */
-export class SpatialModelAnimationTarget implements AnimationTarget {
+export class ModelAnimationTarget3D implements AnimationTarget {
   public readonly nodes: readonly Node3D[];
   public readonly animationClock: 'frame' | 'fixed';
   private readonly _poses: readonly NodePose[];
@@ -53,7 +53,7 @@ export class SpatialModelAnimationTarget implements AnimationTarget {
     this.animationClock = clock;
     this._poses = nodes.map((node, index) => {
       if (node.destroyed) {
-        throw new Error('SpatialModelAnimationTarget requires live nodes.');
+        throw new Error('ModelAnimationTarget3D requires live nodes.');
       }
 
       const morph = morphWeights.get(index) ?? null;

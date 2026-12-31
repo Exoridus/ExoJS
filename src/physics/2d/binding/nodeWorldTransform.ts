@@ -15,8 +15,8 @@ export const nodeWorldPosition = (node: SceneNode): Readonly<PointLike> => {
 
   if (typeof asNode.getWorldTransform === 'function') {
     const world = asNode.getWorldTransform();
-    const originX = asNode.origin?.x ?? 0;
-    const originY = asNode.origin?.y ?? 0;
+    const originX = asNode.pivot?.x ?? 0;
+    const originY = asNode.pivot?.y ?? 0;
 
     return { x: world.a * originX + world.b * originY + world.x, y: world.c * originX + world.d * originY + world.y };
   }

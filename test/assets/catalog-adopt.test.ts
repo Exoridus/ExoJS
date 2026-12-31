@@ -6,7 +6,7 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import type { LoaderScope } from '#assets/LoaderScope';
 import type { LoadingQueue } from '#assets/LoadingQueue';
-import { Json } from '#assets/tokens';
+import { JsonAsset } from '#assets/tokens';
 import { Application } from '#core/Application';
 import { logger } from '#core/Logger';
 import { materializeAssetTypes } from '#core/extensions/materialize';
@@ -542,7 +542,7 @@ describe('Loader._adopt', () => {
     expect(leaf.value).toEqual({ hp: 3 });
 
     // Bug: release(handle) couldn't resolve the key for this branch either.
-    const key = loader['_canonicalize'](Json, 'cfg.json').key;
+    const key = loader['_canonicalize'](JsonAsset, 'cfg.json').key;
     expect(loader['_residency']['_claims'].get(key)?.scopes.has(owner)).toBe(true);
 
     owner.release(leaf);
@@ -1020,7 +1020,7 @@ describe('Loader._adopt — retrying a failed catalog leaf (hardening)', () => {
     loader._adopt(leaf, original);
     await expect(leaf.loaded).rejects.toThrow();
 
-    const key = loader['_canonicalize'](Json, 'owned.json').key;
+    const key = loader['_canonicalize'](JsonAsset, 'owned.json').key;
     const claims = (): Set<LoaderScope> | undefined => loader['_residency']['_claims'].get(key)?.scopes;
 
     expect(claims()?.has(original)).toBe(true);
@@ -1071,7 +1071,7 @@ describe('Loader._adopt — retrying a failed catalog leaf (hardening)', () => {
     // rather than exercising a real eviction API that does not exist.
     leaf._fail(new Error('later failure'));
     (loader as unknown as { _residency: { _resources: Map<string, unknown> } })._residency._resources.delete(
-      loader['_canonicalize'](Json, 'stale.json').key,
+      loader['_canonicalize'](JsonAsset, 'stale.json').key,
     );
 
     expect(leaf.loadState).toBe('failed');

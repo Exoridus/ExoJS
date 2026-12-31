@@ -175,7 +175,7 @@ export class PhysicsBinding {
       return;
     }
 
-    const { x: originX, y: originY } = node.origin;
+    const { x: originX, y: originY } = node.pivot;
     const x = world.a * originX + world.b * originY + world.x;
     const y = world.c * originX + world.d * originY + world.y;
     const angle = Math.atan2(world.c, world.a);

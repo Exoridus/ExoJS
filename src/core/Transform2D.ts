@@ -58,7 +58,7 @@ const inverseDot = (a: number, x: number, b: number, y: number): number => {
  * Specialized 2D transform access owned by one node. Obtain it from
  * {@link SceneNode.transform}; it cannot replace a node's transform.
  *
- * Position, scale and origin are the node's existing vectors. Rotation and
+ * Position, scale and pivot are the node's existing vectors. Rotation and
  * shear use degrees. Matrix and coordinate queries require caller-owned
  * output storage, preserving cached state without allocating query results.
  * World queries cross retained render boundaries; render-relative matrices
@@ -85,8 +85,8 @@ export class Transform2D {
   }
 
   /** General pivot in local units; geometry-relative anchor remains on the drawable. */
-  public get origin(): ObservableVector {
-    return this._owner().origin;
+  public get pivot(): ObservableVector {
+    return this._owner().pivot;
   }
 
   public get rotation(): number {

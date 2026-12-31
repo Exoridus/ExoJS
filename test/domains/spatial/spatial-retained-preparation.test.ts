@@ -15,7 +15,7 @@ const identity = (): number[] => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
 
 // The reference uses authored TRS and ordinary arithmetic, never cached matrices or prepared membership.
 const referenceLocal = (node: Node3D): number[] => {
-  const { position: p, rotation: q, scale: s, origin: o } = node.transform;
+  const { position: p, rotation: q, scale: s, pivot: o } = node.transform;
   const length = Math.hypot(q.x, q.y, q.z, q.w);
   const x = q.x / length;
   const y = q.y / length;
@@ -180,7 +180,7 @@ describe('automatic retained spatial preparation', () => {
       for (let index = 0; index < 32; index++) {
         const mesh = new Mesh3D(geometry, material).setPosition(index, index / 3, -index / 7);
         mesh.rotation.set(0.13, -0.22, 0.07, 0.91);
-        mesh.transform.origin.set(0.2, -0.1, 0.4);
+        mesh.transform.pivot.set(0.2, -0.1, 0.4);
         parent.addChild(mesh);
         meshes.push(mesh);
       }
@@ -689,7 +689,7 @@ describe('automatic retained spatial preparation', () => {
           case 7:
             root.scale.set(1, frame % 3 === 0 ? 0 : -1, 2);
             mesh.getWorldMatrix();
-            mesh.transform.origin.set(0.2, -0.1, frame % 4);
+            mesh.transform.pivot.set(0.2, -0.1, frame % 4);
             break;
         }
       }

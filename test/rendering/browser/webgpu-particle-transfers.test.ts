@@ -1,11 +1,11 @@
 import { Time } from '@codexo/exojs';
 import {
-  DeathModule,
+  ParticleDeathModule,
   type ParticleBatch,
   type ParticleDeathContext,
   particlesExtension,
   ParticleSystem,
-  UpdateModule,
+  ParticleUpdateModule,
 } from '@codexo/exojs/vfx';
 
 import { materializeRendererBindings } from '#core/extensions/materialize';
@@ -18,7 +18,7 @@ import { ParticleShape } from '../../../src/vfx/particles/sampling/ParticleShape
 import { ShapeCorrespondence } from '../../../src/vfx/particles/sampling/ShapeCorrespondence';
 import { createWebGl2TestBackend, createWebGpuTestBackend } from './_backendSetup';
 
-class SeedColor extends UpdateModule {
+class SeedColor extends ParticleUpdateModule {
   public override apply(particles: ParticleBatch): void {
     for (let i = 0; i < particles.count; i++) {
       if (particles.isAlive(i)) {
@@ -39,7 +39,7 @@ class SeedColor extends UpdateModule {
   }
 }
 
-class CaptureDeaths extends DeathModule {
+class CaptureDeaths extends ParticleDeathModule {
   public readonly records: ParticleDeathContext[] = [];
 
   public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {

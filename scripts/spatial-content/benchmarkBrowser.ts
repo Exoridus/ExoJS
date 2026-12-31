@@ -1,6 +1,6 @@
 import { Application, Color, Scene } from '@codexo/exojs';
 import { type AnimationController } from '@codexo/exojs/animation';
-import { createSpatialAnimationController } from '@codexo/exojs/animation';
+import { createModelAnimationController3D } from '@codexo/exojs/animation';
 import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/rendering/3d';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
@@ -174,7 +174,7 @@ class ContentScene extends Scene {
         } else {
           instance.removeComponent(controller);
           controller = instance.addComponent(
-            createSpatialAnimationController({
+            createModelAnimationController3D({
               target: instance.animationTarget,
               states: { locomotion: { clip: locomotion, loop: true } },
               initial: 'locomotion',

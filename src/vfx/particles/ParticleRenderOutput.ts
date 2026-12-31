@@ -85,8 +85,8 @@ export class ParticleRenderOutput extends Drawable {
     return this._texture ?? this.particleSystem.texture;
   }
 
-  public get liveCount(): number {
-    return this.particleSystem.destroyed ? 0 : this.particleSystem.liveCount;
+  public get slotUpperBound(): number {
+    return this.particleSystem.destroyed ? 0 : this.particleSystem.slotUpperBound;
   }
 
   public getParticleTransform(): Matrix {

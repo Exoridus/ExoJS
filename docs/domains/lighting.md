@@ -52,7 +52,7 @@ Colour and data stay separate. Albedo textures are sRGB colour, and light and am
 
 Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geometry. Rendering an object does not automatically register an occluder. An `AlphaOccluder` thresholds the source texture's alpha before tint or material shading. CPU extraction cannot synchronously trace a GPU-only render texture, and cached outlines do not follow arbitrary pixel deformation. GPU masks sample the current drawable texture directly, including live render textures, and apply each caster's threshold before combining silhouettes.
 
-`SunLight` casts parallel shadows in its travel direction. Its shadow strips cover the visible view; `fieldMargin` extends collection beyond that view so upstream walls can shadow visible receivers before entering the picture. The default margin is `0.25` of the view size on each side. Choose enough margin to include the upstream casters the scene needs as the camera moves or zooms.
+`DirectionalLight` casts parallel shadows in its travel direction. Its shadow strips cover the visible view; `fieldMargin` extends collection beyond that view so upstream walls can shadow visible receivers before entering the picture. The default margin is `0.25` of the view size on each side. Choose enough margin to include the upstream casters the scene needs as the camera moves or zooms.
 
 ## Filter light through a thin sheet
 

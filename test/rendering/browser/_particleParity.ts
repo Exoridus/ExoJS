@@ -15,7 +15,7 @@ import {
   RotateOverLifetime,
   ScaleOverLifetime,
   Turbulence,
-  type UpdateModule,
+  type ParticleUpdateModule,
   VelocityOverLifetime,
 } from '@codexo/exojs/vfx';
 
@@ -34,7 +34,7 @@ const gradient = (): ColorGradient =>
 
 export const particleParityFixtures: ReadonlyArray<{
   name: string;
-  modules: () => UpdateModule[];
+  modules: () => ParticleUpdateModule[];
   seed?: (system: ParticleSystem) => void;
 }> = [
   { name: 'integration', modules: () => [] },

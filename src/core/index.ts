@@ -19,14 +19,14 @@ export type { ComponentNode, ComponentNodeRuntime, ComponentRoot, ComponentRunti
 export type { ComponentQueryComponents, ComponentQueryNode, ComponentQueryRow } from './ComponentQuery';
 export { ComponentQuery } from './ComponentQuery';
 export { computed } from './computed';
-export type { ConnectivityState, NetworkMode } from './Connectivity';
+export type { NetworkMode } from './Connectivity';
 export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
 export { createState, type StateReader, type StateSetter } from './createState';
 export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
-export { Effect, type EffectCallback } from './Effect';
+export { ReactiveEffect, type ReactiveEffectCallback } from './ReactiveEffect';
 export type { FrameBudget } from './FrameBudget';
 export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
@@ -199,4 +199,4 @@ export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanva
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
 export { ResponsiveCanvasSizing, type ResponsiveCanvasSizingOptions } from '#core/sizing/ResponsiveCanvasSizing';
-export type { AssetEntry, Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';
+export type { Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';

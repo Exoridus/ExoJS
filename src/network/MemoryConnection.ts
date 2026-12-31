@@ -32,7 +32,7 @@ export class MemoryConnection implements NetworkConnection {
     return [a, b];
   }
 
-  public readonly latest = true;
+  public readonly supportsLatestDelivery = true;
   public readonly bufferedBytes = 0;
 
   public get queued(): number {

@@ -34,7 +34,7 @@ const setPose = (node: SceneNode, pose: Pose): void => {
   node.setPosition(pose.x, pose.y);
   node.setRotation(pose.rotation);
   node.setScale(pose.scaleX, pose.scaleY);
-  node.setOrigin(pose.originX, pose.originY);
+  node.setPivot(pose.originX, pose.originY);
   node.setShear(pose.shearX, pose.shearY);
 };
 
@@ -57,13 +57,13 @@ describe('owned Transform2D', () => {
     expect(node.transform).toBe(transform);
     expect(transform.position).toBe(node.position);
     expect(transform.scale).toBe(node.scale);
-    expect(transform.origin).toBe(node.origin);
+    expect(transform.pivot).toBe(node.pivot);
     transform.position.set(13, 27);
     transform.scale.set(2, 3);
-    transform.origin.set(4, 5);
+    transform.pivot.set(4, 5);
     transform.rotation = 37;
     transform.setShear(12, -9);
-    expect([node.x, node.y, node.scale.x, node.scale.y, node.origin.x, node.origin.y, node.rotation, node.shearX, node.shearY]).toEqual([
+    expect([node.x, node.y, node.scale.x, node.scale.y, node.pivot.x, node.pivot.y, node.rotation, node.shearX, node.shearY]).toEqual([
       13, 27, 2, 3, 4, 5, 37, 12, -9,
     ]);
     node.setPosition(-1, -2).setRotation(90).setShear(-14, 23);
@@ -259,13 +259,13 @@ describe('shear terminology and compatibility', () => {
     const legacy = new SceneNode();
     setPose(canonical, childPose);
     legacy.setPosition(childPose.x, childPose.y).setRotation(childPose.rotation).setScale(childPose.scaleX, childPose.scaleY);
-    legacy.setOrigin(childPose.originX, childPose.originY).setSkew(childPose.shearX, childPose.shearY);
+    legacy.setPivot(childPose.originX, childPose.originY).setShear(childPose.shearX, childPose.shearY);
 
     expect(canonical.getTransform().equals(legacy.getTransform())).toBe(true);
-    canonical.skewX = 25;
+    canonical.shearX = 25;
     canonical.shearY = -17;
     expect(canonical.shearX).toBe(25);
-    expect(canonical.skewY).toBe(-17);
+    expect(canonical.shearY).toBe(-17);
     canonical.destroy();
     legacy.destroy();
   });

@@ -1,6 +1,6 @@
 import type { Texture } from '#rendering/texture/Texture';
 
-import type { SpatialAnimationClip } from '#animation/3d/SpatialAnimationClip';
+import type { AnimationClip3D } from '#animation/3d/AnimationClip3D';
 import { type MorphTargetData3D, MorphTargets3D } from '#rendering/3d/deformation/MorphTargets3D';
 import { SkeletonDefinition3D } from '#skeleton/3d/SkeletonDefinition3D';
 import { SkinWeights3D } from '#rendering/3d/deformation/SkinWeights3D';
@@ -59,7 +59,7 @@ export interface GltfModelData {
   readonly textures: ReadonlyMap<string, Texture>;
   readonly accessors: readonly GltfAccessor[];
   readonly skins: readonly GltfSkinDefinition[];
-  readonly animations: readonly SpatialAnimationClip[];
+  readonly animations: readonly AnimationClip3D[];
   readonly diagnostics: readonly GltfDiagnostic[];
   readonly budget: DecodeBudget;
   readonly copyright: string;
@@ -172,7 +172,7 @@ export class GltfModel<Schema extends GltfSchema = GltfSchema> {
   public readonly accessors: readonly GltfAccessorMetadata[];
   public readonly skins: readonly SkeletonDefinition3D[];
   public readonly skinDefinitions: readonly GltfSkinMetadata[];
-  public readonly animations: readonly SpatialAnimationClip[];
+  public readonly animations: readonly AnimationClip3D[];
   public readonly diagnostics: readonly GltfDiagnostic[];
   public readonly copyright: string;
   public readonly generator: string;

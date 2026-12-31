@@ -9,7 +9,7 @@ describe('camera targeting with an explicit transform origin', () => {
   test.each(['perspective', 'orthographic'] as const)('lookAt centers its target with a nonzero origin for %s projection', projection => {
     const camera = new Camera3D({ projection });
     camera.position.set(0, 0, 10);
-    camera.transform.origin.set(2, 1, 0);
+    camera.transform.pivot.set(2, 1, 0);
     const target = new Vector3();
     const projected = new Vector3();
     const eye = camera.getWorldMatrix().transformPoint(new Vector3(), new Vector3());
@@ -30,7 +30,7 @@ describe('camera targeting with an explicit transform origin', () => {
     const parent = new Node3D().setPosition(3, 4, 5).setRotationEuler(0.7).setScale(2, 3, 4);
     const camera = new Camera3D();
     parent.addChild(camera);
-    camera.transform.origin.set(2, 1, 0);
+    camera.transform.pivot.set(2, 1, 0);
     const projected = new Vector3();
 
     try {
@@ -49,7 +49,7 @@ describe('camera targeting with an explicit transform origin', () => {
 
   test.each([1, -1])('preserves pivoted lookAt through local depth scale sign %s', sign => {
     const camera = new Camera3D().setPosition(2, 4, 10).setScale(2, 3, sign * 4);
-    camera.transform.origin.set(0.2, 0.1, 0.3);
+    camera.transform.pivot.set(0.2, 0.1, 0.3);
     const target = new Vector3(-2, 1, 0);
     const eye = camera.getWorldMatrix().transformPoint(new Vector3(), new Vector3());
     camera.lookAt(target).sync('webgpu');

@@ -65,7 +65,7 @@ describe('PhysicsBinding3D', () => {
     expect(() => binding.syncToPhysics()).toThrow();
     expect(() => binding.sync()).toThrow();
     parent.scale.set(1, 1, 1);
-    node.transform.origin.x = 1;
+    node.transform.pivot.x = 1;
     expect(() => binding.sync()).toThrow();
     parent.destroy();
     expect(() => binding.sync()).toThrow();

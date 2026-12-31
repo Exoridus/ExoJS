@@ -90,7 +90,7 @@ export class PhysicsBinding3D {
       throw new Error('Physics binding needs live participants.');
     }
 
-    const origin = this.node.transform.origin;
+    const origin = this.node.transform.pivot;
 
     if (origin.x || origin.y || origin.z) {
       throw new RangeError('Bind a node with zero origin.');

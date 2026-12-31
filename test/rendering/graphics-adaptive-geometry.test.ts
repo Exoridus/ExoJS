@@ -318,7 +318,7 @@ describe('Graphics adaptive ownership and projection', () => {
     graphics.fillStyle = gradientPaint();
     graphics.drawCircle(0, 0, 0.005);
     graphics.setScale(500, 300);
-    parent.setScale(3, 0.5).setSkew(55, -10).setRotation(37);
+    parent.setScale(3, 0.5).setShear(55, -10).setRotation(37);
     parent.addChild(graphics);
     const mesh = graphics.getChildAt(0);
     const { collect, target } = createCollector(2);

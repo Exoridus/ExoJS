@@ -1,17 +1,11 @@
 import type {
   ParticleShaderContribution,
-  ParticleTextureBinding,
   ParticleUniformField,
   ParticleUniformPrimitive,
 } from './ParticleShaderContribution';
 
-/** Compatibility names for the backend-neutral shader resource schema. */
-export type WgslPrimitive = ParticleUniformPrimitive;
-export type WgslUniformField = ParticleUniformField;
-export type WgslTextureBinding = ParticleTextureBinding;
-
 /**
- * What an {@link UpdateModule} contributes to the system's composite compute
+ * What an {@link ParticleUpdateModule} contributes to the system's composite compute
  * shader. `body` runs once per particle in the inner main function, with
  * these locals in scope:
  *
@@ -52,7 +46,7 @@ export interface WgslContribution extends ParticleShaderContribution {}
  *
  * Used by the codegen to size the system's combined uniform buffer.
  */
-export const getWgslUniformByteSize = (fields: readonly WgslUniformField[]): number => {
+export const getWgslUniformByteSize = (fields: readonly ParticleUniformField[]): number => {
   let offset = 0;
   let maxAlign = 4;
 
@@ -68,7 +62,7 @@ export const getWgslUniformByteSize = (fields: readonly WgslUniformField[]): num
 };
 
 /** Per-WGSL-primitive size and alignment in bytes. */
-export const getWgslFieldLayout = (type: WgslPrimitive): { size: number; align: number } => {
+export const getWgslFieldLayout = (type: ParticleUniformPrimitive): { size: number; align: number } => {
   switch (type) {
     case 'f32':
     case 'i32':

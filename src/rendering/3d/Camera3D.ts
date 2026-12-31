@@ -5,7 +5,7 @@ import { Vector3, type Vector3Like } from '#math/Vector3';
 
 import { Node3D } from './Node3D';
 
-export interface SpatialCameraOptions {
+export interface CameraOptions3D {
   readonly projection?: 'perspective' | 'orthographic';
   /** Vertical field of view, in radians. */
   readonly fovY?: number;
@@ -81,7 +81,7 @@ export class Camera3D extends Node3D {
   private _aspect = NaN;
   private _version = 0;
 
-  public constructor(options: SpatialCameraOptions = {}) {
+  public constructor(options: CameraOptions3D = {}) {
     super();
     this.projection = options.projection ?? 'perspective';
     this.fovY = options.fovY ?? Math.PI / 3;
@@ -192,7 +192,7 @@ export class Camera3D extends Node3D {
     rightScratch.set(m[0]!, m[4]!, m[8]!);
     upScratch.set(m[1]!, m[5]!, m[9]!);
     backScratch.set(m[2]!, m[6]!, m[10]!);
-    const origin = this.transform.origin;
+    const origin = this.transform.pivot;
     const px = x + rightScratch.x * scale.x * origin.x + upScratch.x * scale.y * origin.y + backScratch.x * scale.z * origin.z;
     const py = y + rightScratch.y * scale.x * origin.x + upScratch.y * scale.y * origin.y + backScratch.y * scale.z * origin.z;
     const pz = z + rightScratch.z * scale.x * origin.x + upScratch.z * scale.y * origin.y + backScratch.z * scale.z * origin.z;

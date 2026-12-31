@@ -45,7 +45,7 @@ Birth snapshots are collected before the integration step for newly observed par
 
 The queue bounds accepted deliveries with `eventCapacity`; inherited depth is limited by `maxEventDepth`; target storage and `maxParticles` bound each child emission. Overflow is counted in `droppedEvents`, saturating at `Number.MAX_SAFE_INTEGER`; the last update's deliveries appear in `deliveredEvents`. Tiny positive intervals remain bounded even when the mathematical crossing count exceeds the numeric range. Clear/destruction invalidate pending snapshots. Explicit events appended during delivery remain subject to the same finite budget. These safeguards bound visual work; they do not promise lossless delivery for authoritative gameplay. Such a consumer must choose a budget and overflow policy appropriate to its gameplay contract.
 
-Existing `DeathModule` and `SpawnOnDeath` are preserved. Their GPU path uses asynchronous bounded staging, not the new synchronous queue. GPU-to-GPU sub-emitter propagation, child allocation entirely on the device and GPU collision-event queues are not implemented by this event API. Adding any synchronous event module to a live GPU system takes the existing GPU-to-CPU transition, which clears live device-integrated particles.
+Existing `ParticleDeathModule` and `SpawnOnDeath` are preserved. Their GPU path uses asynchronous bounded staging, not the new synchronous queue. GPU-to-GPU sub-emitter propagation, child allocation entirely on the device and GPU collision-event queues are not implemented by this event API. Adding any synchronous event module to a live GPU system takes the existing GPU-to-CPU transition, which clears live device-integrated particles.
 
 ## Coordinates, moving sources and visual collision
 

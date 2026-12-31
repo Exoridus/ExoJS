@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import { QuaternionAnimationSource } from '#animation/3d/QuaternionAnimationSource';
 import { QuaternionLayerBlending } from '#animation/3d/quaternionBlending';
-import { SpatialAnimationTarget } from '#animation/3d/SpatialAnimationTarget';
+import { NodeAnimationTarget3D } from '#animation/3d/NodeAnimationTarget3D';
 import { Node3D } from '#rendering/3d/Node3D';
 
 const rotateY = (radians: number): Quaternion => new Quaternion().setFromAxisAngle({ x: 0, y: 1, z: 0 }, radians);
@@ -22,7 +22,7 @@ describe('native spatial animation through the existing controller and system', 
       ],
       events: [{ time: 0.75, name: 'before-half' }],
     });
-    const controller = new AnimationController({ target: new SpatialAnimationTarget(node), states: { spin: source } });
+    const controller = new AnimationController({ target: new NodeAnimationTarget3D(node), states: { spin: source } });
     const system = new AnimationSystem();
     const events: number[] = [];
     controller.onEvent.add(() => {
@@ -47,7 +47,7 @@ describe('native spatial animation through the existing controller and system', 
   test('rotation-only clips leave unanimated position and scale to their other writers', () => {
     const node = new Node3D();
     const controller = new AnimationController({
-      target: new SpatialAnimationTarget(node),
+      target: new NodeAnimationTarget3D(node),
       states: { spin: new QuaternionAnimationSource({ keys: [[0, rotateY(Math.PI / 2)]], duration: 1 }) },
     });
     controller.update(0);
@@ -63,7 +63,7 @@ describe('native spatial animation through the existing controller and system', 
 
   test('shortest-hemisphere crossfades traverse 180 degrees instead of reversing through zero', () => {
     const node = new Node3D();
-    const target = new SpatialAnimationTarget(node);
+    const target = new NodeAnimationTarget3D(node);
     const controller = new AnimationController({
       target,
       states: {
@@ -125,7 +125,7 @@ describe('native spatial animation through the existing controller and system', 
     start.identity();
     end.identity();
     event.time = 10;
-    const controller = new AnimationController({ target: new SpatialAnimationTarget(node), states: { hold: source } });
+    const controller = new AnimationController({ target: new NodeAnimationTarget3D(node), states: { hold: source } });
     controller.update(0.5);
     expect(Math.abs(node.rotation.y)).toBe(1);
     expect(node.rotation.w).toBe(0);
@@ -137,7 +137,7 @@ describe('native spatial animation through the existing controller and system', 
   test('a completed full turn fades to rest without cancelling opposite quaternion representations', () => {
     const node = new Node3D();
     const controller = new AnimationController({
-      target: new SpatialAnimationTarget(node),
+      target: new NodeAnimationTarget3D(node),
       states: {
         spin: new QuaternionAnimationSource({
           keys: [
@@ -167,7 +167,7 @@ describe('native spatial animation through the existing controller and system', 
   test('a partial spatial rotation layer takes the short arc across the opposite signed half-turn', () => {
     const node = new Node3D();
     const controller = new AnimationController({
-      target: new SpatialAnimationTarget(node),
+      target: new NodeAnimationTarget3D(node),
       states: { left: new QuaternionAnimationSource({ keys: [[0, rotateY((170 * Math.PI) / 180)]], duration: 1 }) },
       layers: {
         upper: {
@@ -191,7 +191,7 @@ describe('native spatial animation through the existing controller and system', 
   test('ordinary position and scale clips use the same spatial target on the fixed clock', () => {
     const node = new Node3D();
     node.rotation.set(0, 0, 0, 1000);
-    const target = new SpatialAnimationTarget(node, 'fixed');
+    const target = new NodeAnimationTarget3D(node, 'fixed');
     const controller = new AnimationController({
       target,
       states: {
@@ -249,9 +249,9 @@ describe('native spatial animation through the existing controller and system', 
     expect(() => new QuaternionAnimationSource({ keys: [[0, rotateY(0)]], events: [{ time: 1, name: 'outside' }] })).toThrow('events');
     expect(() => new QuaternionAnimationSource({ keys: [[0, rotateY(0)]], path: '__proto__.rotation' })).toThrow('path');
     const node = new Node3D();
-    const target = new SpatialAnimationTarget(node);
+    const target = new NodeAnimationTarget3D(node);
     node.destroy();
     expect(() => target.animationApplied()).toThrow('destroyed');
-    expect(() => new SpatialAnimationTarget(node)).toThrow('live');
+    expect(() => new NodeAnimationTarget3D(node)).toThrow('live');
   });
 });

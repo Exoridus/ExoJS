@@ -1,9 +1,9 @@
 import {
-  type SpatialAnimationChannel,
-  SpatialAnimationClip,
-  type SpatialAnimationInterpolation,
-  type SpatialAnimationPath,
-} from '#animation/3d/SpatialAnimationClip';
+  type AnimationClipChannel3D,
+  AnimationClip3D,
+  type AnimationClipInterpolation3D,
+  type AnimationClipPath3D,
+} from '#animation/3d/AnimationClip3D';
 
 import type { GltfAccessor } from './GltfAccessor';
 import {
@@ -171,10 +171,10 @@ export const readGltfSkins = (
 interface GltfAnimationSampler {
   readonly input: GltfAccessor;
   readonly output: GltfAccessor;
-  readonly interpolation: SpatialAnimationInterpolation;
+  readonly interpolation: AnimationClipInterpolation3D;
 }
 
-const animationItemSize = (path: SpatialAnimationPath, node: GltfNodeDefinition, meshes: readonly GltfMeshDefinition[]): number => {
+const animationItemSize = (path: AnimationClipPath3D, node: GltfNodeDefinition, meshes: readonly GltfMeshDefinition[]): number => {
   if (path === 'rotation') {
     return 4;
   }
@@ -217,7 +217,7 @@ const checkRotationOutput = (
 
 const checkAnimationOutput = (
   sampler: GltfAnimationSampler,
-  targetPath: SpatialAnimationPath,
+  targetPath: AnimationClipPath3D,
   itemSize: number,
   path: string,
   checkedRotations: Map<GltfAccessor, Set<number>>,
@@ -244,7 +244,7 @@ export const readGltfAnimations = (
   meshes: readonly GltfMeshDefinition[],
   accessors: readonly GltfAccessor[],
   budget: DecodeBudget,
-): readonly SpatialAnimationClip[] => {
+): readonly AnimationClip3D[] => {
   const copies = new Map<GltfAccessor, Float32Array>();
   const checkedTimes = new Set<GltfAccessor>();
   const checkedRotations = new Map<GltfAccessor, Set<number>>();
@@ -301,7 +301,7 @@ export const readGltfAnimations = (
           checkedTimes.add(input);
         }
 
-        return { input, output, interpolation: interpolation as SpatialAnimationInterpolation };
+        return { input, output, interpolation: interpolation as AnimationClipInterpolation3D };
       });
       const sourceChannels = array(source.channels, `${path}.channels`, GLTF_LIMITS.animationChannels);
 
@@ -310,7 +310,7 @@ export const readGltfAnimations = (
       }
 
       const targets = new Set<string>();
-      const channels: SpatialAnimationChannel[] = [];
+      const channels: AnimationClipChannel3D[] = [];
       let duration = 0;
 
       for (const [channelIndex, value] of sourceChannels.entries()) {
@@ -347,7 +347,7 @@ export const readGltfAnimations = (
           continue;
         }
 
-        const targetPath = target.path as SpatialAnimationPath;
+        const targetPath = target.path as AnimationClipPath3D;
 
         if (!['translation', 'rotation', 'scale', 'weights'].includes(targetPath)) {
           fail(`${channelPath}.target.path`, 'unsupported animation target property.', 'unsupported');
@@ -373,7 +373,7 @@ export const readGltfAnimations = (
         const { input, output, interpolation } = sampler;
         checkAnimationOutput(sampler, targetPath, itemSize, channelPath, checkedRotations);
 
-        // SpatialAnimationClip copies key data to share it safely across instances.
+        // AnimationClip3D copies key data to share it safely across instances.
         budget.add((input.count + output.count * output.components) * 8, channelPath);
         channels.push({
           nodeIndex,
@@ -385,7 +385,7 @@ export const readGltfAnimations = (
         });
       }
 
-      return new SpatialAnimationClip({ name: name(source.name, `${path}.name`), channels, duration });
+      return new AnimationClip3D({ name: name(source.name, `${path}.name`), channels, duration });
     }),
   );
 };

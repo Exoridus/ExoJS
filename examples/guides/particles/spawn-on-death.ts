@@ -1,14 +1,14 @@
-import { type ParticleSystem, type SpawnModule, SpawnOnDeath } from '@codexo/exojs/vfx';
+import { type ParticleSystem, type ParticleSpawnModule, SpawnOnDeath } from '@codexo/exojs/vfx';
 
 declare const system: ParticleSystem;
 declare const childSystem: ParticleSystem;
-declare const childBurst: SpawnModule;
+declare const childBurst: ParticleSpawnModule;
 
 // #region guide:spawn-on-death
 system.addDeathModule(
   new SpawnOnDeath(
     childSystem, // target ParticleSystem
-    childBurst, // SpawnModule that spawns into childSystem
+    childBurst, // ParticleSpawnModule that spawns into childSystem
     3, // spawn childBurst.apply(...) this many times
   ),
 );

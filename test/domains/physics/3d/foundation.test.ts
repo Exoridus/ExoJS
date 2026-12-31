@@ -35,7 +35,7 @@ it('owns colliders atomically and preserves handles through re-registration', ()
   expect(() => body.addCollider(a)).toThrow();
   const world = new PhysicsWorld3D();
   world.add(body);
-  expect(world.raycast(v(10), v(-1), 20)?.collider).toBe(b);
+  expect(world.castRay(v(10), v(-1), 20)?.collider).toBe(b);
   const id = b.id;
   world.remove(body);
   world.add(body);

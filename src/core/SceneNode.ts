@@ -53,12 +53,12 @@ enum SceneNodeTransformFlags {
   Translation = 1 << 0,
   Rotation = 1 << 1,
   Scaling = 1 << 2,
-  Origin = 1 << 3,
+  Pivot = 1 << 3,
   Shear = 1 << 5,
   Transform = SceneNodeTransformFlags.Translation |
     SceneNodeTransformFlags.Rotation |
     SceneNodeTransformFlags.Scaling |
-    SceneNodeTransformFlags.Origin |
+    SceneNodeTransformFlags.Pivot |
     SceneNodeTransformFlags.Shear,
   TransformInverse = 1 << 4,
   GlobalTransform = 1 << 8, // own _globalTransform is stale
@@ -76,7 +76,7 @@ enum SceneNodeTransformFlags {
 export enum SceneNodeVectorChannel {
   Position,
   Scale,
-  Origin,
+  Pivot,
   Anchor,
 }
 
@@ -124,15 +124,15 @@ const describeComponent = (component: Component<ComponentNode>): string => compo
 
 /**
  * Transform-bearing leaf in the scene-graph hierarchy. Carries position,
- * rotation, scale, shear and origin. Implements {@link Collidable} so any node
+ * rotation, scale, shear and pivot. Implements {@link Collidable} so any node
  * can participate directly in the SAT collision pipeline via its AABB or
  * rotated/sheared quad.
  *
- * The normalized `anchor` convenience that derives `origin` from a layout box
+ * The normalized `anchor` convenience that derives `pivot` from a layout box
  * lives on {@link Drawable}: it needs a box to measure, which a node that
  * carries no geometry of its own does not have.
  *
- * Transform state is dirty-flag-cached: position/rotation/scale/shear/origin
+ * Transform state is dirty-flag-cached: position/rotation/scale/shear/pivot
  * mutations invalidate the local transform; either kind of mutation also
  * invalidates the global transform (own + descendants) and the bounds rect
  * for this node and every {@link Container} ancestor up the parent chain.
@@ -176,28 +176,10 @@ export class SceneNode implements Collidable {
   private _transform2D: Transform2D | null = null;
   protected _position: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Position, 0, 0);
   protected _scale: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Scale, 1, 1);
-  protected _origin: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Origin, 0, 0);
+  protected _pivot: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Pivot, 0, 0);
   protected _rotation = 0;
   protected _shearX = 0;
   protected _shearY = 0;
-
-  /** @deprecated Use `_shearX`; retained for subclasses of the previous transform contract. */
-  protected get _skewX(): number {
-    return this._shearX;
-  }
-
-  protected set _skewX(value: number) {
-    this._shearX = value;
-  }
-
-  /** @deprecated Use `_shearY`; retained for subclasses of the previous transform contract. */
-  protected get _skewY(): number {
-    return this._shearY;
-  }
-
-  protected set _skewY(value: number) {
-    this._shearY = value;
-  }
 
   protected _sin = 0;
   protected _cos = 1;
@@ -361,14 +343,14 @@ export class SceneNode implements Collidable {
     this._scale.copy(scale);
   }
 
-  public get origin(): ObservableVector {
+  public get pivot(): ObservableVector {
     synchronizeNode(this);
 
-    return this._origin;
+    return this._pivot;
   }
 
-  public set origin(origin: AbstractVector) {
-    this._origin.copy(origin);
+  public set pivot(pivot: AbstractVector) {
+    this._pivot.copy(pivot);
   }
 
   public get parent(): Container | null {
@@ -463,24 +445,6 @@ export class SceneNode implements Collidable {
     }
   }
 
-  /** @deprecated Use {@link shearX}. The angle and axis semantics are unchanged. */
-  public get skewX(): number {
-    return this.shearX;
-  }
-
-  public set skewX(degrees: number) {
-    this.shearX = degrees;
-  }
-
-  /** @deprecated Use {@link shearY}. The angle and axis semantics are unchanged. */
-  public get skewY(): number {
-    return this.shearY;
-  }
-
-  public set skewY(degrees: number) {
-    this.shearY = degrees;
-  }
-
   public get isAlignedBox(): boolean {
     return this.rotation % 90 === 0 && this._shearX === 0 && this._shearY === 0;
   }
@@ -519,13 +483,8 @@ export class SceneNode implements Collidable {
     return this;
   }
 
-  /** @deprecated Use {@link setShear}. The angle and axis semantics are unchanged. */
-  public setSkew(x: number, y: number = x): this {
-    return this.setShear(x, y);
-  }
-
-  public setOrigin(x: number, y: number = x): this {
-    this._origin.set(x, y);
+  public setPivot(x: number, y: number = x): this {
+    this._pivot.set(x, y);
 
     return this;
   }
@@ -575,13 +534,13 @@ export class SceneNode implements Collidable {
     }
 
     if (this._rotation || this._shearX !== 0 || this._shearY !== 0) {
-      const { x, y } = this._origin;
+      const { x, y } = this._pivot;
 
       this._transform.x = x * -this._transform.a - y * this._transform.b + this._position.x;
       this._transform.y = x * -this._transform.c - y * this._transform.d + this._position.y;
     } else {
-      this._transform.x = this._origin.x * -this._scale.x + this._position.x;
-      this._transform.y = this._origin.y * -this._scale.y + this._position.y;
+      this._transform.x = this._pivot.x * -this._scale.x + this._position.x;
+      this._transform.y = this._pivot.y * -this._scale.y + this._position.y;
     }
 
     return this;
@@ -1081,7 +1040,7 @@ export class SceneNode implements Collidable {
     this._transform.destroy();
     this._position.destroy();
     this._scale.destroy();
-    this._origin.destroy();
+    this._pivot.destroy();
     this.flags.destroy();
 
     this._globalTransform.destroy();
@@ -1345,7 +1304,7 @@ export class SceneNode implements Collidable {
 
   /**
    * Routes a change from one of this node's reactive {@link ObservableVector}
-   * components (position/scale/origin) to the matching dirty path. The vectors
+   * components (position/scale/pivot) to the matching dirty path. The vectors
    * carry only a numeric channel, so this single handler replaces the bound
    * closures they used to allocate per node. {@link Drawable} extends it with
    * the anchor channel the same way - one override, still no closures.
@@ -1359,7 +1318,7 @@ export class SceneNode implements Collidable {
       case SceneNodeVectorChannel.Scale:
         this._setScalingDirty();
         break;
-      case SceneNodeVectorChannel.Origin:
+      case SceneNodeVectorChannel.Pivot:
         this._setOriginDirty();
         break;
     }
@@ -1464,7 +1423,7 @@ export class SceneNode implements Collidable {
 
   /**
    * @internal - aggregate transform-dirty stamp for this node's
-   * subtree: own-transform mutations (position/rotation/scale/shear/origin) at
+   * subtree: own-transform mutations (position/rotation/scale/shear/pivot) at
    * or below. Orthogonal to {@link _contentRevision} - a content change does
    * not bump it and it does not bump content. Read by {@link RetainedContainer}
    * to detect a transform-only descendant move (patch rows) vs. a content
@@ -1609,7 +1568,7 @@ export class SceneNode implements Collidable {
   }
 
   /**
-   * Tail of every own-transform mutation path (position/rotation/scale/origin/
+   * Tail of every own-transform mutation path (position/rotation/scale/pivot/
    * shear). Cascades bounds (flag-based, revision-independent) and stamps ONLY
    * the transform channel - NOT content: an own-transform
    * move no longer invalidates a retained fragment, so an enclosing
@@ -1677,7 +1636,7 @@ export class SceneNode implements Collidable {
   }
 
   private _setOriginDirty(): void {
-    this.flags.addMask(SceneNodeTransformFlags.Origin);
+    this.flags.addMask(SceneNodeTransformFlags.Pivot);
     this._invalidateSubtreeTransform();
     this._markOwnTransformDirty();
   }

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { ParticleEvent } from '../../../src/vfx/particles/events/ParticleEvent';
 import { ParticleEventModule } from '../../../src/vfx/particles/events/ParticleEventModule';
 import { CollideWithDistanceField } from '../../../src/vfx/particles/modules/CollideWithDistanceField';
-import { SpawnModule } from '../../../src/vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
 import { SurfaceSpawn } from '../../../src/vfx/particles/modules/SurfaceSpawn';
 import type { ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
@@ -24,7 +24,7 @@ class Collisions extends ParticleEventModule {
   }
 }
 
-class Emit extends SpawnModule {
+class Emit extends ParticleSpawnModule {
   public constructor(private readonly count: number) {
     super();
   }

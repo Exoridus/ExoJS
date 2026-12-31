@@ -14,7 +14,7 @@
  */
 
 import type { PolygonObject, TileMapObject, TileProperties } from '@codexo/exojs/tilemap';
-import { ObjectKind, ObjectLayer, TileMap } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind, ObjectLayer, TileMap } from '@codexo/exojs/tilemap';
 import { describe, expectTypeOf, it } from 'vitest';
 
 const EntityType = { Spawn: 'spawn', Trigger: 'trigger', Pickup: 'pickup' } as const;
@@ -28,19 +28,19 @@ type LevelObjects = {
   [EntityType.Pickup]: { item: 'coin' | 'gem'; amount: number };
 };
 
-describe('ObjectKind value object', () => {
+describe('TileMapObjectKind value object', () => {
   it('is a frozen string map whose members are the wire-format literals', () => {
-    expectTypeOf(ObjectKind.Rectangle).toEqualTypeOf<'rectangle'>();
-    expectTypeOf(ObjectKind.Polygon).toEqualTypeOf<'polygon'>();
-    expectTypeOf(ObjectKind.Tile).toEqualTypeOf<'tile'>();
+    expectTypeOf(TileMapObjectKind.Rectangle).toEqualTypeOf<'rectangle'>();
+    expectTypeOf(TileMapObjectKind.Polygon).toEqualTypeOf<'polygon'>();
+    expectTypeOf(TileMapObjectKind.Tile).toEqualTypeOf<'tile'>();
   });
 
-  it('ObjectKind type is the union of the seven object literals', () => {
-    expectTypeOf<ObjectKind>().toEqualTypeOf<'rectangle' | 'ellipse' | 'polygon' | 'polyline' | 'point' | 'tile' | 'text'>();
+  it('TileMapObjectKind type is the union of the seven object literals', () => {
+    expectTypeOf<TileMapObjectKind>().toEqualTypeOf<'rectangle' | 'ellipse' | 'polygon' | 'polyline' | 'point' | 'tile' | 'text'>();
   });
 
-  it('TileMapObjectKind remains a structural alias of ObjectKind', () => {
-    expectTypeOf<import('@codexo/exojs/tilemap').TileMapObjectKind>().toEqualTypeOf<ObjectKind>();
+  it('TileMapObjectKind remains a structural alias of TileMapObjectKind', () => {
+    expectTypeOf<import('@codexo/exojs/tilemap').TileMapObjectKind>().toEqualTypeOf<TileMapObjectKind>();
   });
 });
 
@@ -78,7 +78,7 @@ describe('ObjectLayer typed accessors (schema is opt-in)', () => {
   it('byKind narrows to the matching geometry member type', () => {
     const layer = new ObjectLayer<LevelObjects>({ id: 1 });
 
-    type Polys = ReturnType<typeof layer.byKind<typeof ObjectKind.Polygon>>;
+    type Polys = ReturnType<typeof layer.byKind<typeof TileMapObjectKind.Polygon>>;
     expectTypeOf<Polys>().toEqualTypeOf<PolygonObject[]>();
     // PolygonObject carries `points`; the narrowing exposes it.
     expectTypeOf<Polys[number]['points']>().toEqualTypeOf<ReadonlyArray<{ readonly x: number; readonly y: number }>>();

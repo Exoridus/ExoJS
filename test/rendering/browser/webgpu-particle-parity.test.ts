@@ -1,7 +1,7 @@
 import { Time } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
 import { Texture } from '@codexo/exojs/rendering';
-import { DeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
+import { ParticleDeathModule, type ParticleDeathContext, particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
@@ -18,7 +18,7 @@ import {
 import { particleParityFixtures, seedParticleParity } from './_particleParity';
 import { expectPixelNear } from './_pixels';
 
-class RecordDeaths extends DeathModule {
+class RecordDeaths extends ParticleDeathModule {
   public readonly records: ParticleDeathContext[] = [];
 
   public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {

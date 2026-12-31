@@ -1,7 +1,7 @@
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -15,7 +15,7 @@ import type { WgslContribution } from './WgslContribution';
  * number of noise cells per simulation unit, and the time scale the rate at which the potential
  * drifts. CPU, WebGL2 and WebGPU evaluate the same integer lattice hash.
  */
-export class CurlNoise extends UpdateModule {
+export class CurlNoise extends ParticleUpdateModule {
   public strength: number;
   public frequency: number;
   public timeScale: number;

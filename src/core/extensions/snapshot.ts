@@ -1,10 +1,11 @@
-import type { AssetEntry, Extension, RendererBinding, SerializerBinding } from './Extension';
+import type { AnyAssetType } from '#assets/AssetType';
+import type { Extension, RendererBinding, SerializerBinding } from './Extension';
 
 // @internal
 export interface ExtensionSnapshot {
   readonly extensions: ReadonlyArray<Readonly<Extension>>;
   readonly renderers: readonly RendererBinding[];
-  readonly assets: readonly AssetEntry[];
+  readonly assets: readonly AnyAssetType[];
   readonly serializers: readonly SerializerBinding[];
 }
 
@@ -145,7 +146,7 @@ export const buildSnapshot = (input: readonly Extension[]): ExtensionSnapshot =>
 
   // Flatten in topological (post-order) order - deps before dependents.
   const renderers: RendererBinding[] = [];
-  const assets: AssetEntry[] = [];
+  const assets: AnyAssetType[] = [];
   const serializers: SerializerBinding[] = [];
 
   for (const ext of ordered) {

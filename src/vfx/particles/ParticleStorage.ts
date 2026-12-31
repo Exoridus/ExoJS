@@ -27,7 +27,7 @@ export interface ParticleTimingChannel {
 /**
  * The live particles of one system, addressed by semantic channel.
  *
- * This is the bulk surface an {@link UpdateModule} and a
+ * This is the bulk surface an {@link ParticleUpdateModule} and a
  * {@link ParticleRenderMode} operate on. Channels are named for what they mean;
  * how they are packed - one array per component today, something else tomorrow -
  * is the simulation's business and may change. A loop reads the channel it needs

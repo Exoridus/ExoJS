@@ -8,7 +8,7 @@ import type { Lighting } from '../../../src/lighting/2d/Lighting';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
-import { SunLight } from '../../../src/lighting/2d/lights/SunLight';
+import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 
 interface ShadowMaps {
   readonly _shadowMap: DataTexture<TextureFormat.Rgba32F>;
@@ -277,7 +277,7 @@ describe('lightmap shadow row cache', () => {
   test('reuses sun rows until their direction or view geometry changes', () => {
     const app = fakeApp();
     const lighting = new LightmapLighting(app, { ambient: Color.black });
-    const sun = lighting.add(new SunLight());
+    const sun = lighting.add(new DirectionalLight());
 
     addWall(lighting);
     lighting.update();

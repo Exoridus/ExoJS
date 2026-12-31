@@ -29,17 +29,6 @@ export interface RendererBinding<Target extends Drawable = Drawable> {
 }
 
 /**
- * One entry of an {@link Extension}'s `assets` list: a first-class
- * {@link AssetType}.
- *
- * The type carries its own stable identity, identity hooks, source codec and
- * factory provider, and is installed on the applications that list it and on no
- * other - importing the module that defines it installs nothing.
- * @advanced
- */
-export type AssetEntry = AnyAssetType;
-
-/**
  * Binds a {@link SceneNode} type to a {@link NodeSerializer} under a stable
  * type name, so an extension's own node types participate in
  * {@link Scene.serialize}/{@link Scene.deserialize}. Pure descriptor - the
@@ -88,7 +77,7 @@ export interface Extension {
   readonly id: string;
   readonly dependencies?: readonly Extension[];
   readonly renderers?: readonly RendererBinding[];
-  readonly assets?: readonly AssetEntry[];
+  readonly assets?: readonly AnyAssetType[];
   readonly serializers?: readonly SerializerBinding[];
   /**
    * Set this application up for whatever the binding arrays cannot express - an

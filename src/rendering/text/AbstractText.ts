@@ -209,7 +209,7 @@ export abstract class AbstractText extends Drawable {
     }
 
     // Consumed BEFORE the pass runs, so the re-entrant read inside
-    // `_updateOrigin()` below sees a settled node instead of recursing.
+    // `_updatePivot()` below sees a settled node instead of recursing.
     const hint = this._consumePendingHint();
 
     if (hint === null || hint === 'tint') {
@@ -229,7 +229,7 @@ export abstract class AbstractText extends Drawable {
     // An anchor is a fraction of the bounds, so a node whose text just changed
     // width has to re-derive its origin - otherwise a centred label drifts
     // left as it grows. Mirrors what Sprite does when it switches sub-frame.
-    this._updateOrigin();
+    this._updatePivot();
     this._onLayout?.();
   }
 
@@ -398,10 +398,10 @@ export abstract class AbstractText extends Drawable {
    * position by the left/top padding. The typographic box is what a caller
    * means by "centre this caption".
    */
-  protected override _updateOrigin(): void {
+  protected override _updatePivot(): void {
     const { x, y } = this.anchor;
 
-    this.setOrigin(this._advance.width * x, this._advance.height * y);
+    this.setPivot(this._advance.width * x, this._advance.height * y);
   }
 
   /**

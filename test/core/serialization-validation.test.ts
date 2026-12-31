@@ -273,10 +273,10 @@ describe('serialization validation — numeric common fields', () => {
     expect(container.rotation).toBe(0);
     expect(container.scale.x).toBe(1);
     expect(container.scale.y).toBe(1);
-    expect(container.skewX).toBe(0);
-    expect(container.skewY).toBe(0);
-    expect(container.origin.x).toBe(0);
-    expect(container.origin.y).toBe(0);
+    expect(container.shearX).toBe(0);
+    expect(container.shearY).toBe(0);
+    expect(container.pivot.x).toBe(0);
+    expect(container.pivot.y).toBe(0);
     expect(container.zIndex).toBe(0);
   });
 
@@ -306,9 +306,9 @@ describe('serialization validation — numeric common fields', () => {
     original.y = -5;
     original.rotation = 30;
     original.scale.set(2, 0.5);
-    original.skewX = 5;
-    original.skewY = -5;
-    original.origin.set(3, 4);
+    original.shearX = 5;
+    original.shearY = -5;
+    original.pivot.set(3, 4);
     original.zIndex = 2;
     original.tabIndex = 1;
     original.cullArea = new Rectangle(1, 2, 3, 4);
@@ -322,10 +322,10 @@ describe('serialization validation — numeric common fields', () => {
     expect(restored.rotation).toBe(30);
     expect(restored.scale.x).toBe(2);
     expect(restored.scale.y).toBe(0.5);
-    expect(restored.skewX).toBe(5);
-    expect(restored.skewY).toBe(-5);
-    expect(restored.origin.x).toBe(3);
-    expect(restored.origin.y).toBe(4);
+    expect(restored.shearX).toBe(5);
+    expect(restored.shearY).toBe(-5);
+    expect(restored.pivot.x).toBe(3);
+    expect(restored.pivot.y).toBe(4);
     expect(restored.zIndex).toBe(2);
     expect(restored.tabIndex).toBe(1);
     expect(restored.cullArea).toMatchObject({ x: 1, y: 2, width: 3, height: 4 });

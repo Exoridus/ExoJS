@@ -7,7 +7,7 @@ import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 import type { RayHit3D } from './RayQuery';
 import type { ShapeHit3D } from './ShapeCast';
-import type { QueryFilter3D, ShapeQuery3D } from './WorldOptions3D';
+import type { QueryFilter3D, ShapeQuery3D } from './PhysicsWorldOptions3D';
 import { matchesQuery } from './WorldQueries3D';
 
 /** Capsule dimensions are in meters. Position is the center of the capsule. Positive Y is up. */
@@ -111,7 +111,7 @@ export class CharacterController3D {
 
   /** Probe solid geometry with this actor's collision filters. */
   public probe(origin: V, direction: V, distance: number): RayHit3D | null {
-    return this._world.raycast(origin, direction, distance, this._filter);
+    return this._world.castRay(origin, direction, distance, this._filter);
   }
 
   /** Sweep the movement capsule without moving or pushing. The hit is borrowed until the next sweep or move. */
@@ -385,7 +385,7 @@ export class CharacterController3D {
     const offset = this._radius / Math.sqrt(n.x * n.x + n.z * n.z);
     foot.x -= offset * n.x;
     foot.z -= offset * n.z;
-    const ray = this._world.raycast(foot, step.set(0, -1, 0), this._bottom + this._height + this._skin, this._filter);
+    const ray = this._world.castRay(foot, step.set(0, -1, 0), this._bottom + this._height + this._skin, this._filter);
 
     if (!ray || ray.normal.y < this._cos) {
       return false;
@@ -428,7 +428,7 @@ export class CharacterController3D {
     foot.x += p.x;
     foot.z += p.z;
     foot.y += 4 * this._skin;
-    const ray = this._world.raycast(foot, this._step.set(0, -1, 0), 8 * this._skin, this._filter);
+    const ray = this._world.castRay(foot, this._step.set(0, -1, 0), 8 * this._skin, this._filter);
 
     if (!ray || ray.normal.y < this._cos) {
       return false;

@@ -91,7 +91,7 @@ describe('structural — WebGL2 particles', () => {
     withParticleHarness(256, harness => {
       const { root, system } = buildParticleScene(100);
 
-      expect(system.liveCount).toBe(100);
+      expect(system.slotUpperBound).toBe(100);
       expect(measureFrame(harness, root).instances).toBe(100);
 
       root.destroy();
@@ -102,7 +102,7 @@ describe('structural — WebGL2 particles', () => {
     withParticleHarness(64, harness => {
       const { root, system } = buildParticleScene(500);
 
-      expect(system.liveCount).toBe(500);
+      expect(system.slotUpperBound).toBe(500);
       // Previously clamped to the batch size, silently dropping 436 particles.
       expect(measureFrame(harness, root).instances).toBe(500);
 

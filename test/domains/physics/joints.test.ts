@@ -1104,7 +1104,7 @@ describe('revolute chain stability', () => {
 
   const hangChain = (
     links: number,
-    options: { subStepCount?: number; enableSleeping?: boolean; contacts?: boolean } = {},
+    options: { substeps?: number; enableSleeping?: boolean; contacts?: boolean } = {},
   ): { world: PhysicsWorld; chain: readonly PhysicsBody[] } => {
     const { contacts = true, ...worldOptions } = options;
     const world = new PhysicsWorld({ gravity: { x: 0, y: GRAVITY }, ...worldOptions });
@@ -1175,11 +1175,11 @@ describe('revolute chain stability', () => {
     });
   }
 
-  for (const subStepCount of [1, 2, 4, 8, 16]) {
-    it(`gives a kicked chain no energy back at ${String(subStepCount)} sub-steps`, () => {
+  for (const substeps of [1, 2, 4, 8, 16]) {
+    it(`gives a kicked chain no energy back at ${String(substeps)} sub-steps`, () => {
       // Contacts off entirely: they are the only sink in this scene, and with
       // them gone the joints are the only thing left that could be a source.
-      const { world, chain } = hangChain(8, { subStepCount, contacts: false, enableSleeping: false });
+      const { world, chain } = hangChain(8, { substeps, contacts: false, enableSleeping: false });
       const tip = chain[chain.length - 1]!;
 
       tip.linearVelocityX = 400;
@@ -1353,8 +1353,8 @@ describe('prismatic joint softness', () => {
 describe('weld chain energy', () => {
   const WINDOW = 600;
 
-  const cantilever = (links: number, subStepCount: number): { world: PhysicsWorld; chain: readonly PhysicsBody[] } => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: GRAVITY }, subStepCount, enableSleeping: false });
+  const cantilever = (links: number, substeps: number): { world: PhysicsWorld; chain: readonly PhysicsBody[] } => {
+    const world = new PhysicsWorld({ gravity: { x: 0, y: GRAVITY }, substeps, enableSleeping: false });
     const chain: PhysicsBody[] = [];
     let previous = world.add(new PhysicsBody({ type: 'static', position: { x: 0, y: 200 } }));
 
@@ -1386,9 +1386,9 @@ describe('weld chain energy', () => {
       0,
     );
 
-  for (const subStepCount of [2, 4, 8]) {
-    it(`gives a kicked welded arm no energy back at ${String(subStepCount)} sub-steps`, () => {
-      const { world, chain } = cantilever(4, subStepCount);
+  for (const substeps of [2, 4, 8]) {
+    it(`gives a kicked welded arm no energy back at ${String(substeps)} sub-steps`, () => {
+      const { world, chain } = cantilever(4, substeps);
       const tip = chain[chain.length - 1]!;
 
       // Solving a weld against its frame-start arms and error returns more

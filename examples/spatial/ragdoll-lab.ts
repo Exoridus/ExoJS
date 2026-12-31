@@ -314,7 +314,7 @@ class RagdollScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(x, y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 30);
+    const hit = this.physics.castRay(ray.origin, ray.direction, 30);
     let body = hit?.body;
 
     if (body?.type !== 'dynamic') {

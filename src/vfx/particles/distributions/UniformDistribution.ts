@@ -6,7 +6,7 @@
  * is below `max` mathematically, but floating-point rounding can land on `max`
  * for some bounds - do not rely on an exclusive upper bound.
  */
-export class Range implements Distribution<number> {
+export class UniformDistribution implements Distribution<number> {
   public constructor(
     public min: number,
     public max: number,

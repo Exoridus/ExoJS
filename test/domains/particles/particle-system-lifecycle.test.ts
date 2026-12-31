@@ -3,11 +3,11 @@ import { Rectangle } from '@codexo/exojs/math';
 import { Spritesheet, Texture } from '@codexo/exojs/rendering';
 
 import { Constant } from '../../../src/vfx/particles/distributions/Constant';
-import { Range } from '../../../src/vfx/particles/distributions/Range';
-import { VectorRange } from '../../../src/vfx/particles/distributions/VectorRange';
+import { UniformDistribution } from '../../../src/vfx/particles/distributions/UniformDistribution';
+import { UniformVectorDistribution } from '../../../src/vfx/particles/distributions/UniformVectorDistribution';
 import { ApplyForce } from '../../../src/vfx/particles/modules/ApplyForce';
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
-import { DeathModule } from '../../../src/vfx/particles/modules/DeathModule';
+import { ParticleDeathModule } from '../../../src/vfx/particles/modules/ParticleDeathModule';
 import { RateSpawn } from '../../../src/vfx/particles/modules/RateSpawn';
 import { SpawnOnDeath } from '../../../src/vfx/particles/modules/SpawnOnDeath';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
@@ -201,7 +201,7 @@ describe('ParticleSystem module registries', () => {
       system.emit()!.lifetime = lifetime;
     }
 
-    class ClearModules extends DeathModule {
+    class ClearModules extends ParticleDeathModule {
       public onDeath(owner: ParticleSystem): void {
         if (++callbacks === clearOnCallback) {
           owner.clearDeathModules();
@@ -212,10 +212,10 @@ describe('ParticleSystem module registries', () => {
     system.addDeathModule(new ClearModules());
     system.update(tick(0.2));
 
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
     expect(system.aliveCount).toBe(1);
     system.update(tick(0.2));
-    expect(system.liveCount).toBe(1);
+    expect(system.slotUpperBound).toBe(1);
     expect(system.aliveCount).toBe(1);
     expect(callbacks).toBe(clearOnCallback);
 
@@ -234,7 +234,7 @@ describe('ParticleSystem module registries', () => {
 
     expired.lifetime = 0.1;
 
-    class ClearOnDeath extends DeathModule {
+    class ClearOnDeath extends ParticleDeathModule {
       public onDeath(owner: ParticleSystem): void {
         callbacks++;
         owner.clearParticles();
@@ -245,7 +245,7 @@ describe('ParticleSystem module registries', () => {
       }
     }
 
-    class UnexpectedDeath extends DeathModule {
+    class UnexpectedDeath extends ParticleDeathModule {
       public onDeath(): void {
         laterCallbacks++;
       }
@@ -255,7 +255,7 @@ describe('ParticleSystem module registries', () => {
     system.addDeathModule(new UnexpectedDeath());
     system.update(tick(0.2));
 
-    expect(system.liveCount).toBe(emitReplacement ? 1 : 0);
+    expect(system.slotUpperBound).toBe(emitReplacement ? 1 : 0);
     expect(system.aliveCount).toBe(emitReplacement ? 1 : 0);
     system.update(tick(0.1));
     expect(callbacks).toBe(1);
@@ -334,7 +334,7 @@ describe('ParticleSystem.aliveCount', () => {
     // normal compaction path (simulates a GPU-mode dead hole).
     system._storage.alive[1] = 0;
 
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
     expect(system.aliveCount).toBe(2);
   });
 });
@@ -346,11 +346,11 @@ describe('ParticleSystem.clearParticles', () => {
     system.addSpawnModule(new RateSpawn({ rate: new Constant(100), lifetime: new Constant(10) }));
     system.update(tick(1));
 
-    expect(system.liveCount).toBeGreaterThan(0);
+    expect(system.slotUpperBound).toBeGreaterThan(0);
 
     system.clearParticles();
 
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
     expect(Array.from(system._storage.alive)).toEqual(new Array(8).fill(0));
     expect(Array.from(system._storage.lifetime)).toEqual(new Array(8).fill(0));
     expect(Array.from(system._storage.elapsed)).toEqual(new Array(8).fill(0));
@@ -365,11 +365,11 @@ describe('ParticleSystem.destroy', () => {
     system.addUpdateModule(new ApplyForce(0, 1));
     system.update(tick(0.1));
 
-    expect(system.liveCount).toBeGreaterThan(0);
+    expect(system.slotUpperBound).toBeGreaterThan(0);
 
     system.destroy();
 
-    expect(system.liveCount).toBe(0);
+    expect(system.slotUpperBound).toBe(0);
     expect(system.spawnModules.length).toBe(0);
     expect(system.updateModules.length).toBe(0);
     expect(Array.from(system._storage.alive)).toEqual(new Array(4).fill(0));
@@ -383,12 +383,12 @@ describe('RateSpawn — capacity exhaustion and full field config', () => {
     system.addSpawnModule(new RateSpawn({ rate: new Constant(1000), lifetime: new Constant(10) }));
 
     system.update(tick(1));
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
 
     // A further tick can't spawn more (system stays full) and must not throw
     // despite the accumulator having built up a large fractional backlog.
     system.update(tick(1));
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
   });
 
   test('applies rotation, tint, and textureIndex distributions to spawned particles', () => {
@@ -398,16 +398,16 @@ describe('RateSpawn — capacity exhaustion and full field config', () => {
       new RateSpawn({
         rate: new Constant(10),
         lifetime: new Constant(5),
-        rotation: new Range(90, 90),
+        rotation: new UniformDistribution(90, 90),
         tint: new Constant(new Color(255, 0, 0, 1)),
         textureIndex: new Constant(2),
       }),
     );
 
     system.update(tick(0.1));
-    expect(system.liveCount).toBeGreaterThan(0);
+    expect(system.slotUpperBound).toBeGreaterThan(0);
 
-    for (let i = 0; i < system.liveCount; i++) {
+    for (let i = 0; i < system.slotUpperBound; i++) {
       expect(system._storage.rotations[i]).toBeCloseTo(90);
       expect(system._storage.color[i] & 0xff).toBe(255); // red channel of packed RGBA
       expect(system._storage.frame[i]).toBe(2);
@@ -423,7 +423,7 @@ describe('BurstSpawn — capacity exhaustion and full field config', () => {
 
     system.update(tick(0.1));
 
-    expect(system.liveCount).toBe(3);
+    expect(system.slotUpperBound).toBe(3);
   });
 
   test('applies position/velocity/scale/rotation/tint/textureIndex distributions', () => {
@@ -433,10 +433,10 @@ describe('BurstSpawn — capacity exhaustion and full field config', () => {
       new BurstSpawn({
         schedule: [{ time: 0, count: 4 }],
         lifetime: new Constant(5),
-        position: new VectorRange(1, 1, 2, 2),
-        velocity: new VectorRange(3, 3, 4, 4),
-        scale: new VectorRange(5, 5, 6, 6),
-        rotation: new Range(45, 45),
+        position: new UniformVectorDistribution(1, 1, 2, 2),
+        velocity: new UniformVectorDistribution(3, 3, 4, 4),
+        scale: new UniformVectorDistribution(5, 5, 6, 6),
+        rotation: new UniformDistribution(45, 45),
         rotationSpeed: new Constant(0),
         tint: new Constant(new Color(0, 255, 0, 1)),
         textureIndex: new Constant(1),
@@ -444,9 +444,9 @@ describe('BurstSpawn — capacity exhaustion and full field config', () => {
     );
 
     system.update(tick(0.1));
-    expect(system.liveCount).toBe(4);
+    expect(system.slotUpperBound).toBe(4);
 
-    for (let i = 0; i < system.liveCount; i++) {
+    for (let i = 0; i < system.slotUpperBound; i++) {
       // update() integrates position by velocity * dt in the same frame the
       // particles are spawned in, so posX/posY have already advanced by
       // velX/velY * 0.1 from their spawn position.
@@ -469,7 +469,7 @@ describe('GPU death delivery failures', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const seen: number[] = [];
 
-    class ThrowOnFirst extends DeathModule {
+    class ThrowOnFirst extends ParticleDeathModule {
       public onDeath(_owner: ParticleSystem, death: { x: number }): void {
         seen.push(death.x);
 

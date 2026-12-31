@@ -103,7 +103,7 @@ describe('physics world teardown retention', () => {
     const hits = world.queryAabb(bounds);
     world.forEachAabbHit(bounds, undefined, () => undefined);
     const shape = new BoxShape(4, 4);
-    const hit = world.shapeCast(shape, { x: -20, y: 0 }, { x: 40, y: 0 });
+    const hit = world.castShape(shape, { x: -20, y: 0 }, { x: 40, y: 0 });
     const query = retainedState(world)._query;
 
     expect(query._scratchHits.length).toBeGreaterThan(0);

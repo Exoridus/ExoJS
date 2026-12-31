@@ -191,7 +191,7 @@ export class AabbTreeBroadPhase implements BroadPhase, SpatialIndex {
     maxDistance: number,
     callback: (collider: Collider) => void,
   ): void {
-    this._tree.rayCast(originX, originY, dirX, dirY, maxDistance, callback);
+    this._tree.queryRayCandidates(originX, originY, dirX, dirY, maxDistance, callback);
   }
 
   /** Drop `collider`'s leaf and every pair referencing it. Called when a collider is destroyed. */

@@ -55,7 +55,7 @@ describe('3D world persistent convex pair cache integration', () => {
 
     world.overlapShape({ shape: hull, position: v(5.2, 0.2, 0) });
     world.castShape({ shape: hull, position: v(3, 0, 0) }, v(4, 0, 0));
-    world.raycast(v(3, 0, 0), v(1, 0, 0), 10);
+    world.castRay(v(3, 0, 0), v(1, 0, 0), 10);
 
     expect(store.size).toBe(sizeBefore);
     expect(store.get(c, d)?.stamp).toBe(stampBefore);

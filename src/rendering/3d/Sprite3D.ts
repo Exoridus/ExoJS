@@ -16,7 +16,7 @@ import type { BillboardMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 import { UnlitMaterial3D } from './UnlitMaterial3D';
 
-export interface SpatialSpriteOptions {
+export interface SpriteOptions3D {
   readonly width?: number;
   readonly height?: number;
   readonly billboard?: BillboardMode;
@@ -31,7 +31,7 @@ let defaultQuad: Geometry3D | undefined;
 const getDefaultSpriteQuad = (): Geometry3D => (defaultQuad ??= Geometry3D._markImmutable(createQuad3D(1, 1, { centeredY: true })));
 const renderMatrix = new Matrix4();
 
-const validateSpriteResources = (texture: Texture | RenderTexture | TextureRegion, options: SpatialSpriteOptions): void => {
+const validateSpriteResources = (texture: Texture | RenderTexture | TextureRegion, options: SpriteOptions3D): void => {
   if (!(texture instanceof Texture || texture instanceof RenderTexture || texture instanceof TextureRegion)) {
     throw new TypeError('Sprite3D requires a native texture.');
   }
@@ -43,7 +43,7 @@ const validateSpriteResources = (texture: Texture | RenderTexture | TextureRegio
   }
 };
 
-const validateSpriteInputs = (options: SpatialSpriteOptions): void => {
+const validateSpriteInputs = (options: SpriteOptions3D): void => {
   const width = options.width ?? 1,
     height = options.height ?? 1;
 
@@ -75,7 +75,7 @@ export class Sprite3D extends Mesh3D {
   private _frame: Rectangle | null = null;
   private readonly _ownedSpriteMaterial: Material3D | null;
 
-  public constructor(texture: Texture | RenderTexture | TextureRegion = Texture.white, options: SpatialSpriteOptions = {}) {
+  public constructor(texture: Texture | RenderTexture | TextureRegion = Texture.white, options: SpriteOptions3D = {}) {
     validateSpriteResources(texture, options);
     validateSpriteInputs(options);
     const regionSource = texture instanceof TextureRegion ? texture : null;

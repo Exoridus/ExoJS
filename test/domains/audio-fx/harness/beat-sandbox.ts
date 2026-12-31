@@ -48,7 +48,6 @@ export interface StateMessage {
   beatPhase: number;
   confidence: number;
   phaseConfidence: number;
-  gridStability: number;
   tempoCandidates: Array<{ bpm: number; score: number }>;
   rms: number;
   onsetStrength: number;

@@ -1,5 +1,5 @@
 import { Texture } from '@codexo/exojs/rendering';
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
 import type { TiledTilesetData } from '../src/data';
@@ -133,9 +133,9 @@ describe('collection-of-images tilesets', () => {
     const tileMap = mapOf([0], undefined, [tree]).toTileMap();
     const object = tileMap.objectLayers[0]!.objects[0]!;
 
-    expect(object.kind).toBe(ObjectKind.Tile);
+    expect(object.kind).toBe(TileMapObjectKind.Tile);
 
-    if (object.kind === ObjectKind.Tile) {
+    if (object.kind === TileMapObjectKind.Tile) {
       expect(object.tile.tileset.getTileTexture(object.tile.localTileId)!.texture).toBe(textures.tree);
     }
   });

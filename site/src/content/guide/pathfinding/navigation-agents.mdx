@@ -27,7 +27,7 @@ A kinematic body ignores contacts — it goes wherever its velocity takes it, th
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.shapeCast`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
+`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.castShape`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
 
 A command lasts exactly one world step. Stop issuing it and the body stops; there is no velocity to clear when the controlling code is disabled. `blocked` and `contactNormal` report what stopped the last step.
 

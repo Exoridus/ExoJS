@@ -14,7 +14,7 @@ import {
   Drag,
   particlesExtension,
   ParticleSystem,
-  Range,
+  UniformDistribution,
   SpawnOnEvent,
   TrailParticles,
 } from '@codexo/exojs/vfx';
@@ -105,7 +105,7 @@ class MagicProjectileScene extends Scene {
         new BurstSpawn({
           schedule: [{ time: 0, count: 2 }],
           velocity: ConeDirection.omni(8, 28),
-          lifetime: new Range(0.25, 0.55),
+          lifetime: new UniformDistribution(0.25, 0.55),
           scale: new Constant(new Vector(2, 2)),
           tint: new Constant(new Color(90, 180, 255, 0.75)),
         }),
@@ -118,7 +118,7 @@ class MagicProjectileScene extends Scene {
         new BurstSpawn({
           schedule: [{ time: 0, count: 70 }],
           velocity: new ConeDirection(-Math.PI / 2, Math.PI * 0.45, 80, 270),
-          lifetime: new Range(0.3, 0.8),
+          lifetime: new UniformDistribution(0.3, 0.8),
           scale: new Constant(new Vector(3, 3)),
           tint: new Constant(new Color(160, 230, 255)),
         }),

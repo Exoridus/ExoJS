@@ -320,7 +320,7 @@ class FlywheelScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(pixel.x, pixel.y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 100, { mask: 2 | 4 });
+    const hit = this.physics.castRay(ray.origin, ray.direction, 100, { mask: 2 | 4 });
 
     if (hit) {
       hit.body.applyImpulse({ x: 1.5, y: 3, z: -1.3 }, hit.point);

@@ -81,7 +81,7 @@ The character drives one kinematic movement component from the world's existing 
 
 ## Planar queries
 
-`queryPoint`, `queryAabb`, `overlapShape`, `rayCast` and `rayCastAll` include sensors unless the filter sets `includeSensors: false`. Use `shapeCast` or `shapeCastAll` for translation at fixed orientation against the current poses. Shape casts ignore sensors by default and top-level `includeSensors` takes precedence over the filter. Cast hits own their normals and borrow collider and body references. Shape casts report a chain at most once. Earlier hits come first, with ties resolved by deepest starting overlap and then collider ID. Recursive `forEachAabbHit` calls throw. Other query methods can run in its callback.
+`queryPoint`, `queryAabb`, `overlapShape`, `castRay` and `castRayAll` include sensors unless the filter sets `includeSensors: false`. Use `castShape` or `castShapeAll` for translation at fixed orientation against the current poses. Shape casts ignore sensors by default and top-level `includeSensors` takes precedence over the filter. Cast hits own their normals and borrow collider and body references. Shape casts report a chain at most once. Earlier hits come first, with ties resolved by deepest starting overlap and then collider ID. Recursive `forEachAabbHit` calls throw. Other query methods can run in its callback.
 
 ## Planar mechanisms
 
@@ -130,7 +130,7 @@ export class RoomScene extends Scene {
 }
 ```
 
-Use `moveVelocity(velocity, distance?)` to issue a command in world units per second independent of `maxSpeed`. The same collision and distance constraints apply. Movement uses the same exact translation-only sweep as `world.shapeCast`, which returns the first collider, its distance and surface normal and reports an initial overlap separately.
+Use `moveVelocity(velocity, distance?)` to issue a command in world units per second independent of `maxSpeed`. The same collision and distance constraints apply. Movement uses the same exact translation-only sweep as `world.castShape`, which returns the first collider, its distance and surface normal and reports an initial overlap separately.
 
 ## Character movement
 
@@ -279,7 +279,7 @@ Use `createTriangleMesh3D({ vertices, indices })` for indexed XYZ triangles or `
 
 `createHeightfield3D({ columns, rows, heights, spacingX, spacingZ })` indexes samples as `z * columns + x`, with local Y up. The diagonal joins the +X and +Z corners. An implicit grid narrows the cells to visit. Meshes use a local bounding volume hierarchy. Both surfaces are two-sided, have zero thickness and must be the only collider on a static body. Surface pairs are ignored. Flat shared edges suppress lateral seam contacts. Sharp creases can yield several independent normal patches.
 
-`world.castShape(query, translation, filter, out)` sweeps a solid at fixed orientation, returning the first obstacle with its outward normal, a representative witness and a fraction of the full displacement. Pass a previous result to reuse its vectors. Touching or penetrating starts hit at zero with a nonnegative depth. Use `ignoreSeparating` to skip touching starts moving out or along the contact. Filters accept `excludeBody`, `includeSensors` (default true), `mask`, an optional reciprocal `layer` and a signed `group`. Queries use the current poses, including for moving bodies. `castShapeAll` and `raycastAll` return one independently owned result per matching collider in travel order. Deeper starting overlaps win cast ties, then lower body and collider IDs. Each candidate advances along successive separating planes, up to 48 refinements with a 1 nm gap tolerance. Tangencies, very large translations and ill-conditioned geometry can exceed this precision or iteration limit. Rays return the closest triangle per surface.
+`world.castShape(query, translation, filter, out)` sweeps a solid at fixed orientation, returning the first obstacle with its outward normal, a representative witness and a fraction of the full displacement. Pass a previous result to reuse its vectors. Touching or penetrating starts hit at zero with a nonnegative depth. Use `ignoreSeparating` to skip touching starts moving out or along the contact. Filters accept `excludeBody`, `includeSensors` (default true), `mask`, an optional reciprocal `layer` and a signed `group`. Queries use the current poses, including for moving bodies. `castShapeAll` and `castRayAll` return one independently owned result per matching collider in travel order. Deeper starting overlaps win cast ties, then lower body and collider IDs. Each candidate advances along successive separating planes, up to 48 refinements with a 1 nm gap tolerance. Tangencies, very large translations and ill-conditioned geometry can exceed this precision or iteration limit. Rays return the closest triangle per surface.
 
 ### Continuous spheres
 
@@ -476,9 +476,9 @@ Keep ordinary crossfades in the controller. Before an abrupt clip switch or canc
 import type { CharacterTraversal3D } from '@codexo/exojs/physics/3d';
 import type { Node3D } from '@codexo/exojs/rendering/3d';
 import type { Vector3 } from '@codexo/exojs/math';
-import { MotionWarp3D, type SpatialAnimationClip } from '@codexo/exojs/animation';
+import { MotionWarp3D, type AnimationClip3D } from '@codexo/exojs/animation';
 
-export function climbTo(actions: CharacterTraversal3D, clip: SpatialAnimationClip, root: Node3D, index: number, exit: Vector3) {
+export function climbTo(actions: CharacterTraversal3D, clip: AnimationClip3D, root: Node3D, index: number, exit: Vector3) {
   const warp = new MotionWarp3D(
     clip,
     index,

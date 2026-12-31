@@ -16,7 +16,7 @@ import { gltfImport, gltfFormat } from '@codexo/exojs/gltf/formats';
 import { PbrMaterial3D, PbrEnvironment } from '@codexo/exojs/rendering/3d';
 import { DeformedMesh3D, MorphTargets3D, MorphWeights3D, SkinWeights3D } from '@codexo/exojs/rendering/3d';
 import { SkeletonDefinition3D, SkeletonPose3D } from '@codexo/exojs/skeleton/3d';
-import { SpatialAnimationClip } from '@codexo/exojs/animation';
+import { AnimationClip3D } from '@codexo/exojs/animation';
 const loader = new Loader();
 const model: GltfModel = await loader.load({ type: GltfAssetType, source: 'character.glb' });
 const character: GltfInstance = model.instantiate({ loop: true });
@@ -47,7 +47,7 @@ typed.instantiate().setMorphWeight('Face', 'Smile', 0.5);
 typed.instantiate().playAnimation('Missing');
 // @ts-expect-error Unknown imported node name must not widen to string.
 typed.instantiate().getNode('Missing');
-void [controller, mesh, local, component, configured, descriptor, release, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip];
+void [controller, mesh, local, component, configured, descriptor, release, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, AnimationClip3D];
 `;
 
 describe.runIf(

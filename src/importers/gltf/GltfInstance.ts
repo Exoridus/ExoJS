@@ -3,8 +3,8 @@ import type { AnimationPlayback } from '#animation/AnimationPlayback';
 import { Quaternion } from '#math/Quaternion';
 import { Vector3 } from '#math/Vector3';
 
-import { createSpatialAnimationController } from '#animation/3d/createSpatialAnimationController';
-import { SpatialModelAnimationTarget } from '#animation/3d/SpatialModelAnimationTarget';
+import { createModelAnimationController3D } from '#animation/3d/createModelAnimationController3D';
+import { ModelAnimationTarget3D } from '#animation/3d/ModelAnimationTarget3D';
 import { DeformedMesh3D } from '#rendering/3d/deformation/DeformedMesh3D';
 import { MorphWeights3D } from '#rendering/3d/deformation/MorphWeights3D';
 import { SkeletonPose3D } from '#skeleton/3d/SkeletonPose3D';
@@ -83,7 +83,7 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
   public readonly meshes: readonly Mesh3D[];
   public readonly skeletons: readonly SkeletonPose3D[];
   public readonly morphWeights: ReadonlyMap<number, MorphWeights3D>;
-  public readonly animationTarget: SpatialModelAnimationTarget;
+  public readonly animationTarget: ModelAnimationTarget3D;
   public readonly animator: AnimationController | undefined;
   public readonly sceneIndex: number | undefined;
   private readonly _owned: Array<{ destroy(): void }> = [];
@@ -150,7 +150,7 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
       this._createMeshNodes(nodes, meshes, skeletons, morphWeights, batches);
       Object.freeze(batches);
 
-      this.animationTarget = new SpatialModelAnimationTarget(nodes, morphWeights, options.clock ?? 'frame');
+      this.animationTarget = new ModelAnimationTarget3D(nodes, morphWeights, options.clock ?? 'frame');
       this._owned.push(this.animationTarget);
       const states: Record<string, AnimationStateOptions<AnimationParameters, string>> = Object.create(null) as Record<
         string,
@@ -164,7 +164,7 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
       this.animator =
         model.animations.length === 0
           ? undefined
-          : createSpatialAnimationController({ target: this.animationTarget, states, initial: null });
+          : createModelAnimationController3D({ target: this.animationTarget, states, initial: null });
 
       if (this.animator !== undefined) {
         this._owned.push(this.animator);

@@ -1,9 +1,9 @@
-import { MotionWarp3D, SpatialAnimationClip } from '@codexo/exojs/animation';
+import { MotionWarp3D, AnimationClip3D } from '@codexo/exojs/animation';
 import { Vector3 } from '@codexo/exojs/math';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 import { expect, it } from 'vitest';
 
-const clip = new SpatialAnimationClip({
+const clip = new AnimationClip3D({
   channels: [{ nodeIndex: 1, path: 'translation', itemSize: 3, times: [0, 1], values: [2, 0, 0, 3, 0, 0] }],
 });
 const limits = { begin: 0.25, end: 0.75, maxCorrection: 1, maxCorrectionSpeed: 2, maxSpeed: 6, maxYaw: 1, maxYawSpeed: 2 };

@@ -198,7 +198,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     // has none by design. Without the exemption every procedurally-generated
     // particle texture renders as nothing here while WebGL2, which has no such
     // guard, draws it.
-    if (backend === null || !(texture instanceof Texture) || !isSampleableTexture(texture) || system.liveCount === 0) {
+    if (backend === null || !(texture instanceof Texture) || !isSampleableTexture(texture) || system.slotUpperBound === 0) {
       return;
     }
 
@@ -265,7 +265,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     for (let drawCallIndex = 0; drawCallIndex < this._drawCallCount; drawCallIndex++) {
       const drawCall = this._drawCalls[drawCallIndex]!;
 
-      if (drawCall.system.liveCount === 0) {
+      if (drawCall.system.slotUpperBound === 0) {
         continue;
       }
 
@@ -399,7 +399,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     // this draw will append.
     const gpuState = owner.gpuMode ? (owner.gpuPopulation ?? owner.gpuState) : null;
     owner.gpuPopulation?.publish();
-    let drawCount = system.liveCount;
+    let drawCount = system.slotUpperBound;
 
     if (gpuState !== null && !mode.gpuEligible && mode.gpuTrail === null) {
       throw new Error('This particle output cannot consume the live GPU instance layout.');

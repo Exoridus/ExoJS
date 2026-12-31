@@ -579,7 +579,7 @@ describe('Container geometry accessors', () => {
     container.addChild(new SizedDrawable());
     // `origin` is in LOCAL pixels: the transform translates by
     // `position - origin * scale`, so the subtree shifts to (-25,-40)-(75,60).
-    container.setOrigin(25, 40);
+    container.setPivot(25, 40);
 
     expect(container.left).toBe(-25);
     expect(container.top).toBe(-40);
@@ -593,7 +593,7 @@ describe('Container geometry accessors', () => {
     const container = new Container();
 
     container.addChild(new SizedDrawable());
-    container.setOrigin(25, 40);
+    container.setPivot(25, 40);
     container.setScale(2, 3);
     container.setPosition(10, 20);
 

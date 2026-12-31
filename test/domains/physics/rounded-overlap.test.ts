@@ -52,7 +52,7 @@ describe('rounded overlap near corners', () => {
     // Lower cap centre (104, 83): about 8.06 from the corner, radius 8.
     expect(world.overlapShape(upright(), { x: 104, y: 71 })).toHaveLength(0);
     expect(world.overlapShape(new CircleShape(8), { x: 104, y: 83 })).toHaveLength(0);
-    expect(world.shapeCast(upright(), { x: 104, y: 71 }, { x: 0, y: 0 })).toBeNull();
+    expect(world.castShape(upright(), { x: 104, y: 71 }, { x: 0, y: 0 })).toBeNull();
   });
 
   it('decides corner overlap by the distance to the corner, around the whole vertex region', () => {

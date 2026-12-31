@@ -3,19 +3,19 @@ import { Matrix } from '#math/Matrix';
 
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
 
-import { SpawnModule } from './SpawnModule';
+import { ParticleSpawnModule } from './ParticleSpawnModule';
 
 /**
  * Samples a borrowed SceneNode or BoneSocket transform for an owned spawner.
  * Positions and velocities are source-local; scale and rotation remain in target simulation units.
  * World-space targets retain emitted particles when the source moves, rotates or is reparented.
  */
-export class AttachedSpawn extends SpawnModule {
+export class AttachedSpawn extends ParticleSpawnModule {
   public readonly source: SceneNode;
-  public readonly spawner: SpawnModule;
+  public readonly spawner: ParticleSpawnModule;
   private readonly _matrix = new Matrix();
 
-  public constructor(source: SceneNode, spawner: SpawnModule) {
+  public constructor(source: SceneNode, spawner: ParticleSpawnModule) {
     super();
     this.source = source;
     this.spawner = spawner;

@@ -719,5 +719,5 @@ it('keeps unsupported bodies falling below the sleep speed at 120 Hz', () => {
   expect(body.isSleeping).toBe(false);
   expect(body.linearVelocityY).toBeCloseTo(20, 9);
   // Semi-implicit Euler advances position using the end velocity of each substep.
-  expect(body.y).toBeCloseTo(20 + 10 / (120 * world.subStepCount), 9);
+  expect(body.y).toBeCloseTo(20 + 10 / (120 * world.substeps), 9);
 });

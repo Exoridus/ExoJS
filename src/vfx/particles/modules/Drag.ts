@@ -1,7 +1,7 @@
 ﻿import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 import type { WgslContribution } from './WgslContribution';
 
 /**
@@ -16,7 +16,7 @@ import type { WgslContribution } from './WgslContribution';
  *
  * GPU-eligible.
  */
-export class Drag extends UpdateModule {
+export class Drag extends ParticleUpdateModule {
   public drag: number;
 
   public constructor(drag: number) {

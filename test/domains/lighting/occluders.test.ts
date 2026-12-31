@@ -10,7 +10,7 @@ import type { OccluderSource } from '../../../src/lighting/2d/occluders/Occluder
 import { type OccluderCollider, type OccluderPhysicsWorld, PhysicsOccluder } from '../../../src/lighting/2d/occluders/PhysicsOccluder';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
 import { tileBoundarySegments } from '../../../src/lighting/2d/occluders/tileBoundary';
-import { type OccluderTileCell, type OccluderTileLayer, TilemapOccluder } from '../../../src/lighting/2d/occluders/TilemapOccluder';
+import { type OccluderTileCell, type OccluderTileLayer, TileLayerOccluder } from '../../../src/lighting/2d/occluders/TileLayerOccluder';
 
 const everywhere = new Rectangle(-1000, -1000, 2000, 2000);
 
@@ -178,7 +178,7 @@ describe('tileBoundarySegments', () => {
   });
 });
 
-describe('TilemapOccluder', () => {
+describe('TileLayerOccluder', () => {
   class FakeLayer implements OccluderTileLayer<number> {
     public readonly tileWidth = 16;
     public readonly tileHeight = 16;
@@ -202,14 +202,14 @@ describe('TilemapOccluder', () => {
   }
 
   test('an occupied cell outlines as its four edges', () => {
-    const source = new TilemapOccluder(new FakeLayer(), { blockSize: 4 });
+    const source = new TileLayerOccluder(new FakeLayer(), { blockSize: 4 });
 
     expect(collect(source, new Rectangle(0, 0, 64, 64))).toHaveLength(4);
   });
 
   test('a second collect over the same block reuses the cached outline', () => {
     const layer = new FakeLayer();
-    const source = new TilemapOccluder(layer, { blockSize: 4 });
+    const source = new TileLayerOccluder(layer, { blockSize: 4 });
     const region = new Rectangle(0, 0, 64, 64);
 
     collect(source, region);
@@ -221,7 +221,7 @@ describe('TilemapOccluder', () => {
 
   test('a changed revision rebuilds the block, which is how a streamed chunk arrives', () => {
     const layer = new FakeLayer();
-    const source = new TilemapOccluder(layer, { blockSize: 4 });
+    const source = new TileLayerOccluder(layer, { blockSize: 4 });
     const region = new Rectangle(0, 0, 64, 64);
 
     collect(source, region);
@@ -236,14 +236,14 @@ describe('TilemapOccluder', () => {
 
     layer.cells.add('1,0');
 
-    const source = new TilemapOccluder(layer, { blockSize: 4, solid: (_tile, tx) => tx === 0 });
+    const source = new TileLayerOccluder(layer, { blockSize: 4, solid: (_tile, tx) => tx === 0 });
 
     expect(collect(source, new Rectangle(0, 0, 64, 64))).toHaveLength(4);
   });
 
   test('the node transform places the layer', () => {
     const carrier = new Container().setPosition(1000, 0);
-    const source = new TilemapOccluder(new FakeLayer(), { blockSize: 4, node: carrier });
+    const source = new TileLayerOccluder(new FakeLayer(), { blockSize: 4, node: carrier });
 
     expect(collect(source, new Rectangle(1000, 0, 64, 64))[0]).toBe('1000,0,1016,0');
   });

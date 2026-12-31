@@ -1,5 +1,5 @@
 import type { ObjectPoint, TileMapObject } from './ObjectLayer';
-import { ObjectKind } from './ObjectLayer';
+import { TileMapObjectKind } from './ObjectLayer';
 import type { TileLayer } from './TileLayer';
 import type { TileSet } from './TileSet';
 import type { TileTransform } from './types';
@@ -11,11 +11,11 @@ import type { TileTransform } from './types';
  * @advanced
  */
 export type TileCollisionShapeKind =
-  | typeof ObjectKind.Rectangle
-  | typeof ObjectKind.Ellipse
-  | typeof ObjectKind.Polygon
-  | typeof ObjectKind.Polyline
-  | typeof ObjectKind.Point;
+  | typeof TileMapObjectKind.Rectangle
+  | typeof TileMapObjectKind.Ellipse
+  | typeof TileMapObjectKind.Polygon
+  | typeof TileMapObjectKind.Polyline
+  | typeof TileMapObjectKind.Point;
 
 /**
  * A half-open tile-coordinate rectangle covering
@@ -304,7 +304,7 @@ const placeShape = (
   tx: number,
   ty: number,
 ): PlacedShape | null => {
-  if (object.kind === ObjectKind.Tile || object.kind === ObjectKind.Text || tileset.getTileTexture(localTileId) === null) {
+  if (object.kind === TileMapObjectKind.Tile || object.kind === TileMapObjectKind.Text || tileset.getTileTexture(localTileId) === null) {
     return null;
   }
 
@@ -315,7 +315,7 @@ const placeShape = (
   const sourceCos = cosDegrees(object.rotation);
   const sourceSin = sinDegrees(object.rotation);
 
-  if (object.kind === ObjectKind.Polygon || object.kind === ObjectKind.Polyline) {
+  if (object.kind === TileMapObjectKind.Polygon || object.kind === TileMapObjectKind.Polyline) {
     // Rotation is baked into the vertices: the source rotation pivots about the
     // object origin, and the tile transform may mirror the whole tile, so an
     // origin-plus-angle form would need a second angle convention. Absolute
@@ -344,11 +344,11 @@ const placeShape = (
     };
   }
 
-  if (object.kind === ObjectKind.Point) {
+  if (object.kind === TileMapObjectKind.Point) {
     const mapped = mapLocalPoint(object.x, object.y, boxWidth, boxHeight, transform);
 
     return {
-      kind: ObjectKind.Point,
+      kind: TileMapObjectKind.Point,
       x: anchor.x + mapped.x,
       y: anchor.y + mapped.y,
       width: 0,
@@ -515,7 +515,7 @@ const cellKey = (tx: number, ty: number): string => `${tx},${ty}`;
  * tile cell at `(cellX, cellY)` - the only geometry the merging pass handles.
  */
 const coversWholeCell = (placed: PlacedShape, layer: TileLayer, cellX: number, cellY: number): boolean =>
-  placed.kind === ObjectKind.Rectangle &&
+  placed.kind === TileMapObjectKind.Rectangle &&
   placed.rotation === 0 &&
   placed.x === cellX &&
   placed.y === cellY &&

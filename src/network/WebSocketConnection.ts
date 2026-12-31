@@ -14,7 +14,7 @@ export interface NetworkSocket {
 
 /** Takes ownership of a connecting or accepted WebSocket. Text frames only. */
 export class WebSocketConnection implements NetworkConnection {
-  public readonly latest = false;
+  public readonly supportsLatestDelivery = false;
   private readonly _inbox: Inbox;
   private _reason: string | undefined;
   private readonly _abort = (): void => this.close('aborted');

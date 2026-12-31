@@ -1,4 +1,4 @@
-import { createSpatialAnimationController, SpatialAnimationClip, SpatialModelAnimationTarget } from '@codexo/exojs/animation';
+import { createModelAnimationController3D, AnimationClip3D, ModelAnimationTarget3D } from '@codexo/exojs/animation';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { AnimationSystem } from '#animation/AnimationSystem';
@@ -21,12 +21,12 @@ test('spatial controllers use native active, pause, retention, detach and teardo
   const joint = new Node3D('moving joint');
   root.addChild(joint);
   scene.attachComponentRoot(root);
-  const target = scene.track(new SpatialModelAnimationTarget([joint]));
-  const clip = new SpatialAnimationClip({
+  const target = scene.track(new ModelAnimationTarget3D([joint]));
+  const clip = new AnimationClip3D({
     duration: 10,
     channels: [{ nodeIndex: 0, path: 'translation', itemSize: 3, times: [0, 10], values: [0, 0, 0, 10, 0, 0] }],
   });
-  const controller = root.addComponent(createSpatialAnimationController({ target, states: { move: clip } }));
+  const controller = root.addComponent(createModelAnimationController3D({ target, states: { move: clip } }));
   const scope = new SceneScope<void>(app, scene);
   expect(animations.size).toBe(0);
   await scope.prepare(undefined);

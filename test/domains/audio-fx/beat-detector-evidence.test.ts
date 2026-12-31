@@ -28,13 +28,12 @@ describe('beat detector public evidence', () => {
         confidence: 0.2,
         beatConfidence: 0.75,
         phaseConfidence: 0.8,
-        gridStability: 0.2,
         predictionValidUntil: 11,
         tempoCandidates: [{ bpm: 120, score: 0.5 }],
       };
       port.onmessage!.call(port, { data: state } as MessageEvent);
       expect(detector.beatConfidence).toBe(0.75);
-      port.onmessage!.call(port, { data: { ...state, confidence: 0.9, gridStability: 0.9 } } as MessageEvent);
+      port.onmessage!.call(port, { data: { ...state, confidence: 0.9 } } as MessageEvent);
       expect(detector.beatConfidence).toBe(0.75);
       expect(detector.confidence).toBe(0.9);
       clock.mockReturnValue(11);
@@ -42,7 +41,7 @@ describe('beat detector public evidence', () => {
       expect(detector.tempo).toBe(0);
       expect(detector.confidence).toBe(0);
       expect(detector.phaseConfidence).toBe(0);
-      expect(detector.gridStability).toBe(0);
+      expect(detector.confidence).toBe(0);
       expect(detector.beatPhase).toBe(0);
       expect(detector.tempoCandidates).toEqual([]);
       expect(detector.pulse).toBe(0);

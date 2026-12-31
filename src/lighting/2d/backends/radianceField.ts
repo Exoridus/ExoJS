@@ -14,7 +14,7 @@ import type { DensityMedium } from '#lighting/2d/DensityMedium';
 import type { FieldEmission } from '#lighting/2d/FieldEmission';
 import type { Light } from '#lighting/2d/lights/Light';
 import { isEmissive, lightFalloff, lightRadius } from '#lighting/2d/lights/reach';
-import { SunLight } from '#lighting/2d/lights/SunLight';
+import { DirectionalLight } from '#lighting/2d/lights/DirectionalLight';
 import {
   angularAverageShader,
   type angularAverageUniforms,
@@ -206,7 +206,7 @@ export class RadianceField {
   private _spacing = 1;
   private _interval = 1;
   private _emitterCount = 0;
-  private _sun: SunLight | null = null;
+  private _sun: DirectionalLight | null = null;
   private _emissionTexture: RenderTexture | Texture | null = null;
 
   public constructor(target: RenderTexture, frame: RenderTexture, options: RadianceFieldOptions) {
@@ -262,7 +262,7 @@ export class RadianceField {
         continue;
       }
 
-      if (light instanceof SunLight) {
+      if (light instanceof DirectionalLight) {
         if (this._sun === null) {
           this._sun = light;
           written++;

@@ -1,7 +1,7 @@
 import type { Matrix4 } from '#math/Matrix4';
 import { Vector3, type Vector3Like } from '#math/Vector3';
 
-import type { SpatialAnimationClip } from './SpatialAnimationClip';
+import type { AnimationClip3D } from './AnimationClip3D';
 
 export interface WarpWindow3D {
   /** Clip seconds. Outside the window, preserve authored relative displacement. */
@@ -35,7 +35,7 @@ export class MotionWarp3D {
   private readonly origin = new Vector3();
 
   /** Snapshot the motion joint's parent matrix when local units or heading differ from world space. */
-  public constructor(clip: SpatialAnimationClip, nodeIndex: number, window: WarpWindow3D, parent?: Matrix4) {
+  public constructor(clip: AnimationClip3D, nodeIndex: number, window: WarpWindow3D, parent?: Matrix4) {
     const { begin, end, maxCorrection, maxCorrectionSpeed, maxSpeed, maxYaw = 0, maxYawSpeed = 0 } = window;
 
     if (

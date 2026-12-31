@@ -41,7 +41,7 @@ afterEach(() => {
 
 describe('solved contact observations', () => {
   it('samples incoming velocity before solving and dispatches after collision starts', () => {
-    const world = createWorld({ subStepCount: 1 });
+    const world = createWorld({ substeps: 1 });
     const body = impact(world);
     const order: string[] = [];
     world.onCollisionStart.add(() => order.push('start'));
@@ -90,7 +90,7 @@ describe('solved contact observations', () => {
   });
 
   it('includes restitution in the outgoing sample and final accumulator', () => {
-    const world = createWorld({ subStepCount: 1 });
+    const world = createWorld({ substeps: 1 });
     const body = impact(world, 0.5);
     const events = observe(world);
     world.step(DT);
@@ -101,7 +101,7 @@ describe('solved contact observations', () => {
   });
 
   it.each([1, 2, 4, 8])('reports the final substep load, not a frame-total impulse (%i substeps)', subStepCount => {
-    const world = createWorld({ gravity: { x: 0, y: 600 }, subStepCount });
+    const world = createWorld({ gravity: { x: 0, y: 600 }, substeps: subStepCount });
     const body = impact(world);
     body.linearVelocityY = 0;
     const events = observe(world);
@@ -116,7 +116,7 @@ describe('solved contact observations', () => {
   });
 
   it('orients tangent impulse along (-normal.y, normal.x), applied to B', () => {
-    const world = createWorld({ gravity: { x: 0, y: 600 }, subStepCount: 1 });
+    const world = createWorld({ gravity: { x: 0, y: 600 }, substeps: 1 });
     world.add(new PhysicsBody({ type: 'static', position: { x: 0, y: 20 }, colliders: [{ shape: new BoxShape(200, 20), friction: 0.5 }] }));
     const body = world.add(
       new PhysicsBody({
@@ -241,7 +241,7 @@ describe('solved contact observations', () => {
   });
 
   it('drops cached impulses when the interval changes while retaining the manifold', () => {
-    const world = createWorld({ subStepCount: 1 });
+    const world = createWorld({ substeps: 1 });
     impact(world);
     const events = observe(world);
 
@@ -354,7 +354,7 @@ describe('solved contact observations', () => {
   });
 
   it('captures outgoing velocities before callbacks can change the bodies', () => {
-    const world = createWorld({ subStepCount: 1 });
+    const world = createWorld({ substeps: 1 });
     const body = impact(world);
     world.onCollisionStart.add(() => {
       body.linearVelocityY = 999;

@@ -8,10 +8,10 @@ import type { Distribution } from './Distribution';
  * (or an internal scratch instance when `out` is omitted).
  *
  * @example
- * const knockback = new VectorRange(-300, 300, -800, -200);  // any X, upward Y
+ * const knockback = new UniformVectorDistribution(-300, 300, -800, -200);  // any X, upward Y
  * knockback.sample(particle.velocity);  // writes into existing instance, no alloc
  */
-export class VectorRange implements Distribution<Vector> {
+export class UniformVectorDistribution implements Distribution<Vector> {
   private readonly _scratch = new Vector();
 
   public constructor(

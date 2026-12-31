@@ -1,7 +1,7 @@
 /** Scalar/vector wire types shared by shader backends. Names retain WGSL spelling; GLSL maps them to its corresponding types. */
 export type ParticleUniformPrimitive = 'f32' | 'i32' | 'u32' | 'vec2<f32>' | 'vec4<f32>';
 
-/** Ordered fields written by `UpdateModule.writeUniforms`. Scalars align to 4 bytes, vec2 to 8 and vec4 to 16. */
+/** Ordered fields written by `ParticleUpdateModule.writeUniforms`. Scalars align to 4 bytes, vec2 to 8 and vec4 to 16. */
 export interface ParticleUniformField {
   name: string;
   type: ParticleUniformPrimitive;

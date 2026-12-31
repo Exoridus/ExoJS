@@ -8,8 +8,8 @@ import {
   PhysicsOccluder,
   PointLight,
   PolygonOccluder,
-  SunLight,
-  TilemapOccluder,
+  DirectionalLight,
+  TileLayerOccluder,
 } from '@codexo/exojs/lighting/2d';
 import { type PointLike } from '@codexo/exojs/math';
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
@@ -103,7 +103,7 @@ class LightingValidationLab extends Scene {
   };
   private readonly movingParent = new Container();
   private readonly lights = lightColors.map(color => new PointLight({ color: new Color(color), radius: 600, softness: 0 }));
-  private readonly sun = new SunLight({ softness: 0.1 });
+  private readonly sun = new DirectionalLight({ softness: 0.1 });
   private readonly markers = lightColors.map(color => {
     const marker = new Graphics();
     marker.fillColor = new Color(color);
@@ -374,7 +374,7 @@ class LightingValidationLab extends Scene {
     const map = this.track(new TileMap({ width: 4, height: 4, tileWidth: 29, tileHeight: 29, tilesets: [tileset], layers: [layer] }));
     const node = new TileMapNode(map).setPosition(440, 225);
     target.root.addChild(node);
-    target.sources.push(new TilemapOccluder(layer, { node }));
+    target.sources.push(new TileLayerOccluder(layer, { node }));
   }
 
   private buildReceivers(parent: Container): void {

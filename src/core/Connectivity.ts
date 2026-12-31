@@ -3,16 +3,6 @@ import { browserNetworkHints, type OwnedNetworkHintSource } from '#platform/netw
 import type { NetworkHint, NetworkHintSource, PlatformSubscription } from '#platform/PlatformAdapter';
 
 /**
- * What the environment appears to provide.
- *
- * `'unknown'` is a real answer, not a placeholder: a host that reports nothing
- * about reachability is genuinely not saying whether an origin can be reached,
- * and treating that as `'online'` would make the distinction unavailable to
- * anything that cares.
- */
-export type ConnectivityState = NetworkHint;
-
-/**
  * What the application allows.
  *
  * `'auto'` follows {@link Connectivity.state}. `'online'` and `'offline'` are
@@ -36,7 +26,7 @@ export interface NetworkSnapshot {
   /** Whether this acquisition may reach the network. */
   readonly allowsNetwork: boolean;
   /** What the environment appeared to provide. */
-  readonly state: ConnectivityState;
+  readonly state: NetworkHint;
   /** What the application allowed. */
   readonly mode: NetworkMode;
 }
@@ -79,14 +69,14 @@ export const unrestrictedNetwork: NetworkSnapshot = Object.freeze({ allowsNetwor
  */
 export class Connectivity {
   /** Fires when {@link state} changes, with the new state. */
-  public readonly onStateChange = new Signal<[ConnectivityState]>();
+  public readonly onStateChange = new Signal<[NetworkHint]>();
   /** Fires when {@link mode} changes, with the new mode. */
   public readonly onModeChange = new Signal<[NetworkMode]>();
 
   private readonly _subscription: PlatformSubscription;
   /** The source this instance built for itself, and must therefore tear down. */
   private readonly _ownedSource: OwnedNetworkHintSource | null;
-  private _state: ConnectivityState;
+  private _state: NetworkHint;
   private _mode: NetworkMode = 'auto';
 
   /**
@@ -109,7 +99,7 @@ export class Connectivity {
    * What the environment appears to provide. A hint from the host, never a
    * promise that any particular origin is reachable.
    */
-  public get state(): ConnectivityState {
+  public get state(): NetworkHint {
     return this._state;
   }
 
@@ -179,7 +169,7 @@ export class Connectivity {
     this.onModeChange.destroy();
   }
 
-  private _setState(state: ConnectivityState): void {
+  private _setState(state: NetworkHint): void {
     if (state === this._state) {
       return;
     }

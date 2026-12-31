@@ -7,7 +7,7 @@ import { Constant } from '../../../src/vfx/particles/distributions/Constant';
 import { AttachedSpawn } from '../../../src/vfx/particles/modules/AttachedSpawn';
 import { BurstSpawn } from '../../../src/vfx/particles/modules/BurstSpawn';
 import { DistanceSpawn } from '../../../src/vfx/particles/modules/DistanceSpawn';
-import { SpawnModule } from '../../../src/vfx/particles/modules/SpawnModule';
+import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/ParticleSpawnModule';
 import { SpawnOnEvent } from '../../../src/vfx/particles/modules/SpawnOnEvent';
 import type { ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
@@ -17,7 +17,7 @@ const transformed = (matrix: Matrix, x: number, y: number): [number, number] => 
   matrix.c * x + matrix.d * y + matrix.y,
 ];
 
-class ClearDuringSpawn extends SpawnModule {
+class ClearDuringSpawn extends ParticleSpawnModule {
   public constructor(private readonly system: ParticleSystem) {
     super();
   }
@@ -172,7 +172,7 @@ describe('AttachedSpawn', () => {
     particle.position.set(1000, 2000);
     particle.velocity.set(10, 20);
     parent.update(Time.seconds(0));
-    expect(target.liveCount).toBe(2);
+    expect(target.slotUpperBound).toBe(2);
     expect(target._storage.posX[0]).toBeCloseTo(13);
     expect(target._storage.posY[0]).toBeCloseTo(18);
     expect(target._storage.velX[0]).toBeCloseTo(10);
@@ -208,7 +208,7 @@ describe('DistanceSpawn', () => {
         spawn.apply(target, 0.1);
       }
 
-      return Array.from(target._storage.posX.subarray(0, target.liveCount));
+      return Array.from(target._storage.posX.subarray(0, target.slotUpperBound));
     };
 
     expect(run(1)).toEqual([3, 6, 9, 12, 15, 18, 21]);

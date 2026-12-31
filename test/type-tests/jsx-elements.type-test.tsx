@@ -9,7 +9,7 @@ import type {
   JsxNodeProps,
 } from '@codexo/exojs/jsx';
 import { jsxConstruct } from '@codexo/exojs/jsx';
-import { type LineLight, PointLight, type SpotLight, type SunLight } from '@codexo/exojs/lighting/2d';
+import { type LineLight, PointLight, type SpotLight, type DirectionalLight } from '@codexo/exojs/lighting/2d';
 import {
   AnimatedSprite,
   type BitmapText,
@@ -133,7 +133,7 @@ export type CoreClassesShareNoNames = [
   NoneShared<Shared<typeof PointLight>>,
   NoneShared<Shared<typeof SpotLight>>,
   NoneShared<Shared<typeof LineLight>>,
-  NoneShared<Shared<typeof SunLight>>,
+  NoneShared<Shared<typeof DirectionalLight>>,
 ];
 class Positioned extends Container {
   public constructor(public readonly options: { readonly x?: number } = {}) {

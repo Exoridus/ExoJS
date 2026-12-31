@@ -11,10 +11,10 @@ import {
   Drag,
   ParticleSystem,
   type ParticleSystemOptions,
-  Range,
+  UniformDistribution,
   ScaleOverLifetime,
   Turbulence,
-  VectorRange,
+  UniformVectorDistribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 
@@ -85,7 +85,7 @@ class FireworksScene extends Scene {
       schedule: [{ time: 0, count: 1 }],
       lifetime: new Constant(0.22),
       position: new Constant(this.burstPosition),
-      velocity: new VectorRange(0, 0, 0, 0),
+      velocity: new UniformVectorDistribution(0, 0, 0, 0),
       scale: new Constant(new Vector(0.55, 0.55)),
       tint: new Constant(Color.white),
     });
@@ -111,7 +111,7 @@ class FireworksScene extends Scene {
     // 2. Sparks: fast glints that brake against the air and fall.
     this.sparkBurst = new BurstSpawn({
       schedule: [{ time: 0, count: 180 }],
-      lifetime: new Range(1.1, 1.8),
+      lifetime: new UniformDistribution(1.1, 1.8),
       position: new Constant(this.burstPosition),
       // A narrow speed band puts the sparks on one expanding shell.
       velocity: ConeDirection.omni(200, 320),
@@ -142,7 +142,7 @@ class FireworksScene extends Scene {
     // 3. Afterglow: a few slow, warm embers that linger after the sparks are gone.
     this.emberBurst = new BurstSpawn({
       schedule: [{ time: 0, count: 40 }],
-      lifetime: new Range(2.2, 3.2),
+      lifetime: new UniformDistribution(2.2, 3.2),
       position: new Constant(this.burstPosition),
       velocity: ConeDirection.omni(15, 80),
       scale: new Constant(new Vector(0.1, 0.1)),

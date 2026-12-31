@@ -13,25 +13,25 @@ import { requireSynchronousHook } from './syncHooks';
 import type { Destroyable, Synchronous } from './types';
 
 /** Synchronous effect body; a returned cleanup runs before repetition and on destruction. */
-export type EffectCallback = () => void | (() => Synchronous);
+export type ReactiveEffectCallback = () => void | (() => Synchronous);
 
 /**
  * An owned synchronous model reaction, independent of rendering. Construction
  * runs once; changed dependencies rerun after the outermost batch. Use
- * `scope.track(new Effect(...))` or `scene.track(...)` to give it a lifetime.
+ * `scope.track(new ReactiveEffect(...))` or `scene.track(...)` to give it a lifetime.
  * Cleanup runs untracked before the next body and once on destroy. Errors
  * propagate after queued reactions settle; failed reruns retry on a subsequent
  * dependency change. Destroy removes subscriptions and pending work even when
  * cleanup throws. Writes can cause bounded follow-up rounds.
  */
-export class Effect implements Destroyable {
+export class ReactiveEffect implements Destroyable {
   private _dependencies: ReactiveDependency[] = [];
   private _cleanup: (() => Synchronous) | null = null;
   private _destroyed = false;
   private _running = false;
   private _failed = false;
 
-  public constructor(private readonly _run: EffectCallback) {
+  public constructor(private readonly _run: ReactiveEffectCallback) {
     assertReactiveWrite();
 
     try {

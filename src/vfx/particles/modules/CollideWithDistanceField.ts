@@ -1,7 +1,7 @@
 import type { ParticleBatch } from '#vfx/particles/ParticleStorage';
 
 import type { ParticleCollisionOptions } from './CollideWithPlane';
-import { UpdateModule } from './UpdateModule';
+import { ParticleUpdateModule } from './ParticleUpdateModule';
 
 /** Signed distance to the nearest obstacle surface in simulation units: negative inside, positive outside. */
 export type ParticleDistanceFunction = (x: number, y: number) => number;
@@ -44,7 +44,7 @@ export interface ParticleDistanceCollisionOptions extends ParticleCollisionOptio
  * simulation only: functions and host arrays cannot run in shaders, so a system using this module
  * simulates on the CPU on every backend. Device programs use the `distance` field binding.
  */
-export class CollideWithDistanceField extends UpdateModule {
+export class CollideWithDistanceField extends ParticleUpdateModule {
   public readonly distance: ParticleDistanceFunction | ParticleDistanceGrid;
   public restitution: number;
   public friction: number;

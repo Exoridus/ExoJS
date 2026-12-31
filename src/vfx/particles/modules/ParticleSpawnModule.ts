@@ -26,7 +26,7 @@
  * Spawn modules run before integration each frame. Multiple modules can be
  * registered on one system and execute in registration order.
  */
-export abstract class SpawnModule {
+export abstract class ParticleSpawnModule {
   public abstract apply(emitter: ParticleEmitter, dt: number): void;
   /** @internal - emit immediately; optional to preserve structural custom modules. */
   public _trigger?(emitter: ParticleEmitter): void {

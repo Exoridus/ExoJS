@@ -1,5 +1,5 @@
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
-import { ObjectKind, type TileMapObject } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind, type TileMapObject } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
 import { buildObjectLayerColliders } from '../../../src/tilemap/physics/objectLayer';
@@ -19,7 +19,7 @@ const shapeTypes = (objects: readonly TileMapObject[]): string[] => {
 
 describe('kind to shape', () => {
   it('maps a rectangle to a box centred on the rectangle', () => {
-    const { built } = build([shape({ kind: ObjectKind.Rectangle, x: 10, y: 20, width: 8, height: 4 })]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Rectangle, x: 10, y: 20, width: 8, height: 4 })]);
     const [collider] = built[0]!.body.colliders;
 
     expect(built).toHaveLength(1);
@@ -31,7 +31,7 @@ describe('kind to shape', () => {
   it('maps an elongated ellipse to a capsule that covers it', () => {
     const semiMajor = 20;
     const semiMinor = 6;
-    const { built } = build([shape({ kind: ObjectKind.Ellipse, x: 0, y: 0, width: semiMajor * 2, height: semiMinor * 2 })]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Ellipse, x: 0, y: 0, width: semiMajor * 2, height: semiMinor * 2 })]);
     const collider = built[0]!.body.colliders[0]!;
     const capsule = collider.shape as { type: string; radius: number; length: number };
 
@@ -54,7 +54,7 @@ describe('kind to shape', () => {
   });
 
   it('maps a round ellipse to a circle', () => {
-    expect(shapeTypes([shape({ kind: ObjectKind.Ellipse, width: 10, height: 10 })])).toEqual(['circle']);
+    expect(shapeTypes([shape({ kind: TileMapObjectKind.Ellipse, width: 10, height: 10 })])).toEqual(['circle']);
   });
 
   it('maps a convex polygon to one polygon shape', () => {
@@ -64,7 +64,7 @@ describe('kind to shape', () => {
       { x: 10, y: 10 },
     ];
 
-    const { built } = build([shape({ kind: ObjectKind.Polygon, points } as Partial<TileMapObject>)]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Polygon, points } as Partial<TileMapObject>)]);
 
     expect(built[0]!.body.colliders).toHaveLength(1);
     expect(built[0]!.body.colliders[0]!.shape.type).toBe('polygon');
@@ -80,7 +80,7 @@ describe('kind to shape', () => {
       { x: 10, y: 20 },
       { x: 0, y: 20 },
     ];
-    const { built } = build([shape({ kind: ObjectKind.Polygon, points } as Partial<TileMapObject>)]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Polygon, points } as Partial<TileMapObject>)]);
     const colliders = built[0]!.body.colliders;
 
     expect(built).toHaveLength(1);
@@ -98,7 +98,7 @@ describe('kind to shape', () => {
       { x: 10, y: 0 },
       { x: 20, y: 10 },
     ];
-    const { built } = build([shape({ kind: ObjectKind.Polyline, points } as Partial<TileMapObject>)]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Polyline, points } as Partial<TileMapObject>)]);
     const chain = built[0]!.body.colliders[0]!.shape as { type: string; closed: boolean; count: number };
 
     expect(chain.type).toBe('chain');
@@ -113,7 +113,7 @@ describe('kind to shape', () => {
       { x: 10, y: 10 },
       { x: 0, y: 0 },
     ];
-    const { built } = build([shape({ kind: ObjectKind.Polyline, points } as Partial<TileMapObject>)]);
+    const { built } = build([shape({ kind: TileMapObjectKind.Polyline, points } as Partial<TileMapObject>)]);
     const chain = built[0]!.body.colliders[0]!.shape as { type: string; closed: boolean; count: number };
 
     expect(chain.closed).toBe(true);
@@ -122,9 +122,9 @@ describe('kind to shape', () => {
 
   it('builds nothing for points, tile objects and text objects', () => {
     const { built } = build([
-      shape({ kind: ObjectKind.Point, width: 0, height: 0 }),
-      shape({ kind: ObjectKind.Tile }),
-      shape({ kind: ObjectKind.Text }),
+      shape({ kind: TileMapObjectKind.Point, width: 0, height: 0 }),
+      shape({ kind: TileMapObjectKind.Tile }),
+      shape({ kind: TileMapObjectKind.Text }),
     ]);
 
     expect(built).toEqual([]);

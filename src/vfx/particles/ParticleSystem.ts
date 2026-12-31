@@ -24,9 +24,9 @@ import { ParticleGpuState } from '#vfx/particles/gpu/ParticleGpuState';
 import type { GpuParticleAdaptation } from './GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from './GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from './GpuParticleProgram';
-import type { DeathModule } from '#vfx/particles/modules/DeathModule';
-import type { SpawnModule } from '#vfx/particles/modules/SpawnModule';
-import type { UpdateModule } from '#vfx/particles/modules/UpdateModule';
+import type { ParticleDeathModule } from '#vfx/particles/modules/ParticleDeathModule';
+import type { ParticleSpawnModule } from '#vfx/particles/modules/ParticleSpawnModule';
+import type { ParticleUpdateModule } from '#vfx/particles/modules/ParticleUpdateModule';
 import type { ParticleBatch, ParticleDeathContext, ParticleEmitter, ParticleWriter } from './ParticleStorage';
 import { ParticleSlotWriter, ParticleStorage } from './ParticleStorage';
 import { createParticleRenderer, defaultParticleBatchSize } from '#vfx/particles/renderers/createParticleRenderer';
@@ -192,8 +192,8 @@ export interface ParticleSystemOptions {
  * 1. Run every spawn module.
  * 2. Integrate position from velocity, rotation from rotationSpeed, advance `elapsed`.
  * 3. Run every update module on the live range.
- * 4. Compact: scan `[0, liveCount)` forward, fire death modules on expired
- *    slots, copy survivors down. `liveCount` shrinks to the survivor count.
+ * 4. Compact: scan `[0, slotUpperBound)` forward, fire death modules on expired
+ *    slots, copy survivors down. `slotUpperBound` shrinks to the survivor count.
  *
  * **GPU update order:** spawn and upload initial values, advance CPU expiry
  * clocks, mark terminal slots, then integrate and apply modules on the GPU.
@@ -230,9 +230,9 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   private _writer: ParticleSlotWriter;
 
-  private readonly _spawnModules: SpawnModule[] = [];
-  private readonly _updateModules: UpdateModule[] = [];
-  private readonly _deathModules: DeathModule[] = [];
+  private readonly _spawnModules: ParticleSpawnModule[] = [];
+  private readonly _updateModules: ParticleUpdateModule[] = [];
+  private readonly _deathModules: ParticleDeathModule[] = [];
   private _events: ParticleEventDispatcher | null = null;
   private readonly _eventCapacity: number;
   private readonly _maxEventDepth: number;
@@ -282,7 +282,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   /**
    * Slots handed out by `spawn()` while a recording window is open, or `null`
    * when nothing is recording. Lets callers identify freshly spawned particles
-   * without diffing `liveCount`, which cannot see a recycled GPU slot.
+   * without diffing `slotUpperBound`, which cannot see a recycled GPU slot.
    */
   private _spawnRecord: number[] | null = null;
 
@@ -676,11 +676,11 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   /**
    * Upper bound of the slot range that can hold live particles.
    *
-   * Exact on the CPU path: after each `update()` slots `[0, liveCount)` are all
+   * Exact on the CPU path: after each `update()` slots `[0, slotUpperBound)` are all
    * alive. On the GPU path it is a high-water mark whose range can contain dead
    * holes that future emissions fill; {@link aliveCount} counts the live ones.
    */
-  public get liveCount(): number {
+  public get slotUpperBound(): number {
     if (this.destroyed) {
       return 0;
     }
@@ -706,15 +706,15 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     return live;
   }
 
-  public get spawnModules(): readonly SpawnModule[] {
+  public get spawnModules(): readonly ParticleSpawnModule[] {
     return this._spawnModules;
   }
 
-  public get updateModules(): readonly UpdateModule[] {
+  public get updateModules(): readonly ParticleUpdateModule[] {
     return this._updateModules;
   }
 
-  public get deathModules(): readonly DeathModule[] {
+  public get deathModules(): readonly ParticleDeathModule[] {
     return this._deathModules;
   }
 
@@ -745,7 +745,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   /**
    * Registers an owned synchronous event module. Requires CPU simulation so snapshots and ordering are authoritative.
-   * Existing DeathModule callbacks retain their asynchronous GPU behavior when no event module is present.
+   * Existing ParticleDeathModule callbacks retain their asynchronous GPU behavior when no event module is present.
    */
   public addEventModule(module: ParticleEventModule): this {
     this._assertHostPopulation();
@@ -858,7 +858,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * and {@link destroy} call `destroy()` on it, so one module instance must not
    * be shared between systems.
    */
-  public addSpawnModule(mod: SpawnModule): this {
+  public addSpawnModule(mod: ParticleSpawnModule): this {
     this._assertHostPopulation();
 
     this._spawnModules.push(mod);
@@ -882,7 +882,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * The system takes ownership as for {@link addSpawnModule}: clearing the list
    * or destroying the system destroys the module instance it was given.
    */
-  public addUpdateModule(mod: UpdateModule): this {
+  public addUpdateModule(mod: ParticleUpdateModule): this {
     this._assertHostPopulation();
 
     this._updateModules.push(mod);
@@ -896,7 +896,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * and {@link destroy} call `destroy()` on it, so one instance must not be
    * shared between systems.
    */
-  public addDeathModule(mod: DeathModule): this {
+  public addDeathModule(mod: ParticleDeathModule): this {
     this._assertHostPopulation();
 
     const hadNone = this._deathModules.length === 0;
@@ -1020,7 +1020,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * Begin recording the slots handed out by {@link spawn}.
    *
    * Callers that post-process freshly spawned particles cannot infer which
-   * slots those are from {@link liveCount}: in GPU mode a spawn may recycle a
+   * slots those are from {@link slotUpperBound}: in GPU mode a spawn may recycle a
    * dead slot below the high-water mark, leaving the count unchanged, and the
    * reused slots are scattered rather than contiguous. Pass the returned token
    * back to {@link _endSpawnRecording}.

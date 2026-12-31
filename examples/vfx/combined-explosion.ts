@@ -6,7 +6,7 @@ import {
   LineLight,
   OccluderComponent,
   PointLight,
-  SunLight,
+  DirectionalLight,
 } from '@codexo/exojs/lighting/2d';
 import { BlendModes, Container, Graphics, type RenderingContext } from '@codexo/exojs/rendering';
 import {
@@ -130,7 +130,7 @@ class CombinedExplosionScene extends Scene {
       return crate.setPosition(x!, y!);
     });
     const tube = new LineLight({ color: new Color(0x5fd0ff), length: 260, radius: 360, intensity: 1.1 });
-    const moon = new SunLight({ color: new Color(0x8fa6d8), intensity: 0.35, height: 1.5 });
+    const moon = new DirectionalLight({ color: new Color(0x8fa6d8), intensity: 0.35, elevationSlope: 1.5 });
     this.debris.blendMode = BlendModes.Additive;
     this.root.addChild(floor, ...crates, tube.setPosition(900, 90), moon.setRotation(25), this.flash, this.debris);
     this.panel = demoPanel({

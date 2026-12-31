@@ -7,15 +7,15 @@ import {
   type ParticleBatch,
   ParticleSystem,
   RateSpawn,
-  UpdateModule,
-  VectorRange,
+  ParticleUpdateModule,
+  UniformVectorDistribution,
   type WgslContribution,
 } from '@codexo/exojs/vfx';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 /** Adds horizontal sway after integration, using the same operation on every backend. */
-class SwayModule extends UpdateModule {
+class SwayModule extends ParticleUpdateModule {
   amplitude: number;
   frequency: number;
 
@@ -75,7 +75,7 @@ class CustomWgslModuleScene extends Scene {
         lifetime: new Constant(2),
         // Different launch speeds keep the plume visibly moving. Identical particles
         // would all trace the same curve and look like a still image.
-        velocity: new VectorRange(-25, 25, -190, -90),
+        velocity: new UniformVectorDistribution(-25, 25, -190, -90),
         scale: new Constant(new Vector(0.2, 0.2)),
       }),
     );

@@ -301,20 +301,20 @@ describe('capsule in a world', () => {
     colliderAt(world, new CapsuleShape(-20, 0, 20, 0, 5), { x: 0, y: 0 });
     world.step(DT);
 
-    const side = world.rayCast({ x: 0, y: -50 }, { x: 0, y: 1 });
+    const side = world.castRay({ x: 0, y: -50 }, { x: 0, y: 1 });
 
     expect(side).not.toBeNull();
     expect(side!.distance).toBeCloseTo(45, 3);
     expect(side!.normal.y).toBeCloseTo(-1, 3);
 
-    const cap = world.rayCast({ x: -80, y: 0 }, { x: 1, y: 0 });
+    const cap = world.castRay({ x: -80, y: 0 }, { x: 1, y: 0 });
 
     expect(cap).not.toBeNull();
     expect(cap!.distance).toBeCloseTo(55, 3);
     expect(cap!.normal.x).toBeCloseTo(-1, 3);
 
     // Passes above the capsule entirely.
-    expect(world.rayCast({ x: -80, y: -6 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: -80, y: -6 }, { x: 1, y: 0 })).toBeNull();
   });
 
   it('overlaps a capsule query shape against the world', () => {

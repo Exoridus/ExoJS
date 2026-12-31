@@ -317,7 +317,7 @@ describe('DynamicAabbTree', () => {
       const tree = new DynamicAabbTree<string>();
       const hits: string[] = [];
 
-      tree.rayCast(0, 0, 1, 0, Infinity, payload => hits.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, Infinity, payload => hits.push(payload));
 
       expect(hits).toEqual([]);
     });
@@ -327,11 +327,11 @@ describe('DynamicAabbTree', () => {
       tree.insert(10, -5, 20, 5, 'a');
 
       const hit: string[] = [];
-      tree.rayCast(0, 0, 1, 0, Infinity, payload => hit.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, Infinity, payload => hit.push(payload));
       expect(hit).toEqual(['a']);
 
       const miss: string[] = [];
-      tree.rayCast(0, 100, 1, 0, Infinity, payload => miss.push(payload));
+      tree.queryRayCandidates(0, 100, 1, 0, Infinity, payload => miss.push(payload));
       expect(miss).toEqual([]);
     });
 
@@ -340,7 +340,7 @@ describe('DynamicAabbTree', () => {
       tree.insert(10, 0, 20, 10, 'a'); // ray along y=0 grazes the box's bottom edge
 
       const hits: string[] = [];
-      tree.rayCast(0, 0, 1, 0, Infinity, payload => hits.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, Infinity, payload => hits.push(payload));
 
       expect(hits).toEqual(['a']);
     });
@@ -350,11 +350,11 @@ describe('DynamicAabbTree', () => {
       tree.insert(100, -5, 110, 5, 'far');
 
       const near: string[] = [];
-      tree.rayCast(0, 0, 1, 0, 50, payload => near.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, 50, payload => near.push(payload));
       expect(near).toEqual([]);
 
       const reached: string[] = [];
-      tree.rayCast(0, 0, 1, 0, 200, payload => reached.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, 200, payload => reached.push(payload));
       expect(reached).toEqual(['far']);
     });
 
@@ -364,7 +364,7 @@ describe('DynamicAabbTree', () => {
       tree.insert(40, -5, 50, 5, 'right'); // off the vertical ray
 
       const hits: string[] = [];
-      tree.rayCast(0, 0, 0, 1, Infinity, payload => hits.push(payload));
+      tree.queryRayCandidates(0, 0, 0, 1, Infinity, payload => hits.push(payload));
 
       expect(hits).toEqual(['up']);
     });
@@ -374,7 +374,7 @@ describe('DynamicAabbTree', () => {
       tree.insert(-30, -5, -20, 5, 'behind');
 
       const hits: string[] = [];
-      tree.rayCast(0, 0, 1, 0, Infinity, payload => hits.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, Infinity, payload => hits.push(payload));
 
       expect(hits).toEqual([]);
     });
@@ -393,7 +393,7 @@ describe('DynamicAabbTree', () => {
       }
 
       const visited: number[] = [];
-      tree.rayCast(0, 0, 1, 0, Infinity, payload => visited.push(payload));
+      tree.queryRayCandidates(0, 0, 1, 0, Infinity, payload => visited.push(payload));
 
       // Exactly the three on-ray leaves; the callback fires far fewer than
       // leafCount times, so distant leaves are correctly excluded.
@@ -414,7 +414,7 @@ describe('DynamicAabbTree', () => {
         outer.push(payload);
         // Nested rayCast on the SAME instance - uses a separate stack, so it must
         // not corrupt the outer query's still-live traversal.
-        tree.rayCast(-100, 5, 1, 0, Infinity, p => nested.push(p));
+        tree.queryRayCandidates(-100, 5, 1, 0, Infinity, p => nested.push(p));
       });
 
       expect(outer.sort()).toEqual(['a', 'b', 'c']);
@@ -455,7 +455,7 @@ describe('DynamicAabbTree', () => {
         }
 
         const actual = new Set<number>();
-        tree.rayCast(ox, oy, dx, dy, maxDistance, payload => actual.add(payload));
+        tree.queryRayCandidates(ox, oy, dx, dy, maxDistance, payload => actual.add(payload));
 
         // Hits are over FAT AABBs (a superset of the tight boxes tracked here) -
         // assert zero false negatives, not exact equality.

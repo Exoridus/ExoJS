@@ -94,7 +94,7 @@ describe('queries', () => {
     const world = new PhysicsWorld();
     const box = colliderAt(world, new BoxShape(20, 20), { x: 100, y: 0 });
 
-    const hit = world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 });
+    const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 });
     expect(hit).not.toBeNull();
     expect((hit as RayHit).collider).toBe(box);
     expect((hit as RayHit).distance).toBeCloseTo(90, 6);
@@ -109,8 +109,8 @@ describe('queries', () => {
       { x: 0, y: 0 },
       { x: 5, y: 0 },
     ]) {
-      expect(world.rayCast(origin, { x: 1, y: 0 })).toBeNull();
-      expect(world.rayCastAll(origin, { x: -1, y: 0 })).toEqual([]);
+      expect(world.castRay(origin, { x: 1, y: 0 })).toBeNull();
+      expect(world.castRayAll(origin, { x: -1, y: 0 })).toEqual([]);
     }
   });
 
@@ -118,7 +118,7 @@ describe('queries', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CircleShape(10), { x: 0, y: 100 });
 
-    const hit = world.rayCast({ x: 0, y: 0 }, { x: 0, y: 2 });
+    const hit = world.castRay({ x: 0, y: 0 }, { x: 0, y: 2 });
     expect(hit).not.toBeNull();
     expect((hit as RayHit).distance).toBeCloseTo(90, 6);
     expect((hit as RayHit).normal.y).toBeCloseTo(-1, 6);
@@ -128,8 +128,8 @@ describe('queries', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new BoxShape(10, 10), { x: 0, y: 100 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
-    expect(() => world.rayCast({ x: 0, y: 0 }, { x: 0, y: 0 })).toThrow(RangeError);
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(() => world.castRay({ x: 0, y: 0 }, { x: 0, y: 0 })).toThrow(RangeError);
   });
 
   it('rayCastAll returns all hits sorted by distance', () => {
@@ -137,7 +137,7 @@ describe('queries', () => {
     const near = colliderAt(world, new BoxShape(10, 10), { x: 50, y: 0 });
     const far = colliderAt(world, new BoxShape(10, 10), { x: 150, y: 0 });
 
-    const hits = world.rayCastAll({ x: 0, y: 0 }, { x: 1, y: 0 });
+    const hits = world.castRayAll({ x: 0, y: 0 }, { x: 1, y: 0 });
     expect(hits.map(h => h.collider)).toEqual([near, far]);
     expect(hits[0].distance).toBeLessThan(hits[1].distance);
   });
@@ -216,7 +216,7 @@ describe('queries', () => {
     colliderAt(world, new BoxShape(10, 10), { x: 50, y: 0 }, 0, 'static', { filter: { category: 0x0002 } });
     const far = colliderAt(world, new BoxShape(10, 10), { x: 100, y: 0 });
 
-    const hit = world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 }, { category: 0x0001, mask: 0x0001 });
+    const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 }, { category: 0x0001, mask: 0x0001 });
     expect(hit).not.toBeNull();
     expect((hit as RayHit).collider).toBe(far);
   });
@@ -228,7 +228,7 @@ describe('queries', () => {
     const near = colliderAt(world, new BoxShape(6, 6), { x: 20, y: 0 });
     colliderAt(world, new BoxShape(6, 6), { x: 80, y: 0 });
 
-    const hit = world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 });
+    const hit = world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 });
     expect(hit).not.toBeNull();
     expect((hit as RayHit).collider).toBe(near);
   });
@@ -237,21 +237,21 @@ describe('queries', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CircleShape(5), { x: 50, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 }, undefined, 20)).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 }, undefined, 20)).toBeNull();
   });
 
   it('rayCast misses a circle that lies behind the ray origin (pointing away)', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CircleShape(5), { x: -50, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
   });
 
   it('rayCast misses a circle the ray passes beside (negative discriminant)', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new CircleShape(3), { x: 50, y: 10 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
   });
 
   it('rayCast from inside a convex polygon reports no entry hit', () => {
@@ -259,20 +259,20 @@ describe('queries', () => {
     colliderAt(world, new BoxShape(20, 20), { x: 0, y: 0 });
 
     // The ray starts already inside the box, so it never crosses an entering face.
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 })).toBeNull();
   });
 
   it('rayCast against a polygon respects maxDistance', () => {
     const world = new PhysicsWorld();
     colliderAt(world, new BoxShape(10, 10), { x: 100, y: 0 });
 
-    expect(world.rayCast({ x: 0, y: 0 }, { x: 1, y: 0 }, undefined, 50)).toBeNull();
+    expect(world.castRay({ x: 0, y: 0 }, { x: 1, y: 0 }, undefined, 50)).toBeNull();
   });
 
   it('rayCastAll throws on a zero direction', () => {
     const world = new PhysicsWorld();
 
-    expect(() => world.rayCastAll({ x: 0, y: 0 }, { x: 0, y: 0 })).toThrow(RangeError);
+    expect(() => world.castRayAll({ x: 0, y: 0 }, { x: 0, y: 0 })).toThrow(RangeError);
   });
 
   it('rayCastAll skips colliders excluded by the filter', () => {
@@ -280,7 +280,7 @@ describe('queries', () => {
     colliderAt(world, new BoxShape(10, 10), { x: 50, y: 0 }, 0, 'static', { filter: { category: 0x0002 } });
     const far = colliderAt(world, new BoxShape(10, 10), { x: 150, y: 0 });
 
-    const hits = world.rayCastAll({ x: 0, y: 0 }, { x: 1, y: 0 }, { category: 0x0001, mask: 0x0001 });
+    const hits = world.castRayAll({ x: 0, y: 0 }, { x: 1, y: 0 }, { category: 0x0001, mask: 0x0001 });
     expect(hits.map(h => h.collider)).toEqual([far]);
   });
 
@@ -362,14 +362,14 @@ describe('QueryEngine spatial-index narrowing parity', () => {
     const origin = { x: -20, y: 15 };
     const direction = { x: 1, y: 0 };
 
-    const indexedNearest = world.rayCast(origin, direction);
+    const indexedNearest = world.castRay(origin, direction);
     const linearNearest = unindexed.rayCast(origin, direction);
     expect(indexedNearest).not.toBeNull();
     expect((indexedNearest as RayHit).collider).toBe((linearNearest as RayHit).collider);
     expect((indexedNearest as RayHit).distance).toBeCloseTo((linearNearest as RayHit).distance, 6);
 
     const indexedAll = world
-      .rayCastAll(origin, direction)
+      .castRayAll(origin, direction)
       .map(h => h.collider.id)
       .sort((a, b) => a - b);
     const linearAll = unindexed
@@ -401,7 +401,7 @@ describe('QueryEngine spatial-index narrowing parity', () => {
 
       const maxDistance = rng.next() < 0.5 ? Infinity : rng.next(20, 500);
 
-      const indexedNearest = world.rayCast(origin, direction, undefined, maxDistance);
+      const indexedNearest = world.castRay(origin, direction, undefined, maxDistance);
       const linearNearest = unindexed.rayCast(origin, direction, undefined, maxDistance);
 
       expect(indexedNearest === null).toBe(linearNearest === null);
@@ -412,7 +412,7 @@ describe('QueryEngine spatial-index narrowing parity', () => {
         expect(indexedNearest.distance).toBeCloseTo(linearNearest.distance, 6);
       }
 
-      const indexedAll = world.rayCastAll(origin, direction, undefined, undefined, maxDistance);
+      const indexedAll = world.castRayAll(origin, direction, undefined, undefined, maxDistance);
       const linearAll = unindexed.rayCastAll(origin, direction, undefined, undefined, maxDistance);
 
       expect(indexedAll.map(h => h.collider.id).sort((a, b) => a - b)).toEqual(linearAll.map(h => h.collider.id).sort((a, b) => a - b));

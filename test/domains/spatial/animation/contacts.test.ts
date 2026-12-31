@@ -1,9 +1,9 @@
 import {
-  createSpatialAnimationController,
+  createModelAnimationController3D,
   LimbAnchor3D,
   PoseModifierStack3D,
-  SpatialAnimationClip,
-  SpatialModelAnimationTarget,
+  AnimationClip3D,
+  ModelAnimationTarget3D,
   TwoBoneIk3D,
 } from '@codexo/exojs/animation';
 import { Quaternion, Vector3 } from '@codexo/exojs/math';
@@ -36,12 +36,12 @@ describe('authored contacts', () => {
     const point = v(1, 1);
     anchor.bind({ point, pole: v(0, 0, 1), endRotation: new Quaternion().setFromEuler(1) });
     point.x = 8;
-    const clip = new SpatialAnimationClip({
+    const clip = new AnimationClip3D({
       loop: true,
       channels: [{ nodeIndex: 0, path: 'translation', itemSize: 3, times: [0, 1], values: [0, 0, 0, 0.2, 0, 0] }],
     });
-    const ctrl = createSpatialAnimationController({
-      target: new SpatialModelAnimationTarget([a]),
+    const ctrl = createModelAnimationController3D({
+      target: new ModelAnimationTarget3D([a]),
       states: { base: clip },
       layers: { upper: { initial: 'raise', states: { raise: clip }, mask: ['nodes/0'], weight: 0.4 } },
     });
@@ -75,11 +75,11 @@ describe('authored contacts', () => {
   });
   it('returns to the same contact and FK positions across native loop wraps', () => {
     const { parent, anchor, stack, c } = setup();
-    const clip = new SpatialAnimationClip({
+    const clip = new AnimationClip3D({
       loop: true,
       channels: [{ nodeIndex: 0, path: 'translation', itemSize: 3, times: [0, 0.5, 1], values: [0, 0, 0, 0.4, 0, 0, 0, 0, 0] }],
     });
-    const ctrl = createSpatialAnimationController({ target: new SpatialModelAnimationTarget([parent]), states: { clip } });
+    const ctrl = createModelAnimationController3D({ target: new ModelAnimationTarget3D([parent]), states: { clip } });
     anchor.bind({ point: v(1, 1) });
     const baseline: Vector3[] = [];
     let drift = 0;

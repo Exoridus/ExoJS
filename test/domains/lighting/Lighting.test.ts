@@ -21,7 +21,7 @@ import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { LineLight } from '../../../src/lighting/2d/lights/LineLight';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { SpotLight } from '../../../src/lighting/2d/lights/SpotLight';
-import { SunLight } from '../../../src/lighting/2d/lights/SunLight';
+import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 import { LitMaterial } from '../../../src/lighting/2d/LitMaterial';
 import { NormalMap } from '../../../src/lighting/2d/normals/NormalMap';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
@@ -124,7 +124,7 @@ describe('Lighting', () => {
   });
 
   test.each([
-    { label: 'a sun', create: () => new SunLight() },
+    { label: 'a sun', create: () => new DirectionalLight() },
     { label: 'a zero-radius point light', create: () => new PointLight({ radius: 0 }) },
     { label: 'a negative-radius spot light', create: () => new SpotLight({ radius: -1 }) },
   ])('$label does not consume the only forward slot ahead of a usable point light', ({ create }) => {

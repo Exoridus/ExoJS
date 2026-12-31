@@ -12,7 +12,7 @@ import { tileBoundarySegments } from './tileBoundary';
  */
 const coordinateStride = 0x100000;
 
-/** One occupied cell of a tile layer, as {@link TilemapOccluder} walks them. */
+/** One occupied cell of a tile layer, as {@link TileLayerOccluder} walks them. */
 export interface OccluderTileCell<Tile> {
   readonly tx: number;
   readonly ty: number;
@@ -20,7 +20,7 @@ export interface OccluderTileCell<Tile> {
 }
 
 /**
- * What {@link TilemapOccluder} needs of a tile layer: its cell metrics,
+ * What {@link TileLayerOccluder} needs of a tile layer: its cell metrics,
  * a way to walk the cells of a region, and a revision that changes when the
  * cells do.
  *
@@ -39,8 +39,8 @@ export interface OccluderTileLayer<Tile> {
   tilesInRect(x: number, y: number, width: number, height: number): Iterable<OccluderTileCell<Tile>>;
 }
 
-/** Tuning for {@link TilemapOccluder}. */
-export interface TilemapOccluderOptions<Tile> {
+/** Tuning for {@link TileLayerOccluder}. */
+export interface TileLayerOccluderOptions<Tile> {
   /**
    * Whether an occupied cell blocks light. Defaults to "every tile in this
    * layer does", which is what a layer dedicated to walls wants; pass a
@@ -78,7 +78,7 @@ const maxBlocks = 256;
  *
  * ```ts
  * const walls = tilemap.getTileLayer('walls');
- * if (walls) lighting.occludeFrom(new TilemapOccluder(walls));
+ * if (walls) lighting.occludeFrom(new TileLayerOccluder(walls));
  * ```
  *
  * Only the boundary between occupied and empty cells is emitted, and runs of
@@ -90,7 +90,7 @@ const maxBlocks = 256;
  * Every tile in the layer blocks light unless `solid` says otherwise, which
  * suits a layer dedicated to walls.
  */
-export class TilemapOccluder<Tile> implements OccluderSource {
+export class TileLayerOccluder<Tile> implements OccluderSource {
   private readonly _layer: OccluderTileLayer<Tile>;
   private readonly _isSolid: ((tile: Tile, tx: number, ty: number) => boolean) | undefined;
   private readonly _node: OccluderPlacement | null;
@@ -100,7 +100,7 @@ export class TilemapOccluder<Tile> implements OccluderSource {
   private readonly _placement = placementMap();
   private _frame = 0;
 
-  public constructor(layer: OccluderTileLayer<Tile>, options: TilemapOccluderOptions<Tile> = {}) {
+  public constructor(layer: OccluderTileLayer<Tile>, options: TileLayerOccluderOptions<Tile> = {}) {
     this._layer = layer;
     this._isSolid = options.solid;
     this._node = options.node ?? null;
