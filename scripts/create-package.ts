@@ -263,8 +263,7 @@ emit('package.json', `${JSON.stringify(manifest, null, 2)}\n`);
 // Hand-built (not JSON.stringify) to keep the references' inline-array style.
 const pathEntries: Array<[string, string]> = [
   ['@codexo/exojs', '../../src/index.ts'],
-  ['@codexo/exojs', '../../src/extensions/index.ts'],
-  ['@codexo/exojs/rendering/sdk', '../../src/renderer-sdk.ts'],
+  ['@codexo/exojs/rendering/sdk', '../../src/rendering/sdk.ts'],
   ['@codexo/exojs/debug', '../../src/debug/index.ts'],
   ...deps.map((dep): [string, string] => [`@codexo/exojs-${dep}`, `../exojs-${dep}/src/index.ts`]),
 ];
@@ -442,7 +441,7 @@ MIT © Codexo
 emit('README.md', readme);
 
 // LICENSE - copy the MIT text from a sibling package verbatim.
-emit('LICENSE', readFileSync(resolve(rootDir, 'packages/exojs-aseprite/LICENSE'), 'utf8'));
+emit('LICENSE', readFileSync(resolve(rootDir, 'LICENSE'), 'utf8'));
 
 // ── Auto-wire the single sources of truth (idempotent) ───────────────────────
 
