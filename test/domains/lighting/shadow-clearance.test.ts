@@ -4,6 +4,7 @@ import { RenderPipeline, RenderTexture, TextureFormat } from '@codexo/exojs/rend
 import { describe, expect, test } from 'vitest';
 
 import type { FrameLightingBackend } from '../../../src/lighting/2d/backends/FrameLightingBackend';
+import type { LightQuadMaterial } from '../../../src/lighting/2d/backends/lightQuads';
 import pointGlsl from '../../../src/lighting/2d/backends/shaders/light-quad.frag';
 import pointWgsl from '../../../src/lighting/2d/backends/shaders/light-quad.wgsl';
 import sunGlsl from '../../../src/lighting/2d/backends/shaders/sun-quad.frag';
@@ -13,19 +14,10 @@ import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 
-interface LightBatches {
-  readonly _lightBatches: Map<
-    unknown,
-    {
-      readonly material: {
-        readonly uniforms: {
-          readonly u_shadowDepthLowScale: { readonly value: number };
-          readonly u_shadowClearance: { readonly value: number };
-        };
-      };
-    }
-  >;
-}
+import { captureLightingPass } from './framePassProbe';
+
+const lightMaterials = (host: LightingHost): LightQuadMaterial[] =>
+  captureLightingPass(host.framePasses, 'accumulate').batches.map(batch => batch.material as LightQuadMaterial);
 
 const fakeApp = (frameSize = 64): LightingHost => {
   const view = {
@@ -92,15 +84,13 @@ describe('lightmap shadow clearance', () => {
 
   test('the clearance spares the occluder its own lit fragment unless the composite filters a coarse light texel across the face', () => {
     const clearance = (lightResolution: number): number[] => {
-      const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black, lightResolution });
-      const backend = lighting.backend as FrameLightingBackend;
+      const host = fakeApp();
+      const lighting = new LightmapLighting(host, { ambient: Color.black, lightResolution });
 
       lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
       lighting.update();
 
-      const values = [...(backend as unknown as LightBatches)._lightBatches.values()].map(
-        batch => batch.material.uniforms.u_shadowClearance.value,
-      );
+      const values = lightMaterials(host).map(material => material.uniforms.u_shadowClearance.value);
 
       lighting.destroy();
 
@@ -116,10 +106,10 @@ describe('lightmap shadow clearance', () => {
   });
 
   test('the light materials follow the format of the rows they read', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
+    const host = fakeApp();
+    const lighting = new LightmapLighting(host, { ambient: Color.black });
     const backend = lighting.backend as FrameLightingBackend;
-    const lowScale = (): number[] =>
-      [...(backend as unknown as LightBatches)._lightBatches.values()].map(batch => batch.material.uniforms.u_shadowDepthLowScale.value);
+    const lowScale = (): number[] => lightMaterials(host).map(material => material.uniforms.u_shadowDepthLowScale.value);
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
     lighting.update();

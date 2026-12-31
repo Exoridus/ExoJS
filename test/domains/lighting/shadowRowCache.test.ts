@@ -10,12 +10,7 @@ import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 
-interface ShadowMaps {
-  readonly _shadowMap: DataTexture<TextureFormat.Rgba32F>;
-  readonly _sunShadowMap: DataTexture<TextureFormat.R32F>;
-  readonly shadowRowsRebuilt: number;
-  readonly shadowBytesUploaded: number;
-}
+import { captureLightingPass, shadowAtlas } from './framePassProbe';
 
 const fakeApp = (): LightingHost => {
   const view = {
@@ -45,8 +40,6 @@ const fakeApp = (): LightingHost => {
 const polarRow = (map: DataTexture<TextureFormat.Rgba32F>, row: number): Float32Array =>
   map.buffer.subarray(row * map.width * 4, (row + 1) * map.width * 4);
 
-const mapsOf = (lighting: Lighting): ShadowMaps => lighting.backend as FrameLightingBackend as unknown as ShadowMaps;
-
 const addWall = (lighting: Lighting, x: () => number = () => 40): void => {
   lighting.occludeFrom({
     collect(_bounds, out): void {
@@ -61,7 +54,8 @@ afterEach(() => {
 
 describe('lightmap shadow row cache', () => {
   test('only rebuilds rows in reach of the old or new wall, including consecutive edits', () => {
-    const lighting = new LightmapLighting(fakeApp());
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app);
     let wallX = 12;
 
     for (const x of [8, 24, 56]) {
@@ -70,26 +64,28 @@ describe('lightmap shadow row cache', () => {
 
     addWall(lighting, () => wallX);
     lighting.update();
-    const maps = mapsOf(lighting);
-    const clear = polarRow(maps._shadowMap, 2).slice();
+    const backend = lighting.backend as FrameLightingBackend;
+    const atlas = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
+    const clear = polarRow(atlas, 2).slice();
 
     for (const x of [20, 12]) {
       wallX = x;
       lighting.update();
-      expect(maps.shadowRowsRebuilt).toBe(2);
-      expect(maps.shadowBytesUploaded).toBe(2 * clear.byteLength);
-      expect(polarRow(maps._shadowMap, x === 20 ? 0 : 1)).toEqual(clear);
-      expect(polarRow(maps._shadowMap, x === 20 ? 1 : 0)).not.toEqual(clear);
+      expect(backend.shadowRowsRebuilt).toBe(2);
+      expect(backend.shadowBytesUploaded).toBe(2 * clear.byteLength);
+      expect(polarRow(atlas, x === 20 ? 0 : 1)).toEqual(clear);
+      expect(polarRow(atlas, x === 20 ? 1 : 0)).not.toEqual(clear);
     }
 
     wallX = 52;
     lighting.update();
-    expect(polarRow(maps._shadowMap, 2)).not.toEqual(clear);
+    expect(polarRow(atlas, 2)).not.toEqual(clear);
     lighting.destroy();
   });
 
   test('retries every uncommitted row after an interrupted geometry update', () => {
-    const lighting = new LightmapLighting(fakeApp());
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app);
     let wallX = 40;
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(16, 32);
@@ -98,8 +94,9 @@ describe('lightmap shadow row cache', () => {
     addWall(lighting, () => wallX);
     lighting.update();
 
-    const maps = mapsOf(lighting);
-    const before = polarRow(maps._shadowMap, 1).slice();
+    const backend = lighting.backend as FrameLightingBackend;
+    const atlas = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
+    const before = polarRow(atlas, 1).slice();
 
     wallX = 44;
     vi.spyOn(second, 'getWorldDirection').mockImplementationOnce(() => {
@@ -108,13 +105,14 @@ describe('lightmap shadow row cache', () => {
     expect(() => lighting.update()).toThrow('interrupted');
 
     lighting.update();
-    expect(polarRow(maps._shadowMap, 1)).not.toEqual(before);
-    expect(maps.shadowBytesUploaded).toBe(2 * before.byteLength);
+    expect(polarRow(atlas, 1)).not.toEqual(before);
+    expect(backend.shadowBytesUploaded).toBe(2 * before.byteLength);
     lighting.destroy();
   });
 
   test('resolves the shared plain batch once per publish across cookie changes', () => {
-    const lighting = new LightmapLighting(fakeApp());
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app);
     const cookie = Texture.fromColor(Color.white, 1);
     const backend = lighting.backend as unknown as { _lightBatch(cookie: Texture): unknown };
     const batch = vi.spyOn(backend, '_lightBatch');
@@ -133,13 +131,14 @@ describe('lightmap shadow row cache', () => {
   });
 
   test('reuses a point row when only its shading properties change', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
     const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
 
     addWall(lighting);
     lighting.update();
 
-    const row = polarRow(mapsOf(lighting)._shadowMap, 0);
+    const row = polarRow(shadowAtlas(app.framePasses, TextureFormat.Rgba32F), 0);
     const cookie = Texture.fromColor(Color.white, 1);
     const commit = vi.spyOn(DataTexture.prototype, 'commit');
     const commitRect = vi.spyOn(DataTexture.prototype, 'commitRect');
@@ -155,22 +154,23 @@ describe('lightmap shadow row cache', () => {
     expect(row.every(value => value === -7)).toBe(true);
     expect(commit).not.toHaveBeenCalled();
     expect(commitRect).not.toHaveBeenCalled();
-    expect(mapsOf(lighting).shadowRowsRebuilt).toBe(0);
-    expect(mapsOf(lighting).shadowBytesUploaded).toBe(0);
+    expect((lighting.backend as FrameLightingBackend).shadowRowsRebuilt).toBe(0);
+    expect((lighting.backend as FrameLightingBackend).shadowBytesUploaded).toBe(0);
 
     lighting.destroy();
     cookie.destroy();
   });
 
   test('rebuilds only the point row whose position, axis or radius changed', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
     const first = lighting.add(new PointLight({ radius: 48 })).setPosition(16, 32);
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
     addWall(lighting);
     lighting.update();
 
-    const shadowMap = mapsOf(lighting)._shadowMap;
+    const shadowMap = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
     const firstRow = polarRow(shadowMap, 0);
     const secondRow = polarRow(shadowMap, 1);
     const commit = vi.spyOn(DataTexture.prototype, 'commit');
@@ -199,21 +199,22 @@ describe('lightmap shadow row cache', () => {
       expect(secondRow.every(value => value === -9)).toBe(true);
       expect(commit).not.toHaveBeenCalled();
       expect(commitRect).toHaveBeenCalledExactlyOnceWith(0, 0, shadowMap.width, 1);
-      expect(mapsOf(lighting).shadowRowsRebuilt).toBe(1);
-      expect(mapsOf(lighting).shadowBytesUploaded).toBe(shadowMap.width * 4 * Float32Array.BYTES_PER_ELEMENT);
+      expect((lighting.backend as FrameLightingBackend).shadowRowsRebuilt).toBe(1);
+      expect((lighting.backend as FrameLightingBackend).shadowBytesUploaded).toBe(shadowMap.width * 4 * Float32Array.BYTES_PER_ELEMENT);
     }
 
     lighting.destroy();
   });
 
   test('reuses the moving light row view until its atlas grows', () => {
-    const lighting = new LightmapLighting(fakeApp());
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app);
     const light = lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
 
     addWall(lighting);
     lighting.update();
 
-    const original = mapsOf(lighting)._shadowMap;
+    const original = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
     const slice = vi.spyOn(original.buffer, 'subarray');
 
     light.x++;
@@ -223,7 +224,7 @@ describe('lightmap shadow row cache', () => {
     lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
     lighting.update();
 
-    const grown = mapsOf(lighting)._shadowMap;
+    const grown = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
 
     expect(grown).not.toBe(original);
     expect(polarRow(grown, 0).some(value => value > 0 && value < 1)).toBe(true);
@@ -231,14 +232,15 @@ describe('lightmap shadow row cache', () => {
   });
 
   test('invalidates cached rows when collected segment contents change', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
     let wallX = 40;
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
     addWall(lighting, () => wallX);
     lighting.update();
 
-    const shadowMap = mapsOf(lighting)._shadowMap;
+    const shadowMap = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
     const row = polarRow(shadowMap, 0);
     const commitRect = vi.spyOn(DataTexture.prototype, 'commitRect');
 
@@ -253,14 +255,15 @@ describe('lightmap shadow row cache', () => {
   });
 
   test('rebuilds a row when disabling another light moves its atlas slot', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
     const first = lighting.add(new PointLight({ radius: 48 })).setPosition(16, 32);
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(48, 32);
     addWall(lighting);
     lighting.update();
 
-    const shadowMap = mapsOf(lighting)._shadowMap;
+    const shadowMap = shadowAtlas(app.framePasses, TextureFormat.Rgba32F);
     const firstRow = polarRow(shadowMap, 0);
     const commitRect = vi.spyOn(DataTexture.prototype, 'commitRect');
 
@@ -282,7 +285,7 @@ describe('lightmap shadow row cache', () => {
     addWall(lighting);
     lighting.update();
 
-    const shadowMap = mapsOf(lighting)._sunShadowMap;
+    const shadowMap = shadowAtlas(app.framePasses, TextureFormat.R32F);
     const row = shadowMap.buffer.subarray(0, shadowMap.width);
 
     row.fill(-7);
@@ -302,39 +305,47 @@ describe('lightmap shadow row cache', () => {
   });
 
   test('a destroyed cookie texture no longer pins its light batch', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
-    const backend = lighting.backend as unknown as {
-      _lightBatch: (cookie: Texture) => unknown;
-      _lightBatches: Map<Texture, unknown>;
-    };
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
     const first = Texture.fromColor(Color.white, 1);
     const second = Texture.fromColor(Color.red, 1);
+    const light = lighting.add(new PointLight({ cookie: first }));
 
-    backend._lightBatch(first);
+    lighting.update();
+
+    const [original] = captureLightingPass(app.framePasses, 'accumulate').batches;
+    const released = vi.fn();
+
+    expect(original!.material!.textures['u_cookie']).toBe(first);
+    original!.material!.onDispose(released);
+    light.cookie = second;
     first.destroy();
-    backend._lightBatch(second);
+    lighting.update();
 
-    expect([...backend._lightBatches.keys()]).toEqual([second]);
+    const { batches } = captureLightingPass(app.framePasses, 'accumulate');
+
+    expect(released).toHaveBeenCalledOnce();
+    expect(batches).toHaveLength(1);
+    expect(batches[0]!.material!.textures['u_cookie']).toBe(second);
 
     lighting.destroy();
     second.destroy();
   });
 
   test('the normals debug view shows the placeholder transparent texture while no surface is registered', () => {
-    const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
-    const backend = lighting.backend as unknown as {
-      _compositeMaterial: { setTexture: (name: string, texture: Texture) => void };
-      _normalTarget: Texture;
-    };
-    const setTexture = vi.spyOn(backend._compositeMaterial, 'setTexture');
-
+    const app = fakeApp();
+    const lighting = new LightmapLighting(app, { ambient: Color.black });
+    lighting.add(new PointLight());
     lighting.debug = 'normals';
     lighting.update();
 
-    const lightBindings = setTexture.mock.calls.filter(([name]) => name === 'u_light').map(([, texture]) => texture);
+    const [composite] = captureLightingPass(app.framePasses, 'composite').batches;
+    const [light] = captureLightingPass(app.framePasses, 'accumulate').batches;
+    const placeholder = composite!.material!.textures['u_light'];
 
-    expect(lightBindings.length).toBeGreaterThan(0);
-    expect(lightBindings.every(texture => texture !== backend._normalTarget)).toBe(true);
+    expect(placeholder).toBeInstanceOf(Texture);
+    expect(placeholder).not.toBeInstanceOf(RenderTexture);
+    expect(placeholder).toBe(light!.material!.textures['u_normal']);
 
     lighting.destroy();
   });

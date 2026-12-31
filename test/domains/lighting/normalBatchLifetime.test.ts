@@ -3,10 +3,11 @@ import { Rectangle } from '@codexo/exojs/math';
 import { RenderPipeline, RenderTexture, Sprite, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
-import type { NormalBatches } from '../../../src/lighting/2d/backends/normalBatches';
 import type { LightingHost } from '../../../src/lighting/2d/LightingHost';
 import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { NormalMap } from '../../../src/lighting/2d/normals/NormalMap';
+
+import { captureLightingPass } from './framePassProbe';
 
 const createLighting = () => {
   const app = {
@@ -21,7 +22,7 @@ const createLighting = () => {
     height: 64,
   };
   const lighting = new LightmapLighting(app as unknown as LightingHost, { ambient: Color.black });
-  const batches = (lighting.backend as unknown as { _normalBatches: NormalBatches })._normalBatches;
+  const batches = () => captureLightingPass(app.framePasses, 'normals').batches;
 
   return {
     lighting,
@@ -46,7 +47,7 @@ describe('normal prepass batch lifetime', () => {
     lighting.normalsFrom(drawable, new NormalMap(normal));
     lighting.update();
 
-    const batch = batches.get(albedo)!.get(normal)!.batches[0]!;
+    const batch = batches()[0]!;
     let releases = 0;
 
     batch.material!.onDispose(() => releases++);
@@ -55,7 +56,7 @@ describe('normal prepass batch lifetime', () => {
     lighting.stopNormals(drawable);
     lighting.update();
 
-    expect(batches.size).toBe(0);
+    expect(batches()).toHaveLength(0);
     expect(batch._instanceView!.data.byteLength).toBe(0);
     expect(batch._instanceTransforms).toHaveLength(0);
     expect(releases).toBe(1);
@@ -65,7 +66,8 @@ describe('normal prepass batch lifetime', () => {
     lighting.normalsFrom(drawable, new NormalMap(normal));
     lighting.update();
 
-    expect(batches.get(albedo)!.get(normal)?.batches[0]).not.toBe(batch);
+    expect(batches()).toHaveLength(1);
+    expect(batches()[0]).not.toBe(batch);
     expect(lighting.activeSurfaceCount).toBe(1);
     fixture.destroy();
     drawable.destroy();
@@ -85,7 +87,7 @@ describe('normal prepass batch lifetime', () => {
     lighting.normalsFrom(second, new NormalMap(normal));
     lighting.update();
 
-    const batch = batches.get(albedo)!.get(normal)!.batches[0]!;
+    const batch = batches()[0]!;
     const storage = batch._instanceView!.data;
     let releases = 0;
 
@@ -94,7 +96,7 @@ describe('normal prepass batch lifetime', () => {
     for (let frame = 0; frame < 5; frame++) {
       lighting.update();
 
-      expect(batches.get(albedo)!.get(normal)?.batches[0]).toBe(batch);
+      expect(batches()[0]).toBe(batch);
       expect(batch._instanceView!.data).toBe(storage);
       expect(batch.count).toBe(2);
       expect(lighting.activeSurfaceCount).toBe(2);
@@ -119,12 +121,12 @@ describe('normal prepass batch lifetime', () => {
     drawable.visible = false;
     lighting.normalsFrom(drawable, new NormalMap(normal));
     lighting.update();
-    expect(batches.size).toBe(0);
+    expect(batches()).toHaveLength(0);
 
     drawable.visible = true;
     lighting.update();
 
-    const batch = batches.get(albedo)!.get(normal)!.batches[0]!;
+    const batch = batches()[0]!;
     const storage = batch._instanceView!.data;
 
     if (state === 'hidden') {
@@ -136,7 +138,8 @@ describe('normal prepass batch lifetime', () => {
     for (let frame = 0; frame < 5; frame++) {
       lighting.update();
 
-      expect(batches.get(albedo)?.get(normal)?.batches[0]).toBe(batch);
+      expect(batches()).toHaveLength(0);
+      expect(batch._instanceView!.data).toBe(storage);
       expect(lighting.activeSurfaceCount).toBe(0);
       expect(batch.count).toBe(0);
     }
@@ -145,7 +148,7 @@ describe('normal prepass batch lifetime', () => {
     drawable.resetTextureFrame();
     lighting.update();
 
-    expect(batches.get(albedo)!.get(normal)?.batches[0]).toBe(batch);
+    expect(batches()[0]).toBe(batch);
     expect(batch._instanceView!.data).toBe(storage);
     expect(lighting.activeSurfaceCount).toBe(1);
     fixture.destroy();
@@ -167,17 +170,20 @@ describe('normal prepass batch lifetime', () => {
     lighting.normalsFrom(second, new NormalMap(secondNormal));
     lighting.update();
 
-    const firstBatch = batches.get(albedo)!.get(firstNormal)!.batches[0]!;
-    const secondBatch = batches.get(albedo)!.get(secondNormal)!.batches[0]!;
+    const firstBatch = batches()[0]!;
+    const secondBatch = batches()[1]!;
     let releases = 0;
 
+    expect(firstBatch.material!.textures['u_albedo']).toBe(albedo);
+    expect(firstBatch.material!.textures['u_normalMap']).toBe(firstNormal);
     firstBatch.material!.onDispose(() => releases++);
     secondBatch.material!.onDispose(() => releases++);
     firstNormal.destroy();
     lighting.update();
 
-    expect([...batches.get(albedo)!.keys()]).toEqual([secondNormal]);
-    expect(batches.get(albedo)!.get(secondNormal)?.batches[0]).toBe(secondBatch);
+    expect(batches()).toHaveLength(1);
+    expect(batches()[0]).toBe(secondBatch);
+    expect(secondBatch.material!.textures['u_normalMap']).toBe(secondNormal);
     expect(firstBatch._instanceView!.data.byteLength).toBe(0);
     expect(releases).toBe(1);
     expect(lighting.activeSurfaceCount).toBe(1);
@@ -185,7 +191,7 @@ describe('normal prepass batch lifetime', () => {
     albedo.destroy();
     lighting.update();
 
-    expect(batches.size).toBe(0);
+    expect(batches()).toHaveLength(0);
     expect(secondBatch._instanceView!.data.byteLength).toBe(0);
     expect(releases).toBe(2);
     expect(lighting.activeSurfaceCount).toBe(0);
@@ -195,7 +201,7 @@ describe('normal prepass batch lifetime', () => {
       lighting.update();
     }
 
-    expect(batches.size).toBe(0);
+    expect(batches()).toHaveLength(0);
     expect(releases).toBe(2);
     fixture.destroy();
     first.destroy();

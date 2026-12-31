@@ -1,6 +1,6 @@
 import { Color, Signal } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
-import { type DataTexture, RenderPipeline, RenderTexture, type TextureFormat, View } from '@codexo/exojs/rendering';
+import { RenderPipeline, RenderTexture, TextureFormat, View } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import type { FrameLightingBackend } from '../../../src/lighting/2d/backends/FrameLightingBackend';
@@ -9,6 +9,8 @@ import { LightmapLighting } from '../../../src/lighting/2d/LightmapLighting';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';
 import { DirectionalLight } from '../../../src/lighting/2d/lights/DirectionalLight';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
+
+import { shadowAtlas } from './framePassProbe';
 
 const makeHost = (): LightingHost =>
   ({
@@ -23,8 +25,7 @@ const makeHost = (): LightingHost =>
     height: 64,
   }) as unknown as LightingHost;
 
-const sunRow = (lighting: LightmapLighting): Float32Array =>
-  (lighting.backend as unknown as { _sunShadowMap: DataTexture<TextureFormat.R32F> })._sunShadowMap.buffer.subarray(0, 8);
+const sunRow = (host: LightingHost): Float32Array => shadowAtlas(host.framePasses, TextureFormat.R32F).buffer.subarray(0, 8);
 
 describe('directional shadow collection', () => {
   test('collects an upstream caster in the field margin as the camera passes its face', () => {
@@ -44,11 +45,11 @@ describe('directional shadow collection', () => {
 
     try {
       lighting.update();
-      expect([...sunRow(lighting)]).toEqual([1, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125, 1]);
+      expect([...sunRow(host)]).toEqual([1, -0.125, -0.125, -0.125, -0.125, -0.125, -0.125, 1]);
 
       host.rendering.view.center.x = 40;
       lighting.update();
-      expect([...sunRow(lighting)]).toEqual([1, -0.25, -0.25, -0.25, -0.25, -0.25, -0.25, 1]);
+      expect([...sunRow(host)]).toEqual([1, -0.25, -0.25, -0.25, -0.25, -0.25, -0.25, 1]);
     } finally {
       lighting.destroy();
       host.frameTexture.destroy();
@@ -120,7 +121,7 @@ describe('directional shadow collection', () => {
       backend.shadowFiller = 'cpu';
       lighting.update();
       expect(pass.enabled).toBe(false);
-      expect(sunRow(lighting)[3]).toBe(-0.125);
+      expect(sunRow(host)[3]).toBe(-0.125);
 
       lighting.clearOccluders();
       backend.shadowFiller = 'gpu';

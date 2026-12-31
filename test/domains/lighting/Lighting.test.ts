@@ -27,6 +27,8 @@ import { NormalMap } from '../../../src/lighting/2d/normals/NormalMap';
 import { PolygonOccluder } from '../../../src/lighting/2d/occluders/PolygonOccluder';
 import { RadianceLighting } from '../../../src/lighting/2d/RadianceLighting';
 
+import { captureLightingPass } from './framePassProbe';
+
 const channels = 4;
 
 /** The packed texture the forward renderer publishes into. */
@@ -613,7 +615,11 @@ describe('Lighting', () => {
 
     (app.onResize as unknown as Signal<[number, number]>).dispatch(64, 64);
 
-    const shaded = (lighting.backend as unknown as { _shaded: RenderTexture })._shaded;
+    const { target: shaded } = captureLightingPass(app.framePasses, 'composite');
+
+    if (!(shaded instanceof RenderTexture)) {
+      throw new Error('The composite did not render into a filter input');
+    }
 
     expect([shaded.width, shaded.height]).toEqual([128, 128]);
     expect([shaded.view.width, shaded.view.height]).toEqual([64, 64]);
