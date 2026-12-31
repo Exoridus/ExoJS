@@ -75,6 +75,7 @@ jobs:
       unitCoverage: ${{ steps.plan.outputs.unitCoverage }}
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
       guideMotion: ${{ steps.changed.outputs.guide_motion }}
+      prototypeLabs: ${{ steps.changed.outputs.prototype_labs }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -89,6 +90,12 @@ jobs:
           filters: |
             all:
               - '**'
+            prototype_labs:
+              - 'packages/exojs-server/**'
+              - 'tools/voice-lab/**'
+              - 'scripts/devtools/**'
+              - 'scripts/flow-lab/**'
+              - 'test/qualification/flow.test.ts'
             guide_motion:
               - 'examples/guides/animation/sprite-animation.ts'
               - 'examples/guides/character-movement/animated-character.ts'
@@ -528,6 +535,51 @@ jobs:
             packages/*/dist/
             packages/exojs-assets/media/
           retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
+          if-no-files-found: error
+
+  # Review artifacts for private fixtures only. Reuse the production build.
+  prototype-labs:
+    needs: [plan, build]
+    if: needs.plan.outputs.prototypeLabs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          dist: 'true'
+      - name: Check voice policy without provisioning a native SFU
+        run: |
+          pnpm --filter exojs-voice-lab check
+          pnpm --filter exojs-voice-lab test
+      - name: Exercise dedicated sessions
+        run: |
+          pnpm --filter @codexo/exojs-server handover
+          pnpm --filter @codexo/exojs-server browser
+      - name: Exercise the inspector and unpacked extension
+        run: |
+          node --conditions=@codexo/exojs-source --import tsx --test scripts/devtools/checks.ts
+          node --import tsx scripts/devtools/browser-check.ts --extension
+          node --import tsx scripts/devtools/browser-check.ts --webgpu
+      - name: Exercise the offline sequence demo
+        run: |
+          node --import tsx scripts/flow-lab/build.ts
+          node --import tsx scripts/flow-lab/check.ts
+      - name: Keep desktop and compact evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: prototype-labs-${{ github.sha }}
+          path: |
+            .workspace/server/*.png
+            .workspace/devtools/*.png
+            .workspace/devtools/*.json
+            .workspace/visual-review/current/*.png
+          retention-days: 7
+          include-hidden-files: true
           if-no-files-found: error
 
   import-map:
