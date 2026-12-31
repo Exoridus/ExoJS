@@ -1,0 +1,10 @@
+{
+  "extends": ["@codexo/exojs-config/typescript/base.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
+  "compilerOptions": {
+    "customConditions": ["@codexo/exojs-source"],
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test"]
+}

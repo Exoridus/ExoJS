@@ -409,6 +409,41 @@ importers:
         specifier: ^10.1.8
         version: 10.1.9(eslint@10.11.0(jiti@2.7.0)(supports-color@10.2.2))
 
+  packages/exojs-server:
+    dependencies:
+      ws:
+        specifier: ^8.23.0
+        version: 8.23.0
+    devDependencies:
+      '@codexo/exojs':
+        specifier: workspace:*
+        version: link:../..
+      '@codexo/exojs-config':
+        specifier: workspace:*
+        version: link:../exojs-config
+      '@types/node':
+        specifier: ^26.6.2
+        version: 26.6.12
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      playwright:
+        specifier: ^1.63.0
+        version: 1.63.0
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.16
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-webdriverio@5.0.0)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@29.1.1)(vite@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.105.2)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+    optionalDependencies:
+      '@moq/web-transport':
+        specifier: 0.2.1
+        version: 0.2.1
+
   site:
     dependencies:
       '@astrojs/mdx':
@@ -1508,6 +1543,36 @@ packages:
       monaco-editor: '>= 0.25.0 < 1'
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@moq/web-transport-darwin-arm64@0.2.1':
+    resolution: {integrity: sha512-FRkRG60OYmXyVCShn9IMYBEURexlM64PckUV4UClSyoWa5F8jLvGRfarTmHao5GczWciJUm3nXCXuMocYS79SQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@moq/web-transport-darwin-x64@0.2.1':
+    resolution: {integrity: sha512-nWZRUWBtqvALoLyOsoBbLY8vDNASDiVFhvkB15pJIC5vRiR/nyVJiHi+QFPkCztOjXCxIAvsv5/QgkJEI6+/Bg==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@moq/web-transport-linux-arm64-gnu@0.2.1':
+    resolution: {integrity: sha512-ALh8BT0POt+VB/UCz6/yzKaQoV0RijYr5Yriv1s0/1vC7HMo/Ruw7y3GvWWuAoKBFve121nG4f2q5Ruf+eYVGA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@moq/web-transport-linux-x64-gnu@0.2.1':
+    resolution: {integrity: sha512-QW8KocEEY+8iMx28XcU21upEuhqbM+gI+c6QpDmsaP0B/l8k8E8E+cBJlUFoMpL0vHw5aCF0tf5NqasIrSC+Fg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@moq/web-transport-win32-x64-msvc@0.2.1':
+    resolution: {integrity: sha512-yNS+G/gstr8pSFA8G5eVQCZK41n97nongw34aaBCLH7KvN77uKOgSj2PyfERaiy/yZ2witdqaSbo+160+DmkBA==}
+    cpu: [x64]
+    os: [win32]
+
+  '@moq/web-transport@0.2.1':
+    resolution: {integrity: sha512-Za7zW/YTDbIp86/Msuq0W8Zm1/VB0+XNIEea39eLN2wy2ikycQ8bmrgSvLMBydpfE1nNwyF1IBvYXCy2xWfuJw==}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
@@ -7295,6 +7360,30 @@ snapshots:
       monaco-editor: 0.55.1(patch_hash=7f23d0617717d3af88bc425627536b09b76fe883a9f3e43dc1341dcb4026018f)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+
+  '@moq/web-transport-darwin-arm64@0.2.1':
+    optional: true
+
+  '@moq/web-transport-darwin-x64@0.2.1':
+    optional: true
+
+  '@moq/web-transport-linux-arm64-gnu@0.2.1':
+    optional: true
+
+  '@moq/web-transport-linux-x64-gnu@0.2.1':
+    optional: true
+
+  '@moq/web-transport-win32-x64-msvc@0.2.1':
+    optional: true
+
+  '@moq/web-transport@0.2.1':
+    optionalDependencies:
+      '@moq/web-transport-darwin-arm64': 0.2.1
+      '@moq/web-transport-darwin-x64': 0.2.1
+      '@moq/web-transport-linux-arm64-gnu': 0.2.1
+      '@moq/web-transport-linux-x64-gnu': 0.2.1
+      '@moq/web-transport-win32-x64-msvc': 0.2.1
+    optional: true
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true

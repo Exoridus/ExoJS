@@ -3,6 +3,7 @@ packages:
   - packages/exojs-build
   - packages/exojs-config
   - packages/exojs-bench
+  - packages/exojs-server
   - packages/exojs-react
   - packages/exojs-cli
   - packages/create-exo-app

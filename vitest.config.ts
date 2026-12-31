@@ -495,6 +495,15 @@ export default defineConfig({
         plugins: [benchEngineHashImports()],
       },
 
+      {
+        extends: true,
+        test: {
+          name: 'exojs-server',
+          environment: 'node',
+          include: ['packages/exojs-server/test/**/*.test.ts'],
+        },
+      },
+
       // ── exojs-build: the published build-tooling package ───────────────
       // Plain Node, no jsdom and none of the shader/worklet/worker plugins: the
       // subject under test IS those plugins, so installing them here would test
