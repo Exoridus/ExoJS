@@ -3852,6 +3852,27 @@ export class WebGpuBackend implements RenderBackend {
       return this._syncDepthTexture(texture);
     }
 
+    const textureVersion = texture instanceof RenderTexture ? texture.textureVersion : texture.version;
+    const state = this._getTextureState(texture);
+
+    // Filtering and wrapping can change without invalidating the uploaded pixels.
+    this._assertTextureFilterable(texture, texture.scaleMode);
+    const nonFilterable = this.isNonFilterableTexture(texture);
+    const samplerKey = this._samplerKey(texture.scaleMode, texture.wrapMode, nonFilterable);
+
+    if (state.samplerKey !== samplerKey) {
+      state.samplerKey = samplerKey;
+      state.sampler = this._getSampler(texture.scaleMode, texture.wrapMode, nonFilterable);
+    }
+
+    return state.version === textureVersion ? state : this._syncTextureUpload(texture, state, textureVersion);
+  }
+
+  private _syncTextureUpload(
+    texture: Texture | RenderTexture,
+    current: ManagedWebGpuTextureState,
+    textureVersion: number,
+  ): ManagedWebGpuTextureState {
     // A texture whose image has not arrived yet is a lifecycle state, not a
     // caller error: the upload is skipped and the version left unstamped, so
     // the next frame that finds a source performs it. Raising here instead
@@ -3868,16 +3889,14 @@ export class WebGpuBackend implements RenderBackend {
       texture.compressed === null &&
       (texture.source === null || texture.width === 0 || texture.height === 0);
 
-    let state = this._getTextureState(texture);
+    let state = current;
     const compressedPayload = compressedPayloadOf(texture);
-    const textureVersion = texture instanceof RenderTexture ? texture.textureVersion : texture.version;
     const mipLevelCount = this._getMipLevelCount(texture);
     const shared = state.sharedBitmap;
 
     if (
       shared !== undefined &&
       texture instanceof Texture &&
-      state.version !== textureVersion &&
       (shared.bitmap !== texture._decodedAssetBitmap ||
         shared.bitmap.width !== texture.width ||
         shared.bitmap.height !== texture.height ||
@@ -3892,18 +3911,9 @@ export class WebGpuBackend implements RenderBackend {
       this._freeTextureStorage(previous);
     }
 
-    this._assertTextureFilterable(texture, texture.scaleMode);
-    const nonFilterable = this.isNonFilterableTexture(texture);
-    const samplerKey = this._samplerKey(texture.scaleMode, texture.wrapMode, nonFilterable);
-
-    if (state.samplerKey !== samplerKey) {
-      state.samplerKey = samplerKey;
-      state.sampler = this._getSampler(texture.scaleMode, texture.wrapMode, nonFilterable);
-    }
-
     if (state.sharedBitmap?.uploaded === true) {
       state.version = textureVersion;
-    } else if (!awaitingSource && state.version !== textureVersion) {
+    } else if (!awaitingSource) {
       const gpuFormat = this._getGpuTextureFormat(texture);
 
       if (
