@@ -1,6 +1,9 @@
 import type { RenderingContext } from './RenderingContext';
 import { RenderPass, type RenderPassOptions } from './RenderPass';
 
+// Ownership belongs to the composition, including for frozen third-party passes.
+const owners = new WeakMap<RenderPass, RenderPipeline>();
+
 /**
  * An ordered list of {@link RenderPass} steps, played once per frame against a {@link RenderingContext}.
  *
@@ -31,7 +34,7 @@ export class RenderPipeline extends RenderPass {
   public addPass(pass: RenderPass): this {
     this._admit(pass);
     this._passes.push(pass);
-    pass._pipelineOwner = this;
+    owners.set(pass, this);
 
     return this;
   }
@@ -41,7 +44,7 @@ export class RenderPipeline extends RenderPass {
     this._admit(pass);
     const at = Math.max(0, Math.min(index, this._passes.length));
     this._passes.splice(at, 0, pass);
-    pass._pipelineOwner = this;
+    owners.set(pass, this);
 
     return this;
   }
@@ -58,7 +61,7 @@ export class RenderPipeline extends RenderPass {
     }
 
     this._passes.splice(index, 1);
-    pass._pipelineOwner = null;
+    owners.delete(pass);
 
     return true;
   }
@@ -69,7 +72,7 @@ export class RenderPipeline extends RenderPass {
     this._assertNotExecuting();
 
     for (const pass of this._passes) {
-      pass._pipelineOwner = null;
+      owners.delete(pass);
     }
 
     this._passes.length = 0;
@@ -79,7 +82,7 @@ export class RenderPipeline extends RenderPass {
 
   /** Whether `pass` is registered in this pipeline. */
   public hasPass(pass: RenderPass): boolean {
-    return pass._pipelineOwner === this;
+    return owners.get(pass) === this;
   }
 
   /** Index of `pass` in play order, or `-1` if absent. */
@@ -166,7 +169,7 @@ export class RenderPipeline extends RenderPass {
 
     for (const pass of passes) {
       // Release ownership before destroying, so a throwing child never stays attached to this pipeline.
-      pass._pipelineOwner = null;
+      owners.delete(pass);
 
       try {
         pass.destroy();
@@ -184,7 +187,7 @@ export class RenderPipeline extends RenderPass {
     this._assertLive();
     this._assertNotExecuting();
 
-    if (pass._pipelineOwner !== null) {
+    if (owners.has(pass)) {
       throw new Error('RenderPass already belongs to a RenderPipeline; remove it from its current pipeline first.');
     }
 

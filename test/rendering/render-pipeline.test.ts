@@ -245,7 +245,7 @@ describe('RenderPipeline', () => {
 
     pipeline.destroy();
 
-    expect(a._pipelineOwner).toBeNull();
+    expect(pipeline.hasPass(a)).toBe(false);
   });
 
   // 16
@@ -449,9 +449,9 @@ describe('RenderPipeline', () => {
     const pipeline = new RenderPipeline().addPass(a).addPass(b).addPass(c);
 
     expect(() => pipeline.destroy()).toThrow('b boom');
-    expect(a._pipelineOwner).toBeNull();
-    expect(b._pipelineOwner).toBeNull();
-    expect(c._pipelineOwner).toBeNull();
+    expect(pipeline.hasPass(a)).toBe(false);
+    expect(pipeline.hasPass(b)).toBe(false);
+    expect(pipeline.hasPass(c)).toBe(false);
   });
 
   // 30
@@ -522,4 +522,31 @@ describe('RenderPipeline', () => {
     expect(() => second.addPass(a)).not.toThrow();
     expect(second.hasPass(a)).toBe(true);
   });
+});
+
+test('frozen structural passes transfer only after removal and release even on failure', () => {
+  const resize = vi.fn();
+  const execute = vi.fn();
+  const pass = Object.freeze({
+    label: 'meter',
+    enabled: false,
+    execute,
+    resize,
+    destroy() {
+      throw new Error('dispose');
+    },
+  }) satisfies RenderPass;
+  const a = new RenderPipeline().insertPass(pass, 0);
+  const b = new RenderPipeline();
+  expect(() => b.addPass(pass)).toThrow(/belongs/);
+  a.resize(13, 17);
+  a.execute(ctx);
+  expect(resize).toHaveBeenCalledWith(13, 17);
+  expect(execute).not.toHaveBeenCalled();
+  expect(a.removePass(pass)).toBe(true);
+  b.addPass(pass);
+  expect(() => b.destroy()).toThrow('dispose');
+  expect(b.hasPass(pass)).toBe(false);
+  expect(a.addPass(pass).hasPass(pass)).toBe(true);
+  a.clear();
 });
