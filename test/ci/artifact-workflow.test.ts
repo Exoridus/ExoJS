@@ -11,6 +11,8 @@ const job = (name: string): string => workflow.split(`\n  ${name}:\n`)[1]!.split
 
 describe('CI artifact and environment contract', () => {
   it('creates an identity manifest before uploading dist and verifies it immediately after download', () => {
+    expect(job('build')).toContain('build-artifact.ts create');
+    expect(setup).toContain('actions/download-artifact@');
     expect(job('build').indexOf('build-artifact.ts create')).toBeLessThan(job('build').indexOf('name: dist'));
     expect(job('build')).toContain('packages/exojs-assets/media/');
     expect(setup.indexOf('build-artifact.ts verify')).toBeGreaterThan(setup.indexOf('actions/download-artifact@'));
@@ -49,11 +51,42 @@ describe('CI artifact and environment contract', () => {
   });
 
   it('runs the same dependency-free skip checker without installing or building packages', () => {
-    expect(job('skip-budget')).toContain('node scripts/check-skipped-tests.ts');
+    for (const id of ['build', 'skip-budget']) {
+      expect(job(id)).toContain('node scripts/check-skipped-tests.ts --planned');
+      expect(job(id)).toContain('EXOJS_JUNIT_REPORTS: ${{ needs.plan.outputs.junitReports }}');
+    }
+
+    expect(job('plan')).toContain('junitReports: ${{ steps.plan.outputs.junitReports }}');
+    expect(job('build')).toContain("if: needs.plan.outputs.skipBudget == 'false'");
+    expect(job('build')).toContain('--outputFile.junit=./test-results/production-stripping.junit.xml');
+    expect(job('build')).toContain('--outputFile.junit=./test-results/build.junit.xml');
     expect(job('skip-budget')).not.toContain('./.github/actions/setup');
     expect(job('skip-budget')).not.toContain('pnpm');
     const checker = readFileSync(resolve(root, 'scripts/check-skipped-tests.ts'), 'utf8');
     expect([...checker.matchAll(/from ['"]([^'"]+)['"]/g)].every(match => match[1]!.startsWith('node:'))).toBe(true);
+  });
+
+  it('builds tooling once per candidate and keeps smoke consumers on the transferred site', () => {
+    const scripts = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).scripts;
+    expect(scripts.build).toMatch(/^pnpm build:tooling && /);
+    expect(scripts['build:all']).toMatch(/^pnpm build && /);
+
+    for (const name of ['animation-qualification', 'native-basis-rendering', 'native-exopack', 'reactive-ui-qualification']) {
+      const source = readFileSync(resolve(root, '.github/workflows', `${name}.yml`), 'utf8');
+      const setups = source.split('uses: ./.github/actions/setup').slice(1);
+      expect(setups.length).toBeGreaterThan(0);
+
+      for (const step of setups) {
+        expect(step.split('\n      - ')[0]).toContain("tooling: 'false'");
+        expect(step).toMatch(/\bpnpm build(?::all)?\s/);
+      }
+    }
+
+    expect(job('smoke')).toContain("tooling: 'false'");
+    expect(job('smoke')).toContain('channel-artifact.ts verify');
+    expect(job('smoke')).toContain('ffprobe -v error -count_frames');
+    expect(job('smoke')).toContain("jq -e '.streams");
+    expect(job('smoke')).toContain('.nb_read_frames == "45"');
   });
 
   it('pins remote actions to commits and limits PR write permission to the uploader job', () => {

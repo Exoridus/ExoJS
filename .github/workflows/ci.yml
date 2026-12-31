@@ -70,6 +70,7 @@ jobs:
       changedExamples: ${{ steps.plan.outputs.changedExamples }}
       smokeMatrix: ${{ steps.plan.outputs.smokeMatrix }}
       skipBudget: ${{ steps.plan.outputs.skipBudget }}
+      junitReports: ${{ steps.plan.outputs.junitReports }}
       coverage: ${{ steps.plan.outputs.coverage }}
       unitCoverage: ${{ steps.plan.outputs.unitCoverage }}
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
@@ -440,7 +441,9 @@ jobs:
           pattern: junit-*
           path: test-results
           merge-multiple: true
-      - run: node scripts/check-skipped-tests.ts
+      - run: node scripts/check-skipped-tests.ts --planned
+        env:
+          EXOJS_JUNIT_REPORTS: ${{ needs.plan.outputs.junitReports }}
 
   # Package, browser import-map, site, and release consumers use these outputs.
   build:
@@ -493,6 +496,13 @@ jobs:
         env:
           EXOJS_REQUIRE_PRODUCTION_BUILD: '1'
         run: pnpm test:release-dist --reporter=minimal --reporter=junit --outputFile.junit=./test-results/build.junit.xml
+
+      # Site-only plans have no test matrix or aggregate job.
+      - name: Check the build reports when there is no test matrix
+        if: needs.plan.outputs.skipBudget == 'false'
+        env:
+          EXOJS_JUNIT_REPORTS: ${{ needs.plan.outputs.junitReports }}
+        run: node scripts/check-skipped-tests.ts --planned
 
       - name: Keep the JUnit report for the skip budget
         if: ${{ !cancelled() }}
@@ -681,6 +691,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
+          # These runners consume only the verified built site and source scripts.
+          tooling: 'false'
           browser: chromium
           apt: ${{ matrix.id == 'playground-shell' && 'ffmpeg' || '' }}
       # The exact candidate tree, served at the base its site-build.json names.
@@ -715,7 +727,8 @@ jobs:
           pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --out "$out/still"
           pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --frames 45 --video --out "$out/clip"
           cmp "$out/still/poster.png" "$out/clip/poster.png"
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate "$out/clip/preview.webm"
+          ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames -of json "$out/clip/preview.webm" > "$out/clip/probe.json"
+          jq -e '.streams | length == 1 and (.[0] | .codec_name == "vp9" and .width == 320 and .height == 180 and .r_frame_rate == "30/1" and .nb_read_frames == "45")' "$out/clip/probe.json"
 
       - name: Keep the example smoke report
         if: ${{ matrix.suite == 'examples' && !cancelled() }}

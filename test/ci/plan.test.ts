@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { type CiPlan, LANES, planCi } from '../../scripts/ci/lanes';
+import { type CiPlan, junitReports, LANES, planCi } from '../../scripts/ci/lanes';
 import { PLAYGROUND_SUITES } from '../../site/scripts/playground-suites.ts';
 
 /**
@@ -135,6 +135,49 @@ describe('lane table', () => {
       expect(lane.junit, `${lane.id} feeds the skip budget`).toBe(true);
       expect(lane.ciRun, `${lane.id} writes its report on CI`).toContain(`test-results/${lane.id}.junit.xml`);
     }
+  });
+
+  it('budgets every invocation, allowing zero tests only for affected PR selections', () => {
+    const full = junitReports(push([]));
+    expect(Object.keys(full).sort()).toEqual([
+      'audio',
+      'build',
+      'firefox',
+      'firefox-workloads',
+      'lighting-visual',
+      'physics-perf',
+      'production-stripping',
+      'tilemap',
+      'unit',
+      'unit-packages',
+      'unit-perf',
+      'webgl',
+      'webgl-assets',
+      'webgl-build',
+      'webgl-core',
+      'webgl-workloads',
+      'webgpu',
+      'webgpu-lighting-visual',
+      'webgpu-media',
+      'webgpu-radiance-visual',
+      'webgpu-workloads',
+    ]);
+    expect(Object.values(full).some(Boolean)).toBe(false);
+    expect(junitReports(pullRequest(['README.md']))).toEqual({
+      unit: true,
+      'unit-packages': true,
+      'unit-perf': false,
+      'physics-perf': false,
+    });
+    expect(junitReports(pullRequest(['site/src/pages/index.astro']))).toEqual({ build: false, 'production-stripping': false });
+    expect(junitReports(pullRequest(['CONTRIBUTING.md']))).toEqual({});
+    const plan = pullRequest(['src/rendering/webgl2/backend.ts']);
+    expect(junitReports(plan)['webgl-workloads']).toBe(true);
+    const webgl = plan.test.find(lane => lane.id === 'webgl')!;
+    webgl.run = webgl.run.replace('webgl-assets.junit.xml', 'webgl-core.junit.xml');
+    expect(() => junitReports(plan)).toThrow('Duplicate');
+    webgl.run = webgl.run.replace('--outputFile.junit=', '--outputFile=');
+    expect(() => junitReports(plan)).toThrow('Incomplete');
   });
 
   it('audits every blocking Vitest lane while retaining its ordinary full command', () => {

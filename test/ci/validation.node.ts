@@ -681,40 +681,28 @@ void test('stopping waits for an already aborted idle observer to close', { time
   assert.equal(isRunning(Number(readFileSync(pidFile, 'utf8'))), false);
 });
 
-void test('times out orphan without leaving its child running', async t => {
+void test('times out orphan without leaving its child running', async () => {
   const cwd = directory();
   const pidFile = join(cwd, 'pid');
   const { result, stderr } = await capture(() =>
     run('orphan', cwd, {
       args: [fixture, 'orphan', pidFile],
-      timeoutMs: 300,
+      // Two Node startups precede the PID marker. A 300 ms deadline can kill
+      // the launcher itself. Stay below the child's 1,800 ms self-expiry.
+      timeoutMs: 1200,
       killGraceMs: 100,
     }),
   );
-  let pid = -1;
+  const log = readFileSync(result.logPath!, 'utf8');
+  const spawned = Number(/^child=(\d+)\r?$/m.exec(log)?.[1]);
+  assert.ok(Number.isSafeInteger(spawned) && spawned > 0, 'The fixture must spawn its descendant before the deadline');
+  assert.equal(result.cleanupError, undefined);
 
-  for (let i = 0; i < 100; i++) {
-    try {
-      const published = Number(readFileSync(pidFile, 'utf8'));
-
-      if (Number.isSafeInteger(published) && published > 0) {
-        pid = published;
-        break;
-      }
-    } catch {
-      // The descendant may not have opened its PID file yet.
-    }
-
-    await delay(20);
-  }
-
-  // Not every host lets a descendant outlive the process that created it. Where the
-  // descendant ends with its parent, no orphan can reach the deadline and the
-  // ownership path has nothing to prove.
-  if (pid < 0) {
-    return t.skip('the host ended the descendant with its parent; no orphan exists here');
-  }
-
+  // The launcher exits on spawn. Its successful exit cannot distinguish a
+  // host restriction from a descendant crashing before it published its PID.
+  assert.ok(existsSync(pidFile), 'The orphan did not publish its readiness marker');
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  assert.equal(pid, spawned, 'The readiness marker must identify the spawned descendant');
   assert.equal(result.status, 124);
   assert.equal(result.timedOut, true);
   assert.match(stderr, /STOP supervisor-test: timeout/);
@@ -725,6 +713,7 @@ void test('times out orphan without leaving its child running', async t => {
   }
 
   assert.equal(isRunning(pid), false, `owned child ${pid} survived`);
+  assert.equal(existsSync(`${pidFile}.expired`), false, 'Fixture self-expiry must not substitute for cleanup');
 });
 
 void test('timeout does not kill an unrelated process', async () => {

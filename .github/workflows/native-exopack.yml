@@ -46,6 +46,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
+          tooling: 'false'
           browser: chromium
           apt: xvfb
       - name: Build the exact candidate and all package artifacts
