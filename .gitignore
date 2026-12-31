@@ -39,6 +39,7 @@ skills-lock.json
 # The curation catalog is site data and the spatial architecture/qualification
 # guides are maintained engineering documentation; status notes and evidence stay local.
 /docs/*
+!/docs/domains/
 !/docs/curation/
 /docs/curation/*
 !/docs/curation/catalog.json

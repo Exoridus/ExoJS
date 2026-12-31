@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 // setup; vitest always runs from the repo root, so `process.cwd()` is the
 // reliable anchor (see other repo-root-relative tests under test/site/).
 const repoRoot = process.cwd();
-const readmePath = resolve(repoRoot, 'packages/exojs-particles/README.md');
+const readmePath = resolve(repoRoot, 'docs/domains/particles.md');
 
 const extractMinimalExample = (): string => {
   const readme = readFileSync(readmePath, 'utf8');
@@ -69,10 +69,9 @@ describe('README "Minimal working example"', () => {
         baseUrl: repoRoot,
         paths: {
           '@codexo/exojs': ['./src/index.ts'],
-          '@codexo/exojs/vfx': ['./packages/exojs-particles/src/index.ts'],
           '@codexo/exojs/rendering': ['./src/rendering/public.ts'],
           '@codexo/exojs/math': ['./src/math/index.ts'],
-          '@codexo/exojs/vfx': ['./packages/exojs-vfx/src/index.ts'],
+          '@codexo/exojs/vfx': ['./src/vfx/index.ts'],
         },
       };
 

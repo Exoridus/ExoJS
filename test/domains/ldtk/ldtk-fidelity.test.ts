@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import type { AssetFactoryContext } from '@codexo/exojs/assets';
 import type { Texture } from '@codexo/exojs/rendering';
@@ -9,8 +9,7 @@ import type { LdtkData, LdtkEntityInstance } from '../../../src/importers/ldtk/L
 import { buildLdtkTileDefinitions, loadLdtkMap } from '../../../src/importers/ldtk/loadLdtkMap';
 import { validateLdtkData } from '../../../src/importers/ldtk/validate';
 
-const PKG_DIR = basename(process.cwd()) === 'exojs-ldtk' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-ldtk');
-const fixture = (): LdtkData => JSON.parse(readFileSync(join(PKG_DIR, 'test', 'fixtures', 'fidelity.ldtk'), 'utf-8')) as LdtkData;
+const fixture = (): LdtkData => JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'fidelity.ldtk'), 'utf-8')) as LdtkData;
 
 /** A dependency scope answering the document request with `document` and every image with a blank atlas. */
 const contextFor = (document: unknown): AssetFactoryContext =>

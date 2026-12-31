@@ -21,8 +21,6 @@ import { join } from 'node:path';
 /** Packages a template may depend on, mapped to the workspace directory that builds it. */
 const PACKAGE_SOURCES: Record<string, string> = {
   '@codexo/exojs': '.',
-  '@codexo/exojs/aseprite': 'packages/exojs-aseprite',
-  '@codexo/exojs/ldtk': 'packages/exojs-ldtk',
   '@codexo/exojs-tiled': 'packages/exojs-tiled',
 };
 

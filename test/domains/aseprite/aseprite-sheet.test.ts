@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import { AnimatedSprite, Spritesheet, Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
@@ -10,8 +10,7 @@ import { AsepriteSheet } from '../../../src/importers/aseprite/AsepriteSheet';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-const PKG_DIR = basename(process.cwd()) === 'exojs-aseprite' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-aseprite');
-const FIXTURES_DIR = join(PKG_DIR, 'test', 'fixtures');
+const FIXTURES_DIR = join(import.meta.dirname, 'fixtures');
 
 const loadFixture = (name: string): AsepriteData => JSON.parse(readFileSync(join(FIXTURES_DIR, name), 'utf-8')) as AsepriteData;
 

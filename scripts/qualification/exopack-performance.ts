@@ -11,7 +11,7 @@ import { deflateRawSync, inflateRawSync, zstdCompressSync, zstdDecompressSync } 
 
 import type { AssetPackInput } from '../../packages/exojs-build/src/assetPack.ts';
 import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
-import type { AssetPack as AssetPackInstance } from '../../src/assets/pack/AssetPack.ts';
+import type { AssetPack as AssetPackInstance } from '../../src/assets/exopack/AssetPack.ts';
 
 // Typecheck on a clean checkout, but measure only the built runtime artifacts.
 const { AssetPack } = (await import(new URL('../../dist/esm/assets/exopack/index.js', import.meta.url).href)) as typeof import('../../src/assets/exopack/index.ts');

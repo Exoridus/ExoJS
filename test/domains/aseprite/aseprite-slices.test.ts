@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import { Texture } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
@@ -9,8 +9,7 @@ import { AsepriteSheet } from '../../../src/importers/aseprite/AsepriteSheet';
 import { asepriteType } from '../../../src/importers/aseprite/AsepriteSheet';
 import { AsepriteFormatError } from '../../../src/importers/aseprite/asepriteType';
 
-const PKG_DIR = basename(process.cwd()) === 'exojs-aseprite' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-aseprite');
-const raw = (): AsepriteData => JSON.parse(readFileSync(join(PKG_DIR, 'test', 'fixtures', 'knight.slices.json'), 'utf-8')) as AsepriteData;
+const raw = (): AsepriteData => JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'knight.slices.json'), 'utf-8')) as AsepriteData;
 
 const sheet = (): AsepriteSheet => {
   const texture = new Texture();

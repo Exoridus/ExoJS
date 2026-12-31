@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import type { Destroyable } from '@codexo/exojs';
 import type { AssetFactoryContext, LoaderScope } from '@codexo/exojs/assets';
@@ -15,8 +15,7 @@ import { LdtkFormatError } from '../../../src/importers/ldtk/validate';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-const PKG_DIR = basename(process.cwd()) === 'exojs-ldtk' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-ldtk');
-const FIXTURES_DIR = join(PKG_DIR, 'test', 'fixtures');
+const FIXTURES_DIR = join(import.meta.dirname, 'fixtures');
 
 const loadFixture = (name: string): unknown => JSON.parse(readFileSync(join(FIXTURES_DIR, name), 'utf-8'));
 

@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 
 import type { AssetPackInput } from '../../packages/exojs-build/src/assetPack.ts';
 import type { AssetPackBlock } from '../../packages/exojs-build/src/assetPackFormat.ts';
-import type { AssetPack as RuntimePack } from '../../src/assets/pack/AssetPack.ts';
+import type { AssetPack as RuntimePack } from '../../src/assets/exopack/AssetPack.ts';
 
 // Runtime imports use built files; type imports still work before dist exists.
 const { AssetPack } = (await import(new URL('../../dist/esm/assets/exopack/index.js', import.meta.url).href)) as typeof import('../../src/assets/exopack/index.ts');

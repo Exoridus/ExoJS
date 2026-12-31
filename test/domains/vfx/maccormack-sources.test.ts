@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { macCormackSources } from '../../../src/vfx/MacCormackAdvection';
 
-const shader = (name: string): string => readFileSync(join(import.meta.dirname, '../src/shaders', name), 'utf8');
+const shader = (name: string): string => readFileSync(join(import.meta.dirname, '../../../src/vfx/shaders', name), 'utf8');
 
 describe('MacCormack solver rewrite', () => {
   it.each([
