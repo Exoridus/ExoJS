@@ -1,5 +1,7 @@
 import { userEvent } from 'vitest/browser';
 
+import constantStage from '../../domains/audio-fx/fixtures/constant-stage.worklet.ts?worklet';
+
 import type { AudioBus } from '#audio/AudioBus';
 import { getAudioContext } from '#audio/audioContext';
 import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
@@ -238,13 +240,7 @@ class GeneratingStage extends AudioEffect {
   public constructor(context: OfflineAudioContext) {
     super();
     this._deferSetup(async () => {
-      const code = `registerProcessor('constant-stage', class extends AudioWorkletProcessor {
-        process(inputs, outputs) {
-          outputs[0][0].fill(0.25);
-          return true;
-        }
-      });`;
-      const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+      const url = URL.createObjectURL(new Blob([constantStage], { type: 'application/javascript' }));
 
       try {
         await context.audioWorklet.addModule(url);
