@@ -1199,7 +1199,7 @@ export class WebGpuBackend implements RenderBackend {
       return this;
     }
 
-    this._flushActiveRendererAndEndPass();
+    this._renderer?.flush();
 
     const depth = this._clipDepth;
     const slot = (this._clipPixelStack[depth] ??= { x: 0, y: 0, width: 0, height: 0 });
@@ -1216,6 +1216,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     this._clipDepth = depth + 1;
+    this._passCoordinatorInstance?.updateScissor();
 
     return this;
   }
@@ -1321,9 +1322,9 @@ export class WebGpuBackend implements RenderBackend {
       return this;
     }
 
-    this._flushActiveRendererAndEndPass();
-
+    this._renderer?.flush();
     this._clipDepth--;
+    this._passCoordinatorInstance?.updateScissor();
 
     return this;
   }
@@ -2186,7 +2187,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     // Ending the active GPU pass - and thus `queue.submit` - is centralized here
-    // so it happens only at genuine boundaries (render-target / view / scissor /
+    // so it happens only at genuine boundaries (render-target / view /
     // stencil change, compositor, execute, plan / frame end), NOT once per batch
     // flush and not on a renderer switch. Instanced renderers record consecutive
     // batch flushes into the same open pass (via WebGpuPassArena) and no
