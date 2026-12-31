@@ -1,6 +1,5 @@
 /**
  * The registry action list of a coordinated release, as a dry run.
- *
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

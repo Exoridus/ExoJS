@@ -148,7 +148,13 @@ const distIdentity = (dir: string): DistIdentity => {
 const measureConsumer = (consumerDir: string, consumer: (typeof consumers)[number]): ConsumerMeasurement => {
   const entry = join(consumerDir, `${consumer.name}.mjs`);
   const manifest = JSON.parse(readFileSync(join(consumerDir, 'node_modules/@codexo/exojs/package.json'), 'utf8'));
-  const source = manifest.exports['./rendering'] ? consumer.source : consumer.source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  let source: string = consumer.source;
+  if (!manifest.exports['./rendering/3d']) {
+    source = source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial');
+  }
+  if (!manifest.exports['./rendering']) {
+    source = source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  }
   writeFileSync(entry, source);
   const result = buildSync({
     absWorkingDir: consumerDir,
@@ -266,7 +272,7 @@ const comparisons = current.results.map(currentResult => {
     };
   }
 
-  const equivalent = (source: string): string => source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  const equivalent = (source: string): string => source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial').replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
 
   if (equivalent(previousResult.source) !== equivalent(currentResult.source)) {
     throw new Error('Compared consumer source changed.');

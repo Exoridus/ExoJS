@@ -130,7 +130,7 @@ console.log('installed-spatial-content: passed');`;
     [
       'core',
       "import { Application } from '@codexo/exojs'; import { Sprite } from '@codexo/exojs/rendering';globalThis.api={Application,Sprite};",
-      /\/spatial\//,
+      /\/(?:rendering\/3d|importers\/gltf)\//,
     ],
     [
       'spatial',

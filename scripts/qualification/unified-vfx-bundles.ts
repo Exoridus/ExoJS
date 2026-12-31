@@ -204,9 +204,9 @@ const add = (arm: Arm, name: string, entry: string, exports: readonly string[] |
 for (const arm of ['baseline', 'candidate'] as const) {
   add(arm, 'core-application', 'index.js', ['Application'], false);
   add(arm, 'legacy-fields', 'vfx/index.js', legacyFields);
-  add(arm, 'ordinary-particles', 'particles/index.js', ordinaryParticles);
+  add(arm, 'ordinary-particles', existsSync(join(roots[arm], 'dist/esm/vfx/particles')) ? 'vfx/particles/ParticleSystem.js' : 'particles/index.js', ordinaryParticles);
   add(arm, 'field', 'vfx/index.js', ['GpuField']);
-  add(arm, 'forward-lighting', 'lighting/index.js', ordinaryForward);
+  add(arm, 'forward-lighting', existsSync(join(roots[arm], 'dist/esm/lighting/2d/index.js')) ? 'lighting/2d/index.js' : 'lighting/index.js', ordinaryForward);
 }
 
 add('candidate', 'unified-ordinary-particles', 'vfx/index.js', ordinaryParticles);
@@ -218,7 +218,7 @@ add('candidate', 'gpu-particles-trails', 'vfx/index.js', [
   'QuadParticles',
 ]);
 add('candidate', 'composition', 'vfx/index.js', ['VisualEffect', 'EffectTimeline', 'VisualEffectSystem']);
-add('candidate', 'density-medium', 'lighting/index.js', ['DensityMedium']);
+add('candidate', 'density-medium', 'lighting/2d/index.js', ['DensityMedium']);
 add('candidate', 'full-unified', 'vfx/index.js', '*');
 
 interface ModuleEvidence {
@@ -232,7 +232,7 @@ interface ModuleEvidence {
 // runtime entries, so transitive imports of optional implementations still count.
 const coreEntries = (checkout: string): Map<string, string> => {
   const entries = runtimeAliases(checkout);
-  const names = ['', '/renderer-sdk', '/math', '/rendering', '/animation', '/assets', '/audio', '/platform', '/input', '/ui'];
+  const names = ['', '/renderer-sdk', '/rendering/sdk', '/math', '/rendering', '/animation', '/assets', '/audio', '/platform', '/input', '/ui'];
   const files = new Map<string, string>();
 
   for (const suffix of names) {
@@ -255,7 +255,13 @@ const measure = async (item: BundleCase) => {
   const target = posix(join(checkout, 'dist/esm', item.entry));
   const imports = item.exports === '*' ? '* as measured' : `{ ${item.exports.join(', ')} }`;
   const retained = item.exports === '*' ? 'measured' : `{ ${item.exports.join(', ')} }`;
-  writeFileSync(entryFile, `import ${imports} from ${JSON.stringify(target)};\nglobalThis.__exoBundleMeasurement = ${retained};\n`);
+  const source = item.entry === 'vfx/particles/ParticleSystem.js'
+    ? ['ParticleSystem','ApplyForce','BurstSpawn'].map(name => {
+      const file = name === 'ParticleSystem' ? target : posix(join(dirname(target), 'modules', `${name}.js`));
+      return `import { ${name} } from ${JSON.stringify(file)};`;
+    }).join('\n')
+    : `import ${imports} from ${JSON.stringify(target)};`;
+  writeFileSync(entryFile, `${source}\nglobalThis.__exoBundleMeasurement = ${retained};\n`);
   const canonicalCore = boundaries[item.arm];
   const externalized = new Set<string>();
   const warnings: Array<{ level: string; code: string | undefined; message: string }> = [];
@@ -425,7 +431,7 @@ for (const arm of ['baseline', 'candidate'] as const) {
   excludes(`${arm}-ordinary-particles-incremental`, /dist\/esm\/(?:math|rendering|assets|animation|audio|platform|input|ui)\//);
 
   for (const suffix of ['with-core', 'incremental']) {
-    excludes(`${arm}-ordinary-particles-${suffix}`, /dist\/esm\/(?:vfx|lighting)\/|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/);
+    excludes(`${arm}-ordinary-particles-${suffix}`, /dist\/esm\/(?:vfx\/(?!particles\/)|lighting\/)|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/);
     excludes(`${arm}-field-${suffix}`, /dist\/esm\/(?:particles|lighting)\/|\/vfx\/(?!GpuField\.js$|backendAvailability\.js$|index\.js$)/);
     excludes(`${arm}-forward-lighting-${suffix}`, /dist\/esm\/(?:particles|vfx)\/|\/DensityMedium\.js$/);
   }
@@ -437,23 +443,23 @@ for (const suffix of ['with-core', 'incremental']) {
   const oldTree = old?.retainedModuleIds ?? [];
   const currentTree = current?.retainedModuleIds ?? [];
   check(
-    `compatibility/unified particles ${suffix}: byte-identical bodies`,
+    `direct/unified particles ${suffix}: byte-identical bodies`,
     old !== undefined && current !== undefined && old.codeSha256 === current.codeSha256,
     { old: old?.codeSha256, unified: current?.codeSha256 },
   );
   check(
-    `compatibility/unified particles ${suffix}: identical retained module tree`,
+    `direct/unified particles ${suffix}: identical retained module tree`,
     old !== undefined && current !== undefined && JSON.stringify(oldTree) === JSON.stringify(currentTree),
     { old: oldTree, unified: currentTree },
   );
   check(
-    `compatibility/unified particles ${suffix}: canonical population retained`,
+    `direct/unified particles ${suffix}: canonical population retained`,
     currentTree.includes('dist/esm/vfx/particles/ParticleSystem.js'),
     { path: 'dist/esm/vfx/particles/ParticleSystem.js' },
   );
   excludes(
     `candidate-unified-ordinary-particles-${suffix}`,
-    /dist\/esm\/(?:vfx|lighting)\/|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/,
+    /dist\/esm\/(?:vfx\/(?!particles\/)|lighting\/)|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/,
   );
   excludes(`candidate-density-medium-${suffix}`, /dist\/esm\/(?:particles|vfx)\//);
 }

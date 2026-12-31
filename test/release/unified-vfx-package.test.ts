@@ -52,18 +52,25 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/assets/forma
         'unified-vfx.mjs',
         `
 import { Texture } from '@codexo/exojs/rendering';
-const old = await import(new URL('./node_modules/@codexo/exojs/dist/esm/vfx/particles/index.js', import.meta.url));
+import { globSync } from 'node:fs';
+import { ParticleSystem } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/ParticleSystem.js';
 try { await import('@codexo/exojs/particles'); throw new Error('Public compatibility path leaked'); } catch (error) { if (error.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error; }
 import * as current from '@codexo/exojs/vfx';
 import { visualEffectImport } from '@codexo/exojs/assets/formats';
-for (const [name, value] of Object.entries(old)) {
-  if (current[name] !== value) throw new Error('Duplicate particle export: ' + name);
+const checked = new Set();
+for (const file of globSync('node_modules/@codexo/exojs/dist/esm/vfx/particles/**/*.js')) {
+  for (const [name, value] of Object.entries(await import(new URL(file, import.meta.url)))) {
+    if (!(name in current)) continue;
+    if (current[name] !== value) throw new Error('Duplicate particle export: ' + name);
+    checked.add(name);
+  }
 }
-if (!current.ParticleSystem.rendererBinding || current.ParticleSystem.rendererBinding !== old.ParticleSystem.rendererBinding) throw new Error('Renderer identity');
+if (checked.size !== 58) throw new Error('Unexpected public particle surface: ' + [...checked].join(', '));
+if (!current.ParticleSystem.rendererBinding || current.ParticleSystem.rendererBinding !== ParticleSystem.rendererBinding) throw new Error('Renderer identity');
 if (typeof current.VisualEffect.assetType !== 'object') throw new Error('Missing native asset binding');
 if (visualEffectImport.runtime.module !== '@codexo/exojs/vfx') throw new Error('Wrong generated runtime import');
 const system = new current.ParticleSystem(Texture.empty, {capacity: 2});
-if (!(system instanceof old.ParticleSystem)) throw new Error('Incompatible instance');
+if (!(system instanceof ParticleSystem)) throw new Error('Incompatible instance');
 system.destroy();
 console.log('UNIFIED_VFX_OK');
 `,
@@ -87,17 +94,20 @@ console.log('UNIFIED_VFX_OK');
     });
 
     test('emits byte-identical particle consumers through the public and implementation entries', async () => {
-      // The /vfx facade evaluates the canonical particle entry first, so bundlers order and mangle both
-      // paths identically. A regression in facade emission changes these bytes.
+      // Preserve the order of the imports in the public barrel when comparing minified output.
       const names = 'ParticleSystem, BurstSpawn, ApplyForce';
-      const legacy = await code(
+      const implementation = await code(
         'particles-implementation',
-        `import { ${names} } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/index.js';\nglobalThis.m = { ${names} };\n`,
+        `import { ParticleSystem } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/ParticleSystem.js';
+import { ApplyForce } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/modules/ApplyForce.js';
+import { BurstSpawn } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/modules/BurstSpawn.js';
+globalThis.m = { ${names} };
+`,
       );
       const unified = await code('particles-unified', `import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
 
       expect(unified.length).toBeGreaterThan(10_000);
-      expect(unified).toBe(legacy);
+      expect(unified).toBe(implementation);
     });
 
     test('keeps all VFX out of Core and runtime simulation out of the Node-safe asset analyzer', async () => {

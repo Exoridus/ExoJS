@@ -134,15 +134,15 @@ const runtimeConsumer = `
 import assert from 'node:assert/strict';
 import { Texture } from '@codexo/exojs/rendering';
 import { Mesh3D, Node3D, SpatialRenderNode3D } from '@codexo/exojs/rendering/3d';
-const legacy = await import(new URL('./node_modules/@codexo/exojs/dist/esm/vfx/particles/index.js', import.meta.url));
+import { ParticleSystem } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/ParticleSystem.js';
 import * as planarVfx from '@codexo/exojs/vfx';
 import * as vfx from '@codexo/exojs/vfx/3d';
 import { spatialVisualEffectImport } from '@codexo/exojs/assets/formats';
 
-for (const [name, value] of Object.entries(legacy)) assert.equal(planarVfx[name], value, 'canonical 2D export: ' + name);
-assert.equal(planarVfx.ParticleSystem.rendererBinding, legacy.ParticleSystem.rendererBinding);
+assert.equal(planarVfx.ParticleSystem, ParticleSystem);
+assert.equal(planarVfx.ParticleSystem.rendererBinding, ParticleSystem.rendererBinding);
 const planar = new planarVfx.ParticleSystem(Texture.empty, { capacity: 2 });
-assert.ok(planar instanceof legacy.ParticleSystem);
+assert.ok(planar instanceof ParticleSystem);
 planar.destroy();
 
 const source = vfx.ParticleShape3D.fromPoint({ x: 1, y: 2, z: 3 }, 4);

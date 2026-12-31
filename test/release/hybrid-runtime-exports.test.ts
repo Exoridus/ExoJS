@@ -115,8 +115,6 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     expect(Object.keys(exports).sort()).toEqual([
 '.', './math', './platform', './input', './ui', './jsx', './jsx-runtime', './jsx-dev-runtime', './network', './rendering', './rendering/sdk', './rendering/3d', './lighting/2d', './lighting/3d', './animation', './skeleton', './skeleton/3d', './physics', './physics/2d', './physics/3d', './navigation', './tilemap', './tilemap/physics', './vfx', './vfx/3d', './vfx/lighting', './audio', './audio/dsp', './audio/music', './debug', './debug/physics', './assets', './assets/streaming', './exopack', './assets/formats', './gltf', './gltf/formats', './spine', './ldtk', './ldtk/formats', './aseprite', './aseprite/formats', './package.json'].sort());
   });
-    expect(['.', './extensions', './renderer-sdk', './debug', './package.json'].filter(key => exports[key] === undefined)).toEqual([]);
-  });
 
   it('ships every exports target in the tarball', () => {
     const exports = (JSON.parse(readFileSync(join(consumer.coreDir, 'package.json'), 'utf8')) as { exports: unknown }).exports;

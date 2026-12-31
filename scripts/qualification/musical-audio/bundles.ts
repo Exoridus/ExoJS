@@ -42,7 +42,7 @@ const cases = {
   'midi-import': "export { MidiFile } from '@codexo/exojs/audio/music';",
   'midi-input': "export { MidiInstrumentInput } from '@codexo/exojs/audio/music';",
   sfz: "export { loadSfz } from '@codexo/exojs/audio/music';",
-  'format-descriptors': "export * from '@codexo/exojs/assets/formats';",
+  'format-descriptors': "export { musicalAudioImports } from '@codexo/exojs/assets/formats';",
   'complete-audio-fx': `${audio}import * as fx from '@codexo/exojs/audio/dsp';import * as music from '@codexo/exojs/audio/music';globalThis.audioFx={...fx,...music};`,
 };
 const baselineCases = new Set(['ordinary-2d', 'sound-music', 'beat-detector', 'complete-audio-fx']);
@@ -97,7 +97,7 @@ try {
         .flatMap(entry => Object.entries(entry.inputs))
         .filter(([, entry]) => entry.bytesInOutput > 0)
         .map(([path, entry]) => ({ path, bytesInOutput: entry.bytesInOutput }));
-      const advanced = modules.filter(entry => /\/audio-fx\//.test(entry.path));
+      const advanced = modules.filter(entry => /\/(?:audio-fx|audio\/(?:music|dsp))\//.test(entry.path));
       const instrumentModules = modules.filter(entry =>
         /\/(?:AudioInstrument|AudioRegion|SampleInstrumentVoice|InstrumentPerformance|InstrumentAutomation)\.js$/.test(entry.path),
       );
@@ -109,7 +109,7 @@ try {
 
       if (name === 'format-descriptors') {
         assert(
-          modules.every(entry => /\/(?:formats|musicalFormats)\.js$/.test(entry.path)),
+          modules.every(entry => /\/(?:formats|musicalFormats|audio\/formats\/(?:index|musicalFormats))\.js$/.test(entry.path)),
           'Data-only descriptors pulled a playback runtime.',
         );
       }

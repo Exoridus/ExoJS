@@ -331,7 +331,7 @@ try {
           [...(globalThis as CaptureWindow).__musicalCapture.roots].some(node => node.context.state === 'running'),
         );
         result['audio'] = await frame.evaluate(async (specifier: string) => {
-          const { PcmCapture } = (await import(specifier)) as typeof import('../../../src/audio/music/index.ts');
+          const { PcmCapture } = (await import(specifier)) as typeof import('../../../src/audio/dsp/index.ts');
           const state = (globalThis as CaptureWindow).__musicalCapture;
           const roots = [...state.roots];
 

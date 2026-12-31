@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 
 import { runtimeAliases } from '../lib/runtime-entries.ts';
 
-/** Adapt the named workloads only for comparisons with pre-v0.23 checkouts. */
+/** Adapt the named workloads only for comparisons with older checkouts. */
 export const qualificationAliases = (directory: string, source = false): Record<string, string> => {
   const entries = runtimeAliases(directory, source);
   const pkg = '@codexo/exojs';
@@ -36,7 +36,6 @@ export const qualificationAliases = (directory: string, source = false): Record<
     'assets/streaming': 'streaming',
     'audio/music': 'audio-fx',
     'audio/dsp': 'audio-fx',
-
     gltf: 'spatial/gltf',
     math: 'spatial',
   })) {

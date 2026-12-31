@@ -78,8 +78,8 @@ try {
         .flatMap(value => Object.entries(value.inputs))
         .filter(([, value]) => value.bytesInOutput > 0)
         .map(([path, value]) => ({ path, bytesInOutput: value.bytesInOutput }));
-      const illuminationModules = modules.filter(value => /dist\/esm\/spatial\/lighting\//.test(value.path));
-      const spatialModules = modules.filter(value => /dist\/esm\/spatial\//.test(value.path));
+      const illuminationModules = modules.filter(value => /dist\/esm\/(?:spatial|rendering\/3d)\/lighting\//.test(value.path));
+      const spatialModules = modules.filter(value => /dist\/esm\/(?:spatial|rendering\/3d)\//.test(value.path));
 
       if (name === 'ordinary-2d') {
         assert(spatialModules.length === 0, 'Spatial code leaked into ordinary 2D consumer.');
