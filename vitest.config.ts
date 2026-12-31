@@ -106,6 +106,8 @@ const sharedViteOptions = {
 // themselves, or needs none of them) opts out of the whole declaring config, so it
 // restates the root test options it relies on.
 const standaloneProject = { extends: false as const };
+// Resolve Core from source in both Vite and the Node test runner without selecting the ws browser stub.
+const serverConditions = ['@codexo/exojs-source', 'node', 'import'];
 // Standalone projects do not inherit the root worker cap. Vitest requires one
 // worker limit per sequence group.
 const standaloneTestOptions = { clearMocks: true, sequence: { groupOrder: 1 } };
@@ -496,9 +498,9 @@ export default defineConfig({
       },
 
       {
-        // The browser conditions select the ws stub instead of the Node listener.
         ...standaloneProject,
-        resolve: { alias: aliasConfig, conditions: ['@codexo/exojs-source', 'node', 'import'] },
+        resolve: { alias: aliasConfig, conditions: serverConditions },
+        ssr: { resolve: { conditions: serverConditions } },
         test: {
           ...standaloneTestOptions,
           name: 'exojs-server',
