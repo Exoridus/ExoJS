@@ -101,10 +101,10 @@ export interface ScenesProps {
  *
  * @example
  * ```tsx
- * import { FadeSceneTransition } from '@codexo/exojs';
+ * import { FadeSceneTransition, Time } from '@codexo/exojs';
  *
  * <ExoCanvas>
- *   <Scenes active={screen} transition={new FadeSceneTransition({ duration: 300 })}>
+ *   <Scenes active={screen} transition={new FadeSceneTransition({ duration: Time.seconds(0.3) })}>
  *     <SceneDeclaration name="title" component={TitleScene} />
  *     <SceneDeclaration name="game" component={GameScene}>
  *       <Hud />
@@ -146,7 +146,9 @@ export const Scenes = ({ active, transition, children }: ScenesProps): ReactElem
       // last-active scene keeps running underneath; only the React-rendered
       // HUD overlay is cleared. This is a caller mismatch (an `active` name
       // with no matching <SceneDeclaration>), not a supported "show nothing" path.
-      console.warn(`<Scenes>: no <SceneDeclaration name="${active}"> declaration found; the previously active scene (if any) keeps running.`);
+      console.warn(
+        `<Scenes>: no <SceneDeclaration name="${active}"> declaration found; the previously active scene (if any) keeps running.`,
+      );
       setInstance(null);
 
       return;

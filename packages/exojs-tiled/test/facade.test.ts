@@ -6,25 +6,37 @@ import { validateTiledMapData } from '../src/validate';
 
 describe('@codexo/exojs-tiled runtime boundary', () => {
   it('leaves the runtime exports with @codexo/exojs/tilemap', () => {
-    for (const name of ['TileMap', 'TileMapNode', 'TileMapView', 'TileMapBand', 'TileLayerNode', 'TileLayer', 'TileSet', 'tilemapExtension']) {
+    for (const name of [
+      'TileMap',
+      'TileMapNode',
+      'TileMapView',
+      'TileMapBand',
+      'TileLayerNode',
+      'TileLayer',
+      'TileSet',
+      'tilemapExtension',
+    ]) {
       expect(tiled).not.toHaveProperty(name);
     }
   });
 
   it('converts parsed Tiled data into the canonical runtime graph', () => {
-    const data = validateTiledMapData({
-      type: 'map',
-      version: '1.10',
-      orientation: 'orthogonal',
-      renderorder: 'right-down',
-      width: 2,
-      height: 2,
-      tilewidth: 16,
-      tileheight: 16,
-      infinite: false,
-      layers: [],
-      tilesets: [],
-    }, 'map.tmj');
+    const data = validateTiledMapData(
+      {
+        type: 'map',
+        version: '1.10',
+        orientation: 'orthogonal',
+        renderorder: 'right-down',
+        width: 2,
+        height: 2,
+        tilewidth: 16,
+        tileheight: 16,
+        infinite: false,
+        layers: [],
+        tilesets: [],
+      },
+      'map.tmj',
+    );
     const map = new tiled.TiledMap('map.tmj', data, []).toTileMap();
     const node = new TileMapNode(map);
     const view = map.createView({ bands: { stage: [] } });

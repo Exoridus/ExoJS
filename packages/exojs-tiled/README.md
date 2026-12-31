@@ -84,7 +84,7 @@ Loading validates known fields and resolves referenced tilesets and images. Obje
 
 Tileset resources acquired through the loader have loader-managed claims and dependencies. Do not manually destroy a shared tileset texture to unload one map. Give the map a scene or shorter-lived loader scope, and clean up the scene nodes that display it before releasing their required resources.
 
-Import `TileMap`, `TileMapNode` and `TileMapView` from `@codexo/exojs/tilemap`. The Tiled adapter returns these runtime types when it converts a map.
+Import `TileMap`, `TileMapNode` and `TileMapView` from `@codexo/exojs/tilemap`. The Tiled adapter returns a `TileMap` from `toTileMap()`.
 
 ## Isometric maps
 

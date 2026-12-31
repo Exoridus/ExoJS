@@ -86,7 +86,11 @@ test('Rollup relative imports are passive prefixed descriptors and static exclus
     formats: nativeAssetImports,
     assets: { roots: [{ root: join(work, 'art'), prefix: 'textures' }], types: { out: join(work, '.exo/assets.d.ts') } },
   };
-  const bundle = await rollup({ input: join(work, 'entry.js'), plugins: [assetImportPlugin(settings)], external: ['@codexo/exojs'] });
+  const bundle = await rollup({
+    input: join(work, 'entry.js'),
+    plugins: [assetImportPlugin(settings)],
+    external: ['@codexo/exojs/assets'],
+  });
 
   try {
     const result = await bundle.generate({ format: 'es' });
@@ -104,7 +108,7 @@ test('Rollup relative imports are passive prefixed descriptors and static exclus
     rollup({
       input: join(work, 'entry.js'),
       plugins: [assetImportPlugin({ ...settings, assets: { ...settings.assets, exclude: '**/*.png' } })],
-      external: ['@codexo/exojs'],
+      external: ['@codexo/exojs/assets'],
     }),
   ).rejects.toThrow('must be included');
 });
