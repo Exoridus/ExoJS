@@ -1,0 +1,11 @@
+{
+  "extends": ["../../packages/exojs-config/typescript/base.json", "../../packages/exojs-config/typescript/workspace-paths.json"],
+  "compilerOptions": {
+    "customConditions": ["@codexo/exojs-source"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "typeRoots": ["./node_modules/@types", "./node_modules"],
+    "types": ["node", "@webgpu/types"]
+  },
+  "include": ["./*.ts", "../../src/typings.d.ts"]
+}

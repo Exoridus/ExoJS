@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ExoJS · Breakwater</title>
+  <link rel="stylesheet" href="demo.css" />
+  <link rel="stylesheet" href="panel.css" />
+  <body>
+    <section id="game">
+      <div id="stage"></div>
+      <div id="outline" hidden></div>
+      <header><strong>Breakwater</strong><span id="backend">Starting engine…</span></header>
+      <footer>
+        <span>Steer using WASD and arrows</span><button id="sonar">Run sonar</button><button id="release" hidden>Release target</button
+        ><a id="open" href="?panel">Open inspector</a>
+      </footer>
+    </section>
+    <main id="inspector" hidden></main>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>

@@ -106,6 +106,8 @@ const sharedViteOptions = {
 // themselves, or needs none of them) opts out of the whole declaring config, so it
 // restates the root test options it relies on.
 const standaloneProject = { extends: false as const };
+// Resolve Core from source in both Vite and the Node test runner without selecting the ws browser stub.
+const serverConditions = ['@codexo/exojs-source', 'node', 'import'];
 // Standalone projects do not inherit the root worker cap. Vitest requires one
 // worker limit per sequence group.
 const standaloneTestOptions = { clearMocks: true, sequence: { groupOrder: 1 } };
@@ -493,6 +495,18 @@ export default defineConfig({
           include: ['packages/exojs-bench/test/**/*.browser.test.ts'],
         }),
         plugins: [benchEngineHashImports()],
+      },
+
+      {
+        ...standaloneProject,
+        resolve: { alias: aliasConfig, conditions: serverConditions },
+        ssr: { resolve: { conditions: serverConditions } },
+        test: {
+          ...standaloneTestOptions,
+          name: 'exojs-server',
+          environment: 'node',
+          include: ['packages/exojs-server/test/**/*.test.ts'],
+        },
       },
 
       // ── exojs-build: the published build-tooling package ───────────────

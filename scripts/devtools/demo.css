@@ -1,0 +1,95 @@
+body {
+  margin: 0;
+  height: 100dvh;
+  background: #101821;
+  color: #f5fbff;
+  font: 14px system-ui;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#game {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  background: #0d141e;
+  overflow: hidden;
+}
+#stage {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+#stage canvas {
+  width: min(100%, calc(var(--h, 100vh)*2.22)) !important;
+  height: auto !important;
+  max-height: 100%;
+  aspect-ratio: 20/9;
+  object-fit: fill;
+  display: block;
+}
+#game header,
+#game footer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  left: 16px;
+  right: 16px;
+  font-size: 12px;
+  text-shadow: 0 1px 3px #000;
+}
+#game header {
+  top: 12px;
+  pointer-events: none;
+}
+#game strong {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+#game footer {
+  bottom: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#game a,
+#game button {
+  background: #121c29e8;
+  color: white;
+  border: 1px solid #8c9aaa88;
+  padding: 6px 12px;
+  border-radius: 5px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+#game button:hover,
+#game a:hover {
+  background: #2c5366;
+}
+#outline {
+  position: fixed;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px #151b26ac,
+    inset 0 0 0 1px #07162588;
+  border: 2px solid #9ff7ea;
+  box-sizing: border-box;
+}
+#inspector:not([hidden]) {
+  flex: 0 0 clamp(295px, 51vh, 580px);
+}
+@media (max-width: 650px) {
+  #game footer {
+    gap: 4px;
+    left: 4px;
+    right: 4px;
+  }
+  #game footer span {
+    display: none;
+  }
+  #game button,
+  #game a {
+    padding: 5px 7px;
+  }
+}

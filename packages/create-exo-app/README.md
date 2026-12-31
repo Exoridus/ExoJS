@@ -1,6 +1,6 @@
 # create-exo-app
 
-Use Node.js 24 or newer to start a Vite and TypeScript project. The command writes the project files. Run the install and development server from the new directory.
+Create an ExoJS application with Vite and TypeScript. With Node.js 24 or newer, start with the `minimal` template to run a spinning square.
 
 ```sh
 npm create exo-app@latest my-game -- --template minimal
@@ -17,7 +17,7 @@ Omit `--template` to choose interactively. The generated project belongs to you:
 
 The generator writes a `major.minor.x` range for `@codexo/exojs`. To reproduce a project, pin the scaffolder version and commit the generated project's lockfile. `@latest` selects the published line, which can differ from `next`.
 
-Only ExoJS packages move together. Vite, TypeScript and the rest of the build toolchain keep ordinary semver ranges in the template and are not tied to the engine's release line.
+Core, the React binding and the starter share a release line. Vite, TypeScript and the build tools have their own version ranges.
 
 ## Templates
 
@@ -30,9 +30,9 @@ Only ExoJS packages move together. Vite, TypeScript and the rest of the build to
 | `ui-app`         | A settings interface built from Core UI widgets.                                |
 | `audio-reactive` | Shapes driven by live audio analysis.                                           |
 
-Availability follows the scaffolder version you run. The repository's `next` branch can contain a template that is not yet in an older npm release. A specialized template includes more systems; it is not a prerequisite for using the engine.
+Available templates depend on the starter version.
 
-After `minimal`, try [sprite animation](https://exoridus.github.io/ExoJS/guide/rendering/animation/) or learn when to [load and release scene assets](https://exoridus.github.io/ExoJS/guide/assets/loading-and-resources/).
+After `minimal`, try [sprite animation](https://exoridus.github.io/ExoJS/next/guide/rendering/animation/) or learn when to [load and release scene assets](https://exoridus.github.io/ExoJS/next/guide/assets/loading-and-resources/).
 
 ## Locate the application code
 
@@ -47,7 +47,7 @@ The build writes the static application to `dist/`. Preview checks that output l
 
 ## Documentation
 
-[Setup and project layout](https://exoridus.github.io/ExoJS/guide/getting-started/setup/) · [Your first scene](https://exoridus.github.io/ExoJS/guide/getting-started/your-first-scene/) · [Build and deploy](https://exoridus.github.io/ExoJS/guide/shipping/deployment/)
+[Setup and project layout](https://exoridus.github.io/ExoJS/next/guide/getting-started/setup/) · [Your first scene](https://exoridus.github.io/ExoJS/next/guide/getting-started/your-first-scene/) · [Build and deploy](https://exoridus.github.io/ExoJS/next/guide/shipping/deployment/)
 
 ## License
 

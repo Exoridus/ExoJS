@@ -1,11 +1,21 @@
 {
   "name": "@codexo/exojs-react",
   "version": "0.23.0",
-  "description": "React integration for ExoJS.",
+  "description": "Mount ExoJS in React, switch scenes and display React overlays above the canvas.",
+  "keywords": [
+    "canvas",
+    "exojs",
+    "react",
+    "react-hooks"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-react"
+  },
+  "homepage": "https://exoridus.github.io/ExoJS/",
+  "bugs": {
+    "url": "https://github.com/Exoridus/ExoJS/issues"
   },
   "type": "module",
   "sideEffects": false,

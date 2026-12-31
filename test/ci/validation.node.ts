@@ -705,6 +705,7 @@ void test('times out orphan without leaving its child running', async () => {
   assert.equal(pid, spawned, 'The readiness marker must identify the spawned descendant');
   assert.equal(result.status, 124);
   assert.equal(result.timedOut, true);
+  assert.match(log, /stop exitedAt=yes .*why=timeout/, 'The launcher must exit before the orphan times out');
   assert.match(stderr, /STOP supervisor-test: timeout/);
   assert.match(stderr, /FAIL supervisor-test \(timeout,/);
 

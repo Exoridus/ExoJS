@@ -1,6 +1,8 @@
 # @codexo/exojs-build
 
-Use this build-time plugin in Vite or Rollup to import shaders, AudioWorklets and Web Workers as strings. The preset also lowers standard decorators and supports local asset reload in Vite. Use Node.js 24 or newer in a project with your bundler installed.
+Prepare typed assets and ExoPack files for ExoJS. The Vite and Rollup plugins bundle shaders, TypeScript AudioWorklets and Web Workers. The preset also lowers standard decorators and supports local asset reload in Vite.
+
+Use Node.js 24 or newer in a project with your bundler installed.
 
 ```bash
 npm install --save-dev @codexo/exojs-build
@@ -10,7 +12,7 @@ Guard asset reload with `import.meta.hot` to keep it out of production builds.
 
 ## Setup
 
-Choose the configuration for your bundler. See [typed shaders with Vite](https://exoridus.github.io/ExoJS/guide/shipping/typed-shaders/) and [workers and worklets](https://exoridus.github.io/ExoJS/guide/shipping/typed-worklets-and-workers/) for complete browser examples.
+Choose the configuration for your bundler. See [typed shaders with Vite](https://exoridus.github.io/ExoJS/next/guide/shipping/typed-shaders/) and [workers and worklets](https://exoridus.github.io/ExoJS/next/guide/shipping/typed-worklets-and-workers/) for complete browser examples.
 
 ### Vite
 

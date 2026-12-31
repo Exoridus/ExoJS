@@ -1,0 +1,37 @@
+{
+  "name": "@codexo/exojs-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Optional dedicated sessions with HTTP/3 WebTransport and WebSocket adapters.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "typecheck": "exo-tsc --noEmit",
+    "test": "vitest run --root ../.. --project=exojs-server",
+    "lab": "node --import tsx test/lab/start.ts",
+    "browser": "node --import tsx test/lab/browser.ts",
+    "handover": "node --import tsx test/lab/upgrade.ts",
+    "load": "node --import tsx test/lab/load.ts"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  },
+  "optionalDependencies": {
+    "@moq/web-transport": "0.2.1"
+  },
+  "devDependencies": {
+    "@codexo/exojs": "workspace:*",
+    "@codexo/exojs-config": "workspace:*",
+    "@types/node": "^26.6.2",
+    "@types/ws": "^8.18.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.63.0",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}
