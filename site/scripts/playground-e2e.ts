@@ -3280,6 +3280,8 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
           await route.fulfill({ response, body: (await response.text()) + transformProbe });
         });
         await page.goto(`${origin}${base}/playground/?version=current&example=${path}`);
+        // The editor can replace its initial iframe while staging the example.
+        await page.waitForFunction(() => document.querySelector('iframe')?.contentWindow?.__transformScene?.state === 'active');
         await checkTransformGestures(await previewFrame(page), path);
       } catch (error) {
         await reportFailure(page, error);
