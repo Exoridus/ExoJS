@@ -1,7 +1,7 @@
 import type { AssetFactory } from '#assets/AssetFactory';
 import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
-import { Geometry3D } from '#rendering/3d/Geometry3D';
+import { Geometry3D, VERTEX3D_STRIDE } from '#rendering/3d/Geometry3D';
 
 import { readGeometryData, type SpatialGeometryData } from './spatialAssetData';
 
@@ -18,21 +18,11 @@ export class SpatialGeometryAssetType extends AssetType<unknown, Geometry3D, und
 
   public static fromJSON(source: unknown): Geometry3D {
     const data = readGeometryData(source);
-    const count = data.vertices.length / ((data.stride ?? 48) / 4);
-
-    // Validate before narrowing to Uint16: truncation must never turn malformed indices into valid ones.
-    for (const index of data.indices) {
-      if (index >= count) {
-        throw new RangeError('Geometry index is outside the vertex array.');
-      }
-    }
+    const count = data.vertices.length / ((data.stride ?? VERTEX3D_STRIDE) / 4);
 
     const indices = count > 65_535 ? new Uint32Array(data.indices) : new Uint16Array(data.indices);
 
-    return new Geometry3D(new Float32Array(data.vertices), indices, data.label, {
-      ...(data.stride === undefined ? {} : { stride: data.stride }),
-      ...(data.attributes === undefined ? {} : { attributes: data.attributes }),
-    });
+    return new Geometry3D(new Float32Array(data.vertices), indices, data.label, data);
   }
 
   public static toJSON(geometry: Geometry3D): SpatialGeometryData {

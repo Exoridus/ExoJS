@@ -18,6 +18,9 @@ import {
   parsePackMetadata,
 } from './packFormat';
 
+// A string table field has no byte-order mark. Leading U+FEFF belongs to the name.
+// eslint-disable-next-line @typescript-eslint/naming-convention -- TextDecoder names the standard option ignoreBOM.
+const stringDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
 /** Validated binary table views. Entries are materialized only when requested. */
@@ -176,7 +179,7 @@ export class AssetPackIndex {
     let value: string;
 
     try {
-      value = decoder.decode(this._bytes.subarray(this._stringsOffset + offset, this._stringsOffset + offset + length));
+      value = stringDecoder.decode(this._bytes.subarray(this._stringsOffset + offset, this._stringsOffset + offset + length));
     } catch {
       failAssetPack('string table is not valid UTF-8');
     }

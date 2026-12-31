@@ -320,6 +320,24 @@ describe('LdtkProject streaming', () => {
     await expect(runtime.loadLevel('level-sky')).resolves.toMatchObject({ id: 'level-sky' });
   });
 
+  it('releases a mismatched level payload and permits a corrected retry', async () => {
+    const source = 'levels/Forest.ldtkl';
+    const fixtures = { ...STREAMING_FIXTURES, [source]: loadFixture('Cave.ldtkl') };
+    const project = await loadLdtkProject(makeContext([], fixtures, 'streaming.ldtk'));
+    const root = fakeScope('root', [], fixtures);
+    const runtime = project.createRuntime({ scope: root });
+
+    await expect(runtime.loadLevel('level-forest')).rejects.toMatchObject({ name: 'LdtkFormatError', source, path: 'iid' });
+    expect(runtime.isLoaded('level-forest')).toBe(false);
+    expect(runtime.isLoading('level-forest')).toBe(false);
+    expect(root.children[0]!.children[0]!.released).toBe(true);
+
+    fixtures[source] = loadFixture('Forest.ldtkl');
+    const forest = await runtime.loadLevel('level-forest');
+    expect(forest.map.properties.ldtkIid).toBe('level-forest');
+    runtime.destroy();
+  });
+
   it('rejects a malformed external level and leaves nothing behind', async () => {
     const claims: string[] = [];
     const fixtures = {

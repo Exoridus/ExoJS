@@ -610,6 +610,10 @@ const readIndexTables = (bytes: Uint8Array, header: AssetPackHeader): IndexTable
   };
 };
 
+// Preserve leading U+FEFF in length-delimited strings, independently of JSON decoding.
+// eslint-disable-next-line @typescript-eslint/naming-convention -- TextDecoder names the standard option ignoreBOM.
+const stringDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
 const indexString = (tables: IndexTables, at: number, maximum = 4096): string => {
   const offset = tables.view.getUint32(at, true);
   const length = tables.view.getUint32(at + 4, true);
@@ -620,7 +624,7 @@ const indexString = (tables: IndexTables, at: number, maximum = 4096): string =>
     throw new Error('ExoPack string length limit');
   }
 
-  const value = tables.decoder.decode(tables.bytes.subarray(tables.stringsOffset + offset, tables.stringsOffset + offset + length));
+  const value = stringDecoder.decode(tables.bytes.subarray(tables.stringsOffset + offset, tables.stringsOffset + offset + length));
 
   if (value.length > maximum || invalidPackStringCharacters(value)) {
     throw new Error('ExoPack string contains controls or exceeds limit');

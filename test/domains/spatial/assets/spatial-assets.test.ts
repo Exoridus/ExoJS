@@ -2,10 +2,10 @@ import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, L
 import { Texture } from '@codexo/exojs/rendering';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import type { SpatialPrefabData } from '#rendering/3d/assets/spatialAssetData';
+import { resolveSpatialAssetSource, type SpatialPrefabData } from '#rendering/3d/assets/spatialAssetData';
 import { SpatialGeometryAssetType } from '#rendering/3d/assets/SpatialGeometryAssetType';
 import { SpatialMaterialAssetType } from '#rendering/3d/assets/SpatialMaterialAssetType';
-import { SpatialPrefab } from '#rendering/3d/assets/SpatialPrefab';
+import { readPrefabData, SpatialPrefab } from '#rendering/3d/assets/SpatialPrefab';
 import { SpatialPrefabAssetType } from '#rendering/3d/assets/SpatialPrefabAssetType';
 import { Geometry3D } from '#rendering/3d/Geometry3D';
 import { createQuad3D } from '#rendering/3d/geometryPrimitives';
@@ -36,6 +36,12 @@ afterEach(() => {
 });
 
 describe('inert spatial asset formats and ownership', () => {
+  test('preserves the host for parent references in a protocol-relative texture dependency', () => {
+    expect(resolveSpatialAssetSource('../../art/sky.png', '//cdn.example.com/models/land.spatial.json')).toBe(
+      '//cdn.example.com/art/sky.png',
+    );
+  });
+
   test('roundtrips native indexed geometry and preserves custom vertex attributes', () => {
     const data = {
       format: 'exojs-geometry3d',
@@ -54,6 +60,25 @@ describe('inert spatial asset formats and ownership', () => {
     first.destroy();
     second.destroy();
     expect(() => SpatialGeometryAssetType.toJSON(first)).toThrow('destroyed');
+  });
+
+  test.each([
+    { location: '5', components: 1, offset: 48 },
+    { location: 5, components: '1', offset: 48 },
+    { location: 5, components: 1, offset: '48' },
+    { location: 5, components: 1.5, offset: 48 },
+    { location: 5, components: 2, offset: 48 },
+    { location: 5, components: 1, offset: 48, extra: true },
+  ])('rejects invalid serialized vertex attributes %j on an otherwise valid layout', attribute => {
+    const data = {
+      format: 'exojs-geometry3d',
+      version: 1,
+      stride: 52,
+      vertices: Array.from({ length: 39 }, () => 0),
+      indices: [0, 1, 2],
+      attributes: [attribute],
+    };
+    expect(() => SpatialGeometryAssetType.fromJSON(data)).toThrow(/attribute/i);
   });
 
   test.each([[-1], [1.5], [65536], [0xffff_ffff], [Number.POSITIVE_INFINITY]])(
@@ -146,6 +171,23 @@ describe('inert spatial asset formats and ownership', () => {
     expect(() => new SpatialPrefab({ ...data, nodes: [{ id: 'a', kind: 'node', rotation: [0, 0, 0, 0] }] })).toThrow('nonzero');
   });
 
+  test('only reuses validated geometry snapshots and keeps each prefab resource independent', () => {
+    const source = prefabData();
+    const a = new SpatialPrefab(source);
+    const snapshot = readPrefabData(source);
+    const b = new SpatialPrefab(snapshot);
+    expect(readPrefabData(snapshot).geometries['quad']).toBe(snapshot.geometries['quad']);
+    expect(b.toJSON().geometries['quad']).not.toBe(snapshot.geometries['quad']);
+    expect(b.geometries.get('quad')!.vertices).not.toBe(a.geometries.get('quad')!.vertices);
+    expect(Object.isFrozen(snapshot.geometries['quad']!.indices)).toBe(true);
+    a.destroy();
+    b.destroy();
+
+    const quad = source.geometries['quad']!;
+    const changed = Object.freeze({ ...quad, indices: [0, 1, 65536] });
+    expect(() => new SpatialPrefab({ ...source, geometries: { quad: changed } })).toThrow(/index/);
+  });
+
   test('construction failure releases geometry already created before a material is rejected', () => {
     const data = prefabData();
     const dispose = vi.spyOn(Geometry3D.prototype, 'destroy');
@@ -171,6 +213,16 @@ describe('inert spatial asset formats and ownership', () => {
 });
 
 describe('existing native Loader materialization and dependency scopes', () => {
+  class FixtureTextureType extends AssetType<unknown, Texture, undefined, string> {
+    public readonly id = 'texture';
+    public override readonly _token = Texture;
+    public override readonly codec: AssetSourceCodec<unknown, string> = jsonSourceCodec;
+
+    public createFactory(): AssetFactory<unknown, Texture> {
+      return { create: () => Promise.resolve(new Texture()), dispose: texture => texture.destroy() };
+    }
+  }
+
   test('loads JSON once for independent scopes and disposes native geometry at the final release', async () => {
     const data = prefabData().geometries['quad'];
     const fetch = vi.fn(() => Promise.resolve(new Response(JSON.stringify(data))));
@@ -193,15 +245,6 @@ describe('existing native Loader materialization and dependency scopes', () => {
   });
 
   test('prefab texture dependencies share acquisition and follow native scope disposal', async () => {
-    class FixtureTextureType extends AssetType<unknown, Texture, undefined, string> {
-      public readonly id = 'texture';
-      public override readonly _token = Texture;
-      public override readonly codec: AssetSourceCodec<unknown, string> = jsonSourceCodec;
-
-      public createFactory(): AssetFactory<unknown, Texture> {
-        return { create: () => Promise.resolve(new Texture()), dispose: texture => texture.destroy() };
-      }
-    }
     const data = prefabData();
     const surface = { ...data.materials['surface']!, texture: '../textures/shared.png' };
     const source = { ...data, materials: { surface, second: surface } };
@@ -234,6 +277,37 @@ describe('existing native Loader materialization and dependency scopes', () => {
     retained.destroy();
     expect(texture.destroyed).toBe(true);
     loader.destroy();
+  });
+
+  test.each([
+    { indices: [0, 1, 65536] },
+    { vertices: [1e100, ...Array.from({ length: 47 }, () => 0)] },
+    { stride: 0 },
+    { vertices: [1, 2, 3] },
+    { indices: [0, 1] },
+    { attributes: [{ location: 0, components: 1, offset: 48 }] },
+  ])('rejects invalid geometry %j before requesting a prefab texture', async invalid => {
+    const data = prefabData();
+    const geometry = { ...data.geometries['quad']!, ...invalid };
+    const source = {
+      ...data,
+      geometries: { quad: geometry },
+      materials: { surface: { ...data.materials['surface']!, texture: 'unneeded.png' } },
+    };
+    const fetch = vi.fn(async () => new Response(JSON.stringify(source)));
+    vi.stubGlobal('fetch', fetch);
+    const loader = new Loader({ basePath: 'https://assets.test/' });
+
+    loader.identify({ type: new FixtureTextureType(), source: 'unneeded.png' });
+
+    try {
+      await expect(loader.load({ type: new SpatialPrefabAssetType(), source: 'bad.spatial.json' })).rejects.toThrow(
+        /geometry|vertex attribute/i,
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      loader.destroy();
+    }
   });
 
   test('invalid JSON data fails the normal asset queue without installing executable resources', async () => {

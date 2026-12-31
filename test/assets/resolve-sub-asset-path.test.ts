@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { resolveSubAssetPath } from '#assets/utils';
 
 describe('resolveSubAssetPath', () => {
+  it('keeps the host and port when a relative page climbs past the root of a protocol-relative source', () => {
+    expect(resolveSubAssetPath('../../atlas/page.png?v=3#id', '//cdn.example.com:8443/fonts/a.fnt')).toBe(
+      '//cdn.example.com:8443/atlas/page.png?v=3#id',
+    );
+  });
+
   it('returns absolute refs unchanged', () => {
     expect(resolveSubAssetPath('https://example.com/page.png', 'demo/fonts/x.fnt')).toBe('https://example.com/page.png');
     expect(resolveSubAssetPath('//cdn.example.com/page.png', 'demo/fonts/x.fnt')).toBe('//cdn.example.com/page.png');

@@ -349,6 +349,19 @@ describe('loadLdtkMap — external levels (.ldtkl)', () => {
       [EXTERNAL_URL]: externalFixture,
     });
 
+  it.each([
+    ['iid', 'other-level'],
+    ['uid', 42],
+    ['layerInstances', null],
+  ] as const)('rejects an external level with inconsistent %s before merging its fields', async (path, value) => {
+    const { contextFor } = makeContext({
+      [ABS_SOURCE]: rootFixture,
+      [EXTERNAL_URL]: { ...externalFixture, [path]: value },
+    });
+
+    await expect(loadLdtkMap(contextFor(ABS_SOURCE))).rejects.toMatchObject({ name: 'LdtkFormatError', source: EXTERNAL_URL, path });
+  });
+
   it('fetches the external .ldtkl file for a level with null layerInstances', async () => {
     const { contextFor, jsonLoad } = context();
     await loadLdtkMap(contextFor(ABS_SOURCE));
@@ -599,6 +612,14 @@ describe('loadLdtkMap — relative-source URL resolution', () => {
     await loadLdtkMap(contextFor('maps/world.ldtk'));
 
     expect(loaderLoad).toHaveBeenCalledWith({ type: 'texture', source: 'art/tiles.png' });
+  });
+
+  it('keeps the authority of a protocol-relative project when resolving a tileset', async () => {
+    const source = '//cdn.example.com/maps/world.ldtk';
+    const { contextFor, loaderLoad } = makeContext({ [source]: makeFixture('../../art/tiles.png?v=1#tile') });
+    await loadLdtkMap(contextFor(source));
+
+    expect(loaderLoad).toHaveBeenCalledWith({ type: 'texture', source: '//cdn.example.com/art/tiles.png?v=1#tile' });
   });
 
   it('still resolves against an absolute source (unchanged behaviour)', async () => {
