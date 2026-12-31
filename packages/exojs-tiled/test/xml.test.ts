@@ -386,6 +386,21 @@ describe('Tiled XML byte acquisition', () => {
     await expect(decode(await xml.codec.fromResponse(new Response(`\uFEFF${text}`), context))).rejects.toThrow(TiledFormatError);
   });
 
+  it('loads a TX dependency through a standalone loader without preinstalling binary assets', async () => {
+    const loader = new Loader({ basePath: '/' });
+    const map = level('<objectgroup id="1" name="Items"><object id="1" x="0" y="0" template="base.tx"/></objectgroup>');
+    const template = '<template><object name="café" type="prop"/></template>';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(map)).mockResolvedValueOnce(new Response(template)));
+
+    try {
+      const result = await loader.load({ type: TiledXmlTileMapAssetType, source: 'world.tmx' });
+
+      expect(result.getObjectLayer('Items')?.objects[0]?.name).toBe('café');
+    } finally {
+      loader.destroy();
+    }
+  });
+
   it('keeps analysis available to text-only virtual file systems', () => {
     const files = analysis('world.tmx', {
       'world.tmx': level('<tileset firstgid="1" source="art.tsx"/>'),

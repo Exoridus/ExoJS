@@ -1,4 +1,4 @@
-import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import { type AssetFactoryContext, binaryType } from '@codexo/exojs/assets';
 
 import type { TiledLayerData, TiledMapData, TiledObjectData, TiledPropertyData, TiledTemplateData } from './data';
 import { maskTiledGid } from './gid';
@@ -27,7 +27,7 @@ const loadTemplate = async (
 
   try {
     text = readXml
-      ? tiledUtf8(await context.dependencies.load({ type: 'binary', source: url, maxBytes: XML_BYTES }), url, 'template')
+      ? tiledUtf8(await context.dependencies.load({ type: binaryType, source: url, maxBytes: XML_BYTES }), url, 'template')
       : await context.dependencies.load({ type: 'text', source: url });
   } catch (error) {
     if (error instanceof TiledFormatError) {

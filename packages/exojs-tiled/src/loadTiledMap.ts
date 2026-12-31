@@ -1,4 +1,4 @@
-import type { AssetFactoryContext } from '@codexo/exojs/assets';
+import { type AssetFactoryContext, binaryType } from '@codexo/exojs/assets';
 import type { Texture } from '@codexo/exojs/rendering';
 
 import type { TiledLayerData, TiledMapData, TiledTilesetData, TiledTilesetRefData } from './data';
@@ -82,7 +82,7 @@ const loadTiledTileset = async (
     const raw =
       externalXml && readXml
         ? readXml(
-            tiledUtf8(await context.dependencies.load({ type: 'binary', source: url, maxBytes: XML_BYTES }), url, 'tileset'),
+            tiledUtf8(await context.dependencies.load({ type: binaryType, source: url, maxBytes: XML_BYTES }), url, 'tileset'),
             url,
             'tileset',
           )
