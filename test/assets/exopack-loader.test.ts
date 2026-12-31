@@ -913,3 +913,27 @@ test.each(['replace', 'error'] as const)('intra-mount conflicts fail atomically 
   await expect(loader.load('ok.txt')).resolves.toBe('second');
   loader.destroy();
 });
+
+test('unmount releases queued registrations even when a borrowed open ignores cancellation', async () => {
+  const loader = createLoader();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const slow = testPack({ 'letter.txt': 'late' });
+  slow.open.mockReturnValue(gate);
+  const pending = loader.mount(slow);
+  const next = loader.mount(testPack({ 'letter.txt': 'next' }));
+  await Promise.resolve();
+  expect(slow.open).toHaveBeenCalledOnce();
+  expect(loader.unmount(slow)).toBe(true);
+  try {
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await next;
+    await expect(loader.load('letter.txt')).resolves.toBe('next');
+  } finally {
+    release();
+    loader.destroy();
+  }
+  expect(slow.keys).not.toHaveBeenCalled();
+});

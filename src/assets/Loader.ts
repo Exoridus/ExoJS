@@ -665,8 +665,8 @@ export class Loader {
    * no ownership claims. Keys resolve against the base path captured by this
    * call; the pack's own source URL is independent of that base path.
    *
-   * Duplicate keys reject the complete mount unless `collision: 'replace'` is
-   * explicit. Replacement affects future acquisitions; existing owners keep
+   * Duplicate keys within one mount always reject it. Across mounts,
+   * `collision: 'replace'` redirects future acquisitions. Existing owners keep
    * their resource until release or explicit reload. Concurrent mounts register
    * in invocation order, and mounting the same pack twice is idempotent.
    *

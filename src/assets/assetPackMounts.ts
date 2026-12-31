@@ -78,7 +78,23 @@ export const mountAssetPack = (
         if (typeof pack.read !== 'function') {
           throw new TypeError('An asset mount must supply read().');
         }
-        await pack.open?.({ signal: record.controller.signal });
+        // Cancellation must release the registration queue even when a borrowed
+        // provider cannot interrupt its own I/O. Observe late rejections too.
+        if (pack.open !== undefined) {
+          const { signal } = record.controller;
+          const open = pack.open;
+          await new Promise<void>((resolve, reject) => {
+            const abort = (): void => reject(signal.reason);
+            const cleanup = (): void => signal.removeEventListener('abort', abort);
+            signal.addEventListener('abort', abort, { once: true });
+            try {
+              open.call(pack, { signal }).then(resolve, reject).finally(cleanup);
+            } catch (error) {
+              cleanup();
+              reject(error);
+            }
+          });
+        }
         assertPendingMount(state, record);
 
         const keys = [...pack.keys()];
