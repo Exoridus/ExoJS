@@ -8,9 +8,9 @@ import type { MockInstance } from 'vitest';
  * jsdom has no GL context.
  */
 import { Application } from '#core/Application';
+import type { Extension } from '#core/extensions/Extension';
 import type { System } from '#core/System';
 import { seconds } from '#core/units';
-import type { Extension } from '#extensions/Extension';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({
   WebGl2Backend: vi.fn().mockImplementation(function () {

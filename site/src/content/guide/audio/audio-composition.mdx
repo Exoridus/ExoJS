@@ -159,6 +159,36 @@ A Sound's `startAt` remains an absolute audio-context deadline. If initializatio
 
 For live input, `audio.open(input, { effects })` creates its normal analysis-only voice immediately. Await `voice.effectsReady` for installed processing. Live input cannot be rewound to recover earlier samples; `AudioRecording.ready` defines capture readiness as described below.
 
+### Prepare a custom source
+
+A `Playable` can opt in to preparation by implementing `Preparable`. The system snapshots the outer source's effects once and passes them to `createPreparedVoice`. Forward those options when wrapping a native source. An explicit `effects` list replaces the defaults, and `effects: []` suppresses them.
+
+```ts
+import { BiquadEffect, type AudioSystem, type PlayOptions, type Preparable, type Sound } from '@codexo/exojs/audio';
+
+class AlertClip implements Preparable {
+  readonly effects = [new BiquadEffect({ frequency: 1200 })];
+
+  constructor(private readonly sample: Sound) {}
+
+  createVoice(system: AudioSystem, options: PlayOptions) {
+    return this.sample.createVoice(system, options);
+  }
+
+  createPreparedVoice(system: AudioSystem, options: PlayOptions) {
+    return this.sample.createPreparedVoice(system, options);
+  }
+
+  destroy() {
+    this.effects[0]?.destroy();
+  }
+}
+```
+
+For an independent source, implement `Preparable<MyOptions, MyVoice>` and return a fresh `BaseVoice` subclass for the supplied system. Call `super({ ...init, prepare: true })`, wire your source to `this._output`, and call `this._initializeOptions(options)` to install the captured effects, spatial settings and sends. Implement `_routeThroughPanner`, `_routeDirect` and `_teardownSource` to rewire and release your nodes. The prepared hook determines the type of `prepared.voice` and `prepared.start()`. Ordinary playback may return a different voice type.
+
+Keep the playhead stopped while `_preparing`, `_held` or `_pauseRequested` is true. Override `_applyHold()` to reconcile those flags when preparation or a scene hold changes. Apply the same check in your constructor and pause controls. The engine keeps its bus route, sends and processed output disconnected until start, including during volume fades and asynchronous insert setup. You control any extra connections you make directly to Web Audio nodes.
+
 ## Record raw input or a processed graph
 
 `AudioInput.open()` is an explicit asynchronous permission request. `new AudioInput(stream)` borrows an already available stream and asks for no permission. Opening an InputVoice never monitors automatically, even if it has effects. Monitoring still requires explicit routing.

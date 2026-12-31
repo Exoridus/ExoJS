@@ -66,20 +66,20 @@ import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer'
 import { videoExternalShaderSource } from '#rendering/webgpu/WebGpuVideoRenderer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
-import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
-import { lightQuadUniforms, sunQuadShader } from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
-import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
-import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
-import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
-import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
-import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
-import sceneColorWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/sceneColor.wgsl';
-import spatialVisibilityWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
-import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
-import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
-import { spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
-import { tileShaderSource } from '../../../packages/exojs-tilemap/src/webgpu/WebGpuTileChunkRenderer';
+import { alphaMaskShader } from '../../../src/lighting/2d/backends/alphaMask';
+import { lightQuadUniforms, sunQuadShader } from '../../../src/lighting/2d/backends/FrameLightingBackend';
+import { cascadeUniforms, gatherUniforms } from '../../../src/lighting/2d/backends/radianceField';
+import lightQuadWgsl from '../../../src/lighting/2d/backends/shaders/light-quad.wgsl';
+import { shadowMarchShader, sunShadowMarchShader } from '../../../src/lighting/2d/backends/shadowMarch';
+import { transportCascadeShader, transportGatherShader } from '../../../src/lighting/2d/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../src/lighting/2d/FieldEmission';
+import { litSpriteShader } from '../../../src/lighting/2d/LitMaterial';
+import sceneColorWgsl from '../../../src/rendering/3d/rendering/shaders/sceneColor.wgsl';
+import spatialVisibilityWgsl from '../../../src/rendering/3d/rendering/shaders/spatialVisibility.wgsl';
+import spatialViewportClearWgsl from '../../../src/rendering/3d/rendering/shaders/viewportClear.wgsl';
+import spatialCompositeWgsl from '../../../src/rendering/3d/rendering/shaders/wboitComposite.wgsl';
+import { spatialShaderSources } from '../../../src/rendering/3d/rendering/spatialShaderSources';
+import { tileShaderSource } from '../../../src/tilemap/webgpu/WebGpuTileChunkRenderer';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import {

@@ -9,6 +9,7 @@
  */
 
 import {
+  DirectionalLight,
   type Light,
   type Lighting,
   LightmapLighting,
@@ -16,7 +17,6 @@ import {
   PointLight,
   PolygonOccluder,
   SpotLight,
-  SunLight,
 } from '@codexo/exojs/lighting/2d';
 import { page, server } from 'vitest/browser';
 
@@ -32,7 +32,7 @@ import { View } from '#rendering/View';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { readWebGl2Frame, readWebGpuFrame } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 
@@ -231,7 +231,7 @@ const createLight = (scene: ContactScene): Light => {
       return light;
     }
     case 'sun':
-      return new SunLight({ intensity, softness });
+      return new DirectionalLight({ intensity, softness });
   }
 };
 

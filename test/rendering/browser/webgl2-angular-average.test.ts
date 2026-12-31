@@ -12,7 +12,7 @@ import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 
-import { angularAverageShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { angularAverageShader } from '../../../src/lighting/2d/backends/transportShaders';
 import { createWebGl2TestBackend, readWebGl2Pixel, renderWebGl2Once } from './_backendSetup';
 
 const TILE = 4;

@@ -19,14 +19,14 @@ export type { ComponentNode, ComponentNodeRuntime, ComponentRoot, ComponentRunti
 export type { ComponentQueryComponents, ComponentQueryNode, ComponentQueryRow } from './ComponentQuery';
 export { ComponentQuery } from './ComponentQuery';
 export { computed } from './computed';
-export type { ConnectivityState, NetworkMode } from './Connectivity';
+export type { NetworkMode } from './Connectivity';
 export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
 export { createState, type StateReader, type StateSetter } from './createState';
 export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
-export { Effect, type EffectCallback } from './Effect';
+export type { Extension, ExtensionDisposer, RendererBinding, SerializerBinding } from './extensions/Extension';
 export type { FrameBudget } from './FrameBudget';
 export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
@@ -46,6 +46,7 @@ export {
 } from './Observable';
 export { observable } from './observableDecorator';
 export { Perf } from './Perf';
+export { ReactiveEffect, type ReactiveEffectCallback } from './ReactiveEffect';
 export { SceneNode } from './SceneNode';
 export { SequenceCancelledError } from './sequence/SequenceCancelledError';
 export type {

@@ -1,6 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { type AnimationController } from '@codexo/exojs/animation';
-import { createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { AnimationClip3D, type AnimationController, createModelAnimationController3D } from '@codexo/exojs/animation';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/gltf';
 import { Keyboard } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
@@ -11,10 +10,11 @@ import {
   createSphere3D,
   Mesh3D,
   Node3D,
+  PbrEnvironment,
+  PbrMaterial3D,
   type SpatialPickOptions,
   type SpatialPickResult,
-} from '@codexo/exojs/spatial';
-import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+} from '@codexo/exojs/rendering/3d';
 import { type Button, Label } from '@codexo/exojs/ui';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
@@ -44,8 +44,8 @@ const courierEnvironment = (): PbrEnvironment => {
   return new PbrEnvironment({ width, height, data }, { irradianceSize: 8, specularSize: 32, sampleCount: 64, brdfSize: 32 });
 };
 
-const faceClip = (nodeIndex: number, smile: number, blink: number): SpatialAnimationClip =>
-  new SpatialAnimationClip({
+const faceClip = (nodeIndex: number, smile: number, blink: number): AnimationClip3D =>
+  new AnimationClip3D({
     duration: 3.8,
     loop: true,
     channels: [
@@ -174,7 +174,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
     }
 
     this.heroAnimation = this.hero.addComponent(
-      createSpatialAnimationController({
+      createModelAnimationController3D({
         target: this.hero.animationTarget,
         states,
         initial: 'Idle',

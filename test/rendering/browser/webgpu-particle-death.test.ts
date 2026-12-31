@@ -1,12 +1,12 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { type Seconds, Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { ParticleBatch, ParticleDeathContext, WgslContribution } from '../../../packages/exojs-particles/src/index';
-import { DeathModule, particlesExtension, ParticleSystem, UpdateModule } from '../../../packages/exojs-particles/src/index';
+import type { ParticleBatch, ParticleDeathContext, WgslContribution } from '../../../src/vfx/particles/index';
+import { ParticleDeathModule, particlesExtension, ParticleSystem, ParticleUpdateModule } from '../../../src/vfx/particles/index';
 import { wireCoreRenderers } from './_coreRenderers';
 
 const canvasSize = 64;
@@ -81,7 +81,7 @@ const runUntil = async (system: ParticleSystem, backend: WebGpuBackend, settled:
 };
 
 /** Records what the death context reported for every particle that expired. */
-class RecordDeaths extends DeathModule {
+class RecordDeaths extends ParticleDeathModule {
   public readonly records: ParticleDeathContext[] = [];
 
   public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
@@ -89,7 +89,7 @@ class RecordDeaths extends DeathModule {
   }
 }
 
-class TerminalState extends UpdateModule {
+class TerminalState extends ParticleUpdateModule {
   public override apply(particles: ParticleBatch, dt: number): void {
     for (let i = 0; i < particles.count; i++) {
       particles.velocity.x[i] = particles.velocity.x[i]! + 8 * dt;

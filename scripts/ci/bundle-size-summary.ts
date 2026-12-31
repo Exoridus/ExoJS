@@ -31,7 +31,7 @@ interface SizeLimitEntry {
 
 /** size-limit exits non-zero when a budget is exceeded, and still prints the report. */
 const readSizeLimitReport = (): readonly SizeLimitEntry[] => {
-  const result = spawnSync(process.execPath, [sizeLimitBin, '--json'], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [sizeLimitBin, '--config', 'size-limit.config.ts', '--json'], { encoding: 'utf8' });
 
   if (result.error) {
     throw result.error;

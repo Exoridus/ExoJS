@@ -17,7 +17,8 @@ describe('graph planning eligibility', () => {
     'src/math/Vector.ts',
     'src/rendering/webgl2/shaders/sprite.frag',
     'test/math/vector.test.ts',
-    'packages/exojs-tilemap/src/index.ts',
+    'src/tilemap/index.ts',
+    'test/domains/spatial/browser/webgl2-native-renderer.test.ts',
     'site/src/lib/content.ts',
     'examples/basic/example.ts',
     'src/Größe.ts',
@@ -31,7 +32,15 @@ describe('graph planning eligibility', () => {
   });
 
   it.each(
-    [[], ['src/globals.d.ts'], ['src/assets/readme.md'], ['vitest.config.ts'], ['src/../outside.ts'], ['src/invalid\0.ts']].map(files => ({
+    [
+      [],
+      ['test/domains/unknown/fixture.test.ts'],
+      ['src/globals.d.ts'],
+      ['src/assets/readme.md'],
+      ['vitest.config.ts'],
+      ['src/../outside.ts'],
+      ['src/invalid\0.ts'],
+    ].map(files => ({
       files,
     })),
   )('keeps a full inventory for $files', ({ files }) => {

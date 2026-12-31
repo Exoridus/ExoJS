@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics';
 import { Vector3 } from '@codexo/exojs/math';
 import { type BodyOptions3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { Graphics, ScaleModes, Texture, WrapModes } from '@codexo/exojs/rendering';
@@ -15,7 +15,7 @@ import {
   type Node3D,
   type SpatialPickResult,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { type Button, Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -344,7 +344,7 @@ class CargoScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(pixel.x, pixel.y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 100, { includeSensors: false });
+    const hit = this.physics.castRay(ray.origin, ray.direction, 100, { includeSensors: false });
 
     if (!hit) {
       return;

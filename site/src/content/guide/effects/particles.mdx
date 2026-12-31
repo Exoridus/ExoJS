@@ -90,7 +90,7 @@ Register the system with the scope that should update it. A scene-owned registry
 
 ## Measure the complete effect
 
-Count, lifetime, module complexity, fill area, blend mode, readback, and target resolution all contribute to cost. `liveCount` is a slot-range high-water mark on the GPU path and can include holes; use `aliveCount` when you need actual live occupancy, accounting for the work of reading it.
+Count, lifetime, module complexity, fill area, blend mode, readback, and target resolution all contribute to cost. Use `slotUpperBound` as the exclusive upper bound for particle indices. The range can contain holes. With host ownership, `aliveCount` reports live occupancy. With device ownership it reports the latest requested snapshot, or zero until `readGpuDiagnostics()` completes.
 
 <ExamplePreview chapter="particles" slug="emitter-basics" />
 

@@ -1,6 +1,5 @@
 import { Color } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
-import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import {
   Container,
   DataTexture,
@@ -11,6 +10,7 @@ import {
   TextureFormat,
   View,
 } from '@codexo/exojs/rendering';
+import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import {
   DistortionEffectLayerType,
   DistortionField,
@@ -29,12 +29,7 @@ import {
 } from '@codexo/exojs/vfx';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import {
-  referenceDivergence,
-  referenceGradientMode,
-  referenceNorm,
-  referenceProject,
-} from '../../../packages/exojs-vfx/test/fluidReference';
+import { referenceDivergence, referenceGradientMode, referenceNorm, referenceProject } from '../../domains/vfx/fluidReference';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 

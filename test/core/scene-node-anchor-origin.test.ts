@@ -31,8 +31,8 @@ describe('anchor → origin is a pure function of the anchor and the layout box'
 
     // 100x100 box, anchor 0.5 → (50, 50). The bounds origin (-50, -50) does
     // not participate.
-    expect(mesh.origin.x).toBe(50);
-    expect(mesh.origin.y).toBe(50);
+    expect(mesh.pivot.x).toBe(50);
+    expect(mesh.pivot.y).toBe(50);
 
     mesh.destroy();
   });
@@ -42,18 +42,18 @@ describe('anchor → origin is a pure function of the anchor and the layout box'
     const roundTripped = createCenteredMesh();
 
     roundTripped.anchor.set(1, 1);
-    expect(roundTripped.origin.x).toBe(100);
-    expect(roundTripped.origin.y).toBe(100);
+    expect(roundTripped.pivot.x).toBe(100);
+    expect(roundTripped.pivot.y).toBe(100);
 
     roundTripped.anchor.set(0, 0);
 
     // The defect this guards: with the bounds origin folded in, this landed on
     // (-50, -50) while the untouched mesh sat at (0, 0) - same anchor value,
     // two different origins, decided by history.
-    expect(roundTripped.origin.x).toBe(untouched.origin.x);
-    expect(roundTripped.origin.y).toBe(untouched.origin.y);
-    expect(roundTripped.origin.x).toBe(0);
-    expect(roundTripped.origin.y).toBe(0);
+    expect(roundTripped.pivot.x).toBe(untouched.pivot.x);
+    expect(roundTripped.pivot.y).toBe(untouched.pivot.y);
+    expect(roundTripped.pivot.x).toBe(0);
+    expect(roundTripped.pivot.y).toBe(0);
 
     untouched.destroy();
     roundTripped.destroy();
@@ -65,8 +65,8 @@ describe('anchor → origin is a pure function of the anchor and the layout box'
     mesh.anchor.set(0.25, 0.75);
     mesh.anchor.set(0, 0);
 
-    expect(mesh.origin.x).toBe(0);
-    expect(mesh.origin.y).toBe(0);
+    expect(mesh.pivot.x).toBe(0);
+    expect(mesh.pivot.y).toBe(0);
 
     mesh.destroy();
   });
@@ -79,13 +79,13 @@ describe('sprite anchoring is unchanged (regression guard)', () => {
     sprite.setTextureFrame(new Rectangle(0, 0, 32, 24));
     sprite.anchor.set(0.5, 0.5);
 
-    expect(sprite.origin.x).toBe(16);
-    expect(sprite.origin.y).toBe(12);
+    expect(sprite.pivot.x).toBe(16);
+    expect(sprite.pivot.y).toBe(12);
 
     sprite.anchor.set(1, 0);
 
-    expect(sprite.origin.x).toBe(32);
-    expect(sprite.origin.y).toBe(0);
+    expect(sprite.pivot.x).toBe(32);
+    expect(sprite.pivot.y).toBe(0);
 
     sprite.destroy();
   });
@@ -100,8 +100,8 @@ describe('sprite anchoring is unchanged (regression guard)', () => {
 
     expect(sprite.getLocalBounds().x).toBe(0);
     expect(sprite.getLocalBounds().y).toBe(0);
-    expect(sprite.origin.x).toBe(16);
-    expect(sprite.origin.y).toBe(12);
+    expect(sprite.pivot.x).toBe(16);
+    expect(sprite.pivot.y).toBe(12);
 
     sprite.destroy();
   });
@@ -112,8 +112,8 @@ describe('sprite anchoring is unchanged (regression guard)', () => {
     sprite.setSize(80, 40);
     sprite.anchor.set(0.5, 1);
 
-    expect(sprite.origin.x).toBe(40);
-    expect(sprite.origin.y).toBe(40);
+    expect(sprite.pivot.x).toBe(40);
+    expect(sprite.pivot.y).toBe(40);
 
     sprite.destroy();
   });
@@ -125,16 +125,16 @@ describe('sprite anchoring is unchanged (regression guard)', () => {
     anchored.anchor.set(1, 1);
     anchored.setSize(120, 30);
 
-    expect(anchored.origin.x).toBe(120);
-    expect(anchored.origin.y).toBe(30);
+    expect(anchored.pivot.x).toBe(120);
+    expect(anchored.pivot.y).toBe(30);
 
     const free = new NineSliceSprite(createTextureStub(), { slices: { left: 4, top: 4, right: 4, bottom: 4 } });
 
-    free.setOrigin(3, 5);
+    free.setPivot(3, 5);
     free.setSize(120, 30);
 
-    expect(free.origin.x).toBe(3);
-    expect(free.origin.y).toBe(5);
+    expect(free.pivot.x).toBe(3);
+    expect(free.pivot.y).toBe(5);
 
     anchored.destroy();
     free.destroy();
@@ -146,8 +146,8 @@ describe('sprite anchoring is unchanged (regression guard)', () => {
     sprite.setSize(90, 50);
     sprite.anchor.set(0.5, 0.5);
 
-    expect(sprite.origin.x).toBe(45);
-    expect(sprite.origin.y).toBe(25);
+    expect(sprite.pivot.x).toBe(45);
+    expect(sprite.pivot.y).toBe(25);
 
     sprite.destroy();
   });
@@ -174,8 +174,8 @@ describe('AnimatedSprite anchors against the untrimmed source canvas', () => {
     const expectedX = 10;
     const expectedY = 11;
 
-    expect(sprite.origin.x).toBe(expectedX);
-    expect(sprite.origin.y).toBe(expectedY);
+    expect(sprite.pivot.x).toBe(expectedX);
+    expect(sprite.pivot.y).toBe(expectedY);
 
     for (let frame = 1; frame < 3; frame++) {
       sprite.update(0.1);
@@ -184,8 +184,8 @@ describe('AnimatedSprite anchors against the untrimmed source canvas', () => {
       // The per-frame offset moved the local rectangle ...
       expect(sprite.getLocalBounds().x).not.toBe(0);
       // ... but the pivot did not move with it.
-      expect(sprite.origin.x).toBe(expectedX);
-      expect(sprite.origin.y).toBe(expectedY);
+      expect(sprite.pivot.x).toBe(expectedX);
+      expect(sprite.pivot.y).toBe(expectedY);
     }
 
     sprite.destroy();
@@ -209,8 +209,8 @@ describe('AnimatedSprite anchors against the untrimmed source canvas', () => {
 
     sprite.anchor.set(0.5, 0.5);
 
-    expect(sprite.origin.x).toBe(10);
-    expect(sprite.origin.y).toBe(11);
+    expect(sprite.pivot.x).toBe(10);
+    expect(sprite.pivot.y).toBe(11);
 
     sprite.destroy();
   });
@@ -223,8 +223,8 @@ describe('AnimatedSprite anchors against the untrimmed source canvas', () => {
     sprite.anchor.set(0.5, 0.5);
     sprite.play('walk');
 
-    expect(sprite.origin.x).toBe(8);
-    expect(sprite.origin.y).toBe(8);
+    expect(sprite.pivot.x).toBe(8);
+    expect(sprite.pivot.y).toBe(8);
 
     sprite.destroy();
   });
@@ -236,8 +236,8 @@ describe('AnimatedSprite anchors against the untrimmed source canvas', () => {
 
     sprite.setAnchor(0.5);
 
-    expect(sprite.origin.x).toBe(64);
-    expect(sprite.origin.y).toBe(32);
+    expect(sprite.pivot.x).toBe(64);
+    expect(sprite.pivot.y).toBe(32);
 
     sprite.destroy();
   });

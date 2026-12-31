@@ -11,11 +11,11 @@ import {
   Drag,
   OrbitalForce,
   type ParticleSystem,
+  type ParticleUpdateModule,
   RepelFromPoint,
   RotateOverLifetime,
   ScaleOverLifetime,
   Turbulence,
-  type UpdateModule,
   VelocityOverLifetime,
 } from '@codexo/exojs/vfx';
 
@@ -34,7 +34,7 @@ const gradient = (): ColorGradient =>
 
 export const particleParityFixtures: ReadonlyArray<{
   name: string;
-  modules: () => UpdateModule[];
+  modules: () => ParticleUpdateModule[];
   seed?: (system: ParticleSystem) => void;
 }> = [
   { name: 'integration', modules: () => [] },

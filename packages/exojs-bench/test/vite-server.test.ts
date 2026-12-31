@@ -76,9 +76,7 @@ describe('benchmark engine source resolution', () => {
 
   test('resolves physics overlays through their public entry', async () => {
     expect(resolveEngineImport('#physics-debug', ENGINE_IMPORTER)).toBeNull();
-    expect(await resolvedId('@codexo/exojs/debug/physics/2d', ENGINE_IMPORTER)).toBe(
-      vitePath(resolve(ROOT, 'packages/exojs-physics/src/debug/index.ts')),
-    );
+    expect(await resolvedId('@codexo/exojs/debug/physics', ENGINE_IMPORTER)).toBe(vitePath(resolve(ROOT, 'src/debug/physics/index.ts')));
   });
 
   test.each(['#core/Loop', '#missing-benchmark-module'])('does not invent TypeScript files for unknown imports: %s', source => {
@@ -92,44 +90,28 @@ describe('benchmark engine source resolution', () => {
     },
   );
 
-  test.each(['exojs-particles', 'exojs-tilemap'])('defers package-local imports inside %s', packageName => {
-    expect(resolveEngineImport('#core/Clock', resolve(ROOT, `packages/${packageName}/src/index.ts`))).toBeNull();
-  });
-
-  test('does not treat a sibling with a shared prefix as an extension package', () => {
-    expect(resolveEngineImport('#core/Clock', resolve(ROOT, 'packages/exojs-particles-other/src/index.ts'))).toBe(
-      resolve(ROOT, 'src/core/Clock.ts'),
-    );
-  });
-
-  test('resolves package-local particle imports through their source condition', async () => {
-    expect(await resolvedId('#ParticleSystem', resolve(ROOT, 'packages/exojs-particles/src/index.ts'))).toBe(
-      vitePath(resolve(ROOT, 'packages/exojs-particles/src/ParticleSystem.ts')),
+  test('resolves particle sources through the engine condition', async () => {
+    expect(await resolvedId('#vfx/particles/ParticleSystem', resolve(ROOT, 'src/vfx/particles/index.ts'))).toBe(
+      vitePath(resolve(ROOT, 'src/vfx/particles/ParticleSystem.ts')),
     );
   });
 
   test.each([
-    ['src', 'rendering/webgl2/shaders/sprite.vert'],
-    ['src', 'rendering/shaders/output.frag'],
-    ['src', 'rendering/shaders/output.wgsl'],
-    ['packages/exojs-vfx/src', 'shaders/vfx-refraction.frag'],
-    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.vert'],
-    ['packages/exojs-vfx/src', 'shaders/chunks/particle-morph.wgsl'],
-  ] as const)('keeps the real shader source in its owning package: %s/%s', async (directory, source) => {
-    const importer = resolve(ROOT, directory, 'index.ts');
-    const path = resolve(ROOT, directory, source);
-    expect(resolveEngineImport(`#${source}`, importer)).toBeNull();
-    expect(await resolvedId(`#${source}`, importer)).toBe(vitePath(path));
+    'rendering/webgl2/shaders/sprite.vert',
+    'rendering/shaders/output.frag',
+    'rendering/shaders/output.wgsl',
+    'vfx/shaders/vfx-refraction.frag',
+    'vfx/shaders/chunks/particle-morph.vert',
+    'vfx/shaders/chunks/particle-morph.wgsl',
+  ])('keeps the real shader source under the engine root: %s', async source => {
+    const path = resolve(ROOT, 'src', source);
+    expect(resolveEngineImport(`#${source}`, ENGINE_IMPORTER)).toBeNull();
+    expect(await resolvedId(`#${source}`, ENGINE_IMPORTER)).toBe(vitePath(path));
     const transformed = await server.environments.client.transformRequest(`/@fs/${vitePath(path)}`);
     expect(transformed?.code).toContain(JSON.stringify(readFileSync(path, 'utf8')));
   });
 
-  test.each([
-    ['lighting/2d', 'lighting'],
-    ['vfx', 'vfx'],
-    ['tilemap', 'tilemap'],
-    ['physics/2d', 'physics'],
-  ])('resolves the official %s package entry to the same source checkout', async (entry, name) => {
-    expect(await resolvedId(`@codexo/exojs/${entry}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `packages/exojs-${name}/src/index.ts`)));
+  test.each(['lighting/2d', 'vfx', 'tilemap', 'physics/2d'])('resolves the %s entry to the same source checkout', async entry => {
+    expect(await resolvedId(`@codexo/exojs/${entry}`, BENCH_IMPORTER)).toBe(vitePath(resolve(ROOT, `src/${entry}/index.ts`)));
   });
 });

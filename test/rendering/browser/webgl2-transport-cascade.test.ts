@@ -23,7 +23,7 @@ import { Texture } from '#rendering/texture/Texture';
 import { View } from '#rendering/View';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { makeTestApp, makeTestCanvas, readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 

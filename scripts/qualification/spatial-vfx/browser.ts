@@ -3,9 +3,9 @@
 import { Application, Color, Scene, Time } from '@codexo/exojs';
 import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { Box3, Vector3 } from '@codexo/exojs/math';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Graphics, type RenderingContext } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, createTorus3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+import { Camera3D, createBox3D, createTorus3D, Material3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import {
   DistortionSource3D,
   MorphToShape3D,
@@ -16,7 +16,7 @@ import {
   type ParticleSystemOptions3D,
   ShapeCorrespondence3D,
   SweptTrail3D,
-} from '@codexo/exojs/vfx';
+} from '@codexo/exojs/vfx/3d';
 
 import type { AdapterIdentity } from '../vfx-performance-report.ts';
 import type { FrameSample, Observation, QualificationWindow } from './contracts.ts';

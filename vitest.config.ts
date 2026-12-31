@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createDecoratorPlugin, createShaderPlugin } from '@codexo/exojs-build';
@@ -18,7 +17,7 @@ import { writeLightingGpuProbeEvidence, writeLightingVisualEvidence } from './te
 import { resetParityEvidence, writeParityEvidence } from './test/rendering/parity/evidenceSink.ts';
 
 // Note: Vite alias matching uses longest-first order. Subpath aliases must come
-// before the root alias so '@codexo/exojs/renderer-sdk' resolves before '@codexo/exojs'.
+// before the root alias so '@codexo/exojs/rendering/sdk' resolves before '@codexo/exojs'.
 // These map the PUBLIC cross-package specifiers to source for in-repo tests.
 // Package-internal `#*` imports are NOT aliased - they resolve through each
 // package's own package.json#imports map via the source conditions (see
@@ -38,46 +37,13 @@ const aliasConfig = [
   },
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
-  { find: '@codexo/exojs-tiled/formats', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/formats.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs-aseprite/formats',
-    replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/formats.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs-ldtk/formats', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/formats.ts', import.meta.url)) },
-  { find: '@codexo/exojs-tiled/xml', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/xml.ts', import.meta.url)) },
-  { find: '@codexo/exojs-tiled', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/index.ts', import.meta.url)) },
-  {
-    find: '@codexo/exojs-aseprite/binary',
-    replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/binary.ts', import.meta.url)),
-  },
-  { find: '@codexo/exojs-aseprite', replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/index.ts', import.meta.url)) },
-  { find: '@codexo/exojs-ldtk', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/index.ts', import.meta.url)) },
   // The CLI's `exo create` calls the scaffolder's library entry, whose package
   // resolves to built output. The unit lane runs without building the packages,
   // so an in-repo test would resolve nothing at all without this.
   { find: 'create-exo-app', replacement: fileURLToPath(new URL('./packages/create-exo-app/src/scaffold.ts', import.meta.url)) },
 ] as const;
 
-/**
- * Source roots whose `#*` specifiers address the package they sit in rather than
- * the engine. The benchmark package is deliberately absent: its adapters use
- * `#*` to reach engine modules.
- */
-const EXTENSION_SOURCE_ROOTS = [
-  fileURLToPath(new URL('./packages/exojs-particles', import.meta.url)),
-  fileURLToPath(new URL('./packages/exojs-tilemap', import.meta.url)),
-] as const;
-
-/**
- * Resolves the benchmark adapters' `#*` specifiers to the engine source.
- *
- * A blanket alias cannot do this: each extension package carries its own `#*`
- * map pointing at its own `src`, so `#distributions/Curve` imported from inside
- * the particles module would be sent into the engine tree, where no such
- * module exists. Declining for those importers leaves the specifier to Vite's
- * normal `imports` resolution, which `srcConditions` already steers to the
- * package's own sources.
- */
+/** The benchmark package has no # imports map. Its adapters reference engine files directly. */
 const benchEngineHashImports = (): Plugin => {
   const engineSrc = fileURLToPath(new URL('./src', import.meta.url));
 
@@ -86,10 +52,6 @@ const benchEngineHashImports = (): Plugin => {
     enforce: 'pre',
     async resolveId(source: string, importer: string | undefined, options) {
       if (!source.startsWith('#')) {
-        return null;
-      }
-
-      if (importer !== undefined && EXTENSION_SOURCE_ROOTS.some(root => resolve(importer).startsWith(root))) {
         return null;
       }
 
@@ -177,12 +139,12 @@ const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-vfx-fields.test.ts',
   'test/rendering/browser/webgl2-ktx2-basis.test.ts',
   'test/rendering/browser/webgl2-lighting-showcases.test.ts',
-  'packages/exojs-spatial/test/browser/webgl2-native-deformation.test.ts',
-  'packages/exojs-spatial/test/browser/webgl2-native-renderer.test.ts',
-  'packages/exojs-spatial/test/browser/webgl2-spatial-lighting.test.ts',
-  'packages/exojs-spatial/test/browser/webgl2-spatial-population-motion.test.ts',
-  'packages/exojs-spatial/test/browser/webgl2-spatial-texture-lifetime.test.ts',
-  'packages/exojs-spatial/test/pbr/browser/webgl2-pbr.test.ts',
+  'test/domains/spatial/browser/webgl2-native-deformation.test.ts',
+  'test/domains/spatial/browser/webgl2-native-renderer.test.ts',
+  'test/domains/spatial/browser/webgl2-spatial-lighting.test.ts',
+  'test/domains/spatial/browser/webgl2-spatial-population-motion.test.ts',
+  'test/domains/spatial/browser/webgl2-spatial-texture-lifetime.test.ts',
+  'test/domains/spatial/pbr/browser/webgl2-pbr.test.ts',
   'test/rendering/browser/webgl2-animated-image.test.ts',
   'test/rendering/browser/webgl2-canvas-sizing.test.ts',
   'test/rendering/browser/webgl2-capture-blend.test.ts',
@@ -212,8 +174,8 @@ const webgpuWorkloads = [
   'test/rendering/browser/webgpu-color-presentation.test.ts',
   'test/rendering/browser/webgpu-fluid-coupling.test.ts',
   'test/rendering/browser/webgpu-animated-image.test.ts',
-  'packages/exojs-spatial/test/browser/webgpu-native-renderer.test.ts',
-  'packages/exojs-spatial/test/browser/webgpu-spatial-population-motion.test.ts',
+  'test/domains/spatial/browser/webgpu-native-renderer.test.ts',
+  'test/domains/spatial/browser/webgpu-spatial-population-motion.test.ts',
 ];
 
 // WebGPU specs whose ability to run depends on the browser media stack
@@ -237,7 +199,7 @@ const webgpuRadianceVisualTests = ['test/rendering/browser/webgpu-radiance-rooms
 const webgpuCoreTests = [
   'test/rendering/browser/webgpu-*.test.ts',
   'test/rendering/parity/**/*.test.ts',
-  'packages/exojs-spatial/test/**/browser/webgpu-*.test.ts',
+  'test/domains/spatial/**/browser/webgpu-*.test.ts',
 ];
 const webgpuCoreExclude = [...configDefaults.exclude, ...webgpuMediaTests];
 
@@ -252,7 +214,6 @@ const releaseDistTests = [
   'test/release/spatial-content-installed-package.test.ts',
   'test/release/spatial-lighting-installed-package.test.ts',
   'test/release/spatial-vfx-package.test.ts',
-  'test/release/legacy-shims-tarball.test.ts',
 ];
 
 // Specs that can take a Firefox process down or wedge it on Windows, so they run
@@ -343,24 +304,7 @@ export default defineConfig({
       reporter: ['lcov', 'clover', 'text-summary'],
       // Core plus every extension package with a vitest project in
       // `test:coverage` - all packages have suites, so they all count.
-      include: [
-        'src/**/*.ts',
-        'packages/exojs-particles/src/**/*.ts',
-        'packages/exojs-tilemap/src/**/*.ts',
-        'packages/exojs-tilemap-physics/src/**/*.ts',
-        'packages/exojs-lighting/src/**/*.ts',
-        'packages/exojs-pathfinding/src/**/*.ts',
-        'packages/exojs-vfx/src/**/*.ts',
-        'packages/exojs-spatial/src/**/*.ts',
-        'packages/exojs-tiled/src/**/*.ts',
-        'packages/exojs-physics/src/**/*.ts',
-        'packages/exojs-audio-fx/src/**/*.ts',
-        'packages/exojs-aseprite/src/**/*.ts',
-        'packages/exojs-skeleton/src/**/*.ts',
-        'packages/exojs-ldtk/src/**/*.ts',
-        'packages/exojs-react/src/**/*.tsx',
-        'packages/exojs-react/src/**/*.ts',
-      ],
+      include: ['src/**/*.ts', 'packages/exojs-react/src/**/*.tsx', 'packages/exojs-react/src/**/*.ts'],
       exclude: ['src/**/*.d.ts', 'packages/*/src/**/*.d.ts'],
       // The local coverage command and the hosted merge enforce the same floor.
       // Codecov project and patch statuses are informational.
@@ -401,6 +345,7 @@ export default defineConfig({
         // WebGPU allocation cell is the same story one project further down
         // (`browser-webgpu-alloc`) - it needs a real adapter and a CDP session.
         exclude: [
+          'test/domains/**',
           'test/rendering/browser/**/*.test.ts',
           'test/rendering/parity/**/*.test.ts',
           'test/perf/rendering/**/*.test.ts',
@@ -433,38 +378,38 @@ export default defineConfig({
       }),
       createJsdomTestProject({
         name: 'exojs-particles',
-        include: ['packages/exojs-particles/test/**/*.test.ts'],
+        include: ['test/domains/particles/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-tilemap',
-        include: ['packages/exojs-tilemap/test/**/*.test.ts'],
+        include: ['test/domains/tilemap/**/*.test.ts'],
         // The test/browser/** suite needs a real Worker + URL.createObjectURL and
         // runs in the browser-tilemap-chromium project; exclude it from jsdom.
-        exclude: ['packages/exojs-tilemap/test/browser/**'],
+        exclude: ['test/domains/tilemap/browser/**'],
       }),
       createJsdomTestProject({
         name: 'exojs-tiled',
-        include: ['packages/exojs-tiled/test/**/*.test.ts'],
+        include: ['test/domains/tiled/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-aseprite',
-        include: ['packages/exojs-aseprite/test/**/*.test.ts'],
+        include: ['test/domains/aseprite/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-skeleton',
-        include: ['packages/exojs-skeleton/test/**/*.test.ts'],
+        include: ['test/domains/skeleton/**/*.test.ts'],
         // Allocation is measured without coverage in the rendering-alloc project.
-        exclude: ['packages/exojs-skeleton/test/allocation.test.ts'],
+        exclude: ['test/domains/skeleton/allocation.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-ldtk',
-        include: ['packages/exojs-ldtk/test/**/*.test.ts'],
+        include: ['test/domains/ldtk/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-physics',
-        include: ['packages/exojs-physics/test/**/*.test.ts'],
+        include: ['test/domains/physics/**/*.test.ts'],
         // The sleeping gate is its own project - see `physics-perf`.
-        exclude: ['packages/exojs-physics/test/sleeping-perf.test.ts'],
+        exclude: ['test/domains/physics/sleeping-perf.test.ts'],
       }),
 
       // -- physics-perf - the sleeping-vs-awake step-time gate ---------------
@@ -477,36 +422,36 @@ export default defineConfig({
       // so the measurement has the machine to itself.
       createJsdomTestProject({
         name: 'physics-perf',
-        include: ['packages/exojs-physics/test/sleeping-perf.test.ts'],
+        include: ['test/domains/physics/sleeping-perf.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-tilemap-physics',
-        include: ['packages/exojs-tilemap-physics/test/**/*.test.ts'],
+        include: ['test/domains/tilemap-physics/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-lighting',
-        include: ['packages/exojs-lighting/test/**/*.test.ts'],
+        include: ['test/domains/lighting/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-pathfinding',
-        include: ['packages/exojs-pathfinding/test/**/*.test.ts'],
-        exclude: ['packages/exojs-pathfinding/test/allocation.test.ts'],
+        include: ['test/domains/pathfinding/**/*.test.ts'],
+        exclude: ['test/domains/pathfinding/allocation.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-spatial',
-        include: ['packages/exojs-spatial/test/**/*.test.ts'],
-        exclude: ['packages/exojs-spatial/test/**/browser/**'],
+        include: ['test/domains/spatial/**/*.test.ts'],
+        exclude: ['test/domains/spatial/**/browser/**'],
       }),
       createJsdomTestProject({
         name: 'exojs-vfx',
-        include: ['packages/exojs-vfx/test/**/*.test.ts'],
+        include: ['test/domains/vfx/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-audio-fx',
-        include: ['packages/exojs-audio-fx/test/**/*.test.ts'],
+        include: ['test/domains/audio-fx/**/*.test.ts'],
         // The test/browser/** suite needs a real OfflineAudioContext + AudioWorklet
         // and runs in the browser-audio-chromium project; exclude it from jsdom.
-        exclude: ['packages/exojs-audio-fx/test/browser/**'],
+        exclude: ['test/domains/audio-fx/browser/**'],
       }),
 
       // ── exojs-react - jsdom + React Testing Library (OXC JSX) ────────────
@@ -627,8 +572,8 @@ export default defineConfig({
             name: 'rendering-alloc',
             include: [
               'test/perf/rendering/allocation.test.ts',
-              'packages/exojs-skeleton/test/allocation.test.ts',
-              'packages/exojs-pathfinding/test/allocation.test.ts',
+              'test/domains/skeleton/allocation.test.ts',
+              'test/domains/pathfinding/allocation.test.ts',
             ],
           }).test,
           // Background compilation can outlast the warm-up on a busy runner and leave the measured loop boxing numbers.
@@ -642,7 +587,7 @@ export default defineConfig({
       ...[
         {
           name: 'browser-webgl-chromium',
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'test/domains/spatial/**/browser/webgl2-*.test.ts'],
           exclude: [...configDefaults.exclude, ...webglLightingVisualTests, ...webglWorkloads],
         },
         { name: 'browser-webgl-workloads', include: webglWorkloads },
@@ -725,7 +670,7 @@ export default defineConfig({
       ...[
         {
           name: 'browser-webgl-firefox',
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'test/domains/spatial/**/browser/webgl2-*.test.ts'],
           exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads],
         },
         { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },
@@ -1064,7 +1009,7 @@ export default defineConfig({
           fileParallelism: false,
           globals: true,
           setupFiles: browserSetupFiles,
-          include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],
+          include: ['test/domains/audio-fx/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],
           browser: {
             ...browserDefaults,
             enabled: true,
@@ -1078,14 +1023,14 @@ export default defineConfig({
       // ── browser-tilemap-chromium - real Worker for WorkerSampledChunkSource ──
       // Runs the worker-backed procedural chunk provider through a real Worker in
       // headless Chromium (jsdom implements neither Worker nor
-      // URL.createObjectURL). Path-gated in CI so it only runs when exojs-tilemap
+      // URL.createObjectURL). Path-gated in CI so it only runs when tilemap
       // changes.
       {
         test: {
           name: 'browser-tilemap-chromium',
           globals: true,
           setupFiles: browserSetupFiles,
-          include: ['packages/exojs-tilemap/test/browser/**/*.test.ts'],
+          include: ['test/domains/tilemap/browser/**/*.test.ts'],
           browser: {
             ...browserDefaults,
             enabled: true,

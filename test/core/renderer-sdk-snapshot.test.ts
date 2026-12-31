@@ -13,7 +13,7 @@
  * compile time and do not show up in Object.keys() output.
  */
 
-import * as exo from '#renderer-sdk';
+import * as exo from '#rendering/sdk';
 
 describe('renderer-sdk export surface snapshot', () => {
   test('sorted runtime export names match committed snapshot', () => {

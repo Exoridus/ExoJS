@@ -1,8 +1,8 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import type { LoaderScope } from '#assets/LoaderScope';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import type { Stage } from '#core/Stage';
-import { materializeAssetTypes } from '#extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
@@ -84,13 +84,13 @@ describe('scene asset mutations', () => {
 
     const owners = a.inspect().map(row => row.owners);
     const frame = [sprite.textureFrame.x, sprite.textureFrame.y, sprite.textureFrame.width, sprite.textureFrame.height];
-    const origin = { x: sprite.origin.x, y: sprite.origin.y };
+    const origin = { x: sprite.pivot.x, y: sprite.pivot.y };
 
     expect(() => sprite.setTexture(foreign)).toThrow(/already belongs to another loader/);
     expect(sprite.texture === original).toBe(true);
     expect([sprite.textureFrame.x, sprite.textureFrame.y, sprite.textureFrame.width, sprite.textureFrame.height]).toEqual(frame);
-    expect(sprite.origin.x).toBe(origin.x);
-    expect(sprite.origin.y).toBe(origin.y);
+    expect(sprite.pivot.x).toBe(origin.x);
+    expect(sprite.pivot.y).toBe(origin.y);
     expect(sprite.scale.x).toBe(2);
     expect(sprite.scale.y).toBe(3);
     expect(a.inspect().map(row => row.owners)).toEqual(owners);

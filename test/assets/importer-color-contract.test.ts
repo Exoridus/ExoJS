@@ -31,7 +31,7 @@ const textureAssetCalls = (file: string): string[] => {
 
 describe('importer texture colour contract', () => {
   test('Tiled sheet, tile-image and image-layer loads request the default texture colour', () => {
-    const calls = textureAssetCalls('packages/exojs-tiled/src/loadTiledMap.ts');
+    const calls = textureAssetCalls('src/importers/tiled/loadTiledMap.ts');
 
     expect(calls.length).toBeGreaterThan(0);
 
@@ -43,7 +43,7 @@ describe('importer texture colour contract', () => {
   });
 
   test('LDtk tileset loads request the default texture colour', () => {
-    const calls = textureAssetCalls('packages/exojs-ldtk/src/loadLdtkMap.ts');
+    const calls = textureAssetCalls('src/importers/ldtk/loadLdtkMap.ts');
 
     expect(calls.length).toBeGreaterThan(0);
 
@@ -53,7 +53,7 @@ describe('importer texture colour contract', () => {
   });
 
   test('Aseprite sheet loads request the default texture colour', () => {
-    const calls = textureAssetCalls('packages/exojs-aseprite/src/AsepriteSheet.ts');
+    const calls = textureAssetCalls('src/importers/aseprite/AsepriteSheet.ts');
 
     expect(calls.length).toBeGreaterThan(0);
 

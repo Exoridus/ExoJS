@@ -18,29 +18,22 @@ export interface SceneInteractionOptions {
 
 /**
  * Handle returned by {@link SceneInteraction.observe}. Detaches the observed
- * root from interaction dispatch - call {@link InteractionObservation.release}
- * (or {@link InteractionObservation.destroy}, an alias) when the root no
+ * root from interaction dispatch - call {@link InteractionObservation.destroy} when the root no
  * longer needs pointer/focus routing. Idempotent; also released automatically
  * when the owning scene ends permanently.
  */
-export interface InteractionObservation extends Destroyable {
-  /** Detach the observed root. Idempotent alias for {@link InteractionObservation.destroy}. */
-  release(): void;
-}
+export type InteractionObservation = Destroyable;
 
 /**
  * Handle returned by {@link SceneInteraction.scope}. While active, pointer
  * hit-testing and Tab traversal are confined to the scoped root's subtree.
- * Call {@link InteractionScope.release} (or {@link InteractionScope.destroy},
- * an alias) to end the scope - nested scopes restore whichever scope was
+ * Call {@link InteractionScope.destroy} to end the scope - nested scopes restore whichever scope was
  * active before this one, regardless of release order. Idempotent; also
  * released automatically when the owning scene ends permanently.
  */
 export interface InteractionScope extends Destroyable {
   /** `true` until this scope is released. */
   readonly active: boolean;
-  /** End this scope. Idempotent alias for {@link InteractionScope.destroy}. */
-  release(): void;
 }
 
 interface TrackedObservation extends InteractionObservation {
@@ -129,7 +122,6 @@ export class SceneInteraction implements Destroyable {
       when,
       attached: live,
       released: false,
-      release: () => this._release(observation),
       destroy: () => this._release(observation),
     };
 
@@ -156,7 +148,6 @@ export class SceneInteraction implements Destroyable {
       when,
       token,
       released: false,
-      release: () => this._releaseScope(scope),
       destroy: () => this._releaseScope(scope),
       get active(): boolean {
         return !this.released;

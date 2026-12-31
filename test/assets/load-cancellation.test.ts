@@ -2,8 +2,8 @@ import { Assets } from '#assets/Assets';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import type { Application } from '#core/Application';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { SceneLoader } from '#core/scene/SceneLoader';
-import { materializeAssetTypes } from '#extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 /** Loader with all core asset bindings (mirrors createCoreLoader in loader-seamless.test.ts). */

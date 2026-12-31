@@ -31,7 +31,7 @@ describe('SceneNode oriented bounds (rotated SAT)', () => {
     // ~[43, 157]² but the oriented diamond does not reach the AABB corners.
     const node = new SceneNode();
     node.setLocalBounds(0, 0, 80, 80);
-    node.setOrigin(40, 40);
+    node.setPivot(40, 40);
     node.setPosition(100, 100);
     node.setRotation(45);
     node.updateParentTransform();

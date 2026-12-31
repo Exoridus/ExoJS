@@ -4,7 +4,7 @@ export const workspaceSkeletonPath = 'src/rigs/hero.ts';
 export const workspaceSkeletonMarker = { bones: 2, x: 30, y: -10 };
 
 export const workspaceSkeletonSource = `import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
-import { convertSpineSkeleton } from '@codexo/exojs/skeleton/spine';
+import { convertSpineSkeleton } from '@codexo/exojs/spine';
 
 export const createWorkspaceSkeleton = (): Skeleton => {
   const { definition, warnings } = convertSpineSkeleton({

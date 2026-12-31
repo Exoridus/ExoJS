@@ -8,6 +8,7 @@
 
 import {
   AlphaOccluder,
+  DirectionalLight,
   type Lighting,
   LightmapLighting,
   LineLight,
@@ -16,7 +17,6 @@ import {
   PolygonOccluder,
   RadianceLighting,
   SpotLight,
-  SunLight,
 } from '@codexo/exojs/lighting/2d';
 
 import type { Application } from '#core/Application';
@@ -33,7 +33,7 @@ import { TextureFormat } from '#rendering/types';
 import { View } from '#rendering/View';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { describeLightmapReference } from './_lightmapReferenceSuite';
@@ -419,7 +419,7 @@ describe('lightmap renderer WebGPU browser', () => {
 
     // Unrotated, so the light travels along world +x and shadows fall to the
     // right of whatever blocks it.
-    lighting.add(new SunLight({ intensity: 1, softness: 0 }));
+    lighting.add(new DirectionalLight({ intensity: 1, softness: 0 }));
     lighting.occludeFrom(
       new PolygonOccluder(
         [

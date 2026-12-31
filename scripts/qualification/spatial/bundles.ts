@@ -33,19 +33,19 @@ const pure =
 const spatialMath =
   "import { Vector3, Quaternion, Matrix4, Ray3, Plane3, Box3, Sphere3, Frustum } from '@codexo/exojs/math';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};";
 const spatialRendering =
-  "import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};";
-const spatialAll = "import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;";
+  "import { Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};";
+const spatialAll = "import * as spatial from '@codexo/exojs/rendering/3d';globalThis.spatial=spatial;";
 const cases = {
   'core-2d': pure,
   'core-plus-spatial-math': `${pure}${spatialMath}`,
   'core-plus-spatial-rendering': `${pure}${spatialRendering}`,
   'core-plus-all-spatial': `${pure}${spatialAll}`,
-  'core-plus-spatial-gpu': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';import { gpuSpatialVisibility } from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
+  'core-plus-spatial-gpu': `${pure}import { Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D } from '@codexo/exojs/rendering/3d';import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
   'spatial-math': spatialMath,
   'spatial-rendering': spatialRendering,
   'spatial-all': spatialAll,
   'spatial-cpu': `${spatialRendering}globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'cpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera)};};`,
-  'spatial-gpu': `${spatialRendering}import { gpuSpatialVisibility } from '@codexo/exojs/spatial';globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'gpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera,{gpuVisibility:gpuSpatialVisibility})};};`,
+  'spatial-gpu': `${spatialRendering}import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'gpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera,{gpuVisibility:gpuSpatialVisibility})};};`,
 };
 const moduleGroups: ReadonlyArray<readonly [string, RegExp]> = [
   ['optional-gpu-visibility', /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/],
@@ -96,13 +96,13 @@ try {
     writeFileSync(join(output, `${arm}-tracked.diff`), trackedDiff);
 
     for (const [name, code] of Object.entries(cases)) {
-      const gpuEntry = join(
-        root,
-        values.source ? 'packages/exojs-spatial/src/gpuSpatialVisibility.ts' : 'dist/esm/spatial/gpuSpatialVisibility.js',
-      );
+      const gpuEntry = values.source
+        ? ['src/rendering/3d/gpuSpatialVisibility.ts', 'packages/exojs-spatial/src/gpuSpatialVisibility.ts']
+        : ['dist/esm/rendering/3d/gpuSpatialVisibility.js', 'dist/esm/spatial/gpuSpatialVisibility.js'];
+      const hasGpu = gpuEntry.some(file => existsSync(join(root, file)));
       const gpu = name === 'core-plus-spatial-gpu' || name === 'spatial-gpu';
 
-      if (gpu && !existsSync(gpuEntry)) {
+      if (gpu && !hasGpu) {
         continue;
       }
 
@@ -132,7 +132,11 @@ try {
         .flatMap(value => Object.entries(value.inputs))
         .filter(([, value]) => value.bytesInOutput > 0)
         .map(([path, value]) => ({ path, bytesInOutput: value.bytesInOutput }));
-      const spatialModules = modules.filter(value => /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/)/.test(value.path));
+      const spatialModules = modules.filter(value =>
+        /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/|(?:src|dist\/esm)\/(?:rendering|lighting|animation)\/3d\/)/.test(
+          value.path,
+        ),
+      );
       const spatialShaderModules = spatialModules.filter(value => /shader|WebG(?:l2|pu)SpatialRenderer|SpatialRenderer/.test(value.path));
       const spatialMinifiedBytesByGroup: Record<string, number> = {};
 
@@ -156,7 +160,7 @@ try {
 
       const complete = name === 'spatial-all' || name === 'core-plus-all-spatial';
 
-      if (gpu || (complete && existsSync(gpuEntry))) {
+      if (gpu || (complete && hasGpu)) {
         assert(
           modules.some(value => /WebGpuSpatialVisibility/.test(value.path)),
           'GPU visibility is missing from the requested consumer.',

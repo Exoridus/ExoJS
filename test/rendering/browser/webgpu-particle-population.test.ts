@@ -1,19 +1,19 @@
 import { Color, Time } from '@codexo/exojs';
 import { DataTexture, RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 
-import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';
-import { CurlNoise } from '../../../packages/exojs-particles/src/modules/CurlNoise';
-import { ParticleRenderOutput } from '../../../packages/exojs-particles/src/ParticleRenderOutput';
-import { particlesExtension } from '../../../packages/exojs-particles/src/particlesExtension';
-import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
-import { GpuTrailParticles } from '../../../packages/exojs-particles/src/renderModes/GpuTrailParticles';
-import { QuadParticles } from '../../../packages/exojs-particles/src/renderModes/QuadParticles';
-import { GpuParticleEffectLayerType } from '../../../packages/exojs-vfx/src/composition/GpuParticleEffectLayerType';
-import { VisualEffect } from '../../../packages/exojs-vfx/src/composition/VisualEffect';
-import { VisualEffectInstance } from '../../../packages/exojs-vfx/src/composition/VisualEffectInstance';
-import { GpuField } from '../../../packages/exojs-vfx/src/GpuField';
+import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
+import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
+import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';
+import { GpuField } from '../../../src/vfx/GpuField';
+import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
+import { CurlNoise } from '../../../src/vfx/particles/modules/CurlNoise';
+import { ParticleRenderOutput } from '../../../src/vfx/particles/ParticleRenderOutput';
+import { particlesExtension } from '../../../src/vfx/particles/particlesExtension';
+import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
+import { GpuTrailParticles } from '../../../src/vfx/particles/renderModes/GpuTrailParticles';
+import { QuadParticles } from '../../../src/vfx/particles/renderModes/QuadParticles';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
 import { createWebGpuTestBackend } from './_backendSetup';

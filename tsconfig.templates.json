@@ -14,23 +14,15 @@
   // project's - deliberately not this program, which resolves the workspace
   // sources instead of an installed package.
   //
-  // The path map covers the engine's SUBPATHS as well as its root, and it has to:
-  // an extension package's own source imports `@codexo/exojs/renderer-sdk` and
-  // `@codexo/exojs/extensions`, and with those unmapped they resolve through
-  // `node_modules` to built declarations instead. That makes the program pass or
-  // fail on whether `dist/` happens to be present and current, which is a green
-  // gate on a developer machine and a red one in CI.
+  // Compile against workspace sources, including the public asset registry
+  // augmented by Tiled. The templates consume Tiled through Scene.loader
+  // without directly importing the registry.
   "extends": ["@codexo/exojs-config/typescript/consumer.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
-    "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source",
-      "@codexo/exojs-spatial-source"
-    ]
+    "customConditions": ["@codexo/exojs-source"]
   },
   // `src/typings.d.ts` carries the engine build constants and the ambient
   // `?worklet` module, both of which the engine and package sources this
   // program resolves rely on.
-  "include": ["packages/create-exo-app/templates/*/src/**/*.ts", "src/typings.d.ts"]
+  "include": ["packages/create-exo-app/templates/*/src/**/*.ts", "src/typings.d.ts", "src/assets/index.ts"]
 }

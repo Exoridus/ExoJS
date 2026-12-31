@@ -1,6 +1,6 @@
 /** Actual native Playground scenes, captured before teardown with explicit diagnostic settings. */
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect } from 'vitest';
 import { commands, server } from 'vitest/browser';
 

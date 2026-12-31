@@ -1,16 +1,16 @@
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Texture } from '#rendering/texture/Texture';
 
 import {
   ApplyForce,
-  DeathModule,
   type ParticleDeathContext,
+  ParticleDeathModule,
   particlesExtension,
   ParticleSystem,
-  UpdateModule,
-} from '../../../packages/exojs-particles/src/index';
+  ParticleUpdateModule,
+} from '../../../src/vfx/particles/index';
 import { createWebGl2TestBackend, readWebGl2Pixel, renderWebGl2Once } from './_backendSetup';
 import { expectPixelNear } from './_pixels';
 
@@ -59,7 +59,7 @@ test('transform feedback renders moving quads beside CPU systems without uploadi
     expectPixelNear(readWebGl2Pixel(backend, 36, 20), [255, 0, 0, 255]);
     const state = gpu.glState!;
     gpu.addUpdateModule(
-      new (class extends UpdateModule {
+      new (class extends ParticleUpdateModule {
         apply(): void {}
       })(),
     );
@@ -178,7 +178,7 @@ test('removing death modules cancels staged and backlogged lifetimes before slot
   const image = texture();
   const system = new ParticleSystem(image, { capacity: 1 });
   const deaths: ParticleDeathContext[] = [];
-  class Recorder extends DeathModule {
+  class Recorder extends ParticleDeathModule {
     onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {
       deaths.push(death);
     }

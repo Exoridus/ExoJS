@@ -3,14 +3,14 @@ import { webcrypto } from 'node:crypto';
 import { encodeAssetPack } from '@codexo/exojs-build/asset-pack';
 
 import { coreAssetTypes } from '#assets/coreAssetTypes';
+import { AssetPack } from '#assets/exopack/AssetPack';
 import type { MediaAssetOptions } from '#assets/factories/mediaSource';
 import { Loader } from '#assets/Loader';
-import { AssetPack } from '#assets/pack/AssetPack';
 import { AudioStream } from '#audio/AudioStream';
 import { Music } from '#audio/Music';
 import { Connectivity } from '#core/Connectivity';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import type { MediaCrossOrigin, StreamingLoadEvent } from '#core/types';
-import { materializeAssetTypes } from '#extensions/materialize';
 import type { Video } from '#rendering/video/Video';
 
 const VIDEO_BYTES = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);

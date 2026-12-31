@@ -22,7 +22,7 @@ import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { View } from '#rendering/View';
 
-import type { RadianceBackend } from '../../../packages/exojs-lighting/src/backends/RadianceBackend';
+import type { RadianceBackend } from '../../../src/lighting/2d/backends/RadianceBackend';
 
 /**
  * Where the occluding sprite stands, in world units.

@@ -12,8 +12,7 @@ Ordinary spatial views have no illumination capture, gather texture or illuminat
 
 ```ts
 import { TextureFormat } from '@codexo/exojs/rendering';
-import { SpatialView } from '@codexo/exojs/spatial';
-import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { SpatialView, ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';
 
 const illumination = scene.track(
   new ScreenSpaceLighting({

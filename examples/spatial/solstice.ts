@@ -14,7 +14,7 @@ import {
   Mesh3D,
   Node3D,
   SpatialView,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';

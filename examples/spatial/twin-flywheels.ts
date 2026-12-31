@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics';
 import { Vector3 } from '@codexo/exojs/math';
 import { type ConvexHull3D, createConvexHull3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { Graphics, ScaleModes, Texture } from '@codexo/exojs/rendering';
@@ -13,7 +13,7 @@ import {
   Node3D,
   type SpatialPickResult,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { type Button, Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -320,7 +320,7 @@ class FlywheelScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(pixel.x, pixel.y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 100, { mask: 2 | 4 });
+    const hit = this.physics.castRay(ray.origin, ray.direction, 100, { mask: 2 | 4 });
 
     if (hit) {
       hit.body.applyImpulse({ x: 1.5, y: 3, z: -1.3 }, hit.point);

@@ -2,11 +2,11 @@ import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import { type AssetSourceCodec, binarySourceCodec, jsonSourceCodec, textSourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
+import { AssetPack } from '#assets/exopack/AssetPack';
+import type { AssetPackSource } from '#assets/exopack/AssetPackSource';
 import { Loader, LoadPriority } from '#assets/Loader';
-import { AssetPack } from '#assets/pack/AssetPack';
-import type { AssetPackSource } from '#assets/pack/AssetPackSource';
 import { resolveSubAssetPath } from '#assets/utils';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { ScaleModes } from '#rendering/types';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
@@ -134,14 +134,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ExoPack acquisition through Loader', () => {
-  test('mount reads no payloads or entry records; a request reads only its asset', async () => {
+  test('mount validates entry records without reading payloads; a request reads only its asset', async () => {
     const loader = createLoader();
     const pack = testPack({ 'first.txt': 'first', 'unused.txt': 'unused' });
 
     await loader.mount(pack);
 
     expect(pack.open).toHaveBeenCalledOnce();
-    expect(pack.entry).not.toHaveBeenCalled();
+    expect(pack.entry).toHaveBeenCalledTimes(2);
     expect(pack.read).not.toHaveBeenCalled();
     expect(loader.inspect()).toEqual([]);
     await expect(loader.load('first.txt')).resolves.toBe('first');
@@ -535,6 +535,75 @@ describe('ExoPack acquisition through Loader', () => {
     loader.destroy();
   });
 
+  test('a derived map delegates its packed document to a byte-backed dependency exactly once', async () => {
+    class DerivedMap extends AssetType<void, string> {
+      public readonly id = 'derivedMap';
+
+      public override unacquiredSource(): { source: void } {
+        return { source: undefined };
+      }
+
+      public createFactory(): AssetFactory<void, string> {
+        return {
+          reload: {
+            prepare() {
+              throw new Error('Stale dependencies must fail before publication.');
+            },
+          },
+          async create(_, context) {
+            const document = await context.dependencies.load({ type: 'text', source: context.source });
+
+            return document.toUpperCase();
+          },
+        };
+      }
+    }
+
+    const loader = createLoader();
+    const pack = testPack({ 'level.map': 'forest', 'other.map': 'desert' }, { type: 'derivedMap' });
+    await loader.mount(pack);
+    const descriptor = { type: DerivedMap, source: 'level.map' };
+
+    try {
+      expect(await loader.load(descriptor)).toBe('FOREST');
+      expect(await loader.load({ type: 'text', source: descriptor.source })).toBe('forest');
+      expect(pack.read).toHaveBeenCalledOnce();
+      loader.variants.define('logical.map', [{ source: 'other.map' }]);
+      loader.variants.define('other.map', [{ source: 'loose.map' }]);
+      await expect(loader.load({ type: DerivedMap, source: 'logical.map' })).rejects.toThrow(/captured pack/);
+      loader.unmount(pack);
+      await expect(loader.reload(descriptor)).rejects.toThrow(/captured pack/);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test('a codec-less URL shortcut cannot substitute a URL for mounted bytes', async () => {
+    class UrlOnly extends AssetType<string, string> {
+      public readonly id = 'urlOnly';
+
+      public override unacquiredSource(): { source: string } {
+        return { source: 'https://remote.example/map' };
+      }
+
+      public createFactory(): AssetFactory<string, string> {
+        return { create: async url => url };
+      }
+    }
+
+    const loader = createLoader();
+    const pack = testPack({ 'level.map': 'forest' }, { type: 'urlOnly' });
+    await loader.mount(pack);
+
+    try {
+      await expect(loader.load({ type: UrlOnly, source: 'level.map' })).rejects.toThrow(/no source codec/);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test('URL-owning types must use verified packed bytes rather than their unacquired shortcut', async () => {
     const loader = createLoader();
     const shortcut = vi.fn(() => ({ source: 'unprotected URL' }));
@@ -887,3 +956,122 @@ describe('ExoPack source prefetch', () => {
   });
 });
 import { webcrypto } from 'node:crypto';
+
+test('a borrowed three-method mount works with subviews, two loaders and no prefetch hook', async () => {
+  const first = createLoader();
+  const second = createLoader();
+  const mount = {
+    keys: () => ['letter.txt'],
+    entry: () => ({ type: 'text', format: 'txt', dependencies: [] }),
+    read: async () => bytes('[single]').subarray(1, 7),
+  };
+  await Promise.all([first.mount(mount), second.mount(mount)]);
+  expect(first.unmount(mount)).toBe(true);
+  await second.cacheSource({ type: 'text', source: 'letter.txt' });
+  await expect(second.load('letter.txt')).resolves.toBe('single');
+  first.destroy();
+  second.destroy();
+});
+
+test.each(['replace', 'error'] as const)('intra-mount conflicts fail atomically with %s', async collision => {
+  const loader = createLoader();
+  const bad = testPack({ 'ok.txt': 'ok', 'map.txt': 'a', './map.txt': 'b' });
+  await expect(loader.mount(bad, { collision })).rejects.toThrow(/Duplicate/);
+  expect(loader.unmount(bad)).toBe(false);
+  await loader.mount(testPack({ 'ok.txt': 'second' }));
+  await expect(loader.load('ok.txt')).resolves.toBe('second');
+  loader.destroy();
+});
+
+test('unmount releases queued registrations even when a borrowed open ignores cancellation', async () => {
+  const loader = createLoader();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const slow = testPack({ 'letter.txt': 'late' });
+  slow.open.mockReturnValue(gate);
+  const pending = loader.mount(slow);
+  const next = loader.mount(testPack({ 'letter.txt': 'next' }));
+  await Promise.resolve();
+  expect(slow.open).toHaveBeenCalledOnce();
+  expect(loader.unmount(slow)).toBe(true);
+
+  try {
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await next;
+    await expect(loader.load('letter.txt')).resolves.toBe('next');
+  } finally {
+    release();
+    loader.destroy();
+  }
+
+  expect(slow.keys).not.toHaveBeenCalled();
+});
+
+test('a document keeps declared child bindings across unmount, replacement and variant edits', async () => {
+  const loader = createLoader();
+  const parent = testPack({ 'room.parent': '{"child":"data.json"}' }, { type: 'parent', format: 'json', dependencies: ['./data.json'] });
+  const first = testPack({ 'a.json': '{"value":1}' }, { type: 'json', format: 'json' });
+  const next = testPack({ 'a.json': '{"value":2}', 'b.json': '{"value":3}' }, { type: 'json', format: 'json' });
+  loader.variants.define('./data.json', [{ source: 'a.json' }]);
+  await Promise.all([loader.mount(parent), loader.mount(first)]);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  parent.read.mockImplementationOnce(async () => {
+    await gate;
+
+    return bytes('{"child":"data.json"}');
+  });
+  const pending = loader.load({ type: new ParentAssetType(), source: 'room.parent' });
+  expect(loader.unmount(first)).toBe(true);
+  await loader.mount(next);
+  loader.variants.define('data.json', [{ source: 'b.json' }]);
+  release();
+  await expect(pending).resolves.toEqual({ value: 1 });
+  expect(first.read).toHaveBeenCalledOnce();
+  await expect(loader.load('data.json')).resolves.toEqual({ value: 3 });
+  loader.destroy();
+});
+
+test('a deferred derived source cannot switch to an overlay during its own factory', async () => {
+  const loader = createLoader();
+  const first = testPack({ 'room.map': 'first' });
+  await loader.mount(first);
+  let entered!: () => void;
+  let resume!: () => void;
+  const started = new Promise<void>(resolve => {
+    entered = resolve;
+  });
+  const gate = new Promise<void>(resolve => {
+    resume = resolve;
+  });
+  class Derived extends AssetType<void, string> {
+    public readonly id = 'testDerived';
+
+    public override unacquiredSource(): { source: void } {
+      return { source: undefined };
+    }
+
+    public createFactory(): AssetFactory<void, string> {
+      return {
+        async create(_, context) {
+          entered();
+          await gate;
+
+          return context.dependencies.load({ type: 'text', source: context.source });
+        },
+      };
+    }
+  }
+
+  const pending = loader.load({ type: Derived, source: 'room.map' });
+  await started;
+  loader.unmount(first);
+  await loader.mount(testPack({ 'room.map': 'overlay' }));
+  resume();
+  await expect(pending).resolves.toBe('first');
+  loader.destroy();
+});

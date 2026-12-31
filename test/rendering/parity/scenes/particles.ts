@@ -13,13 +13,13 @@
  * simulation that would normally produce it.
  */
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 
 // Package path rather than the alias: `@codexo/exojs-particles` has no vite
 // alias in the browser projects, which is why every particle browser test
 // reaches into the source directly.
-import { particlesExtension, ParticleSystem } from '../../../../packages/exojs-particles/src/index';
+import { particlesExtension, ParticleSystem } from '../../../../src/vfx/particles/index';
 import { buildCoordinateTexture } from '../../browser/_selfDescribingFixture';
 import type { Scene } from '../types';
 

@@ -23,7 +23,7 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';

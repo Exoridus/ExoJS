@@ -1,5 +1,5 @@
 import type { Vector } from '@codexo/exojs/math';
-import { GridSpace, Pathfinder } from '@codexo/exojs/navigation/2d';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 
 declare const hero: { x: number; y: number; follow: (points: readonly Vector[]) => void };
 declare const target: { x: number; y: number };

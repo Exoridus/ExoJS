@@ -1,20 +1,20 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
 import {
-  createSpatialAnimationController,
+  AnimationClip3D,
+  createModelAnimationController3D,
   LimbAnchor3D,
+  ModelAnimationTarget3D,
   MotionWarp3D,
   PoseModifierStack3D,
   type PosePass3D,
   RootMotion3D,
-  SpatialAnimationClip,
-  SpatialModelAnimationTarget,
   TwoBoneIk3D,
-} from '@codexo/exojs/animation/3d';
+} from '@codexo/exojs/animation';
 import { Keyboard } from '@codexo/exojs/input';
 import { Vector3 } from '@codexo/exojs/math';
 import { CharacterController3D, CharacterTraversal3D, PhysicsBody3D, PhysicsWorld3D, type TraversalKind3D } from '@codexo/exojs/physics/3d';
 import { Graphics } from '@codexo/exojs/rendering';
-import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/spatial';
+import { createBox3D, createCylinder3D, createSphere3D, LitMaterial3D, Node3D, UnlitMaterial3D } from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -24,7 +24,7 @@ const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 // One authored take in meters. The neutral ledge is 0.97 m high, 1.05 m from the start to the exit.
 const times = [0, 0.16, 0.34, 0.54, 0.66, 0.85, 1.04, 1.2];
-const climb = new SpatialAnimationClip({
+const climb = new AnimationClip3D({
   channels: [
     {
       nodeIndex: 0,
@@ -596,11 +596,11 @@ class Sunbreak extends SpatialShowcaseScene {
     });
     this.stack = new PoseModifierStack3D(joints, passes);
     const strideTimes = [0, 0.2, 0.4, 0.6, 0.8];
-    const walk = new SpatialAnimationClip({
+    const walk = new AnimationClip3D({
       loop: true,
       channels: [{ nodeIndex: 0, path: 'translation', itemSize: 3, times: [0, 0.8], values: [0, 0, 0, 1.28, 0, 0] }],
     });
-    const swing = new SpatialAnimationClip({
+    const swing = new AnimationClip3D({
       loop: true,
       channels: arms.map((_, i) => ({
         nodeIndex: 1 + i,
@@ -614,9 +614,9 @@ class Sunbreak extends SpatialShowcaseScene {
         }),
       })),
     });
-    const target = this.track(new SpatialModelAnimationTarget([this.joint, ...arms], new Map(), 'fixed'));
+    const target = this.track(new ModelAnimationTarget3D([this.joint, ...arms], new Map(), 'fixed'));
     const animator = this.track(
-      createSpatialAnimationController({
+      createModelAnimationController3D({
         clock: 'fixed',
         target,
         states: { walk, climb },

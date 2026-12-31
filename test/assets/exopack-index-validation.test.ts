@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { AssetPackIndex } from '#assets/pack/AssetPackIndex';
-import { normalizeAssetPackKey, readAssetPackHeader } from '#assets/pack/packFormat';
+import { AssetPackIndex } from '#assets/exopack/AssetPackIndex';
+import { normalizeAssetPackKey, readAssetPackHeader } from '#assets/exopack/packFormat';
 
 import {
   type AssetPackEntry,

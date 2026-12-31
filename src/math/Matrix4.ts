@@ -96,8 +96,8 @@ export class Matrix4 {
     return this;
   }
 
-  /** Compose translation * rotation * scale * translation(-origin). */
-  public compose(position: Vector3Like, rotation: QuaternionLike, scale: Vector3Like, origin?: Vector3Like): this {
+  /** Compose translation * rotation * scale * translation(-pivot). */
+  public compose(position: Vector3Like, rotation: QuaternionLike, scale: Vector3Like, pivot?: Vector3Like): this {
     const maximum = Math.max(Math.abs(rotation.x), Math.abs(rotation.y), Math.abs(rotation.z), Math.abs(rotation.w));
 
     if (!(maximum > 0) || !Number.isFinite(maximum)) {
@@ -141,10 +141,10 @@ export class Matrix4 {
     product[14] = position.z;
     product[15] = 1;
 
-    if (origin !== undefined) {
-      product[12] -= product[0] * origin.x + product[4] * origin.y + product[8] * origin.z;
-      product[13] -= product[1] * origin.x + product[5] * origin.y + product[9] * origin.z;
-      product[14] -= product[2] * origin.x + product[6] * origin.y + product[10] * origin.z;
+    if (pivot !== undefined) {
+      product[12] -= product[0] * pivot.x + product[4] * pivot.y + product[8] * pivot.z;
+      product[13] -= product[1] * pivot.x + product[5] * pivot.y + product[9] * pivot.z;
+      product[14] -= product[2] * pivot.x + product[6] * pivot.y + product[10] * pivot.z;
     }
 
     finiteMatrix(product);

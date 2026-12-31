@@ -61,6 +61,72 @@ describe('compiler-resolved public package surface', () => {
     expect(moved.filter(change => !change.approvedMigration).map(change => change.path)).toContain('.#Vector.y');
   });
 
+  it('pins 0.24 moves to the released package and verifies inherited and protected members at their destination', () => {
+    const archive = '17c671c1a5fb506d54a122c4202a022b95464ac7a3545991fe99957ae7bdf119';
+    const entry = (path: string) => ({
+      name: '@codexo/exojs',
+      exports: { [path]: { types: './dist/index.d.ts', import: './dist/index.js' } },
+    });
+    const before = surface('export declare class SunLight { height: number; onEnable(): void }', entry('./lighting/2d'));
+    const after = surface('export declare class DirectionalLight { elevationSlope: number; onEnable(): void }', entry('./lighting/2d'));
+    const flags = (hash: string) =>
+      comparePackageSurfaces(before, after, hash)
+        .filter(item => item.classification === 'breaking' && !item.approvedMigration)
+        .map(item => item.path);
+    expect(flags('unverified')).toEqual(['./lighting/2d#SunLight']);
+    expect(flags(archive)).toEqual([]);
+    const target = after.symbols['./lighting/2d#DirectionalLight']!;
+    target.members.elevationSlope = 'protected number';
+    delete target.members.onEnable;
+    expect(flags(archive)).toEqual(['./lighting/2d#SunLight.height', './lighting/2d#SunLight.onEnable']);
+    target.value = false;
+    expect(flags(archive)).toContain('./lighting/2d#SunLight');
+    target.internal = true;
+    expect(flags(archive)).toEqual(['./lighting/2d#SunLight']);
+    const old = surface('export interface Pose { x: number }', entry('./animation/3d'));
+    const next = surface('export interface Pose { x: number }', entry('./animation'));
+    const missing = () =>
+      comparePackageSurfaces(old, next, archive).filter(item => item.classification === 'breaking' && !item.approvedMigration);
+    expect(missing()).toHaveLength(0);
+    next.exports['./animation'] = ['types'];
+    expect(missing()).toHaveLength(2);
+  });
+
+  it('rejects a navigation replacement without a way to bind the query', () => {
+    const archive = '17c671c1a5fb506d54a122c4202a022b95464ac7a3545991fe99957ae7bdf119';
+    const entry = (path: string) => ({
+      name: '@codexo/exojs',
+      exports: { [path]: { types: './dist/index.d.ts', import: './dist/index.js' } },
+    });
+    const old = surface('export interface NavigationAgentOptions { pathfinder?: object }', entry('./navigation/2d'));
+    const next = surface(
+      `
+      export interface NavigationAgentOptions {}
+      export declare class NavigationAgentComponent<S> {}
+      export interface RouteQuery<S> { readonly findPathBetween: (space:S)=>unknown }
+      export interface NavigationDomainOptions<S> { readonly query?: RouteQuery<S> }
+      export declare class NavigationDomain<S> {
+        constructor(space: S, options?: NavigationDomainOptions<S>);
+        createAgent(): NavigationAgentComponent<S>;
+      }
+    `,
+      entry('./navigation'),
+    );
+    const missing = () =>
+      comparePackageSurfaces(old, next, archive).filter(item => item.classification === 'breaking' && !item.approvedMigration);
+    expect(missing()).toHaveLength(0);
+    delete next.symbols['./navigation#NavigationDomainOptions']!.members.query;
+    expect(missing().map(item => item.path)).toEqual(['./navigation/2d#NavigationAgentOptions.pathfinder']);
+  });
+
+  it('retains shared properties of a union when the first type is a constructor', () => {
+    const declarations = 'type Factory = abstract new (...args: never[]) => unknown; type Tag = string & {}; ';
+    const a = surface(`${declarations}export type Reference = Factory | Tag`);
+    const b = surface(`${declarations}export type Reference = Tag | Factory`);
+    expect(Object.keys(a.symbols['.#Reference']!.members)).toContain('toString');
+    expect(comparePackageSurfaces(b, a).filter(item => item.classification === 'breaking')).toEqual([]);
+  });
+
   it.each([
     ['package/../escape.d.ts', '0'],
     ['package/index.d.ts', '2'],

@@ -3,7 +3,7 @@ import { BehaviorComponent, Color, Scene, SceneState, SystemOrder } from '@codex
 import { ActionMap, ButtonAction, Keyboard, VectorAction } from '@codexo/exojs/input';
 import type { PointLike } from '@codexo/exojs/math';
 import { Rectangle } from '@codexo/exojs/math';
-import { type NavigationStatus, TileNavigationSpace } from '@codexo/exojs/navigation/2d';
+import { type NavigationStatus, TileNavigationSpace } from '@codexo/exojs/navigation';
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import type { RenderingContext, SpritesheetData } from '@codexo/exojs/rendering';
 import { Container, Graphics, Spritesheet, Texture, View } from '@codexo/exojs/rendering';

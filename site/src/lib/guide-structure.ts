@@ -615,7 +615,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
         prerequisites: ['runtime/scenes-and-lifecycle', 'rendering/sprites'],
         examples: ['lighting/shadow-casters', 'lighting/lightmap-normals', 'lighting/color-transmission'],
-        apiLinks: ['lighting', 'point-light', 'spot-light', 'line-light', 'sun-light', 'lit-material'],
+        apiLinks: ['lighting', 'point-light', 'spot-light', 'line-light', 'directional-light', 'lit-material'],
       },
       {
         path: 'effects/custom-mesh-shaders',
@@ -661,7 +661,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         ],
         prerequisites: ['audio/audio-basics', 'runtime/coordinates-and-views'],
         examples: ['spatial-audio/listener-and-source'],
-        apiLinks: ['audio-listener', 'audio-system', 'audio-send', 'audio-zone', 'spatial-zones'],
+        apiLinks: ['virtual-audio-listener', 'audio-system', 'audio-send', 'audio-zone', 'spatial-zones'],
       },
       {
         path: 'audio/audio-effects',

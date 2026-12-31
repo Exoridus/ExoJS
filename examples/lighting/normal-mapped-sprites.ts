@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
+import { ForwardLighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
 import { Container, DataTexture, type RenderingContext, ScaleModes, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 import { mountControls } from '@examples/runtime';
 
@@ -96,7 +96,7 @@ const lightColors = [new Color(255, 180, 120), new Color(120, 180, 255), new Col
 
 class NormalMappedSpritesScene extends Scene {
   private layer!: Container;
-  private lighting!: Lighting;
+  private lighting!: ForwardLighting;
   private material!: LitMaterial;
   private lights!: PointLight[];
   private tiles!: Array<{ sprite: Sprite; spin: number }>;

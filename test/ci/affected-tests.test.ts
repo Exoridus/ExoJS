@@ -107,6 +107,13 @@ try {
     }
   });
 
+  it('requires the full inventory when a new domain has no routing metadata', async () => {
+    write('src/importers/unknown/read.ts', 'export const value = 1;');
+    const result = await select('src/importers/unknown/read.ts');
+    expect(result.mode).toBe('full');
+    expect(result.tests.length).toBe(result.inventory.length);
+  });
+
   it('follows aliases, re-exports and literal dynamic imports without executing tests', async () => {
     test('test/alias.test.ts', "import { value } from '@leaf';");
     test('test/dynamic.test.ts', '', "void import('../src/leaf.ts')");

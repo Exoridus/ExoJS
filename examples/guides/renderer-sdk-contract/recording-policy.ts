@@ -1,6 +1,6 @@
 // #region guide:recording-policy
-import { AbstractWebGl2Renderer, type RetainedBatchCapableRenderer } from '@codexo/exojs/renderer-sdk';
 import { Drawable } from '@codexo/exojs/rendering';
+import { AbstractWebGl2Renderer, type RetainedBatchCapableRenderer } from '@codexo/exojs/rendering/sdk';
 
 export class Confetti extends Drawable {
   public constructor(public readonly usesStaticGeometry: boolean) {

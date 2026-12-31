@@ -10,8 +10,7 @@
  *     file as its source text exported as `default` (exactly like the
  *     vitest/rollup transforms).
  *
- *  2. **Workspace package specifiers.** `@codexo/exojs`, its subpaths and the adapter packages
- *     (`@codexo/exojs-tiled` etc.) do NOT expose a `@codexo/exojs-source` export
+ *  2. **Workspace package specifiers.** `@codexo/exojs` and its subpaths do not expose a `@codexo/exojs-source` export
  *     condition, so `--conditions=@codexo/exojs-source` cannot redirect them to `src`;
  *     the vitest config aliases them explicitly, and so do we. Their package-
  *     internal `#*` imports still resolve to `src` via the `@codexo/exojs-source`
@@ -34,7 +33,6 @@ import { runtimeSources } from './lib/runtime-entries.ts';
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const packageAliases = new Map(Object.entries(runtimeSources));
-packageAliases.set('@codexo/exojs-tiled', 'packages/exojs-tiled/src/index.ts');
 
 const SHADER_EXTENSIONS = ['.vert', '.frag', '.wgsl'];
 

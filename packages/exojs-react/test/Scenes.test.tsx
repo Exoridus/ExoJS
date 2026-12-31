@@ -4,7 +4,7 @@ import { type ReactElement, StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExoContext } from '../src/ExoContext';
-import { Scene, Scenes, useActiveScene } from '../src/Scenes';
+import { SceneDeclaration, Scenes, useActiveScene } from '../src/Scenes';
 import { MockApplication } from './support/mock-application';
 
 // The mock module is imported INSIDE the factory because `vi.mock` is hoisted
@@ -46,14 +46,14 @@ const Tree = ({
 }): ReactElement => (
   <ExoContext.Provider value={app as unknown as Application}>
     <Scenes active={active} {...(transition === undefined ? {} : { transition })}>
-      <Scene name="title" component={TitleScene}>
+      <SceneDeclaration name="title" component={TitleScene}>
         <span data-testid="hud">title-hud</span>
         <ActiveProbe />
-      </Scene>
-      <Scene name="game" component={GameScene}>
+      </SceneDeclaration>
+      <SceneDeclaration name="game" component={GameScene}>
         <span data-testid="hud">game-hud</span>
         <ActiveProbe />
-      </Scene>
+      </SceneDeclaration>
     </Scenes>
   </ExoContext.Provider>
 );
@@ -64,7 +64,7 @@ beforeEach(() => {
   MockApplication.reset();
 });
 
-describe('<Scenes> / <Scene> / useActiveScene', () => {
+describe('<Scenes> / <SceneDeclaration> / useActiveScene', () => {
   it('keeps navigation independent between applications and serializes when returning', async () => {
     const a = makeApp();
     const b = makeApp();
@@ -111,9 +111,9 @@ describe('<Scenes> / <Scene> / useActiveScene', () => {
     const tree = (component: new () => ExoScene): ReactElement => (
       <ExoContext.Provider value={app as unknown as Application}>
         <Scenes active="main">
-          <Scene name="main" component={component}>
+          <SceneDeclaration name="main" component={component}>
             <ActiveProbe />
-          </Scene>
+          </SceneDeclaration>
         </Scenes>
       </ExoContext.Provider>
     );
@@ -175,7 +175,7 @@ describe('<Scenes> / <Scene> / useActiveScene', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('clears the local HUD overlay (without touching the director) when the active name matches no <Scene>', async () => {
+  it('clears the local HUD overlay (without touching the director) when the active name matches no <SceneDeclaration>', async () => {
     const app = makeApp();
     const view = render(<Tree app={app} active="title" />);
     await view.findByTestId('active');
@@ -360,14 +360,14 @@ describe('<Scenes> / <Scene> / useActiveScene', () => {
     expect(app.activations).toHaveLength(1);
   });
 
-  it('ignores non-<Scene> children when collecting the scene registry', async () => {
+  it('ignores non-<SceneDeclaration> children when collecting the scene registry', async () => {
     const app = makeApp();
     const { findByTestId } = render(
       <ExoContext.Provider value={app as unknown as Application}>
         <Scenes active="title">
-          <Scene name="title" component={TitleScene}>
+          <SceneDeclaration name="title" component={TitleScene}>
             <span data-testid="hud">title-hud</span>
-          </Scene>
+          </SceneDeclaration>
           {'a stray text child'}
           <div data-testid="not-a-scene">ignored</div>
         </Scenes>
@@ -388,14 +388,14 @@ describe('useActiveScene(SceneClass)', () => {
   const NarrowedTree = ({ app, active }: { app: MockApplication; active: string }): ReactElement => (
     <ExoContext.Provider value={app as unknown as Application}>
       <Scenes active={active}>
-        <Scene name="title" component={TitleScene}>
+        <SceneDeclaration name="title" component={TitleScene}>
           <span data-testid="hud">title-hud</span>
           <NarrowedProbe sceneClass={GameScene} />
-        </Scene>
-        <Scene name="game" component={GameScene}>
+        </SceneDeclaration>
+        <SceneDeclaration name="game" component={GameScene}>
           <span data-testid="hud">game-hud</span>
           <NarrowedProbe sceneClass={GameScene} />
-        </Scene>
+        </SceneDeclaration>
       </Scenes>
     </ExoContext.Provider>
   );
@@ -422,9 +422,9 @@ describe('useActiveScene(SceneClass)', () => {
     const view = render(
       <ExoContext.Provider value={app as unknown as Application}>
         <Scenes active="bonus">
-          <Scene name="bonus" component={BonusGameScene}>
+          <SceneDeclaration name="bonus" component={BonusGameScene}>
             <NarrowedProbe sceneClass={GameScene} />
-          </Scene>
+          </SceneDeclaration>
         </Scenes>
       </ExoContext.Provider>,
     );
@@ -433,9 +433,9 @@ describe('useActiveScene(SceneClass)', () => {
   });
 });
 
-describe('<Scene> rendered directly', () => {
+describe('<SceneDeclaration> rendered directly', () => {
   it('renders nothing on its own', () => {
-    const { container } = render(<Scene name="standalone" component={TitleScene} />);
+    const { container } = render(<SceneDeclaration name="standalone" component={TitleScene} />);
     expect(container.innerHTML).toBe('');
   });
 });

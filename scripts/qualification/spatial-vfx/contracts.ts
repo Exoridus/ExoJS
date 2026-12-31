@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import type { ParticleDiagnostics3D } from '@codexo/exojs/vfx';
+import type { ParticleDiagnostics3D } from '@codexo/exojs/vfx/3d';
 
 import { type AdapterIdentity, summarizeVfxSamples } from '../vfx-performance-report.ts';
 

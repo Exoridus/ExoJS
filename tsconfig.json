@@ -4,5 +4,5 @@
     "customConditions": ["@codexo/exojs-source"]
   },
   "include": ["src/**/*", "src/typings.d.ts"],
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["dist", "node_modules", "src/audio/dsp/worklets/*.worklet.ts", "src/audio/dsp/workers/*.worker.ts"]
 }

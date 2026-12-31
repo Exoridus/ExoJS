@@ -1,41 +1,12 @@
 /**
  * The registry action list of a coordinated release, as a dry run.
- *
- * `buildRegistryPlan` turns the versions a release publishes into the explicit,
- * ordered list of registry actions the release would take: publish Core,
- * confirm it is available and consumable, publish the lockstep packages and the
- * legacy shims the release sets, confirm those, and finally deprecate exactly
- * the shim versions this release published. `writeRegistryPlan` records the
- * list for review.
- *
- * Nothing here talks to a registry or starts a process: the commands in the
- * plan are text for a person or a later, separately authorised step. There is
- * no unpublish action, a deprecation always names one exact version, and no
- * action may target a version before the legacy shim line.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { LEGACY_SHIM_LINE } from './lockstep-packages.ts';
-
-/** The deprecation message attached to every published shim version. */
-export const deprecationMessage = (subpath: string): string =>
-  `Since ExoJS v0.20, import from @codexo/exojs/${subpath}. This package is a compatibility shim for the 0.20 line; no independent feature development.`;
-
 export interface PlannedPackage {
   readonly name: string;
   readonly version: string;
-}
-
-export interface PlannedShim extends PlannedPackage {
-  readonly subpath: string;
-  /** The release line the shim serves. */
-  readonly line: string;
-  readonly publish: boolean;
-  /** Why the shim is published or kept. */
-  readonly reason: string;
-  /** Hash of the forwarders the version publishes. */
-  readonly fingerprint: string;
 }
 
 export interface RegistryPlanInput {
@@ -44,20 +15,16 @@ export interface RegistryPlanInput {
   readonly core: PlannedPackage;
   /** The lockstep packages after Core, in publish order. */
   readonly lockstep: readonly PlannedPackage[];
-  readonly shims: readonly PlannedShim[];
 }
 
 export type RegistryAction =
   | { readonly kind: 'publish'; readonly name: string; readonly version: string; readonly command: string }
-  | { readonly kind: 'verify'; readonly targets: readonly string[]; readonly commands: readonly string[] }
-  | { readonly kind: 'deprecate'; readonly name: string; readonly version: string; readonly message: string; readonly command: string };
+  | { readonly kind: 'verify'; readonly targets: readonly string[]; readonly commands: readonly string[] };
 
 export interface RegistryPlan {
   readonly releaseVersion: string;
   readonly distTag: string;
   readonly actions: readonly RegistryAction[];
-  /** Every shim with the reason it is or is not part of this release. */
-  readonly shims: readonly PlannedShim[];
 }
 
 /** A plan that would touch the registry in a way a release must never do. */
@@ -65,6 +32,7 @@ export class RegistryPlanError extends Error {
   public override readonly name = 'RegistryPlanError';
 }
 
+const FIRST_SUPPORTED_LINE = '0.20';
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 const lineOf = (version: string): string => version.split('.').slice(0, 2).join('.');
@@ -81,8 +49,6 @@ const assertExact = (label: string, version: string): void => {
     throw new RegistryPlanError(`${label}: "${version}" is not one exact version; ranges, wildcards and tags are refused`);
   }
 };
-
-const shellQuote = (text: string): string => `"${text.replaceAll('"', '\\"')}"`;
 
 const publishAction = (pkg: PlannedPackage, distTag: string): RegistryAction => ({
   kind: 'publish',
@@ -101,23 +67,20 @@ const verifyAction = (packages: readonly PlannedPackage[]): RegistryAction => ({
 });
 
 /**
- * Builds the ordered registry action list. Throws {@link RegistryPlanError}
- * for a version that is not one exact version, for a release before the shim
- * line, for a shim published on a line it does not serve or under another
- * version than the release, and for a package that appears twice.
+ * Builds the ordered plan for one exact version of each lockstep package.
  */
 export const buildRegistryPlan = (input: RegistryPlanInput): RegistryPlan => {
   assertExact('release', input.releaseVersion);
 
-  if (compareLines(lineOf(input.releaseVersion), LEGACY_SHIM_LINE) < 0) {
+  if (compareLines(lineOf(input.releaseVersion), FIRST_SUPPORTED_LINE) < 0) {
     throw new RegistryPlanError(
-      `release ${input.releaseVersion} is before the ${LEGACY_SHIM_LINE} line; earlier releases are historical and get no registry action`,
+      `release ${input.releaseVersion} is before the ${FIRST_SUPPORTED_LINE} line; earlier releases are historical and get no registry action`,
     );
   }
 
   const seen = new Set<string>();
 
-  for (const pkg of [input.core, ...input.lockstep, ...input.shims]) {
+  for (const pkg of [input.core, ...input.lockstep]) {
     assertExact(pkg.name, pkg.version);
 
     if (seen.has(pkg.name)) {
@@ -133,34 +96,14 @@ export const buildRegistryPlan = (input: RegistryPlanInput): RegistryPlan => {
     }
   }
 
-  const published = input.shims.filter(shim => shim.publish);
-
-  for (const shim of published) {
-    if (lineOf(shim.version) !== shim.line) {
-      throw new RegistryPlanError(`${shim.name}@${shim.version} is not on the ${shim.line} line the shim serves`);
-    }
-
-    if (shim.version !== input.releaseVersion) {
-      throw new RegistryPlanError(`${shim.name}@${shim.version} would be published by the ${input.releaseVersion} release`);
-    }
-  }
-
-  const second = [...input.lockstep, ...published];
   const actions: RegistryAction[] = [
     publishAction(input.core, input.distTag),
     verifyAction([input.core]),
-    ...second.map(pkg => publishAction(pkg, input.distTag)),
-    ...(second.length > 0 ? [verifyAction(second)] : []),
-    ...published.map((shim): RegistryAction => ({
-      kind: 'deprecate',
-      name: shim.name,
-      version: shim.version,
-      message: deprecationMessage(shim.subpath),
-      command: `npm deprecate ${shim.name}@${shim.version} ${shellQuote(deprecationMessage(shim.subpath))}`,
-    })),
+    ...input.lockstep.map(pkg => publishAction(pkg, input.distTag)),
+    ...(input.lockstep.length > 0 ? [verifyAction(input.lockstep)] : []),
   ];
 
-  return { releaseVersion: input.releaseVersion, distTag: input.distTag, actions, shims: input.shims };
+  return { releaseVersion: input.releaseVersion, distTag: input.distTag, actions };
 };
 
 /** Human-readable rendering of a plan, one numbered action per block. */
@@ -180,15 +123,6 @@ export const renderRegistryPlan = (plan: RegistryPlan): string => {
       lines.push(`${step} ${action.kind} ${action.name}@${action.version}`, `     ${action.command}`);
     }
   });
-
-  lines.push('', 'Legacy shims:');
-
-  for (const shim of plan.shims) {
-    lines.push(
-      `  ${shim.name}@${shim.version} -> @codexo/exojs/${shim.subpath}: ${shim.publish ? 'publish + deprecate' : 'not republished'} (${shim.reason})`,
-      `    forwarders sha256 ${shim.fingerprint}`,
-    );
-  }
 
   return `${lines.join('\n')}\n`;
 };

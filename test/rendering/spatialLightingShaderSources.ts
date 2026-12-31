@@ -1,12 +1,12 @@
 import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
 
-import { createSurfaceCaptureShader } from '../../packages/exojs-spatial/src/lighting/createSurfaceCaptureShader';
-import { createScreenSpaceLightingShader } from '../../packages/exojs-spatial/src/lighting/screenSpaceLightingShaders';
-import compositeFragment from '../../packages/exojs-spatial/src/lighting/shaders/compose.frag';
-import compositeVertex from '../../packages/exojs-spatial/src/lighting/shaders/compose.vert';
-import compositeWgsl from '../../packages/exojs-spatial/src/lighting/shaders/compose.wgsl';
-import { createPbrShaderSources } from '../../packages/exojs-spatial/src/pbr/pbrShaderSources';
-import { SpatialShader } from '../../packages/exojs-spatial/src/SpatialShader';
+import { createSurfaceCaptureShader } from '../../src/rendering/3d/lighting/createSurfaceCaptureShader';
+import { createScreenSpaceLightingShader } from '../../src/rendering/3d/lighting/screenSpaceLightingShaders';
+import compositeFragment from '../../src/rendering/3d/lighting/shaders/compose.frag';
+import compositeVertex from '../../src/rendering/3d/lighting/shaders/compose.vert';
+import compositeWgsl from '../../src/rendering/3d/lighting/shaders/compose.wgsl';
+import { createPbrShaderSources } from '../../src/rendering/3d/pbr/pbrShaderSources';
+import { SpatialShader } from '../../src/rendering/3d/SpatialShader';
 
 interface SpatialLightingShaderSource {
   readonly glsl: { readonly vertex: string; readonly fragment: string };

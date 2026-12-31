@@ -7,8 +7,8 @@ import { type AnyAssetType, type AssetRequest, AssetType } from '#assets/AssetTy
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import { textureSeamlessAdapter } from '#assets/seamless';
-import { Json } from '#assets/tokens';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { JsonAsset } from '#assets/tokens';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 import { testAssetType } from './test-asset-type';
@@ -229,7 +229,7 @@ describe('descriptor sources', () => {
   test('a string source stays a locator: it is fetched, and a class names the installed type', async () => {
     const loader = createLoader();
 
-    await expect(loader.load({ type: Json, source: 'config.json' })).resolves.toEqual({ hp: 3 });
+    await expect(loader.load({ type: JsonAsset, source: 'config.json' })).resolves.toEqual({ hp: 3 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     loader.destroy();
   });

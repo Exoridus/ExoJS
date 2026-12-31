@@ -21,8 +21,7 @@ import { dateChangelogFile, hasCuttableChangelog } from './changelog.ts';
 import { createExecRunner } from './command-runner.ts';
 import { verifyExternalConsumers } from './external-consumers.ts';
 import { assembleFullReleaseTree, compressTree, treeBytes } from './full-zip.ts';
-import { shimReleaseStatus } from './legacy-shims.ts';
-import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
+import { LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import {
   integrityOf,
   type ReleaseManifest,
@@ -75,7 +74,7 @@ const build = (): void => {
 
   // Every lockstep package except Core lives in its own directory and is built
   // with `pnpm --filter <name> build`; pnpm resolves workspace-dependency order
-  // itself (e.g. tilemap before tiled/ldtk). Core is the repository root and
+  // itself. Core is the repository root and
   // its `pnpm build` is that root build.
   //
   // Keyed on the directory rather than on `isExtension`: the scaffolder is a
@@ -179,12 +178,7 @@ const doPrepare = (): void => {
     // `react`/`react-dom` peers cannot be resolved in an offline throwaway
     // project. attw still type-checks every packed tarball (react included).
     // Literal union from `as const` again - the manifest supplies plain strings.
-    // The legacy shims a release packs are smoke-tested with it: they peer on Core
-    // alone, so they install offline next to the Core tarball.
-    const smokeNames: ReadonlySet<string> = new Set([
-      ...LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => p.name),
-      ...LEGACY_SHIMS.map(p => p.name),
-    ]);
+    const smokeNames: ReadonlySet<string> = new Set([...LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => p.name)]);
     const smokeTarballs = manifest.packages.filter(p => smokeNames.has(p.name)).map(p => resolve(stagingDir, p.file));
     const consumers = verifyExternalConsumers(smokeTarballs);
 
@@ -378,7 +372,6 @@ const doRegistryPlan = (): void => {
       distTag: defaultPublishOptions(releaseVersion).distTag,
       core: { name: core.name, version: releaseVersion },
       lockstep: LOCKSTEP_PACKAGES.filter(pkg => pkg.dir !== '.').map(pkg => ({ name: pkg.name, version: releaseVersion })),
-      shims: LEGACY_SHIMS.map(shim => shimReleaseStatus(repoRoot, shim, releaseVersion)),
     });
     const written = writeRegistryPlan(plan, releaseDir);
 

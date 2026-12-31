@@ -34,7 +34,7 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
   'eslint-plugin-exojs': { outcome: 'NONE', evidence: [] },
   'exojs-aseprite': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-aseprite/src/AsepriteSheet.ts', includes: "type: 'texture'" }],
+    evidence: [{ file: 'src/importers/aseprite/AsepriteSheet.ts', includes: "type: 'texture'" }],
   },
   'exojs-audio-fx': { outcome: 'NONE', evidence: [] },
   'exojs-bench': {
@@ -58,43 +58,43 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
     outcome: 'CHANGE',
     evidence: [{ file: 'packages/exojs-assets/catalog.json', includes: 'images/srgb-ramp.png' }],
   },
-  'exojs-ldtk': { outcome: 'TEST', evidence: [{ file: 'packages/exojs-ldtk/src/loadLdtkMap.ts', includes: "type: 'texture'" }] },
+  'exojs-ldtk': { outcome: 'TEST', evidence: [{ file: 'src/importers/ldtk/loadLdtkMap.ts', includes: "type: 'texture'" }] },
   'exojs-lighting': {
     outcome: 'CHANGE',
-    evidence: [{ file: 'packages/exojs-lighting/test/color-contract.test.ts', includes: 'lighting colour contract' }],
+    evidence: [{ file: 'test/domains/lighting/color-contract.test.ts', includes: 'lighting colour contract' }],
   },
   'exojs-particles': {
     outcome: 'CHANGE',
-    evidence: [{ file: 'packages/exojs-particles/test/particle-color-rendering.test.ts', includes: 'describe(' }],
+    evidence: [{ file: 'test/domains/particles/particle-color-rendering.test.ts', includes: 'describe(' }],
   },
   'exojs-pathfinding': { outcome: 'NONE', evidence: [] },
   'exojs-skeleton': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-skeleton/test/skeleton.test.ts', includes: 'slot colors tint' }],
+    evidence: [{ file: 'test/domains/skeleton/skeleton.test.ts', includes: 'slot colors tint' }],
   },
   'exojs-spatial': {
     outcome: 'CHANGE',
     evidence: [
       {
-        file: 'packages/exojs-spatial/test/spatial-geometry.test.ts',
+        file: 'test/domains/spatial/spatial-geometry.test.ts',
         includes: 'converts sRGB straight RGBA to linear premultiplied bytes',
       },
       {
-        file: 'packages/exojs-spatial/test/browser/_rendererContracts.ts',
+        file: 'test/domains/spatial/browser/_rendererContracts.ts',
         includes: 'linear alpha, native numeric textures and texture-array changes use the correct sample interpretation',
       },
     ],
   },
   'exojs-physics': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-physics/test/debug.test.ts', includes: 'PhysicsDebugDraw colours' }],
+    evidence: [{ file: 'test/domains/physics/debug.test.ts', includes: 'PhysicsDebugDraw colours' }],
   },
   'exojs-react': {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-react/test/useExoApplication.test.tsx', includes: 'colour pipeline options through' }],
   },
-  'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tiled/test/TiledMap.test.ts', includes: 'parseTiledColor' }] },
-  'exojs-tilemap': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tilemap/test/color-contract.test.ts', includes: 'describe(' }] },
+  'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'test/domains/tiled/TiledMap.test.ts', includes: 'parseTiledColor' }] },
+  'exojs-tilemap': { outcome: 'CHANGE', evidence: [{ file: 'test/domains/tilemap/color-contract.test.ts', includes: 'describe(' }] },
   'exojs-tilemap-physics': { outcome: 'NONE', evidence: [] },
   'exojs-vfx': {
     outcome: 'TEST',
@@ -113,6 +113,23 @@ const COLOUR_SURFACE = /\bColor\b|colorSpace|alphaMode|readImageData|readPixels|
 
 /** A real import of an optional package, on any line of a statement - doc-comment examples do not count. */
 const OPTIONAL_PACKAGE_IMPORT = /^(?!\s*(?:\*|\/\/))[^\n]*(?:\bfrom\s+|\bimport\(\s*)['"]@codexo\/exojs-/m;
+
+// Domain evidence remains required even after a package moves into the engine.
+const domainRoots: Readonly<Record<string, string>> = {
+  'exojs-tiled': 'importers/tiled',
+  'exojs-aseprite': 'importers/aseprite',
+  'exojs-ldtk': 'importers/ldtk',
+  'exojs-audio-fx': 'audio/dsp',
+  'exojs-lighting': 'lighting/2d',
+  'exojs-particles': 'vfx/particles',
+  'exojs-pathfinding': 'navigation/2d',
+  'exojs-skeleton': 'skeleton',
+  'exojs-spatial': 'rendering/3d',
+  'exojs-physics': 'physics',
+  'exojs-tilemap': 'tilemap',
+  'exojs-tilemap-physics': 'tilemap/physics',
+  'exojs-vfx': 'vfx',
+};
 
 const discoveredPackages = (): string[] =>
   readdirSync(join(repoRoot, 'packages'))
@@ -137,7 +154,11 @@ const sourceFiles = (directory: string): string[] => {
 
 describe('package colour boundary inventory', () => {
   test('every discovered package has exactly one recorded outcome', () => {
-    expect(discoveredPackages()).toEqual(Object.keys(PACKAGE_OUTCOMES).sort());
+    expect([...discoveredPackages(), ...Object.keys(domainRoots)].sort()).toEqual(Object.keys(PACKAGE_OUTCOMES).sort());
+
+    for (const root of Object.values(domainRoots)) {
+      expect(existsSync(join(repoRoot, 'src', root))).toBe(true);
+    }
   });
 
   test.each(Object.entries(PACKAGE_OUTCOMES))('%s: the recorded evidence still states its contract', (name, { outcome, evidence }) => {
@@ -165,7 +186,8 @@ describe('package colour boundary inventory', () => {
   test.each(Object.entries(PACKAGE_OUTCOMES).filter(([, { outcome }]) => outcome === 'NONE'))(
     '%s: a package recorded as independent of the pipeline touches none of its surface',
     name => {
-      const source = join(repoRoot, 'packages', name, 'src');
+      const domain = domainRoots[name];
+      const source = domain ? join(repoRoot, 'src', domain) : join(repoRoot, 'packages', name, 'src');
 
       if (!existsSync(source)) {
         return;
@@ -197,7 +219,7 @@ describe('package dependency direction', () => {
   });
 
   test('importers load images through the ordinary texture asset type and set no colour flags of their own', () => {
-    const files = ['packages/exojs-aseprite/src/AsepriteSheet.ts', 'packages/exojs-ldtk/src/loadLdtkMap.ts'];
+    const files = ['src/importers/aseprite/AsepriteSheet.ts', 'src/importers/ldtk/loadLdtkMap.ts'];
     const sources = files.map(file => readFileSync(join(repoRoot, file), 'utf8'));
 
     expect(sources.filter(source => !source.includes("type: 'texture'"))).toEqual([]);

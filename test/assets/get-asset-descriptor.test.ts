@@ -4,7 +4,7 @@ import type { CatalogResourceLeaf, CatalogValueLeaf } from '#assets/assetMeta';
 import { AssetRef } from '#assets/AssetRef';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 /** Loader with all core asset bindings (mirrors the sibling asset-access tests). */

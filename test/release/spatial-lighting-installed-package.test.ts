@@ -10,7 +10,7 @@ import { LIGHTING_INSTALLED_RUNTIME, LIGHTING_INSTALLED_TYPES } from '../../scri
 import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-describe.runIf(runsAgainstBuild(['dist/esm/spatial/lighting/index.js', 'dist/esm/spatial/lighting/index.d.ts']))(
+describe.runIf(runsAgainstBuild(['dist/esm/rendering/3d/index.js', 'dist/esm/rendering/3d/index.d.ts']))(
   'installed optional spatial lighting',
   () => {
     let consumer: InstalledConsumer;
@@ -21,7 +21,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/spatial/lighting/index.js', 'dist/esm
     afterAll(() => consumer?.dispose());
 
     test.each(['bundler', 'nodenext'] as const)(
-      'preserves the independent lighting entry and borrowed view contract with %s resolution',
+      'preserves the optional lighting API and borrowed view contract with %s resolution',
       resolution => {
         const check = typecheckConsumer(
           consumer.dir,
@@ -67,12 +67,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/spatial/lighting/index.js', 'dist/esm
         .flatMap(output => Object.entries(output.inputs))
         .filter(([, value]) => value.bytesInOutput > 0)
         .map(([path]) => path.replaceAll('\\', '/'))
-        .filter(path => path.includes('/dist/esm/spatial/lighting/'));
+        .filter(path => path.includes('/dist/esm/rendering/3d/lighting/'));
     };
 
     test.each([
       ['core', "import * as engine from '@codexo/exojs';globalThis.engine=engine;"],
-      ['spatial', "import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;"],
+      ['spatial', "import { Node3D, SpatialView } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,SpatialView};"],
     ])('emits no optional capture or gathering shaders for the ordinary %s consumer', (name, source) => {
       expect(lightingModules(`without-lighting-${name}`, source)).toEqual([]);
     });
@@ -80,7 +80,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/spatial/lighting/index.js', 'dist/esm
     test('selecting the capability includes its actual capture and gathering shaders', () => {
       const modules = lightingModules(
         'selected-spatial-lighting',
-        "import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';globalThis.light=new ScreenSpaceLighting();",
+        "import { ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';globalThis.light=new ScreenSpaceLighting();",
       );
       expect(modules.some(path => path.endsWith('/ScreenSpaceLighting.js'))).toBe(true);
       expect(modules.some(path => path.includes('/shaders/rayMarch.'))).toBe(true);

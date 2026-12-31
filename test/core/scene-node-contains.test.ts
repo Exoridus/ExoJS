@@ -71,7 +71,7 @@ describe('SceneNode.contains — oriented-box hit testing', () => {
 
   test('skewed node uses the oriented-box path', () => {
     const node = new BoundedNode();
-    node.skewX = 20;
+    node.shearX = 20;
 
     expect(node.isAlignedBox).toBe(false);
 

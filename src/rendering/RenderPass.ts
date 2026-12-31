@@ -13,14 +13,14 @@ export interface RenderPassOptions {
 }
 
 /**
- * One high-level phase of a frame. Subclass and implement {@link execute}, or use a stock subclass
+ * One high-level phase of a frame. Supply a structural pass, subclass and implement {@link execute}, or use a stock subclass
  * ({@link RenderNodePass}, {@link CallbackRenderPass}, {@link RenderPipeline}).
  *
  * `enabled`, `label`, {@link resize}, and {@link destroy} are part of the contract so every pass - including
  * resource-owning effect passes - composes uniformly inside a {@link RenderPipeline}.
  *
- * **Exclusive ownership:** a `RenderPass` belongs to at most one {@link RenderPipeline} at a time (tracked via an
- * internal slot). `removePass`/`clear`/`destroy` release it. This is what makes add-time cycle detection and safe
+ * **Exclusive ownership:** a `RenderPass` belongs to at most one {@link RenderPipeline} at a time (tracked by
+ * the pipeline). `removePass`/`clear`/`destroy` release it. This is what makes add-time cycle detection and safe
  * cascade-destroy possible, and prevents a pass's `enabled`/`resize`/`destroy` state from being shared.
  * @advanced
  */
@@ -33,13 +33,6 @@ export abstract class RenderPass {
 
   /** Debug label (inspector / logging). Defaults to the constructor name. Display only - not an identity. */
   public label: string;
-
-  /**
-   * The owning pipeline, or `null`. Set by {@link RenderPipeline.addPass}/`insertPass`, cleared by
-   * `removePass`/`clear`/`destroy`. Used to enforce exclusive ownership and detect composition cycles.
-   * @internal
-   */
-  public _pipelineOwner: RenderPipeline | null = null;
 
   protected constructor(options?: RenderPassOptions) {
     this.enabled = options?.enabled ?? true;

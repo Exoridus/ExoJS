@@ -1,10 +1,10 @@
 import { Time } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
 
-import { GpuParticleAdaptation } from '../../../packages/exojs-particles/src/GpuParticleAdaptation';
-import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';
-import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
-import { GpuField } from '../../../packages/exojs-vfx/src/GpuField';
+import { GpuField } from '../../../src/vfx/GpuField';
+import { GpuParticleAdaptation } from '../../../src/vfx/particles/GpuParticleAdaptation';
+import { GpuParticleProgram } from '../../../src/vfx/particles/GpuParticleProgram';
+import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
 
 const systems: ParticleSystem[] = [];
 const errors: string[] = [];

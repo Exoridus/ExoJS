@@ -1,10 +1,9 @@
 # Native spatial PBR
 
-`@codexo/exojs/spatial/pbr` adds `PbrMaterial3D` and `PbrEnvironment` to the native spatial renderer. The entry is optional. `LitMaterial3D` and `UnlitMaterial3D` retain their existing lightweight response, defaults and texture interface.
+`@codexo/exojs/rendering/3d` adds `PbrMaterial3D` and `PbrEnvironment` to the native spatial renderer. The entry is optional. `LitMaterial3D` and `UnlitMaterial3D` retain their existing lightweight response, defaults and texture interface.
 
 ```ts
-import { Mesh3D, createSphere3D } from '@codexo/exojs/spatial';
-import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import { Mesh3D, createSphere3D, PbrMaterial3D } from '@codexo/exojs/rendering/3d';
 
 const material = new PbrMaterial3D({
   baseColorFactor: [0.8, 0.18, 0.06, 1],
@@ -124,7 +123,7 @@ The derivative fallback is not a MikkTSpace tangent generator. Assets requiring 
 ## Reusable environments
 
 ```ts
-import { PbrEnvironment } from '@codexo/exojs/spatial/pbr';
+import { PbrEnvironment } from '@codexo/exojs/rendering/3d';
 
 // Radiance is an already decoded linear RGB Float32Array, in top-left equirectangular order.
 const environment = new PbrEnvironment(

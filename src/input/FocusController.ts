@@ -281,7 +281,7 @@ export class FocusController implements FocusHooks {
    * and - if another scope is now active underneath - still inside that
    * scope; otherwise focus is cleared rather than left somewhere the
    * newly-active scope does not own. Releasing a scope buried under others
-   * (see {@link InteractionScope.release}'s any-order contract) changes
+   * (see {@link InteractionScope.destroy}'s any-order contract) changes
    * nothing about current focus, since the actually-active scope above it is
    * untouched.
    */

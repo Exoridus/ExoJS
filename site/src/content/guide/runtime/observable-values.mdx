@@ -143,11 +143,11 @@ Generic `Signal.dispatch()` stays synchronous and delivers each event. Native UI
 ## Owned effects
 
 ```ts
-import { DestroyScope, Effect, Observable } from '@codexo/exojs';
+import { DestroyScope, Observable, ReactiveEffect } from '@codexo/exojs';
 
 const scope = new DestroyScope();
 const model = Observable.struct({ health: 100 });
-scope.track(new Effect(() => {
+scope.track(new ReactiveEffect(() => {
   console.log(`Health: ${model.health}`);
   return () => console.log('Release the previous reaction resources');
 }));
@@ -157,7 +157,7 @@ scope.destroy();
 
 Construction runs the effect once. Changed dependencies rerun it after the relevant batch boundary, even when nothing renders. Cleanup runs untracked before a rerun and once on destruction. Destroy removes subscriptions and queued work. Errors propagate after queued reactions settle; failed reruns retry on a subsequent dependency change. Further state writes schedule bounded follow-up rounds, with a cycle diagnostic if reactions never settle. Effect bodies and cleanups must remain synchronous.
 
-Use `scene.track(new Effect(...))` or `DestroyScope.track(...)` for ownership. Visual geometry and painting belong to native preparation instead: an eager model effect that rebuilds Graphics on every write would defeat visual coalescing.
+Use `scene.track(new ReactiveEffect(...))` or `DestroyScope.track(...)` for ownership. Visual geometry and painting belong to native preparation instead: an eager model effect that rebuilds Graphics on every write would defeat visual coalescing.
 
 ## Native bindings and demand
 

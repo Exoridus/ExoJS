@@ -10,11 +10,13 @@ import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from 
 
 const declarations = `
 import { Loader, type AssetFactoryContext, type Ktx2Descriptor, parseKtx2Descriptor } from '@codexo/exojs/assets'; import { type AnimationController } from '@codexo/exojs/animation';
-import { Node3D, createQuad3D } from '@codexo/exojs/spatial';
+import { Node3D, createQuad3D } from '@codexo/exojs/rendering/3d';
 import { GltfAccessor, GltfAssetType, readGltfBufferViews, type GltfModel, type GltfInstance, type GltfMeshoptDecoder } from '@codexo/exojs/gltf';
 import { gltfImport, gltfFormat } from '@codexo/exojs/gltf/formats';
-import { PbrMaterial3D, PbrEnvironment } from '@codexo/exojs/spatial/pbr';
-import { DeformedMesh3D, MorphTargets3D, MorphWeights3D, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip } from '@codexo/exojs/animation/3d';
+import { PbrMaterial3D, PbrEnvironment } from '@codexo/exojs/rendering/3d';
+import { DeformedMesh3D, MorphTargets3D, MorphWeights3D, SkinWeights3D } from '@codexo/exojs/rendering/3d';
+import { SkeletonDefinition3D, SkeletonPose3D } from '@codexo/exojs/skeleton/3d';
+import { AnimationClip3D } from '@codexo/exojs/animation';
 const loader = new Loader();
 const model: GltfModel = await loader.load({ type: GltfAssetType, source: 'character.glb' });
 const character: GltfInstance = model.instantiate({ loop: true });
@@ -45,15 +47,15 @@ typed.instantiate().setMorphWeight('Face', 'Smile', 0.5);
 typed.instantiate().playAnimation('Missing');
 // @ts-expect-error Unknown imported node name must not widen to string.
 typed.instantiate().getNode('Missing');
-void [controller, mesh, local, component, configured, descriptor, release, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, SpatialAnimationClip];
+void [controller, mesh, local, component, configured, descriptor, release, gltfImport, gltfFormat, PbrEnvironment, SkeletonDefinition3D, SkeletonPose3D, SkinWeights3D, AnimationClip3D];
 `;
 
 describe.runIf(
   runsAgainstBuild([
-    'dist/esm/spatial/gltf/index.js',
-    'dist/esm/spatial/pbr/index.js',
-    'dist/esm/spatial/animation/index.js',
-    'dist/esm/spatial/gltf/formats.js',
+    'dist/esm/importers/gltf/index.js',
+    'dist/esm/rendering/3d/index.js',
+    'dist/esm/animation/index.js',
+    'dist/esm/importers/gltf/formats.js',
   ]),
 )('installed native spatial content', () => {
   let consumer: InstalledConsumer;
@@ -79,10 +81,10 @@ describe.runIf(
     const runtime = `
 import assert from 'node:assert/strict';
 import { Loader } from '@codexo/exojs/assets';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 import { GltfAssetType, GltfModel } from '@codexo/exojs/gltf';
-import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { DeformedMesh3D } from '@codexo/exojs/animation/3d';
+import { PbrMaterial3D } from '@codexo/exojs/rendering/3d';
+import { DeformedMesh3D } from '@codexo/exojs/rendering/3d';
 import { gltfImport } from '@codexo/exojs/gltf/formats';
 assert.equal(gltfImport.id, 'spatial-gltf');
 assert.equal(typeof DeformedMesh3D, 'function');
@@ -128,14 +130,14 @@ console.log('installed-spatial-content: passed');`;
     [
       'core',
       "import { Application } from '@codexo/exojs'; import { Sprite } from '@codexo/exojs/rendering';globalThis.api={Application,Sprite};",
-      /\/spatial\//,
+      /\/(?:rendering\/3d|importers\/gltf)\//,
     ],
     [
       'spatial',
-      "import {SpatialView,Mesh3D,Material3D} from '@codexo/exojs/spatial';globalThis.api={SpatialView,Mesh3D,Material3D};",
+      "import { SpatialView, Mesh3D, Material3D } from '@codexo/exojs/rendering/3d';globalThis.api={SpatialView,Mesh3D,Material3D};",
       /\/(?:gltf|pbr|deformation)\//,
     ],
-    ['pbr', "import {PbrMaterial3D} from '@codexo/exojs/spatial/pbr';globalThis.api={PbrMaterial3D};", /\/(?:gltf|deformation)\//],
+    ['pbr', "import { PbrMaterial3D } from '@codexo/exojs/rendering/3d';globalThis.api={PbrMaterial3D};", /\/(?:gltf|deformation)\//],
   ])('keeps unused content capabilities out of the installed %s consumer', (name, source, forbidden) => {
     const entry = join(consumer.dir, `optional-${name}.mjs`);
     writeFileSync(entry, source);

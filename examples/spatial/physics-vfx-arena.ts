@@ -17,7 +17,7 @@ import {
   SpatialPlane,
   Sprite3D,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { AlphaFadeOverLifetime, Drag, FluidField, FluidObstacle, FluidRenderer, FluidSource, ParticleSystem } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene, surfaceTexture } from '@examples/spatial-showcase';

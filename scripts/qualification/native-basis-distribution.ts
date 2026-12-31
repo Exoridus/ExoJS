@@ -452,8 +452,15 @@ try {
     auditCore(name, join(packageRoot, 'dist'));
   }
 
-  const peerNames = new Set(['@codexo/exojs', '@codexo/exojs-tiled', '@codexo/exojs-aseprite', '@codexo/exojs-ldtk']);
-  consumer = createConsumerProject(manifest.packages.filter(pkg => peerNames.has(pkg.name)).map(pkg => join(extracted, 'npm', pkg.file)));
+  const entryNames = [
+    '@codexo/exojs',
+    '@codexo/exojs/tiled',
+    '@codexo/exojs/tiled/xml',
+    '@codexo/exojs/tiled/formats',
+    '@codexo/exojs/aseprite',
+    '@codexo/exojs/ldtk',
+  ];
+  consumer = createConsumerProject([join(extracted, 'npm', coreRecord.file)]);
   report.peerInstall = consumer.install;
 
   if (!consumer.install.ok) {
@@ -462,9 +469,9 @@ try {
 
   const peerImport = runNodeCheck(
     consumer.dir,
-    'coordinated native core and real adapter imports',
+    'native Core and importer subpaths',
     'adapters.mjs',
-    `${[...peerNames].map(name => `import ${JSON.stringify(name)};`).join('\n')}\nconsole.log('NATIVE_ADAPTERS_OK');\n`,
+    `${entryNames.map(name => `import ${JSON.stringify(name)};`).join('\n')}\nconsole.log('NATIVE_ADAPTERS_OK');\n`,
     'NATIVE_ADAPTERS_OK',
   );
   report.peerImport = peerImport;

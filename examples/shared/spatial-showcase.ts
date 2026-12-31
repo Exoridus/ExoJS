@@ -15,7 +15,7 @@ import {
   type SpatialPickResult,
   SpatialView,
   type SpatialViewOptions,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { Button, Label } from '@codexo/exojs/ui';
 import { unitsPerCssPixel } from '@examples/runtime';
 

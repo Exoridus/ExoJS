@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineRendererBinding } from '#extensions/defineRendererBinding';
+import { defineRendererBinding } from '#core/extensions/defineRendererBinding';
 import type { Drawable } from '#rendering/Drawable';
 import { Mesh } from '#rendering/mesh/Mesh';
 import type { RenderBackend } from '#rendering/RenderBackend';

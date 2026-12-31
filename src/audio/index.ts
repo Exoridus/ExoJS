@@ -15,7 +15,6 @@ export {
   type InstrumentVoice,
 } from './AudioInstrument';
 export { AudioInstrumentBank, type InstrumentProgram } from './AudioInstrumentBank';
-export { AudioListener, type AudioListenerTarget } from './AudioListener';
 export { AudioOutputClock, type AudioOutputClockSnapshot } from './AudioOutputClock';
 export { AudioRegion, type AudioRegionOptions } from './AudioRegion';
 export { AudioSend } from './AudioSend';
@@ -45,6 +44,7 @@ export type {
   Pausable,
   Playable,
   PlayOptions,
+  Preparable,
   RatePitched,
   Seekable,
   Spatializable,
@@ -56,5 +56,6 @@ export type { AudioSpriteClip, SoundOptions, SoundPlayOptions } from './Sound';
 export { Sound, SoundPoolStrategy } from './Sound';
 export type { SpatialSmoothingSettings } from './spatialSmoothing';
 export { SpatialZones } from './SpatialZones';
+export { VirtualAudioListener, type VirtualAudioListenerTarget } from './VirtualAudioListener';
 export { WorkletEffect } from './WorkletEffect';
 export { registerAudioWorkletProcessor } from '#audio/worklet/registerWorklet';

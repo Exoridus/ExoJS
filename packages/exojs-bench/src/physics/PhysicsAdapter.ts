@@ -198,7 +198,7 @@ export interface PhysicsArmIdentity {
  * identically across arms - the CPU-domain counterpart of the rendering
  * {@link '../rendering/EngineAdapter'.EngineAdapter}.
  *
- * Every arm - the native `@codexo/exojs-physics` runtime and the matter.js,
+ * Every arm - the native `@codexo/exojs/physics/2d` runtime and the matter.js,
  * planck, nape-js and rapier libraries an app would attach instead - implements this one
  * interface, so the stay-native vs. attach-an-adapter comparison rests on the
  * harness driving all of them through the identical calls. Implementations run

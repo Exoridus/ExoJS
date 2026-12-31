@@ -9,6 +9,6 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true
   },
-  "include": ["test/**/*", "scripts/**/*", "../../src/typings.d.ts"],
+  "include": ["test/**/*", "scripts/**/*", "../../src/typings.d.ts", "../../src/assets/index.ts"],
   "exclude": ["dist", "node_modules"]
 }

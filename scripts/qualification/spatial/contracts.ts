@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 
-import type { SpatialFrameMetrics } from '@codexo/exojs/spatial';
+import type { SpatialFrameMetrics } from '@codexo/exojs/rendering/3d';
 
 import type { AdapterIdentity, NumericSummary } from '../vfx-performance-report.ts';
 import { summarizeVfxSamples } from '../vfx-performance-report.ts';

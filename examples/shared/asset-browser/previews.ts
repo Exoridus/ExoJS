@@ -3,9 +3,9 @@ import { AssetPack } from '@codexo/exojs/exopack';
 import { GltfAssetType, type GltfInstance } from '@codexo/exojs/gltf';
 import { Box3, Rectangle, Vector3 } from '@codexo/exojs/math';
 import { Sprite, type Texture } from '@codexo/exojs/rendering';
-import { createSphere3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { ParticleShape3D, ParticleSystem3D, VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';
+import { createSphere3D, Mesh3D, Node3D, PbrMaterial3D, SpatialView } from '@codexo/exojs/rendering/3d';
+import { VisualEffect, VisualEffectInstance } from '@codexo/exojs/vfx';
+import { ParticleShape3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';
 import { assets } from '@codexo/exojs-assets';
 import { choice, slider, toggle } from '@examples/runtime';
 
@@ -593,17 +593,17 @@ export const openSpatial = async (context: PreviewContext): Promise<Preview> => 
         program(
           [
             "import { Application, Scene, type Seconds } from '@codexo/exojs';",
-            ...(halo ? ["import { ParticleShape3D, ParticleSystem3D } from '@codexo/exojs/vfx';"] : []),
+            ...(halo ? ["import { ParticleShape3D, ParticleSystem3D } from '@codexo/exojs/vfx/3d';"] : []),
             "import { type RenderingContext } from '@codexo/exojs/rendering';",
             ...(material
               ? [
                   "import { AssetPack } from '@codexo/exojs/exopack';",
-                  "import { createSphere3D, Mesh3D, SpatialView } from '@codexo/exojs/spatial';",
-                  "import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';",
+                  "import { createSphere3D, Mesh3D, SpatialView } from '@codexo/exojs/rendering/3d';",
+                  "import { PbrMaterial3D } from '@codexo/exojs/rendering/3d';",
                 ]
               : [
                   "import { GltfAssetType, type GltfInstance } from '@codexo/exojs/gltf';",
-                  "import { SpatialView } from '@codexo/exojs/spatial';",
+                  "import { SpatialView } from '@codexo/exojs/rendering/3d';",
                 ]),
           ],
           `  private view!: SpatialView;

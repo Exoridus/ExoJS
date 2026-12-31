@@ -78,7 +78,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.d.ts', 'dist/esm/vfx/index.d.ts
 
   beforeAll(() => {
     consumer = installHybridConsumer();
-    copyFileSync(join(repoRoot, 'packages/exojs-vfx/test/fixtures/effects.generated.ts'), join(consumer.dir, 'effects.generated.ts'));
+    copyFileSync(join(repoRoot, 'test/domains/vfx/fixtures/effects.generated.ts'), join(consumer.dir, 'effects.generated.ts'));
   }, 180_000);
 
   afterAll(() => consumer?.dispose());

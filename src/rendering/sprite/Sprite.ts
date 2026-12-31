@@ -572,7 +572,7 @@ export class Sprite extends Drawable {
     // anchor and the box SIZE, so a zero anchor always derives `(0, 0)`, which
     // is what an anchor-free sprite already has.
     if (this.anchor.x !== 0 || this.anchor.y !== 0) {
-      this._updateOrigin();
+      this._updatePivot();
     }
 
     this.invalidateCache();

@@ -87,7 +87,7 @@ interface BuildMeasurement {
 const digest = (input: string | Uint8Array): string => createHash('sha256').update(input).digest('hex');
 const git = (dir: string, ...args: string[]): string => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
 const core = "export { Application, Scene } from '@codexo/exojs'; export { Sprite, Texture } from '@codexo/exojs/rendering';\n";
-const spatial = `${core}export { Node3D, Camera3D, SpatialView, Mesh3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/spatial';\n`;
+const spatial = `${core}export { Node3D, Camera3D, SpatialView, Mesh3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/rendering/3d';\n`;
 const consumers = [
   { name: 'core2d-no-vfx', baseline: true, source: core },
   {
@@ -96,11 +96,11 @@ const consumers = [
     source: `${core}export { ParticleSystem, BurstSpawn, ApplyForce, VisualEffect, VisualEffectInstance, VisualEffectSystem } from '@codexo/exojs/vfx';\n`,
   },
   { name: 'spatial-no-vfx', baseline: true, source: spatial },
-  { name: 'spatial-particles-minimal', baseline: false, source: `${spatial}export { ParticleSystem3D } from '@codexo/exojs/vfx';\n` },
+  { name: 'spatial-particles-minimal', baseline: false, source: `${spatial}export { ParticleSystem3D } from '@codexo/exojs/vfx/3d';\n` },
   {
     name: 'spatial-vfx-advanced',
     baseline: false,
-    source: `${spatial}export { ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, EffectTimeline3D, VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D, ParticleEffectLayerType3D } from '@codexo/exojs/vfx';\n`,
+    source: `${spatial}export { ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, EffectTimeline3D, VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D, ParticleEffectLayerType3D } from '@codexo/exojs/vfx/3d';\n`,
   },
 ] as const;
 
@@ -148,7 +148,16 @@ const distIdentity = (dir: string): DistIdentity => {
 const measureConsumer = (consumerDir: string, consumer: (typeof consumers)[number]): ConsumerMeasurement => {
   const entry = join(consumerDir, `${consumer.name}.mjs`);
   const manifest = JSON.parse(readFileSync(join(consumerDir, 'node_modules/@codexo/exojs/package.json'), 'utf8'));
-  const source = manifest.exports['./rendering'] ? consumer.source : consumer.source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  let source: string = consumer.source;
+
+  if (!manifest.exports['./rendering/3d']) {
+    source = source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial');
+  }
+
+  if (!manifest.exports['./rendering']) {
+    source = source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  }
+
   writeFileSync(entry, source);
   const result = buildSync({
     absWorkingDir: consumerDir,
@@ -266,7 +275,8 @@ const comparisons = current.results.map(currentResult => {
     };
   }
 
-  const equivalent = (source: string): string => source.replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  const equivalent = (source: string): string =>
+    source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial').replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
 
   if (equivalent(previousResult.source) !== equivalent(currentResult.source)) {
     throw new Error('Compared consumer source changed.');

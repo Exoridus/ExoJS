@@ -3,12 +3,12 @@ import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 
-import { LightQuads, lightQuadUniforms } from '../../packages/exojs-lighting/src/backends/lightQuads';
-import { cascadeUniforms, gatherUniforms } from '../../packages/exojs-lighting/src/backends/radianceField';
-import { transportCascadeShader, transportGatherShader } from '../../packages/exojs-lighting/src/backends/transportShaders';
-import { DensityMedium } from '../../packages/exojs-lighting/src/DensityMedium';
-import { FieldEmission } from '../../packages/exojs-lighting/src/FieldEmission';
-import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
+import { LightQuads, lightQuadUniforms } from '../../src/lighting/2d/backends/lightQuads';
+import { cascadeUniforms, gatherUniforms } from '../../src/lighting/2d/backends/radianceField';
+import { transportCascadeShader, transportGatherShader } from '../../src/lighting/2d/backends/transportShaders';
+import { DensityMedium } from '../../src/lighting/2d/DensityMedium';
+import { FieldEmission } from '../../src/lighting/2d/FieldEmission';
+import { litSpriteShader } from '../../src/lighting/2d/LitMaterial';
 
 interface DensityMediumShaderSource {
   readonly name: string;

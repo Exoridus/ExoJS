@@ -1,6 +1,6 @@
+import type { SerializerBinding } from '#core/extensions/Extension';
 import { Registry } from '#core/Registry';
 import type { SceneNode } from '#core/SceneNode';
-import type { SerializerBinding } from '#extensions/Extension';
 
 import { ComponentTypeRegistry } from './ComponentTypeRegistry';
 import type { NodeSerializer } from './NodeSerializer';

@@ -2,7 +2,7 @@
 import { runInNewContext } from 'node:vm';
 
 import * as skeletonRuntime from '@codexo/exojs/skeleton';
-import * as spineRuntime from '@codexo/exojs/skeleton/spine';
+import * as spineRuntime from '@codexo/exojs/spine';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
@@ -34,7 +34,7 @@ it('executes the authored Spine helper against both real skeleton entry points',
         return skeletonRuntime;
       }
 
-      if (specifier === '@codexo/exojs/skeleton/spine') {
+      if (specifier === '@codexo/exojs/spine') {
         return spineRuntime;
       }
 
@@ -63,7 +63,7 @@ it('compiles relative project modules while preserving the two public skeleton i
 
   expect(result.modules['src/main.ts']).toContain(projectModuleSpecifier(workspaceSkeletonPath));
   expect(result.modules[workspaceSkeletonPath]).toContain("from '@codexo/exojs/skeleton'");
-  expect(result.modules[workspaceSkeletonPath]).toContain("from '@codexo/exojs/skeleton/spine'");
+  expect(result.modules[workspaceSkeletonPath]).toContain("from '@codexo/exojs/spine'");
   expect(Object.keys(result.modules)).toHaveLength(2);
 });
 

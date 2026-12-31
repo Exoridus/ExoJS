@@ -543,63 +543,6 @@ const syncVendor = (): void => {
 
   console.log(`[vendor:sync] Copied ExoJS ESM runtime + declarations from ${sourceDistDir} -> ${flatTargetDir}`);
 
-  // Sync the adapter packages; the runtime modules ship inside the Core tree
-  // copied above. Each adapter gets the same Monaco-resolvable treatment as
-  // core: copy the ESM tree, rewrite '#'-subpath imports to relative paths
-  // (Monaco can't resolve '#'), emit an `esm-typings.json` manifest, and emit a
-  // `monaco-registry.json` (virtual package.json + subpath shims for e.g.
-  // `/debug`). Without this the playground's TypeScript worker
-  // can't resolve `@codexo/exojs-tiled` & co. and every adapter example
-  // shows a ts2307 "Cannot find module" error.
-  const extensionPackages = ['exojs-tiled', 'exojs-ldtk', 'exojs-aseprite'] as const;
-
-  for (const pkgName of extensionPackages) {
-    let pkgRoot: string;
-
-    try {
-      const pkgJsonPath = requireFromSite.resolve(`@codexo/${pkgName}/package.json`);
-      pkgRoot = path.dirname(pkgJsonPath);
-    } catch {
-      // Fall back to workspace path.
-      pkgRoot = path.resolve(projectRoot, '..', 'packages', pkgName);
-    }
-
-    const pkgDist = path.resolve(pkgRoot, 'dist', 'esm');
-
-    if (!fs.existsSync(pkgDist)) {
-      // Hard error on purpose. This used to warn-and-skip, which shipped a
-      // playground where every extension example failed at runtime with
-      // "Cannot find module '@codexo/exojs-...'" - and nobody saw the warning.
-      throw new Error(
-        `[vendor:sync] Extension package @codexo/${pkgName} dist not found at ${pkgDist}. ` +
-          `Build the adapter packages first: pnpm --filter "./packages/*" build`,
-      );
-    }
-
-    const vendorDir = path.resolve(projectRoot, 'public', 'vendor', pkgName);
-    const destDir = path.resolve(vendorDir, 'esm');
-    fs.rmSync(vendorDir, { recursive: true, force: true });
-    fs.mkdirSync(destDir, { recursive: true });
-    const files = collectFiles(pkgDist);
-
-    for (const rel of files) {
-      const src = path.resolve(pkgDist, rel);
-      const dst = path.resolve(destDir, rel);
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.copyFileSync(src, dst);
-    }
-
-    const dtsFiles = collectDeclarationFiles(pkgDist);
-    const rewritten = rewriteSubpathImports(destDir, dtsFiles);
-    fs.writeFileSync(path.resolve(vendorDir, 'esm-typings.json'), `${JSON.stringify(dtsFiles, null, 2)}\n`, 'utf8');
-    const extRegistry = buildMonacoRegistry(`@codexo/${pkgName}`, pkgRoot, versionId);
-    fs.writeFileSync(path.resolve(vendorDir, 'monaco-registry.json'), `${JSON.stringify(extRegistry, null, 2)}\n`, 'utf8');
-
-    console.log(
-      `[vendor:sync] Copied @codexo/${pkgName} ESM (${files.length} files, ${dtsFiles.length} declarations, ${rewritten} '#'-rewritten) -> vendor/${pkgName}/`,
-    );
-  }
-
   syncAssetLibrary();
 
   const fontDir = path.resolve(projectRoot, 'public', 'vendor', 'fonts');

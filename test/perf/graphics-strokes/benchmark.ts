@@ -1,7 +1,7 @@
 /** Serial matched source-revision probe; timings are not physical-GPU claims. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -130,7 +130,21 @@ const server = await createServer({
   ],
   cacheDir: resolve(output, 'vite-cache'),
   optimizeDeps: { noDiscovery: true, include: [] },
-  resolve: { alias: [{ find: /^#(.*)$/, replacement: `${root}/src/$1` }] },
+  // The comparison arm can be a pre-consolidation checkout. Always use its own materializer.
+  resolve: {
+    alias: [
+      {
+        find: /^#core\/extensions\/materialize$/,
+        replacement: resolve(
+          root,
+          existsSync(resolve(root, 'src/core/extensions/materialize.ts'))
+            ? 'src/core/extensions/materialize.ts'
+            : 'src/extensions/materialize.ts',
+        ),
+      },
+      { find: /^#(.*)$/, replacement: `${root}/src/$1` },
+    ],
+  },
   define: { __DEV__: 'false', __VERSION__: '"qualification"', __REVISION__: '"qualification"' },
   server: { host: '127.0.0.1', port: 0, hmr: false, fs: { allow: [root, directory] } },
   logLevel: 'error',

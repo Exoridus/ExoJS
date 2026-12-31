@@ -52,12 +52,7 @@
   // current API in the example sources themselves.
   "extends": ["@codexo/exojs-config/typescript/consumer.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
-    "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source",
-      "@codexo/exojs-spatial-source"
-    ]
+    "customConditions": ["@codexo/exojs-source"]
   },
   "include": ["examples/**/*.ts", "examples/**/*.tsx", "examples/tilemap/worker-streamed-terrain.js", "src/typings.d.ts"],
   "exclude": ["examples/assets/maps/*.tsx", "examples/shared/editor-support.d.ts", "examples/**/*.worker.ts"]

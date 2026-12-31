@@ -78,7 +78,7 @@ const BODY_CHURN_COUNTS = [800, 1_500, 2_400] as const;
  * entry), and are pending re-measurement under the driven scene.
  *
  * It is the one ladder that leaves the low thousands, and it can:
- * `@codexo/exojs-physics` runs a stateless O(n log n) sort-and-sweep broad phase
+ * `@codexo/exojs/physics/2d` runs a stateless O(n log n) sort-and-sweep broad phase
  * with no spatial hash, so counts this high would leave the regime the matrix
  * measures in a DENSE scene - a field of hanging chains is not one.
  */

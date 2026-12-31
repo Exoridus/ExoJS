@@ -270,7 +270,11 @@ const compile = (root: string, arm: 'baseline' | 'previous' | 'candidate', kind:
   if (kind === 'core') {
     const emitted = Object.values(built.metafile.outputs).flatMap(value => Object.entries(value.inputs));
     assert(
-      !emitted.some(([path, value]) => value.bytesInOutput > 0 && /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/)/.test(path)),
+      !emitted.some(
+        ([path, value]) =>
+          value.bytesInOutput > 0 &&
+          /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/|(?:src|dist\/esm)\/(?:rendering|lighting|animation)\/3d\/)/.test(path),
+      ),
       'Spatial code leaked into the pure 2D emitted bundle.',
     );
   }

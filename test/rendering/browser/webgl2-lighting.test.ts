@@ -18,6 +18,7 @@ import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 
 import { readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+import { testCustomLighting } from './_customLighting';
 
 const canvasSize = 64;
 
@@ -395,3 +396,4 @@ describe('lighting WebGL2 browser', () => {
     }
   });
 });
+test('independent distance field and portal lighting follow active membership', () => testCustomLighting('webgl2'));

@@ -1,7 +1,7 @@
 // Collision world of a stage: fixed step, static scenery, loose crates and queries for the figures.
 import type { GltfModel } from '@codexo/exojs/gltf';
 import { BoxShape3D, createConvexHull3D, PhysicsBody3D, PhysicsWorld3D, type Shape3D } from '@codexo/exojs/physics/3d';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { LAYER } from './cast.js';
 import type { Ground, Vec3 } from './types.js';
@@ -111,7 +111,7 @@ export class World {
 
   /** First solid along a ray from p to p + d * length. Points are arrays. */
   ray(p: Vec3, d: Vec3, length: number, mask = LAYER.scene | LAYER.crate) {
-    return this.physics.raycast({ x: p[0], y: p[1], z: p[2] }, { x: d[0], y: d[1], z: d[2] }, length, { mask, includeSensors: false });
+    return this.physics.castRay({ x: p[0], y: p[1], z: p[2] }, { x: d[0], y: d[1], z: d[2] }, length, { mask, includeSensors: false });
   }
 
   /** Ground height and normal below a point. */

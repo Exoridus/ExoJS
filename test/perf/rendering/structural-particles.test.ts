@@ -10,13 +10,13 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
 
-import { createParticlesExtension } from '../../../packages/exojs-particles/src/particlesExtension';
-import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
-import { MeshParticles } from '../../../packages/exojs-particles/src/renderModes/MeshParticles';
+import { createParticlesExtension } from '../../../src/vfx/particles/particlesExtension';
+import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
+import { MeshParticles } from '../../../src/vfx/particles/renderModes/MeshParticles';
 import { makeTextures } from './fixtures';
 import { createWebGl2Harness, measureFrame, type WebGl2Harness } from './harness';
 
@@ -91,7 +91,7 @@ describe('structural — WebGL2 particles', () => {
     withParticleHarness(256, harness => {
       const { root, system } = buildParticleScene(100);
 
-      expect(system.liveCount).toBe(100);
+      expect(system.slotUpperBound).toBe(100);
       expect(measureFrame(harness, root).instances).toBe(100);
 
       root.destroy();
@@ -102,7 +102,7 @@ describe('structural — WebGL2 particles', () => {
     withParticleHarness(64, harness => {
       const { root, system } = buildParticleScene(500);
 
-      expect(system.liveCount).toBe(500);
+      expect(system.slotUpperBound).toBe(500);
       // Previously clamped to the batch size, silently dropping 436 particles.
       expect(measureFrame(harness, root).instances).toBe(500);
 

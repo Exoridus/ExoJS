@@ -198,7 +198,7 @@ export class Level {
   }
 
   ray(from: Vec3, direction: Vec3, length: number, mask: number): RayHit3D | null {
-    return this.physics.raycast({ x: from[0], y: from[1], z: from[2] }, { x: direction[0], y: direction[1], z: direction[2] }, length, {
+    return this.physics.castRay({ x: from[0], y: from[1], z: from[2] }, { x: direction[0], y: direction[1], z: direction[2] }, length, {
       mask,
       includeSensors: false,
     });

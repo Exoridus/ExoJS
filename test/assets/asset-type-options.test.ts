@@ -9,7 +9,7 @@ import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import type { AssetSourceCodec } from '#assets/AssetSourceCodec';
 import { type AssetRequest, AssetType } from '#assets/AssetType';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 // ---------------------------------------------------------------------------
 // Minimal test asset types

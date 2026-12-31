@@ -19,6 +19,7 @@ import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+import { testCustomLighting } from './_customLighting';
 import { getBackendDevice } from './webgpu-test-helpers';
 
 const canvasSize = 64;
@@ -472,3 +473,4 @@ describe('lighting WebGPU browser', () => {
     }
   });
 });
+test('independent distance field and portal lighting follow active membership', () => testCustomLighting('webgpu'));

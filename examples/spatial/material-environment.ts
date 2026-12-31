@@ -1,8 +1,16 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
 import { Vector3 } from '@codexo/exojs/math';
 import { DataTexture, Graphics, type RenderingContext, ScaleModes, TextureFormat, WrapModes } from '@codexo/exojs/rendering';
-import { createBox3D, createCylinder3D, createQuad3D, createSphere3D, createTorus3D } from '@codexo/exojs/spatial';
-import { PbrEnvironment, type PbrEnvironmentSource, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import {
+  createBox3D,
+  createCylinder3D,
+  createQuad3D,
+  createSphere3D,
+  createTorus3D,
+  PbrEnvironment,
+  type PbrEnvironmentSource,
+  PbrMaterial3D,
+} from '@codexo/exojs/rendering/3d';
 import { Label, Slider } from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

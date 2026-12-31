@@ -1,9 +1,9 @@
 /** @jsxImportSource @codexo/exojs */
 import { bindProperty, unbindProperty } from '#core/bindProperty';
 import { computed } from '#core/computed';
-import { Effect } from '#core/Effect';
 import { synchronizeNode } from '#core/nodeDemand';
 import { Observable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { Conditional } from '#jsx/Conditional';
 import { ForEach } from '#jsx/ForEach';
 import { Container } from '#rendering/Container';
@@ -182,7 +182,7 @@ describe('native structural ranges', () => {
     });
     const failure = new Error('Retirement reaction failed');
     let retiring = false;
-    const effect = new Effect(() => {
+    const effect = new ReactiveEffect(() => {
       readers[0]!();
 
       if (retiring) {
@@ -203,7 +203,7 @@ describe('native structural ranges', () => {
     const factoryFailure = new Error('Primary factory failure');
     const retirementFailure = new Error('Secondary retirement failure');
     let retiring = false;
-    let effect: Effect | undefined;
+    let effect: ReactiveEffect | undefined;
 
     try {
       expect(
@@ -212,7 +212,7 @@ describe('native structural ranges', () => {
             items: [1],
             keyBy: item => item,
             render: item => {
-              effect = new Effect(() => {
+              effect = new ReactiveEffect(() => {
                 item();
 
                 if (retiring) {

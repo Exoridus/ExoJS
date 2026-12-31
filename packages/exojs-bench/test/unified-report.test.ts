@@ -482,7 +482,7 @@ describe('measurement-domain boundaries', () => {
                 structural: { bodyCount: 800, contactCount: 10, jointCount: 0, rayHits: 0 },
               },
             ],
-            libraries: [{ name: '@codexo/exojs-physics', version: source.engineVersion, resolvedFrom: 'fixture' }],
+            libraries: [{ name: '@codexo/exojs/physics/2d', version: source.engineVersion, resolvedFrom: 'fixture' }],
             provenance: {
               browser: 'chromium',
               browserVersion: 'fixture-1',

@@ -63,7 +63,7 @@ export class Transform3D {
   public readonly position: Vector3 = new TransformVector(this);
   public readonly rotation: Quaternion = new TransformRotation(this);
   public readonly scale: Vector3 = new TransformVector(this, 1);
-  public readonly origin: Vector3 = new TransformVector(this);
+  public readonly pivot: Vector3 = new TransformVector(this);
 
   private readonly _localMatrix = new Matrix4();
   private readonly _node: TransformOwner | null;
@@ -125,7 +125,7 @@ export class Transform3D {
   /** The returned cache must not be mutated; pass out to obtain a writable copy. */
   public getLocalMatrix(out?: Matrix4): Matrix4 {
     if (this._matrixRevision !== this._revision) {
-      this._localMatrix.compose(this.position, this.rotation, this.scale, this.origin);
+      this._localMatrix.compose(this.position, this.rotation, this.scale, this.pivot);
       this._matrixRevision = this._revision;
     }
 

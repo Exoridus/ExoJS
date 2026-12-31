@@ -69,7 +69,7 @@ try {
       'runtime.mjs',
       [
         "import { Application } from '@codexo/exojs'; import { Texture } from '@codexo/exojs/rendering';",
-        "import { DebugLayer } from '@codexo/exojs/debug'; import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';",
+        "import { DebugLayer } from '@codexo/exojs/debug'; import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';",
         "if (typeof Application !== 'function' || typeof Texture.fromPixels !== 'function' || !(PhysicsDebugDraw.prototype instanceof DebugLayer)) throw new Error('Public API mismatch.');",
         "console.log('NATIVE_PACKAGE_ESM_OK');",
       ].join('\n'),

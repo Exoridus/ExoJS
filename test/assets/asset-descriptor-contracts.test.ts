@@ -6,7 +6,7 @@ import { Loader } from '#assets/Loader';
 import { fontType } from '#assets/types/font';
 import { textureType } from '#assets/types/image';
 import { musicType } from '#assets/types/media';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 
 const createCoreLoader = (): Loader => {
@@ -93,7 +93,7 @@ describe('required options', () => {
     const queue = (loader.load as (path: string) => PromiseLike<unknown>)('fonts/Inter.woff2');
     void Promise.resolve(queue).catch(() => {});
 
-    expect(canonicalize).toHaveBeenCalledWith(expect.anything(), 'fonts/Inter.woff2', { family: 'Inter' }, undefined);
+    expect(canonicalize).toHaveBeenCalledWith(expect.anything(), 'fonts/Inter.woff2', { family: 'Inter' }, undefined, undefined);
     expect(canonicalize.mock.results[0]?.value).toMatchObject({
       locator: 'url:/fonts/Inter.woff2',
       basePath: '/',

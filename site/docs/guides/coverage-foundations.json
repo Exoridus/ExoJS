@@ -31,7 +31,7 @@
       "slug": "assets/ldtk",
       "status": "improved",
       "reason": "Add a complete level entry; correct URL resolution, world placement and dependency lifetimes.",
-      "evidence": ["packages/exojs-ldtk/src/url.ts", "packages/exojs-ldtk/src/ldtkToTileMap.ts", "examples/guides/ldtk/level-scene.ts"],
+      "evidence": ["src/importers/ldtk/url.ts", "src/importers/ldtk/ldtkToTileMap.ts", "examples/guides/ldtk/level-scene.ts"],
       "milestone": "foundations"
     },
     {
@@ -63,11 +63,7 @@
       "slug": "assets/tiled-maps",
       "status": "improved",
       "reason": "Add a complete load-and-draw entry; fix image-layer composition, ownership and typed custom-property narrowing.",
-      "evidence": [
-        "packages/exojs-tilemap/src/TileMapView.ts",
-        "packages/exojs-tiled/src/loadTiledMap.ts",
-        "examples/guides/tiled-maps/map-scene.ts"
-      ],
+      "evidence": ["src/tilemap/TileMapView.ts", "src/importers/tiled/loadTiledMap.ts", "examples/guides/tiled-maps/map-scene.ts"],
       "milestone": "foundations"
     },
     {
@@ -75,7 +71,7 @@
       "slug": "assets/worlds-and-spawning",
       "status": "improved",
       "reason": "Give streamed view/runtime cleanup an explicit returned lifetime and clarify spawner context.",
-      "evidence": ["examples/guides/worlds-and-spawning/spawner.ts", "packages/exojs-tilemap/src/TileMapView.ts"],
+      "evidence": ["examples/guides/worlds-and-spawning/spawner.ts", "src/tilemap/TileMapView.ts"],
       "milestone": "foundations"
     },
     {

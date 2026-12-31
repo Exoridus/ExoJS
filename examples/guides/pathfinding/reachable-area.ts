@@ -1,4 +1,4 @@
-import { GridSpace, Pathfinder } from '@codexo/exojs/navigation/2d';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 
 declare const unit: { tileX: number; tileY: number; movement: number };
 declare const highlight: (x: number, y: number, cost: number) => void;

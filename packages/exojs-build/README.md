@@ -71,7 +71,7 @@ export async function packRoof(vertices: Float32Array, indices: Uint16Array | Ui
 
 See the [content pipeline](https://github.com/Exoridus/ExoJS/blob/next/docs/architecture/exopack-pipeline.md) for publishing and loading packs.
 
-Keep the original level for unsupported geometry. Browser code reads the pack through `@codexo/exojs/exopack` and can opt into `GeometryLod` from `@codexo/exojs/spatial`.
+Keep the original level for unsupported geometry. Browser code reads the pack through `@codexo/exojs/exopack` and can opt into `GeometryLod` from `@codexo/exojs/rendering/3d`.
 
 ## Typed asset imports
 

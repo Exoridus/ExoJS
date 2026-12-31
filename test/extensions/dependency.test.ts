@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Extension, RendererBinding } from '#extensions/Extension';
-import { materializeRendererBindings } from '#extensions/materialize';
-import { buildSnapshot, EMPTY_SNAPSHOT } from '#extensions/snapshot';
+import type { Extension, RendererBinding } from '#core/extensions/Extension';
+import { materializeRendererBindings } from '#core/extensions/materialize';
+import { buildSnapshot, EMPTY_SNAPSHOT } from '#core/extensions/snapshot';
 import { Drawable } from '#rendering/Drawable';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';

@@ -1,5 +1,5 @@
 import { PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 import { expect, it } from 'vitest';
 
 import { CAST } from '../../examples/shared/meridian/cast';

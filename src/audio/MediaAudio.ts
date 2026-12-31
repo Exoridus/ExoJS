@@ -7,7 +7,8 @@ import { getAudioContext } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
 import { AudioStreamVoice } from './AudioStreamVoice';
 import type { AudioSystem } from './AudioSystem';
-import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import type { BaseVoice } from './BaseVoice';
+import type { Loopable, Pausable, Playable, PlayOptions, Preparable, RatePitched, Seekable, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
@@ -25,7 +26,7 @@ import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
  * Use {@link Sound} for short, frequently triggered clips that benefit from a
  * decoded `AudioBuffer` and overlapping playback.
  */
-export abstract class MediaAudio implements Playable {
+export abstract class MediaAudio implements Preparable<PlayOptions, BaseVoice & Seekable & Pausable & Loopable & RatePitched> {
   /**
    * Dispatched when the media fails after the asset was already usable - a
    * transfer that breaks mid-playback, or a decode error further into the file.
@@ -121,6 +122,15 @@ export abstract class MediaAudio implements Playable {
    * hard-to-trace runtime failure that a production build must not walk into.
    */
   public createVoice(system: AudioSystem, options: PlayOptions): Voice {
+    return this._createVoice(system, options, false);
+  }
+
+  /** Build a new held voice for {@link AudioSystem.prepare} without invoking ordinary playback. */
+  public createPreparedVoice(system: AudioSystem, options: PlayOptions): BaseVoice & Seekable & Pausable & Loopable & RatePitched {
+    return this._createVoice(system, options, true);
+  }
+
+  private _createVoice(system: AudioSystem, options: PlayOptions, prepare: boolean): AudioStreamVoice {
     options = snapshotPlayOptions(this, options);
 
     if (this._destroyed) {
@@ -156,7 +166,7 @@ export abstract class MediaAudio implements Playable {
       bus,
       system,
       volume,
-      prepare: options._prepare ?? false,
+      prepare,
       element: this._audioElement,
       sourceNode: this._sourceNode,
       loop,

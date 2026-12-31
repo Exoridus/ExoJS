@@ -154,7 +154,7 @@ export class NineSliceSprite extends Drawable {
 
       // A zero anchor leaves an explicitly set origin alone.
       if (this.anchor.x !== 0 || this.anchor.y !== 0) {
-        this._updateOrigin();
+        this._updatePivot();
       }
     }
 

@@ -14,7 +14,7 @@
         "src/assets/AssetType.ts",
         "src/core/Application.ts",
         "test/extensions/asset-materialisation.test.ts",
-        "packages/exojs-tiled/package.json"
+        "src/importers/tiled/tiledExtension.ts"
       ],
       "milestone": "extensions"
     },

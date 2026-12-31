@@ -7,7 +7,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Native spatial rendering
 
-`@codexo/exojs/spatial` adds a native spatial scene graph, indexed geometry, persistent instancing, cameras and lighting to the existing ExoJS application. It runs on the application's own WebGL2 or WebGPU backend. It does not create another canvas, GPU device or embedded rendering engine.
+`@codexo/exojs/rendering/3d` adds a native spatial scene graph, indexed geometry, persistent instancing, cameras and lighting to the existing ExoJS application. It runs on the application's own WebGL2 or WebGPU backend. It does not create another canvas, GPU device or embedded rendering engine.
 
 Import spatial classes from the optional subpath. Existing `Sprite`, `Container`, `Camera2D`, transforms, physics and UI keep their 2D semantics. A `Node3D` accepts spatial children; a 2D node accepts 2D children. Render textures provide explicit composition across that boundary.
 
@@ -21,7 +21,7 @@ The world owns its nodes. Meshes borrow explicitly supplied geometry and materia
 import { Application, Color, Scene } from '@codexo/exojs';
 import { Label } from '@codexo/exojs/ui';
 import { type RenderingContext } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
 
 class SpatialScene extends Scene {
   private readonly world = this.track(new Node3D('world'));
@@ -84,7 +84,7 @@ The primitive factories provide boxes, quads, spheres, cylinders, toruses, cryst
 ```ts
 import { Rectangle } from '@codexo/exojs/math';
 import { Texture } from '@codexo/exojs/rendering';
-import { LitMaterial3D, Sprite3D } from '@codexo/exojs/spatial';
+import { LitMaterial3D, Sprite3D } from '@codexo/exojs/rendering/3d';
 
 const texture = new Texture('characters/traveler.png');
 await texture.loaded;
@@ -104,7 +104,7 @@ traveler.setPosition(0, 0, 0);
 Use `InstancedMesh3D` for large populations. It is one spatial node with stable slots rather than one scene node per instance. Its local instance transforms follow the parent hierarchy; persistent GPU records contain camera-independent world transforms.
 
 ```ts
-import { createBox3D, InstancedMesh3D, LitMaterial3D } from '@codexo/exojs/spatial';
+import { createBox3D, InstancedMesh3D, LitMaterial3D } from '@codexo/exojs/rendering/3d';
 
 const geometry = createBox3D();
 const material = new LitMaterial3D({ color: 0x82c9b0 });
@@ -131,8 +131,7 @@ The portable CPU path retains selections per camera and lazily uses a refitted c
 For native WebGPU compute culling and indexed indirect execution, import the optional provider:
 
 ```ts
-import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+import { Camera3D, Node3D, SpatialView, gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';
 
 const world = new Node3D();
 const camera = new Camera3D();
@@ -156,7 +155,7 @@ Instance records retain the existing 96-byte Float32 record layout. Isolated tra
 For a wall or a pair of solid panels, pass a borrowed `SpatialOcclusion` to a view. Keep the props in a separate population. The renderer reads the current triangles from the wall slots each frame. Move or remove a slot to open a doorway. Reusing the slot also changes which geometry supplies coverage.
 
 ```ts
-import { Camera3D, createQuad3D, InstancedMesh3D, Node3D, SpatialOcclusion, SpatialView } from '@codexo/exojs/spatial';
+import { Camera3D, createQuad3D, InstancedMesh3D, Node3D, SpatialOcclusion, SpatialView } from '@codexo/exojs/rendering/3d';
 
 const world = new Node3D();
 const walls = new InstancedMesh3D(createQuad3D(3, 4, { centeredY: true }));
@@ -227,7 +226,7 @@ An on-demand view redraws after scene, camera, viewport, clear-color, target/sto
 
 ## Existing animation, assets, physics and VFX
 
-Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Additive layers cannot blend quaternions. To play skinned clips from a model, continue with [Why is my glTF character standing still?](/ExoJS/guide/rendering/gltf-character/)
+Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `NodeAnimationTarget3D` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Additive layers cannot blend quaternions. To play skinned clips from a model, continue with [Why is my glTF character standing still?](/ExoJS/guide/rendering/gltf-character/)
 
 `SpatialGeometryAssetType`, `SpatialMaterialAssetType` and `SpatialPrefabAssetType` use native Loader descriptors, dependency scopes, shared residency and disposal. Formats are inert, bounded, versioned JSON. A prefab instance owns its hierarchy and borrows the prefab's shared geometry/materials. Keep its Loader scope alive while instances use them. Texture paths resolve relative to the declaring asset. Custom executable shaders are runtime resources, not code embedded in prefab JSON.
 

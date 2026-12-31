@@ -1,9 +1,9 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import type { Application } from '#core/Application';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { Scene } from '#core/scene/Scene';
 import { SceneLoader } from '#core/scene/SceneLoader';
-import { materializeAssetTypes } from '#extensions/materialize';
 
 // SoundFactory.create() decodes bytes via the shared OfflineAudioContext
 // (`decodeAudioData` from '#audio/audioContext'). jsdom has no real audio

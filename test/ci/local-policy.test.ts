@@ -67,7 +67,7 @@ describe('local validation policy', () => {
   );
 
   it('retains physics qualification in pre-push mode', () => {
-    const file = 'packages/exojs-physics/src/PhysicsWorld.ts';
+    const file = 'src/physics/2d/PhysicsWorld.ts';
     const options = { ...parseLocalLaneOptions(['--tests-only', '--base', 'HEAD']), prePush: true };
     const selected = selectLocalLanes(effectiveLanes(selectAreas([file])), options, [file]);
 
@@ -137,7 +137,7 @@ describe('local validation policy', () => {
   });
 
   it('keeps package consumers in the graph inventory and physics qualification separate', () => {
-    const command = lanesFor('packages/exojs-physics/src/PhysicsWorld.ts').find(lane => lane.id === 'unit')!.run;
+    const command = lanesFor('src/physics/2d/PhysicsWorld.ts').find(lane => lane.id === 'unit')!.run;
 
     expect(command).toContain('--project="exojs*"');
     expect(command).toContain('--project="rendering-perf"');
@@ -250,12 +250,12 @@ describe('local validation policy', () => {
   );
 
   it('uses package dependencies and special browser contracts', () => {
-    const physics = selectLocalPolicy(['packages/exojs-physics/src/PhysicsWorld.ts']);
-    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-tilemap-physics');
-    expect(physics.packageTypechecks).toContain('@codexo/exojs-module-spatial');
+    const physics = selectLocalPolicy(['src/physics/2d/PhysicsWorld.ts']);
+    expect(physics.gates).toContain('typecheck');
+    expect(physics.physicsPerf).toBe(true);
 
-    const pathfinding = selectLocalPolicy(['packages/exojs-pathfinding/src/Grid.ts']);
-    expect(pathfinding.packageTypechecks).toContain('@codexo/exojs-module-pathfinding');
+    const pathfinding = selectLocalPolicy(['src/navigation/2d/Grid.ts']);
+    expect(pathfinding.gates).toContain('typecheck');
     expect(pathfinding.gates).toContain('lint');
     expect(pathfinding.unitProjects).toContain('exojs*');
     expect(pathfinding.browser).toEqual([]);
@@ -263,17 +263,17 @@ describe('local validation policy', () => {
     expect(pathfinding.smoke).toBe(false);
     expect(pathfinding.needsDist).toBe(false);
 
-    const particles = selectLocalPolicy(['packages/exojs-particles/src/ParticleSystem.ts']);
+    const particles = selectLocalPolicy(['src/vfx/particles/ParticleSystem.ts']);
     expect(particles.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
     expect(particles.bench).toBe(true);
 
-    const vfx = selectLocalPolicy(['packages/exojs-vfx/src/GpuField.ts']);
-    expect(vfx.packageTypechecks).toContain('@codexo/exojs-module-vfx');
+    const vfx = selectLocalPolicy(['src/vfx/GpuField.ts']);
+    expect(vfx.gates).toContain('typecheck');
     expect(vfx.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
     expect(vfx.smoke).toBe(true);
     expect(vfx.needsDist).toBe(true);
 
-    const audio = selectLocalPolicy(['packages/exojs-audio-fx/src/AudioFx.ts']);
+    const audio = selectLocalPolicy(['src/audio/dsp/AudioFx.ts']);
     expect(audio.browser).toEqual(['audio']);
     expect(audio.unitProjects).toContain('exojs*');
   });
@@ -325,8 +325,8 @@ describe('local validation policy', () => {
       'bench',
       'smoke',
     ]);
-    expect(lanesFor('packages/exojs-pathfinding/src/Grid.ts').map(lane => lane.id)).toEqual(['unit']);
-    expect(lanesFor('packages/exojs-audio-fx/src/AudioFx.ts').map(lane => lane.id)).toEqual(['unit', 'audio']);
+    expect(lanesFor('src/navigation/2d/Grid.ts').map(lane => lane.id)).toEqual(['unit']);
+    expect(lanesFor('src/audio/dsp/AudioFx.ts').map(lane => lane.id)).toEqual(['unit', 'audio']);
     expect(lanesFor('vitest.config.ts').find(lane => lane.id === 'unit')?.run).toContain('--full');
     expect(lanesFor('unexpected/new.kind').map(lane => lane.id)).toContain('webgpu');
   });

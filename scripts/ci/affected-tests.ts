@@ -7,6 +7,8 @@ import ts from 'typescript';
 import type { DevEnvironment, EnvironmentModuleNode } from 'vite';
 import type { TestProject, TestSpecification, Vitest } from 'vitest/node';
 
+import { unknownDomain } from './domains.ts';
+
 export interface AffectedTestReason {
   readonly kind: 'dependency' | 'untracked' | 'full' | 'changed-test' | 'setup';
   readonly change?: string;
@@ -631,7 +633,7 @@ export const selectAffectedTests = async (context: Vitest, changedFiles: readonl
 
       if (display(canonical).startsWith('../') || isAbsolute(display(canonical))) {
         fallbackReasons.push(`The input resolves outside the repository: ${file}`);
-      } else if (GLOBAL.test(file) || (!SOURCE_TREE.test(file) && !CONTENT.test(file))) {
+      } else if (GLOBAL.test(file) || unknownDomain(file) || (!SOURCE_TREE.test(file) && !CONTENT.test(file))) {
         fallbackReasons.push(`Global, generated or unclassified input requires the complete inventory: ${file}`);
       } else if (/\.d\.[cm]?ts$/.test(file)) {
         fallbackReasons.push(`A declaration has no complete runtime dependency graph: ${file}`);

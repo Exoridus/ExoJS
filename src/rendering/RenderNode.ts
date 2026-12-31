@@ -1141,7 +1141,7 @@ export abstract class RenderNode extends SceneNode {
   /**
    * Mark this node's visual content dirty without going through a standard
    * setter - e.g. a custom {@link Drawable} subclass backed by externally
-   * mutable data (the pattern `TileChunkNode` in `@codexo/exojs-tilemap`
+   * mutable data (the pattern `TileChunkNode` in `@codexo/exojs/tilemap`
    * already uses via its own `_chunk.revision` compare). Call this after
    * mutating such state so the Track-B retained-plan skip does not serve a
    * stale frame for this node.

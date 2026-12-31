@@ -22,7 +22,7 @@ ExoJS provides the **mechanism** for both, and leaves the **policy** to your gam
 
 Nothing here watches a camera or guesses a streaming distance. That belongs to your game, and it is a handful of lines once the mechanism is in place.
 
-Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The LDtk and Tiled extensions re-export it, so importing from either package gives you the same classes.
+Everything below lives in `@codexo/exojs/tilemap` and is format-neutral. The built-in LDtk and Tiled importers share these classes.
 
 ## Switch rooms without leaking an atlas
 
@@ -37,7 +37,7 @@ A [`MapWorld`](/ExoJS/api/map-world/) is metadata about *where* levels are — n
 ```ts
 import { type LoaderScope } from '@codexo/exojs/assets';
 import type { MapBounds, MapWorld } from '@codexo/exojs/tilemap';
-import { LdtkProject } from '@codexo/exojs-ldtk';
+import { LdtkProject } from '@codexo/exojs/ldtk';
 
 export async function readWorld(scope: LoaderScope, cameraBounds: MapBounds): Promise<MapWorld> {
     const project = await scope.load({ type: LdtkProject, source: 'https://example.com/world.ldtk' });
@@ -67,7 +67,7 @@ LDtk worlds have independent coordinate spaces, so a multi-world project yields 
 import { type Container } from '@codexo/exojs/rendering';
 import { type Destroyable } from '@codexo/exojs';
 import { type LoaderScope } from '@codexo/exojs/assets';
-import { LdtkProject } from '@codexo/exojs-ldtk';
+import { LdtkProject } from '@codexo/exojs/ldtk';
 
 export async function enterForest(root: Container, scope: LoaderScope): Promise<Destroyable> {
     const project = await scope.load({ type: LdtkProject, source: 'https://example.com/world.ldtk' });

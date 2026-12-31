@@ -5,11 +5,11 @@ import { encodeAssetPack } from '@codexo/exojs-build/asset-pack';
 import { AssetRef } from '#assets/AssetRef';
 import type { AssetResidency } from '#assets/AssetResidency';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
+import { AssetPack } from '#assets/exopack/AssetPack';
 import { Loader } from '#assets/Loader';
-import { AssetPack } from '#assets/pack/AssetPack';
 import { jsonType } from '#assets/types/data';
 import { textureType } from '#assets/types/image';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { testAssetType } from './test-asset-type';
 

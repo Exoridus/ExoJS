@@ -8,7 +8,7 @@ import {
   type PackBlockEncryption,
   verifyPackHash,
   verifyPackSignature,
-} from '#assets/pack/packSecurity';
+} from '#assets/exopack/packSecurity';
 
 const utf8 = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text);
 const hex = (text: string): Uint8Array<ArrayBuffer> => new Uint8Array(Buffer.from(text, 'hex'));

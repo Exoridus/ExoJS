@@ -1,7 +1,7 @@
 import { combineObservables } from '#core/combineObservables';
 import { computed } from '#core/computed';
-import { Effect } from '#core/Effect';
 import { Observable, type ReadonlyObservable } from '#core/Observable';
+import { ReactiveEffect } from '#core/ReactiveEffect';
 import { observeSource, readObservable } from '#core/reactivity';
 import { ObservableVector } from '#math/ObservableVector';
 
@@ -143,7 +143,7 @@ describe('shared memo validation', () => {
 
     expect(memo.value).toBe(1);
 
-    const effect = new Effect(function (this: unknown) {
+    const effect = new ReactiveEffect(function (this: unknown) {
       expect(this).toBeUndefined();
     });
 

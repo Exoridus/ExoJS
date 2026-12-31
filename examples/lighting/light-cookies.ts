@@ -1,5 +1,13 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
-import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, SpotLight, SunLight } from '@codexo/exojs/lighting/2d';
+import {
+  AlphaOccluder,
+  DirectionalLight,
+  type Lighting,
+  LightmapLighting,
+  LineLight,
+  PointLight,
+  SpotLight,
+} from '@codexo/exojs/lighting/2d';
 import { Container, type RenderingContext, ScaleModes, Sprite, Texture, WrapModes } from '@codexo/exojs/rendering';
 import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec, toggle, type ToggleSpec } from '@examples/runtime';
@@ -83,7 +91,7 @@ const block = (x: number, y: number, width: number, height: number): Sprite => {
 class LightCookiesScene extends Scene {
   private world!: Container;
   private lighting!: Lighting;
-  private sun!: SunLight;
+  private sun!: DirectionalLight;
   private window!: PointLight;
   private canopy!: SpotLight;
   private tube!: LineLight;
@@ -138,7 +146,7 @@ class LightCookiesScene extends Scene {
 
     // Directional: no position, no falloff, parallel shadows. It travels along
     // the node's rotation, so the time of day below is one number.
-    this.sun = this.track(this.lighting.add(new SunLight({ intensity: 0.55, softness: 0.05, color: new Color(255, 236, 205) })));
+    this.sun = this.track(this.lighting.add(new DirectionalLight({ intensity: 0.55, softness: 0.05, color: new Color(255, 236, 205) })));
     this.sun.rotation = 20;
 
     // A point light wearing a window. The bars are the cookie, not geometry -

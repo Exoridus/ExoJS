@@ -44,6 +44,7 @@ export type {
   ValidatedAssetLoadInput,
 } from './assetLoadGroup';
 export type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
+export type { AssetMount, AssetMountEntry, AssetMountRequest } from './AssetMount';
 export type { AssetNetworkErrorOptions } from './AssetNetworkError';
 export { AssetNetworkError } from './AssetNetworkError';
 export { AssetRef, type AssetRefType } from './AssetRef';
@@ -91,7 +92,7 @@ export { LoaderScope } from './LoaderScope';
 export type { LoadingProgress } from './LoadingQueue';
 export { LoadingQueue } from './LoadingQueue';
 export type { PreSizeOptions, SeamlessAdapter } from './seamless';
-export { BinaryAsset, CsvAsset, FontAsset, ImageAsset, Json, SubtitleAsset, SvgAsset, TextAsset, WasmAsset, XmlAsset } from './tokens';
+export { BinaryAsset, CsvAsset, FontAsset, ImageAsset, JsonAsset, SubtitleAsset, SvgAsset, TextAsset, WasmAsset, XmlAsset } from './tokens';
 export type { AssetCacheOptions } from '#assets/cache/AssetCache';
 export { AssetCache } from '#assets/cache/AssetCache';
 export type { AssetCacheErrorOptions, AssetCacheOperation } from '#assets/cache/AssetCacheError';

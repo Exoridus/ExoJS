@@ -2,8 +2,8 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import { Sound } from '#audio/Sound';
 import type { Application } from '#core/Application';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { SceneLoader } from '#core/scene/SceneLoader';
-import { materializeAssetTypes } from '#extensions/materialize';
 import { Texture } from '#rendering/texture/Texture';
 import { Video } from '#rendering/video/Video';
 

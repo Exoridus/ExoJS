@@ -49,7 +49,7 @@ const loadHarness = async (): Promise<Harness> => {
       return backend;
     }),
   }));
-  vi.doMock('#extensions/materialize', () => ({
+  vi.doMock('#core/extensions/materialize', () => ({
     materializeAssetTypes: vi.fn(),
     materializeRendererBindings: vi.fn(),
     materializeSerializerBindings: vi.fn(),

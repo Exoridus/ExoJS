@@ -1,6 +1,6 @@
 ---
 title: 'Tiled maps'
-description: 'Load Tiled (.tmj and .tmx) tilemaps as assets through the official @codexo/exojs-tiled extension.'
+description: 'Load Tiled (.tmj and .tmx) tilemaps as assets through the built-in Tiled importer.'
 ---
 
 import Callout from '../../../components/Callout.astro';
@@ -8,12 +8,9 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Tiled maps
 
-[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` package loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
+[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The `@codexo/exojs/tiled` entry loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
 
-> **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
-> ```sh
-> npm install --save-exact @codexo/exojs @codexo/exojs-tiled
-> ```
+Core includes the JSON importer at `@codexo/exojs/tiled`, the XML importer at `@codexo/exojs/tiled/xml` and the format-neutral runtime at `@codexo/exojs/tilemap`.
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
 Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: TiledTileMapAssetType, source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
@@ -34,7 +31,7 @@ The scene owns the map claim and the render node. Leaving the scene releases bot
 Load by class. The adapter installs its asset types on the loading `Application` on first use, so no `extensions` entry is needed:
 
 ```ts
-import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
+import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs/tiled';
 
 // Runtime TileMap, ready for TileMapNode
 const runtimeMap = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
@@ -43,17 +40,17 @@ const runtimeMap = await loader.load({ type: TiledTileMapAssetType, source: 'lev
 const map = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 
-`TiledTileMapAssetType` is the Tiled importer for the format-neutral `TileMap`, so the loaded map is an ordinary `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The package root (`@codexo/exojs-tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
+`TiledTileMapAssetType` is the Tiled importer for the format-neutral `TileMap`, so the loaded map is an ordinary `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The Tiled entry (`@codexo/exojs/tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
 
 Bare suffix paths (`loader.load('levels/forest.tmj')`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type. They work only on an `Application` created with `extensions: [tiledExtension]`, which is an explicit opt-in.
 
 ### Native XML and mixed references
 
-Import `TiledXmlTileMapAssetType` from `@codexo/exojs-tiled/xml` and call `await loader.load({ type: TiledXmlTileMapAssetType, source: 'levels/forest.tmx' })`. It returns the same runtime `TileMap` as the JSON adapter. Preserve relative paths to tilesets, templates and images. XML maps can use JSON or XML dependencies. Name this XML-capable type explicitly for a `.tmj` that references `.tsx` tilesets or `.tx` templates.
+Import `TiledXmlTileMapAssetType` from `@codexo/exojs/tiled/xml` and call `await loader.load({ type: TiledXmlTileMapAssetType, source: 'levels/forest.tmx' })`. It returns the same runtime `TileMap` as the JSON adapter. Preserve relative paths to tilesets, templates and images. XML maps can use JSON or XML dependencies. Name this XML-capable type explicitly for a `.tmj` that references `.tsx` tilesets or `.tx` templates.
 
 Install `tiledXmlExtension` for bare `.tmx` paths. If both extensions are present, `TileMap` selects by map suffix. For the parsed source model, choose `TiledSourceAssetType` or `TiledXmlSourceAssetType` explicitly. Neither claims a map suffix.
 
-Register `tileMapXmlImport` from `@codexo/exojs-tiled/formats` for typed TMX imports. If JSON maps also use XML dependencies, use one entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` for both. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) compares the two paths.
+Register `tileMapXmlImport` from `@codexo/exojs/tiled/formats` for typed TMX imports. If JSON maps also use XML dependencies, use one entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` for both. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) compares the two paths.
 
 Both adapters handle finite and [infinite maps](/ExoJS/guide/rendering/infinite-maps/) with CSV, base64, gzip or zlib layer data. They share the runtime conversion for orthogonal, isometric, staggered and hexagonal maps.
 
@@ -62,21 +59,21 @@ The handler fetches the JSON (cache-routed), validates it, then loads every tile
 ## Migrating from extension registration
 
 ```diff
-- import { tiledExtension } from '@codexo/exojs-tiled';
+- import { tiledExtension } from '@codexo/exojs/tiled';
 - const app = new Application({ extensions: [tiledExtension] });
 - const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
 - const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
-+ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
++ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs/tiled';
 + const app = new Application();
 + const map = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
 + const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 
-Importing the package no longer types bare `.tmj` paths at the TypeScript level; keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
+Importing the Tiled entry no longer types bare `.tmj` paths at the TypeScript level; keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
 ## Reading the map
 
-The short listings from here on are fragments. In them `map` is a `TiledMap`, the source document, and not the `TileMap` that the first scene draws. To try one, import `TiledMap` from `@codexo/exojs-tiled` and add this to that scene's `load()`: `const map = await this.loader.load({ type: TiledMap, source: 'levels/forest.tmj' })`. Rename the variable if you keep both.
+The short listings from here on are fragments. In them `map` is a `TiledMap`, the source document, and not the `TileMap` that the first scene draws. To try one, import `TiledMap` from `@codexo/exojs/tiled` and add this to that scene's `load()`: `const map = await this.loader.load({ type: TiledMap, source: 'levels/forest.tmj' })`. Rename the variable if you keep both.
 
 `TiledMap` exposes the parsed metadata, layers, and the resolved tileset textures:
 
@@ -141,11 +138,11 @@ Treat custom properties as data from the map: check their shape before use, and 
 An object placed with Tiled's *insert tile* tool converts to a `TileObject` — `kind` is `'tile'` and `tile` carries the resolved `ResolvedTile` (tileset, local tile id, flip flags):
 
 ```ts
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 
 const tileMap = map.toTileMap();
 const [propLayer] = tileMap.objectLayers;
-const [chest] = propLayer.byKind(ObjectKind.Tile);
+const [chest] = propLayer.byKind(TileMapObjectKind.Tile);
 
 chest.tile.tileset;     // the runtime TileSet the tile came from
 chest.tile.localTileId; // index within that tileset
@@ -174,11 +171,11 @@ The two helpers behind this are exported for when you work with the parsed sourc
 An object drawn with Tiled's text tool converts to a `TextObject` — a `TileMapObject` whose `kind` is `'text'` and whose `text` field carries the styled content:
 
 ```ts
-import { ObjectKind } from '@codexo/exojs/tilemap';
+import { TileMapObjectKind } from '@codexo/exojs/tilemap';
 
 const tileMap = map.toTileMap();
 const [captionLayer] = tileMap.objectLayers;
-const [caption] = captionLayer.byKind(ObjectKind.Text);
+const [caption] = captionLayer.byKind(TileMapObjectKind.Text);
 
 caption.text.text;       // the text content
 caption.text.color;      // 0xRRGGBB, or null for the default colour
@@ -262,7 +259,7 @@ It owns one static body per resident chunk and keeps them in step with the layer
 
 ## Base64 and compressed tile data
 
-Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs-tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step; it just works.
+Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs/tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step; it just works.
 
 The one exception is `zstd`: Tiled's zstd tile-layer compression has no native decoder in this extension and throws `TiledFormatError`. Re-export the map with gzip, zlib, or uncompressed CSV data instead.
 
@@ -326,7 +323,7 @@ These raise a clear error or are intentionally absent from this release:
 
 ## Where to look next
 
-- **Package README:** [`@codexo/exojs-tiled`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/README.md) — install, entry points, and the supported-format matrix.
+- **Importer reference:** [`@codexo/exojs/tiled`](https://github.com/Exoridus/ExoJS/blob/main/docs/domains/tiled.md) — install, entry points, and the supported-format matrix.
 - **API reference:** the [`Loader`](/ExoJS/api/loader/) page documents `load(...)`, explicit `{ type, source }` descriptors, and the `.tmj` extension lookup.
 - **Spawning objects:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) turns an object layer into game objects with `MapObjectSpawner`, and shows how to drive several Tiled maps as one streamed world.
 

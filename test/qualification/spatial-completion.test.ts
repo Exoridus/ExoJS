@@ -1,4 +1,4 @@
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { finishMeasuredFrames } from '../../scripts/qualification/spatial/completion';

@@ -1,11 +1,11 @@
 import { Color } from '@codexo/exojs';
-import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { RenderTexture, ShaderFilter, TextureFormat } from '@codexo/exojs/rendering';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { expect, test } from 'vitest';
 
-import { ParticleDissolveSceneTransition } from '../../../packages/exojs-vfx/src/transitions/ParticleDissolveSceneTransition';
-import { ParticleMorphSceneTransition } from '../../../packages/exojs-vfx/src/transitions/ParticleMorphSceneTransition';
-import { ParticleReconstructSceneTransition } from '../../../packages/exojs-vfx/src/transitions/ParticleReconstructSceneTransition';
+import { ParticleDissolveSceneTransition } from '../../../src/vfx/transitions/ParticleDissolveSceneTransition';
+import { ParticleMorphSceneTransition } from '../../../src/vfx/transitions/ParticleMorphSceneTransition';
+import { ParticleReconstructSceneTransition } from '../../../src/vfx/transitions/ParticleReconstructSceneTransition';
 import densityFragment from '../fixtures/density-seed.frag';
 import densityWgsl from '../fixtures/density-seed.wgsl';
 import { type ContactBackend, createContactHost } from './_lightmapContact';

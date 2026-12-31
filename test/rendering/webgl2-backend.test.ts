@@ -141,7 +141,7 @@ describe('Application.setCursor', () => {
         };
       }),
     }));
-    vi.doMock('#extensions/materialize', () => ({
+    vi.doMock('#core/extensions/materialize', () => ({
       materializeAssetTypes: vi.fn(),
       materializeRendererBindings: vi.fn(),
       materializeSerializerBindings: vi.fn(),

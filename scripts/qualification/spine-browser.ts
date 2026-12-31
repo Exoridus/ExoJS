@@ -3,10 +3,10 @@
 import { Application, buildInfo, Color, Scene } from '@codexo/exojs';
 import type { AnimationController, AnimationParameters } from '@codexo/exojs/animation';
 import { BrowserPlatform } from '@codexo/exojs/platform';
-import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Texture } from '@codexo/exojs/rendering';
+import type { WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { Skeleton } from '@codexo/exojs/skeleton';
-import { parseSpineAtlas } from '@codexo/exojs/skeleton/spine';
+import { parseSpineAtlas } from '@codexo/exojs/spine';
 
 import { inspectSpinePose, loadSpineCase, type SpineCase } from './spine-case.ts';
 

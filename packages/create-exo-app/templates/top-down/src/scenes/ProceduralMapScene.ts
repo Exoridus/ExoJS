@@ -1,5 +1,13 @@
 import { Texture, TextureRegion } from '@codexo/exojs/rendering';
-import { ObjectKind, ObjectLayer, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapObject, TileSet } from '@codexo/exojs/tilemap';
+import {
+  TileMapObjectKind,
+  ObjectLayer,
+  TILE_TRANSFORM_IDENTITY,
+  TileLayer,
+  TileMap,
+  type TileMapObject,
+  TileSet,
+} from '@codexo/exojs/tilemap';
 
 import { cellAt, COLUMNS, DOOR_TILE, findMarker, FLOOR_TILE, ROWS, TILE, WALL_TILE } from '../level';
 import { TopDownScene } from './TopDownScene';
@@ -9,7 +17,7 @@ const wholeTile: TileMapObject = {
   id: 1,
   name: '',
   type: '',
-  kind: ObjectKind.Rectangle,
+  kind: TileMapObjectKind.Rectangle,
   x: 0,
   y: 0,
   width: TILE,
@@ -84,7 +92,7 @@ export class ProceduralMapScene extends TopDownScene {
                 ...wholeTile,
                 name: 'spawn',
                 type: 'spawn',
-                kind: ObjectKind.Point,
+                kind: TileMapObjectKind.Point,
                 x: (spawn.column + 0.5) * TILE,
                 y: (spawn.row + 0.5) * TILE,
                 width: 0,

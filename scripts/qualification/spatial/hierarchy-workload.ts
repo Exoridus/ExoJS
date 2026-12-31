@@ -1,4 +1,4 @@
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 export const HIERARCHY_GROUP_CAPACITY = 128;
 

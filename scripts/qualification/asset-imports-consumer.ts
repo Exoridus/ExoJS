@@ -1,8 +1,7 @@
 /**
  * Installed-package qualification of typed asset imports.
  *
- * Packs Core, the Tiled, Aseprite and LDtk adapters, the build package and the
- * CLI as npm would publish them, installs the tarballs into a project outside
+ * Packs Core, the build package and the CLI as npm would publish them, installs the tarballs into a project outside
  * the repository, and drives the consumer workflow end to end:
  *
  *   1. a clean checkout fails to type-check before declarations exist;
@@ -15,8 +14,7 @@
  *      Chromium, from `vite preview` under that base path;
  *   5. a Rollup build of the same imports, and the CLI's stale-declaration check.
  *
- * Prerequisite: `pnpm build` and `pnpm --filter @codexo/exojs-tiled --filter
- * @codexo/exojs-aseprite --filter @codexo/exojs-ldtk --filter @codexo/exojs-cli
+ * Prerequisite: `pnpm build` and `pnpm --filter @codexo/exojs-build --filter @codexo/exojs-cli
  * --filter create-exo-app build`. Run with `node --import tsx`; pass `--keep`
  * to keep the consumer project.
  */
@@ -141,9 +139,6 @@ const link = (name: string, from: string): void => {
 // ── 1. Pack and install ──────────────────────────────────────────────────────
 const packages: ReadonlyArray<readonly [directory: string, name: string]> = [
   ['.', '@codexo/exojs'],
-  ['packages/exojs-tiled', '@codexo/exojs-tiled'],
-  ['packages/exojs-aseprite', '@codexo/exojs-aseprite'],
-  ['packages/exojs-ldtk', '@codexo/exojs-ldtk'],
   ['packages/exojs-build', '@codexo/exojs-build'],
   ['packages/exojs-cli', '@codexo/exojs-cli'],
   ['packages/create-exo-app', 'create-exo-app'],
@@ -191,27 +186,27 @@ write('tsconfig.json', {
   include: ['src'],
 });
 
-// Tiled: an embedded tileset whose image lies outside the map's directory.
+// Tiled: matching external JSON and XML tilesets share an image outside the maps directory.
 copy('examples/assets/maps/tiny-dungeon-map.tmx', 'public/maps/tiny-dungeon-map.tmx');
 copy('examples/assets/maps/tiny-dungeon.tsx', 'public/maps/tiny-dungeon.tsx');
 copy('examples/assets/images/cinder.aseprite', 'public/sprites/cinder.aseprite');
 copy('examples/assets/maps/tiny-dungeon-map.tmj', 'public/maps/tiny-dungeon-map.tmj');
+copy('examples/assets/maps/tiny-dungeon.tsj', 'public/maps/tiny-dungeon.tsj');
 copy('examples/assets/images/tiny-dungeon-tiles.png', 'public/images/tiny-dungeon-tiles.png');
-// The same map with its tileset and a chest object saved as external files.
+// The same map with a relocated tileset and an external chest template.
 const dungeonMap = JSON.parse(readFileSync(join(repo, 'examples/assets/maps/tiny-dungeon-map.tmj'), 'utf8')) as {
   tilesets: Array<Record<string, unknown>>;
   layers: Array<Record<string, unknown> & { objects?: Array<Record<string, unknown>> }>;
 };
-const [embedded] = dungeonMap.tilesets;
 
-write('public/tilesets/tiny-dungeon.tsj', { ...embedded, firstgid: undefined, image: '../images/tiny-dungeon-tiles.png' });
+copy('examples/assets/maps/tiny-dungeon.tsj', 'public/tilesets/tiny-dungeon.tsj');
 write('public/templates/chest.tj', {
   type: 'template',
   object: { name: 'Chest', type: 'chest', width: 16, height: 16, properties: [{ name: 'loot', type: 'string', value: 'gems' }] },
 });
 write('public/maps/split-dungeon.tmj', {
   ...dungeonMap,
-  tilesets: [{ firstgid: embedded?.firstgid ?? 1, source: '../tilesets/tiny-dungeon.tsj' }],
+  tilesets: [{ firstgid: dungeonMap.tilesets[0]?.firstgid ?? 1, source: '../tilesets/tiny-dungeon.tsj' }],
   layers: dungeonMap.layers.map(layer =>
     layer.name === 'Zones'
       ? { ...layer, objects: [...(layer.objects ?? []), { id: 99, template: '../templates/chest.tj', x: 48, y: 48 }] }
@@ -222,19 +217,20 @@ write('public/maps/split-dungeon.tmj', {
 copy('examples/assets/maps/harbor-world-project.ldtk', 'public/maps/harbor-world-project.ldtk');
 copy('examples/assets/images/map-pack-tilesheet.png', 'public/images/map-pack-tilesheet.png');
 
-// The same project with its levels saved as external .ldtkl files beside it.
+// Keep the authored external levels and relocate a second copy into a subdirectory.
 const harborProject = JSON.parse(readFileSync(join(repo, 'examples/assets/maps/harbor-world-project.ldtk'), 'utf8')) as {
-  externalLevels?: boolean;
-  levels: Array<Record<string, unknown> & { identifier: string }>;
+  levels: Array<Record<string, unknown> & { externalRelPath: string }>;
 };
 
 write('public/maps/split-world.ldtk', {
   ...harborProject,
-  externalLevels: true,
   levels: harborProject.levels.map(level => {
-    write(`public/maps/split-world/${level.identifier}.ldtkl`, level);
+    const source = `examples/assets/maps/${level.externalRelPath}`;
 
-    return { ...level, layerInstances: null, externalRelPath: `split-world/${level.identifier}.ldtkl` };
+    copy(source, `public/maps/${level.externalRelPath}`);
+    copy(source, `public/maps/split-world/${level.externalRelPath}`);
+
+    return { ...level, externalRelPath: `split-world/${level.externalRelPath}` };
   }),
 });
 // A sound sprite sheet beside its audio, named explicitly.
@@ -335,11 +331,10 @@ export const questsType = new QuestsType();
 );
 write(
   'asset-formats.ts',
-  `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
-import { skeletonImport } from '@codexo/exojs/skeleton/formats';
-import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
-import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
-import { tileMapImport, tileMapXmlImport } from '@codexo/exojs-tiled/formats';
+  `import { skeletonImport, soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/assets/formats';
+import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
+import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';
+import { tileMapImport, tileMapXmlImport } from '@codexo/exojs/tiled/formats';
 
 const questsImport: AssetImportFormat = {
   id: 'com.example.quests',
@@ -565,8 +560,8 @@ try {
     );
     check(
       'external Tiled tilesets and templates load relative to the map',
-      ['/game/maps/tiny-dungeon.tsx', '/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(url =>
-        responses.some(response => response.url === url),
+      ['/game/maps/tiny-dungeon.tsj', '/game/maps/tiny-dungeon.tsx', '/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(
+        url => responses.some(response => response.url === url),
       ),
       responses,
     );
@@ -586,7 +581,7 @@ try {
   );
   write(
     'rollup.config.mjs',
-    "import { exojs } from '@codexo/exojs-build';\nimport { tileMapImport } from '@codexo/exojs-tiled/formats';\nimport { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';\n\nexport default { input: 'rollup-entry.js', external: [/^@codexo\\//], plugins: exojs({ assetTypes: [tileMapImport, ldtkMapImport, ldtkProjectImport], assetRoot: 'public' }), output: { file: 'rollup-dist/entry.js', format: 'es' } };\n",
+    "import { exojs } from '@codexo/exojs-build';\nimport { tileMapImport } from '@codexo/exojs/tiled/formats';\nimport { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';\n\nexport default { input: 'rollup-entry.js', external: [/^@codexo\\//], plugins: exojs({ assetTypes: [tileMapImport, ldtkMapImport, ldtkProjectImport], assetRoot: 'public' }), output: { file: 'rollup-dist/entry.js', format: 'es' } };\n",
   );
   succeed('rollup build', process.execPath, [join(consumer, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c']);
 

@@ -13,8 +13,8 @@ import {
   Node3D,
   SpatialView,
   TextureArray3D,
-} from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
+import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
 import { createHierarchyGroups, HIERARCHY_GROUP_CAPACITY, updateHierarchyGroups } from './hierarchy-workload.ts';

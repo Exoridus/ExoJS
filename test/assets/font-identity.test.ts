@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FontAssetOptions } from '#assets/factories/FontFactory';
 import { Loader } from '#assets/Loader';
 import { fontType } from '#assets/types/font';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { createCacheStoreDouble } from './cache-test-doubles';
 

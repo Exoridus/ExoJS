@@ -1,6 +1,6 @@
 # Contributing to ExoJS
 
-Use Node.js 24 and the pnpm version pinned in [package.json](package.json). Start feature work from `next`. Core ships from the repository root, including runtime modules developed under `packages/`. Adapters and tools have their own manifests.
+Use Node.js 24 and the pnpm version pinned in [package.json](package.json). Start feature work from `next`. All engine domains live under `src/` and ship from the repository root. Adapters and tools have their own manifests.
 
 - **New checkout** — [Set up the workspace](#one-time-clone-setup) and [choose checks](#validation).
 - **Changing an API** — Check the [package map](docs/README.md#packages), [import policy](#import-policy) and [distribution rules](#distribution).
@@ -74,14 +74,14 @@ Package-internal imports use Node `package.json#imports` subpath imports — nev
 import { Bounds } from './Bounds'; // same directory only
 import { Vector } from '#math/Vector'; // any other path in THIS package
 import { Application } from '@codexo/exojs'; // another package (public entry)
-import type { Extension } from '@codexo/exojs/extensions';
+import type { Extension } from '@codexo/exojs';
 ```
 
 Forbidden: `../x`, `@/x`, bare `core/x`, `@codexo/exojs/src/x`. ESLint enforces this.
 
-How it resolves: each package maps `#*` in its `package.json#imports` to a package-specific source condition (`./src/*.ts`) and, where the package ships its own tree, to `./dist/esm/*` for consumers. tsc uses `customConditions`, Vitest uses `resolve`/`ssr.resolve.conditions`, and Rolldown uses `resolve.conditionNames` — all pointing `#` at source in-repo. The public `@codexo/exojs` specifiers, including the runtime-module subpaths, map to their sources through `@codexo/exojs-config/typescript/workspace-paths.json` for tsc and through the Vitest aliases.
+How it resolves: each package maps `#*` in its `package.json#imports` to a package-specific source condition (`./src/*.ts`) and, where the package ships its own tree, to `./dist/esm/*` for consumers. tsc uses `customConditions`, Vitest uses `resolve`/`ssr.resolve.conditions`, and Rolldown uses `resolve.conditionNames` — all pointing `#` at source in-repo. The public `@codexo/exojs` specifiers, including domain subpaths, map to their sources through `@codexo/exojs-config/typescript/workspace-paths.json` for tsc and through the Vitest aliases.
 
-Core's shipped `.d.ts` keep their own `#` imports verbatim and resolve through the Core imports map. The runtime modules are different: their sources live in `packages/exojs-<module>/` but ship inside the Core tarball under `dist/esm/<subpath>/`, so the build rewrites every specifier that leaves a module (`@codexo/exojs`, a Core subpath, a sibling module, the module's own `#` imports) to a relative path, in the emitted JavaScript and in the declarations alike. The declaration rewrite is AST-based (`scripts/lib/module-specifiers.ts`) and resolves each specifier the way an installed consumer would, through the Core `exports` map.
+Core's shipped declarations resolve `#` specifiers through its imports map. Domain sources use the same internal imports and declaration build as the rest of Core. Use the public exports map for consuming packages and examples.
 
 ## File layout: one file, one primary symbol
 
@@ -117,8 +117,8 @@ An error class never hides inside the file of the class that throws it. A caller
 After [bootstrap](#one-time-clone-setup), select a workspace by its manifest name. Available commands depend on the package. Run these from the root as separate examples.
 
 ```bash
-pnpm --filter @codexo/exojs build        # Core, including its runtime modules
-pnpm --filter @codexo/exojs-module-particles test
+pnpm --filter @codexo/exojs build
+pnpm exec vitest run test/domains/particles
 pnpm --filter @codexo/exojs-tiled pack
 ```
 
@@ -363,7 +363,7 @@ Do not ratchet a budget repeatedly to circumvent these thresholds. Earlier budge
 ## Distribution
 
 - `@codexo/exojs` ships one runtime with a small root and explicit [domain entries](docs/README.md#packages). Give each public name one canonical home. Use a separate entry when it isolates an optional dependency or represents a distinct API. Adapters such as `@codexo/exojs-tiled` ship separately.
-- A public entry may combine sources from `src/` and private workspace modules under `packages/`. The Core build emits one shared ESM tree. Route imports through the public entry points so consumers share one Core instance. The release roles live in [the release matrix](scripts/release/lockstep-packages.ts).
+- Each engine entry resolves to a source file in `src/`. The Core build emits one shared ESM tree. Route imports through the public entry points so consumers share one Core instance. The release roles live in [the release matrix](scripts/release/lockstep-packages.ts).
 - Packages ship `.js`, `.d.ts` and source maps. The `exports` map defines the public interface. Check the packed declarations under both Bundler and NodeNext resolution.
 - Keep adapter imports side-effect-free. Passing an asset class lets the loader install its type on first use. Register extensions explicitly when a descriptor has only a string ID and the type is not already registered.
 - The synchronized offline snapshot (npm tarballs + versioned ESM vendor trees + examples + built site) is the GitHub Full Release archive.

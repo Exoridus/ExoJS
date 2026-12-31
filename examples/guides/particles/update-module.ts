@@ -1,7 +1,7 @@
-import { type ParticleBatch, UpdateModule } from '@codexo/exojs/vfx';
+import { type ParticleBatch, ParticleUpdateModule } from '@codexo/exojs/vfx';
 
 // #region guide:sway-module
-class Sway extends UpdateModule {
+class Sway extends ParticleUpdateModule {
   override apply(particles: ParticleBatch, dt: number): void {
     const { x: velX } = particles.velocity;
     const { elapsed } = particles.timing;

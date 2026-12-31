@@ -2,8 +2,8 @@
 /// <reference types="@webgpu/types" />
 
 import type { Application, Seconds } from '@codexo/exojs';
-import type { Extension } from '@codexo/exojs/extensions';
-import type { RenderPlanBuilder, WebGl2Backend } from '@codexo/exojs/renderer-sdk';
+import type { Extension } from '@codexo/exojs';
+import type { RenderPlanBuilder, WebGl2Backend } from '@codexo/exojs/rendering/sdk';
 
 export interface ParticleTransferCellOptions {
   version: 'baseline' | 'candidate';
@@ -52,7 +52,7 @@ export const runParticleTransferCell = async ({
     ParticleSystem: new (options: { capacity: number; device?: GPUDevice; simulation?: 'cpu' }) => BenchmarkSystem;
     particlesExtension: Extension;
   };
-  const sdk = (await import(`/${version}/esm/renderer-sdk.js`)) as typeof import('@codexo/exojs/renderer-sdk');
+  const sdk = (await import(`/${version}/esm/renderer-sdk.js`)) as typeof import('@codexo/exojs/rendering/sdk');
   let backend: WebGl2Backend | null = null;
   let device: GPUDevice | null = null;
   let gl: WebGL2RenderingContext | null = null;

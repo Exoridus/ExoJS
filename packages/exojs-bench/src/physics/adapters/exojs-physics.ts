@@ -13,12 +13,12 @@ import type { BodyDesc } from './scene';
 import { describePhysicsScene } from './scene';
 
 /**
- * Native `@codexo/exojs-physics` arm of the physics benchmark.
+ * Native `@codexo/exojs/physics/2d` arm of the physics benchmark.
  *
  * Drives the public API: construct a {@link PhysicsWorld} with gravity, add
  * {@link PhysicsBody} instances carrying a single collider
  * (`BoxShape`/`CircleShape`) via `world.add`, pin bodies with
- * {@link RevoluteJoint} via `world.addJoint`, query with `world.rayCast`, and
+ * {@link RevoluteJoint} via `world.addJoint`, query with `world.castRay`, and
  * advance with `world.step(dt)`. Structural counters read straight off the world
  * (`world.bodies.length`, `world.joints.length`) and its detection backend
  * (`world.backend.contactGraph.solidContacts.length`).
@@ -88,7 +88,7 @@ export const createExoJsPhysicsAdapter = (): PhysicsAdapter => {
       perStep = createPerStepWork(spec, scene, bodies, {
         createBody: desc => createBody(w, desc),
         removeBody: body => w.destroyBody(body),
-        castRay: ray => w.rayCast({ x: ray.x, y: ray.y }, { x: ray.dx, y: ray.dy }, undefined, ray.maxDistance) !== null,
+        castRay: ray => w.castRay({ x: ray.x, y: ray.y }, { x: ray.dx, y: ray.dy }, undefined, ray.maxDistance) !== null,
         // The velocity fields are plain writes and rouse nothing on their own.
         setVelocity: (body, vx, vy) => {
           body.linearVelocityX = vx;

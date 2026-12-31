@@ -7,17 +7,17 @@ import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserIntera
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
 import type { AudioInstrument, InstrumentPlayOptions, InstrumentVoice } from './AudioInstrument';
-import { AudioListener } from './AudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
 import type { MediaAudio } from './MediaAudio';
-import type { Loopable, Pausable, Playable, PlayOptions, RatePitched, Seekable, Voice } from './Playable';
+import type { Loopable, Pausable, Playable, PlayOptions, Preparable, RatePitched, Seekable, Voice } from './Playable';
 import { installVoiceEffects, snapshotEffects, snapshotPlayOptions } from './playbackEffects';
 import { type PlaybackPreparationOptions, PreparedPlayback } from './PreparedPlayback';
 import type { Sound, SoundPlayOptions } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 import { createSpatialSmoothingSettings, type SpatialSmoothingSettings } from './spatialSmoothing';
 import { SpatialZones } from './SpatialZones';
+import { VirtualAudioListener } from './VirtualAudioListener';
 
 /**
  * The signal behind {@link AudioSystem.onUnlock}. A plain one-shot `Signal`
@@ -144,7 +144,7 @@ export const onAudioPlaybackBlocked = new Signal<[system: AudioSystem]>();
 /**
  * Per-{@link Application} owner of the audio mix: three pre-configured
  * {@link AudioBus} instances (`master` ← `music` + `sound`), a single
- * {@link AudioListener} for spatial audio, and a registry of any extra busses
+ * {@link VirtualAudioListener} for spatial audio, and a registry of any extra busses
  * the user constructs.
  *
  * The `AudioContext` is shared process-wide, but each Application owns its own
@@ -157,10 +157,10 @@ export class AudioSystem {
   public readonly master: AudioBus;
   public readonly music: AudioBus;
   public readonly sound: AudioBus;
-  public readonly listener: AudioListener;
+  public readonly listener: VirtualAudioListener;
   /**
    * Tunable smoothing applied to per-frame panner position updates on every
-   * spatial voice, in the same settings object the {@link AudioListener} reads
+   * spatial voice, in the same settings object the {@link VirtualAudioListener} reads
    * its Doppler tuning from. Adjust
    * `smoothing` (the `setTargetAtTime` time constant) or `teleportThreshold`
    * (the snap-instead-of-ramp jump distance) to trade responsiveness against
@@ -266,7 +266,7 @@ export class AudioSystem {
     this.master = new AudioBus('master', { parent: null });
     this.music = new AudioBus('music', { parent: this.master });
     this.sound = new AudioBus('sound', { parent: this.master });
-    this.listener = new AudioListener(this.spatial);
+    this.listener = new VirtualAudioListener(this.spatial);
 
     // Built-ins are also lookup-able via getBus.
     this._registered.set('master', this.master);
@@ -424,11 +424,11 @@ export class AudioSystem {
     source: AudioGenerator,
     options?: PlayOptions & PlaybackPreparationOptions,
   ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
-  public prepare<Source extends Playable>(
-    source: Source,
-    options?: Parameters<Source['createVoice']>[1] & PlaybackPreparationOptions,
-  ): PreparedPlayback<ReturnType<Source['createVoice']>>;
-  public prepare(source: Playable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
+  public prepare<O extends PlayOptions, V extends BaseVoice>(
+    source: Preparable<O, V>,
+    options?: NoInfer<O> & PlaybackPreparationOptions,
+  ): PreparedPlayback<V>;
+  public prepare(source: Preparable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
     this._assertLive('prepare');
     options.signal?.throwIfAborted();
 
@@ -436,12 +436,12 @@ export class AudioSystem {
       throw new Error('Audio must be unlocked before preparing playback.');
     }
 
-    const snapshot = snapshotPlayOptions(source, { ...options, _prepare: true });
-    const voice = source._createPreparedVoice ? source._createPreparedVoice(this, snapshot) : source.createVoice(this, snapshot);
-
-    if (!(voice instanceof BaseVoice) || voice.ended) {
-      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    if (typeof source.createPreparedVoice !== 'function') {
+      throw new TypeError('AudioSystem.prepare requires a source with createPreparedVoice.');
     }
+
+    const snapshot = snapshotPlayOptions(source, options);
+    const voice = BaseVoice._prepareVoice(this, () => source.createPreparedVoice(this, snapshot));
 
     return new PreparedPlayback(voice, voice, options);
   }

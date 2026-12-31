@@ -11,8 +11,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { RUNTIME_MODULES } from './release/lockstep-packages.ts';
-
 // No leading dot: the CI build artifact skips hidden files, and a stamp that
 // never reaches the consuming job would fail every dist-consuming lane.
 export const SOURCE_STAMP_FILE = 'source-stamp.json';
@@ -35,14 +33,8 @@ const listFiles = (dir: string, out: string[]): string[] => {
   return out;
 };
 
-/**
- * The source trees the Core `dist/` is built from: Core's own `src/` and the
- * `src/` of every runtime module compiled into it.
- */
-export const coreSourceRoots = (repoRoot: string): readonly string[] => [
-  resolve(repoRoot, 'src'),
-  ...RUNTIME_MODULES.map(module => resolve(repoRoot, module.dir, 'src')),
-];
+/** Core and all optional runtime domains are compiled from the same source tree. */
+export const coreSourceRoots = (repoRoot: string): readonly string[] => [resolve(repoRoot, 'src')];
 
 /**
  * Hash every file under `sourceDirs`, by relative path and content, in a stable

@@ -1,5 +1,5 @@
 import type { Application, Scene } from '@codexo/exojs';
-import { type RenderPassDescriptor, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { type RenderPassDescriptor, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 
 import type { AdapterIdentity } from '../vfx-performance-report.ts';
 import type { LightingCpuSample, LightingObservation, LightingWindow } from './contracts.ts';

@@ -47,12 +47,12 @@ export const writeCommonFields = (node: SceneNode, out: SerializedNode): void =>
     out.shearY = node.shearY;
   }
 
-  if (node.origin.x !== 0) {
-    out.originX = node.origin.x;
+  if (node.pivot.x !== 0 || (node instanceof Drawable && node.anchor.x !== 0)) {
+    out.originX = node.pivot.x;
   }
 
-  if (node.origin.y !== 0) {
-    out.originY = node.origin.y;
+  if (node.pivot.y !== 0 || (node instanceof Drawable && node.anchor.y !== 0)) {
+    out.originY = node.pivot.y;
   }
 
   if (!node.visible) {
@@ -149,10 +149,10 @@ export const writeCommonFields = (node: SceneNode, out: SerializedNode): void =>
       out.pixelSnapMode = node.pixelSnapMode;
     }
 
-    // The anchor is written alongside the origin it derives, not instead of
+    // The anchor is written alongside the pivot it derives, not instead of
     // it. A node that resolves its layout box lazily (an AnimatedSprite whose
     // frames differ in size) has to know it is anchored before it can re-derive
-    // the origin for a new box; an origin restored on its own leaves the anchor
+    // the pivot for a new box; an pivot restored on its own leaves the anchor
     // at (0, 0) and the pivot goes stale on the next frame change.
     if (node.anchor.x !== 0) {
       out.anchorX = node.anchor.x;
@@ -214,8 +214,8 @@ export const applyCommonFields = (node: SceneNode, data: SerializedNode): void =
     node.shearY = shearY;
   }
 
-  // The anchor is applied BEFORE the origin, and deliberately so: writing the
-  // anchor re-derives the origin from the layout box, so an origin that was
+  // The anchor is applied BEFORE the pivot, and deliberately so: writing the
+  // anchor re-derives the pivot from the layout box, so an pivot that was
   // stored explicitly has to be written afterwards to win. Applying it the
   // other way round would let the anchor silently overwrite a pivot the
   // document recorded.
@@ -231,13 +231,13 @@ export const applyCommonFields = (node: SceneNode, data: SerializedNode): void =
   const originX = readNumber(data, 'originX');
 
   if (originX !== undefined) {
-    node.origin.x = originX;
+    node.pivot.x = originX;
   }
 
   const originY = readNumber(data, 'originY');
 
   if (originY !== undefined) {
-    node.origin.y = originY;
+    node.pivot.y = originY;
   }
 
   if (data.visible === false) {

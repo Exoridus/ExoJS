@@ -4,12 +4,12 @@ import {
   createBox3D,
   createCrystal3D,
   createTorus3D,
+  gpuSpatialVisibility,
   InstancedMesh3D,
   LitMaterial3D,
   type SpatialViewOptions,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
-import { gpuSpatialVisibility } from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { Label } from '@codexo/exojs/ui';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';

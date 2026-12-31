@@ -6,6 +6,7 @@
  * whose import map resolves `@codexo/exojs` and its subpaths to the served
  * `dist/esm` tree, and verifies in a real Chromium that:
  *
+ * - 2D and 3D load independently, with foreign readers fetched only on demand;
  * - every root/subpath import resolves without a bare-specifier error;
  * - all of them share ONE Core instance (class identity across entries, no
  *   duplicate Core copy introduced by the import map);
@@ -22,7 +23,7 @@ import { createServer, type Server } from 'node:http';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { chromium, type Page } from 'playwright';
+import { chromium, type Page, type Request } from 'playwright';
 
 import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
 import { runtimeImportMap } from '../lib/runtime-entries.ts';
@@ -63,16 +64,30 @@ const probeScript = `
     // export the debug tree, so the debug check is between the two module
     // trees that do share DebugLayer (debug and physics).
     report.imports.root = typeof core.Application === 'function';
-    report.identity.physicsDebugDraw = subpaths['debug/physics/2d'].PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
+    report.identity.physicsDebugDraw = subpaths['debug/physics'].PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
     report.identity.tilemapNode = subpaths.tilemap.TileMapNode.prototype instanceof subpaths.rendering.Container;
     report.identity.particles = subpaths.vfx.ParticleSystem.prototype instanceof subpaths.rendering.Drawable;
-    const spatialNode = new subpaths.spatial.Node3D();
+    const spatialNode = new subpaths['rendering/3d'].Node3D();
     report.identity.spatialSignal = spatialNode.onDestroy instanceof core.Signal;
     spatialNode.destroy();
-    const {PhysicsDebug3D}=await import('@codexo/exojs/debug/physics/3d');
-    report.imports.physics3D=typeof subpaths['physics/3d'].PhysicsWorld3D==='function' && typeof PhysicsDebug3D==='function';
-    report.imports.spatialLighting = typeof subpaths['lighting/3d'].ScreenSpaceLighting === 'function';
-    report.imports.spatialClusteredLights = typeof subpaths['lighting/3d'].enableClusteredLights === 'function';
+    const { PhysicsDebug3D } = subpaths['debug/physics'];
+    report.imports.physics3D = typeof subpaths['physics/3d'].PhysicsWorld3D === 'function' && typeof PhysicsDebug3D === 'function';
+    report.imports.spatialLighting = typeof subpaths['rendering/3d'].ScreenSpaceLighting === 'function';
+    report.imports.spatialClusteredLights = typeof subpaths['rendering/3d'].enableClusteredLights === 'function';
+
+    report.identity.aseprite = subpaths.aseprite.AsepriteBinaryAssetType.prototype instanceof subpaths.assets.AssetType;
+    report.identity.tiled = subpaths.tiled.TiledSourceAssetType.prototype instanceof subpaths.assets.AssetType && subpaths['tiled/xml'].TiledXmlSourceAssetType.prototype instanceof subpaths.assets.AssetType;
+    report.identity.ldtk = subpaths.ldtk.LdtkProjectAssetType.prototype instanceof subpaths.assets.AssetType;
+    report.identity.gltf = subpaths.gltf.GltfAssetType.prototype instanceof subpaths.assets.AssetType;
+
+    // One encoded index sequence [0, 1, 2]. The real pool must start its sibling module worker.
+    const pool = new subpaths.gltf.MeshoptWorkerPool({ workers: 1 });
+    try {
+      const decoded = await pool.decodeGltfBufferAsync(3, 2, new Uint8Array([209, 0, 4, 4, 0, 0, 0, 0]), 'INDICES');
+      if (decoded.join(',') !== '0,0,1,0,2,0') report.errors.push('Meshopt worker returned incorrect bytes');
+    } finally {
+      pool.destroy();
+    }
 
     // Compiled JSX imports the runtime by its own specifier; the nodes it builds
     // must be the root entry's classes.
@@ -97,7 +112,7 @@ const html = `<!doctype html>
 <html>
   <body>
     <script type="importmap">${JSON.stringify({ imports: importMap })}</script>
-    <script type="module">${probeScript}</script>
+
   </body>
 </html>`;
 
@@ -158,16 +173,122 @@ const startServer = async (): Promise<{ server: Server; base: string }> => {
   return { server, base: `http://127.0.0.1:${address.port}` };
 };
 
+// Check independent cold requests before importing the entire surface. Navigation
+// and animation intentionally expose both dimensions, unlike solvers and lighting.
+const planar = {
+  rendering: ['Sprite', 'Texture'],
+  input: ['Keyboard'],
+  'lighting/2d': ['LightmapLighting'],
+  'physics/2d': ['PhysicsWorld'],
+  navigation: ['Pathfinder'],
+  animation: ['AnimationClip'],
+};
+const spatial = {
+  'rendering/3d': ['SpatialView', 'Camera3D', 'Mesh3D', 'PbrMaterial3D'],
+  'lighting/3d': ['PointLight3D'],
+  'physics/3d': ['PhysicsWorld3D'],
+  navigation: ['NavigationQuery3D'],
+  animation: ['AnimationClip3D'],
+};
+const readers = {
+  gltf: ['GltfAssetType'],
+  spine: ['convertSpineSkeleton'],
+  aseprite: ['AsepriteAssetType', 'AsepriteBinaryAssetType'],
+  ldtk: ['LdtkProjectAssetType'],
+  tiled: ['TiledSourceAssetType'],
+  'tiled/xml': ['TiledXmlSourceAssetType'],
+  'tiled/formats': ['tileMapXmlImport'],
+};
+
+const importEntries = async (page: Page, entries: Record<string, string[]>): Promise<void> => {
+  await page.evaluate(async checks => {
+    await Promise.all(
+      Object.entries(checks).map(async ([path, symbols]) => {
+        const name = path ? `@codexo/exojs/${path}` : '@codexo/exojs';
+        const entry = await import(name);
+
+        for (const symbol of symbols) {
+          if (typeof entry[symbol] !== (symbol === 'Keyboard' || symbol === 'tileMapXmlImport' ? 'object' : 'function')) {
+            throw new Error(`${name} did not expose ${symbol}`);
+          }
+        }
+      }),
+    );
+  }, entries);
+};
+
+const checkRequests = async (page: Page, mode: '2d' | '3d'): Promise<void> => {
+  const paths = new Set<string>();
+
+  const record = (request: Request): void => {
+    paths.add(new URL(request.url()).pathname);
+  };
+
+  page.on('request', record);
+
+  const check = (label: string, forbidden: readonly string[]): void => {
+    const unexpected = [...paths].filter(path => forbidden.some(prefix => path.startsWith(`/esm/${prefix}`)));
+
+    if (unexpected.length) {
+      throw new Error(`${label} fetched ${unexpected.join(', ')}`);
+    }
+
+    console.log(`verify-esm-importmap: ${label} fetched ${paths.size} unique paths.`);
+  };
+
+  try {
+    await page.goto('/');
+    await importEntries(page, { '': ['Application', 'Scene'], ...(mode === '2d' ? planar : spatial) });
+    check(mode, [
+      'importers/',
+      ...(mode === '2d' ? ['rendering/3d/', 'physics/3d/', 'lighting/3d/', 'vfx/3d/'] : ['physics/2d/', 'lighting/2d/']),
+    ]);
+
+    if (mode === '2d') {
+      await importEntries(page, spatial);
+      check('mixed', ['importers/']);
+
+      const pending = new Set(Object.keys(readers));
+
+      for (const [reader, names] of Object.entries(readers)) {
+        const entry = importMap[`@codexo/exojs/${reader}`];
+
+        if (!entry || paths.has(entry)) {
+          throw new Error(`Missing mapping or eager request for ${reader}`);
+        }
+
+        await importEntries(page, { [reader]: names });
+
+        if (!paths.has(entry)) {
+          throw new Error(`No request for lazy importer ${reader}`);
+        }
+
+        pending.delete(reader);
+        check(
+          reader,
+          [...pending].map(name => `importers/${name}/`),
+        );
+      }
+    }
+  } finally {
+    page.off('request', record);
+  }
+};
+
 const readResult = async (page: Page): Promise<ProbeResult> => {
-  await page.goto('/');
-  await page.waitForFunction(() => window.__IMPORT_MAP_RESULT__ !== undefined, undefined, { timeout: 15_000 });
+  await page.addScriptTag({ type: 'module', content: probeScript });
+  await page.waitForFunction(() => window.__IMPORT_MAP_RESULT__ !== undefined, undefined, { timeout: 45_000 });
 
   return (await page.evaluate(() => window.__IMPORT_MAP_RESULT__)) as ProbeResult;
 };
 
 const main = async (): Promise<void> => {
   const { server, base } = await startServer();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true }).catch(error => {
+    server.close();
+
+    throw error;
+  });
   const page = await browser.newPage({ baseURL: base });
 
   // A bare-specifier fetch failure surfaces as a module-script error before
@@ -176,6 +297,11 @@ const main = async (): Promise<void> => {
   page.on('pageerror', error => pageErrors.push(String(error)));
 
   try {
+    const spatialPage = await browser.newPage({ baseURL: base });
+    spatialPage.on('pageerror', error => pageErrors.push(String(error)));
+    await checkRequests(spatialPage, '3d');
+    await spatialPage.close();
+    await checkRequests(page, '2d');
     const result = await readResult(page);
     const failures: string[] = [];
 
@@ -188,11 +314,11 @@ const main = async (): Promise<void> => {
     }
 
     if (!result.imports.spatialLighting) {
-      failures.push('lighting/3d import did not expose ScreenSpaceLighting');
+      failures.push('rendering/3d import did not expose ScreenSpaceLighting');
     }
 
     if (!result.imports.spatialClusteredLights) {
-      failures.push('lighting/3d import did not expose enableClusteredLights');
+      failures.push('rendering/3d import did not expose enableClusteredLights');
     }
 
     for (const [name, ok] of Object.entries(result.identity)) {
@@ -230,4 +356,4 @@ const main = async (): Promise<void> => {
 };
 
 verifyNativeBasisArtifacts(distEsm, { javaScript: 'basis-workers' });
-main();
+await main();

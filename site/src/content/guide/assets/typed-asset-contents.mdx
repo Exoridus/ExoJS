@@ -132,12 +132,11 @@ export class MapScene extends Scene {
 List the formats in the bundler config. Each format package exports its definitions from a `/formats` entry that loads in Node without a browser, an application or a renderer:
 
 ```ts no-check -- a Vite config of a consumer project
-import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/assets/formats';
-import { skeletonImport } from '@codexo/exojs/skeleton/formats';
-import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { soundSpritesImport, spritesheetImport, skeletonImport } from '@codexo/exojs/assets/formats';
+import { asepriteSheetImport } from '@codexo/exojs/aseprite/formats';
 import { exojs } from '@codexo/exojs-build';
-import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
-import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs/ldtk/formats';
+import { tileMapImport } from '@codexo/exojs/tiled/formats';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -195,10 +194,10 @@ The plugin writes a declaration beside each asset - `world.d.tmj.ts`, `hero.asep
 { "compilerOptions": { "allowArbitraryExtensions": true, "resolveJsonModule": true } }
 ```
 
-For a Tiled project with `@codexo/exojs-tiled` installed, put a map and its external tilesets under `public/` with relative paths intact. Create `asset-formats.ts` at the project root.
+For a Tiled project, put a map and its external tilesets under `public/` with relative paths intact. Create `asset-formats.ts` at the project root.
 
 ```ts
-import { tileMapImport as mapFormat } from '@codexo/exojs-tiled/formats';
+import { tileMapImport as mapFormat } from '@codexo/exojs/tiled/formats';
 
 export default [mapFormat];
 ```
@@ -251,7 +250,7 @@ For each file the module exports a schema and a descriptor named after the file'
 ```ts no-check -- an excerpt of a generated module
 import type { TypedAssetDescriptor } from '@codexo/exojs/assets';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 
 export interface MapsWorldTileMap {
   readonly tileLayers: 'Collision' | 'Ground';

@@ -166,7 +166,7 @@ const positionVertStages = {
   'mesh.vert': () => import('../../../src/rendering/webgl2/shaders/mesh.vert?raw'),
   // Ships from `@codexo/exojs-particles`, not core - core carries no particle
   // stage of its own, so guarding a copy under `src/` would guard nothing.
-  'particle.vert': () => import('../../../packages/exojs-particles/src/renderers/shaders/particle.vert?raw'),
+  'particle.vert': () => import('../../../src/vfx/particles/renderers/shaders/particle.vert?raw'),
   'text.vert': () => import('../../../src/rendering/webgl2/shaders/text.vert?raw'),
   'mask-compose.vert': () => import('../../../src/rendering/webgl2/shaders/mask-compose.vert?raw'),
   'backdrop-blend.vert': () => import('../../../src/rendering/webgl2/shaders/backdrop-blend.vert?raw'),
@@ -176,7 +176,7 @@ const positionVertStages = {
   'sprite-material.vert': async () => ({ default: (await import('#rendering/sprite/materialSources')).spriteVertexGlsl }),
   'sprite-indexed.vert': async () => ({ default: (await import('#rendering/sprite/materialSources')).spriteIndexedVertexGlsl }),
   // Ships from `@codexo/exojs-tilemap`.
-  'tile-chunk.vert': () => import('../../../packages/exojs-tilemap/src/webgl2/shaders/tile-chunk.vert?raw'),
+  'tile-chunk.vert': () => import('../../../src/tilemap/webgl2/shaders/tile-chunk.vert?raw'),
 } as const;
 
 // ---------------------------------------------------------------------------

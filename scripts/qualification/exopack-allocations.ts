@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
+import type { AssetPack as PackInstance } from '../../src/assets/exopack/AssetPack.ts';
 import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
-import type { AssetPack as PackInstance } from '../../src/assets/pack/AssetPack.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
 const PHASES = ['metadata-open', 'loader-mount', 'warm-sparse-reads', 'large-stream'] as const;
@@ -240,7 +240,9 @@ const profileWorkload = async (run: () => Promise<WorkloadResult>) => {
 };
 
 const measureCell = async (phase: Cell) => {
-  const { AssetPack } = (await import(new URL('../../dist/esm/exopack.js', import.meta.url).href)) as typeof import('../../src/exopack.ts');
+  const { AssetPack } = (await import(
+    new URL('../../dist/esm/assets/exopack/index.js', import.meta.url).href
+  )) as typeof import('../../src/assets/exopack/index.ts');
   const { Loader } = (await import(
     new URL('../../dist/esm/assets/index.js', import.meta.url).href
   )) as typeof import('../../src/assets/index.ts');

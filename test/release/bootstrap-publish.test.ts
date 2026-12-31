@@ -36,7 +36,7 @@ describe('bootstrapTargets', () => {
   it('offers every extension and every independent package, and never Core', () => {
     const names = bootstrapTargets().map(target => target.name);
 
-    expect(names).toContain('@codexo/exojs-tiled');
+    expect(names).toContain('@codexo/exojs-react');
     expect(names).toContain('@codexo/exojs-build');
     expect(names).not.toContain('@codexo/exojs');
     // Runtime modules ship inside the Core tarball, so no name of theirs,
@@ -50,7 +50,7 @@ describe('bootstrapTargets', () => {
   it('marks the lockstep line so a caller can tell the two version lines apart', () => {
     const targets = bootstrapTargets();
 
-    expect(targets.find(t => t.name === '@codexo/exojs-tiled')?.lockstep).toBe(true);
+    expect(targets.find(t => t.name === '@codexo/exojs-react')?.lockstep).toBe(true);
     expect(targets.find(t => t.name === '@codexo/exojs-build')?.lockstep).toBe(false);
   });
 });
@@ -96,8 +96,8 @@ describe('bootstrapPublish', () => {
   });
 
   it('refuses a name that is already on the registry and names the path to use instead', () => {
-    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? ok('@codexo/exojs-tiled\n') : ok()));
-    const report = bootstrapPublish('@codexo/exojs-tiled', { dryRun: true, skipBuild: false }, runner, repoRoot);
+    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? ok('@codexo/exojs-react\n') : ok()));
+    const report = bootstrapPublish('@codexo/exojs-react', { dryRun: true, skipBuild: false }, runner, repoRoot);
 
     expect(report.ok).toBe(false);
     expect(report.failedStep).toBe('registry-check');
@@ -286,8 +286,8 @@ describe('bootstrapPublish - release mode, for the packages off the lockstep lin
   });
 
   it('refuses a lockstep package, which the coordinated release owns', () => {
-    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? ok('@codexo/exojs-tiled\n') : ok()));
-    const report = bootstrapPublish('@codexo/exojs-tiled', { dryRun: true, skipBuild: false, mode: 'release' }, runner, repoRoot);
+    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? ok('@codexo/exojs-react\n') : ok()));
+    const report = bootstrapPublish('@codexo/exojs-react', { dryRun: true, skipBuild: false, mode: 'release' }, runner, repoRoot);
 
     expect(report.ok).toBe(false);
     expect(report.reason).toMatch(/coordinated release publishes it/);

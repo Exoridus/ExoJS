@@ -1,8 +1,19 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { Graphics, type RenderingContext, Texture, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, createCylinder3D, createQuad3D, createSphere3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { PbrEnvironment, PbrMaterial3D, type PbrMaterialOptions } from '@codexo/exojs/spatial/pbr';
+import {
+  Camera3D,
+  createBox3D,
+  createCylinder3D,
+  createQuad3D,
+  createSphere3D,
+  Mesh3D,
+  Node3D,
+  PbrEnvironment,
+  PbrMaterial3D,
+  type PbrMaterialOptions,
+  SpatialView,
+} from '@codexo/exojs/rendering/3d';
 import { Button, Label, Slider } from '@codexo/exojs/ui';
 import { siteUITheme, startExample } from '@examples/runtime';
 import { spatialBackend } from '@examples/spatial-showcase';

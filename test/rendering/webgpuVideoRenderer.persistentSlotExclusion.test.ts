@@ -22,7 +22,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Application } from '#core/Application';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Container } from '#rendering/Container';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';

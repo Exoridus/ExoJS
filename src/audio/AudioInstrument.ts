@@ -5,10 +5,11 @@ import { getAudioContext, isAudioContextReady } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
 import { AudioRegion, type AudioRegionOptions } from './AudioRegion';
 import type { AudioSystem } from './AudioSystem';
+import type { BaseVoice } from './BaseVoice';
 import { Envelope } from './Envelope';
 import { validateInstrumentExpression } from './instrumentExpression';
 import { NoopVoice } from './NoopVoice';
-import type { Pausable, Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import type { Pausable, PlayOptions, Preparable, Voice, VoiceProfile } from './Playable';
 import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import type { PlaybackPreparationOptions } from './PreparedPlayback';
 import { type InstrumentLayer, SampleInstrumentVoice } from './SampleInstrumentVoice';
@@ -116,7 +117,7 @@ const groupSeed = (name: string, seed: number): number => {
  * are shared. The instrument owns its played notes, while the caller owns the
  * Sounds and reusable effect defaults.
  */
-export class AudioInstrument implements Playable {
+export class AudioInstrument implements Preparable<InstrumentPlayOptions, BaseVoice & InstrumentVoice> {
   public readonly regions: readonly AudioRegion[];
   public readonly maxVoices: number;
   public readonly velocityGain: NonNullable<AudioInstrumentOptions['velocityGain']>;
@@ -235,6 +236,21 @@ export class AudioInstrument implements Playable {
 
   /** Implements Playable. Start notes through AudioSystem.play. */
   public createVoice(system: AudioSystem, options: InstrumentPlayOptions): InstrumentVoice {
+    return this._createVoice(system, options, false);
+  }
+
+  /** Build a new held voice for {@link AudioSystem.prepare} without invoking ordinary playback. */
+  public createPreparedVoice(system: AudioSystem, options: InstrumentPlayOptions): BaseVoice & InstrumentVoice {
+    const voice = this._createVoice(system, options, true);
+
+    if (!(voice instanceof SampleInstrumentVoice) || voice.ended) {
+      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    }
+
+    return voice;
+  }
+
+  private _createVoice(system: AudioSystem, options: InstrumentPlayOptions, prepare: boolean): InstrumentVoice {
     this._assertLive();
     options = snapshotPlayOptions(this, options);
     const note = options.note ?? 60;
@@ -257,7 +273,7 @@ export class AudioInstrument implements Playable {
 
     const context = getAudioContext();
 
-    if (late === 'skip' && startAt !== undefined && startAt < context.currentTime && !options._prepare) {
+    if (late === 'skip' && startAt !== undefined && startAt < context.currentTime && !prepare) {
       return silence();
     }
 
@@ -273,7 +289,7 @@ export class AudioInstrument implements Playable {
       return silence();
     }
 
-    return this._start(system, bus, context, note, velocity, options, layers) ?? silence();
+    return this._start(system, bus, context, note, velocity, options, layers, prepare) ?? silence();
   }
 
   private _selectionFor(system: AudioSystem, note: number, options: InstrumentPlayOptions): { index: number; seed: number } {
@@ -441,6 +457,7 @@ export class AudioInstrument implements Playable {
     velocity: number,
     options: InstrumentPlayOptions,
     layers: readonly InstrumentLayer[],
+    prepare: boolean,
   ): InstrumentVoice | undefined {
     const { startAt, late } = options;
     const state = this._active.get(system) ?? { owned: new Set<SampleInstrumentVoice>(), started: new Set<SampleInstrumentVoice>() };
@@ -497,7 +514,7 @@ export class AudioInstrument implements Playable {
         output: context.createGain(),
         system,
         bus,
-        prepare: options._prepare === true,
+        prepare,
         volume: options.muted ? 0 : (options.volume ?? 1),
         note,
         noteVelocity: velocity,

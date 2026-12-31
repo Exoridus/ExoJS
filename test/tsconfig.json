@@ -60,13 +60,13 @@
     // tsconfig.examples.json does for the example catalog. Without this the
     // program silently falls back to `dist/`, which makes the result depend on
     // whether the machine has built - green locally, red in CI.
-    "customConditions": [
-      "@codexo/exojs-source",
-      "@codexo/exojs-particles-source",
-      "@codexo/exojs-vfx-source",
-      "@codexo/exojs-spatial-source"
-    ]
+    "customConditions": ["@codexo/exojs-source"]
   },
   "include": ["**/*", "typings.d.ts", "../src/typings.d.ts"],
-  "exclude": ["../dist", "../node_modules"]
+  "exclude": [
+    "../dist",
+    "../node_modules",
+    "domains/audio-fx/fixtures/*.worklet.ts",
+    "domains/tilemap/browser/fixtures/sum-sampler.worker.ts"
+  ]
 }

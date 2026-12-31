@@ -10,7 +10,7 @@ import { describe, expect, test } from 'vitest';
 import { Color } from '#core/Color';
 import { View } from '#rendering/View';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import {
   type ContactBackend,
   type ContactLight,

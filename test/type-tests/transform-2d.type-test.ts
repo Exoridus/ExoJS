@@ -8,7 +8,7 @@ const transform: Transform2D = node.transform;
 const dimension: '2d' = node.transformDimension;
 transform.position.set(1, 2);
 transform.scale.set(2, 3);
-transform.origin.set(4, 5);
+transform.pivot.set(4, 5);
 transform.rotation = 90;
 transform.setShear(10, -5);
 transform.getLocalMatrix(new Matrix());

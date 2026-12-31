@@ -2,14 +2,14 @@
 // Do not edit: rerun `exo assets types <asset-root> --out <this file>` when the assets change.
 
 import type { AnimationEvent } from '@codexo/exojs/animation';
+import { AsepriteSheet } from '@codexo/exojs/aseprite';
 import type { TypedAssetDescriptor } from '@codexo/exojs/assets';
 import { Sound } from '@codexo/exojs/audio';
+import { LdtkMap, LdtkProject } from '@codexo/exojs/ldtk';
 import { Spritesheet } from '@codexo/exojs/rendering';
 import { SkeletonData } from '@codexo/exojs/skeleton';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import type { TileMap, TilePropertyObjectRef, TilePropertyPoint, TilePropertyTileRef } from '@codexo/exojs/tilemap';
-import { AsepriteSheet } from '@codexo/exojs-aseprite';
-import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 export type AudioUiSoundSprites = 'click' | 'hover';
 

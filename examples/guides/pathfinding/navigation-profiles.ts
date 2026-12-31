@@ -1,21 +1,19 @@
 import {
   GridSpace,
   NavigationActions,
+  NavigationAgent3D,
   NavigationConditions,
   type NavigationExecution,
   NavigationGrid,
-  NavigationPolicy,
-  type PathEdge,
-  Pathfinder,
-  WaypointGraph,
-} from '@codexo/exojs/navigation/2d';
-import {
-  NavigationAgent3D,
   type NavigationLink3D,
   type NavigationMesh3D,
   type NavigationMotion3D,
+  NavigationPolicy,
   NavigationQuery3D,
-} from '@codexo/exojs/navigation/3d';
+  type PathEdge,
+  Pathfinder,
+  WaypointGraph,
+} from '@codexo/exojs/navigation';
 
 // #region guide:profile-grid
 const map = GridSpace.from(9, 7, (x, y) => (x === 4 && y >= 2 && y !== 4 ? 0 : 1), { diagonals: 'never' });

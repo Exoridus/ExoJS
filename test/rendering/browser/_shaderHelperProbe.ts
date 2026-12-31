@@ -7,7 +7,7 @@ import { Texture } from '#rendering/texture/Texture';
 import { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
-import { noiseGradient } from '../../../packages/exojs-particles/src/modules/CurlNoise';
+import { noiseGradient } from '../../../src/vfx/particles/modules/CurlNoise';
 import { pixelAt } from './_pixels';
 
 export const probeShader = new Shader({

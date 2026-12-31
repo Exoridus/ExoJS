@@ -1,5 +1,5 @@
 import type { Scene } from '@codexo/exojs';
-import { NavigationScheduler, type NavigationSchedulerOptions, type NavigationSchedulerStats } from '@codexo/exojs/navigation/2d';
+import { NavigationScheduler, type NavigationSchedulerOptions, type NavigationSchedulerStats } from '@codexo/exojs/navigation';
 
 declare const scene: Scene;
 

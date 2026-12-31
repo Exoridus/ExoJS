@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds } from '@codexo/exojs';
 import { Keyboard } from '@codexo/exojs/input';
-import { ForwardLighting, type Lighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
+import { ForwardLighting, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting/2d';
 import { Container, DataTexture, type RenderingContext, ScaleModes, Sprite, Texture, TextureFormat } from '@codexo/exojs/rendering';
 
 // Forward lighting stores the light list in a data texture.
@@ -102,7 +102,7 @@ interface Orbit {
 class ManyLightsScene extends Scene {
   private floor!: Container;
   private markerLayer!: Container;
-  private lighting!: Lighting;
+  private lighting!: ForwardLighting;
   private orbits!: Orbit[];
   private readonly visibleLights = MAX_LIGHTS;
   private draggingFirst = false;

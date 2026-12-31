@@ -193,10 +193,10 @@ describe('audio', { timeout: benchTimeoutMs }, () => {
     }).run(benchRunOptions);
   });
 
-  test('AudioListener._tick() (60 position updates)', async ({ bench }) => {
-    await bench('AudioListener._tick() (60 position updates)', async () => {
-      const { AudioListener } = await import('../../src/audio/AudioListener');
-      const listener = new AudioListener();
+  test('VirtualAudioListener._tick() (60 position updates)', async ({ bench }) => {
+    await bench('VirtualAudioListener._tick() (60 position updates)', async () => {
+      const { VirtualAudioListener } = await import('../../src/audio/VirtualAudioListener');
+      const listener = new VirtualAudioListener();
       listener.target = { x: 0, y: 0 };
 
       for (let j = 0; j < 60; j++) {

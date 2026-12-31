@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { ContainerBlockStore } from '#assets/container/containerBlockStore';
-import { AssetPack, type AssetPackKeyProvider } from '#assets/pack/AssetPack';
-import type { AssetPackSource } from '#assets/pack/AssetPackSource';
+import { AssetPack, type AssetPackKeyProvider } from '#assets/exopack/AssetPack';
+import type { AssetPackSource } from '#assets/exopack/AssetPackSource';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { decodeAssetPackHeader, decodeAssetPackIndex } from '../../packages/exojs-build/src/assetPackFormat';

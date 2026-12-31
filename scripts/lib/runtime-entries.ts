@@ -10,7 +10,7 @@ const sourcePaths = (directory: string): Record<string, string> => {
 
   return Object.fromEntries(
     Object.entries(paths)
-      .filter(([name]) => name === '@codexo/exojs' || name.startsWith('@codexo/exojs/') || name === '@codexo/exojs-module-particles')
+      .filter(([name]) => name === '@codexo/exojs' || name.startsWith('@codexo/exojs/'))
       .map(([name, [source]]) => [name, resolve(dirname(config), source)])
       .sort(([a], [b]) => b!.length - a!.length),
   );

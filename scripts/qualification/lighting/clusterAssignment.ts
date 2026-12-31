@@ -1,12 +1,12 @@
 /** Deterministic Node assignment comparison. Use the browser runner for native uploads and GPU timings. */
 import assert from 'node:assert/strict';
 
-import { Camera3D } from '@codexo/exojs/spatial';
+import { Camera3D } from '@codexo/exojs/rendering/3d';
 
 import {
   ClusteredSpatialLightAssignment,
   spatialLightClusterCount,
-} from '../../../packages/exojs-spatial/src/rendering/lightAssignment/ClusteredSpatialLightAssignment.ts';
+} from '../../../src/rendering/3d/rendering/lightAssignment/ClusteredSpatialLightAssignment.ts';
 import { createLights } from './pointLights.ts';
 
 const frames = 48;

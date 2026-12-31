@@ -6,7 +6,7 @@ coverage
 examples/assets/**
 
 # Byte-exact upstream Khronos payloads; importer tests pin their source hashes.
-packages/exojs-spatial/test/gltf/fixtures/**/*.gltf
+test/domains/spatial/gltf/fixtures/**/*.gltf
 
 # Generated Monaco type shims; their exact shape is pinned by a drift test.
 examples/shared/runtime.d.ts
@@ -29,8 +29,6 @@ test/type-tests/generated/asset-types.generated.ts
 # Generated API collection and fingerprints.
 site/.api-cache/**
 
-# Generated legacy shim packages; `legacy-shims:check` pins them to the generator.
-packages/legacy/**
 
 # The changelog is a historical record with its own gate (`lint:changelog`); its
 # embedded code samples keep the width they were written at.

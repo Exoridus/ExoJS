@@ -32,11 +32,11 @@ const hash = (bytes: Uint8Array | string): string => createHash('sha256').update
 const core =
   "import { Application, Scene } from '@codexo/exojs'; import { Sprite, Texture, Graphics, View } from '@codexo/exojs/rendering';globalThis.core={Application,Scene,Sprite,Texture,Graphics,View};";
 const spatial =
-  "import{Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D}from'@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D};";
+  "import{ Node3D, Camera3D, Mesh3D, LitMaterial3D, InstancedMesh3D, SpatialView, createBox3D } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,Camera3D,Mesh3D,LitMaterial3D,InstancedMesh3D,SpatialView,createBox3D};";
 const cases = {
   'ordinary-2d': core,
   'ordinary-spatial': core + spatial,
-  'spatial-indirect': `${core}${spatial}import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';globalThis.indirect=ScreenSpaceLighting;`,
+  'spatial-indirect': `${core}${spatial}import { ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';globalThis.indirect=ScreenSpaceLighting;`,
 };
 const measurements: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = { schema: 1, status: 'running', measurements };
@@ -78,8 +78,8 @@ try {
         .flatMap(value => Object.entries(value.inputs))
         .filter(([, value]) => value.bytesInOutput > 0)
         .map(([path, value]) => ({ path, bytesInOutput: value.bytesInOutput }));
-      const illuminationModules = modules.filter(value => /dist\/esm\/spatial\/lighting\//.test(value.path));
-      const spatialModules = modules.filter(value => /dist\/esm\/spatial\//.test(value.path));
+      const illuminationModules = modules.filter(value => /dist\/esm\/(?:spatial|rendering\/3d)\/lighting\//.test(value.path));
+      const spatialModules = modules.filter(value => /dist\/esm\/(?:spatial|rendering\/3d)\//.test(value.path));
 
       if (name === 'ordinary-2d') {
         assert(spatialModules.length === 0, 'Spatial code leaked into ordinary 2D consumer.');

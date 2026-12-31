@@ -9,10 +9,7 @@ import type { PlayOptions } from './Playable';
 import { Sound } from './Sound';
 
 /** Live input supports inserts, routing and spatial controls, but no seek, loop or rate transport. */
-export type InputPlayOptions = Omit<
-  PlayOptions,
-  'time' | 'loop' | 'playbackRate' | 'detune' | '_prepare' | '_startHeld' | '_effectDefinitions'
->;
+export type InputPlayOptions = Omit<PlayOptions, 'time' | 'loop' | 'playbackRate' | 'detune' | '_startHeld' | '_effectDefinitions'>;
 
 /** Construction parameters for {@link InputVoice}. */
 export interface InputVoiceInit extends BaseVoiceInit {

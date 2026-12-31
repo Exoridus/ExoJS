@@ -1,5 +1,5 @@
-import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { RenderingContext, View } from '@codexo/exojs/rendering';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/rendering/sdk';
 import { DensitySurface, MetaballField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 

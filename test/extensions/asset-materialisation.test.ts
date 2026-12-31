@@ -5,7 +5,7 @@ import type { AssetSourceCodec } from '#assets/AssetSourceCodec';
 import type { AnyAssetType } from '#assets/AssetType';
 import { AssetType } from '#assets/AssetType';
 import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 // Minimal test asset types
 class TypeA {}

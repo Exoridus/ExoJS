@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
-import { AssetPack } from '#assets/pack/AssetPack';
-import type { AssetPackSource } from '#assets/pack/AssetPackSource';
+import { AssetPack } from '#assets/exopack/AssetPack';
+import type { AssetPackSource } from '#assets/exopack/AssetPackSource';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { AssetPackFile } from '../../packages/exojs-build/src/AssetPackFile';

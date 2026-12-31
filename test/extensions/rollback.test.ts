@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { Loader } from '#assets/Loader';
-import type { RendererBinding } from '#extensions/Extension';
-import { materializeAssetTypes, materializeRendererBindings } from '#extensions/materialize';
+import type { RendererBinding } from '#core/extensions/Extension';
+import { materializeAssetTypes, materializeRendererBindings } from '#core/extensions/materialize';
 import { Drawable } from '#rendering/Drawable';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';

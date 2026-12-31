@@ -11,21 +11,10 @@ import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from 
 
 const declarationConsumer = `
 import { Color, Time } from '@codexo/exojs'; import { Container, Texture } from '@codexo/exojs/rendering';
-import { Matrix4, Vector3 } from '@codexo/exojs/math'; import { Mesh3D, Node3D, SpatialRenderNode3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/spatial';
-import {
-  DistortionSource3D, EffectTimeline3D, EnergyBeam3D, MorphToShape3D, ParticleColliders3D, ParticleEffectLayerType3D,
-  ParticleShape3D, ParticleSystem, ParticleSystem3D, Ribbon3D, ShapeCorrespondence3D, SweptTrail3D,
-  VisualEffect, VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D,
-  type DistortionMode3D, type DistortionSourceOptions3D, type EffectAttachmentSource3D, type EnergyBeamOptions3D,
-  type MorphLookup3D, type MorphToShapeOptions3D, type MorphWriteOptions3D,
-  type ParticleCheckpoint3D, type ParticleCollisionOptions3D, type ParticleDiagnostics3D,
-  type ParticleEffectLayer3D, type ParticleEmission3D, type ParticleGeometryOptions3D,
-  type ParticleMeshOptions3D, type ParticlePrimitiveOptions3D, type ParticleShapeData3D,
-  type ParticleSnapshot3D, type ParticleSubEmission3D, type ParticleSystemOptions3D,
-  type RibbonOptions3D, type ShapeCorrespondenceData3D, type ShapeCorrespondenceOptions3D,
-  type SweptTrailOptions3D, type VisualEffectDocument3D,
-} from '@codexo/exojs/vfx';
-import { spatialVisualEffectImport } from '@codexo/exojs/vfx/formats';
+import { Matrix4, Vector3 } from '@codexo/exojs/math'; import { Mesh3D, Node3D, SpatialRenderNode3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/rendering/3d';
+import { DistortionSource3D, EffectTimeline3D, EnergyBeam3D, MorphToShape3D, ParticleColliders3D, ParticleEffectLayerType3D, ParticleShape3D, ParticleSystem3D, Ribbon3D, ShapeCorrespondence3D, SweptTrail3D, VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D, type DistortionMode3D, type DistortionSourceOptions3D, type EffectAttachmentSource3D, type EnergyBeamOptions3D, type MorphLookup3D, type MorphToShapeOptions3D, type MorphWriteOptions3D, type ParticleCheckpoint3D, type ParticleCollisionOptions3D, type ParticleDiagnostics3D, type ParticleEffectLayer3D, type ParticleEmission3D, type ParticleGeometryOptions3D, type ParticleMeshOptions3D, type ParticlePrimitiveOptions3D, type ParticleShapeData3D, type ParticleSnapshot3D, type ParticleSubEmission3D, type ParticleSystemOptions3D, type RibbonOptions3D, type ShapeCorrespondenceData3D, type ShapeCorrespondenceOptions3D, type SweptTrailOptions3D, type VisualEffectDocument3D } from '@codexo/exojs/vfx/3d';
+import { ParticleSystem, VisualEffect } from '@codexo/exojs/vfx';
+import { spatialVisualEffectImport } from '@codexo/exojs/assets/formats';
 
 const geometry = createBox3D();
 const mesh = new Mesh3D(geometry, new UnlitMaterial3D());
@@ -132,27 +121,28 @@ instance.setParameters({ intensity: 'bright' });
 // @ts-expect-error Authored parameter names are a closed set.
 instance.setParameters({ unknown: 1 });
 
-type PublicVfx = typeof import('@codexo/exojs/vfx');
+type PublicVfx = typeof import('@codexo/exojs/vfx/3d');
 export const privateCpu: 'CpuParticlePopulation3D' extends keyof PublicVfx ? true : false = false;
 export const privateGpu: 'GpuParticlePopulation3D' extends keyof PublicVfx ? true : false = false;
 export const privateRenderer: 'ParticleRenderer3D' extends keyof PublicVfx ? true : false = false;
 // @ts-expect-error Installed exports do not expose internal execution modules.
-import { CpuParticlePopulation3D } from '@codexo/exojs/dist/esm/vfx/spatial/CpuParticlePopulation3D.js';
+import { CpuParticlePopulation3D } from '@codexo/exojs/dist/esm/vfx/3d/CpuParticlePopulation3D.js';
 void CpuParticlePopulation3D;
 `;
 
 const runtimeConsumer = `
 import assert from 'node:assert/strict';
 import { Texture } from '@codexo/exojs/rendering';
-import { Mesh3D, Node3D, SpatialRenderNode3D } from '@codexo/exojs/spatial';
-const legacy = await import(new URL('./node_modules/@codexo/exojs/dist/esm/particles/index.js', import.meta.url));
-import * as vfx from '@codexo/exojs/vfx';
-import { spatialVisualEffectImport } from '@codexo/exojs/vfx/formats';
+import { Mesh3D, Node3D, SpatialRenderNode3D } from '@codexo/exojs/rendering/3d';
+import { ParticleSystem } from './node_modules/@codexo/exojs/dist/esm/vfx/particles/ParticleSystem.js';
+import * as planarVfx from '@codexo/exojs/vfx';
+import * as vfx from '@codexo/exojs/vfx/3d';
+import { spatialVisualEffectImport } from '@codexo/exojs/assets/formats';
 
-for (const [name, value] of Object.entries(legacy)) assert.equal(vfx[name], value, 'canonical 2D export: ' + name);
-assert.equal(vfx.ParticleSystem.rendererBinding, legacy.ParticleSystem.rendererBinding);
-const planar = new vfx.ParticleSystem(Texture.empty, { capacity: 2 });
-assert.ok(planar instanceof legacy.ParticleSystem);
+assert.equal(planarVfx.ParticleSystem, ParticleSystem);
+assert.equal(planarVfx.ParticleSystem.rendererBinding, ParticleSystem.rendererBinding);
+const planar = new planarVfx.ParticleSystem(Texture.empty, { capacity: 2 });
+assert.ok(planar instanceof ParticleSystem);
 planar.destroy();
 
 const source = vfx.ParticleShape3D.fromPoint({ x: 1, y: 2, z: 3 }, 4);
@@ -198,7 +188,7 @@ try {
   assert.ok(instance instanceof Node3D);
   assert.equal(effect.toJSON().dimension, '3d');
   assert.equal(typeof vfx.VisualEffect3D.assetType, 'object');
-  assert.equal(spatialVisualEffectImport.runtime.module, '@codexo/exojs/vfx');
+  assert.equal(spatialVisualEffectImport.runtime.module, '@codexo/exojs/vfx/3d');
   assert.equal(spatialVisualEffectImport.runtime.name, 'VisualEffect3D');
 } finally {
   for (const owned of [ribbon, trail, beam, distortion, instance]) owned.destroy();
@@ -208,10 +198,10 @@ console.log('installed-spatial-vfx: passed');
 
 describe.runIf(
   runsAgainstBuild([
-    'dist/esm/spatial/index.js',
+    'dist/esm/rendering/3d/index.js',
     'dist/esm/vfx/index.js',
     'dist/esm/vfx/index.d.ts',
-    'dist/esm/vfx/spatial/ParticleSystem3D.js',
+    'dist/esm/vfx/3d/ParticleSystem3D.js',
   ]),
 )('installed spatial VFX package', () => {
   let consumer: InstalledConsumer;
@@ -277,7 +267,7 @@ describe.runIf(
   ])('keeps Spatial and spatial GPU execution out of ordinary 2D %s', (name, exports) => {
     const modules = emittedModules(`planar-${name}`, `export { ${exports} } from '@codexo/exojs/vfx';`);
     expect(modules.length).toBeGreaterThan(0);
-    expect(modules.filter(path => /\/dist\/esm\/(?:spatial\/|vfx\/spatial\/)/.test(path))).toEqual([]);
+    expect(modules.filter(path => /\/dist\/esm\/(?:rendering\/3d\/|vfx\/3d\/)/.test(path))).toEqual([]);
     expect(modules.filter(path => /\/vfx\/composition\/[^/]*3D\.js$/.test(path))).toEqual([]);
 
     if (name === 'particles') {
@@ -289,33 +279,29 @@ describe.runIf(
   test('keeps VFX out of ordinary Spatial consumers', () => {
     const modules = emittedModules(
       'spatial-without-vfx',
-      "export { Node3D, Mesh3D, Camera3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/spatial';",
+      "export { Node3D, Mesh3D, Camera3D, UnlitMaterial3D, createBox3D } from '@codexo/exojs/rendering/3d';",
     );
-    expect(modules.some(path => path.endsWith('/spatial/Node3D.js'))).toBe(true);
+    expect(modules.some(path => path.endsWith('/rendering/3d/Node3D.js'))).toBe(true);
     expect(modules.filter(path => /\/dist\/esm\/(?:vfx|particles)\//.test(path))).toEqual([]);
   });
 
   test('keeps fluid, composition, optical effects and trails out of a minimal spatial population', () => {
-    const modules = emittedModules('spatial-particles', "export { ParticleSystem3D } from '@codexo/exojs/vfx';");
-    expect(modules.some(path => path.endsWith('/vfx/spatial/ParticleSystem3D.js'))).toBe(true);
-    expect(modules.some(path => path.endsWith('/spatial/Node3D.js'))).toBe(true);
-    expect(modules.filter(path => /\/vfx\/(?:composition\/|spatial\/(?:optical|trails)\/)/.test(path))).toEqual([]);
+    const modules = emittedModules('spatial-particles', "export { ParticleSystem3D } from '@codexo/exojs/vfx/3d';");
+    expect(modules.some(path => path.endsWith('/vfx/3d/ParticleSystem3D.js'))).toBe(true);
+    expect(modules.some(path => path.endsWith('/rendering/3d/Node3D.js'))).toBe(true);
+    expect(modules.filter(path => /\/vfx\/(?:composition\/|3d\/(?:optical|trails)\/)/.test(path))).toEqual([]);
     expect(
       modules.filter(path =>
         /\/vfx\/(?:Fluid|GpuField|ComputePressure|MultigridPressure|MacCormack|Distortion|Refraction|Density)/.test(path),
       ),
     ).toEqual([]);
-    expect(modules.filter(path => /\/dist\/esm\/(?:particles|lighting)\//.test(path))).toEqual([]);
+    expect(modules.filter(path => /\/dist\/esm\/(?:vfx\/particles|lighting)\//.test(path))).toEqual([]);
   });
 
   test('retains explicitly selected advanced capabilities through the public VFX entry', () => {
     const modules = emittedModules(
       'spatial-advanced',
-      `export {
-        ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D,
-        SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D,
-        VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D, ParticleEffectLayerType3D, EffectTimeline3D
-      } from '@codexo/exojs/vfx';`,
+      `export { ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, VisualEffect3D, VisualEffectInstance3D, VisualEffectSystem3D, ParticleEffectLayerType3D, EffectTimeline3D } from '@codexo/exojs/vfx/3d';`,
     );
 
     for (const name of [
@@ -342,12 +328,14 @@ describe.runIf(
   });
 
   test('keeps native rendering and population execution out of the spatial asset analyzer', () => {
-    const modules = emittedModules('spatial-formats', "export { spatialVisualEffectImport } from '@codexo/exojs/vfx/formats';");
+    const modules = emittedModules('spatial-formats', "export { spatialVisualEffectImport } from '@codexo/exojs/assets/formats';");
     expect(modules.length).toBeGreaterThan(0);
-    expect(modules.filter(path => /\/dist\/esm\/(?:spatial|particles|lighting)\//.test(path))).toEqual([]);
+    expect(modules.filter(path => /\/dist\/esm\/(?:rendering\/3d|vfx\/particles|lighting)\//.test(path))).toEqual([]);
     expect(
       modules.filter(path =>
-        /\/vfx\/(?:spatial\/|composition\/(?:VisualEffect3D|VisualEffectInstance3D|VisualEffectSystem3D)\.js$)/.test(path),
+        /\/vfx\/(?:3d\/(?!composition\/effectValidation3D\.js$)|composition\/(?:VisualEffect3D|VisualEffectInstance3D|VisualEffectSystem3D)\.js$)/.test(
+          path,
+        ),
       ),
     ).toEqual([]);
   });

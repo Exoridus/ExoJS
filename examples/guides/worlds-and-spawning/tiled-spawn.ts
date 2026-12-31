@@ -1,7 +1,7 @@
 import { type LoaderScope } from '@codexo/exojs/assets';
 import { type Container } from '@codexo/exojs/rendering';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import type { MapObjectSpawner } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 // #region guide:tiled-spawn
 export const spawnTiledLevel = async (scope: LoaderScope, spawner: MapObjectSpawner<void, Container>): Promise<void> => {

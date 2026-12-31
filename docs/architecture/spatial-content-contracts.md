@@ -8,15 +8,15 @@ Spatial owns scene preparation, instance records, visibility, draw scheduling, d
 
 ## Optional public entries
 
-| Entry                        | Responsibility                                                         |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `@codexo/exojs/spatial`      | Existing lightweight spatial graph and renderer                        |
-| `@codexo/exojs/gltf`         | Validated glTF/GLB import and reusable model instances                 |
-| `@codexo/exojs/gltf/formats` | Node-safe typed import analysis and stable format identity             |
-| `@codexo/exojs/spatial/pbr`  | Metallic-roughness materials and prepared image-based lighting         |
-| `@codexo/exojs/animation/3d` | Shared spatial skeleton/morph resources and imported animation sources |
+| Entry                        | Responsibility                                                           |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `@codexo/exojs/rendering/3d` | Scene graph, renderer, PBR materials, mesh deformation and morph targets |
+| `@codexo/exojs/gltf`         | Validated glTF/GLB import and reusable model instances                   |
+| `@codexo/exojs/gltf/formats` | Node-safe typed import analysis and stable format identity               |
+| `@codexo/exojs/skeleton/3d`  | Skeleton definitions and joint poses                                     |
+| `@codexo/exojs/animation`    | Imported animation sources, root motion and pose modifiers               |
 
-The ordinary Spatial entry does not import these optional implementations. Runtime imports across these entries resolve to the same installed Core and Spatial modules.
+These entries resolve to the same installed Core package.
 
 ## Geometry and native bindings
 

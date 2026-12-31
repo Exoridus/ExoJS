@@ -1,4 +1,4 @@
-import { GridSpace } from '@codexo/exojs/navigation/2d';
+import { GridSpace } from '@codexo/exojs/navigation';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
 
 declare const ground: TileLayer;

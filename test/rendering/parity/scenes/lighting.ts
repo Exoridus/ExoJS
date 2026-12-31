@@ -27,7 +27,7 @@ import { TextureFormat } from '#rendering/types';
 // Package path rather than the alias: `@codexo/exojs-lighting` is aliased for
 // the browser projects, but a parity scene is imported by the matrix entry
 // point too, and the source path is what both resolve.
-import { ForwardLighting, LitMaterial, NormalMap, PointLight, SpotLight } from '../../../../packages/exojs-lighting/src/index';
+import { ForwardLighting, LitMaterial, NormalMap, PointLight, SpotLight } from '../../../../src/lighting/2d/index';
 import { buildCoordinateTexture } from '../../browser/_selfDescribingFixture';
 import type { Scene } from '../types';
 

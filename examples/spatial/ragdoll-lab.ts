@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
-import { PhysicsDebug3D } from '@codexo/exojs/debug/physics/3d';
+import { PhysicsDebug3D } from '@codexo/exojs/debug/physics';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
 import { PointLight3D } from '@codexo/exojs/lighting/3d';
 import { Vector3 } from '@codexo/exojs/math';
@@ -13,7 +13,7 @@ import {
   type Material3D,
   Node3D,
   UnlitMaterial3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { createRagdoll } from '@examples/ragdoll';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -314,7 +314,7 @@ class RagdollScene extends SpatialShowcaseScene {
     }
 
     const ray = this.view.screenToRay(x, y);
-    const hit = this.physics.raycast(ray.origin, ray.direction, 30);
+    const hit = this.physics.castRay(ray.origin, ray.direction, 30);
     let body = hit?.body;
 
     if (body?.type !== 'dynamic') {

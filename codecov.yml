@@ -79,36 +79,40 @@ component_management:
     - component_id: particles
       name: particles
       paths:
-        - packages/exojs-particles/src/**
+        - src/vfx/particles/**
     - component_id: tilemap
       name: tilemap
       paths:
-        - packages/exojs-tilemap/src/**
+        - src/tilemap/**
     - component_id: tiled
       name: tiled
       paths:
-        - packages/exojs-tiled/src/**
+        - src/importers/tiled/**
     - component_id: physics
       name: physics
       paths:
-        - packages/exojs-physics/src/**
+        - src/physics/**
+        - src/debug/physics/**
     - component_id: tilemap-physics
       name: tilemap-physics
       paths:
-        - packages/exojs-tilemap-physics/src/**
+        - src/tilemap/physics/**
     - component_id: lighting
       name: lighting
       paths:
-        - packages/exojs-lighting/src/**
+        - src/lighting/**
     - component_id: pathfinding
       name: pathfinding
       paths:
-        - packages/exojs-pathfinding/src/**
+        - src/navigation/**
     - component_id: skeleton
       name: skeleton
       paths:
-        - packages/exojs-skeleton/src/**
+        - src/skeleton/**
     - component_id: audio-fx
       name: audio-fx
       paths:
-        - packages/exojs-audio-fx/src/**
+        - src/audio/dsp/**
+        - src/audio/music/**
+        - src/audio/formats/**
+        - src/audio/finite.ts

@@ -10,7 +10,7 @@ import { SPATIAL_INSTALLED_RUNTIME, SPATIAL_INSTALLED_TYPES } from '../../script
 import { runNodeCheck, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js', 'dist/esm/spatial/index.d.ts']))(
+describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/rendering/3d/index.js', 'dist/esm/rendering/3d/index.d.ts']))(
   'installed native spatial package',
   () => {
     let consumer: InstalledConsumer;
@@ -73,7 +73,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
     ])('emits no spatial code or shaders in the ordinary %s consumer', (name, source) => {
       const modules = emittedModules(`pure2d-${name}`, source);
       expect(modules.length).toBeGreaterThan(0);
-      expect(modules.filter(path => path.includes('/dist/esm/spatial/'))).toEqual([]);
+      expect(modules.filter(path => path.includes('/dist/esm/rendering/3d/'))).toEqual([]);
     });
 
     test('keeps spatial rendering, assets and adapters out of a math-only consumer', () => {
@@ -88,26 +88,26 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
     });
 
     test('keeps detail selection opt-in and independent of the renderer', () => {
-      const modules = emittedModules('spatial-lod', "import { GeometryLod } from '@codexo/exojs/spatial';globalThis.lod=GeometryLod;");
-      expect(modules.some(path => path.endsWith('/spatial/GeometryLod.js'))).toBe(true);
-      expect(modules.filter(path => path.includes('/spatial/rendering/'))).toEqual([]);
+      const modules = emittedModules('spatial-lod', "import { GeometryLod } from '@codexo/exojs/rendering/3d';globalThis.lod=GeometryLod;");
+      expect(modules.some(path => path.endsWith('/rendering/3d/GeometryLod.js'))).toBe(true);
+      expect(modules.filter(path => path.includes('/rendering/3d/rendering/'))).toEqual([]);
     });
 
     test('includes GPU visibility only when its optional provider is imported', () => {
       const base =
-        "import {Node3D,SpatialView,InstancedMesh3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,InstancedMesh3D};";
+        "import { Node3D, SpatialView, InstancedMesh3D } from '@codexo/exojs/rendering/3d';globalThis.spatial={Node3D,SpatialView,InstancedMesh3D};";
       const optional = /WebGpuSpatialVisibility|gpuSpatialVisibility|spatialVisibility\.wgsl/;
       expect(emittedModules('spatial-native', base).filter(path => optional.test(path))).toEqual([]);
       const extended = emittedModules(
         'spatial-gpu',
-        `${base}import { gpuSpatialVisibility } from '@codexo/exojs/spatial';globalThis.gpu=gpuSpatialVisibility;`,
+        `${base}import { gpuSpatialVisibility } from '@codexo/exojs/rendering/3d';globalThis.gpu=gpuSpatialVisibility;`,
       );
       expect(extended.some(path => path.includes('WebGpuSpatialVisibility'))).toBe(true);
     });
 
     test('keeps adaptive binning in rendering and out of environment-only consumers', () => {
       const base =
-        "import { Node3D, SpatialView } from '@codexo/exojs/spatial'; import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';globalThis.spatial={Node3D,SpatialView,SpatialEnvironment};";
+        "import { Node3D, SpatialView } from '@codexo/exojs/rendering/3d'; import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';globalThis.spatial={Node3D,SpatialView,SpatialEnvironment};";
       const clustered = /ClusteredSpatialLightAssignment|clustered-lights/;
       const environment = "import { SpatialEnvironment } from '@codexo/exojs/lighting/3d';globalThis.env=new SpatialEnvironment();";
       expect(emittedModules('spatial-environment', environment).filter(path => clustered.test(path))).toEqual([]);
@@ -116,7 +116,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       expect(native).toHaveLength(1);
       const extended = emittedModules(
         'spatial-clustered',
-        `${base}import { enableClusteredLights } from '@codexo/exojs/lighting/3d';globalThis.lights=enableClusteredLights;`,
+        `${base}import { enableClusteredLights } from '@codexo/exojs/rendering/3d';globalThis.lights=enableClusteredLights;`,
       );
       expect(bins(extended)).toEqual(native);
     });

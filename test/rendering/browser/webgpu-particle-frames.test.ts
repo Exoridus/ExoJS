@@ -21,20 +21,15 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Time } from '#core/units';
-import { materializeRendererBindings } from '#extensions/materialize';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import {
-  ApplyForce,
-  ParticleModuleKeyCollisionError,
-  particlesExtension,
-  ParticleSystem,
-} from '../../../packages/exojs-particles/src/index';
+import { ApplyForce, ParticleModuleKeyCollisionError, particlesExtension, ParticleSystem } from '../../../src/vfx/particles/index';
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';

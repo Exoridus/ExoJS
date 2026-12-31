@@ -4,7 +4,7 @@
 // concrete backend renderers, VAOs, shader programs, glyph/text layout helpers)
 // are intentionally NOT here - they live in their own modules under
 // `#rendering/**` and, for the curated public author surface, in
-// `@codexo/exojs/renderer-sdk`.
+// `@codexo/exojs/rendering/sdk`.
 
 export type { BackendRenderPass } from './BackendRenderPass';
 export type { CallbackRenderPassOptions } from './CallbackRenderPass';
@@ -85,7 +85,7 @@ export {
   TextureFormat,
   WrapModes,
 } from './types';
-export type { ViewFollowOptions, ViewFollowTarget, ViewOptions, ViewShakeOptions } from './View';
+export type { ViewOptions } from './View';
 export { View } from './View';
 export type { BloomFilterOptions } from '#rendering/filters/BloomFilter';
 export { BloomFilter } from '#rendering/filters/BloomFilter';

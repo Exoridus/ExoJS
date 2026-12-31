@@ -140,9 +140,9 @@
       "status": "improved",
       "reason": "Preserves bounded rate/lifetime, CPU/GPU routing and system/texture ownership. Varying the primary rate to zero demonstrates that existing particles drain while an independently registered spark emitter continues.",
       "evidence": [
-        "packages/exojs-particles/src/ParticleSystem.ts",
-        "packages/exojs-particles/test/particle-system.test.ts",
-        "packages/exojs-particles/test/particle-system-lifecycle.test.ts",
+        "src/vfx/particles/ParticleSystem.ts",
+        "test/domains/particles/particle-system.test.ts",
+        "test/domains/particles/particle-system-lifecycle.test.ts",
         "examples/particles/emitter-basics.ts",
         "examples/particles/gpu-particles.ts",
         "examples/particles/custom-wgsl-module.ts"

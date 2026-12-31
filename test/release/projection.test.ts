@@ -14,16 +14,12 @@ import {
   projectRelease,
   readProjectionInput,
   satisfiesRange,
-  type ShimFacts,
 } from '../../scripts/release/projection';
 
 const repoRoot = join(import.meta.dirname, '..', '..');
 
 /** The manifests as `next` carried them before the v0.21 cut, at `line`. */
-const fixture = (
-  version: string,
-  options: { demoPeer?: string; shimVersion?: string; forwarderChanged?: boolean } = {},
-): Omit<ProjectionInput, 'version'> => {
+const fixture = (version: string, options: { demoPeer?: string } = {}): Omit<ProjectionInput, 'version'> => {
   const line = version.split('.').slice(0, 2).join('.');
   const adapter = (name: string): ManifestFacts => ({
     name,
@@ -32,25 +28,14 @@ const fixture = (
     version,
     peerDependencies: { '@codexo/exojs': `${line}.x` },
   });
-  const shimVersion = options.shimVersion ?? '0.20.0';
-  const shim = (name: string): ShimFacts => ({
-    name,
-    dir: `packages/legacy/${name.slice('@codexo/'.length)}`,
-    role: 'legacy-shim',
-    version: shimVersion,
-    peerDependencies: { '@codexo/exojs': `${shimVersion.split('.').slice(0, 2).join('.')}.x` },
-    line: '0.20',
-    forwarderChanged: options.forwarderChanged ?? false,
-  });
 
   return {
     lockstep: [
       { name: '@codexo/exojs', dir: '.', role: 'core', version },
-      adapter('@codexo/exojs-tiled'),
+      adapter('@codexo/exojs-example-adapter'),
       adapter('@codexo/exojs-react'),
       { name: 'create-exo-app', dir: 'packages/create-exo-app', role: 'tooling', version },
     ],
-    shims: [shim('@codexo/exojs-tilemap'), shim('@codexo/exojs-physics')],
     independent: [
       { name: '@codexo/exojs-build', dir: 'packages/exojs-build', role: 'tooling', version: '0.1.0' },
       {
@@ -77,24 +62,14 @@ describe('projectRelease - the v0.20 to v0.21 transition', () => {
   const projection = projectRelease({ ...fixture('0.20.0'), version: '0.21.0' });
 
   it('moves every lockstep package and every extension peer to the new line', () => {
-    const lockstep = projection.packages.filter(pkg => pkg.role !== 'legacy-shim');
+    const lockstep = projection.packages;
 
     expect(projection.kind).toBe('minor');
     expect(lockstep.map(pkg => pkg.to)).toEqual(['0.21.0', '0.21.0', '0.21.0', '0.21.0']);
-    expect(lockstep.find(pkg => pkg.name === '@codexo/exojs-tiled')?.peers).toEqual({ '@codexo/exojs': { from: '0.20.x', to: '0.21.x' } });
+    expect(lockstep.find(pkg => pkg.name === '@codexo/exojs-example-adapter')?.peers).toEqual({
+      '@codexo/exojs': { from: '0.20.x', to: '0.21.x' },
+    });
     expect(lockstep.find(pkg => pkg.name === 'create-exo-app')?.peers).toEqual({});
-  });
-
-  it('keeps the legacy shims on 0.20 and reports that they cannot be installed next to the release Core', () => {
-    const shims = projection.packages.filter(pkg => pkg.role === 'legacy-shim');
-
-    expect(shims.every(pkg => pkg.to === '0.20.0' && !pkg.publish && Object.keys(pkg.peers).length === 0)).toBe(true);
-
-    const offLine = projection.findings.find(finding => finding.code === 'legacy-shim-off-line');
-
-    expect(offLine?.severity).toBe('info');
-    expect(offLine?.message).toContain('@codexo/exojs-tilemap@0.20.0 (0.20.x)');
-    expect(offLine?.action).toMatch(/published Core on their own line/);
   });
 
   it('requires the independent demo assets to admit the new Core before the cut', () => {
@@ -121,14 +96,14 @@ describe('projectRelease - the v0.20 to v0.21 transition', () => {
 });
 
 describe('projectRelease - patch and the following minor', () => {
-  it('a patch rewrites no peer and publishes no shim', () => {
+  it('a patch rewrites no peer', () => {
     const patch = projectRelease({ ...fixture('0.21.0', { demoPeer: '0.20.x || 0.21.x' }), version: '0.21.1' });
 
     expect(patch.kind).toBe('patch');
     expect(patch.packages.every(pkg => Object.keys(pkg.peers).length === 0)).toBe(true);
     expect(patch.packages.filter(pkg => pkg.publish).map(pkg => pkg.name)).toEqual([
       '@codexo/exojs',
-      '@codexo/exojs-tiled',
+      '@codexo/exojs-example-adapter',
       '@codexo/exojs-react',
       'create-exo-app',
     ]);
@@ -143,30 +118,6 @@ describe('projectRelease - patch and the following minor', () => {
       from: '0.21.x',
       to: '0.22.x',
     });
-  });
-});
-
-describe('projectRelease - legacy shim lines', () => {
-  it('opens the shim line on the first 0.20 cut', () => {
-    const projection = projectRelease({ ...fixture('0.19.1', { shimVersion: '0.19.1' }), version: '0.20.0' });
-    const shim = projection.packages.find(pkg => pkg.name === '@codexo/exojs-tilemap');
-
-    expect(shim).toMatchObject({ to: '0.20.0', publish: true, peers: { '@codexo/exojs': { from: '0.19.x', to: '0.20.x' } } });
-  });
-
-  it('republishes a shim on its line only when its forwarders changed', () => {
-    const unchanged = projectRelease({ ...fixture('0.20.0'), version: '0.20.1' });
-    const changed = projectRelease({ ...fixture('0.20.0', { forwarderChanged: true }), version: '0.20.1' });
-
-    expect(unchanged.packages.find(pkg => pkg.name === '@codexo/exojs-physics')?.publish).toBe(false);
-    expect(changed.packages.find(pkg => pkg.name === '@codexo/exojs-physics')).toMatchObject({ to: '0.20.1', publish: true });
-  });
-
-  it('after the cut, the shim it set is still due for publication', () => {
-    const current = projectRelease({ ...fixture('0.20.0'), version: '0.20.0' });
-
-    expect(current.kind).toBe('current');
-    expect(current.packages.filter(pkg => pkg.role === 'legacy-shim').every(pkg => pkg.publish)).toBe(true);
   });
 });
 
@@ -248,7 +199,7 @@ describe('applyProjection', () => {
     dir = mkdtempSync(join(tmpdir(), 'exo-projection-'));
     const input = fixture('0.20.0', { demoPeer: '0.20.x || 0.21.x' });
 
-    for (const pkg of [...input.lockstep, ...input.shims, ...input.independent]) {
+    for (const pkg of [...input.lockstep, ...input.independent]) {
       mkdirSync(join(dir, pkg.dir), { recursive: true });
       writeFileSync(
         join(dir, pkg.dir, 'package.json'),
@@ -261,20 +212,19 @@ describe('applyProjection', () => {
 
     expect(written).toEqual([
       'package.json',
-      'packages/exojs-tiled/package.json',
+      'packages/exojs-example-adapter/package.json',
       'packages/exojs-react/package.json',
       'packages/create-exo-app/package.json',
     ]);
 
-    const tiled = JSON.parse(readFileSync(join(dir, 'packages/exojs-tiled/package.json'), 'utf8')) as Record<string, unknown>;
+    const tiled = JSON.parse(readFileSync(join(dir, 'packages/exojs-example-adapter/package.json'), 'utf8')) as Record<string, unknown>;
 
     expect(tiled).toEqual({
-      name: '@codexo/exojs-tiled',
+      name: '@codexo/exojs-example-adapter',
       version: '0.21.0',
       description: 'kept',
       peerDependencies: { '@codexo/exojs': '0.21.x' },
     });
-    expect(JSON.parse(readFileSync(join(dir, 'packages/legacy/exojs-tilemap/package.json'), 'utf8'))).toMatchObject({ version: '0.20.0' });
 
     const reprojected = projectRelease({
       ...input,
@@ -291,9 +241,7 @@ describe('readProjectionInput on this repository', () => {
     const version = (JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
     const projection = projectRelease(readProjectionInput(repoRoot, nextVersions(version).patch));
 
-    expect(projection.packages.filter(pkg => pkg.role !== 'legacy-shim').map(pkg => pkg.name)).toEqual(
-      LOCKSTEP_PACKAGES.map(pkg => pkg.name),
-    );
+    expect(projection.packages.map(pkg => pkg.name)).toEqual(LOCKSTEP_PACKAGES.map(pkg => pkg.name));
     expect(projection.findings.filter(finding => finding.severity === 'error')).toEqual([]);
   });
 });

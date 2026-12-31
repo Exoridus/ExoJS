@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import { createRagdoll } from '../../../examples/shared/ragdoll.ts';
 import { mulberry32 } from './harness.ts';
@@ -802,7 +802,7 @@ export const createScenario = (
           version: '1.0.0',
           dimension: '2d',
           kind: 'reproduction',
-          sourceReference: 'packages/exojs-physics/test/fields.ts buildField(40, 5)',
+          sourceReference: 'test/domains/physics/fields.ts buildField(40, 5)',
           description: '200 2D boxes in 40 5-high resting stacks (TGS-Soft contact baseline)',
           defaultWarmup: 180,
           defaultSteps: 400,
@@ -852,7 +852,7 @@ export const createScenario = (
           version: '1.0.0',
           dimension: '2d',
           kind: 'reproduction',
-          sourceReference: 'packages/exojs-physics/test/fields.ts buildChains(16, 10)',
+          sourceReference: 'test/domains/physics/fields.ts buildChains(16, 10)',
           description: '16 10-link 2D revolute joint chains (160 dynamic links, awake)',
           defaultWarmup: 120,
           defaultSteps: 400,
@@ -923,7 +923,7 @@ export const createScenario = (
           version: '1.0.0',
           dimension: '2d',
           kind: 'reproduction',
-          sourceReference: 'packages/exojs-physics/test/sleeping-perf.test.ts (scaled)',
+          sourceReference: 'test/domains/physics/sleeping-perf.test.ts (scaled)',
           description: '500 settled sleeping 2D boxes + 5 active dynamic movers',
           defaultWarmup: 60,
           defaultSteps: 400,

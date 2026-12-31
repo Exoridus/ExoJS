@@ -41,7 +41,13 @@ interface QueueEntry {
 /** The `Loader` services `AssetResidency` needs but does not own. @internal */
 export interface AssetResidencyHooks {
   /** Resolves a `(type, source, options)` triple to the one canonical identity every fetch and claim is keyed by. */
-  readonly canonicalize: (type: AssetConstructor, source: string, options?: unknown, basePath?: string) => CanonicalAsset;
+  readonly canonicalize: (
+    type: AssetConstructor,
+    source: string,
+    options?: unknown,
+    basePath?: string,
+    scope?: LoaderScope,
+  ) => CanonicalAsset;
   /** Mints the claim scope that owns whatever sub-assets one asset's own load pulls in. */
   readonly createDependencyScope: (asset: CanonicalAsset) => LoaderScope;
   /** Accepted reload notification; the loader allocates its public signal only on demand. */
@@ -675,7 +681,7 @@ export class AssetResidency {
       leafState.begin();
     }
 
-    const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts, claimer._sourceBasePath);
+    const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts, claimer._sourceBasePath, claimer);
     const options = asset.options;
     const key = asset.key;
 

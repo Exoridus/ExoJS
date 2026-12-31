@@ -64,7 +64,7 @@ describe('SceneNode transform cache (post-Transformable inline)', () => {
     node.setPosition(0, 0);
     node.setRotation(0);
     node.setScale(1, 1);
-    node.setOrigin(0, 0);
+    node.setPivot(0, 0);
 
     node.getTransform();
 
@@ -146,7 +146,7 @@ describe('SceneNode transform cache (post-Transformable inline)', () => {
 
     const updateSpy = vi.spyOn(node, 'updateTransform');
 
-    node.origin.set(10, 20);
+    node.pivot.set(10, 20);
 
     const matrix = node.getTransform();
 
@@ -387,8 +387,8 @@ describe('SceneNode anchor → origin propagation', () => {
     drawable.setAnchor(0.5, 0.5);
 
     // anchor 0.5 of a 100x100 local box → origin 50,50.
-    expect(drawable.origin.x).toBe(50);
-    expect(drawable.origin.y).toBe(50);
+    expect(drawable.pivot.x).toBe(50);
+    expect(drawable.pivot.y).toBe(50);
 
     drawable.destroy();
   });
@@ -400,7 +400,7 @@ describe('SceneNode anchor → origin propagation', () => {
 
     drawable.anchor.x = 1;
 
-    expect(drawable.origin.x).toBe(100);
+    expect(drawable.pivot.x).toBe(100);
 
     drawable.destroy();
   });
@@ -414,7 +414,7 @@ describe('SceneNode.destroy() releases all owned resources', () => {
     node.setPosition(1, 2);
     node.setRotation(45);
     node.setScale(2, 3);
-    node.setOrigin(4, 5);
+    node.setPivot(4, 5);
     node.getTransform();
     node.getGlobalTransform();
     node.getBounds();
@@ -431,7 +431,7 @@ describe('SceneNode.destroy() releases all owned resources', () => {
     const transformSpy = vi.spyOn(node['_transform'], 'destroy');
     const positionSpy = vi.spyOn(node['_position'], 'destroy');
     const scaleSpy = vi.spyOn(node['_scale'], 'destroy');
-    const originSpy = vi.spyOn(node['_origin'], 'destroy');
+    const pivotSpy = vi.spyOn(node['_pivot'], 'destroy');
     const flagsSpy = vi.spyOn(node.flags, 'destroy');
     const globalTransformSpy = vi.spyOn(node['_globalTransform'], 'destroy');
     const localBoundsSpy = vi.spyOn(node['_localBounds'], 'destroy');
@@ -444,7 +444,7 @@ describe('SceneNode.destroy() releases all owned resources', () => {
     expect(transformSpy).toHaveBeenCalledTimes(1);
     expect(positionSpy).toHaveBeenCalledTimes(1);
     expect(scaleSpy).toHaveBeenCalledTimes(1);
-    expect(originSpy).toHaveBeenCalledTimes(1);
+    expect(pivotSpy).toHaveBeenCalledTimes(1);
     expect(flagsSpy).toHaveBeenCalledTimes(1);
     expect(globalTransformSpy).toHaveBeenCalledTimes(1);
     expect(localBoundsSpy).toHaveBeenCalledTimes(1);
@@ -523,53 +523,53 @@ describe('SceneNode getBounds caching contract', () => {
 // Skew - API surface
 // ---------------------------------------------------------------------------
 
-describe('SceneNode.skewX / skewY / setSkew — API surface', () => {
-  test('skewX setter assigns value; getter reads it back', () => {
+describe('SceneNode.shearX / shearY / setShear — API surface', () => {
+  test('shearX setter assigns value; getter reads it back', () => {
     const node = new SceneNode();
 
-    node.skewX = 15;
+    node.shearX = 15;
 
-    expect(node.skewX).toBe(15);
+    expect(node.shearX).toBe(15);
 
     node.destroy();
   });
 
-  test('skewY setter assigns value; getter reads it back', () => {
+  test('shearY setter assigns value; getter reads it back', () => {
     const node = new SceneNode();
 
-    node.skewY = -10;
+    node.shearY = -10;
 
-    expect(node.skewY).toBe(-10);
+    expect(node.shearY).toBe(-10);
 
     node.destroy();
   });
 
-  test('setSkew(x, y) sets both axes independently', () => {
+  test('setShear(x, y) sets both axes independently', () => {
     const node = new SceneNode();
 
-    node.setSkew(20, -5);
+    node.setShear(20, -5);
 
-    expect(node.skewX).toBe(20);
-    expect(node.skewY).toBe(-5);
+    expect(node.shearX).toBe(20);
+    expect(node.shearY).toBe(-5);
 
     node.destroy();
   });
 
-  test('setSkew(x) with single argument sets both axes (default-y = x convention)', () => {
+  test('setShear(x) with single argument sets both axes (default-y = x convention)', () => {
     const node = new SceneNode();
 
-    node.setSkew(12);
+    node.setShear(12);
 
-    expect(node.skewX).toBe(12);
-    expect(node.skewY).toBe(12);
+    expect(node.shearX).toBe(12);
+    expect(node.shearY).toBe(12);
 
     node.destroy();
   });
 
-  test('setSkew returns this for chaining', () => {
+  test('setShear returns this for chaining', () => {
     const node = new SceneNode();
 
-    expect(node.setSkew(5, 5)).toBe(node);
+    expect(node.setShear(5, 5)).toBe(node);
 
     node.destroy();
   });
@@ -580,7 +580,7 @@ describe('SceneNode.skewX / skewY / setSkew — API surface', () => {
 // ---------------------------------------------------------------------------
 
 describe('SceneNode.isAlignedBox — skew gating', () => {
-  test('true when rotation=0, skewX=0, skewY=0 (default state)', () => {
+  test('true when rotation=0, shearX=0, shearY=0 (default state)', () => {
     const node = new SceneNode();
 
     expect(node.isAlignedBox).toBe(true);
@@ -588,7 +588,7 @@ describe('SceneNode.isAlignedBox — skew gating', () => {
     node.destroy();
   });
 
-  test('true when rotation=90, skewX=0, skewY=0', () => {
+  test('true when rotation=90, shearX=0, shearY=0', () => {
     const node = new SceneNode();
 
     node.setRotation(90);
@@ -598,45 +598,45 @@ describe('SceneNode.isAlignedBox — skew gating', () => {
     node.destroy();
   });
 
-  test('false when skewX != 0, rotation=0', () => {
+  test('false when shearX != 0, rotation=0', () => {
     const node = new SceneNode();
 
-    node.skewX = 15;
+    node.shearX = 15;
 
     expect(node.isAlignedBox).toBe(false);
 
     node.destroy();
   });
 
-  test('false when skewY != 0, rotation=0', () => {
+  test('false when shearY != 0, rotation=0', () => {
     const node = new SceneNode();
 
-    node.skewY = -5;
+    node.shearY = -5;
 
     expect(node.isAlignedBox).toBe(false);
 
     node.destroy();
   });
 
-  test('false when skewX != 0 even when rotation is a multiple of 90°', () => {
+  test('false when shearX != 0 even when rotation is a multiple of 90°', () => {
     const node = new SceneNode();
 
     node.setRotation(90);
-    node.skewX = 10;
+    node.shearX = 10;
 
     expect(node.isAlignedBox).toBe(false);
 
     node.destroy();
   });
 
-  test('restoring skewX to 0 restores isAlignedBox to true', () => {
+  test('restoring shearX to 0 restores isAlignedBox to true', () => {
     const node = new SceneNode();
 
-    node.skewX = 30;
+    node.shearX = 30;
 
     expect(node.isAlignedBox).toBe(false);
 
-    node.skewX = 0;
+    node.shearX = 0;
 
     expect(node.isAlignedBox).toBe(true);
 
@@ -649,7 +649,7 @@ describe('SceneNode.isAlignedBox — skew gating', () => {
 // ---------------------------------------------------------------------------
 
 describe('SceneNode.updateTransform() — skew matrix coefficients', () => {
-  test('skewX=45°, rotation=0, scale=1: a=1, b=0, c=tan(45°)=1, d=1', () => {
+  test('shearX=45°, rotation=0, scale=1: a=1, b=0, c=tan(45°)=1, d=1', () => {
     // tan(45°) = 1; with rotation=0: cos=1, sin=0.
     // a = sx*cos + tanKx*sin = 1*1 + 1*0 = 1
     // b = sy*sin + tanKy*cos = 1*0 + 0*1 = 0
@@ -657,7 +657,7 @@ describe('SceneNode.updateTransform() — skew matrix coefficients', () => {
     // d = -tanKy*sin + sy*cos = -0 + 1*1 = 1
     const node = new SceneNode();
 
-    node.setSkew(45, 0);
+    node.setShear(45, 0);
 
     const m = node.getTransform();
 
@@ -669,14 +669,14 @@ describe('SceneNode.updateTransform() — skew matrix coefficients', () => {
     node.destroy();
   });
 
-  test('skewY=45°, rotation=0, scale=1: a=1, b=tan(45°)=1, c=0, d=1', () => {
+  test('shearY=45°, rotation=0, scale=1: a=1, b=tan(45°)=1, c=0, d=1', () => {
     // a = sx*cos + 0*sin = 1
     // b = sy*sin + tanKy*cos = 0 + 1*1 = 1
     // c = -sx*sin + 0*cos = 0
     // d = -tanKy*sin + sy*cos = -0 + 1*1 = 1
     const node = new SceneNode();
 
-    node.setSkew(0, 45);
+    node.setShear(0, 45);
 
     const m = node.getTransform();
 
@@ -688,11 +688,11 @@ describe('SceneNode.updateTransform() — skew matrix coefficients', () => {
     node.destroy();
   });
 
-  test('setSkew(0, 0) at rotation=30° produces the same matrix as no skew at rotation=30°', () => {
+  test('setShear(0, 0) at rotation=30° produces the same matrix as no skew at rotation=30°', () => {
     const nodeSkew = new SceneNode();
     const nodeNoSkew = new SceneNode();
 
-    nodeSkew.setSkew(0, 0);
+    nodeSkew.setShear(0, 0);
     nodeSkew.setRotation(30);
     nodeNoSkew.setRotation(30);
 
@@ -716,14 +716,14 @@ describe('SceneNode.updateTransform() — skew matrix coefficients', () => {
 // ---------------------------------------------------------------------------
 
 describe('SceneNode skew — dirty-flag invalidation', () => {
-  test('setting skewX invalidates cache; getTransform recomputes lazily', () => {
+  test('setting shearX invalidates cache; getTransform recomputes lazily', () => {
     const node = new SceneNode();
 
     node.getTransform(); // settle cache
 
     const updateSpy = vi.spyOn(node, 'updateTransform');
 
-    node.skewX = 30;
+    node.shearX = 30;
 
     expect(updateSpy).not.toHaveBeenCalled(); // lazy — no eager recompute
 
@@ -734,16 +734,16 @@ describe('SceneNode skew — dirty-flag invalidation', () => {
     node.destroy();
   });
 
-  test('setting skewX to same value is a no-op and does not dirty the cache', () => {
+  test('setting shearX to same value is a no-op and does not dirty the cache', () => {
     const node = new SceneNode();
 
-    node.setSkew(0, 0);
+    node.setShear(0, 0);
     node.getTransform(); // settle cache
 
     const updateSpy = vi.spyOn(node, 'updateTransform');
 
-    node.skewX = 0;
-    node.skewY = 0;
+    node.shearX = 0;
+    node.shearY = 0;
     node.getTransform();
 
     expect(updateSpy).not.toHaveBeenCalled();
@@ -751,22 +751,22 @@ describe('SceneNode skew — dirty-flag invalidation', () => {
     node.destroy();
   });
 
-  test('setting skewX propagates GlobalTransform invalidation to child', () => {
+  test('setting shearX propagates GlobalTransform invalidation to child', () => {
     const parent = new Container();
     const child = new TestDrawable();
 
     parent.addChild(child);
-    parent.setSkew(0, 0);
+    parent.setShear(0, 0);
     child.setPosition(10, 10);
 
     // Save the numeric c value before mutation. getGlobalTransform() returns the
     // same mutable matrix reference each call, so we capture the primitive number.
     const cBefore = child.getGlobalTransform().c;
 
-    parent.skewX = 45;
+    parent.shearX = 45;
 
     // After invalidation the global transform must recompute.
-    // Parent skewX=45°: local matrix c = tan(45°)·cos(0°) = 1.
+    // Parent shearX=45°: local matrix c = tan(45°)·cos(0°) = 1.
     // Child global c includes parent's contribution → also ≈ 1.
     const cAfter = child.getGlobalTransform().c;
 
@@ -782,36 +782,36 @@ describe('SceneNode skew — dirty-flag invalidation', () => {
 // ---------------------------------------------------------------------------
 
 describe('SceneNode skew — bounds under shear', () => {
-  test('skewX=45° on a 100×100 box doubles the bounds height', () => {
+  test('shearX=45° on a 100×100 box doubles the bounds height', () => {
     const drawable = new TestDrawable();
 
     drawable.setPosition(0, 0);
 
     const unskewedHeight = drawable.getBounds().height;
 
-    drawable.setSkew(45, 0);
+    drawable.setShear(45, 0);
 
     const skewedHeight = drawable.getBounds().height;
 
-    // A 100×100 box with skewX=45° (tanKx=1) transforms to a parallelogram
+    // A 100×100 box with shearX=45° (tanKx=1) transforms to a parallelogram
     // spanning 200px vertically: AABB height goes from 100 to 200.
     expect(skewedHeight).toBeCloseTo(unskewedHeight * 2, 0);
 
     drawable.destroy();
   });
 
-  test('skewY=45° on a 100×100 box doubles the bounds width', () => {
+  test('shearY=45° on a 100×100 box doubles the bounds width', () => {
     const drawable = new TestDrawable();
 
     drawable.setPosition(0, 0);
 
     const unskewedWidth = drawable.getBounds().width;
 
-    drawable.setSkew(0, 45);
+    drawable.setShear(0, 45);
 
     const skewedWidth = drawable.getBounds().width;
 
-    // skewY=45° (tanKy=1) shears horizontally: AABB width goes from 100 to 200.
+    // shearY=45° (tanKy=1) shears horizontally: AABB width goes from 100 to 200.
     expect(skewedWidth).toBeCloseTo(unskewedWidth * 2, 0);
 
     drawable.destroy();
@@ -824,7 +824,7 @@ describe('SceneNode skew — bounds under shear', () => {
 
     const initial = drawable.getBounds().clone();
 
-    drawable.setSkew(45, 0);
+    drawable.setShear(45, 0);
 
     const after = drawable.getBounds();
 

@@ -6,7 +6,7 @@ import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { TextureFormat } from '#rendering/types';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { captureLightmapReadback, type ContactBackend, createContactHost } from './_lightmapContact';
 
 export const testTransmission = (kind: ContactBackend): void => {

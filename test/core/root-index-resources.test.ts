@@ -2,7 +2,7 @@ import * as exo from '@codexo/exojs/assets';
 
 describe('assets exports', () => {
   test('re-exports resource tokens, stores, and the built-in asset types', () => {
-    expect(exo.Json).toBeDefined();
+    expect(exo.JsonAsset).toBeDefined();
     expect(exo.TextAsset).toBeDefined();
     expect(exo.SvgAsset).toBeDefined();
     expect(exo.IndexedDbStore).toBeDefined();

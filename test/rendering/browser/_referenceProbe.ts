@@ -15,8 +15,8 @@
 
 import { UniformType } from '#rendering/uniforms/UniformType';
 
-import transportGlsl from '../../../packages/exojs-lighting/src/backends/shaders/transport.frag';
-import transportWgsl from '../../../packages/exojs-lighting/src/backends/shaders/transport.wgsl';
+import transportGlsl from '../../../src/lighting/2d/backends/shaders/transport.frag';
+import transportWgsl from '../../../src/lighting/2d/backends/shaders/transport.wgsl';
 
 /** Directions the loop can run at most; the count in use is a uniform. */
 export const REFERENCE_MAX_DIRECTIONS = 8192;

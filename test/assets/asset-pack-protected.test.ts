@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AssetPack } from '#assets/pack/AssetPack';
+import { AssetPack } from '#assets/exopack/AssetPack';
 
 import {
   type AssetPackBuildOptions,

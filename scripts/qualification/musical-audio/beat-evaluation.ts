@@ -15,9 +15,9 @@ import { compileFunction } from 'node:vm';
 
 import { build } from 'esbuild';
 
-import { OfflineBeatAnalyser } from '../../../packages/exojs-audio-fx/src/OfflineBeatAnalyser.ts';
-import { computeMirMetrics, matchMirEvents } from '../../../packages/exojs-audio-fx/test/harness/beat-metrics.ts';
-import type { BeatMessage, WorkletMessage } from '../../../packages/exojs-audio-fx/test/harness/beat-sandbox.ts';
+import { OfflineBeatAnalyser } from '../../../src/audio/music/OfflineBeatAnalyser.ts';
+import { computeMirMetrics, matchMirEvents } from '../../../test/domains/audio-fx/harness/beat-metrics.ts';
+import type { BeatMessage, WorkletMessage } from '../../../test/domains/audio-fx/harness/beat-sandbox.ts';
 
 interface FileIdentity {
   readonly url: string;
@@ -139,7 +139,7 @@ if (values.prepare) {
 const bundle = async (revision: string): Promise<{ source: string; commit: string; hash: string }> => {
   const commit = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { cwd: root, encoding: 'utf8' }).trim();
   const result = await build({
-    entryPoints: [join(root, 'packages/exojs-audio-fx/src/worklets/beat-detector.worklet.ts')],
+    entryPoints: [join(root, 'src/audio/dsp/worklets/beatDetector.worklet.ts')],
     bundle: true,
     write: false,
     format: 'iife',
@@ -278,7 +278,14 @@ const quality = (reference: readonly number[], estimates: readonly number[]) => 
 
 const baseline = await bundle(values.baseline);
 const candidate = await bundle(values.candidate);
-const offlineFiles = ['OfflineBeatAnalyser.ts', 'BeatMap.ts', 'dsp/fft.ts', 'dsp/mel.ts', 'dsp/spectralFlux.ts', 'dsp/tempogram.ts'];
+const offlineFiles = [
+  'music/OfflineBeatAnalyser.ts',
+  'music/BeatMap.ts',
+  'dsp/processors/fft.ts',
+  'dsp/processors/mel.ts',
+  'dsp/processors/spectralFlux.ts',
+  'dsp/processors/tempogram.ts',
+];
 const measurements: unknown[] = [];
 const report = {
   schemaVersion: 1,
@@ -291,7 +298,7 @@ const report = {
     candidate: { commit: candidate.commit, bundleSha256: candidate.hash },
     offlineAlgorithm: OfflineBeatAnalyser.algorithm,
     offlineVersion: OfflineBeatAnalyser.version,
-    offlineSource: offlineFiles.map(path => ({ path, sha256: sha256(readFileSync(join(root, 'packages/exojs-audio-fx/src', path))) })),
+    offlineSource: offlineFiles.map(path => ({ path, sha256: sha256(readFileSync(join(root, 'src/audio', path))) })),
   },
   toleranceMs: 70,
   startupTrimSeconds: 0,

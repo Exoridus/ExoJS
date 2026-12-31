@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { GridSpace, Pathfinder } from '@codexo/exojs/navigation/2d';
+import { GridSpace, Pathfinder } from '@codexo/exojs/navigation';
 import { BoxShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { type Texture, TextureRegion } from '@codexo/exojs/rendering';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet, WangSet } from '@codexo/exojs/tilemap';

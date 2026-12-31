@@ -1,8 +1,8 @@
 // @vitest-environment node
 import type { Mock } from 'vitest';
 
-import { BufferAssetPackSource } from '#assets/pack/BufferAssetPackSource';
-import { HttpAssetPackSource } from '#assets/pack/HttpAssetPackSource';
+import { BufferAssetPackSource } from '#assets/exopack/BufferAssetPackSource';
+import { HttpAssetPackSource } from '#assets/exopack/HttpAssetPackSource';
 
 const bytesAt = (offset: number, length: number): Uint8Array<ArrayBuffer> =>
   Uint8Array.from({ length }, (_value, index) => (offset + index) % 251);

@@ -26,7 +26,7 @@ describe('planner changed-file transport', () => {
     const directory = mkdtempSync(resolve(tmpdir(), 'exo-ci-plan-'));
     const file = resolve(directory, 'changed files.json');
     const files = Array.from({ length: 6000 }, (_, index) => `docs/generated/reference/long-public-symbol-${index}.json`);
-    files.push('packages/exojs-audio-fx/src/effect.ts');
+    files.push('src/audio/dsp/effect.ts');
     const json = JSON.stringify(files);
     expect(Buffer.byteLength(json)).toBeGreaterThan(128 * 1024);
 
@@ -783,7 +783,7 @@ describe('plan for a pull request', () => {
 
   it('adds the release dry run when the release tooling or a packed manifest changes', () => {
     expect(ids(pullRequest(['scripts/release/prepare.ts']).verify)).toEqual(['package', 'release']);
-    expect(ids(pullRequest(['packages/exojs-tiled/package.json']).verify)).toEqual(['package', 'release']);
+    expect(ids(pullRequest(['packages/exojs-react/package.json']).verify)).toEqual(['package', 'release']);
     expect(ids(planCi({ eventName: 'push', changedFiles: [], refName: 'next' }).verify)).toEqual(['package', 'create-exo-app']);
   });
 
@@ -803,8 +803,8 @@ describe('plan for a pull request', () => {
   });
 
   it('adds the audio lane for an audio-fx change and the tilemap lane for a tilemap change', () => {
-    expect(ids(pullRequest(['packages/exojs-audio-fx/src/reverb.ts']).test)).toContain('audio');
-    expect(ids(pullRequest(['packages/exojs-tilemap/src/worker.ts']).test)).toContain('tilemap');
+    expect(ids(pullRequest(['src/audio/dsp/reverb.ts']).test)).toContain('audio');
+    expect(ids(pullRequest(['src/tilemap/worker.ts']).test)).toContain('tilemap');
     expect(ids(pullRequest(['src/scene/node.ts']).test)).not.toContain('audio');
   });
 
@@ -847,12 +847,12 @@ describe('the external tarball consumer', () => {
   it.each([
     ['a Core runtime source', 'src/core/Application.ts'],
     ['the Core root barrel', 'src/index.ts'],
-    ['a documented Core subpath entry', 'src/renderer-sdk.ts'],
+    ['a documented Core subpath entry', 'src/rendering/sdk.ts'],
     ['a public rendering barrel', 'src/rendering/public.ts'],
-    ['a physics runtime source', 'packages/exojs-physics/src/PhysicsWorld.ts'],
-    ['the physics barrel', 'packages/exojs-physics/src/index.ts'],
-    ['a tilemap runtime source', 'packages/exojs-tilemap/src/TileLayerNode.ts'],
-    ['the tilemap public barrel', 'packages/exojs-tilemap/src/public.ts'],
+    ['a physics runtime source', 'src/physics/2d/PhysicsWorld.ts'],
+    ['the physics barrel', 'src/physics/2d/index.ts'],
+    ['a tilemap runtime source', 'src/tilemap/TileLayerNode.ts'],
+    ['the tilemap public barrel', 'src/tilemap/public.ts'],
   ])('installs the packed packages for %s change, on a pull request and on a push', (_label, file) => {
     for (const plan of [pullRequest([file]), push([file])]) {
       // The package lane fails on the consumer's own exit code: a plain command
@@ -868,7 +868,7 @@ describe('the external tarball consumer', () => {
 
   it.each([
     ['a contributor document', 'CONTRIBUTING.md'],
-    ['a package README', 'packages/exojs-tilemap/README.md'],
+    ['a package README', 'docs/domains/tilemap.md'],
     ['a guide page', 'site/src/content/guide/assets/tiled-maps.mdx'],
   ])('stays off for %s change', (_label, file) => {
     expect(consumerRuns(pullRequest([file]))).toEqual([]);

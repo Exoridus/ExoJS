@@ -6,16 +6,12 @@ import {
   computeShapeConditioning,
   createStrategyDecision,
   selectCollisionStrategy,
-} from '../../../packages/exojs-physics/src/3d/CollisionStrategy';
-import {
-  computeConservativeToi,
-  ConservativeAdvancementScratch,
-  type SweepMotion,
-} from '../../../packages/exojs-physics/src/3d/ConservativeAdvancement';
-import { ConvexSatScratch } from '../../../packages/exojs-physics/src/3d/ConvexCache';
-import { computeConvexDistance } from '../../../packages/exojs-physics/src/3d/ConvexDistance';
-import { convexMetadata, createConvexHull3D } from '../../../packages/exojs-physics/src/3d/ConvexHull3D';
-import { evaluateConvexSat } from '../../../packages/exojs-physics/src/3d/ConvexSat';
+} from '../../../src/physics/3d/collisionStrategy';
+import { computeConservativeToi, ConservativeAdvancementScratch, type SweepMotion } from '../../../src/physics/3d/conservativeAdvancement';
+import { ConvexSatScratch } from '../../../src/physics/3d/convexCache';
+import { computeConvexDistance } from '../../../src/physics/3d/convexDistance';
+import { convexMetadata, createConvexHull3D } from '../../../src/physics/3d/ConvexHull3D';
+import { evaluateConvexSat } from '../../../src/physics/3d/convexSat';
 import {
   ConvexDistanceScratch,
   createSupportShapeDesc,
@@ -26,7 +22,7 @@ import {
   fillSupportSphere,
   fillSupportTriangle,
   type SupportShapeDesc,
-} from '../../../packages/exojs-physics/src/3d/ConvexSupport';
+} from '../../../src/physics/3d/convexSupport';
 
 interface Vec3 {
   x: number;
@@ -453,15 +449,15 @@ const benchConservativeAdvancementAndStrategy = () => {
 
 const benchShapeCastModule = async (modulePath: string) => {
   const mod = (await import(pathToFileURL(modulePath).href)) as {
-    PhysicsWorld3D: typeof import('../../../packages/exojs-physics/src/3d').PhysicsWorld3D;
-    PhysicsBody3D: typeof import('../../../packages/exojs-physics/src/3d').PhysicsBody3D;
-    CharacterController3D: typeof import('../../../packages/exojs-physics/src/3d').CharacterController3D;
-    BoxShape3D: typeof import('../../../packages/exojs-physics/src/3d').BoxShape3D;
-    SphereShape3D: typeof import('../../../packages/exojs-physics/src/3d').SphereShape3D;
-    CapsuleShape3D: typeof import('../../../packages/exojs-physics/src/3d').CapsuleShape3D;
-    createConvexHull3D: typeof import('../../../packages/exojs-physics/src/3d').createConvexHull3D;
-    createTriangleMesh3D: typeof import('../../../packages/exojs-physics/src/3d').createTriangleMesh3D;
-    createHeightfield3D: typeof import('../../../packages/exojs-physics/src/3d').createHeightfield3D;
+    PhysicsWorld3D: typeof import('../../../src/physics/3d').PhysicsWorld3D;
+    PhysicsBody3D: typeof import('../../../src/physics/3d').PhysicsBody3D;
+    CharacterController3D: typeof import('../../../src/physics/3d').CharacterController3D;
+    BoxShape3D: typeof import('../../../src/physics/3d').BoxShape3D;
+    SphereShape3D: typeof import('../../../src/physics/3d').SphereShape3D;
+    CapsuleShape3D: typeof import('../../../src/physics/3d').CapsuleShape3D;
+    createConvexHull3D: typeof import('../../../src/physics/3d').createConvexHull3D;
+    createTriangleMesh3D: typeof import('../../../src/physics/3d').createTriangleMesh3D;
+    createHeightfield3D: typeof import('../../../src/physics/3d').createHeightfield3D;
   };
 
   const makeDistHull = (seed: number, count: number) => {

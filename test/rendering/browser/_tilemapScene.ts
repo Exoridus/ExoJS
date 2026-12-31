@@ -1,9 +1,9 @@
+import { tiledExtension } from '@codexo/exojs/tiled';
 import type { TileTransform } from '@codexo/exojs/tilemap';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, tilemapExtension, TileProjection, TileSet } from '@codexo/exojs/tilemap';
-import { tiledExtension } from '@codexo/exojs-tiled';
 
-import { materializeRendererBindings } from '#extensions/materialize';
-import { buildSnapshot } from '#extensions/snapshot';
+import { materializeRendererBindings } from '#core/extensions/materialize';
+import { buildSnapshot } from '#core/extensions/snapshot';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';

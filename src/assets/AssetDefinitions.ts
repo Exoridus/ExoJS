@@ -147,11 +147,6 @@ type DeclaredValueAssetKind = {
  * {@link CoreValueAssetKind}s plus every declaration-merged type that opts in
  * with `isValue: true`.
  */
-// `DeclaredValueAssetKind` collapses to `never` in a build that sees no
-// declaration-merged entries (the engine's own `tsc --noEmit`, which compiles
-// `src/` alone), which is exactly when the union member is redundant - but it is
-// load-bearing for any consumer build that DOES see a package augmentation.
-// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents
 export type ValueAssetKind = CoreValueAssetKind | DeclaredValueAssetKind;
 
 // ---------------------------------------------------------------------------

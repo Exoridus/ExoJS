@@ -83,7 +83,7 @@ export const analyticGraphicsFillSuite = <T extends RenderBackend>(fixture: Anal
 
       const mesh = new Mesh({ vertices: fill.vertices, indices: fill.indices, uvs: fill.uvs, material: fill.material });
 
-      mesh.setPosition(32.2, 32.3).setScale(-0.9, 1.1).setRotation(23).setSkew(15, 0);
+      mesh.setPosition(32.2, 32.3).setScale(-0.9, 1.1).setRotation(23).setShear(15, 0);
       const transform = mesh.getGlobalTransform();
       expect(fill.update(transform.a, transform.b, transform.c, transform.d)).toBe(true);
       mesh.recomputeLocalBounds();

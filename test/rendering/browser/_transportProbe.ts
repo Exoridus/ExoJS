@@ -18,10 +18,10 @@ import { DataTexture } from '#rendering/texture/DataTexture';
 import { TextureFormat } from '#rendering/types';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
-import transportGlsl from '../../../packages/exojs-lighting/src/backends/shaders/transport.frag';
-import transportWgsl from '../../../packages/exojs-lighting/src/backends/shaders/transport.wgsl';
-import { TransportGeometry, transportTableWidth } from '../../../packages/exojs-lighting/src/backends/transportGeometry';
-import type { Light } from '../../../packages/exojs-lighting/src/lights/Light';
+import transportGlsl from '../../../src/lighting/2d/backends/shaders/transport.frag';
+import transportWgsl from '../../../src/lighting/2d/backends/shaders/transport.wgsl';
+import { TransportGeometry, transportTableWidth } from '../../../src/lighting/2d/backends/transportGeometry';
+import type { Light } from '../../../src/lighting/2d/lights/Light';
 
 export const PROBE_SIZE = 16;
 

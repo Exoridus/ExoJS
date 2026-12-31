@@ -12,7 +12,7 @@ import {
   SpatialFieldBinding,
   SpatialPlane,
   Sprite3D,
-} from '@codexo/exojs/spatial';
+} from '@codexo/exojs/rendering/3d';
 import { AlphaFadeOverLifetime, FluidField, FluidObstacle, FluidSource, ParticleSystem } from '@codexo/exojs/vfx';
 
 export class HybridLoad {

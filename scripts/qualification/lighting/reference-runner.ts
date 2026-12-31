@@ -48,10 +48,10 @@ const sourceFiles = [
   'scripts/qualification/lighting/reference.ts',
   'scripts/qualification/lighting/reference-runner.ts',
   'scripts/qualification/lighting/selection-gates.json',
-  'packages/exojs-spatial/src/lighting/shaders/rayMarch.frag',
-  'packages/exojs-spatial/src/lighting/shaders/rayMarch.wgsl',
-  'packages/exojs-spatial/src/lighting/shaders/visibilityBitmask.frag',
-  'packages/exojs-spatial/src/lighting/shaders/visibilityBitmask.wgsl',
+  'src/rendering/3d/lighting/shaders/rayMarch.frag',
+  'src/rendering/3d/lighting/shaders/rayMarch.wgsl',
+  'src/rendering/3d/lighting/shaders/visibilityBitmask.frag',
+  'src/rendering/3d/lighting/shaders/visibilityBitmask.wgsl',
 ];
 const sourceHashes = Object.fromEntries(await Promise.all(sourceFiles.map(async path => [path, hash(await readFile(path))])));
 const qualities: ReadonlyArray<{ name: string; settings: ReferenceQuality }> = [

@@ -1,10 +1,10 @@
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 
-import { createDeformationShaderSources } from '../../packages/exojs-spatial/src/deformation/deformationShaderSources';
-import { transmissionBit } from '../../packages/exojs-spatial/src/pbr/pbrLayers';
-import { createPbrShaderSources } from '../../packages/exojs-spatial/src/pbr/pbrShaderSources';
-import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
-import { SpatialShader, type SpatialShaderOptions } from '../../packages/exojs-spatial/src/SpatialShader';
+import { createDeformationShaderSources } from '../../src/rendering/3d/deformation/deformationShaderSources';
+import { transmissionBit } from '../../src/rendering/3d/pbr/pbrLayers';
+import { createPbrShaderSources } from '../../src/rendering/3d/pbr/pbrShaderSources';
+import { spatialShaderSources } from '../../src/rendering/3d/rendering/spatialShaderSources';
+import { SpatialShader, type SpatialShaderOptions } from '../../src/rendering/3d/SpatialShader';
 
 type SpatialSources = Pick<SpatialShaderOptions, 'vertex' | 'fragment' | 'gpu'>;
 

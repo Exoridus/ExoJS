@@ -17,9 +17,11 @@ const fixture = (): string => {
     'src',
     'examples/shared',
     'examples/assets',
-    'packages/exojs-aseprite/src',
-    'packages/exojs-particles/src',
-    'packages/exojs-skeleton/src',
+    'src/importers/aseprite',
+    'src/vfx/particles',
+    'src/skeleton',
+    'packages/exojs-assets',
+    'src/importers/tiled',
     'site/src',
   ];
 
@@ -32,10 +34,10 @@ const fixture = (): string => {
   writeFileSync(join(root, 'examples/example.ts'), 'export const scene = 1;');
   writeFileSync(join(root, 'examples/examples.json'), '{}');
   writeFileSync(join(root, 'examples/assets/sprite.png'), 'image-bytes');
-  writeFileSync(join(root, 'packages/exojs-particles/package.json'), '{"version":"0.20.0"}');
-  writeFileSync(join(root, 'packages/exojs-particles/src/index.ts'), 'export const particles = 1;');
-  writeFileSync(join(root, 'packages/exojs-skeleton/package.json'), '{"version":"0.20.0"}');
-  writeFileSync(join(root, 'packages/exojs-skeleton/src/index.ts'), 'export const skeleton = 1;');
+  writeFileSync(join(root, 'src/importers/tiled/index.ts'), 'export const tiled = 1;');
+  writeFileSync(join(root, 'src/vfx/particles/index.ts'), 'export const particles = 1;');
+  writeFileSync(join(root, 'packages/exojs-assets/package.json'), '{"version":"0.20.0"}');
+  writeFileSync(join(root, 'src/skeleton/index.ts'), 'export const skeleton = 1;');
 
   return root;
 };
@@ -64,7 +66,7 @@ describe('gallery runtime fingerprint', () => {
     mkdirSync(join(root, 'src/a'));
     writeFileSync(join(root, 'src/a/x.ts'), 'export const x = 1;');
     writeFileSync(join(root, 'src/aB.ts'), 'export const b = 1;');
-    expect(getGalleryRuntimeFingerprint(root)).toBe('06091ab042cc5f70ed0af05b3fe0cff73b1505d3846f4473b8a2264e55e7d1f1');
+    expect(getGalleryRuntimeFingerprint(root)).toBe('3a77d5acea11ed95ce5bb4135bdc99816b6af99f47f46508cdef18464fd5cb9d');
   });
 
   it.each([
@@ -72,11 +74,11 @@ describe('gallery runtime fingerprint', () => {
     'examples/example.ts',
     'examples/examples.json',
     'examples/assets/sprite.png',
-    'packages/exojs-aseprite/src/binary.ts',
-    'packages/exojs-particles/src/index.ts',
-    'packages/exojs-particles/package.json',
-    'packages/exojs-skeleton/src/index.ts',
-    'packages/exojs-skeleton/package.json',
+    'src/importers/aseprite/binary.ts',
+    'src/vfx/particles/index.ts',
+    'src/importers/tiled/index.ts',
+    'src/skeleton/index.ts',
+    'packages/exojs-assets/package.json',
     'package.json',
   ])('invalidates captures when %s changes', file => {
     const root = fixture();
@@ -85,26 +87,17 @@ describe('gallery runtime fingerprint', () => {
     expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
   });
 
-  it.each([
-    ['exojs-spatial', 'src/index.ts'],
-    ['exojs-spatial', 'src/native.wgsl'],
-    ['exojs-spatial', 'package.json'],
-    ['exojs-vfx', 'src/index.ts'],
-    ['exojs-vfx', 'src/native.wgsl'],
-    ['exojs-vfx', 'package.json'],
-  ])('invalidates native captures when %s/%s changes', (packageName, file) => {
-    const root = fixture();
-    const packageRoot = join(root, 'packages', packageName);
-    mkdirSync(join(packageRoot, 'src'), { recursive: true });
-    writeFileSync(join(packageRoot, 'src/index.ts'), 'export const native = 1;');
-    writeFileSync(join(packageRoot, 'src/native.wgsl'), 'fn nativeValue() -> f32 { return 1.0; }');
-    writeFileSync(join(packageRoot, 'package.json'), '{"version":"0.20.0","exports":{".":"./dist/index.js"}}');
-    const before = getGalleryRuntimeFingerprint(root);
-
-    writeFileSync(
-      join(packageRoot, file),
-      file === 'package.json' ? '{"version":"0.20.0","exports":{".":"./dist/native.js"}}' : 'changed native content',
-    );
-    expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
-  });
+  it.each(['src/rendering/3d', 'src/vfx', 'src/importers/tiled', 'packages/exojs-assets/src'])(
+    'invalidates native captures when shaders in %s change',
+    directory => {
+      const root = fixture();
+      const source = join(root, directory);
+      mkdirSync(source, { recursive: true });
+      const shader = join(source, 'native.wgsl');
+      writeFileSync(shader, 'fn nativeValue() -> f32 { return 1.0; }');
+      const before = getGalleryRuntimeFingerprint(root);
+      writeFileSync(shader, 'fn nativeValue() -> f32 { return 2.0; }');
+      expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
+    },
+  );
 });

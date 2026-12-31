@@ -11,7 +11,7 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';

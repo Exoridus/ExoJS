@@ -9,14 +9,7 @@ import { createExecRunner } from '../../scripts/release/command-runner.ts';
 import { resolveSiteBuild } from './write-site-build.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const packageDirectories = [
-  '.',
-  'packages/exojs-tiled',
-  'packages/exojs-ldtk',
-  'packages/exojs-aseprite',
-  'packages/exojs-assets',
-  'packages/exojs-build',
-];
+const packageDirectories = ['.', 'packages/exojs-assets', 'packages/exojs-build'];
 
 // pnpm resolves workspace ranges concurrently. Only dependency maps are unordered;
 // changing the order of conditional exports would change module resolution.

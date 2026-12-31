@@ -4,8 +4,16 @@ import { PointLight3D, SpatialEnvironment } from '@codexo/exojs/lighting/3d';
 import { Vector3 } from '@codexo/exojs/math';
 import type { PhysicsBody3D } from '@codexo/exojs/physics/3d';
 import { BloomFilter, type RenderingContext, RenderTexture, Texture, TextureFormat, View } from '@codexo/exojs/rendering';
-import { Camera3D, createBox3D, createQuad3D, Mesh3D, Node3D, SpatialView, UnlitMaterial3D } from '@codexo/exojs/spatial';
-import { PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
+import {
+  Camera3D,
+  createBox3D,
+  createQuad3D,
+  Mesh3D,
+  Node3D,
+  PbrMaterial3D,
+  SpatialView,
+  UnlitMaterial3D,
+} from '@codexo/exojs/rendering/3d';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 import { DAWN, daylight, MIDNIGHT, NIGHT_HOUR } from './daylight';

@@ -124,14 +124,9 @@ it('collects module dependencies including runtime subpaths, adapters and inline
   project.files['src/value.ts'] = {
     kind: 'text',
     content:
-      'import { world } from "@codexo/exojs/physics/2d";\nimport { map } from "@codexo/exojs-tiled";\nimport source from "./task.ts?worker";\nexport { assets } from "@codexo/exojs-assets";',
+      'import { world } from "@codexo/exojs/physics/2d";\nimport { TiledMap } from "@codexo/exojs/tiled";\nimport source from "./task.ts?worker";\nexport { assets } from "@codexo/exojs-assets";',
   };
-  expect(getProjectPackageDependencies(project)).toEqual([
-    '@codexo/exojs',
-    '@codexo/exojs-assets',
-    '@codexo/exojs-build',
-    '@codexo/exojs-tiled',
-  ]);
+  expect(getProjectPackageDependencies(project)).toEqual(['@codexo/exojs', '@codexo/exojs-assets', '@codexo/exojs-build']);
 });
 
 it('requires independent package provenance instead of assigning the engine version to content and tooling', async () => {

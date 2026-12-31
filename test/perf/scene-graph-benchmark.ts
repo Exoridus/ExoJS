@@ -246,7 +246,7 @@ for (const mode of ['translation', 'rotation-scale', 'shear'] as const) {
           } else if (mode === 'rotation-scale') {
             node.setRotation((frame + i) % 360).setScale(1 + (frame % 7) * 0.1, 0.5 + (i % 11) * 0.1);
           } else {
-            node.setSkew((frame % 31) - 15, ((frame + i) % 29) - 14);
+            node.setShear((frame % 31) - 15, ((frame + i) % 29) - 14);
           }
 
           node.getBounds();

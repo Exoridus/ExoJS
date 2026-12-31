@@ -8,7 +8,7 @@
  * package-internal paths, cross-package `/src` deep imports, and (for Core)
  * extension-package imports.
  * @param {{ internalDirs?: string[], forbidExtensions?: boolean }} [opts]
- * @returns {object[]}
+ * @returns {{ group: string[], message: string }[]}
  */
 export function createImportBoundaries(opts = {}) {
   const { internalDirs = [], forbidExtensions = true } = opts;

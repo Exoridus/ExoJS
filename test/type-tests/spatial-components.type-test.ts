@@ -1,5 +1,5 @@
 import { BehaviorComponent, Component, type ComponentClass, type ComponentNode, Scene, type SceneNode, type Seconds } from '@codexo/exojs';
-import { type Mesh3D, type Node3D } from '@codexo/exojs/spatial';
+import { type Mesh3D, type Node3D } from '@codexo/exojs/rendering/3d';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;

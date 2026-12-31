@@ -2,6 +2,7 @@ import { Application, Color, ManualCanvasSizing, Scene, type Seconds } from '@co
 import { type LoaderScope } from '@codexo/exojs/assets';
 import { type Music, type Sound, type Voice } from '@codexo/exojs/audio';
 import { AudioAnalyser } from '@codexo/exojs/audio/dsp';
+import { ldtkExtension, LdtkMap } from '@codexo/exojs/ldtk';
 import { type Rectangle } from '@codexo/exojs/math';
 import {
   AnimatedSprite,
@@ -18,10 +19,9 @@ import {
   Texture,
   View,
 } from '@codexo/exojs/rendering';
-import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
+import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs/tiled';
+import { type TileMap, TileMapNode, TileMapObjectKind } from '@codexo/exojs/tilemap';
 import { assets } from '@codexo/exojs-assets';
-import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
-import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 import { catalogMediaUrl } from '../shared/asset-browser/media.js';
@@ -1837,9 +1837,9 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
       for (const object of layer.objects) {
         count += 1;
 
-        if (object.kind === ObjectKind.Point) {
+        if (object.kind === TileMapObjectKind.Point) {
           objects.drawCircle(object.x, object.y, 6);
-        } else if (object.kind === ObjectKind.Ellipse) {
+        } else if (object.kind === TileMapObjectKind.Ellipse) {
           objects.drawEllipse(object.x + object.width / 2, object.y + object.height / 2, object.width / 2, object.height / 2);
         } else {
           objects.drawRectangle(object.x, object.y, object.width, object.height);
@@ -2512,7 +2512,7 @@ const spritesheetSnippet = (
     : `[${state.frames.map(name => JSON.stringify(name)).join(', ')}].map(name => sheet.getFrame(name))`;
   const aseprite = item.atlasKey === 'animations.cinderAtlas';
   const imports = aseprite
-    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs-aseprite';"]
+    ? ["import { AnimatedSprite } from '@codexo/exojs/rendering';", "import { AsepriteSheet } from '@codexo/exojs/aseprite';"]
     : ["import { AnimatedSprite, Spritesheet } from '@codexo/exojs/rendering';"];
   const load = aseprite
     ? `    const { spritesheet: sheet } = await this.loader.load({ type: AsepriteSheet, source: assets.${item.atlasKey}.source });`
@@ -2540,7 +2540,7 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { LdtkMap } from '@codexo/exojs-ldtk';",
+          "import { LdtkMap } from '@codexo/exojs/ldtk';",
         ],
         `  override async load(): Promise<void> {
     // Tileset paths resolve against the world's URL, so load it from the catalog's absolute source.
@@ -2554,7 +2554,7 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { TiledTileMapAssetType } from '@codexo/exojs-tiled';",
+          "import { TiledTileMapAssetType } from '@codexo/exojs/tiled';",
         ],
         `  override async load(): Promise<void> {
     // Tileset images resolve against the map's URL, so load it from the catalog's absolute source.

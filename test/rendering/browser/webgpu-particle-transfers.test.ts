@@ -1,24 +1,24 @@
 import { Time } from '@codexo/exojs';
 import {
-  DeathModule,
   type ParticleBatch,
   type ParticleDeathContext,
+  ParticleDeathModule,
   particlesExtension,
   ParticleSystem,
-  UpdateModule,
+  ParticleUpdateModule,
 } from '@codexo/exojs/vfx';
 
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { CollideWithPlane } from '../../../packages/exojs-particles/src/modules/CollideWithPlane';
-import { MorphToShape } from '../../../packages/exojs-particles/src/modules/MorphToShape';
-import { ParticleShape } from '../../../packages/exojs-particles/src/sampling/ParticleShape';
-import { ShapeCorrespondence } from '../../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
+import { CollideWithPlane } from '../../../src/vfx/particles/modules/CollideWithPlane';
+import { MorphToShape } from '../../../src/vfx/particles/modules/MorphToShape';
+import { ParticleShape } from '../../../src/vfx/particles/sampling/ParticleShape';
+import { ShapeCorrespondence } from '../../../src/vfx/particles/sampling/ShapeCorrespondence';
 import { createWebGl2TestBackend, createWebGpuTestBackend } from './_backendSetup';
 
-class SeedColor extends UpdateModule {
+class SeedColor extends ParticleUpdateModule {
   public override apply(particles: ParticleBatch): void {
     for (let i = 0; i < particles.count; i++) {
       if (particles.isAlive(i)) {
@@ -39,7 +39,7 @@ class SeedColor extends UpdateModule {
   }
 }
 
-class CaptureDeaths extends DeathModule {
+class CaptureDeaths extends ParticleDeathModule {
   public readonly records: ParticleDeathContext[] = [];
 
   public override onDeath(_system: ParticleSystem, death: ParticleDeathContext): void {

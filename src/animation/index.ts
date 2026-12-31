@@ -1,3 +1,4 @@
+export * from './3d/index';
 export type {
   AnimationClipDefinition,
   AnimationEasingName,

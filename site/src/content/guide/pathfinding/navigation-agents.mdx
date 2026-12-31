@@ -11,8 +11,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 A path is a list of points. Getting an actor along it — progressing from waypoint to waypoint, slowing down onto the destination, sliding along walls, noticing that the route went stale — is the part every game used to write itself. Three pieces cover it, each usable on its own:
 
 - [`KinematicMovementComponent`](/ExoJS/api/kinematic-movement-component/) in `@codexo/exojs/physics/2d` performs motion: it moves a kinematic body in the direction it is told, stops at colliders and slides along them.
-- [`NavigationAgentComponent`](/ExoJS/api/navigation-agent-component/) in `@codexo/exojs/navigation/2d` decides motion: it plans routes through any navigation space and tells a movement where to go next.
-- [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) in `@codexo/exojs/navigation/2d` turns a tile layer into a navigation space that keeps up with edits.
+- [`NavigationAgentComponent`](/ExoJS/api/navigation-agent-component/) in `@codexo/exojs/navigation` decides motion: it plans routes through any navigation space and tells a movement where to go next.
+- [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) in `@codexo/exojs/navigation` turns a tile layer into a navigation space that keeps up with edits.
 
 None of them imports another. The agent talks to its movement through the [`NavigationMovement`](/ExoJS/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
 
@@ -27,7 +27,7 @@ A kinematic body ignores contacts — it goes wherever its velocity takes it, th
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.shapeCast`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
+`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.castShape`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
 
 A command lasts exactly one world step. Stop issuing it and the body stops; there is no velocity to clear when the controlling code is disabled. `blocked` and `contactNormal` report what stopped the last step.
 
@@ -75,6 +75,14 @@ Issue `follow` once when the hunter picks a target. The agent reads that target 
 The agent reads its own position, its target and its destination in navigation coordinates, and hands its movement directions in the same space. Pass the physics body as `position` rather than relying on the node: the node is where the body was last drawn, and with a projected or interpolated presentation that is a different place.
 </Callout>
 
+## Sharing a route provider
+
+Use `new NavigationDomain(grid, { query, search })` from `@codexo/exojs/navigation` when a group needs its own search policy. A `RouteQuery<GridSpace>` accepts only grids. A domain built from a waypoint graph preserves the type of its edge data. Attach `domain.createAgent(movement)` to each actor. Pass `{ query: anotherPlanner }` as the second argument to override the provider for one agent. Omit the domain query to share a lazily created `Pathfinder`.
+
+For a preview, call `agent.routes.findPathBetween(x, y, goalX, goalY)`. This synchronous call uses the agent's bound space and leaves its current route unchanged. Pass any preview search options directly as a fifth argument. A provider must return independent results, including the space revision, costs, edge payloads, partial status and actual number of expanded nodes. Detach agents before disposing any resources you supplied.
+
+The latest command owns the route. If a query calls `stop()` or redirects the agent, the old result is discarded and the agent skips steering for that step.
+
 ## Sharing a query allowance across a scene
 
 Per-agent staggering spreads automatic replans across fixed steps. A [`NavigationScheduler`](/ExoJS/api/navigation-scheduler/) caps the combined number of queries. Register it in `scene.systems` and the scene's agents discover it automatically. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
@@ -86,7 +94,7 @@ Per-agent staggering spreads automatic replans across fixed steps. A [`Navigatio
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-The constructor accepts `NavigationSchedulerOptions`. Its `maxQueriesPerStep` must be a positive safe integer. It limits complete `Pathfinder.findPathBetween` calls in each scheduler fixed phase, including catch-up steps within one rendered frame. Each agent has at most one queued request. A newer goal replaces the queued work while keeping its FIFO position; the latest target, position and navigation revision are read when that slot is serviced. Applications can keep formation placement, destination reservations and command priorities in their own systems while sharing this allowance for engine path searches.
+The constructor accepts `NavigationSchedulerOptions`. Its `maxQueriesPerStep` must be a positive safe integer. It limits complete `findPathBetween` calls in each scheduler fixed phase, including catch-up steps within one rendered frame. Each agent has at most one queued request. A newer goal replaces the queued work while keeping its FIFO position; the latest target, position and navigation revision are read when that slot is serviced. Applications can keep formation placement, destination reservations and command priorities in their own systems while sharing this allowance for engine path searches.
 
 Scheduling adds a deliberate phase boundary. Agents queue in their component fixed phase, the scheduler searches in the subsequent system phase, and agents apply completed results in their next component fixed phase. A request at the front therefore starts steering one component phase later than synchronous planning; a busy queue adds further fixed steps. `agent.planning` is `true` while a query is queued or a completed result is awaiting consumption. It is `false` before a command has reached the component phase, and while its scheduler is unavailable. The existing `status` still describes the last navigation outcome, so a first queued command can have `status === 'idle'` and `planning === true`.
 

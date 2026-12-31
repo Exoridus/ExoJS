@@ -8,7 +8,7 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import { TextAsset } from '#assets/tokens';
 import { textType } from '#assets/types/data';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 
 import { type CacheStoreDouble, createCacheStoreDouble } from './cache-test-doubles';
 import { testAssetType } from './test-asset-type';

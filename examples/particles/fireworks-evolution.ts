@@ -12,9 +12,9 @@ import {
   Drag,
   particlesExtension,
   ParticleSystem,
-  Range,
   SpawnOnEvent,
   TrailParticles,
+  UniformDistribution,
 } from '@codexo/exojs/vfx';
 import { startExample } from '@examples/runtime';
 
@@ -33,7 +33,7 @@ class FireworksEvolutionScene extends Scene {
   private readonly embers = new ParticleSystem({ capacity: 7200 });
   private readonly launchBurst = new BurstSpawn({
     schedule: [{ time: 0, count: 54 }],
-    lifetime: new Range(0.65, 1.15),
+    lifetime: new UniformDistribution(0.65, 1.15),
     velocity: ConeDirection.omni(125, 265),
     scale: new Constant(new Vector(7, 7)),
   });
@@ -90,7 +90,7 @@ class FireworksEvolutionScene extends Scene {
         this.embers,
         new BurstSpawn({
           schedule: [{ time: 0, count: 4 }],
-          lifetime: new Range(0.6, 1.25),
+          lifetime: new UniformDistribution(0.6, 1.25),
           velocity: ConeDirection.omni(16, 55),
           scale: new Constant(new Vector(4, 4)),
         }),

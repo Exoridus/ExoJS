@@ -1,6 +1,6 @@
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
@@ -61,7 +61,7 @@ const reset = (): void => {
     const drawing = drawings[index]!;
     drawing.clear();
     drawing.mask = null;
-    drawing.setPosition(0, 0).setScale(1).setRotation(0).setSkew(0, 0);
+    drawing.setPosition(0, 0).setScale(1).setRotation(0).setShear(0, 0);
     drawing.lineColor = colors[index % colors.length]!;
     drawing.lineWidth = 12;
     drawing.strokeOptions = {

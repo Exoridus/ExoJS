@@ -1,0 +1,36 @@
+/**
+ * Acoustic contract for the Granular worklet in real Web Audio. Granular uses
+ * Math.random for grain scheduling (not stubbable in-browser), so these assert
+ * robust, relative properties rather than exact values: the effect renders
+ * non-trivial output, and normalizeGain tames the density-driven loudness boost.
+ * The exact normalizeGain math is covered deterministically in the jsdom eval
+ * test (granular-processor.test.ts).
+ */
+
+import granularWorkletSource from '../../../../src/audio/dsp/worklets/granular.worklet.ts?worklet';
+import { renderWorklet, rms, tail } from './_audio-harness';
+
+describe('Granular worklet — real Web Audio', () => {
+  const granularRms = async (opts: { density: number; normalizeGain: boolean }): Promise<number> => {
+    const out = await renderWorklet({
+      source: granularWorkletSource,
+      processorName: 'exojs-granular',
+      processorOptions: { bufferSeconds: 2, normalizeGain: opts.normalizeGain },
+      params: { grainSize: 0.05, density: opts.density, spread: 0.5, pitchMin: 1, pitchMax: 1 },
+      inputFreq: 440,
+      durationSeconds: 2,
+    });
+
+    return rms(tail(out, 1));
+  };
+
+  it('renders non-trivial granular output', async () => {
+    expect(await granularRms({ density: 100, normalizeGain: false })).toBeGreaterThan(0.05);
+  });
+
+  it('normalizeGain tames the high-density loudness boost', async () => {
+    const normalized = await granularRms({ density: 200, normalizeGain: true });
+    const raw = await granularRms({ density: 200, normalizeGain: false });
+    expect(normalized).toBeLessThan(raw);
+  });
+});

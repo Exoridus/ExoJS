@@ -9,7 +9,7 @@ Native spatial models share their authored geometry, joint definitions, inverse 
 | `SkeletonDefinition3D` | Shared source node indices and inverse bind matrices                     | Explicitly destroyed after its poses. Construction copies input. Missing inverse binds are identities.                             |
 | `SkinWeights3D`        | Shared vertex joint indices, normalized weights, and cached joint bounds | Explicitly destroyed after meshes. Four and eight influences are supported; other influence counts fail.                           |
 | `MorphTargets3D`       | Shared position, normal, and tangent deltas                              | Explicitly destroyed after meshes. Construction copies input; absent attributes remain absent.                                     |
-| `SpatialAnimationClip` | Shared immutable keyframes and event definitions                         | Owned by normal JavaScript lifetime. Binding creates only per-controller channel indices and sampling scratch.                     |
+| `AnimationClip3D`      | Shared immutable keyframes and event definitions                         | Owned by normal JavaScript lifetime. Binding creates only per-controller channel indices and sampling scratch.                     |
 | `SkeletonPose3D`       | Per-instance references to native joint nodes and cached joint matrices  | Destroying the pose does not destroy its definition, nodes, or attachments.                                                        |
 | `MorphWeights3D`       | Per glTF node, shared by that node's primitive meshes                    | Destroyed by the model instance. Different instances have independent weights.                                                     |
 | `MeshDeformation3D`    | Per-mesh palette and resource bindings                                   | Borrows geometry, skin, pose, morph targets, and weights.                                                                          |
@@ -31,9 +31,9 @@ The relevant format requirements are the Khronos glTF [skin and joint rules](htt
 
 ## Animation binding
 
-`SpatialAnimationClip` accepts channels containing a source node index, a property, times, flattened values, an item size, and `STEP`, `LINEAR`, or `CUBICSPLINE` interpolation. Translation and scale have three values, rotations four, and morph channels one value per target. Inputs are copied once. Nonnegative strictly increasing times, output sizes, finite values, duplicate node/property channels, and nonzero quaternion keys are validated before binding.
+`AnimationClip3D` accepts channels containing a source node index, a property, times, flattened values, an item size, and `STEP`, `LINEAR`, or `CUBICSPLINE` interpolation. Translation and scale have three values, rotations four, and morph channels one value per target. Inputs are copied once. Nonnegative strictly increasing times, output sizes, finite values, duplicate node/property channels, and nonzero quaternion keys are validated before binding.
 
-`SpatialModelAnimationTarget` binds native numeric channels using these paths:
+`ModelAnimationTarget3D` binds native numeric channels using these paths:
 
 | Property      | Path examples                                                                          |
 | ------------- | -------------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ A controller owns the union of channels its configured sources bind, following t
 
 Sampling clamps independently to each channel's first and last key. Exact timestamps use that key. Linear rotation interpolation uses shortest-arc spherical interpolation. Cubic data stores each key's in-tangent, value, and out-tangent; Hermite derivatives are multiplied by segment duration in seconds. Cubic quaternion tangents are neither normalized nor independently sign-flipped. The interpolated quaternion is normalized after the cubic calculation. A cubic curve that produces a zero quaternion is rejected when sampled. These choices follow Khronos [animation interpolation](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#appendix-c-animation-sampler-interpolation-modes).
 
-Use `createSpatialAnimationController` for imported clips. It returns an ordinary `AnimationController` after checking rotation layer contracts. Quaternion override sources align successive contributions to the current layer's accumulated orientation. Before the native layer fold, the spatial target normalizes the quaternion sum and the orientation below, then aligns their hemispheres while preserving source coverage and layer weights. This handles full-turn quaternions, partial layers, and short crossfades across 180 degrees without depending on the previous frame's sign. These are normalized linear blends, not spherical interpolation across layers. The optional `AnimationTarget.animationLayerBlending` hook leaves ordinary scalar targets on their existing arithmetic path. Masks must assign equal weights to all four rotation components; prefixes such as `nodes/3` or `nodes/3/rotation` express this directly. Additive quaternion composition and split rotation masks are rejected. Numeric additive translation, scale, and morph layers retain the native controller's offset semantics. Mask callbacks must be pure. Directly constructing the general controller bypasses these imported-clip checks and leaves custom source/layer correctness to its author.
+Use `createModelAnimationController3D` for imported clips. It returns an ordinary `AnimationController` after checking rotation layer contracts. Quaternion override sources align successive contributions to the current layer's accumulated orientation. Before the native layer fold, the spatial target normalizes the quaternion sum and the orientation below, then aligns their hemispheres while preserving source coverage and layer weights. This handles full-turn quaternions, partial layers, and short crossfades across 180 degrees without depending on the previous frame's sign. These are normalized linear blends, not spherical interpolation across layers. The optional `AnimationTarget.animationLayerBlending` hook leaves ordinary scalar targets on their existing arithmetic path. Masks must assign equal weights to all four rotation components; prefixes such as `nodes/3` or `nodes/3/rotation` express this directly. Additive quaternion composition and split rotation masks are rejected. Numeric additive translation, scale, and morph layers retain the native controller's offset semantics. Mask callbacks must be pure. Directly constructing the general controller bypasses these imported-clip checks and leaves custom source/layer correctness to its author.
 
 ## Attachments, bounds, and invalidation
 
@@ -60,10 +60,10 @@ Individual rendering is the default. Each primitive owns a mutable palette and w
 
 ## Sharing pose storage and draws
 
-Use one `PoseAtlas3D` from `@codexo/exojs/animation/3d` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
+Use one `PoseAtlas3D` from `@codexo/exojs/animation` per compatible primitive. For a group of instances of one glTF model in the same scene, enroll matching mesh indices before the first view. Keep the atlases alive for the lifetime of the group.
 
 ```ts
-import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/animation/3d';
+import { DeformedMesh3D, PoseAtlas3D } from '@codexo/exojs/rendering/3d';
 import type { GltfInstance } from '@codexo/exojs/gltf';
 
 function groupActors(actors: readonly GltfInstance[]) {
@@ -93,4 +93,4 @@ See [Moon Rush](../../examples/spatial/moon-rush.ts) ([open in Playground](https
 
 Mixed joint handedness does not admit one global front-face correction; the effective render basis uses identity in that case. Skinning can also fold individual triangles through each other. These are geometry properties, not a promise of per-triangle winding repair. Exact CPU triangle picking continues to use authored geometry and does not execute deformation shaders. Resource limits such as texture dimensions remain backend admission checks rather than silent truncation.
 
-Numerical tests in `packages/exojs-spatial/test/deformation/spatial-deformation.test.ts` check analytic palettes with nonidentity mesh transforms, non-joint ancestors, inverse binds, morph-before-skin order, all eight influences, independent instances, signed morph bounds, snapshots, invalid data, and lifetime. `packages/exojs-spatial/test/animation/spatial-model-animation.test.ts` checks native scheduling and events, exact STEP keys, independent sampler ranges, cubic derivative duration, quaternion interpolation, independent playback, masks, and explicit unsupported layer failures. The CPU vertex evaluator in tests is an independent reference and is not part of rendering.
+Numerical tests in `test/domains/spatial/deformation/spatial-deformation.test.ts` check analytic palettes with nonidentity mesh transforms, non-joint ancestors, inverse binds, morph-before-skin order, all eight influences, independent instances, signed morph bounds, snapshots, invalid data, and lifetime. `test/domains/spatial/animation/spatial-model-animation.test.ts` checks native scheduling and events, exact STEP keys, independent sampler ranges, cubic derivative duration, quaternion interpolation, independent playback, masks, and explicit unsupported layer failures. The CPU vertex evaluator in tests is an independent reference and is not part of rendering.

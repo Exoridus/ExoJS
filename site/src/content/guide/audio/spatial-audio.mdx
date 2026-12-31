@@ -17,7 +17,7 @@ Sources are panned with the Web Audio `equalpower` model — right for a top-dow
 
 ## The listener
 
-The [`AudioListener`](/ExoJS/api/audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
+The [`VirtualAudioListener`](/ExoJS/api/virtual-audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
 
 ```ts
 import { type Application, SceneNode } from '@codexo/exojs';

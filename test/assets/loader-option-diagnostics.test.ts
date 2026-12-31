@@ -5,8 +5,8 @@ import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
 import type { LoaderScope } from '#assets/LoaderScope';
 import type { Sound } from '#audio/Sound';
+import { materializeAssetTypes } from '#core/extensions/materialize';
 import { logger, LogSeverity } from '#core/Logger';
-import { materializeAssetTypes } from '#extensions/materialize';
 
 import { testAssetType } from './test-asset-type';
 

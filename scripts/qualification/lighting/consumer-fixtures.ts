@@ -1,8 +1,8 @@
 /** Public installed-package consumers; no source aliases or internal module imports. */
 export const LIGHTING_INSTALLED_TYPES = `
 import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial'; import { type SpatialIllumination } from '@codexo/exojs/lighting/3d';
-import { ScreenSpaceLighting, type ScreenSpaceLightingMetrics, type ScreenSpaceLightingOptions, type ScreenSpaceLightingQuality, type ScreenSpaceLightingTechnique } from '@codexo/exojs/lighting/3d';
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d'; import { type SpatialIllumination } from '@codexo/exojs/rendering/3d';
+import { ScreenSpaceLighting, type ScreenSpaceLightingMetrics, type ScreenSpaceLightingOptions, type ScreenSpaceLightingQuality, type ScreenSpaceLightingTechnique } from '@codexo/exojs/rendering/3d';
 
 const quality: ScreenSpaceLightingQuality = 'high';
 const technique: ScreenSpaceLightingTechnique = 'ray-march';
@@ -32,8 +32,8 @@ world.destroy();
 export const LIGHTING_INSTALLED_RUNTIME = `
 import assert from 'node:assert/strict';
 import { RenderTexture, TextureFormat } from '@codexo/exojs/rendering';
-import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
-import { ScreenSpaceLighting } from '@codexo/exojs/lighting/3d';
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
+import { ScreenSpaceLighting } from '@codexo/exojs/rendering/3d';
 
 const light = new ScreenSpaceLighting({ enabled: false, quality: 'high' });
 const root = new Node3D();

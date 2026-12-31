@@ -42,7 +42,7 @@ For ordinary clears use `pass.clear(color)`. A raw backend command is responsibl
 
 ## Contribute a drawable renderer
 
-Use `@codexo/exojs/renderer-sdk` for the abstract renderer bases and binding helpers. Do not subclass a concrete internal sprite or mesh renderer: its private data path is not an extension contract.
+Use `@codexo/exojs/rendering/sdk` for the abstract renderer bases and binding helpers. Do not subclass a concrete internal sprite or mesh renderer: its private data path is not an extension contract.
 
 A renderer connects to a backend, records compatible drawables, flushes recorded work, and disconnects to release GPU resources. The registry resolves one renderer per drawable constructor and can follow the prototype chain. Contribute a new drawable type or branch inside its renderer; do not assume that registering a second renderer for the same constructor silently replaces the first.
 
@@ -187,4 +187,4 @@ Report readback capabilities separately from renderability. The `uint8` mode ret
 
 ### The underscore
 
-A member with a leading underscore is engine plumbing. Use the `@codexo/exojs/renderer-sdk` exports and documented extension contracts. A method you discover by following a private import or reading an engine implementation is outside that surface.
+A member with a leading underscore is engine plumbing. Use the `@codexo/exojs/rendering/sdk` exports and documented extension contracts. A method you discover by following a private import or reading an engine implementation is outside that surface.

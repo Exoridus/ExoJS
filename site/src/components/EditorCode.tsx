@@ -1441,31 +1441,16 @@ const getTypingsForVersion = (versionId: string): Promise<ReadonlyArray<ExtraLib
   return pending;
 };
 
-// Extension packages whose declarations the editor registers alongside core, so
-// examples that import `@codexo/exojs-tiled` & co. type-check instead of
-// reporting ts2307 "Cannot find module". These always load from the current
-// vendored copy (extension typings are not vendored per historical version).
-const EXTENSION_PACKAGES: ReadonlyArray<{ baseUrl: string; packageName: string }> = [
-  { baseUrl: 'vendor/exojs-tiled/', packageName: '@codexo/exojs-tiled' },
-  { baseUrl: 'vendor/exojs-aseprite/', packageName: '@codexo/exojs-aseprite' },
-  { baseUrl: 'vendor/exojs-ldtk/', packageName: '@codexo/exojs-ldtk' },
-  { baseUrl: 'vendor/exojs-assets/', packageName: '@codexo/exojs-assets' },
-];
-
+// Importer types come from the engine's subpath shims. The example catalog
+// is an independent asset library and keeps its own declaration tree.
 const loadTypingsForVersion = async (versionId: string): Promise<ReadonlyArray<ExtraLib>> => {
-  const [shared, exojs, extensions] = await Promise.all([
+  const [shared, exojs, assets] = await Promise.all([
     loadSharedTypings(),
     loadVersionedExoJsTypings(versionId),
-    loadExtensionTypings(),
+    loadPackageTypingsFromBase('vendor/exojs-assets/', '@codexo/exojs-assets'),
   ]);
 
-  return [...shared, ...exojs, ...extensions];
-};
-
-const loadExtensionTypings = async (): Promise<ReadonlyArray<ExtraLib>> => {
-  const perPackage = await Promise.all(EXTENSION_PACKAGES.map(pkg => loadPackageTypingsFromBase(pkg.baseUrl, pkg.packageName)));
-
-  return perPackage.flat();
+  return [...shared, ...exojs, ...assets];
 };
 
 const loadSharedTypings = async (): Promise<ReadonlyArray<ExtraLib>> =>

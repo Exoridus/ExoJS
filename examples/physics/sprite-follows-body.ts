@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, SceneState, SystemOrder } from '@codexo/exojs';
-import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics/2d';
+import { PhysicsDebugDraw } from '@codexo/exojs/debug/physics';
 import { Keyboard, type Pointer } from '@codexo/exojs/input';
 import { Rectangle } from '@codexo/exojs/math';
 import { BoxShape, MouseJoint, type PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics/2d';
@@ -147,8 +147,8 @@ class SpriteFollowsBodyScene extends Scene {
     const dx = x - body.x;
     const dy = y - body.y;
     this.grabPoint = {
-      x: sprite.origin.x + (dx * Math.cos(body.angle) + dy * Math.sin(body.angle)) / sprite.scale.x,
-      y: sprite.origin.y + (-dx * Math.sin(body.angle) + dy * Math.cos(body.angle)) / sprite.scale.y,
+      x: sprite.pivot.x + (dx * Math.cos(body.angle) + dy * Math.sin(body.angle)) / sprite.scale.x,
+      y: sprite.pivot.y + (-dx * Math.sin(body.angle) + dy * Math.cos(body.angle)) / sprite.scale.y,
     };
     this.dragPointer = pointer.id;
     this.dragJoint = this.world.addJoint(

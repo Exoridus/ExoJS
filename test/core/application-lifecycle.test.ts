@@ -223,7 +223,7 @@ const loadHarness = async (options: LifecycleHarnessOptions = {}): Promise<Lifec
       return loader;
     }),
   }));
-  vi.doMock('#extensions/materialize', () => ({
+  vi.doMock('#core/extensions/materialize', () => ({
     materializeAssetTypes: options.materializeAssetTypes ?? vi.fn(),
     materializeRendererBindings: options.materializeRendererBindings ?? vi.fn(),
     materializeSerializerBindings: options.materializeSerializerBindings ?? vi.fn(),
@@ -1367,7 +1367,7 @@ describe('Application lifecycle / getters / sizing', () => {
         () =>
           new Application({
             backend: { type: 'webgl2' },
-            extensions: null as unknown as ReadonlyArray<import('#extensions/Extension').Extension>,
+            extensions: null as unknown as ReadonlyArray<import('#core/extensions/Extension').Extension>,
           }),
       ).not.toThrow();
     });

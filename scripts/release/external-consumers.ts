@@ -20,15 +20,10 @@
  *     and mask a defect that only affects a consumer whose program never
  *     reaches it.
  *
- *   - Legacy shims, when installed: every retired package name forwards the
- *     very bindings of its Core entry, imports with no side effect, and
- *     type-checks under both resolutions.
- *
  * Every TypeScript check is `strict`, with `skipLibCheck: false` and no
  * `paths`: the shipped declarations have to stand on their own.
  *
- * Consumer installs are offline. Verification of shims from an earlier Core
- * line first obtains that line's exact published Core tarball.
+ * Consumer installs are offline.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,8 +33,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { runtimeEntries } from '../lib/runtime-entries.ts';
-import { lineOf } from './legacy-shims.ts';
-import { LEGACY_SHIM_LINE, LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
+import { LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import { type ReleaseManifest, verifyManifestArtifacts } from './manifest.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -130,35 +124,6 @@ export const createConsumerProject = (tarballs: readonly string[]): { dir: strin
   };
 };
 
-/** Use the built Core on the shim peer line, or prove rejection before testing its published peer. */
-export const resolveLegacyShimCore = (coreDir: string, coreTarball: string, shims: readonly string[]): string => {
-  const { version } = JSON.parse(readFileSync(join(coreDir, 'package.json'), 'utf8')) as { version: string };
-
-  if (lineOf(version) === LEGACY_SHIM_LINE && !/^\d+\.\d+\.\d+-/.test(version)) {
-    return coreTarball;
-  }
-
-  const rejected = createConsumerProject([coreTarball, ...shims]);
-
-  try {
-    if (rejected.install.ok || !/^npm (?:error|ERR!) code ERESOLVE\b/.test(rejected.install.detail ?? '')) {
-      throw new Error(`Expected legacy shims to reject Core ${version} with ERESOLVE. ${rejected.install.detail ?? 'Install succeeded.'}`);
-    }
-  } finally {
-    rmSync(rejected.dir, { recursive: true, force: true });
-  }
-
-  const directory = dirname(coreTarball);
-  const compatibleVersion = `${LEGACY_SHIM_LINE}.0`;
-  const archived = run('npm', ['pack', `@codexo/exojs@${compatibleVersion}`, '--ignore-scripts', '--prefer-offline'], directory);
-
-  if (archived.code !== 0) {
-    throw new Error(`Could not pack the published compatible Core:\n${archived.output}`);
-  }
-
-  return join(directory, `codexo-exojs-${compatibleVersion}.tgz`);
-};
-
 /** Runs `source` as an ES module in the consumer project and expects it to print `marker`. */
 export const runNodeCheck = (dir: string, name: string, fileName: string, source: string, marker: string): ConsumerCheck => {
   writeFileSync(join(dir, fileName), source);
@@ -213,22 +178,21 @@ export const subpathConsumerSource = (subpath: string): string =>
   `import * as entry from '@codexo/exojs/${subpath}';\n\nexport type Surface = typeof entry;\nexport const surface: Surface = entry;\n`;
 
 const CONSUMER_TS = `import { ActionMap, ButtonAction, Keyboard } from '@codexo/exojs/input'; import { Application, Scene } from '@codexo/exojs'; import { Container } from '@codexo/exojs/rendering';
-import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics/2d';
+import { DebugLayer, DebugOverlay } from '@codexo/exojs/debug'; import { PhysicsDebugDraw, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug/physics';
 import { ParticleSystem, particlesExtension } from '@codexo/exojs/vfx';
 import { TileMap, tilemapExtension } from '@codexo/exojs/tilemap';
-import { TiledMap, tiledExtension } from '@codexo/exojs-tiled';
-import '@codexo/exojs-tiled/xml';
-import '@codexo/exojs-tiled/formats';
-import '@codexo/exojs-aseprite/binary';
-import '@codexo/exojs-aseprite/formats';
-import '@codexo/exojs-ldtk/formats';
+import { TiledMap, tiledExtension } from '@codexo/exojs/tiled';
+import '@codexo/exojs/tiled/xml';
+import '@codexo/exojs/tiled/formats';
+import '@codexo/exojs/aseprite/formats';
+import '@codexo/exojs/ldtk/formats';
 import { PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { AudioAnalyser, ReverbEffect } from '@codexo/exojs/audio/dsp'; import { BeatDetector } from '@codexo/exojs/audio/music';
-import { AsepriteSheet, asepriteExtension } from '@codexo/exojs-aseprite';
-import { LdtkMap, ldtkExtension } from '@codexo/exojs-ldtk';
+import { AsepriteSheet, asepriteExtension } from '@codexo/exojs/aseprite';
+import { LdtkMap, ldtkExtension } from '@codexo/exojs/ldtk';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap/physics';
 import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting/2d';
-import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/navigation/2d';
+import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/navigation';
 import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
 import { GpuField } from '@codexo/exojs/vfx';
 
@@ -294,7 +258,7 @@ ${CORE_SUBPATHS.map(subpath => `import * as ${namespaceFor(subpath)} from '@code
 export const entries = { ${CORE_SUBPATHS.map(namespaceFor).join(', ')} };
 
 export function physicsLayer(app: Application, world: physics_2dEntry.PhysicsWorld): debugEntry.DebugLayer {
-    return new debug_physics_2dEntry.PhysicsDebugDraw(app, world);
+    return new debug_physicsEntry.PhysicsDebugDraw(app, world);
 }
 
 export function isNode(value: unknown): value is Container {
@@ -304,17 +268,19 @@ export function isNode(value: unknown): value is Container {
 
 const NODE_SMOKE = `import * as exo from '@codexo/exojs';
 import * as debug from '@codexo/exojs/debug';
-import * as physicsDebug from '@codexo/exojs/debug/physics/2d';
+import * as physicsDebug from '@codexo/exojs/debug/physics';
 import * as music from '@codexo/exojs/audio/music';
 import * as tilemap from '@codexo/exojs/tilemap';
-import * as tiled from '@codexo/exojs-tiled';
+import * as tiled from '@codexo/exojs/tiled';
+import * as tiledXml from '@codexo/exojs/tiled/xml';
+import * as tiledFormats from '@codexo/exojs/tiled/formats';
 import * as physics from '@codexo/exojs/physics/2d';
 import * as audioFx from '@codexo/exojs/audio/dsp';
-import * as aseprite from '@codexo/exojs-aseprite';
-import * as ldtk from '@codexo/exojs-ldtk';
+import * as aseprite from '@codexo/exojs/aseprite';
+import * as ldtk from '@codexo/exojs/ldtk';
 import * as tilemapPhysics from '@codexo/exojs/tilemap/physics';
 import * as lighting from '@codexo/exojs/lighting/2d';
-import * as pathfinding from '@codexo/exojs/navigation/2d';
+import * as pathfinding from '@codexo/exojs/navigation';
 import * as skeleton from '@codexo/exojs/skeleton';
 import * as vfx from '@codexo/exojs/vfx';
 
@@ -322,31 +288,37 @@ const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
   ['@codexo/exojs Scene', typeof exo.Scene === 'function'],
   ['@codexo/exojs/debug DebugOverlay', typeof debug.DebugOverlay === 'function'],
-  ['@codexo/exojs/debug/physics/2d PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(physicsDebug.PhysicsDebugDraw) === debug.DebugLayer],
+  ['@codexo/exojs/debug/physics PhysicsDebugDraw extends DebugLayer', Object.getPrototypeOf(physicsDebug.PhysicsDebugDraw) === debug.DebugLayer],
   ['@codexo/exojs/vfx ParticleSystem', typeof vfx.ParticleSystem === 'function'],
   ['@codexo/exojs/vfx particlesExtension', vfx.particlesExtension != null],
   ['@codexo/exojs/tilemap TileMap', typeof tilemap.TileMap === 'function'],
   ['@codexo/exojs/tilemap tilemapExtension', tilemap.tilemapExtension != null],
-  ['@codexo/exojs-tiled TiledMap', typeof tiled.TiledMap === 'function'],
-  ['@codexo/exojs-tiled tiledExtension', tiled.tiledExtension != null],
-  ['facade TileMap identity (tiled === tilemap)', tiled.TileMap === tilemap.TileMap],
+  ['@codexo/exojs/tiled TiledMap', typeof tiled.TiledMap === 'function'],
+  ['@codexo/exojs/tiled tiledExtension', tiled.tiledExtension != null],
+  ['Tiled XML uses the installed TileMap', new tiledXml.TiledXmlTileMapAssetType()._token === tilemap.TileMap],
+  ['Tiled build-time imports', tiledFormats.tileMapImport.runtime.module === '@codexo/exojs/tiled' && tiledFormats.tileMapXmlImport.runtime.module === '@codexo/exojs/tiled/xml'],
+  ['Tiled converts to the installed TileMap', new tiled.TiledMap('map.tmj', {
+    orientation: 'orthogonal', width: 1, height: 1, tilewidth: 16, tileheight: 16, layers: []
+  }, []).toTileMap() instanceof tilemap.TileMap],
   ['@codexo/exojs/physics/2d PhysicsWorld', typeof physics.PhysicsWorld === 'function'],
   ['@codexo/exojs/audio/dsp AudioAnalyser', typeof audioFx.AudioAnalyser === 'function'],
   ['@codexo/exojs/audio/music BeatDetector', typeof music.BeatDetector === 'function'],
   ['@codexo/exojs/audio/dsp ReverbEffect', typeof audioFx.ReverbEffect === 'function'],
-  ['@codexo/exojs-aseprite AsepriteSheet', typeof aseprite.AsepriteSheet === 'function'],
-  ['@codexo/exojs-aseprite asepriteExtension', aseprite.asepriteExtension != null],
-  ['@codexo/exojs-ldtk LdtkMap', typeof ldtk.LdtkMap === 'function'],
-  ['@codexo/exojs-ldtk ldtkExtension', ldtk.ldtkExtension != null],
-  ['facade ldtk TileMap identity (ldtk === tilemap)', ldtk.TileMap === tilemap.TileMap],
+  ['@codexo/exojs/aseprite AsepriteSheet', typeof aseprite.AsepriteSheet === 'function'],
+  ['@codexo/exojs/aseprite asepriteExtension', aseprite.asepriteExtension != null],
+  ['@codexo/exojs/ldtk LdtkMap', typeof ldtk.LdtkMap === 'function'],
+  ['@codexo/exojs/ldtk ldtkExtension', ldtk.ldtkExtension != null],
+  ['LDtk converts to the installed TileMap', ldtk.ldtkToTileMap({
+    levels: [{identifier: 'map', pxWid: 16, pxHei: 16, layerInstances: []}]
+  }).levels[0] instanceof tilemap.TileMap],
   ['@codexo/exojs/tilemap/physics TileColliderStreamer', typeof tilemapPhysics.TileColliderStreamer === 'function'],
   ['@codexo/exojs/tilemap/physics buildObjectLayerColliders', typeof tilemapPhysics.buildObjectLayerColliders === 'function'],
   ['@codexo/exojs/lighting/2d Lighting', typeof lighting.Lighting === 'function'],
   ['@codexo/exojs/lighting/2d LitMaterial', typeof lighting.LitMaterial === 'function'],
   ['@codexo/exojs/lighting/2d PointLight', typeof lighting.PointLight === 'function'],
-  ['@codexo/exojs/navigation/2d Pathfinder', typeof pathfinding.Pathfinder === 'function'],
-  ['@codexo/exojs/navigation/2d GridSpace', typeof pathfinding.GridSpace === 'function'],
-  ['@codexo/exojs/navigation/2d WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
+  ['@codexo/exojs/navigation Pathfinder', typeof pathfinding.Pathfinder === 'function'],
+  ['@codexo/exojs/navigation GridSpace', typeof pathfinding.GridSpace === 'function'],
+  ['@codexo/exojs/navigation WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
   ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
   ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
   ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],
@@ -358,82 +330,6 @@ if (failed.length > 0) {
   process.exit(1);
 }
 console.log('NODE_OK ' + checks.length);
-`;
-
-/** One import of a legacy shim and the Core entry it stands for. */
-interface ShimRoute {
-  readonly from: string;
-  readonly target: string;
-  /** The forwarded names, or `null` when the shim forwards the target's whole surface. */
-  readonly names: readonly string[] | null;
-}
-
-const shimRoutes = (shims: readonly LegacyShim[]): ShimRoute[] =>
-  shims.flatMap(shim =>
-    shim.entries.map(entry => ({
-      from: entry.entry === '.' ? shim.name : `${shim.name}/${entry.entry.slice(2)}`,
-      target: entry.target,
-      names: entry.names === undefined ? null : [...entry.names.values],
-    })),
-  );
-
-/**
- * A Node program that proves each legacy shim forwards rather than copies: per
- * entry, the shim exports exactly the target's value names and each is the very
- * same object; `PhysicsDebugDraw` is one class through the retired entry, the
- * Core debug entry and the physics module's own file; and every module loaded
- * from an `@codexo` package comes from the one installed Core or from a shim,
- * with Core's `Application` loaded once.
- */
-export const legacyShimIdentityProbe = (shims: readonly LegacyShim[]): string => `import { registerHooks } from 'node:module';
-
-const loads = [];
-registerHooks({
-  load(url, context, nextLoad) {
-    loads.push(url);
-    return nextLoad(url, context);
-  },
-});
-
-const routes = ${JSON.stringify(shimRoutes(shims))};
-const shimNames = ${JSON.stringify(shims.map(shim => shim.name))};
-const problems = [];
-let compared = 0;
-
-for (const route of routes) {
-  const legacy = await import(route.from);
-  const modern = await import(route.target);
-  const expected = [...(route.names ?? Object.keys(modern))].sort();
-  const actual = Object.keys(legacy).sort();
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    problems.push(route.from + ' exports ' + actual.length + ' names, ' + route.target + ' ' + expected.length);
-  }
-  for (const name of expected) {
-    compared += 1;
-    if (legacy[name] !== modern[name]) problems.push(route.from + ' ' + name + ' is not the ' + route.target + ' binding');
-  }
-}
-
-const draws = [
-  (await import('@codexo/exojs/debug')).PhysicsDebugDraw,
-  (await import('@codexo/exojs-physics/debug')).PhysicsDebugDraw,
-  (await import(new URL('./node_modules/@codexo/exojs/dist/esm/physics/debug/index.js', import.meta.url).href)).PhysicsDebugDraw,
-];
-if (typeof draws[0] !== 'function' || draws.some(draw => draw !== draws[0])) problems.push('PhysicsDebugDraw differs across its three entries');
-
-const coreRoot = new URL('./node_modules/@codexo/exojs/', import.meta.url).href;
-const shimRoots = shimNames.map(name => new URL('./node_modules/' + name + '/', import.meta.url).href);
-const packaged = loads.filter(url => url.startsWith('file:') && url.includes('/node_modules/'));
-const foreign = packaged.filter(url => !url.startsWith(coreRoot) && !shimRoots.some(root => url.startsWith(root)));
-if (foreign.length > 0) problems.push('modules from outside Core and the shims: ' + foreign.join(', '));
-const applications = packaged.filter(url => url.endsWith('/dist/esm/core/Application.js')).length;
-if (applications !== 1) problems.push('Core Application loaded ' + applications + ' times');
-
-if (problems.length > 0) {
-  console.log('SHIM_IDENTITY_BAD ' + JSON.stringify(problems));
-  process.exit(1);
-}
-console.log('SHIM_IDENTITY_OK ' + JSON.stringify({ routes: routes.length, compared }));
 `;
 
 /**
@@ -463,53 +359,6 @@ if (calls.length > 0 || added.length > 0) {
 }
 console.log('NO_SIDE_EFFECTS ' + specifiers.length);
 `;
-
-/** A public type-only export of each runtime module, so a consumer program proves the shims forward types as well as values. */
-const SHIM_TYPE_PROBES: Readonly<Record<string, string>> = {
-  tilemap: 'TileOrientation',
-  particles: 'ParticlesBuildInfo',
-  'audio-fx': 'AutoWahEffectOptions',
-  physics: 'CharacterMovementOptions',
-  'tilemap-physics': 'TileColliderOptions',
-  lighting: 'LightingOptions',
-  pathfinding: 'NavigationAgentOptions',
-};
-
-/**
- * A strict consumer program importing every legacy shim entry by its retired
- * name: each shim's value surface must be the type of its Core entry's, and a
- * type-only export must arrive as the identical type.
- */
-export const legacyShimConsumerSource = (shims: readonly LegacyShim[]): string => {
-  const lines = ['type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;', ''];
-
-  shims.forEach((shim, index) => {
-    const typeName = SHIM_TYPE_PROBES[shim.subpath];
-
-    lines.push(`import * as legacy${index} from '${shim.name}';`, `import * as modern${index} from '@codexo/exojs/${shim.subpath}';`);
-    lines.push(`export const values${index}: Equal<typeof legacy${index}, typeof modern${index}> = true;`);
-
-    if (typeName !== undefined) {
-      lines.push(
-        `import type { ${typeName} as LegacyType${index} } from '${shim.name}';`,
-        `export const types${index}: Equal<LegacyType${index}, modern${index}.${typeName}> = true;`,
-      );
-    }
-
-    lines.push('');
-  });
-
-  lines.push(
-    "import { PhysicsDebugDraw as LegacyDraw, type PhysicsDebugDrawOptions as LegacyDrawOptions } from '@codexo/exojs-physics/debug';",
-    "import { PhysicsDebugDraw, type DebugLayer, type PhysicsDebugDrawOptions } from '@codexo/exojs/debug';",
-    'export const drawClass: Equal<typeof LegacyDraw, typeof PhysicsDebugDraw> = true;',
-    'export const drawOptions: Equal<LegacyDrawOptions, PhysicsDebugDrawOptions> = true;',
-    'export const drawLayer: DebugLayer = null as unknown as LegacyDraw;',
-    '',
-  );
-
-  return lines.join('\n');
-};
 
 const JSX_ELEMENTS = `import { Container } from '@codexo/exojs/rendering';
 import type { JSX } from '@codexo/exojs/jsx';
@@ -839,48 +688,6 @@ export const reactCoexistenceChecks = (consumerDir: string): ConsumerCheck[] => 
   return [{ name, ok, ...(ok ? {} : { detail: firstError.trim() }) }];
 };
 
-/** The legacy shims among the installed packages of a consumer project. */
-const installedShims = (consumerDir: string): LegacyShim[] =>
-  LEGACY_SHIMS.filter(shim => existsSync(join(consumerDir, 'node_modules', ...shim.name.split('/'), 'package.json')));
-
-/** Every check of the legacy shims installed in `consumerDir`, or none when no shim is installed. */
-export const legacyShimChecks = (consumerDir: string): ConsumerCheck[] => {
-  const shims = installedShims(consumerDir);
-
-  if (shims.length === 0) {
-    return [];
-  }
-
-  const specifiers = shimRoutes(shims).map(route => route.from);
-  const source = legacyShimConsumerSource(shims);
-
-  return [
-    runNodeCheck(
-      consumerDir,
-      `legacy shims forward the Core bindings (${shims.length} shims)`,
-      'shim-identity.mjs',
-      legacyShimIdentityProbe(shims),
-      'SHIM_IDENTITY_OK',
-    ),
-    runNodeCheck(
-      consumerDir,
-      'legacy shims import without side effects',
-      'shim-side-effects.mjs',
-      importSideEffectProbe(specifiers),
-      'NO_SIDE_EFFECTS',
-    ),
-    ...(['bundler', 'nodenext'] as const).map(resolution =>
-      typecheckConsumer(
-        consumerDir,
-        `TypeScript ${resolution} type-check of the legacy shim names`,
-        `consumer-shims-${resolution}`,
-        source,
-        resolution,
-      ),
-    ),
-  ];
-};
-
 /**
  * Runs the external-consumer checks against the packed tarball paths. Returns
  * one {@link ConsumerCheck} per audience; `ok` overall is the conjunction.
@@ -932,7 +739,6 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
 
     checks.push(...jsxConsumerChecks(consumerDir));
     checks.push(...reactCoexistenceChecks(consumerDir));
-    checks.push(...legacyShimChecks(consumerDir));
 
     return { ok: checks.every(c => c.ok), consumerDir, checks };
   } finally {
@@ -940,8 +746,8 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
   }
 };
 
-/** Reuse the exact Core tarball already qualified by release prepare. */
-export const preparedCoreTarball = (rootDir: string, manifestPath: string): string => {
+/** Reuse the exact smoke-test tarballs already qualified by release prepare. */
+export const preparedConsumerTarballs = (rootDir: string, manifestPath: string): string[] => {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
   const version = (JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')) as { version: string }).version;
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: rootDir, encoding: 'utf8' }).trim();
@@ -951,7 +757,15 @@ export const preparedCoreTarball = (rootDir: string, manifestPath: string): stri
     throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release prepare first.');
   }
 
-  return join(dirname(manifestPath), manifest.packages.find(pkg => pkg.name === '@codexo/exojs')!.file);
+  return LOCKSTEP_PACKAGES.filter(pkg => pkg.inOfflineSmoke).map(pkg => {
+    const record = manifest.packages.find(entry => entry.name === pkg.name);
+
+    if (!record) {
+      throw new Error(`Missing prepared tarball for ${pkg.name}`);
+    }
+
+    return join(dirname(manifestPath), record.file);
+  });
 };
 
 // CLI: pack the official packages into a temp dir and run the checks.
@@ -959,45 +773,17 @@ if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === re
   const staging = mkdtempSync(join(tmpdir(), 'exo-cons-pack-'));
 
   try {
-    const legacyOnly = process.argv.includes('--legacy-only');
     const preparedIndex = process.argv.indexOf('--prepared');
     const preparedPath = preparedIndex === -1 ? undefined : process.argv[preparedIndex + 1];
 
-    if (legacyOnly && (!preparedPath || preparedPath.startsWith('--'))) {
-      throw new Error('--legacy-only requires --prepared <release-manifest.json> from the successful prepare step.');
+    if (preparedIndex !== -1 && (!preparedPath || preparedPath.startsWith('--'))) {
+      throw new Error('Expected --prepared <release-manifest.json> from the successful prepare step.');
     }
 
-    const tarballs = legacyOnly
-      ? (() => {
-          const prepared = preparedCoreTarball(repoRoot, resolve(repoRoot, preparedPath!));
-          const copied = join(staging, 'prepared-core.tgz');
-          cpSync(prepared, copied);
-
-          return [copied];
-        })()
+    const tarballs = preparedPath
+      ? preparedConsumerTarballs(repoRoot, resolve(repoRoot, preparedPath))
       : LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => packPackage(resolve(repoRoot, p.dir), staging));
-    const core = tarballs[0]!;
-    const shims = LEGACY_SHIMS.map(shim => packPackage(resolve(repoRoot, shim.dir), staging));
-    const shimCore = resolveLegacyShimCore(repoRoot, core, shims);
-    const checks: ConsumerCheck[] = legacyOnly
-      ? []
-      : verifyExternalConsumers(shimCore === core ? [...tarballs, ...shims] : tarballs).checks;
-
-    if (legacyOnly || shimCore !== core) {
-      const { dir, install } = createConsumerProject([shimCore, ...shims]);
-
-      try {
-        checks.push(install);
-
-        if (install.ok) {
-          checks.push(...legacyShimChecks(dir));
-        }
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    }
-
-    process.stdout.write('\n=== verify:external-consumers ===\n');
+    const { checks } = verifyExternalConsumers(tarballs);
 
     for (const check of checks) {
       process.stdout.write(`  ${check.ok ? '✓' : '✗'} ${check.name}${check.detail ? ` — ${check.detail}` : ''}\n`);

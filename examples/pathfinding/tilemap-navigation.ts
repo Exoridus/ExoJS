@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, SystemOrder } from '@codexo/exojs';
 import { ActionMap, ButtonAction, Keyboard, VectorAction } from '@codexo/exojs/input';
 import { type PointLike, Rectangle } from '@codexo/exojs/math';
-import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/navigation/2d';
+import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/navigation';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics/2d';
 import { Container, Graphics, ScaleModes, Sprite, TextureRegion } from '@codexo/exojs/rendering';
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
@@ -272,7 +272,7 @@ class TilemapNavigationScene extends Scene {
   private previewDelivery(): void {
     const { agent, body } = this.courier;
     const goal = homes[this.address]!;
-    this.preview = agent.pathfinder.findPathBetween(agent.space, body.x, body.y, goal.x, goal.y).points;
+    this.preview = agent.routes.findPathBetween(body.x, body.y, goal.x, goal.y).points;
   }
 
   private send(target: PointLike): void {

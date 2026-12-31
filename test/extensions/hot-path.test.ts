@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RendererBinding } from '#extensions/Extension';
-import { materializeRendererBindings } from '#extensions/materialize';
+import type { RendererBinding } from '#core/extensions/Extension';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Drawable } from '#rendering/Drawable';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
@@ -70,7 +70,7 @@ describe('hot-path spy tests', () => {
   });
 
   it('an empty selection reuses the frozen empty-snapshot singleton', async () => {
-    const { buildSnapshot } = await import('#extensions/snapshot');
+    const { buildSnapshot } = await import('#core/extensions/snapshot');
     const snapshots: object[] = [];
 
     for (let i = 0; i < 5; i++) {

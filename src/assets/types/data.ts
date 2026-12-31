@@ -5,13 +5,13 @@ import { type AssetRequest, AssetType } from '#assets/AssetType';
 import { type CsvAssetOptions, parseCsv } from '#assets/factories/parseCsv';
 import { parseSubtitles, subtitleFormatOf, type SubtitleSource } from '#assets/factories/parseSubtitles';
 import { parseXmlDocument } from '#assets/factories/parseXml';
-import { BinaryAsset, CsvAsset, Json, SubtitleAsset, TextAsset, WasmAsset, XmlAsset } from '#assets/tokens';
+import { BinaryAsset, CsvAsset, JsonAsset, SubtitleAsset, TextAsset, WasmAsset, XmlAsset } from '#assets/tokens';
 
 /** JSON documents, parsed on read and stored as the text that arrived. */
 export class JsonAssetType extends AssetType<unknown, unknown, undefined, string> {
   public readonly id = 'json';
   public override readonly extensions = ['json'];
-  public override readonly _token: AssetConstructor = Json;
+  public override readonly _token: AssetConstructor = JsonAsset;
   public override readonly codec: AssetSourceCodec<unknown, string> = jsonSourceCodec;
 
   public createFactory(): AssetFactory<unknown, unknown> {

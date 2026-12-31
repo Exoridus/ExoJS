@@ -14,7 +14,7 @@
   // This stays a repository-level program rather than moving into the packages:
   // its file set spans `src/`, `test/`, `examples/` and several packages at
   // once, and the first two of those belong to no package at all. The
-  // package-local counterparts (`packages/exojs-audio-fx/tsconfig.worklets.json`,
+  // package-local counterparts (`tsconfig.worklets.json`,
   // `packages/exojs-build/tsconfig.worklets.json`) cover AudioWorkletGlobalScope,
   // which is a different realm with different globals.
   "extends": "@codexo/exojs-config/typescript/worker.json",

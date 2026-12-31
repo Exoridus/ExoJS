@@ -9,7 +9,7 @@ import {
   type AssetDescriptorLeafPolicy,
   type AssetDescriptorResource,
   type CoreValueAssetKind,
-  Json,
+  JsonAsset,
   type LeaflessAssetKind,
   Loader,
   type ValueAssetKind,
@@ -73,16 +73,16 @@ loader.get(levelDesc, { delimiter: ',' });
 loader.load({ config: { type: 'json', source: 'l.json' } });
 
 // @ts-expect-error - the removed two-argument constructor form must stay gone.
-loader.get(Json, 'l.json');
+loader.get(JsonAsset, 'l.json');
 
 // @ts-expect-error - the removed two-argument constructor form must stay gone.
-loader.load(Json, 'l.json');
+loader.load(JsonAsset, 'l.json');
 
 // @ts-expect-error - the removed [Type, source] tuple form must stay gone.
-loader.load([Json, 'l.json']);
+loader.load([JsonAsset, 'l.json']);
 
 // @ts-expect-error - registerType takes the string AssetDefinitions discriminator, not a constructor.
-loader.registerType('json', Json);
+loader.registerType('json', JsonAsset);
 
 // (n) the kind sets public signatures are written in are importable by name, so
 // an extension can spell the set its declaration-merged type joins.

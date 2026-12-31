@@ -38,7 +38,7 @@ Click or tab to the canvas and use WASD. The texture is loaded before reading it
 
 Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviours. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
 
-An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics/2d` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
+An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics/2d` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `substeps` controls solver subdivisions within each tick. Manual stepping throws while registered.
 
 A world registered in `app.systems` instead of the scene's is an advanced setup with different scheduling: it steps before any scene code in each fixed step, so a scene command reaches it one step later, and it keeps stepping while the scene is paused.
 
@@ -114,7 +114,7 @@ The example attaches the sensor directly to a fixed-clock rig's BoneSocket on a 
 
 Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline marks the sensor. Red fill reports overlap with the blue target at a sampled physics step.
 
-The node-authoritative body needs at least one collider, all sensors, and zero linear and angular velocity. Give it one pose writer. Use a body-authoritative kinematic body and velocity or a movement component for solid motion. If gameplay must detect crossings between samples, retain poses in the game and query using the relevant motion and geometry. `shapeCast` sweeps a translation. Rotating weapons need a game-owned sweep or overlap policy.
+The node-authoritative body needs at least one collider, all sensors, and zero linear and angular velocity. Give it one pose writer. Use a body-authoritative kinematic body and velocity or a movement component for solid motion. If gameplay must detect crossings between samples, retain poses in the game and query using the relevant motion and geometry. `castShape` sweeps a translation. Rotating weapons need a game-owned sweep or overlap policy.
 
 ### Collision filters
 
@@ -131,7 +131,7 @@ Events describe collider pairs. A multi-collider player may need a per-body over
 
 ### Query contracts
 
-Omitting a query filter accepts every category. Passing a partial filter, including only `{ mask }`, fills missing fields with the collider defaults and applies the same **mutual** filter rule; it is not a one-sided layer scan. Ordinary point, AABB, ray, and overlap queries can return sensors. `shapeCast` excludes them by default.
+Omitting a query filter accepts every category. Passing a partial filter, including only `{ mask }`, fills missing fields with the collider defaults and applies the same **mutual** filter rule; it is not a one-sided layer scan. Ordinary point, AABB, ray, and overlap queries can return sensors. `castShape` excludes them by default.
 
 | Question | API | Results and boundaries |
 | --- | --- | --- |
@@ -139,8 +139,8 @@ Omitting a query filter accepts every category. Passing a partial filter, includ
 | Which AABBs overlap a world region? | `queryAabb(bounds, filter?, out?)` | Reuses/clears an optional output array; candidates are not an exact shape-overlap result. |
 | Can I visit those candidates without an array? | `forEachAabbHit(bounds, filter, callback)` | Reuses scratch storage; the callback must not recursively call this method on the same world. Other query methods use separate buffers. |
 | What exactly overlaps this shape? | `overlapShape(shape, position, filter?, angle?)` | Fresh collider array; angle is radians. |
-| What lies along a line of sight? | `rayCast` / `rayCastAll` | A finite nonzero direction is normalized internally. `maxDistance` is in world units; rays ignore solid shapes containing the origin. `rayCastAll` can reuse an output array and sorts by distance. |
-| What blocks a translation? | `shapeCast(shape, position, displacement, options?, out?)` | First hit or null; translation only, with optional output hit, self-exclusion, filter, and `includeSensors`. It is not a rotating sweep. |
+| What lies along a line of sight? | `castRay` / `castRayAll` | A finite nonzero direction is normalized internally. `maxDistance` is in world units; rays ignore solid shapes containing the origin. `castRayAll` can reuse an output array and sorts by distance. |
+| What blocks a translation? | `castShape(shape, position, displacement, options?, out?)` | First hit or null; translation only, with optional output hit, self-exclusion, filter, and `includeSensors`. It is not a rotating sweep. |
 
 Shape casts reject segment/chain inputs because those do not enclose area. They can report an initial overlap at fraction zero; movement out of an overlap or along its surface is treated separately. Reuse output buffers only after finishing the consumer of the previous result. See the [`PhysicsWorld` reference](/ExoJS/api/physics-world/) for the exact argument order and hit fields.
 

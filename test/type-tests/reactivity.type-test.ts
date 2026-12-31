@@ -1,4 +1,4 @@
-import { batch, bound, computed, createState, Effect, observable, type ReadonlyObservable } from '@codexo/exojs';
+import { batch, bound, computed, createState, observable, ReactiveEffect, type ReadonlyObservable } from '@codexo/exojs';
 
 class Model {
   @observable accessor count = 1;
@@ -41,11 +41,11 @@ export const countValue: number = count();
 // @ts-expect-error updater result must match the cell
 setCount(() => 'wrong');
 // @ts-expect-error effects cannot be async
-new Effect(async () => {
+new ReactiveEffect(async () => {
   void model.count;
 });
 // @ts-expect-error effect cleanups cannot be async either
-new Effect(() => async () => {});
+new ReactiveEffect(() => async () => {});
 
 class InvalidDecorators {
   // @ts-expect-error fields are not auto-accessors

@@ -2,11 +2,11 @@ import { Time } from '@codexo/exojs';
 import { AudioInstrument, AudioSystem, getAudioContext, registerAudioWorkletProcessor, Sound } from '@codexo/exojs/audio';
 import { userEvent } from 'vitest/browser';
 
-import { AudioTimeline } from '../../../packages/exojs-audio-fx/src/AudioTimeline';
-import { PcmCapture, type PcmCaptureBlock } from '../../../packages/exojs-audio-fx/src/PcmCapture';
-import { TempoMap } from '../../../packages/exojs-audio-fx/src/TempoMap';
-import captureSource from '../../../packages/exojs-audio-fx/src/worklets/pcm-capture.worklet.ts?worklet';
-import captureTraceSource from '../../../packages/exojs-audio-fx/test/fixtures/pcm-capture-trace.worklet.ts?worklet';
+import { PcmCapture, type PcmCaptureBlock } from '../../../src/audio/dsp/PcmCapture';
+import captureSource from '../../../src/audio/dsp/worklets/pcmCapture.worklet.ts?worklet';
+import { AudioTimeline } from '../../../src/audio/music/AudioTimeline';
+import { TempoMap } from '../../../src/audio/music/TempoMap';
+import captureTraceSource from '../../domains/audio-fx/fixtures/pcm-capture-trace.worklet.ts?worklet';
 import { recordInstrumentEvidence } from './_instrumentFixture';
 
 /** Independent analytic amplitude for a constant sample through a native exponential release. */

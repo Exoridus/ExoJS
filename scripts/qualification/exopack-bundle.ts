@@ -97,7 +97,7 @@ const measure = async (root: string, name: string, entries: ReadonlyArray<readon
 
   assert.equal(
     packModules.length === 0,
-    entries.every(([, path]) => path !== 'dist/esm/exopack.js'),
+    entries.every(([, path]) => path !== 'dist/esm/assets/exopack/index.js'),
   );
 
   return {
@@ -125,12 +125,12 @@ const current = snapshot(currentRoot);
 assert.equal(baseline.lockHash, current.lockHash, 'Same-toolchain comparison requires identical dependency locks.');
 assert.equal(baseline.fullCoreBudget, current.fullCoreBudget, 'This qualification must not change the full-core budget.');
 const loader = [['{ Loader }', current.loaderEntry]] as const;
-const pack = [['{ AssetPack }', 'dist/esm/exopack.js']] as const;
+const pack = [['{ AssetPack }', 'dist/esm/assets/exopack/index.js']] as const;
 const baselineLoader = await measure(baselineRoot, 'baseline-loader', [['{ Loader }', baseline.loaderEntry]]);
 const currentLoader = await measure(currentRoot, 'current-loader', loader);
 const assetPack = await measure(currentRoot, 'current-asset-pack', pack);
 const loaderAndPack = await measure(currentRoot, 'current-loader-and-asset-pack', [...loader, ...pack]);
-const fullPack = await measure(currentRoot, 'current-all-exopack-exports', [['*', 'dist/esm/exopack.js']]);
+const fullPack = await measure(currentRoot, 'current-all-exopack-exports', [['*', 'dist/esm/assets/exopack/index.js']]);
 const delta = (before: { bytes: number; gzipBytes: number }, after: { bytes: number; gzipBytes: number }) => ({
   bytes: after.bytes - before.bytes,
   gzipBytes: after.gzipBytes - before.gzipBytes,

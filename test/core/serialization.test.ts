@@ -154,8 +154,8 @@ describe('serialization — common fields round-trip', () => {
     node.setPosition(100, 50);
     node.setRotation(45);
     node.setScale(2, 3);
-    node.setSkew(10, 0);
-    node.setOrigin(4, 5);
+    node.setShear(10, 0);
+    node.setPivot(4, 5);
     node.visible = false;
     node.zIndex = 7;
     node.cullable = false;
@@ -188,9 +188,9 @@ describe('serialization — common fields round-trip', () => {
     expect(restored.rotation).toBe(45);
     expect(restored.scale.x).toBe(2);
     expect(restored.scale.y).toBe(3);
-    expect(restored.skewX).toBe(10);
-    expect(restored.origin.x).toBe(4);
-    expect(restored.origin.y).toBe(5);
+    expect(restored.shearX).toBe(10);
+    expect(restored.pivot.x).toBe(4);
+    expect(restored.pivot.y).toBe(5);
     expect(restored.visible).toBe(false);
     expect(restored.zIndex).toBe(7);
     expect(restored.cullable).toBe(false);
@@ -968,8 +968,8 @@ describe('serialization — AnimatedSprite', () => {
 
     restored.play('walk');
 
-    expect(restored.origin.x).toBe(64);
-    expect(restored.origin.y).toBe(96);
+    expect(restored.pivot.x).toBe(64);
+    expect(restored.pivot.y).toBe(96);
     expect(restored.scale.x).toBe(2);
     expect(restored.scale.y).toBe(2);
     sprite.destroy();
@@ -992,12 +992,12 @@ describe('serialization — AnimatedSprite', () => {
     });
     const sprite = deserializeTree(data, loader, undefined, version) as AnimatedSprite;
 
-    expect(sprite.origin.x).toBe(6);
-    expect(sprite.origin.y).toBe(6);
+    expect(sprite.pivot.x).toBe(6);
+    expect(sprite.pivot.y).toBe(6);
     sprite.play('walk');
 
-    expect(sprite.origin.x).toBe(8);
-    expect(sprite.origin.y).toBe(6);
+    expect(sprite.pivot.x).toBe(8);
+    expect(sprite.pivot.y).toBe(6);
     expect(sprite.width).toBe(12);
     expect(sprite.scale.x).toBe(1.5);
 
@@ -1057,8 +1057,39 @@ describe('serialization — anchor', () => {
 
     expect(restored.anchor.x).toBe(0.5);
     expect(restored.anchor.y).toBe(0.25);
-    expect(restored.origin.x).toBe(32);
-    expect(restored.origin.y).toBe(8);
+    expect(restored.pivot.x).toBe(32);
+    expect(restored.pivot.y).toBe(8);
+  });
+
+  it.each([
+    [0.5, 0.5, 0, 7],
+    [0.5, 0.5, 7, 0],
+    [0.5, 0.5, 0, 0],
+    [0.5, 0, 0, 0],
+    [0, 0.5, 0, 0],
+    [0.5, 0.5, -2, 7],
+    [0, 0, 0, 0],
+  ] as const)('preserves explicit origin with anchor (%s, %s) at (%s, %s)', (ax, ay, x, y) => {
+    const texture = createTexture(32, 48);
+    const loader = fakeLoader([{ type: Texture, source: 'hero.png', resource: texture }]);
+    let sprite = new Sprite(texture)
+      .setTextureFrame(new Rectangle(0, 0, 20, 20))
+      .setAnchor(ax, ay)
+      .setPivot(x, y);
+
+    for (let iteration = 0; iteration < 2; iteration++) {
+      const data = JSON.parse(JSON.stringify(serializeTree(sprite, loader))) as SerializedNode;
+      expect(data.originX).toBe(ax || x ? x : undefined);
+      expect(data.originY).toBe(ay || y ? y : undefined);
+      sprite = deserializeTree(data, loader) as Sprite;
+      expect([sprite.anchor.x, sprite.anchor.y, sprite.pivot.x, sprite.pivot.y]).toEqual([ax, ay, x, y]);
+    }
+
+    sprite.setTextureFrame(new Rectangle(0, 0, 12, 16));
+
+    if (ax && ay) {
+      expect([sprite.pivot.x, sprite.pivot.y]).toEqual([6, 8]);
+    }
   });
 
   it('lets an explicitly stored origin win over the anchor it would derive', () => {
@@ -1070,8 +1101,8 @@ describe('serialization — anchor', () => {
 
     // Writing the anchor re-derives the origin, so the read order decides:
     // the anchor is applied first and the recorded origin overwrites it.
-    expect(restored.origin.x).toBe(3);
-    expect(restored.origin.y).toBe(7);
+    expect(restored.pivot.x).toBe(3);
+    expect(restored.pivot.y).toBe(7);
     // The anchor still lands, so a later layout-box change re-derives from it.
     expect(restored.anchor.x).toBe(0.5);
     expect(restored.anchor.y).toBe(0.5);
@@ -1088,13 +1119,13 @@ describe('serialization — anchor', () => {
     sprite.setAnchor(0.5);
     sprite.play('big');
 
-    expect(sprite.origin.x).toBe(32);
-    expect(sprite.origin.y).toBe(32);
+    expect(sprite.pivot.x).toBe(32);
+    expect(sprite.pivot.y).toBe(32);
 
     const restored = deserializeTree(serializeTree(sprite, loader), loader) as AnimatedSprite;
 
-    expect(restored.origin.x).toBe(32);
-    expect(restored.origin.y).toBe(32);
+    expect(restored.pivot.x).toBe(32);
+    expect(restored.pivot.y).toBe(32);
 
     // Without the anchor in the document this sprite would come back with
     // anchor (0, 0) and a restored origin of (32, 32) that nothing re-derives:
@@ -1102,8 +1133,8 @@ describe('serialization — anchor', () => {
     restored.play('small');
 
     expect(restored.anchor.x).toBe(0.5);
-    expect(restored.origin.x).toBe(8);
-    expect(restored.origin.y).toBe(8);
+    expect(restored.pivot.x).toBe(8);
+    expect(restored.pivot.y).toBe(8);
   });
 });
 

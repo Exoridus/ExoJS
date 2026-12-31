@@ -1,5 +1,4 @@
-import type { AssetPack } from '#assets/pack/AssetPack';
-
+import type { AssetMount } from './AssetMount';
 import { type AssetLocator, type CanonicalAsset, canonicalizeSource } from './canonicalKey';
 
 /** Controls explicit replacement when two mounted packs declare the same logical asset. */
@@ -8,7 +7,7 @@ export interface MountAssetPackOptions {
 }
 
 interface MountedPackSource {
-  readonly pack: AssetPack;
+  readonly pack: AssetMount;
   readonly key: string;
   previous?: MountedPackSource | undefined;
 }
@@ -22,8 +21,8 @@ interface PendingPackMount {
 /** Loader-owned source registrations; allocated only when a pack is mounted. @internal */
 export interface AssetPackMountState {
   readonly sources: Map<AssetLocator, MountedPackSource>;
-  readonly packs: Map<AssetPack, { readonly locators: readonly AssetLocator[]; readonly basePath: string }>;
-  readonly pending: Map<AssetPack, PendingPackMount>;
+  readonly packs: Map<AssetMount, { readonly locators: readonly AssetLocator[]; readonly basePath: string }>;
+  readonly pending: Map<AssetMount, PendingPackMount>;
   tail: Promise<void>;
   destroyed: boolean;
 }
@@ -43,10 +42,10 @@ const assertPendingMount = (state: AssetPackMountState, record: PendingPackMount
   }
 };
 
-/** Registration is atomic and serialized in invocation order. No entry metadata is materialized. @internal */
+/** Registration is atomic and serialized in invocation order. Validate metadata before publishing any locator. @internal */
 export const mountAssetPack = (
   state: AssetPackMountState,
-  pack: AssetPack,
+  pack: AssetMount,
   basePath: string,
   options: MountAssetPackOptions,
 ): Promise<void> => {
@@ -75,13 +74,61 @@ export const mountAssetPack = (
     promise: state.tail
       .then(async () => {
         assertPendingMount(state, record);
-        await pack.open({ signal: record.controller.signal });
+
+        if (typeof pack.read !== 'function') {
+          throw new TypeError('An asset mount must supply read().');
+        }
+
+        // Cancellation must release the registration queue even when a borrowed
+        // provider cannot interrupt its own I/O. Observe late rejections too.
+        if (pack.open !== undefined) {
+          const { signal } = record.controller;
+          const open = pack.open.bind(pack);
+          await new Promise<void>((resolve, reject) => {
+            const abort = (): void => reject(signal.reason as DOMException);
+            const cleanup = (): void => signal.removeEventListener('abort', abort);
+            signal.addEventListener('abort', abort, { once: true });
+
+            try {
+              void open({ signal }).then(resolve, reject).finally(cleanup);
+            } catch (error) {
+              cleanup();
+
+              throw error;
+            }
+          });
+        }
+
         assertPendingMount(state, record);
 
         const keys = [...pack.keys()];
         const locators = keys.map(key => canonicalizeSource(basePath, key).normalize('NFC'));
 
+        const unique = new Set<AssetLocator>();
+
+        for (const key of keys) {
+          const entry = pack.entry(key);
+
+          if (
+            !entry ||
+            typeof entry.type !== 'string' ||
+            typeof entry.format !== 'string' ||
+            !Array.isArray(entry.dependencies) ||
+            !entry.dependencies.every(value => typeof value === 'string')
+          ) {
+            throw new TypeError(`Invalid asset mount entry "${key}".`);
+          }
+        }
+
+        assertPendingMount(state, record);
+
         for (const locator of locators) {
+          if (unique.has(locator)) {
+            throw new Error(`Duplicate asset locator "${locator.slice(4)}" within one mount.`);
+          }
+
+          unique.add(locator);
+
           if (!replace && state.sources.has(locator)) {
             throw new Error(`Asset pack collision at "${locator.slice(4)}". Use collision: 'replace' explicitly to override it.`);
           }
@@ -116,7 +163,7 @@ export const mountAssetPack = (
 };
 
 /** Removes one registration from every override chain, including shadowed packs. @internal */
-export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: AssetPack): boolean => {
+export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: AssetMount): boolean => {
   if (state === undefined) {
     return false;
   }
@@ -169,7 +216,7 @@ export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: A
 
 /** Explicit URLs bypass logical mounts; ordinary relative and base-qualified paths converge. @internal */
 export const resolveMountedAsset = (
-  state: AssetPackMountState | undefined,
+  state: Pick<AssetPackMountState, 'sources'> | undefined,
   locator: AssetLocator,
   source: string,
 ): MountedPackSource | undefined => {

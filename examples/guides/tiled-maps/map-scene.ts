@@ -1,7 +1,7 @@
 // #region guide:map-scene
 import { Application, Color, Scene } from '@codexo/exojs';
+import { TiledTileMapAssetType } from '@codexo/exojs/tiled';
 import { TileMapNode } from '@codexo/exojs/tilemap';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 class ForestScene extends Scene {
   public override async load(): Promise<void> {

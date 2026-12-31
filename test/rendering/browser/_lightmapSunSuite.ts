@@ -1,4 +1,4 @@
-import { AlphaOccluder, LightmapLighting, PolygonOccluder, SunLight } from '@codexo/exojs/lighting/2d';
+import { AlphaOccluder, DirectionalLight, LightmapLighting, PolygonOccluder } from '@codexo/exojs/lighting/2d';
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';
@@ -12,7 +12,7 @@ import { View } from '#rendering/View';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
+import type { LightmapBackend } from '../../../src/lighting/2d/backends/LightmapBackend';
 import { readWebGl2Frame, readWebGpuFrame } from './_backendSetup';
 import { captureLightmapReadback, type ContactBackend, contactCanvasSize, createContactHost } from './_lightmapContact';
 
@@ -40,7 +40,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
         const backend = lighting.backend as LightmapBackend;
 
         backend.shadowFiller = filler;
-        lighting.add(new SunLight({ softness: 0 }));
+        lighting.add(new DirectionalLight({ softness: 0 }));
         lighting.occludeFrom(
           new PolygonOccluder(
             [
@@ -85,7 +85,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 64;
       parent.addChild(wall);
       backend.shadowFiller = filler;
-      const sun = lighting.add(new SunLight({ softness: 0 }));
+      const sun = lighting.add(new DirectionalLight({ softness: 0 }));
       lighting.occludeFrom(new AlphaOccluder(wall, { simplify: 0 }));
 
       try {
@@ -166,7 +166,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 128;
       wall.setPosition(72, 64);
       backend.shadowFiller = 'gpu';
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
       lighting.occludeFrom(new AlphaOccluder(wall));
 
       try {
@@ -213,7 +213,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 128;
       wall.setPosition(72, 64);
       backend.shadowFiller = filler;
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
 
       try {
         expect(backend.shadowFiller).toBe(filler);
@@ -254,7 +254,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 128;
       wall.setPosition(72, 64);
       backend.shadowFiller = filler;
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
 
       try {
         expect(backend.shadowFiller).toBe(filler);
@@ -319,7 +319,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       high.y = 120;
       low.tint.a = 0.1;
       backend.shadowFiller = filler;
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
       lighting.occludeFrom(new AlphaOccluder(low, { threshold: 0.4, simplify: 0 }));
       lighting.occludeFrom(new AlphaOccluder(high, { threshold: 0.6, simplify: 0 }));
       lighting.occludeFrom(new AlphaOccluder(high, { threshold: 0.6, simplify: 0 }));
@@ -383,7 +383,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 64;
       wall.setPosition(72, 96);
       backend.shadowFiller = 'gpu';
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
 
       try {
         expect(backend.shadowFiller).toBe('gpu');
@@ -437,7 +437,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       wall.height = 128;
       parent.addChild(wall);
       backend.shadowFiller = 'gpu';
-      lighting.add(new SunLight({ softness: 0 }));
+      lighting.add(new DirectionalLight({ softness: 0 }));
 
       try {
         expect(backend.shadowFiller).toBe('gpu');
@@ -494,7 +494,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
       const host = await createContactHost(kind);
       const lighting = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1 });
       const backend = lighting.backend as LightmapBackend;
-      const horizontal = lighting.add(new SunLight({ color: new Color(255, 0, 0), softness: 0 }));
+      const horizontal = lighting.add(new DirectionalLight({ color: new Color(255, 0, 0), softness: 0 }));
 
       backend.shadowFiller = 'gpu';
       lighting.occludeFrom(
@@ -520,7 +520,7 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
           expect(red(first, 84, 224)).toBeGreaterThan(240);
         }
 
-        lighting.add(new SunLight({ color: new Color(0, 0, 255), softness: 0 })).setRotation(-90);
+        lighting.add(new DirectionalLight({ color: new Color(0, 0, 255), softness: 0 })).setRotation(-90);
 
         const both = await host.render(lighting);
 

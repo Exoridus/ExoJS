@@ -1,13 +1,13 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene } from '@codexo/exojs';
 import { getAudioContext } from '@codexo/exojs/audio';
 import { PcmStreamSource } from '@codexo/exojs/audio/dsp';
-import { Shader } from '@codexo/exojs/rendering';
 import {
   type ColorTextureFormat,
   type PixelRead,
   type PixelReader,
   type RenderingContext,
   RenderTexture,
+  Shader,
   ShaderFilter,
   Text,
   TextureFormat,

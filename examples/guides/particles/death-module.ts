@@ -1,7 +1,7 @@
-import { DeathModule, type ParticleDeathContext, type ParticleSystem } from '@codexo/exojs/vfx';
+import { type ParticleDeathContext, ParticleDeathModule, type ParticleSystem } from '@codexo/exojs/vfx';
 
 // #region guide:splash-on-death
-class SplashOnDeath extends DeathModule {
+class SplashOnDeath extends ParticleDeathModule {
   private readonly ripples: ParticleSystem;
 
   constructor(ripples: ParticleSystem) {

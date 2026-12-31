@@ -49,8 +49,8 @@ export function useActiveScene<T extends ExoScene>(SceneClass?: abstract new (..
   return scene instanceof SceneClass ? scene : null;
 }
 
-/** Props for a {@link Scene} declaration. */
-export interface SceneProps {
+/** Props for {@link SceneDeclaration}. */
+export interface SceneDeclarationProps {
   /** Unique name used to select this scene via {@link ScenesProps.active}. */
   readonly name: string;
   /** Scene class to instantiate when this scene becomes active. */
@@ -61,24 +61,24 @@ export interface SceneProps {
 
 /**
  * Declares one scene inside a {@link Scenes} switch. Renders nothing on its own -
- * {@link Scenes} reads its props and renders its {@link SceneProps.children} only
+ * {@link Scenes} reads its props and renders its {@link SceneDeclarationProps.children} only
  * while the scene is active.
  */
-export const Scene = (_props: SceneProps): ReactElement | null => null;
+export const SceneDeclaration = (_props: SceneDeclarationProps): ReactElement | null => null;
 
 /** Props for the {@link Scenes} switch. */
 export interface ScenesProps {
-  /** Name of the active {@link Scene}. Changing it switches scenes. */
+  /** Name of the active {@link SceneDeclaration}. Changing it switches scenes. */
   readonly active: string;
   /** Optional transition (e.g. a `FadeSceneTransition`) applied when switching scenes. */
   readonly transition?: SceneTransitionSelection;
-  /** {@link Scene} declarations. */
+  /** {@link SceneDeclaration} elements. */
   readonly children?: ReactNode;
 }
 
 /**
  * Declarative scene switch over the one-active-scene model. Renders a set of
- * {@link Scene} declarations - collected from this component's direct children
+ * {@link SceneDeclaration} elements - collected from this component's direct children
  * only, so a fragment or wrapper element hides them - and activates the one
  * whose `name` equals `active`
  * via `app.start()` (first activation) or `app.scenes.change()` (subsequent
@@ -101,14 +101,14 @@ export interface ScenesProps {
  *
  * @example
  * ```tsx
- * import { FadeSceneTransition } from '@codexo/exojs';
+ * import { FadeSceneTransition, Time } from '@codexo/exojs';
  *
  * <ExoCanvas>
- *   <Scenes active={screen} transition={new FadeSceneTransition({ duration: 300 })}>
- *     <Scene name="title" component={TitleScene} />
- *     <Scene name="game" component={GameScene}>
+ *   <Scenes active={screen} transition={new FadeSceneTransition({ duration: Time.seconds(0.3) })}>
+ *     <SceneDeclaration name="title" component={TitleScene} />
+ *     <SceneDeclaration name="game" component={GameScene}>
  *       <Hud />
- *     </Scene>
+ *     </SceneDeclaration>
  *   </Scenes>
  * </ExoCanvas>
  * ```
@@ -121,12 +121,12 @@ export const Scenes = ({ active, transition, children }: ScenesProps): ReactElem
   const generationRef = useRef(0);
   const navigationRef = useRef(new WeakMap<typeof app, Promise<void>>());
 
-  // Collect the <Scene> declarations from children (keyed by name).
+  // Collect the <SceneDeclaration> declarations from children (keyed by name).
   const registry = useMemo(() => {
-    const map = new Map<string, SceneProps>();
+    const map = new Map<string, SceneDeclarationProps>();
     Children.forEach(children, child => {
-      if (isValidElement(child) && child.type === Scene) {
-        const props = child.props as SceneProps;
+      if (isValidElement(child) && child.type === SceneDeclaration) {
+        const props = child.props as SceneDeclarationProps;
         map.set(props.name, props);
       }
     });
@@ -141,12 +141,14 @@ export const Scenes = ({ active, transition, children }: ScenesProps): ReactElem
     const generation = ++generationRef.current;
 
     if (SceneClass === null) {
-      // No matching <Scene name={active}> declaration. No public API switches
+      // No matching <SceneDeclaration name={active}> declaration. No public API switches
       // the director back to scene-less mid-lifetime - the
       // last-active scene keeps running underneath; only the React-rendered
       // HUD overlay is cleared. This is a caller mismatch (an `active` name
-      // with no matching <Scene>), not a supported "show nothing" path.
-      console.warn(`<Scenes>: no <Scene name="${active}"> declaration found; the previously active scene (if any) keeps running.`);
+      // with no matching <SceneDeclaration>), not a supported "show nothing" path.
+      console.warn(
+        `<Scenes>: no <SceneDeclaration name="${active}"> declaration found; the previously active scene (if any) keeps running.`,
+      );
       setInstance(null);
 
       return;

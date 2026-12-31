@@ -17,9 +17,8 @@
  * They never take part in its identity.
  */
 
-import type { AssetPack } from '#assets/pack/AssetPack';
-
 import type { AssetConstructor } from './AssetConstructor';
+import type { AssetMount } from './AssetMount';
 
 /**
  * A canonicalized asset source: `url:` followed by the fully resolved URL, with
@@ -81,7 +80,7 @@ export interface CanonicalAsset {
   /** The option bag of the request, as the caller passed it. */
   readonly options?: unknown;
   /** Captured storage provider. It never participates in logical identity. */
-  readonly pack?: AssetPack;
+  readonly pack?: AssetMount;
   /** Logical entry key in the captured pack, without the loader URL base. */
   readonly packKey?: string;
   /** Actual stored format, independent of the logical source's suffix. */

@@ -10,7 +10,7 @@
  * Narrow via generic: `loader.load({ type: 'json', source: 'config.json', parse: (raw): Config => raw as Config })`.
  * Handles all JSON shapes - objects, arrays, scalars.
  */
-export abstract class Json {
+export abstract class JsonAsset {
   declare protected readonly _token: 'json';
 }
 

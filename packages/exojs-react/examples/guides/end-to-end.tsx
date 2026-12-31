@@ -1,6 +1,6 @@
 // #region guide:end-to-end
 import { FadeSceneTransition, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
-import { ExoCanvas, Scene, Scenes } from '@codexo/exojs-react';
+import { ExoCanvas, SceneDeclaration, Scenes } from '@codexo/exojs-react';
 import { useState } from 'react';
 
 import { Hud } from './active-scene-hud';
@@ -33,10 +33,10 @@ export const App = () => {
         onError={failure => setError(failure instanceof Error ? failure.message : String(failure))}
       >
         <Scenes active={screen} transition={transition}>
-          <Scene name="title" component={TitleScene} />
-          <Scene name="game" component={GameScene}>
+          <SceneDeclaration name="title" component={TitleScene} />
+          <SceneDeclaration name="game" component={GameScene}>
             <Hud />
-          </Scene>
+          </SceneDeclaration>
         </Scenes>
       </ExoCanvas>
     </>

@@ -9,13 +9,13 @@ import type { MockInstance } from 'vitest';
  */
 import { Loader } from '#assets/Loader';
 import { Application, ApplicationState } from '#core/Application';
+import type { Extension } from '#core/extensions/Extension';
 import { Scene } from '#core/scene/Scene';
 import { SceneScope } from '#core/scene/SceneScope';
 import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
 import type { System } from '#core/System';
 import type { Destroyable } from '#core/types';
-import type { Extension } from '#extensions/Extension';
 import { Container } from '#rendering/Container';
 
 vi.mock('#rendering/webgl2/WebGl2Backend', () => ({

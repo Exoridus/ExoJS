@@ -27,7 +27,7 @@ export interface ExojsPluginOptions {
    * Asset formats whose files import as typed descriptors:
    * `import world from './world.tmj'`. Each format package exports its
    * definitions from a `/formats` entry, such as `tileMapImport` from
-   * `@codexo/exojs-tiled/formats`. Only the listed formats are claimed, so an
+   * `@codexo/exojs/tiled/formats`. Only the listed formats are claimed, so an
    * explicit list is also how one interpretation is chosen over another.
    * Omitted or empty, no import is affected. See `assetImportPlugin`.
    */

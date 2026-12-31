@@ -55,7 +55,7 @@ const checks: string[] = [];
 const observations: unknown[] = [];
 const required = [
   'dist/esm/index.js',
-  'dist/esm/exopack.js',
+  'dist/esm/assets/exopack/index.js',
   'packages/exojs-assets/dist/index.js',
   'examples/shared/runtime.js',
   'examples/application-scenes/native-exopack.js',

@@ -66,17 +66,14 @@ describe('release coherence', () => {
     });
   }
 
-  // exojs-tiled and exojs-ldtk render tiles through the tilemap runtime, which
-  // ships inside Core as `@codexo/exojs/tilemap`. Their Core peer is therefore
-  // the only engine dependency they may declare: a dependency on the retired
-  // tilemap package would install a second, separate tilemap implementation.
-  for (const consumer of ['exojs-tiled', 'exojs-ldtk']) {
-    it(`@codexo/${consumer} reaches the tilemap runtime through its Core peer only`, () => {
-      const manifest = readManifest(resolve(packagesDir, consumer, 'package.json'));
-      const declared = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies });
+  it('ships native Tiled entries in Core without the XML parser packages', () => {
+    const core = JSON.parse(readFileSync(resolve(packagesDir, '../package.json'), 'utf8'));
 
-      expect(manifest.peerDependencies?.['@codexo/exojs']).toBeDefined();
-      expect(declared.filter(name => name.startsWith('@codexo/exojs-') && name !== '@codexo/exojs-config')).toEqual([]);
-    });
-  }
+    for (const entry of ['./tiled', './tiled/xml', './tiled/formats']) {
+      expect(core.exports[entry].import).toContain('/importers/tiled/');
+    }
+
+    expect(Object.keys(core.dependencies ?? {})).not.toContain('saxes');
+    expect(Object.keys(core.dependencies ?? {})).not.toContain('xmlchars');
+  });
 });

@@ -6,9 +6,9 @@ import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const VARIANTS = [
-  { label: 'Anchor (0, 0)', anchor: [0, 0], origin: null },
-  { label: 'Anchor (0.5, 0.5)', anchor: [0.5, 0.5], origin: null },
-  { label: 'Origin (78, -8)', anchor: [0.5, 0.5], origin: [78, -8] },
+  { label: 'Anchor (0, 0)', anchor: [0, 0], pivot: null },
+  { label: 'Anchor (0.5, 0.5)', anchor: [0.5, 0.5], pivot: null },
+  { label: 'Pivot (78, -8)', anchor: [0.5, 0.5], pivot: [78, -8] },
 ] as const;
 class PivotAndAnchorScene extends Scene {
   private readonly texture = new Texture(assets.textures.platformerTilesImage.source);
@@ -28,8 +28,8 @@ class PivotAndAnchorScene extends Scene {
       const sprite = new Sprite(this.texture).setTextureFrame(new Rectangle(650, 325, 64, 64));
       sprite.setAnchor(variant.anchor[0], variant.anchor[1]);
 
-      if (variant.origin) {
-        sprite.setOrigin(...variant.origin);
+      if (variant.pivot) {
+        sprite.setPivot(...variant.pivot);
       }
 
       this.sprites.push(sprite);

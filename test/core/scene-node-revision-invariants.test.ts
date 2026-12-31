@@ -99,7 +99,7 @@ const cases: readonly MutatorCase[] = [
   drawableCase('setRotation', 'transform', n => n.setRotation(45)),
   drawableCase('rotation setter', 'transform', n => (n.rotation = 45)),
   drawableCase('setScale', 'transform', n => n.setScale(2, 2)),
-  drawableCase('setOrigin', 'transform', n => n.setOrigin(4, 4)),
+  drawableCase('setPivot', 'transform', n => n.setPivot(4, 4)),
   // setAnchor derives origin from local bounds (origin = boundsSize *
   // anchor), so it is a no-op against the default zero-size Drawable bounds.
   drawableCase(
@@ -108,9 +108,9 @@ const cases: readonly MutatorCase[] = [
     n => n.setAnchor(0.5, 0.5),
     () => withLocalBounds(new Drawable()),
   ),
-  drawableCase('setSkew', 'transform', n => n.setSkew(10, 0)),
-  drawableCase('skewX setter', 'transform', n => (n.skewX = 10)),
-  drawableCase('skewY setter', 'transform', n => (n.skewY = 10)),
+  drawableCase('setShear', 'transform', n => n.setShear(10, 0)),
+  drawableCase('skewX setter', 'transform', n => (n.shearX = 10)),
+  drawableCase('skewY setter', 'transform', n => (n.shearY = 10)),
   drawableCase('move', 'transform', n => n.move(1, 1)),
   drawableCase('rotate', 'transform', n => n.rotate(5)),
   // zIndex is draw-order, not a spatial transform: still content-dirty.
@@ -322,8 +322,8 @@ describe('revision invariants: RetainedContainer reroutes its OWN transform muta
     group.setPosition(10, 20);
     group.setRotation(45);
     group.setScale(2);
-    group.setSkew(5, 0);
-    group.setOrigin(1, 1);
+    group.setShear(5, 0);
+    group.setPivot(1, 1);
 
     expect(group._groupMatrixVersion).toBeGreaterThan(versionBefore);
     expect(group._contentRevision).toBe(contentBefore);
@@ -395,8 +395,8 @@ describe('revision invariants: transform-revision channel', () => {
     ['setPosition', n => n.setPosition(10, 20)],
     ['setRotation', n => n.setRotation(45)],
     ['setScale', n => n.setScale(2, 2)],
-    ['setSkew', n => n.setSkew(10, 0)],
-    ['setOrigin', n => n.setOrigin(4, 4)],
+    ['setShear', n => n.setShear(10, 0)],
+    ['setPivot', n => n.setPivot(4, 4)],
     ['move', n => n.move(1, 1)],
     ['rotate', n => n.rotate(5)],
   ];

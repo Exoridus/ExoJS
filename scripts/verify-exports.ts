@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { checkDomainEdges } from './ci/check-domain-edges.ts';
 import { runtimeEntries } from './lib/runtime-entries.ts';
 
 interface PackageJson {
@@ -168,3 +169,5 @@ for (const [name, paths] of owners) {
 }
 
 console.log(`verify-exports: checked ${targets.size} package entry targets and ${owners.size} public names.`);
+
+checkDomainEdges();

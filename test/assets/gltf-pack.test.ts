@@ -7,8 +7,8 @@ import { GltfAssetType, NativeMeshoptDecoder } from '@codexo/exojs/gltf';
 import { Matrix4 } from '@codexo/exojs/math';
 import { MeshoptDecoder } from 'meshoptimizer';
 
+import { AssetPack } from '#assets/exopack/AssetPack';
 import { Loader } from '#assets/Loader';
-import { AssetPack } from '#assets/pack/AssetPack';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { AssetPipeline } from '../../packages/exojs-build/src/AssetPipeline';

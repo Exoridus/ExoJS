@@ -1,7 +1,6 @@
 // #region guide:lines-extension
-import { Application } from '@codexo/exojs';
+import { Application, type Extension } from '@codexo/exojs';
 import { type AssetFactory, AssetType, textSourceCodec } from '@codexo/exojs/assets';
-import type { Extension } from '@codexo/exojs/extensions';
 
 class LinesAssetType extends AssetType<string, readonly string[]> {
   public readonly id = 'com.example.lines';

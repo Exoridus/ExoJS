@@ -39,8 +39,8 @@ assert(Number.isInteger(samples) && samples >= 4096 && samples <= 1048576);
 const sourceFiles = [
   'scripts/qualification/lighting/reference.ts',
   'scripts/qualification/lighting/reference-sweep.ts',
-  'packages/exojs-spatial/src/lighting/shaders/rayMarch.frag',
-  'packages/exojs-spatial/src/lighting/shaders/rayMarch.wgsl',
+  'src/rendering/3d/lighting/shaders/rayMarch.frag',
+  'src/rendering/3d/lighting/shaders/rayMarch.wgsl',
 ];
 const sourceHashes = Object.fromEntries(await Promise.all(sourceFiles.map(async path => [path, hash(await readFile(path))])));
 const results: Array<Record<string, unknown>> = [];

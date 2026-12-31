@@ -9,8 +9,8 @@ import {
   Drag,
   type ParticleEmitter,
   particlesExtension,
+  ParticleSpawnModule,
   ParticleSystem,
-  SpawnModule,
   SpawnOnEvent,
   TrailParticles,
 } from '@codexo/exojs/vfx';
@@ -24,7 +24,7 @@ const controls = {
 };
 
 /** An ordinary native spawn module, with a reproducible owned RNG stream. */
-class SeededCloud extends SpawnModule {
+class SeededCloud extends ParticleSpawnModule {
   private readonly random = new Random(2247);
   private pending: number;
 

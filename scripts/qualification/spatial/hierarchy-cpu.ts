@@ -93,7 +93,10 @@ const sourceHashes = (root: string): Record<string, string> => {
   };
 
   collect('src');
-  collect('packages/exojs-spatial/src');
+
+  if (existsSync(join(root, 'packages/exojs-spatial/src'))) {
+    collect('packages/exojs-spatial/src');
+  }
 
   return Object.fromEntries(files.sort().map(path => [path, hash(readFileSync(join(root, path)))]));
 };
@@ -171,7 +174,7 @@ try {
     const trackedDiff = execFileSync('git', ['diff', '--binary', 'HEAD', '--'], { cwd: arm.root });
     writeFileSync(join(output, `${arm.name}-tracked.diff`), trackedDiff);
     writeFileSync(join(output, `${arm.name}-sources.json`), `${JSON.stringify(sources, null, 2)}\n`);
-    const spatial = join(arm.root, 'packages/exojs-spatial/src');
+    const spatial = join(arm.root, existsSync(join(arm.root, 'src/rendering/3d')) ? 'src/rendering/3d' : 'packages/exojs-spatial/src');
     const engine = join(output, `${arm.name}-engine.ts`);
     const entry = join(output, `${arm.name}-entry.ts`);
     const bundle = join(output, `${arm.name}-worker.mjs`);

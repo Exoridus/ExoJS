@@ -1,5 +1,5 @@
 import { Vector3 } from '@codexo/exojs/math';
-import { Node3D } from '@codexo/exojs/spatial';
+import { Node3D } from '@codexo/exojs/rendering/3d';
 
 import type { Application } from '#core/Application';
 import { BehaviorComponent } from '#core/BehaviorComponent';

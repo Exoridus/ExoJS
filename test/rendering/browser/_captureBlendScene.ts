@@ -2,7 +2,7 @@ import { particlesExtension, ParticleSystem } from '@codexo/exojs/vfx';
 import { expect } from 'vitest';
 
 import { Color } from '#core/Color';
-import { materializeRendererBindings } from '#extensions/materialize';
+import { materializeRendererBindings } from '#core/extensions/materialize';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
