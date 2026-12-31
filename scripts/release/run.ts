@@ -178,9 +178,7 @@ const doPrepare = (): void => {
     // `react`/`react-dom` peers cannot be resolved in an offline throwaway
     // project. attw still type-checks every packed tarball (react included).
     // Literal union from `as const` again - the manifest supplies plain strings.
-    const smokeNames: ReadonlySet<string> = new Set([
-      ...LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => p.name),
-    ]);
+    const smokeNames: ReadonlySet<string> = new Set([...LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => p.name)]);
     const smokeTarballs = manifest.packages.filter(p => smokeNames.has(p.name)).map(p => resolve(stagingDir, p.file));
     const consumers = verifyExternalConsumers(smokeTarballs);
 

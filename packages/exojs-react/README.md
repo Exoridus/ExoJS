@@ -108,7 +108,7 @@ These are alternative hosting patterns, not two components to mount for one appl
 | `useExoContext()`                                 | hook       | Like `useExoApp` but returns `Application \| null` (no throw).                                           |
 | `ExoContext`                                      | context    | The underlying context (advanced / testing).                                                             |
 | `useScene(SceneClass, deps?)`                     | hook       | Instantiate + activate a single scene; returns it once live. Load failures route to `app.onError`.       |
-| `Scenes` / `SceneDeclaration`                                | components | Declarative scene switch over the one-active-scene model. Load failures route to `app.onError`.          |
+| `Scenes` / `SceneDeclaration`                     | components | Declarative scene switch over the one-active-scene model. Load failures route to `app.onError`.          |
 | `useActiveScene(SceneClass?)`                     | hook       | The active scene from the nearest `<Scenes>`; with `SceneClass`, only an instance of it, else `null`.    |
 | `useSignal(signal, getSnapshot)`                  | hook       | Subscribes to an engine `Signal` and re-renders on every dispatch (e.g. `app.onFrame`).                  |
 

@@ -1,5 +1,13 @@
 import { Texture, TextureRegion } from '@codexo/exojs/rendering';
-import { TileMapObjectKind, ObjectLayer, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapObject, TileSet } from '@codexo/exojs/tilemap';
+import {
+  TileMapObjectKind,
+  ObjectLayer,
+  TILE_TRANSFORM_IDENTITY,
+  TileLayer,
+  TileMap,
+  type TileMapObject,
+  TileSet,
+} from '@codexo/exojs/tilemap';
 
 import { cellAt, COLUMNS, DOOR_TILE, findMarker, FLOOR_TILE, ROWS, TILE, WALL_TILE } from '../level';
 import { TopDownScene } from './TopDownScene';

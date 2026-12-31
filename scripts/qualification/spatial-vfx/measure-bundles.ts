@@ -272,7 +272,8 @@ const comparisons = current.results.map(currentResult => {
     };
   }
 
-  const equivalent = (source: string): string => source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial').replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
+  const equivalent = (source: string): string =>
+    source.replaceAll('@codexo/exojs/rendering/3d', '@codexo/exojs/spatial').replaceAll('@codexo/exojs/rendering', '@codexo/exojs');
 
   if (equivalent(previousResult.source) !== equivalent(currentResult.source)) {
     throw new Error('Compared consumer source changed.');

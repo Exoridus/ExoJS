@@ -208,7 +208,7 @@ const importEntries = async (page: Page, entries: Record<string, string[]>): Pro
         const entry = await import(name);
 
         for (const symbol of symbols) {
-          if (typeof entry[symbol] !== (symbol === 'Keyboard' ? 'object' : 'function')) {
+          if (typeof entry[symbol] !== (symbol === 'Keyboard' || symbol === 'tileMapXmlImport' ? 'object' : 'function')) {
             throw new Error(`${name} did not expose ${symbol}`);
           }
         }

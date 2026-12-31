@@ -135,7 +135,12 @@ class ParticleStressScene extends Scene {
       new RateSpawn({
         rate: new Constant(config.rate),
         lifetime: new UniformDistribution(config.lifetimeMin, config.lifetimeMax),
-        position: new UniformVectorDistribution(-config.positionRangeX, config.positionRangeX, -config.positionRangeY, config.positionRangeY),
+        position: new UniformVectorDistribution(
+          -config.positionRangeX,
+          config.positionRangeX,
+          -config.positionRangeY,
+          config.positionRangeY,
+        ),
         velocity: new UniformVectorDistribution(-config.velocityRangeX, config.velocityRangeX, config.velocityMinY, config.velocityMaxY),
         scale: new UniformVectorDistribution(config.scaleMin, config.scaleStart, config.scaleMin, config.scaleStart),
         rotationSpeed: new UniformDistribution(-config.rotationMax, config.rotationMax),

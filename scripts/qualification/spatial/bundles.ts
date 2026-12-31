@@ -97,8 +97,8 @@ try {
 
     for (const [name, code] of Object.entries(cases)) {
       const gpuEntry = values.source
-        ? ['src/rendering/3d/gpuSpatialVisibility.ts','packages/exojs-spatial/src/gpuSpatialVisibility.ts']
-        : ['dist/esm/rendering/3d/gpuSpatialVisibility.js','dist/esm/spatial/gpuSpatialVisibility.js'];
+        ? ['src/rendering/3d/gpuSpatialVisibility.ts', 'packages/exojs-spatial/src/gpuSpatialVisibility.ts']
+        : ['dist/esm/rendering/3d/gpuSpatialVisibility.js', 'dist/esm/spatial/gpuSpatialVisibility.js'];
       const hasGpu = gpuEntry.some(file => existsSync(join(root, file)));
       const gpu = name === 'core-plus-spatial-gpu' || name === 'spatial-gpu';
 
@@ -132,7 +132,11 @@ try {
         .flatMap(value => Object.entries(value.inputs))
         .filter(([, value]) => value.bytesInOutput > 0)
         .map(([path, value]) => ({ path, bytesInOutput: value.bytesInOutput }));
-      const spatialModules = modules.filter(value => /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/|(?:src|dist\/esm)\/(?:rendering|lighting|animation)\/3d\/)/.test(value.path));
+      const spatialModules = modules.filter(value =>
+        /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/|(?:src|dist\/esm)\/(?:rendering|lighting|animation)\/3d\/)/.test(
+          value.path,
+        ),
+      );
       const spatialShaderModules = spatialModules.filter(value => /shader|WebG(?:l2|pu)SpatialRenderer|SpatialRenderer/.test(value.path));
       const spatialMinifiedBytesByGroup: Record<string, number> = {};
 

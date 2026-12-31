@@ -156,6 +156,9 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
         './ldtk/formats',
         './aseprite',
         './aseprite/formats',
+        './tiled',
+        './tiled/xml',
+        './tiled/formats',
         './package.json',
       ].sort(),
     );
@@ -183,6 +186,9 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
 
   it('resolves all declarations inside the installed Core tree', () => {
     const tree = join(consumer.coreDir, 'dist', 'esm');
+    const manifest = JSON.parse(readFileSync(join(consumer.coreDir, 'package.json'), 'utf8')) as {
+      exports: Record<string, { types?: string }>;
+    };
     const declarations = listFiles(tree).filter(path => path.endsWith('.d.ts'));
     const offending: string[] = [];
     const dangling: string[] = [];
@@ -191,6 +197,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
       for (const { specifier } of findModuleSpecifiers(file, readFileSync(file, 'utf8'))) {
         if (specifier.startsWith('#') && !existsSync(resolve(tree, `${specifier.slice(1)}.d.ts`))) {
           dangling.push(`${file}: ${specifier}`);
+        } else if (specifier === '@codexo/exojs/assets') {
+          // Importer declarations augment the public asset registry in this same tarball.
+          const types = manifest.exports['./assets']?.types;
+          if (!types?.startsWith('./dist/esm/') || !existsSync(resolve(consumer.coreDir, types))) {
+            dangling.push(`${file}: ${specifier}`);
+          }
         } else if (specifier.startsWith('@codexo/')) {
           offending.push(`${file}: ${specifier}`);
         } else if (specifier.startsWith('.') && !existsSync(resolve(dirname(file), specifier.replace(/\.js$/, '.d.ts')))) {

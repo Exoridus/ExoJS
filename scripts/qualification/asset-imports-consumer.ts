@@ -186,27 +186,27 @@ write('tsconfig.json', {
   include: ['src'],
 });
 
-// Tiled: an embedded tileset whose image lies outside the map's directory.
+// Tiled: matching external JSON and XML tilesets share an image outside the maps directory.
 copy('examples/assets/maps/tiny-dungeon-map.tmx', 'public/maps/tiny-dungeon-map.tmx');
 copy('examples/assets/maps/tiny-dungeon.tsx', 'public/maps/tiny-dungeon.tsx');
 copy('examples/assets/images/cinder.aseprite', 'public/sprites/cinder.aseprite');
 copy('examples/assets/maps/tiny-dungeon-map.tmj', 'public/maps/tiny-dungeon-map.tmj');
+copy('examples/assets/maps/tiny-dungeon.tsj', 'public/maps/tiny-dungeon.tsj');
 copy('examples/assets/images/tiny-dungeon-tiles.png', 'public/images/tiny-dungeon-tiles.png');
-// The same map with its tileset and a chest object saved as external files.
+// The same map with a relocated tileset and an external chest template.
 const dungeonMap = JSON.parse(readFileSync(join(repo, 'examples/assets/maps/tiny-dungeon-map.tmj'), 'utf8')) as {
   tilesets: Array<Record<string, unknown>>;
   layers: Array<Record<string, unknown> & { objects?: Array<Record<string, unknown>> }>;
 };
-const [embedded] = dungeonMap.tilesets;
 
-write('public/tilesets/tiny-dungeon.tsj', { ...embedded, firstgid: undefined, image: '../images/tiny-dungeon-tiles.png' });
+copy('examples/assets/maps/tiny-dungeon.tsj', 'public/tilesets/tiny-dungeon.tsj');
 write('public/templates/chest.tj', {
   type: 'template',
   object: { name: 'Chest', type: 'chest', width: 16, height: 16, properties: [{ name: 'loot', type: 'string', value: 'gems' }] },
 });
 write('public/maps/split-dungeon.tmj', {
   ...dungeonMap,
-  tilesets: [{ firstgid: embedded?.firstgid ?? 1, source: '../tilesets/tiny-dungeon.tsj' }],
+  tilesets: [{ firstgid: dungeonMap.tilesets[0]?.firstgid ?? 1, source: '../tilesets/tiny-dungeon.tsj' }],
   layers: dungeonMap.layers.map(layer =>
     layer.name === 'Zones'
       ? { ...layer, objects: [...(layer.objects ?? []), { id: 99, template: '../templates/chest.tj', x: 48, y: 48 }] }
@@ -217,19 +217,20 @@ write('public/maps/split-dungeon.tmj', {
 copy('examples/assets/maps/harbor-world-project.ldtk', 'public/maps/harbor-world-project.ldtk');
 copy('examples/assets/images/map-pack-tilesheet.png', 'public/images/map-pack-tilesheet.png');
 
-// The same project with its levels saved as external .ldtkl files beside it.
+// Keep the authored external levels and relocate a second copy into a subdirectory.
 const harborProject = JSON.parse(readFileSync(join(repo, 'examples/assets/maps/harbor-world-project.ldtk'), 'utf8')) as {
-  externalLevels?: boolean;
-  levels: Array<Record<string, unknown> & { identifier: string }>;
+  levels: Array<Record<string, unknown> & { externalRelPath: string }>;
 };
 
 write('public/maps/split-world.ldtk', {
   ...harborProject,
-  externalLevels: true,
   levels: harborProject.levels.map(level => {
-    write(`public/maps/split-world/${level.identifier}.ldtkl`, level);
+    const source = `examples/assets/maps/${level.externalRelPath}`;
 
-    return { ...level, layerInstances: null, externalRelPath: `split-world/${level.identifier}.ldtkl` };
+    copy(source, `public/maps/${level.externalRelPath}`);
+    copy(source, `public/maps/split-world/${level.externalRelPath}`);
+
+    return { ...level, externalRelPath: `split-world/${level.externalRelPath}` };
   }),
 });
 // A sound sprite sheet beside its audio, named explicitly.
@@ -559,8 +560,8 @@ try {
     );
     check(
       'external Tiled tilesets and templates load relative to the map',
-      ['/game/maps/tiny-dungeon.tsx', '/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(url =>
-        responses.some(response => response.url === url),
+      ['/game/maps/tiny-dungeon.tsj', '/game/maps/tiny-dungeon.tsx', '/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(
+        url => responses.some(response => response.url === url),
       ),
       responses,
     );

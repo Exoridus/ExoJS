@@ -4,12 +4,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  verifyCliPackage,
-  verifyConfigPackage,
-  verifyRuntimePackage,
-  verifyToolingPackage,
-} from '@codexo/exojs-config/package-policy';
+import { verifyCliPackage, verifyConfigPackage, verifyRuntimePackage, verifyToolingPackage } from '@codexo/exojs-config/package-policy';
 
 import { isEngineExtension, LOCKSTEP_PACKAGES, TOOLING_PACKAGES } from './release/lockstep-packages.ts';
 

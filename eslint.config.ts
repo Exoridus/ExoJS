@@ -619,11 +619,8 @@ export default defineConfig([
   },
 
   // Build-time constants intentionally follow ecosystem-style ALL_CAPS names.
-  // Matched by filename rather than listed per package: every package that
-  // declares them does it in the same file, and a list would fall behind the
-  // next one that does.
   {
-    files: ['src/typings.d.ts', 'packages/*/src/typings.d.ts'],
+    files: ['src/typings.d.ts'],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
     },
@@ -696,11 +693,7 @@ export default defineConfig([
 
   // Extension particle renderer / render-mode / GPU hot paths.
   {
-    files: [
-      'src/vfx/particles/renderers/**/*.ts',
-      'src/vfx/particles/renderModes/**/*.ts',
-      'src/vfx/particles/gpu/**/*.ts',
-    ],
+    files: ['src/vfx/particles/renderers/**/*.ts', 'src/vfx/particles/renderModes/**/*.ts', 'src/vfx/particles/gpu/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unnecessary-condition': 'off',

@@ -56,7 +56,9 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   const grid = layout(workload);
   let population: Population | undefined;
   let currentView: SpatialView | undefined;
-  const gpu = __SPATIAL_GPU_VISIBILITY__ ? await import('@codexo/exojs/rendering/3d').then(module => module.gpuSpatialVisibility) : undefined;
+  const gpu = __SPATIAL_GPU_VISIBILITY__
+    ? await import('@codexo/exojs/rendering/3d').then(module => module.gpuSpatialVisibility)
+    : undefined;
 
   class BenchmarkScene extends Scene {
     private views: SpatialView[] = [];

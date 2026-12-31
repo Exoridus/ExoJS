@@ -13,7 +13,9 @@ import type { AssetPackBlock } from '../../packages/exojs-build/src/assetPackFor
 import type { AssetPack as RuntimePack } from '../../src/assets/exopack/AssetPack.ts';
 
 // Runtime imports use built files; type imports still work before dist exists.
-const { AssetPack } = (await import(new URL('../../dist/esm/assets/exopack/index.js', import.meta.url).href)) as typeof import('../../src/assets/exopack/index.ts');
+const { AssetPack } = (await import(
+  new URL('../../dist/esm/assets/exopack/index.js', import.meta.url).href
+)) as typeof import('../../src/assets/exopack/index.ts');
 const { AssetPackFile, writeAssetPack } = (await import(
   new URL('../../packages/exojs-build/dist/esm/index.js', import.meta.url).href
 )) as typeof import('../../packages/exojs-build/src/index.ts');

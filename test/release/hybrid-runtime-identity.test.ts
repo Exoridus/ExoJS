@@ -58,7 +58,7 @@ for (const [specifier, namespace] of Object.entries(namespaces)) {
 // must be that very export: \`instanceof\` across entries depends on it.
 // The private 3D solver base and the public planar Joint have the same class name.
 // Resolve the private constructor from the tarball to verify both identities independently.
-const { Joint: joint3D } = await import(new URL('./node_modules/@codexo/exojs/dist/esm/physics/3d/Joint3D.js', import.meta.url));
+const { Joint: joint3D } = await import(new URL('./node_modules/@codexo/exojs/dist/esm/physics/3d/joint3D.js', import.meta.url));
 if (joint3D === byName.get('Joint')?.value) problems.push('3D and planar Joint must be distinct');
 let ancestry = 0;
 for (const [specifier, namespace] of Object.entries(namespaces)) {

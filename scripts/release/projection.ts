@@ -259,7 +259,6 @@ export const projectRelease = (input: ProjectionInput): ReleaseProjection => {
     });
   }
 
-
   for (const pkg of input.independent) {
     versions.set(pkg.name, pkg.version);
   }
