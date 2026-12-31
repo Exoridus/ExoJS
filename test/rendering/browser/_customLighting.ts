@@ -13,7 +13,7 @@ import { Container, Sprite, Texture } from '@codexo/exojs/rendering';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { readWebGl2Pixel, readWebGpuPixels } from './_backendSetup';
+import { readWebGl2Pixel, readWebGpuPixels, renderWebGl2Encoded, renderWebGpuEncoded } from './_backendSetup';
 
 const size = 64;
 
@@ -85,22 +85,31 @@ export const testCustomLighting = async (type: 'webgl2' | 'webgpu'): Promise<voi
         return new SdfRenderer();
       }),
     );
-    const sample = (system: Lighting): number => {
+    const sample = async (system: Lighting): Promise<number> => {
       system.update();
-      app.backend.resetStats();
-      app.backend.clear(Color.black);
-      app.rendering.render(receiver);
-      app.backend.flush();
-      return app.backend instanceof WebGl2Backend
-        ? readWebGl2Pixel(app.backend, 32, 32)[0]
-        : readWebGpuPixels(app.backend as WebGpuBackend, size)(32, 32)[0];
+      if (app.backend instanceof WebGl2Backend) {
+        renderWebGl2Encoded(app.backend, receiver);
+        return readWebGl2Pixel(app.backend, 32, 32)[0];
+      }
+
+      const backend = app.backend as WebGpuBackend;
+      await renderWebGpuEncoded(
+        {
+          skip: reason => {
+            throw new Error(reason);
+          },
+        },
+        backend,
+        receiver,
+      );
+      return readWebGpuPixels(backend, size)(32, 32)[0];
     };
     expect(sdf.lights).toHaveLength(1);
     expect(sdf.occluders).toHaveLength(1);
-    const shaded = sample(sdf);
+    const shaded = await sample(sdf);
     room.wall.enabled = false;
     expect(sdf.occluders).toHaveLength(0);
-    expect(sample(sdf)).toBeGreaterThan(shaded + 40);
+    expect(await sample(sdf)).toBeGreaterThan(shaded + 40);
     room.wall.enabled = true;
     room.removeChild(room.lamp);
     expect(sdf.lights).toHaveLength(0);
@@ -124,14 +133,14 @@ export const testCustomLighting = async (type: 'webgl2' | 'webgpu'): Promise<voi
     expect(portal.occluders).toHaveLength(0);
     room.systems.remove(sdf);
     expect(portal.occluders).toHaveLength(1);
-    const bright = sample(portal);
+    const bright = await sample(portal);
     open = false;
-    expect(sample(portal)).toBeLessThan(bright - 40);
+    expect(await sample(portal)).toBeLessThan(bright - 40);
     // @ts-expect-error The JavaScript guard must reject a custom renderer as well.
     expect(() => new LitMaterial({ lighting: portal })).toThrow(/custom/);
     room.systems.remove(portal);
     room.systems.add(sdf);
-    expect(sample(sdf)).toBe(shaded);
+    expect(await sample(sdf)).toBe(shaded);
     room.systems.remove(sdf);
     expect(created).toBe(2);
     expect(destroyed).toBe(created);
