@@ -68,8 +68,40 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     assert(await start.isVisible());
     checks.push('stopping a preview returns focus and the keyboard opens highlighted source');
 
+    const sceneTab = preview.getByRole('tab', { name: 'Scene' });
+    const codeTab = preview.getByRole('tab', { name: 'Code' });
+    const request = '**/showcase/pause-blur.js';
+    await page.route(request, route => route.abort());
+    await start.click();
+    await preview.getByRole('alert').waitFor();
+    assert.equal(await preview.getByText('Paused', { exact: true }).count(), 0);
+    await sceneTab.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    assert(await sceneTab.evaluate(tab => tab === document.activeElement));
+    await page.unroute(request);
+    await preview.getByRole('button', { name: 'Retry' }).click();
+    await preview.locator('[data-running=true]').waitFor();
+    await codeTab.click();
+    await stop.click();
+    assert.equal(await preview.locator('iframe').count(), 0);
+    assert(await codeTab.evaluate(tab => tab === document.activeElement));
+    await page.keyboard.press('ArrowLeft');
+    assert(await start.isVisible());
+    checks.push('retry preserves tab navigation and stopping from Code keeps focus on Code');
+
+    await page.goto(`${baseUrl}guide/runtime/scenes-and-lifecycle/`);
+
+    for (const hook of ['load', 'init', 'fixedupdate', 'update', 'draw', 'unload', 'destroy']) {
+      const link = page.locator(`.chapter-content table a[href="${new URL(baseUrl).pathname}api/scene/#methods-${hook}"]`).first();
+      assert(await link.isVisible(), `Missing Scene.${hook} link`);
+    }
+
+    checks.push('the lifecycle table links each hook to Scene');
+
     // Inline code styling must not reach a code block inside a list item.
     await page.goto(`${baseUrl}guide/assets/tiled-maps/`);
+    assert(await page.locator('a[href*="/api/tile-map/#methods-destroy"]').isVisible(), 'The map owns its cleanup method');
     const background = await page
       .locator('li pre code')
       .first()

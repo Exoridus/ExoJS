@@ -23,6 +23,13 @@
     text-decoration: none;
   }
 
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #ffce48;
+    outline-offset: -2px;
+  }
+
   button:hover,
   a:hover {
     color: #ffd15c;
@@ -64,4 +71,5 @@
 
 .code-context {
   display: block;
+  overflow-wrap: break-word;
 }

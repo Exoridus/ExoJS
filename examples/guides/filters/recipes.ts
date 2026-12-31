@@ -22,12 +22,13 @@ export const filterSprite = (sprite: Sprite) => {
 // #endregion guide:filter-sprite
 
 // #region guide:animate-blur
-export const animateBlur = (sprite: Sprite, tween: { progress: number }) => {
+export const animateBlur = (sprite: Sprite) => {
   const blur = new BlurFilter({ strength: 4 });
   sprite.filters = [blur];
 
-  // Live. animate the strength without reconstructing anything
-  blur.strength = tween.progress * 6;
+  return (progress: number) => {
+    blur.strength = progress * 6;
+  };
 };
 // #endregion guide:animate-blur
 
@@ -36,24 +37,18 @@ export const gradeSprite = (sprite: Sprite) => {
   const grade = new ColorMatrixFilter().grayscale().brightness(1.1);
   sprite.filters = [grade];
 
-  // Live. every convenience concatenates and invalidates, no rebuild needed
-  grade.reset().tint(new Color(255, 160, 120));
-
-  // Or hand it a matrix directly: swap red and blue, leave alpha alone
-  grade.matrix = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+  return grade;
 };
 // #endregion guide:grade-sprite
 
 // #region guide:scan-lines
-export const scanLines = (layer: Container, delta: Seconds) => {
+export const scanLines = (layer: Container) => {
   const crt = new CrtFilter({ strength: 0.8, rgbSeparation: 0.006 });
   layer.filters = [crt];
 
-  // Advance from the scene's update; a fixed time freezes the grain.
-  crt.time += delta;
-
-  // Keep only chromatic aberration, or set both values to zero for unchanged input.
-  crt.strength = 0;
+  return (delta: Seconds) => {
+    crt.time += delta;
+  };
 };
 // #endregion guide:scan-lines
 
@@ -73,8 +68,7 @@ export const bloomWorld = (world: Container) => {
   const bloom = new BloomFilter({ threshold: 0.7, intensity: 1.4, strength: 12 });
   world.filters = [bloom];
 
-  // Live - every setter invalidates, so the glow can be animated or tuned
-  bloom.intensity = 2;
+  return bloom;
 };
 // #endregion guide:bloom-world
 
@@ -90,13 +84,14 @@ export const swapLookup = (myPngImage: HTMLImageElement, differentLutTexture: Te
 // #endregion guide:swap-lookup
 
 // #region guide:displace-water
-export const displaceWater = (water: Sprite, rippleMap: Texture, delta: number) => {
+export const displaceWater = (water: Sprite, rippleMap: Texture) => {
   const haze = new DisplacementFilter({ map: rippleMap, scale: 24 });
 
   water.filters = [haze];
 
-  // From the scene's update: scroll the map to animate the distortion.
-  haze.offsetV += delta * 0.1;
+  return (delta: Seconds) => {
+    haze.offsetV += delta * 0.1;
+  };
 };
 // #endregion guide:displace-water
 
@@ -105,7 +100,9 @@ export const blurGroup = (hero: Sprite, enemy: Sprite) => {
   const world = new Container();
   world.filters = [new BlurFilter({ strength: 2 })];
   world.addChild(hero); // hero is drawn into container's RT, then blurred
-  world.addChild(enemy); // enemy is drawn into same RT, then blurred
+  world.addChild(enemy);
+
+  return world;
 };
 // #endregion guide:blur-group
 

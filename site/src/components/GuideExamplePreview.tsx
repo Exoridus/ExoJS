@@ -65,14 +65,21 @@ export const GuideExamplePreview = ({ baseUrl, chapter, example, children, playg
       controller.abort();
     };
   }, [baseUrl, example.path, stage]);
-  const restoreRef = useRef(false);
+  // Switching tabs must leave focus in the tablist, including during retry.
+  const previousStageRef = useRef(stage);
   useEffect(() => {
-    if (stage === 'loading' && !code) {
-      stopRef.current?.focus({ preventScroll: true });
+    const previous = previousStageRef.current;
+    previousStageRef.current = stage;
+
+    if (previous === stage) {
+      return;
     }
 
-    if (!code && (restoreRef.current || stage === 'error')) {
-      restoreRef.current = false;
+    if (stage === 'loading') {
+      stopRef.current?.focus({ preventScroll: true });
+    } else if (stage === 'paused' && code) {
+      tabsRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    } else if (!code && (stage === 'paused' || (stage === 'error' && document.activeElement === document.body))) {
       runRef.current?.focus({ preventScroll: true });
     }
   }, [stage, code]);
@@ -134,8 +141,6 @@ export const GuideExamplePreview = ({ baseUrl, chapter, example, children, playg
             className={styles.stop}
             data-running={stage === 'running'}
             onClick={() => {
-              restoreRef.current = true;
-              setCode(false);
               setStage('paused');
               setSource('');
             }}
@@ -161,7 +166,7 @@ export const GuideExamplePreview = ({ baseUrl, chapter, example, children, playg
           {stage !== 'running' && (
             <div className={styles.poster}>
               <img src={`${baseUrl}guide-posters/${ref}.webp`} loading="lazy" alt="" width="960" height="540" />
-              <span role="status">{stage === 'loading' ? 'Loading scene...' : 'Paused'}</span>
+              {stage !== 'error' && <span role="status">{stage === 'loading' ? 'Loading scene...' : 'Paused'}</span>}
             </div>
           )}
         </div>

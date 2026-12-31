@@ -257,7 +257,7 @@ It owns one static body per resident chunk and keeps them in step with the layer
 
 ## Base64 and compressed tile data
 
-Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs/tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step. It just works.
+Tiled can write a tile layer's `data` as a plain CSV array, or as a base64 string that's optionally gzip- or zlib-compressed. `@codexo/exojs/tiled` decodes both transparently during the async load phase — by the time you read `map.layers`, every layer's data is a plain GID array regardless of which encoding the map was exported with. There's no user-facing API for this step.
 
 The one exception is `zstd`: Tiled's zstd tile-layer compression has no native decoder in this extension and throws `TiledFormatError`. Re-export the map with gzip, zlib, or uncompressed CSV data instead.
 
@@ -294,7 +294,7 @@ scene.systems.add({ update: (delta) => animator.update(delta) });
 
 Load a level through the scene's asset owner or a child scope. The map's dependency scope keeps tileset textures resident, and compatible requests from other owners can share them. End your scope or release your claim when leaving the level. Do not manually destroy a loader-owned map or texture that another owner may still use.
 
-A `TileMapNode` owns its render nodes, not the map data or textures. A runtime map you construct yourself needs its own `destroy()` lifetime. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
+A `TileMapNode` owns its render nodes, not the map data or textures. Call `TileMap.destroy()` when you finish with a map you created yourself. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
 
 ## Supported scope
 

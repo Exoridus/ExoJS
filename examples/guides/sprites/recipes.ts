@@ -1,6 +1,6 @@
 import { Color } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs/math';
-import { BlendModes, type Container, RenderTexture, Sprite, Spritesheet, type Texture, type Video } from '@codexo/exojs/rendering';
+import { BlendModes, type Container, type RenderTexture, Sprite, Spritesheet, type Texture, type Video } from '@codexo/exojs/rendering';
 
 // #region guide:tint-hero
 export const tintHero = (hero: Sprite) => {
@@ -51,22 +51,15 @@ export const createAtlas = (atlasTexture: Texture, sceneRoot: Container) => {
   // Rectangle for a single frame (useful for textureFrame)
   const frame = sheet.frames.get('walk_01');
 
-  return sheet;
+  return { sheet, frame };
 };
 // #endregion guide:create-atlas
 
 // #region guide:show-video
-export const showVideo = (video: Video) => {
-  // Video as a sprite texture
+export const showVideo = (video: Video, target: RenderTexture) => {
+  const videoSprite = new Sprite(video.texture);
+  const offscreenSprite = new Sprite(target);
 
-  const { texture: videoTexture } = video;
-  const sprite = new Sprite(videoTexture);
-
-  // A RenderTexture (offscreen render) as a sprite texture
-  const rt = new RenderTexture(256, 256);
-  // ... render something into rt ...
-  const offscreenSprite = new Sprite(rt);
-
-  return sprite;
+  return { videoSprite, offscreenSprite };
 };
 // #endregion guide:show-video

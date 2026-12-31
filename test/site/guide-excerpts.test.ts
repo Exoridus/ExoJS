@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { GUIDE_CHAPTER_BY_PATH, GUIDE_CHAPTERS, GUIDE_MOVED_SECTIONS } from '../../site/src/lib/guide-structure';
-import { describeSnippet, describeSnippetText } from '../../site/src/lib/snippet-context';
+import { describeListing, describeSnippet, describeSnippetText } from '../../site/src/lib/snippet-context';
 
 const bodyOf = (path: string): string => readFileSync(`site/src/content/guide/${path}.mdx`, 'utf8');
 const proseOf = (path: string): string => bodyOf(path).replaceAll(/^```[\s\S]*?^```/gmu, '');
@@ -63,6 +63,19 @@ describe('snippet context', () => {
     );
 
     expect(describeSnippetText(text, 'a.ts', 'a').imports).toEqual(["import type { Texture } from '@codexo/exojs';"]);
+  });
+
+  it('distinguishes asset inputs, project entries and isolated declarations', () => {
+    const context = describeSnippet('examples/guides/build-orb-dodge/movement.ts', 'first-movement');
+    expect(describeListing("import { Main } from './main';", context).label).toBe('Project file');
+
+    for (const path of ['coin.ogg', 'font.woff2', 'map.json', 'hero.svg', 'shader.wgsl']) {
+      expect(describeListing(`await load('${path}');`, context).label).toBe('Needs assets');
+    }
+
+    expect(describeListing('const data = await response.json();', context).assets).toBe(false);
+    expect(describeSnippet('examples/showcase/collect-survive.ts', 'constants').kind).toBe('excerpt');
+    expect(describeListing('', describeSnippetText(source, 'play.ts', 'start')).packages).toEqual(['@codexo/exojs']);
   });
 
   it('separates complete programs, modules and excerpts in the maintained sources', () => {

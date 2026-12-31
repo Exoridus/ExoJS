@@ -50,7 +50,7 @@ export const guideMarkup = (cache: string, base: string) => {
 
     const seen = new Set<string>();
 
-    const resolve = (label: string) => {
+    const resolve = (label: string, inTable: boolean) => {
       const match = /^(?:async )?([A-Za-z]\w*)(?:\.(\w+))?(?:\([^()]*\))?$/u.exec(label);
 
       if (!match) {
@@ -69,11 +69,18 @@ export const guideMarkup = (cache: string, base: string) => {
         }
       }
 
-      if (!field && (label.includes('(') || path === 'runtime/scenes-and-lifecycle')) {
-        const targets = chapter.apiLinks.map(id => member(id, name)).filter(Boolean);
+      // The lifecycle table documents Scene hooks. A related API list alone
+      // cannot tell us which type a bare method name belongs to.
+      if (
+        inTable &&
+        path === 'runtime/scenes-and-lifecycle' &&
+        !field &&
+        /^(?:load|init|fixedUpdate|update|draw|unload|destroy)$/u.test(name)
+      ) {
+        const target = member('scene', name);
 
-        if (targets.length === 1) {
-          return { target: targets[0]!, kind: 'member' };
+        if (target) {
+          return { target, kind: 'member' };
         }
       }
 
@@ -108,7 +115,7 @@ export const guideMarkup = (cache: string, base: string) => {
             return;
           }
 
-          const hit = resolve(node.children[0]?.value ?? '');
+          const hit = resolve(node.children[0]?.value ?? '', parent?.tagName === 'td');
 
           if (!hit) {
             return;
@@ -116,10 +123,12 @@ export const guideMarkup = (cache: string, base: string) => {
 
           ctx.setProperty(node, 'data-api-kind', hit.kind);
 
-          if (parent?.tagName === 'a') {
-            seen.add(hit.target);
+          for (let ancestor = parent; ancestor; ancestor = ctx.parent(ancestor)) {
+            if (ancestor.tagName === 'a') {
+              seen.add(hit.target);
 
-            return;
+              return;
+            }
           }
 
           if (seen.has(hit.target) || !['p', 'li', 'td', 'th', 'strong', 'em'].includes(parent?.tagName ?? '')) {

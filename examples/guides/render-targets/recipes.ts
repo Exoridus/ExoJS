@@ -1,5 +1,7 @@
 import {
   BlendModes,
+  type Geometry,
+  Mesh,
   MeshMaterial,
   MultiRenderTarget,
   type RenderingContext,
@@ -10,15 +12,17 @@ import {
 } from '@codexo/exojs/rendering';
 
 // #region guide:render-buffers
-export const renderBuffers = (context: RenderingContext, scene: RenderNode) => {
+export const createBuffers = (scene: RenderNode) => {
   const gbuffer = new MultiRenderTarget(512, 512, {
     formats: [TextureFormat.Rgba8, TextureFormat.Rgba8],
   });
 
-  context.renderTo(scene, { target: gbuffer });
-
-  const albedo = gbuffer.attachment(0);
-  const ids = gbuffer.attachment(1);
+  return {
+    albedo: gbuffer.attachment(0),
+    ids: gbuffer.attachment(1),
+    draw: (context: RenderingContext) => context.renderTo(scene, { target: gbuffer }),
+    destroy: () => gbuffer.destroy(),
+  };
 };
 // #endregion guide:render-buffers
 
@@ -34,12 +38,19 @@ export const createMaterial = (gbufferShader: Shader) => {
 // #endregion guide:create-material
 
 // #region guide:render-depth
-export const renderDepth = (context: RenderingContext, scene: RenderNode, depthShader: Shader) => {
+export const createDepthPass = (geometry: Geometry, depthShader: Shader) => {
   const target = new RenderTexture(512, 512, { depth: true });
   const material = new MeshMaterial({ shader: depthShader, writesDepth: true });
+  const mesh = new Mesh({ geometry, material });
 
-  context.renderTo(scene, { target });
-
-  const depth = target.depthTexture;
+  return {
+    depth: target.depthTexture,
+    draw: (context: RenderingContext) => context.renderTo(mesh, { target }),
+    destroy() {
+      mesh.destroy();
+      material.destroy();
+      target.destroy();
+    },
+  };
 };
 // #endregion guide:render-depth

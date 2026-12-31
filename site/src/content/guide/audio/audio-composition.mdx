@@ -75,7 +75,7 @@ In this example, **Overlap pair** plays the same loaded speech through two movin
 
 ## Immediate composition and prepared playback
 
-Constructing and adding an effect is synchronous even when its processor or impulse conversion needs time. A pending slot is bypassed at unity while the rest of the chain processes audio. Successful completion automatically installs that slot in its original position. Setup or connection failure keeps it bypassed, logs the failure, emits `onEffectError(effect, error)` and rejects `effectsReady`. The voice remains controllable. Remove the failed runtime to recover a ready chain.
+Constructing and adding an effect is synchronous even when its processor or impulse conversion needs time. A pending slot is bypassed at unity while the rest of the chain processes audio. Successful completion automatically installs that slot in its original position. Setup or connection failure keeps it bypassed, logs the failure, emits the [`onEffectError(effect, error)`](/ExoJS/api/voice/#events-oneffecterror) signal and rejects `effectsReady`. The voice remains controllable. Remove the failed runtime to recover a ready chain.
 
 Three readiness concepts are distinct:
 

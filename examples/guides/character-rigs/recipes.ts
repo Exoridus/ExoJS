@@ -68,8 +68,6 @@ export const createIntro = (boss: AnimationController<{ enraged: boolean }, 'idl
     yield* context.waitFor(boss.play('slam'));
   };
 
-  void intro;
-
   return intro;
 };
 // #endregion guide:create-intro
@@ -126,9 +124,6 @@ export const buildKnight = (parts: Texture) => {
 export const attachProps = (titan: Skeleton) => {
   const eye = titan.attach('head', new PointLight({ radius: 200 }), { y: -30, inheritScale: false });
   const muzzle = titan.attach('cannon', new Container(), { x: 160 });
-
-  muzzle.destroy();
-  console.log(eye.bone.name);
 
   return { eye, muzzle };
 };

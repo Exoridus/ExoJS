@@ -56,7 +56,7 @@ const dismissPanel = async (scene: Scene, panel: Sprite): Promise<void> => {
 
 The returned `TweenRun` represents one execution. Its `outcome` is `undefined` while pending, including during pause. Its `done` promise resolves with the terminal outcome. Finishing every cycle yields `completed`; stopping the tween, calling `run.cancel()`, starting it again, or ending its owning scene yields `cancelled`. A failure during interpolation, such as a throwing easing function, yields `failed` with the original error. Cancelling an old run after a restart leaves the replacement running.
 
-Since v0.21 `.start()` returns the run instead of the tween. When updating older code, change fluent assignments such as `const move = tween.start()` to `const move = tween.play()` when later code calls `move.pause()` or `move.stop()`.
+Use `tween.start()` to observe a single run. Use `tween.play()` to keep the tween for later calls to `pause()` or `stop()`.
 
 ### Tween lifecycle
 

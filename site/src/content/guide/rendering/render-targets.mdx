@@ -199,6 +199,8 @@ Choose the representation for the work you need to reuse:
 
 Some passes have to produce more than one image from the same geometry — color plus a selection id, a normal buffer, a velocity buffer. Rendering the scene twice pays for the same transforms and rasterisation twice. A `MultiRenderTarget` carries several color attachments and fills them in one pass:
 
+Create the buffers once in `init` and register them with `this.track(createBuffers(world))`. In `draw`, call the returned object's `draw(context)` before sampling its attachments.
+
 <SourceSnippet source="examples/guides/render-targets/recipes.ts" region="render-buffers" title="Render buffers" />
 
 Each attachment is an ordinary `RenderTexture` and is sampled like any other texture afterwards. The target **owns** them: it creates them, resizes them with itself, and destroys them with itself. Read `app.backend.maxColorAttachments` for the ceiling on the current device.
@@ -241,6 +243,8 @@ If one pass only ever produces one image, a plain `RenderTexture` is the right t
 ## Depth as a data source
 
 A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a color format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. The compatibility option `writesDepth: true` keeps the comparison at "always pass". For geometric depth rejection, use `pipeline: { depthTest: true, depthWrite: true, depthCompare: 'less-equal' }` on the material. Depth testing and writes are inactive on targets without an owned depth attachment.
+
+Track the depth pass in the same way. Call its `draw(context)` before sampling `depth`. The caller owns the geometry and shader.
 
 <SourceSnippet source="examples/guides/render-targets/recipes.ts" region="render-depth" title="Render depth" />
 

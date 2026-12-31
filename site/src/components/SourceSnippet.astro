@@ -3,7 +3,7 @@ import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
 import { siteBuild } from '../lib/site-build-info';
-import { describeSnippet, type SnippetContext } from '../lib/snippet-context';
+import { describeListing, describeSnippet, type SnippetContext } from '../lib/snippet-context';
 import { extractSnippetRegion, readSnippetSource, snippetRegionLines } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
@@ -41,10 +41,10 @@ try {
 const { first, last } = snippetRegionLines(readSnippetSource(source), source, region);
 const range = `L${first + 1}-L${last + 1}`;
 const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}#${range}`;
-const { kind, declaredElsewhere, enclosing, needsExampleProject } = context;
+const { declaredElsewhere, enclosing, needsExampleProject } = context;
 const names = declaredElsewhere.slice(0, MAX_NAMES);
-const media = needsExampleProject || /vendor\/|\.(?:ldtk|tmj|glb|png)\b/u.test(code);
-const complete = kind === 'program' && !media && !/from ['"]\./u.test(code);
+const { label, local, assets, packages } = describeListing(code, context);
+const showImports = packages.length > 0 && !enclosing && !names.length;
 ---
 
 <figure class="source-snippet guide-code">
@@ -52,14 +52,14 @@ const complete = kind === 'program' && !media && !/from ['"]\./u.test(code);
     <span>
       {title ?? source.split('/').pop()} · {range}
     </span>
-    <b data-complete={complete}>{complete ? 'Complete' : kind === 'excerpt' ? 'Excerpt' : media ? 'Needs assets' : 'Module'}</b>
+    <b data-complete={label === 'Complete'}>{label}</b>
     <a href={sourceHref}>Full source ↗</a>
     <button type="button" data-copy>
       Copy
     </button>
   </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
-  {(enclosing || names.length > 0 || media) && (
+  {(enclosing || names.length > 0 || assets || local || needsExampleProject || showImports) && (
     <div class="code-context" data-pagefind-ignore>
       {enclosing && <span>Inside {enclosing}. </span>}
       {names.length > 0 && (
@@ -68,9 +68,10 @@ const complete = kind === 'program' && !media && !/from ['"]\./u.test(code);
           {names.length < declaredElsewhere.length ? ' and more' : ''} from {source.split('/').pop()}.{' '}
         </span>
       )}
-      {media && (
-        <span>{needsExampleProject ? 'Use the example project for the bundled media.' : 'Supply the media at the paths shown.'}</span>
-      )}
+      {showImports && <span>Full source imports from {packages.join(', ')}. </span>}
+      {needsExampleProject && <span>Use the example project for its helpers and media. </span>}
+      {local && <span>Keep the local imports alongside this file. </span>}
+      {assets && !needsExampleProject && <span>Supply the assets at the paths shown.</span>}
     </div>
   )}
 </figure>

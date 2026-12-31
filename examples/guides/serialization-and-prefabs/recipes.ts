@@ -16,12 +16,12 @@ export const restoreLayout = (scene: Scene) => {
 export const copyCoins = (coin: SceneNode) => {
   const prefab = Prefab.from(coin);
 
-  for (let i = 0; i < 10; i++) {
+  return Array.from({ length: 10 }, (_, i) => {
     const instance = prefab.instantiate();
     instance.setPosition(i * 32, 0);
-  }
 
-  return prefab;
+    return instance;
+  });
 };
 // #endregion guide:copy-coins
 
