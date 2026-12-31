@@ -10,7 +10,7 @@ import { describePhysicsScene } from './scene';
 /**
  * matter.js (`matter-js`) arm of the physics benchmark - the "attach a
  * general-purpose 2D physics library" comparison against staying on native
- * `@codexo/exojs-physics`.
+ * `@codexo/exojs/physics/2d`.
  *
  * FAIRNESS (see the module header of `scene.ts` and the driver's disclosed
  * caveats): the scene is built from the shared {@link describePhysicsScene}

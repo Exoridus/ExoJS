@@ -145,6 +145,13 @@ describe('readLibraryProvenance', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  test('records an engine subpath against the Core manifest without resolving its built entry', () => {
+    const [core, physics] = readLibraryProvenance(['@codexo/exojs', '@codexo/exojs/physics/2d']);
+
+    expect(core?.resolvedFrom).toMatch(/package\.json$/);
+    expect(physics).toEqual({ ...core, name: '@codexo/exojs/physics/2d' });
+  });
+
   test('reports an absent package as not installed', () => {
     const [entry] = readLibraryProvenance(['missing-arm'], () => {
       throw new Error('not found');

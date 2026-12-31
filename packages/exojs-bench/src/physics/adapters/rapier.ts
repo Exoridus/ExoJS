@@ -9,7 +9,7 @@ import { describePhysicsScene } from './scene';
 /**
  * rapier (`@dimforge/rapier2d-compat`) arm of the physics benchmark - the
  * "attach a Rust/WASM physics engine" comparison against staying on native
- * `@codexo/exojs-physics`.
+ * `@codexo/exojs/physics/2d`.
  *
  * FAIRNESS (see `scene.ts` and the driver's disclosed caveats): the scene is
  * built from the shared {@link describePhysicsScene} descriptor, so rapier

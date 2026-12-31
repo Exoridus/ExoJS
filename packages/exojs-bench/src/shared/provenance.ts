@@ -271,7 +271,7 @@ export const declaredPrereleaseOf = (declaration: PlatformDeclaration | undefine
 export interface BaseProvenance {
   /** ISO-8601 timestamp of the run. */
   readonly timestamp: string;
-  /** Version of the primary package under test (ExoJS core for rendering, `@codexo/exojs-physics` for physics). */
+  /** Version of the primary package under test (ExoJS core for rendering, `@codexo/exojs/physics/2d` for physics). */
   readonly engineVersion: string;
 }
 
@@ -284,7 +284,7 @@ export interface BaseProvenance {
 /** Whether a renderer string names a software rasterizer, whose timings are untrusted. */
 export const isSoftwareRenderer = (renderer: string): boolean => /swiftshader|llvmpipe|software/i.test(renderer);
 export interface LibraryProvenance {
-  /** npm package name, e.g. `pixi.js` or `@codexo/exojs-physics`. */
+  /** npm package name, e.g. `pixi.js` or `@codexo/exojs/physics/2d`. */
   readonly name: string;
   /** Version declared by the resolved manifest, `'unknown'` when it declares
    * none, or `'not-installed'` when resolution or manifest reading failed. */
@@ -309,6 +309,12 @@ export const installedPackageManifest = (name: string, modulesDirectory: string 
 
 /** The manifest path of an installed package, resolved through its exports map. */
 const defaultManifestPath = (name: string): string => {
+  // The benchmark records the exact entry measured. Its version comes from
+  // Core's manifest even in a source checkout with no built entry.
+  if (name.startsWith('@codexo/exojs/')) {
+    name = '@codexo/exojs';
+  }
+
   const installed = installedPackageManifest(name);
 
   if (installed !== null) {
@@ -349,7 +355,7 @@ const defaultManifestPath = (name: string): string => {
  * `unreadable`, with the path and the failure in `resolvedFrom`.
  *
  * Lifted out of the rendering driver (where it was hardcoded to `['pixi.js']`)
- * so the physics domain can read `@codexo/exojs-physics`'s version the same way.
+ * so the physics domain can read `@codexo/exojs/physics/2d`'s version the same way.
  */
 export const readLibraryProvenance = (
   names: readonly string[],

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "_comment": "The rendering domain benchmarks the engine through its internal `#*` subpath imports (resolved in the browser page by the driver's Vite alias, never in the Node CLI); the `#* -> ../../src/*` path reproduces the root package.json wildcard for the type-checker. The physics domain instead imports the `@codexo/exojs/physics/2d` subpath (which itself imports the `@codexo/exojs` barrel), and the rendering extension arms import `@codexo/exojs/vfx`, `@codexo/exojs/tilemap` and `@codexo/exojs/lighting/2d`; the Core exports map has no source condition, and its entries point at `dist`, which the type-check runs without, so their entries are mapped to source here - an arm that imports a package missing from this map type-checks locally off a stale `dist` and only fails in CI, where there is none; `@codexo/exojs-particles-source` is in `customConditions` for the same reason one level down, since the particles sources resolve their own `#*` imports through a package `imports` map that otherwise lands on stale `dist` declarations \u2014 mirroring the runtime aliasing in scripts/glsl-loader.ts and vitest.config.ts's aliasConfig.",
+  "_comment": "Resolve engine entries and private # imports to source for the benchmark harness, matching the Vite driver and Vitest aliases.",
   "extends": "@codexo/exojs-config/typescript/test.json",
   "compilerOptions": {
     "noEmit": true,

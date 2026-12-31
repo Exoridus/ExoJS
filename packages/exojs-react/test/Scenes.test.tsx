@@ -64,7 +64,7 @@ beforeEach(() => {
   MockApplication.reset();
 });
 
-describe('<Scenes> / <Scene> / useActiveScene', () => {
+describe('<Scenes> / <SceneDeclaration> / useActiveScene', () => {
   it('keeps navigation independent between applications and serializes when returning', async () => {
     const a = makeApp();
     const b = makeApp();
@@ -175,7 +175,7 @@ describe('<Scenes> / <Scene> / useActiveScene', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('clears the local HUD overlay (without touching the director) when the active name matches no <Scene>', async () => {
+  it('clears the local HUD overlay (without touching the director) when the active name matches no <SceneDeclaration>', async () => {
     const app = makeApp();
     const view = render(<Tree app={app} active="title" />);
     await view.findByTestId('active');
@@ -360,7 +360,7 @@ describe('<Scenes> / <Scene> / useActiveScene', () => {
     expect(app.activations).toHaveLength(1);
   });
 
-  it('ignores non-<Scene> children when collecting the scene registry', async () => {
+  it('ignores non-<SceneDeclaration> children when collecting the scene registry', async () => {
     const app = makeApp();
     const { findByTestId } = render(
       <ExoContext.Provider value={app as unknown as Application}>
@@ -433,7 +433,7 @@ describe('useActiveScene(SceneClass)', () => {
   });
 });
 
-describe('<Scene> rendered directly', () => {
+describe('<SceneDeclaration> rendered directly', () => {
   it('renders nothing on its own', () => {
     const { container } = render(<SceneDeclaration name="standalone" component={TitleScene} />);
     expect(container.innerHTML).toBe('');

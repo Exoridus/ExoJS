@@ -1,49 +1,48 @@
-import { TileLayer, TileLayerNode, TileMap, TileMapBand, TileMapNode, TileMapView, TileSet } from '@codexo/exojs/tilemap';
+import { TileMap, TileMapBand, tilemapExtension, TileMapNode, TileMapView } from '@codexo/exojs/tilemap';
 import { describe, expect, it } from 'vitest';
 
 import * as tiled from '../src/public';
+import { validateTiledMapData } from '../src/validate';
 
-// G-PKG-IDENTITY / G-PKG-FACADE: the Tiled package re-exports the *same* runtime
-// class bindings as @codexo/exojs-tilemap (not copies), so `instanceof` and
-// renderer registration hold across both import paths.
-describe('@codexo/exojs-tiled runtime facade', () => {
-  it('re-exports the same class identities as @codexo/exojs-tilemap', () => {
-    expect(tiled.TileMap).toBe(TileMap);
-    expect(tiled.TileMapNode).toBe(TileMapNode);
-    expect(tiled.TileMapView).toBe(TileMapView);
-    expect(tiled.TileMapBand).toBe(TileMapBand);
-    expect(tiled.TileLayerNode).toBe(TileLayerNode);
-    expect(tiled.TileLayer).toBe(TileLayer);
-    expect(tiled.TileSet).toBe(TileSet);
+describe('@codexo/exojs-tiled runtime boundary', () => {
+  it('leaves the runtime exports with @codexo/exojs/tilemap', () => {
+    for (const name of ['TileMap', 'TileMapNode', 'TileMapView', 'TileMapBand', 'TileLayerNode', 'TileLayer', 'TileSet', 'tilemapExtension']) {
+      expect(tiled).not.toHaveProperty(name);
+    }
   });
 
-  it('an instance built through the facade is instanceof the canonical class', () => {
-    const map = new tiled.TileMap({ name: 'm', width: 2, height: 2, tileWidth: 16, tileHeight: 16 });
-    const node = new tiled.TileMapNode(map);
+  it('converts parsed Tiled data into the canonical runtime graph', () => {
+    const data = validateTiledMapData({
+      type: 'map',
+      version: '1.10',
+      orientation: 'orthogonal',
+      renderorder: 'right-down',
+      width: 2,
+      height: 2,
+      tilewidth: 16,
+      tileheight: 16,
+      infinite: false,
+      layers: [],
+      tilesets: [],
+    }, 'map.tmj');
+    const map = new tiled.TiledMap('map.tmj', data, []).toTileMap();
+    const node = new TileMapNode(map);
+    const view = map.createView({ bands: { stage: [] } });
 
-    expect(map).toBeInstanceOf(TileMap);
-    expect(node).toBeInstanceOf(TileMapNode);
-
-    node.destroy();
+    try {
+      expect(map).toBeInstanceOf(TileMap);
+      expect(tiled.tileMapType._token).toBe(TileMap);
+      expect(view).toBeInstanceOf(TileMapView);
+      expect(view.band('stage')).toBeInstanceOf(TileMapBand);
+    } finally {
+      view.destroy();
+      node.destroy();
+      map.destroy();
+    }
   });
 
-  it('a view and its bands built through the facade are instanceof the canonical classes', () => {
-    const map = new tiled.TileMap({ name: 'm', width: 2, height: 2, tileWidth: 16, tileHeight: 16 });
-    const view = new tiled.TileMapView(map, { bands: { stage: [] } });
-
-    expect(view).toBeInstanceOf(TileMapView);
-    expect(view.band('stage')).toBeInstanceOf(TileMapBand);
-
-    const created = map.createView();
-
-    expect(created).toBeInstanceOf(TileMapView);
-
-    created.destroy();
-    view.destroy();
-  });
-
-  it('the Tiled extension depends on the tilemap extension (one-extension rendering)', () => {
-    expect(tiled.tiledExtension.dependencies).toContain(tiled.tilemapExtension);
-    expect(tiled.tilemapExtension.renderers).toBeDefined();
+  it('shares the runtime extension and its renderer', () => {
+    expect(tiled.tiledExtension.dependencies).toContain(tilemapExtension);
+    expect(tilemapExtension.renderers).toBeDefined();
   });
 });

@@ -3,7 +3,7 @@
 // This barrel is the CLI's main entry, but not its only one: `run.ts` also
 // imports the archetype list and `resolveMatrixCells` from this folder directly,
 // so a sibling domain (the implemented `physics/` domain benchmarks
-// @codexo/exojs-physics vs matter.js / planck / rapier) is added as its own
+// @codexo/exojs/physics/2d vs matter.js / planck / rapier) is added as its own
 // folder + barrel alongside those direct imports. Everything rendering-specific -
 // the WebGL2/WebGPU backends, the GPU provenance, the sprite-scene archetypes and
 // the arm adapters - lives under this folder; the domain-agnostic pieces (timing,

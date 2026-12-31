@@ -49,7 +49,7 @@ describe('@codexo/exojs-tiled extension descriptor', () => {
   it('buildSnapshot([tiledExtension]) materializes tilemapExtension before tiledExtension', () => {
     const snapshot = buildSnapshot([tiledExtension]);
 
-    expect(snapshot.extensions.map(e => e.id)).toEqual(['@codexo/exojs-tilemap', '@codexo/exojs-tiled']);
+    expect(snapshot.extensions.map(e => e.id)).toEqual(['@codexo/exojs/tilemap', '@codexo/exojs-tiled']);
   });
 
   it('buildSnapshot([tiledExtension]) collects both asset types', () => {

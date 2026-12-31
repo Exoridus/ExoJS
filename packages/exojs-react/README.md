@@ -14,12 +14,12 @@ Choose `<ExoCanvas>` for React overlays and scene selection, or `useExoApplicati
 
 ## Switch scenes with React
 
-Render `<Game />` from a React component. Switch between a blue circle and an amber square with the two buttons. Each engine scene is registered once in `options.scenes`. The React `<Scene>` components give them names.
+Render `<Game />` from a React component. Switch between a blue circle and an amber square with the two buttons. Each engine scene is registered once in `options.scenes`. The React `<SceneDeclaration>` components give them names.
 
 ```tsx
 import { Color, FadeSceneTransition, FixedResolutionCanvasSizing, Scene as EngineScene, Time } from '@codexo/exojs';
 import { Graphics } from '@codexo/exojs/rendering';
-import { ExoCanvas, Scene, Scenes } from '@codexo/exojs-react';
+import { ExoCanvas, SceneDeclaration, Scenes } from '@codexo/exojs-react';
 import { useState } from 'react';
 
 class TitleScene extends EngineScene {
@@ -55,8 +55,8 @@ export function Game() {
   return (
     <ExoCanvas options={options} style={{ width: '100%', height: 480 }} onError={console.error}>
       <Scenes active={active} transition={transition}>
-        <Scene name="title" component={TitleScene} />
-        <Scene name="game" component={GameScene} />
+        <SceneDeclaration name="title" component={TitleScene} />
+        <SceneDeclaration name="game" component={GameScene} />
       </Scenes>
       <nav aria-label="Game screens" style={{ position: 'absolute', top: 8, left: 8 }}>
         <button type="button" onClick={() => setActive('title')}>
@@ -108,7 +108,7 @@ These are alternative hosting patterns, not two components to mount for one appl
 | `useExoContext()`                                 | hook       | Like `useExoApp` but returns `Application \| null` (no throw).                                           |
 | `ExoContext`                                      | context    | The underlying context (advanced / testing).                                                             |
 | `useScene(SceneClass, deps?)`                     | hook       | Instantiate + activate a single scene; returns it once live. Load failures route to `app.onError`.       |
-| `Scenes` / `Scene`                                | components | Declarative scene switch over the one-active-scene model. Load failures route to `app.onError`.          |
+| `Scenes` / `SceneDeclaration`                                | components | Declarative scene switch over the one-active-scene model. Load failures route to `app.onError`.          |
 | `useActiveScene(SceneClass?)`                     | hook       | The active scene from the nearest `<Scenes>`; with `SceneClass`, only an instance of it, else `null`.    |
 | `useSignal(signal, getSnapshot)`                  | hook       | Subscribes to an engine `Signal` and re-renders on every dispatch (e.g. `app.onFrame`).                  |
 

@@ -3,195 +3,69 @@
   "_comment": "Source mappings for the public `@codexo/exojs` specifiers inside this repository, so a program type-checks against the workspace sources rather than against whatever `dist/` a previous build left behind. The paths are relative to this file. A config that needs further mappings has to repeat these, because TypeScript replaces an inherited `paths` object wholesale.",
   "compilerOptions": {
     "paths": {
-      "@codexo/exojs": [
-        "../../../src/index.ts"
-      ],
-      "@codexo/exojs/math": [
-        "../../../src/math/index.ts"
-      ],
-      "@codexo/exojs/platform": [
-        "../../../src/platform/index.ts"
-      ],
-      "@codexo/exojs/input": [
-        "../../../src/input/index.ts"
-      ],
-      "@codexo/exojs/ui": [
-        "../../../src/ui/index.ts"
-      ],
-      "@codexo/exojs/jsx": [
-        "../../../src/jsx/index.ts"
-      ],
-      "@codexo/exojs/jsx-runtime": [
-        "../../../src/jsx/runtime.ts"
-      ],
-      "@codexo/exojs/jsx-dev-runtime": [
-        "../../../src/jsx/devRuntime.ts"
-      ],
-      "@codexo/exojs/network": [
-        "../../../src/network/index.ts"
-      ],
-      "@codexo/exojs/rendering": [
-        "../../../src/rendering/public.ts"
-      ],
-      "@codexo/exojs/rendering/sdk": [
-        "../../../src/rendering/sdk.ts"
-      ],
-      "@codexo/exojs/rendering/3d": [
-        "../../../src/rendering/3d/index.ts"
-      ],
-      "@codexo/exojs/lighting/2d": [
-        "../../../src/lighting/2d/index.ts"
-      ],
-      "@codexo/exojs/lighting/3d": [
-        "../../../src/lighting/3d/index.ts"
-      ],
-      "@codexo/exojs/animation": [
-        "../../../src/animation/index.ts"
-      ],
-      "@codexo/exojs/skeleton": [
-        "../../../src/skeleton/index.ts"
-      ],
-      "@codexo/exojs/skeleton/3d": [
-        "../../../src/skeleton/3d/index.ts"
-      ],
-      "@codexo/exojs/physics": [
-        "../../../src/physics/shared.ts"
-      ],
-      "@codexo/exojs/physics/2d": [
-        "../../../src/physics/2d/index.ts"
-      ],
-      "@codexo/exojs/physics/3d": [
-        "../../../src/physics/3d/index.ts"
-      ],
-      "@codexo/exojs/navigation": [
-        "../../../src/navigation/index.ts"
-      ],
-      "@codexo/exojs/tilemap": [
-        "../../../src/tilemap/index.ts"
-      ],
-      "@codexo/exojs/tilemap/physics": [
-        "../../../src/tilemap/physics/index.ts"
-      ],
-      "@codexo/exojs/vfx": [
-        "../../../src/vfx/index.ts"
-      ],
-      "@codexo/exojs/vfx/3d": [
-        "../../../src/vfx/3d/index.ts"
-      ],
-      "@codexo/exojs/vfx/lighting": [
-        "../../../src/vfx/lighting/index.ts"
-      ],
-      "@codexo/exojs/audio": [
-        "../../../src/audio/index.ts"
-      ],
-      "@codexo/exojs/audio/dsp": [
-        "../../../src/audio/dsp/index.ts"
-      ],
-      "@codexo/exojs/audio/music": [
-        "../../../src/audio/music/index.ts"
-      ],
-      "@codexo/exojs/debug": [
-        "../../../src/debug/index.ts"
-      ],
-      "@codexo/exojs/debug/physics": [
-        "../../../src/debug/physics/index.ts"
-      ],
-      "@codexo/exojs/assets": [
-        "../../../src/assets/index.ts"
-      ],
-      "@codexo/exojs/assets/streaming": [
-        "../../../src/assets/streaming/index.ts"
-      ],
-      "@codexo/exojs/exopack": [
-        "../../../src/assets/exopack/index.ts"
-      ],
-      "@codexo/exojs/assets/formats": [
-        "../../../src/assets/formats/index.ts"
-      ],
-      "@codexo/exojs/gltf": [
-        "../../../src/importers/gltf/index.ts"
-      ],
-      "@codexo/exojs/gltf/formats": [
-        "../../../src/importers/gltf/formats.ts"
-      ],
-      "@codexo/exojs/spine": [
-        "../../../src/importers/spine/index.ts"
-      ],
-      "@codexo/exojs/ldtk": [
-        "../../../src/importers/ldtk/index.ts"
-      ],
-      "@codexo/exojs/ldtk/formats": [
-        "../../../src/importers/ldtk/formats.ts"
-      ],
-      "@codexo/exojs/aseprite": [
-        "../../../src/importers/aseprite/index.ts"
-      ],
-      "@codexo/exojs/aseprite/formats": [
-        "../../../src/importers/aseprite/formats.ts"
-      ],
-      "@codexo/exojs-assets": [
-        "../../exojs-assets/src/index.ts"
-      ],
-      "@codexo/exojs-assets/*": [
-        "../../exojs-assets/src/generated/*.ts"
-      ],
-      "@codexo/exojs-assets/vite": [
-        "../../exojs-assets/src/vite.ts"
-      ],
-      "@codexo/exojs-tiled/xml": [
-        "../../exojs-tiled/src/xml.ts"
-      ],
-      "@codexo/exojs-tiled/formats": [
-        "../../exojs-tiled/src/formats.ts"
-      ],
-      "@examples/runtime": [
-        "../../../examples/shared/runtime.ts"
-      ],
-      "create-exo-app": [
-        "../../create-exo-app/src/scaffold.ts"
-      ],
-      "@codexo/exojs-react": [
-        "../../exojs-react/src/index.ts"
-      ],
-      "@codexo/exojs-tiled": [
-        "../../exojs-tiled/src/index.ts"
-      ],
-      "@examples/graphics-lab": [
-        "../../../examples/shared/graphics-lab.ts"
-      ],
-      "@examples/vfx-scene": [
-        "../../../examples/shared/vfx-scene.ts"
-      ],
-      "@examples/spatial-showcase": [
-        "../../../examples/shared/spatial-showcase.ts"
-      ],
-      "@examples/ragdoll": [
-        "../../../examples/shared/ragdoll.ts"
-      ],
-      "@examples/transfer": [
-        "../../../examples/shared/transfer.ts"
-      ],
-      "@examples/wayfarer-animation": [
-        "../../../examples/shared/wayfarer-animation.ts"
-      ],
-      "@examples/advanced-lighting": [
-        "../../../examples/shared/advanced-lighting.ts"
-      ],
-      "@examples/radiance-showcase": [
-        "../../../examples/shared/radiance-showcase.ts"
-      ],
-      "@examples/terrain-noise": [
-        "../../../examples/shared/terrain-noise.ts"
-      ],
-      "@examples/gallery-transitions": [
-        "../../../examples/shared/gallery-transitions.ts"
-      ],
-      "@examples/meridian": [
-        "../../../examples/shared/meridian.ts"
-      ],
-      "@codexo/exojs-build": [
-        "../../exojs-build/src/index.ts"
-      ]
+      "@codexo/exojs": ["../../../src/index.ts"],
+      "@codexo/exojs/math": ["../../../src/math/index.ts"],
+      "@codexo/exojs/platform": ["../../../src/platform/index.ts"],
+      "@codexo/exojs/input": ["../../../src/input/index.ts"],
+      "@codexo/exojs/ui": ["../../../src/ui/index.ts"],
+      "@codexo/exojs/jsx": ["../../../src/jsx/index.ts"],
+      "@codexo/exojs/jsx-runtime": ["../../../src/jsx/runtime.ts"],
+      "@codexo/exojs/jsx-dev-runtime": ["../../../src/jsx/devRuntime.ts"],
+      "@codexo/exojs/network": ["../../../src/network/index.ts"],
+      "@codexo/exojs/rendering": ["../../../src/rendering/public.ts"],
+      "@codexo/exojs/rendering/sdk": ["../../../src/rendering/sdk.ts"],
+      "@codexo/exojs/rendering/3d": ["../../../src/rendering/3d/index.ts"],
+      "@codexo/exojs/lighting/2d": ["../../../src/lighting/2d/index.ts"],
+      "@codexo/exojs/lighting/3d": ["../../../src/lighting/3d/index.ts"],
+      "@codexo/exojs/animation": ["../../../src/animation/index.ts"],
+      "@codexo/exojs/skeleton": ["../../../src/skeleton/index.ts"],
+      "@codexo/exojs/skeleton/3d": ["../../../src/skeleton/3d/index.ts"],
+      "@codexo/exojs/physics": ["../../../src/physics/shared.ts"],
+      "@codexo/exojs/physics/2d": ["../../../src/physics/2d/index.ts"],
+      "@codexo/exojs/physics/3d": ["../../../src/physics/3d/index.ts"],
+      "@codexo/exojs/navigation": ["../../../src/navigation/index.ts"],
+      "@codexo/exojs/tilemap": ["../../../src/tilemap/index.ts"],
+      "@codexo/exojs/tilemap/physics": ["../../../src/tilemap/physics/index.ts"],
+      "@codexo/exojs/vfx": ["../../../src/vfx/index.ts"],
+      "@codexo/exojs/vfx/3d": ["../../../src/vfx/3d/index.ts"],
+      "@codexo/exojs/vfx/lighting": ["../../../src/vfx/lighting/index.ts"],
+      "@codexo/exojs/audio": ["../../../src/audio/index.ts"],
+      "@codexo/exojs/audio/dsp": ["../../../src/audio/dsp/index.ts"],
+      "@codexo/exojs/audio/music": ["../../../src/audio/music/index.ts"],
+      "@codexo/exojs/debug": ["../../../src/debug/index.ts"],
+      "@codexo/exojs/debug/physics": ["../../../src/debug/physics/index.ts"],
+      "@codexo/exojs/assets": ["../../../src/assets/index.ts"],
+      "@codexo/exojs/assets/streaming": ["../../../src/assets/streaming/index.ts"],
+      "@codexo/exojs/exopack": ["../../../src/assets/exopack/index.ts"],
+      "@codexo/exojs/assets/formats": ["../../../src/assets/formats/index.ts"],
+      "@codexo/exojs/gltf": ["../../../src/importers/gltf/index.ts"],
+      "@codexo/exojs/gltf/formats": ["../../../src/importers/gltf/formats.ts"],
+      "@codexo/exojs/spine": ["../../../src/importers/spine/index.ts"],
+      "@codexo/exojs/ldtk": ["../../../src/importers/ldtk/index.ts"],
+      "@codexo/exojs/ldtk/formats": ["../../../src/importers/ldtk/formats.ts"],
+      "@codexo/exojs/aseprite": ["../../../src/importers/aseprite/index.ts"],
+      "@codexo/exojs/aseprite/formats": ["../../../src/importers/aseprite/formats.ts"],
+      "@codexo/exojs-assets": ["../../exojs-assets/src/index.ts"],
+      "@codexo/exojs-assets/*": ["../../exojs-assets/src/generated/*.ts"],
+      "@codexo/exojs-assets/vite": ["../../exojs-assets/src/vite.ts"],
+      "@codexo/exojs-tiled/xml": ["../../exojs-tiled/src/xml.ts"],
+      "@codexo/exojs-tiled/formats": ["../../exojs-tiled/src/formats.ts"],
+      "@examples/runtime": ["../../../examples/shared/runtime.ts"],
+      "create-exo-app": ["../../create-exo-app/src/scaffold.ts"],
+      "@codexo/exojs-react": ["../../exojs-react/src/index.ts"],
+      "@codexo/exojs-tiled": ["../../exojs-tiled/src/index.ts"],
+      "@examples/graphics-lab": ["../../../examples/shared/graphics-lab.ts"],
+      "@examples/vfx-scene": ["../../../examples/shared/vfx-scene.ts"],
+      "@examples/spatial-showcase": ["../../../examples/shared/spatial-showcase.ts"],
+      "@examples/ragdoll": ["../../../examples/shared/ragdoll.ts"],
+      "@examples/transfer": ["../../../examples/shared/transfer.ts"],
+      "@examples/wayfarer-animation": ["../../../examples/shared/wayfarer-animation.ts"],
+      "@examples/advanced-lighting": ["../../../examples/shared/advanced-lighting.ts"],
+      "@examples/radiance-showcase": ["../../../examples/shared/radiance-showcase.ts"],
+      "@examples/terrain-noise": ["../../../examples/shared/terrain-noise.ts"],
+      "@examples/gallery-transitions": ["../../../examples/shared/gallery-transitions.ts"],
+      "@examples/meridian": ["../../../examples/shared/meridian.ts"],
+      "@codexo/exojs-build": ["../../exojs-build/src/index.ts"]
     }
   }
 }

@@ -30,7 +30,7 @@ const shippedLayout = createShippedLayout(REPO_ROOT);
 const productionImports = () => ({
   name: 'exojs-bench-production-imports',
   enforce: 'pre',
-  resolveId(source: string, _importer: string | undefined) {
+  resolveId(source: string, importer: string | undefined) {
     if (source.startsWith('#') && importer?.startsWith(`${resolve(REPO_ROOT, 'packages/exojs-bench').replaceAll('\\', '/')}/`)) {
       const target = resolve(shippedLayout.distEsm, `${source.slice(1)}.js`);
 
@@ -61,11 +61,10 @@ const SOURCE_PACKAGE_ALIASES = Object.entries(runtimeAliases(REPO_ROOT, true)).m
 const engineHashImports = () => ({
   name: 'exojs-bench-engine-hash-imports',
   enforce: 'pre',
-  resolveId(source: string, _importer: string | undefined) {
+  resolveId(source: string) {
     if (!source.startsWith('#') || source.endsWith('.vert') || source.endsWith('.frag') || source.endsWith('.wgsl')) {
       return null;
     }
-
 
     const target = `${resolve(ENGINE_SRC, source.slice(1))}.ts`;
 

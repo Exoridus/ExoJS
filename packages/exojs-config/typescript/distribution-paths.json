@@ -3,135 +3,49 @@
   "_comment": "Use the shipped runtime declarations when building packages and standalone consumers.",
   "compilerOptions": {
     "paths": {
-      "@codexo/exojs": [
-        "../../../dist/esm/index.d.ts"
-      ],
-      "@codexo/exojs/math": [
-        "../../../dist/esm/math/index.d.ts"
-      ],
-      "@codexo/exojs/platform": [
-        "../../../dist/esm/platform/index.d.ts"
-      ],
-      "@codexo/exojs/input": [
-        "../../../dist/esm/input/index.d.ts"
-      ],
-      "@codexo/exojs/ui": [
-        "../../../dist/esm/ui/index.d.ts"
-      ],
-      "@codexo/exojs/jsx": [
-        "../../../dist/esm/jsx/index.d.ts"
-      ],
-      "@codexo/exojs/jsx-runtime": [
-        "../../../dist/esm/jsx/runtime.d.ts"
-      ],
-      "@codexo/exojs/jsx-dev-runtime": [
-        "../../../dist/esm/jsx/devRuntime.d.ts"
-      ],
-      "@codexo/exojs/network": [
-        "../../../dist/esm/network/index.d.ts"
-      ],
-      "@codexo/exojs/rendering": [
-        "../../../dist/esm/rendering/public.d.ts"
-      ],
-      "@codexo/exojs/rendering/sdk": [
-        "../../../dist/esm/rendering/sdk.d.ts"
-      ],
-      "@codexo/exojs/rendering/3d": [
-        "../../../dist/esm/rendering/3d/index.d.ts"
-      ],
-      "@codexo/exojs/lighting/2d": [
-        "../../../dist/esm/lighting/2d/index.d.ts"
-      ],
-      "@codexo/exojs/lighting/3d": [
-        "../../../dist/esm/lighting/3d/index.d.ts"
-      ],
-      "@codexo/exojs/animation": [
-        "../../../dist/esm/animation/index.d.ts"
-      ],
-      "@codexo/exojs/skeleton": [
-        "../../../dist/esm/skeleton/index.d.ts"
-      ],
-      "@codexo/exojs/skeleton/3d": [
-        "../../../dist/esm/skeleton/3d/index.d.ts"
-      ],
-      "@codexo/exojs/physics": [
-        "../../../dist/esm/physics/shared.d.ts"
-      ],
-      "@codexo/exojs/physics/2d": [
-        "../../../dist/esm/physics/2d/index.d.ts"
-      ],
-      "@codexo/exojs/physics/3d": [
-        "../../../dist/esm/physics/3d/index.d.ts"
-      ],
-      "@codexo/exojs/navigation": [
-        "../../../dist/esm/navigation/index.d.ts"
-      ],
-      "@codexo/exojs/tilemap": [
-        "../../../dist/esm/tilemap/index.d.ts"
-      ],
-      "@codexo/exojs/tilemap/physics": [
-        "../../../dist/esm/tilemap/physics/index.d.ts"
-      ],
-      "@codexo/exojs/vfx": [
-        "../../../dist/esm/vfx/index.d.ts"
-      ],
-      "@codexo/exojs/vfx/3d": [
-        "../../../dist/esm/vfx/3d/index.d.ts"
-      ],
-      "@codexo/exojs/vfx/lighting": [
-        "../../../dist/esm/vfx/lighting/index.d.ts"
-      ],
-      "@codexo/exojs/audio": [
-        "../../../dist/esm/audio/index.d.ts"
-      ],
-      "@codexo/exojs/audio/dsp": [
-        "../../../dist/esm/audio/dsp/index.d.ts"
-      ],
-      "@codexo/exojs/audio/music": [
-        "../../../dist/esm/audio/music/index.d.ts"
-      ],
-      "@codexo/exojs/debug": [
-        "../../../dist/esm/debug/index.d.ts"
-      ],
-      "@codexo/exojs/debug/physics": [
-        "../../../dist/esm/debug/physics/index.d.ts"
-      ],
-      "@codexo/exojs/assets": [
-        "../../../dist/esm/assets/index.d.ts"
-      ],
-      "@codexo/exojs/assets/streaming": [
-        "../../../dist/esm/assets/streaming/index.d.ts"
-      ],
-      "@codexo/exojs/exopack": [
-        "../../../dist/esm/assets/exopack/index.d.ts"
-      ],
-      "@codexo/exojs/assets/formats": [
-        "../../../dist/esm/assets/formats/index.d.ts"
-      ],
-      "@codexo/exojs/gltf": [
-        "../../../dist/esm/importers/gltf/index.d.ts"
-      ],
-      "@codexo/exojs/gltf/formats": [
-        "../../../dist/esm/importers/gltf/formats.d.ts"
-      ],
-      "@codexo/exojs/spine": [
-        "../../../dist/esm/importers/spine/index.d.ts"
-      ],
-      "@codexo/exojs/ldtk": [
-        "../../../dist/esm/importers/ldtk/index.d.ts"
-      ],
-      "@codexo/exojs/ldtk/formats": [
-        "../../../dist/esm/importers/ldtk/formats.d.ts"
-      ],
-      "@codexo/exojs/aseprite": [
-        "../../../dist/esm/importers/aseprite/index.d.ts"
-      ],
-      "@codexo/exojs/aseprite/formats": [
-        "../../../dist/esm/importers/aseprite/formats.d.ts"
-      ],
-      "@codexo/exojs-runtime-contracts": [
-        "../../../native/runtime/typescript/src/index.ts"
-      ]
+      "@codexo/exojs": ["../../../dist/esm/index.d.ts"],
+      "@codexo/exojs/math": ["../../../dist/esm/math/index.d.ts"],
+      "@codexo/exojs/platform": ["../../../dist/esm/platform/index.d.ts"],
+      "@codexo/exojs/input": ["../../../dist/esm/input/index.d.ts"],
+      "@codexo/exojs/ui": ["../../../dist/esm/ui/index.d.ts"],
+      "@codexo/exojs/jsx": ["../../../dist/esm/jsx/index.d.ts"],
+      "@codexo/exojs/jsx-runtime": ["../../../dist/esm/jsx/runtime.d.ts"],
+      "@codexo/exojs/jsx-dev-runtime": ["../../../dist/esm/jsx/devRuntime.d.ts"],
+      "@codexo/exojs/network": ["../../../dist/esm/network/index.d.ts"],
+      "@codexo/exojs/rendering": ["../../../dist/esm/rendering/public.d.ts"],
+      "@codexo/exojs/rendering/sdk": ["../../../dist/esm/rendering/sdk.d.ts"],
+      "@codexo/exojs/rendering/3d": ["../../../dist/esm/rendering/3d/index.d.ts"],
+      "@codexo/exojs/lighting/2d": ["../../../dist/esm/lighting/2d/index.d.ts"],
+      "@codexo/exojs/lighting/3d": ["../../../dist/esm/lighting/3d/index.d.ts"],
+      "@codexo/exojs/animation": ["../../../dist/esm/animation/index.d.ts"],
+      "@codexo/exojs/skeleton": ["../../../dist/esm/skeleton/index.d.ts"],
+      "@codexo/exojs/skeleton/3d": ["../../../dist/esm/skeleton/3d/index.d.ts"],
+      "@codexo/exojs/physics": ["../../../dist/esm/physics/shared.d.ts"],
+      "@codexo/exojs/physics/2d": ["../../../dist/esm/physics/2d/index.d.ts"],
+      "@codexo/exojs/physics/3d": ["../../../dist/esm/physics/3d/index.d.ts"],
+      "@codexo/exojs/navigation": ["../../../dist/esm/navigation/index.d.ts"],
+      "@codexo/exojs/tilemap": ["../../../dist/esm/tilemap/index.d.ts"],
+      "@codexo/exojs/tilemap/physics": ["../../../dist/esm/tilemap/physics/index.d.ts"],
+      "@codexo/exojs/vfx": ["../../../dist/esm/vfx/index.d.ts"],
+      "@codexo/exojs/vfx/3d": ["../../../dist/esm/vfx/3d/index.d.ts"],
+      "@codexo/exojs/vfx/lighting": ["../../../dist/esm/vfx/lighting/index.d.ts"],
+      "@codexo/exojs/audio": ["../../../dist/esm/audio/index.d.ts"],
+      "@codexo/exojs/audio/dsp": ["../../../dist/esm/audio/dsp/index.d.ts"],
+      "@codexo/exojs/audio/music": ["../../../dist/esm/audio/music/index.d.ts"],
+      "@codexo/exojs/debug": ["../../../dist/esm/debug/index.d.ts"],
+      "@codexo/exojs/debug/physics": ["../../../dist/esm/debug/physics/index.d.ts"],
+      "@codexo/exojs/assets": ["../../../dist/esm/assets/index.d.ts"],
+      "@codexo/exojs/assets/streaming": ["../../../dist/esm/assets/streaming/index.d.ts"],
+      "@codexo/exojs/exopack": ["../../../dist/esm/assets/exopack/index.d.ts"],
+      "@codexo/exojs/assets/formats": ["../../../dist/esm/assets/formats/index.d.ts"],
+      "@codexo/exojs/gltf": ["../../../dist/esm/importers/gltf/index.d.ts"],
+      "@codexo/exojs/gltf/formats": ["../../../dist/esm/importers/gltf/formats.d.ts"],
+      "@codexo/exojs/spine": ["../../../dist/esm/importers/spine/index.d.ts"],
+      "@codexo/exojs/ldtk": ["../../../dist/esm/importers/ldtk/index.d.ts"],
+      "@codexo/exojs/ldtk/formats": ["../../../dist/esm/importers/ldtk/formats.d.ts"],
+      "@codexo/exojs/aseprite": ["../../../dist/esm/importers/aseprite/index.d.ts"],
+      "@codexo/exojs/aseprite/formats": ["../../../dist/esm/importers/aseprite/formats.d.ts"],
+      "@codexo/exojs-runtime-contracts": ["../../../native/runtime/typescript/src/index.ts"]
     }
   }
 }
