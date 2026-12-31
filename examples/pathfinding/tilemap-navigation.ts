@@ -272,7 +272,7 @@ class TilemapNavigationScene extends Scene {
   private previewDelivery(): void {
     const { agent, body } = this.courier;
     const goal = homes[this.address]!;
-    this.preview = agent.pathfinder.findPathBetween(agent.space, body.x, body.y, goal.x, goal.y).points;
+    this.preview = agent.routes.findPathBetween(body.x, body.y, goal.x, goal.y).points;
   }
 
   private send(target: PointLike): void {

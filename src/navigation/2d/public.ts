@@ -5,6 +5,8 @@ export type { CrowdAgent, CrowdAgentOptions, CrowdOptions } from '#navigation/2d
 export { NavigationCrowd } from '#navigation/2d/crowd/NavigationCrowd';
 export type { NavigationAgentOptions, NavigationStatus } from '#navigation/2d/agents/NavigationAgentComponent';
 export { NavigationAgentComponent } from '#navigation/2d/agents/NavigationAgentComponent';
+export { NavigationDomain, type NavigationDomainOptions, type DomainAgentOptions } from '#navigation/2d/agents/NavigationDomain';
+export type { BoundRoutes, RouteQuery } from '#navigation/2d/agents/RouteQuery';
 export type { NavigationMovement } from '#navigation/2d/agents/NavigationMovement';
 export type { NavigationSchedulerOptions, NavigationSchedulerStats } from '#navigation/2d/agents/NavigationScheduler';
 export { NavigationScheduler } from '#navigation/2d/agents/NavigationScheduler';

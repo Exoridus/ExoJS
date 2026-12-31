@@ -2,6 +2,7 @@ import { Session } from 'node:inspector';
 
 import { describe, expect, it } from 'vitest';
 
+import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
 import { GridSpace } from '../../../src/navigation/2d/spaces/GridSpace';
 import type { FindPathOptions } from '../../../src/navigation/types';
@@ -138,6 +139,28 @@ describe('search allocation', () => {
 
     expect(pruned.expandedNodes).toBeGreaterThan(pruned.pathLength * 10);
     expect(pruned.bytesPerQuery).toBeLessThan(pruned.pathLength * BUDGET_PER_NODE);
+  });
+
+  it('stays within the same result budget through an agent-bound query', async () => {
+    const grid = buildGrid();
+    const domain = new NavigationDomain(grid, { query: new Pathfinder() });
+    const agent = domain.createAgent({ maxSpeed: 1, move() {}, stop() {} });
+    const options = { pruning: false };
+    const query = () => agent.routes.findPathBetween(0.5, 0.5, SIZE - 0.5, SIZE - 0.5, options);
+    const result = query();
+    expect(result.status).toBe('found');
+    expect(result.expandedNodes).toBeGreaterThan(result.nodes.length * 10);
+
+    for (let index = 0; index < WARMUP; index++) {
+      query();
+    }
+
+    const bytes = await sampleBytes(() => {
+      for (let index = 0; index < QUERIES; index++) {
+        query();
+      }
+    });
+    expect(bytes / QUERIES).toBeLessThan(result.nodes.length * BUDGET_PER_NODE);
   });
 
   it('detects an extra allocation per expanded node', async () => {

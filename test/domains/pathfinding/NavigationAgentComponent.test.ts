@@ -4,6 +4,8 @@ import { Container } from '@codexo/exojs/rendering';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NavigationAgentComponent, type NavigationAgentOptions, type NavigationStatus } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
+import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
+import type { NavigationSpace } from '../../../src/navigation/types';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
 import { GridSpace } from '../../../src/navigation/2d/spaces/GridSpace';
@@ -73,7 +75,7 @@ const walledGrid = (): GridSpace => GridSpace.from(10, 10, (x, y) => (x === 5 &&
 const center = (x: number, y: number): PointLike => ({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL });
 
 const setup = async <Payload = unknown>(
-  options: Partial<NavigationAgentOptions<Payload>> & { space: NavigationAgentOptions<Payload>['space'] },
+  options: Partial<NavigationAgentOptions<Payload>> & { space: NavigationSpace<Payload>; query?: Pathfinder },
   start: PointLike = center(1, 1),
   speed = 60,
 ) => {
@@ -88,7 +90,9 @@ const setup = async <Payload = unknown>(
   node.setPosition(start.x, start.y);
 
   const movement = new NodeMovement(node, speed);
-  const agent = node.addComponent(new NavigationAgentComponent<Payload>({ movement, ...options }));
+  const agent = node.addComponent(options.query
+    ? new NavigationDomain<NavigationSpace<Payload>>(options.space, { query: options.query, scheduler: options.scheduler }).createAgent(movement, options)
+    : new NavigationAgentComponent<Payload>({ movement, ...options }));
   const statuses: NavigationStatus[] = [];
 
   agent.onStatusChange.add(status => statuses.push(status));
@@ -174,7 +178,7 @@ describe('NavigationAgentComponent', () => {
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
     const target = new Vector(155, 155);
-    const { node, agent, statuses, runUntil, frame } = await setup({ space, pathfinder }, center(1, 1), 120);
+    const { node, agent, statuses, runUntil, frame } = await setup({ space, query: pathfinder }, center(1, 1), 120);
 
     agent.follow(target);
     runUntil(() => agent.status === 'arrived');
@@ -206,7 +210,7 @@ describe('NavigationAgentComponent', () => {
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
     const target = new Vector(5, 15);
-    const { agent, frame } = await setup({ space, pathfinder, repathInterval: Time.seconds(0.5) }, center(0, 1), 30);
+    const { agent, frame } = await setup({ space, query: pathfinder, repathInterval: Time.seconds(0.5) }, center(0, 1), 30);
 
     agent.follow(target);
 
@@ -282,7 +286,7 @@ describe('NavigationAgentComponent', () => {
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
     const { node, agent, statuses, runUntil } = await setup(
-      { space, pathfinder, search: { maxExpandedNodes: 8, pruning: false } },
+      { space, query: pathfinder, search: { maxExpandedNodes: 8, pruning: false } },
       center(0, 1),
       240,
     );
@@ -313,7 +317,7 @@ describe('NavigationAgentComponent', () => {
     const space = GridSpace.from(10, 3, () => 1, { cellSize: CELL });
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
-    const { node, agent, frame, runUntil } = await setup({ space, pathfinder }, center(0, 1), 30);
+    const { node, agent, frame, runUntil } = await setup({ space, query: pathfinder }, center(0, 1), 30);
 
     agent.moveTo(center(9, 1));
     frame();
@@ -332,7 +336,7 @@ describe('NavigationAgentComponent', () => {
     const space = GridSpace.from(10, 1, () => 1, { cellSize: CELL });
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
-    const { movement, agent, frame, runUntil } = await setup({ space, pathfinder }, center(0, 0));
+    const { movement, agent, frame, runUntil } = await setup({ space, query: pathfinder }, center(0, 0));
 
     movement.frozen = true;
     agent.moveTo(center(9, 0));
@@ -406,7 +410,7 @@ describe('NavigationAgentComponent', () => {
     const space = GridSpace.from(10, 3, () => 1, { cellSize: CELL });
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
-    const { movement, agent, frame, runUntil } = await setup({ space, pathfinder }, center(0, 1));
+    const { movement, agent, frame, runUntil } = await setup({ space, query: pathfinder }, center(0, 1));
 
     movement.frozen = true;
     agent.moveTo(center(9, 1));
@@ -427,7 +431,7 @@ describe('NavigationAgentComponent', () => {
     const space = GridSpace.from(10, 10, x => (x === 5 ? 0 : 1), { cellSize: CELL });
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
-    const { agent, frame } = await setup({ space, pathfinder });
+    const { agent, frame } = await setup({ space, query: pathfinder });
 
     for (let i = 0; i < 30; i++) {
       agent.moveTo(center(8, 1));
@@ -471,7 +475,7 @@ describe('NavigationAgentComponent', () => {
     const space = walledGrid();
     const pathfinder = new Pathfinder();
     const searches = searchesOf(pathfinder);
-    const { node, movement, agent, frame, runUntil } = await setup({ space, pathfinder });
+    const { node, movement, agent, frame, runUntil } = await setup({ space, query: pathfinder });
 
     agent.moveTo(center(8, 1));
     frame();
@@ -594,12 +598,13 @@ describe('NavigationAgentComponent', () => {
 
     const scene = director.currentScene as Scene;
     const target = new Vector(205, 205);
+    const domain = new NavigationDomain(space, { query: pathfinder });
     const agents = Array.from({ length: 24 }, (_, index) => {
       const node = new Container();
 
       node.setPosition(5 + (index % 6) * 30, 5 + Math.floor(index / 6) * 30);
 
-      const agent = node.addComponent(new NavigationAgentComponent({ space, pathfinder, movement: new NodeMovement(node, 30) }));
+      const agent = node.addComponent(domain.createAgent(new NodeMovement(node, 30)));
 
       scene.addChild(node);
       agent.follow(target);

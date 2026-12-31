@@ -3,7 +3,9 @@ import { type PointLike } from '@codexo/exojs/math';
 import { Container } from '@codexo/exojs/rendering';
 import { vi } from 'vitest';
 
-import { NavigationAgentComponent, type NavigationAgentOptions } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
+import type { NavigationAgentComponent, NavigationAgentOptions } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
+import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
+import type { NavigationSpace } from '../../../src/navigation/types';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
 import { NavigationScheduler } from '../../../src/navigation/2d/agents/NavigationScheduler';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
@@ -65,17 +67,24 @@ export const createNavigationHarness = async (maxQueriesPerStep = 1, register = 
     scene.systems.add(scheduler);
   }
 
-  const addAgent = <Payload = unknown>(start: PointLike = { x: 0.5, y: 0.5 }, options: Partial<NavigationAgentOptions<Payload>> = {}) => {
+  const attachAgent = <Payload>(start: PointLike, create: (movement: TestNavigationMovement) => NavigationAgentComponent<Payload>) => {
     const node = new Container();
 
     node.setPosition(start.x, start.y);
 
     const movement = new TestNavigationMovement(node);
-    const agent = node.addComponent(new NavigationAgentComponent<Payload>({ space, pathfinder, scheduler, movement, ...options }));
+    const agent = node.addComponent(create(movement));
 
     scene.addChild(node);
 
     return { node, movement, agent };
+  };
+
+  const addAgent = <Payload = unknown>(start: PointLike = { x: 0.5, y: 0.5 }, options: Partial<NavigationAgentOptions<Payload>> = {}) => {
+    const settings = { space, scheduler, ...options };
+    const domain = new NavigationDomain<NavigationSpace<Payload>>(settings.space, { scheduler: settings.scheduler, query: pathfinder });
+
+    return attachAgent(start, movement => domain.createAgent(movement, settings));
   };
 
   const frame = (fixedSteps = 1): void => {
@@ -92,5 +101,5 @@ export const createNavigationHarness = async (maxQueriesPerStep = 1, register = 
     }
   };
 
-  return { app, director, scene, scheduler, space, pathfinder, errors, addAgent, frame };
+  return { app, director, scene, scheduler, space, pathfinder, errors, addAgent, attachAgent, frame };
 };

@@ -2,6 +2,7 @@ import { Time } from '@codexo/exojs';
 import { Vector } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
+import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
 import { GridSpace } from '../../../src/navigation/2d/spaces/GridSpace';
 import type { FindPathOptions, NavigationSpace, PathResult } from '../../../src/navigation/types';
@@ -45,7 +46,7 @@ describe('native navigation scheduling workload', () => {
     'budgets and completes a %i-actor scene through commands, edits and retention',
     async actorCount => {
       const harness = await createNavigationHarness(QUERY_BUDGET);
-      const { director, scheduler, addAgent, frame } = harness;
+      const { director, scheduler, attachAgent, frame } = harness;
       const pathfinder = new ObservedPathfinder();
       const space = GridSpace.from(64, 48, (x, y) => {
         if (x === 35 && y !== 12 && y !== 36) {
@@ -54,16 +55,11 @@ describe('native navigation scheduling workload', () => {
 
         return x > 40 && y % 9 === 0 ? 2 : 1;
       });
+      const domain = new NavigationDomain(space, { query: pathfinder, search: { maxExpandedNodes: 4096 } });
       const actors = Array.from({ length: actorCount }, (_, index) => {
         const start = { x: (index % 32) + 0.5, y: Math.floor(index / 32) + 0.5 };
         const destination = { x: 61.5, y: (index % 48) + 0.5 };
-        const actor = addAgent(start, {
-          space,
-          pathfinder,
-          scheduler: undefined,
-          search: { maxExpandedNodes: 4096 },
-          repathInterval: Time.seconds(0.45),
-        });
+        const actor = attachAgent(start, movement => domain.createAgent(movement, { repathInterval: Time.seconds(0.45) }));
 
         actor.movement.maxSpeed = 12;
 

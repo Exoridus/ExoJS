@@ -10,6 +10,8 @@ import { Pathfinder } from '#navigation/2d/Pathfinder';
 import type { FindPathOptions, NavigationSpace, PathResult } from '#navigation/types';
 import type { NavigationMovement } from './NavigationMovement';
 import { NavigationScheduler } from './NavigationScheduler';
+import { routeBinding } from './routeBinding';
+import type { BoundRoutes } from './RouteQuery';
 
 /**
  * Where a {@link NavigationAgentComponent} stands.
@@ -52,12 +54,8 @@ export interface NavigationAgentOptions<Payload = unknown> {
    * applies no transform and whose position is not a projection.
    */
   readonly position?: Readonly<PointLike> | undefined;
-  /**
-   * Runs the searches. Defaults to one pathfinder shared by every agent that
-   * does not name its own: searches never interleave, so sharing only saves
-   * the per-pathfinder buffers.
-   */
-  readonly pathfinder?: Pathfinder | undefined;
+  /** @internal */
+  readonly [routeBinding]?: BoundRoutes<Payload>;
   /**
    * Defaults to the scheduler registered in this agent's scene. Pass an
    * instance to select it explicitly, or `null` for synchronous planning.
@@ -159,7 +157,8 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   public readonly onStatusChange = new Signal<[status: NavigationStatus]>();
   public readonly space: NavigationSpace<Payload>;
   public readonly movement: NavigationMovement;
-  public readonly pathfinder: Pathfinder;
+  /** Query the same provider and space without changing the agent's destination. */
+  public readonly routes: BoundRoutes<Payload>;
   private readonly _discoverScheduler: boolean;
   private _scheduler: NavigationScheduler | null;
   private _schedulerScene: WeakRef<Scene> | null = null;
@@ -227,7 +226,11 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
     this.space = options.space;
     this.movement = options.movement;
-    this.pathfinder = options.pathfinder ?? (sharedPathfinder ??= new Pathfinder());
+    const space = options.space;
+    this.routes = options[routeBinding] ?? {
+      findPathBetween: (x, y, goalX, goalY, search) =>
+        (sharedPathfinder ??= new Pathfinder()).findPathBetween(space, x, y, goalX, goalY, search),
+    };
     this._discoverScheduler = options.scheduler === undefined;
     this._scheduler = options.scheduler ?? null;
     this._position = options.position ?? null;
@@ -591,7 +594,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     const goalY = this._destination.y;
     const commanded = this._replanRequested;
     const stalled = this._stalled && !commanded;
-    const result = this.pathfinder.findPathBetween(this.space, x, y, goalX, goalY, this._search);
+    const result = this.routes.findPathBetween(x, y, goalX, goalY, this._search);
 
     if (this._ownsPlan(generation)) {
       this._applyPlan(result, x, y, goalX, goalY, commanded, stalled, generation);
@@ -642,7 +645,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._pendingSince = -1;
       this._lastPlanTime = this._clock;
 
-      const result = this.pathfinder.findPathBetween(this.space, x, y, goalX, goalY, this._search);
+      const result = this.routes.findPathBetween(x, y, goalX, goalY, this._search);
       const expandedNodes = result.expandedNodes;
       const currentRevision = this.space.revision;
       const resultRevision = result.revision;
