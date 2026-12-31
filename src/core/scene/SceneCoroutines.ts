@@ -35,6 +35,7 @@ export interface SceneCoroutineOptions extends CoroutineOptions {
  * freeze while the scene is paused.
  */
 export class SceneCoroutines implements Destroyable {
+  private _destroyed = false;
   private readonly _coroutines = new Map<Coroutine<unknown, unknown>, SceneAvailability>();
   private readonly _releaseCoroutine = (coroutine: Coroutine<unknown, unknown>): void => {
     this._coroutines.delete(coroutine);
@@ -66,7 +67,16 @@ export class SceneCoroutines implements Destroyable {
    * meantime.
    */
   public queue<T, P = void>(body: CoroutineBody<T, P> | Iterator<P, T, undefined>, options: SceneCoroutineOptions = {}): Coroutine<T, P> {
+    if (this._destroyed) {
+      throw new Error('SceneCoroutines.queue: the scene has been destroyed.');
+    }
+
     const coroutine = this._app.coroutines.queue(body, options);
+
+    // Registration with a caller-provided scope may synchronously end this scene.
+    if (this._destroyed) {
+      coroutine.cancel();
+    }
 
     this._track(coroutine as unknown as Coroutine<unknown, unknown>, options);
 
@@ -102,6 +112,11 @@ export class SceneCoroutines implements Destroyable {
   }
 
   public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
+    this._destroyed = true;
     let failed = false;
     let failure: unknown;
 
@@ -126,7 +141,7 @@ export class SceneCoroutines implements Destroyable {
   private _track(coroutine: Coroutine<unknown, unknown>, options: SceneCoroutineOptions): void {
     const when = options.when ?? SceneAvailability.Always;
 
-    if (!coroutine.settled) {
+    if (!this._destroyed && !coroutine.settled) {
       this._coroutines.set(coroutine, when);
       observeCoroutineSettlement(coroutine, this._releaseCoroutine);
       coroutine._suspended = !sceneAvailabilityAllows(when, this._getState(), this._getPaused());

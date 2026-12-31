@@ -67,6 +67,32 @@ describe('FixedTimestep', () => {
     expect(fixed.alpha).toBeLessThan(1);
   });
 
+  it('discards the entire excess tick at a rounded 60 Hz boundary', () => {
+    const fixed = new FixedTimestep(STEP, 5);
+    expect(fixed.advance(STEP * 6)).toBe(5);
+    expect(fixed.alpha).toBeCloseTo(0, 10);
+    expect(fixed.advance(STEP / 10)).toBe(0);
+    expect(fixed.alpha).toBeCloseTo(0.1, 10);
+  });
+
+  it('keeps the same tick count across frame partitions and ignores invalid deltas', () => {
+    const fixed = new FixedTimestep(1000 / 120, 12);
+    let steps = 0;
+
+    for (let frame = 0; frame < 1440; frame++) {
+      steps += fixed.advance(1000 / 144);
+    }
+
+    expect(steps).toBe(1200);
+
+    for (const delta of [NaN, Infinity, -1]) {
+      expect(fixed.advance(delta)).toBe(0);
+    }
+
+    expect(fixed.advance(1000 / 120)).toBe(1);
+    expect(fixed.alpha).toBeCloseTo(0, 10);
+  });
+
   it('reset() clears the accumulator', () => {
     const fixed = new FixedTimestep(STEP, 5);
 

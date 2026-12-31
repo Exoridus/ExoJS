@@ -979,3 +979,33 @@ describe('dispatchIsolated', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 });
+
+describe('Signal with many listeners', () => {
+  it('keeps order and last intent across nested dispatch, promotion and bulk removal', () => {
+    const signal = new Signal<[boolean]>();
+    const calls: number[] = [];
+    const listeners = Array.from({ length: 256 }, (_, i) => () => {
+      calls.push(i);
+    });
+    signal.once(() => {
+      for (const listener of listeners) {
+        signal.add(listener);
+      }
+    });
+    signal.dispatch(false);
+    expect(signal.count).toBe(256);
+    const first = listeners[0]!;
+    signal.add(first).add(nested => {
+      if (!nested) {
+        signal.clear().add(first).add(listeners[5]!).remove(first);
+        signal.dispatch(true);
+      }
+    });
+    signal.dispatch(false);
+    expect(calls).toEqual([...listeners.keys(), ...listeners.keys()]);
+    expect(signal.count).toBe(1);
+    signal.dispatch(false);
+    expect(calls.at(-1)).toBe(5);
+    expect(signal.has(first)).toBe(false);
+  });
+});

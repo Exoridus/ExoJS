@@ -437,6 +437,27 @@ describe('ApplicationSizing settlement of automatic changes', () => {
     expect(element.width).toBe(600);
   });
 
+  test('a late ratio event and a stale policy cannot restart timers after disposal', () => {
+    const { sizing, element, policy, ratioChanges } = attached({ pixelRatio: undefined });
+    let notify!: (ratio: number) => void;
+    sizing.watchPixelRatio({
+      onPixelRatioChange: (listener: (ratio: number) => void) => {
+        notify = listener;
+
+        return () => undefined;
+      },
+    } as PlatformAdapter);
+    sizing.destroy();
+    sizing.detachPolicy();
+    notify(1.75);
+    policy.commit(fullMetrics(750));
+    sizing.policy = new RecordingSizing();
+    expect(sizing.policy).toBeNull();
+    expect(ratioChanges.count).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(element.width).toBe(500);
+  });
+
   test('a host pixel-ratio change is reported at once and reaches the backing store once it settles', () => {
     const { sizing, element, ratioChanges, policy } = attached({ pixelRatio: undefined });
     let notify: ((ratio: number) => void) | null = null;

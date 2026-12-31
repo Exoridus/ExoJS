@@ -88,6 +88,7 @@ export class ApplicationSizing {
   private _densityCheckTimer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every attach and detach, so a context handed to an earlier attach can no longer commit. */
   private _contextGeneration = 0;
+  private _destroyed = false;
 
   /**
    * `pixelRatio` left undefined resolves from the host and follows it for the
@@ -134,6 +135,10 @@ export class ApplicationSizing {
     }
 
     this._pixelRatioSubscription = watchAutoPixelRatio(platform, this._pixelRatio, ratio => {
+      if (this._destroyed) {
+        return;
+      }
+
       this._pixelRatio = ratio;
       this._hooks.onPixelRatioChange();
       // A zoom step or a move between displays is an automatic change like any
@@ -192,6 +197,10 @@ export class ApplicationSizing {
    * make one re-read a host it cannot observe by itself.
    */
   public set policy(policy: CanvasSizing | null) {
+    if (this._destroyed) {
+      return;
+    }
+
     this._detachPolicyAndReclaimCssBox();
     this._policy = policy;
     this._applyPolicy();
@@ -255,8 +264,9 @@ export class ApplicationSizing {
     this._contextGeneration++;
     this._cancelSettle();
     this._stopDensityCheck();
-    this._policy?.detach();
+    const policy = this._policy;
     this._policy = null;
+    policy?.detach();
   }
 
   /**
@@ -266,8 +276,10 @@ export class ApplicationSizing {
   public destroy(): void {
     this._cancelSettle();
     this._stopDensityCheck();
-    this._pixelRatioSubscription?.();
+    this._destroyed = true;
+    const unsubscribe = this._pixelRatioSubscription;
     this._pixelRatioSubscription = null;
+    unsubscribe?.();
   }
 
   /**
@@ -297,7 +309,13 @@ export class ApplicationSizing {
   private _applyPolicy(): void {
     this._cancelSettle();
     this._hostCollapsed = false;
+    const generation = this._contextGeneration;
     this._apply(this._baseMetrics(this._policy === null));
+
+    // A resize listener can replace the policy or tear down the application.
+    if (generation !== this._contextGeneration || this._destroyed) {
+      return;
+    }
 
     if (this._policy !== null) {
       this._attaching = true;
@@ -453,7 +471,7 @@ export class ApplicationSizing {
   private _startDensityCheck(): void {
     this._stopDensityCheck();
 
-    if (!__DEV__ || this._explicitPixelRatio || this._element === null) {
+    if (!__DEV__ || this._destroyed || this._explicitPixelRatio || this._element === null) {
       return;
     }
 
@@ -647,7 +665,7 @@ export class ApplicationSizing {
         // A policy must not commit after its detach; one that still does - a
         // callback queued before it was released - is ignored rather than
         // allowed to move the geometry of whatever is attached now.
-        if (generation !== this._contextGeneration) {
+        if (this._destroyed || generation !== this._contextGeneration) {
           return;
         }
 

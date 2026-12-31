@@ -125,7 +125,9 @@ export class InputBinding {
    * produce an `onTrigger`, see `_applyEdge`.
    */
   private _activationTimestamp: number | null = null;
-  private readonly _detacher: InternalChannelDetacher | null;
+  /** Scene owner, if any. Released alongside the system registration. @internal */
+  public _sceneBindings: Set<InputBinding> | null = null;
+  private _detacher: InternalChannelDetacher | null;
   /** Last known value of each bound channel, in `channels` order - the replay baseline `update` advances. */
   private readonly _channelValues: Float32Array;
   /**
@@ -535,10 +537,18 @@ export class InputBinding {
     }
 
     this._unbound = true;
-    this._detacher?.detach(this);
-    this.onStart.destroy();
-    this.onActive.destroy();
-    this.onStop.destroy();
-    this.onTrigger.destroy();
+    const detacher = this._detacher;
+    this._detacher = null;
+    this._sceneBindings?.delete(this);
+    this._sceneBindings = null;
+
+    try {
+      detacher?.detach(this);
+    } finally {
+      this.onStart.destroy();
+      this.onActive.destroy();
+      this.onStop.destroy();
+      this.onTrigger.destroy();
+    }
   }
 }

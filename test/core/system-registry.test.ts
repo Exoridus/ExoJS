@@ -400,3 +400,61 @@ describe('SystemRegistry - one registry per system', () => {
     expect(second.has(system)).toBe(true);
   });
 });
+
+test('nested registry destruction from a system cannot destroy a member twice', () => {
+  const registry = new SystemRegistry();
+  const calls: string[] = [];
+  registry.add({
+    update() {},
+    destroy: () => {
+      calls.push('first');
+    },
+  });
+  registry.add({
+    update() {},
+    destroy() {
+      calls.push('last');
+
+      if (calls.length === 1) {
+        registry.destroy();
+      }
+    },
+  });
+  registry.destroy();
+  expect(calls).toEqual(['last', 'first']);
+});
+
+test('registration during or after shutdown cannot enable an orphan system', () => {
+  const registry = new SystemRegistry();
+  const enable = vi.fn();
+  const late = { update() {}, onEnable: enable };
+  registry.add({
+    update() {},
+    destroy: () => {
+      registry.add(late);
+    },
+  });
+  const errors: unknown[] = [];
+  registry._destroy(error => errors.push(error));
+  expect(enable).not.toHaveBeenCalled();
+  expect(errors).toHaveLength(1);
+  expect(() => registry.add(late)).toThrow(/destroyed/);
+  const other = new SystemRegistry();
+  other.add(late);
+  expect(enable).toHaveBeenCalledOnce();
+  other.destroy();
+});
+
+test('a transfer cannot attach after the old owner closed the destination in onDetach', () => {
+  const source = new SystemRegistry();
+  const destination = new SystemRegistry();
+  const system = source.add({ update() {}, onDetach: () => destination.destroy() });
+  source._beginFrame();
+  source.remove(system);
+  expect(() => destination.add(system)).toThrow(/destroyed/);
+  source._endFrame();
+  expect(destination.has(system)).toBe(false);
+  const other = new SystemRegistry();
+  other.add(system);
+  other.destroy();
+});

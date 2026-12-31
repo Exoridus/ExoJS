@@ -1,3 +1,4 @@
+import { addNodeTeardown, removeNodeTeardown } from '#core/nodeTeardown';
 import { SceneAvailability, sceneAvailabilityAllows } from '#core/scene/SceneAvailability';
 import type { SceneState } from '#core/scene/SceneState';
 import type { Destroyable } from '#core/types';
@@ -33,6 +34,8 @@ export interface SceneAnimationOptions {
  * retention.
  */
 export class SceneAnimations implements Destroyable {
+  private static readonly _release = new WeakMap<AnimatedSprite, () => void>();
+  private _destroyed = false;
   private readonly _tracked = new Map<AnimatedSprite, () => boolean>();
 
   public constructor(
@@ -45,16 +48,30 @@ export class SceneAnimations implements Destroyable {
    * again replaces its policy.
    */
   public add<T extends AnimatedSprite>(sprite: T, options?: SceneAnimationOptions): T {
-    const when = options?.when ?? SceneAvailability.Always;
-
-    // Pruned here rather than on a timer: a long-lived scene that keeps
-    // spawning short-lived sprites must not accumulate dead entries.
-    for (const tracked of this._tracked.keys()) {
-      if (tracked.destroyed) {
-        this._tracked.delete(tracked);
-      }
+    if (this._destroyed || sprite.destroyed) {
+      return sprite;
     }
 
+    if (!this._tracked.has(sprite)) {
+      SceneAnimations._release.get(sprite)?.();
+
+      const release = (): void => {
+        const binding = this._tracked.get(sprite);
+
+        if (binding !== undefined && sprite._isBoundTo(binding)) {
+          sprite._setAvailability(null);
+        }
+
+        this._tracked.delete(sprite);
+        SceneAnimations._release.delete(sprite);
+        removeNodeTeardown(sprite, release);
+      };
+
+      SceneAnimations._release.set(sprite, release);
+      addNodeTeardown(sprite, release);
+    }
+
+    const when = options?.when ?? SceneAvailability.Always;
     const available = (): boolean => sceneAvailabilityAllows(when, this._getState(), this._getPaused());
 
     sprite._setAvailability(available);
@@ -65,30 +82,32 @@ export class SceneAnimations implements Destroyable {
 
   /** Stop and unbind every owned sprite, then rethrow the first callback failure, if any. */
   public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
+    this._destroyed = true;
+
     let failed = false;
     let failure: unknown;
 
     for (const [sprite, available] of this._tracked) {
-      if (!sprite.destroyed && sprite._isBoundTo(available)) {
-        try {
+      try {
+        if (!sprite.destroyed && sprite._isBoundTo(available)) {
           sprite.stop();
-        } catch (error) {
-          if (!failed) {
-            failed = true;
-            failure = error;
-          }
-        } finally {
-          // Rewind listeners may replace this facade's binding or transfer ownership.
-          const current = this._tracked.get(sprite);
-
-          if (current !== undefined && sprite._isBoundTo(current)) {
-            sprite._setAvailability(null);
-          }
+        }
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          failure = error;
+        }
+      } finally {
+        // Rewind listeners may have transferred ownership.
+        if (this._tracked.has(sprite)) {
+          SceneAnimations._release.get(sprite)?.();
         }
       }
     }
-
-    this._tracked.clear();
 
     if (failed) {
       throw failure;

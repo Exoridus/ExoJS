@@ -41,6 +41,7 @@ interface TrackedObservation extends InteractionObservation {
   readonly root: RenderNode;
   /** Whether this observation currently reached `app.interaction` - false while created/left dormant. */
   attached: boolean;
+  installing: boolean;
   released: boolean;
 }
 
@@ -49,6 +50,7 @@ interface TrackedScope extends InteractionScope {
   readonly root: RenderNode;
   /** The live scope's token while pushed onto `app.interaction`'s stack, `null` while created/left dormant. */
   token: ScopeToken | null;
+  installing: boolean;
   released: boolean;
 }
 
@@ -75,6 +77,7 @@ interface TrackedScope extends InteractionScope {
  * into `Active` (fresh activation or retention restore alike).
  */
 export class SceneInteraction implements Destroyable {
+  private _destroyed = false;
   private readonly _observations = new Set<TrackedObservation>();
   private readonly _scopes: TrackedScope[] = [];
 
@@ -83,6 +86,12 @@ export class SceneInteraction implements Destroyable {
     private readonly _getState: () => SceneState,
     private readonly _getPaused: () => boolean = () => false,
   ) {}
+
+  private _assertAlive(): void {
+    if (this._destroyed) {
+      throw new Error('SceneInteraction: the scene has been destroyed.');
+    }
+  }
 
   private _isLive(): boolean {
     return this._getState() === SceneState.Active;
@@ -110,22 +119,28 @@ export class SceneInteraction implements Destroyable {
    * permanently.
    */
   public observe(root: RenderNode, options: SceneInteractionOptions = {}): InteractionObservation {
+    this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
-    const live = this._allows(when);
-
-    if (live) {
-      this._app.interaction.attachRoot(root);
-    }
-
     const observation: TrackedObservation = {
       root,
       when,
-      attached: live,
+      attached: false,
+      installing: false,
       released: false,
       destroy: () => this._release(observation),
     };
 
     this._observations.add(observation);
+
+    try {
+      if (this._allows(when)) {
+        this._attach(observation);
+      }
+    } catch (error) {
+      this._release(observation);
+
+      throw error;
+    }
 
     return observation;
   }
@@ -140,13 +155,13 @@ export class SceneInteraction implements Destroyable {
    * owning scope is `Active`, same as {@link SceneInteraction.observe}.
    */
   public scope(root: RenderNode, options: SceneInteractionOptions = {}): InteractionScope {
+    this._assertAlive();
     const when = options.when ?? SceneAvailability.Always;
-    const token = this._allows(when) ? this._app.interaction.pushScope(root) : null;
-
     const scope: TrackedScope = {
       root,
       when,
-      token,
+      token: null,
+      installing: false,
       released: false,
       destroy: () => this._releaseScope(scope),
       get active(): boolean {
@@ -155,6 +170,16 @@ export class SceneInteraction implements Destroyable {
     };
 
     this._scopes.push(scope);
+
+    try {
+      if (this._allows(when)) {
+        this._push(scope);
+      }
+    } catch (error) {
+      this._releaseScope(scope);
+
+      throw error;
+    }
 
     return scope;
   }
@@ -170,22 +195,7 @@ export class SceneInteraction implements Destroyable {
    * @internal
    */
   public suspend(): void {
-    for (const observation of this._observations) {
-      if (observation.attached) {
-        this._app.interaction.detachRoot(observation.root);
-        observation.attached = false;
-      }
-    }
-
-    for (const scope of this._scopes) {
-      if (scope.token !== null) {
-        // A targeted release - InteractionSystem.popScope finds this exact
-        // entry by its token wherever it sits, so entries can be released in
-        // ANY order here without disturbing the others; no rebuild needed.
-        this._app.interaction.popScope(scope.token);
-        scope.token = null;
-      }
-    }
+    this._sync(true);
   }
 
   /**
@@ -199,39 +209,111 @@ export class SceneInteraction implements Destroyable {
    * @internal
    */
   public resume(): void {
-    for (const observation of this._observations) {
-      const wanted = this._allows(observation.when);
+    this._sync(false);
+  }
 
-      if (wanted && !observation.attached) {
-        this._app.interaction.attachRoot(observation.root);
-        observation.attached = true;
-      } else if (!wanted && observation.attached) {
-        this._app.interaction.detachRoot(observation.root);
-        observation.attached = false;
+  private _sync(suspended: boolean): void {
+    let failure: { error: unknown } | undefined;
+
+    // Pop from the top while the roots are still staged. Focus restoration
+    // depends on the outgoing scope still being live when its token is popped.
+    for (const scope of [...this._scopes].reverse()) {
+      if (scope.token !== null && (suspended || !this._allows(scope.when))) {
+        const token = scope.token;
+        scope.token = null;
+
+        try {
+          this._app.interaction.popScope(token);
+        } catch (error) {
+          failure ??= { error };
+        }
       }
     }
 
-    for (const scope of this._scopes) {
-      const wanted = this._allows(scope.when);
+    for (const observation of this._observations) {
+      const wanted = !suspended && this._allows(observation.when);
 
-      if (wanted && scope.token === null) {
-        scope.token = this._app.interaction.pushScope(scope.root);
-      } else if (!wanted && scope.token !== null) {
-        this._app.interaction.popScope(scope.token);
-        scope.token = null;
+      try {
+        if (wanted && !observation.attached && !observation.installing) {
+          this._attach(observation);
+        } else if (!wanted && observation.attached) {
+          observation.attached = false;
+          this._app.interaction.detachRoot(observation.root, observation);
+        }
+      } catch (error) {
+        failure ??= { error };
       }
+    }
+
+    if (!suspended) {
+      for (const scope of this._scopes) {
+        if (scope.token === null && !scope.installing && this._allows(scope.when)) {
+          try {
+            this._push(scope);
+          } catch (error) {
+            failure ??= { error };
+          }
+        }
+      }
+    }
+
+    if (failure) {
+      throw failure.error;
     }
   }
 
   public destroy(): void {
-    for (const observation of [...this._observations]) {
-      this._release(observation);
+    if (this._destroyed) {
+      return;
     }
 
-    this._observations.clear();
+    this._destroyed = true;
+    const errors: unknown[] = [];
 
-    for (const scope of [...this._scopes]) {
-      this._releaseScope(scope);
+    for (const handle of [...this._observations, ...this._scopes].reverse()) {
+      try {
+        handle.destroy();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+  }
+
+  private _attach(observation: TrackedObservation): void {
+    observation.installing = true;
+
+    try {
+      this._app.interaction.attachRoot(observation.root, observation);
+    } finally {
+      observation.installing = false;
+    }
+
+    if (observation.released || !this._allows(observation.when)) {
+      this._app.interaction.detachRoot(observation.root, observation);
+    } else {
+      observation.attached = true;
+    }
+  }
+
+  private _push(scope: TrackedScope): void {
+    // Installing the focus trap can synchronously blur a node and release this handle.
+    scope.installing = true;
+    let token: ScopeToken;
+
+    try {
+      token = this._app.interaction.pushScope(scope.root);
+    } finally {
+      scope.installing = false;
+    }
+
+    if (scope.released || !this._allows(scope.when)) {
+      this._app.interaction.popScope(token);
+    } else {
+      scope.token = token;
     }
   }
 
@@ -244,7 +326,7 @@ export class SceneInteraction implements Destroyable {
     this._observations.delete(observation);
 
     if (observation.attached) {
-      this._app.interaction.detachRoot(observation.root);
+      this._app.interaction.detachRoot(observation.root, observation);
     }
   }
 

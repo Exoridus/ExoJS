@@ -91,6 +91,10 @@ export class SceneTweens implements Destroyable {
    * `this` for chaining.
    */
   public add(tween: Tween, options?: SceneTweenOptions): this {
+    if (this._destroyed) {
+      return this;
+    }
+
     // Out of every list that could still tick it, so it runs under one policy only.
     this._app.tweens.remove(tween);
 
@@ -149,6 +153,13 @@ export class SceneTweens implements Destroyable {
 
     if (lane === undefined) {
       lane = new TweenLane(() => sceneAvailabilityAllows(when, this._getState(), this._getPaused()));
+
+      if (this._destroyed) {
+        lane.system.destroy();
+
+        return lane;
+      }
+
       this._lanes.set(when, lane);
     }
 

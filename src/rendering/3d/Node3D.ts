@@ -463,25 +463,7 @@ export class Node3D implements ComponentRoot {
       return null;
     }
 
-    const errors: unknown[] = [];
-
-    try {
-      component._runtime?.leave(component);
-    } catch (error) {
-      errors.push(error);
-    }
-
-    this._releaseComponent(component.constructor as ComponentToken);
-
-    try {
-      component._detachFromNode();
-    } catch (error) {
-      errors.push(error);
-    }
-
-    if (errors.length > 0) {
-      throw errors[0];
-    }
+    component._detachFromNode(() => this._releaseComponent(component.constructor as ComponentToken));
 
     return component;
   }
@@ -734,7 +716,7 @@ export class Node3D implements ComponentRoot {
     if (this._components !== null) {
       for (const component of [...this._components.values()]) {
         try {
-          component.destroy();
+          component._destroyIfAttachedTo(this);
         } catch (error) {
           errors.push(error);
         }

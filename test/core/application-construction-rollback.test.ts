@@ -148,6 +148,12 @@ afterEach(() => {
 });
 
 describe('Application construction rollback', () => {
+  test('releases the owned platform if the fixed clock rejects its options', () => {
+    recordDestroy(BrowserPlatform.prototype, 'platform');
+    expect(() => new Application({ fixedTimeStep: 0 })).toThrow(RangeError);
+    expect(destroyOrder).toEqual(['platform']);
+  });
+
   test('the error thrown by an extension install propagates unchanged', () => {
     const failure = new Error('binding exploded');
     let caught: unknown;

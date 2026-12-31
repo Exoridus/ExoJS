@@ -4,6 +4,9 @@ import { SearchState } from '#navigation/core/SearchState';
 import type { NavigationDenial } from '#navigation/NavigationPolicy';
 import type { FindPathOptions, FloodOptions, FloodRegion, NavigationSpace, PathEdge, PathResult, PrunedExpansion } from '#navigation/types';
 
+const validEndpoint = (space: NavigationSpace, node: number, size: number): boolean =>
+  Number.isInteger(node) && node >= 0 && node < space.nodeCapacity && (space.validNode?.(node, size) ?? true);
+
 const EMPTY_NODES: readonly number[] = Object.freeze([]);
 const EMPTY_POINTS: readonly Vector[] = Object.freeze([]);
 const EMPTY_EDGES: ReadonlyArray<PathEdge<never>> = Object.freeze([]);
@@ -26,6 +29,7 @@ export class Pathfinder {
   private readonly state = new SearchState();
   private readonly denials = new Set<NavigationDenial>();
   private readonly reversed: number[] = [];
+  private searching = false;
 
   /**
    * Finds a cost-optimal path between two node ids.
@@ -40,6 +44,21 @@ export class Pathfinder {
     goal: number,
     options: FindPathOptions = {},
   ): PathResult<Payload> {
+    // A space callback may synchronously issue another query on this finder.
+    if (this.searching) {
+      return new Pathfinder().findPath(space, start, goal, options);
+    }
+
+    this.searching = true;
+
+    try {
+      return this.search(space, start, goal, options);
+    } finally {
+      this.searching = false;
+    }
+  }
+
+  private search<Payload>(space: NavigationSpace<Payload>, start: number, goal: number, options: FindPathOptions): PathResult<Payload> {
     const agentSize = options.agentSize ?? 1;
     const budget = options.maxExpandedNodes ?? 0;
     const snapToNearest = options.snapToNearest === true;
@@ -159,12 +178,26 @@ export class Pathfinder {
    * flow field for many agents heading to one goal is built from.
    */
   public floodFrom(space: NavigationSpace, origin: number, options: FloodOptions = {}): FloodRegion {
+    if (this.searching) {
+      return new Pathfinder().floodFrom(space, origin, options);
+    }
+
+    this.searching = true;
+
+    try {
+      return this.flood(space, origin, options);
+    } finally {
+      this.searching = false;
+    }
+  }
+
+  private flood(space: NavigationSpace, origin: number, options: FloodOptions): FloodRegion {
     const nodes: number[] = [];
     const costs: number[] = [];
 
     this.state.reserve(space.nodeCapacity, space.maxDegree);
 
-    if (space.validNode && !space.validNode(origin, options.agentSize ?? 1)) {
+    if (!validEndpoint(space, origin, options.agentSize ?? 1)) {
       return { nodes, costs, revision: space.revision, expandedNodes: 0 };
     }
 
@@ -197,14 +230,12 @@ export class Pathfinder {
   }
 
   private checkEndpoints(space: NavigationSpace, start: number, goal: number, size: number): PathResult<never> | null {
-    if (space.validNode) {
-      if (!space.validNode(start, size)) {
-        return this.invalid(space.revision, 'invalid-start');
-      }
+    if (!validEndpoint(space, start, size)) {
+      return this.invalid(space.revision, 'invalid-start');
+    }
 
-      if (!space.validNode(goal, size)) {
-        return this.invalid(space.revision, 'invalid-goal');
-      }
+    if (!validEndpoint(space, goal, size)) {
+      return this.invalid(space.revision, 'invalid-goal');
     }
 
     return null;

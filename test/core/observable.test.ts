@@ -63,6 +63,20 @@ describe('Observable', () => {
     expect(value.subscriberCount).toBe(0);
   });
 
+  test('an old cleanup cannot detach a new subscription for the same listener', () => {
+    const source = new Observable(0);
+    const derived = source.map(value => value * 2);
+    const listener = vi.fn();
+    const old = derived.subscribe(listener);
+    old();
+    const current = derived.subscribe(listener);
+    old();
+    source.value = 2;
+    expect(listener).toHaveBeenCalledWith(4);
+    current();
+    expect(source.subscriberCount).toBe(0);
+  });
+
   test('delivers changes made by a listener as a new round, never out of order', () => {
     const value = new Observable(0);
     const seen: Array<[string, number]> = [];
@@ -959,4 +973,19 @@ describe('derived values over observed vectors', () => {
       expect(read).toBe(50);
     }
   });
+});
+
+test('duplicate subscriptions cannot retire a later listener generation', () => {
+  const source = new Observable(0);
+  const listener = vi.fn();
+  const first = source.subscribe(listener);
+  const duplicate = source.subscribe(listener);
+  expect(source.subscriberCount).toBe(1);
+  first();
+  const current = source.subscribe(listener);
+  duplicate();
+  source.value = 1;
+  expect(listener).toHaveBeenCalledOnce();
+  current();
+  expect(source.subscriberCount).toBe(0);
 });

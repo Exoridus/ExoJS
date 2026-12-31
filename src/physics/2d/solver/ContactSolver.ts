@@ -38,10 +38,10 @@ const maxConditionNumber = 1000;
  * the duration of that call, which is why the hot paths below apply their
  * results in place instead of through helpers.
  */
-class ContactConstraint {
-  public record!: ContactRecord;
-  public bodyA!: PhysicsBody;
-  public bodyB!: PhysicsBody;
+class ConstraintSlot {
+  public record: ContactRecord | null = null;
+  public bodyA: PhysicsBody | null = null;
+  public bodyB: PhysicsBody | null = null;
   public nx = 0;
   public ny = 0;
   public tx = 0;
@@ -101,6 +101,8 @@ class ContactConstraint {
   public invK22 = 0;
 }
 
+type ContactConstraint = ConstraintSlot & { record: ContactRecord; bodyA: PhysicsBody; bodyB: PhysicsBody };
+
 /**
  * Native warm-started **TGS-Soft** contact solver (Box2D-v3 "soft step"). Driven
  * by {@link PhysicsWorld} as a sub-stepping loop: detection runs once per frame,
@@ -128,7 +130,7 @@ class ContactConstraint {
  * Internal to {@link NativePhysicsBackend}; not part of the public surface.
  */
 export class ContactSolver {
-  private readonly _constraints: ContactConstraint[] = [];
+  private readonly _constraints: ConstraintSlot[] = [];
   private _count = 0;
 
   /** Drop the pooled constraints, which otherwise keep the last frame's contacts and bodies reachable. */
@@ -144,6 +146,7 @@ export class ContactSolver {
    * Runs once per frame (detection is not repeated per sub-step).
    */
   public prepare(contacts: readonly ContactRecord[], h: number, contactHertz: number, dampingRatio: number): void {
+    const previousCount = this._count;
     this._count = 0;
 
     // Box2D-v3 soft-constraint factors from a damped spring (hertz, zeta) at the
@@ -278,6 +281,14 @@ export class ContactSolver {
           constraint.block = true;
         }
       }
+    }
+
+    // Keep numeric storage at peak capacity without retaining retired body graphs.
+    for (let i = this._count; i < previousCount; i++) {
+      const idle = this._constraints[i]!;
+      idle.record = null;
+      idle.bodyA = null;
+      idle.bodyB = null;
     }
   }
 
@@ -647,7 +658,7 @@ export class ContactSolver {
 
   private _acquire(): ContactConstraint {
     if (this._count === this._constraints.length) {
-      this._constraints.push(new ContactConstraint());
+      this._constraints.push(new ConstraintSlot());
     }
 
     return this._at(this._count++);
@@ -656,8 +667,7 @@ export class ContactSolver {
   /**
    * Pooled constraint at `ci`. Every caller indexes within `0..this._count-1`
    * and `_count` never exceeds the pool length, so the entry always exists; the
-   * throw is unreachable and only discharges `noUncheckedIndexedAccess` without a
-   * cast or non-null assertion.
+   * acquiring caller initializes all three references before the first solve.
    */
   private _at(ci: number): ContactConstraint {
     const constraint = this._constraints[ci];
@@ -666,7 +676,7 @@ export class ContactSolver {
       throw new RangeError(`ContactSolver: constraint pool index ${ci} out of range.`);
     }
 
-    return constraint;
+    return constraint as ContactConstraint;
   }
 }
 

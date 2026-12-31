@@ -73,9 +73,9 @@ export class Connectivity {
   /** Fires when {@link mode} changes, with the new mode. */
   public readonly onModeChange = new Signal<[NetworkMode]>();
 
-  private readonly _subscription: PlatformSubscription;
+  private _subscription: PlatformSubscription | null;
   /** The source this instance built for itself, and must therefore tear down. */
-  private readonly _ownedSource: OwnedNetworkHintSource | null;
+  private _ownedSource: OwnedNetworkHintSource | null;
   private _state: NetworkHint;
   private _mode: NetworkMode = 'auto';
 
@@ -163,14 +163,24 @@ export class Connectivity {
    * one this instance built for itself is torn down here.
    */
   public destroy(): void {
-    this._subscription();
-    this._ownedSource?.destroy();
-    this.onStateChange.destroy();
-    this.onModeChange.destroy();
+    const unsubscribe = this._subscription;
+
+    try {
+      if (unsubscribe !== null) {
+        this._subscription = null;
+        this.onStateChange.destroy();
+        this.onModeChange.destroy();
+        unsubscribe();
+      }
+    } finally {
+      // Only a source we own can be retried after a failed host removal.
+      this._ownedSource?.destroy();
+      this._ownedSource = null;
+    }
   }
 
   private _setState(state: NetworkHint): void {
-    if (state === this._state) {
+    if (this._subscription === null || state === this._state) {
       return;
     }
 

@@ -1,6 +1,7 @@
 import type { Application } from '#core/Application';
 import { logger } from '#core/Logger';
 import { Observable } from '#core/Observable';
+import type { InteractionObservation } from '#core/scene/SceneInteraction';
 import { SceneState } from '#core/scene/SceneState';
 import type { Signal } from '#core/Signal';
 import type { InteractionHooks, Stage } from '#core/Stage';
@@ -21,10 +22,17 @@ import type { InteractionDragState } from './InteractionDragState';
 import type { InteractionEventType } from './InteractionEvent';
 import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
-import { bubbleInteractionEvent, isDescendantOrSelf, iterateInteractionSubtree, removeScopesInSubtree } from './interactionTree';
+import {
+  bubbleInteractionEvent,
+  isDescendantOrSelf,
+  iterateInteractionSubtree,
+  popInteractionScope,
+  pushInteractionScope,
+  removeScopesInSubtree,
+} from './interactionTree';
 import type { Pointer } from './Pointer';
 import { endAllPointerDrags, endPointerDrags } from './pointerDragTermination';
-import { createScopeToken, type ScopeToken } from './ScopeToken';
+import type { ScopeToken } from './ScopeToken';
 import { projectInputPoint, synchronizeInputRoots } from './synchronizeInputRoots';
 
 // ---------------------------------------------------------------------------
@@ -454,12 +462,7 @@ export class InteractionSystem {
    * `scene.interaction.scope()` when the scope should end with its scene.
    */
   public pushScope(root: RenderNode): ScopeToken {
-    const token = createScopeToken();
-
-    this._scopeStack.push({ token, root });
-    this._focus.pushScope(token, root);
-
-    return token;
+    return pushInteractionScope(this._scopeStack, this._focus, root);
   }
 
   /**
@@ -470,14 +473,7 @@ export class InteractionSystem {
    * go of a scope.
    */
   public popScope(token: ScopeToken): void {
-    const index = this._scopeStack.findIndex(entry => entry.token === token);
-
-    if (index === -1) {
-      return;
-    }
-
-    this._scopeStack.splice(index, 1);
-    this._focus.popScope(token);
+    popInteractionScope(this._scopeStack, this._focus, token);
   }
 
   /**
@@ -655,12 +651,8 @@ export class InteractionSystem {
    * active.
    * @internal
    */
-  public attachRoot(root: RenderNode): void {
-    if (!this._rootBindings.attach(root, this._stage)) {
-      return;
-    }
-
-    this._notifyNodeAdded(root);
+  public attachRoot(root: RenderNode, observation?: InteractionObservation): void {
+    this._rootBindings.attach(root, this._stage, observation);
   }
 
   /**
@@ -668,22 +660,17 @@ export class InteractionSystem {
    * from the subtree. Called automatically for a scene's structural root by
    * its `SceneScope` when the scene ends permanently.
    *
-   * Releases only scopes rooted inside `root`'s own subtree, and blurs focus
+   * An observation has no claim on independently pushed scopes. Detaching
+   * a scene releases only scopes rooted inside its subtree, and blurs focus
    * only if the focused node lives inside it - an app-wide scope, or one
    * belonging to a different (e.g. retained) scene, must survive this scene
    * detaching entirely untouched. A global wipe here would break the
    * "scopes nest freely at any level" guarantee {@link pushScope} documents.
    * @internal
    */
-  public detachRoot(root: RenderNode): void {
-    if (!this._rootBindings.detach(root, this._stage)) {
-      return;
-    }
-
-    removeScopesInSubtree(this._scopeStack, root, this._focus);
-    this._focus._notifyNodeRemoved(root);
-    this._notifyNodeRemoved(root);
-    root._setStage(null);
+  public detachRoot(root: RenderNode, observation?: InteractionObservation): void {
+    const releaseScopes = observation === undefined ? () => removeScopesInSubtree(this._scopeStack, root, this._focus) : undefined;
+    this._rootBindings.detach(root, this._stage, observation, releaseScopes);
   }
 
   /**
@@ -699,11 +686,7 @@ export class InteractionSystem {
    * @internal
    */
   public attachUIRoot(root: Container): void {
-    if (!this._rootBindings.attach(root, this._uiStage)) {
-      return;
-    }
-
-    this._focus._enforceActiveScopeTrap();
+    this._rootBindings.attach(root, this._uiStage);
   }
 
   /**
@@ -714,13 +697,7 @@ export class InteractionSystem {
    * @internal
    */
   public detachUIRoot(root: Container): void {
-    if (!this._rootBindings.detach(root, this._uiStage)) {
-      return;
-    }
-
-    removeScopesInSubtree(this._scopeStack, root, this._focus);
-    this._focus._notifyNodeRemoved(root);
-    root._setStage(null);
+    this._rootBindings.detach(root, this._uiStage, undefined, () => removeScopesInSubtree(this._scopeStack, root, this._focus));
   }
 
   // ---------------------------------------------------------------------------
@@ -767,11 +744,16 @@ export class InteractionSystem {
       return;
     }
 
-    this._retireHoverInSubtree(node);
+    const binding = this._rootBindings.binding(node, this._stage);
 
-    for (const n of iterateInteractionSubtree(node)) {
-      if (this._interactiveNodes.has(n)) {
-        this._unregisterNode(n);
+    try {
+      this._retireHoverInSubtree(node);
+    } finally {
+      // A pointerout callback can install a new observation of this root.
+      if (this._rootBindings.binding(node, this._stage) === binding) {
+        for (const n of iterateInteractionSubtree(node)) {
+          this._unregisterNode(n);
+        }
       }
     }
   }

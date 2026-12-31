@@ -214,11 +214,7 @@ export class SceneScope<Data = unknown> {
 
     const errors: unknown[] = [];
 
-    this._guard(errors, () => {
-      // Set first so a partial attach is still detached on teardown.
-      this._rootsAttached = true;
-      this._attachAutoRoots();
-    });
+    this._attachAutoRoots(errors);
     this._guard(errors, () => this.interaction.resume());
     this._guard(errors, () => this.tweens.activate());
     this._guard(errors, () => this.coroutines._sync());
@@ -315,11 +311,7 @@ export class SceneScope<Data = unknown> {
     this._guard(errors, () => this._components?.setLive(false));
     this._guard(errors, () => this.systems._setLive(false));
     this._guard(errors, () => this._closeComponentFrame());
-    this._guard(errors, () => {
-      if (this._rootsAttached) {
-        this._detachAutoRoots();
-      }
-    });
+    this._detachAutoRoots(errors);
     this._guard(errors, () => this.coroutines._sync());
     this._guard(errors, () => this.audio._sync());
     this._guard(errors, () => this.scene.onSuspend.dispatchIsolated(error => this._reportError(error)));
@@ -349,11 +341,7 @@ export class SceneScope<Data = unknown> {
 
     this._guard(errors, () => this.inputs.resume());
     this._guard(errors, () => this.interaction.resume());
-    this._guard(errors, () => {
-      if (this._rootsAttached) {
-        this._attachAutoRoots();
-      }
-    });
+    this._attachAutoRoots(errors);
     this._guard(errors, () => this.coroutines._sync());
     this._guard(errors, () => this.audio._flushPending());
     this._guard(errors, () => this.audio._sync());
@@ -611,7 +599,7 @@ export class SceneScope<Data = unknown> {
     this._guard(errors, () => this.animations.destroy());
     this._guard(errors, () => this.inputs.destroy());
     this._guard(errors, () => this.interaction.destroy());
-    this._guard(errors, () => this._detachRoots());
+    this._detachAutoRoots(errors);
     this._callSceneDestroy(errors);
     this._guard(errors, () => this.scene._teardownInternals());
     this._guard(errors, () => this._disposeComponents());
@@ -655,33 +643,33 @@ export class SceneScope<Data = unknown> {
     this._guard(errors, () => this.scene.destroy());
   }
 
-  private _detachRoots(): void {
+  private _attachAutoRoots(errors: unknown[]): void {
+    // Set first so a partial attach is still detached on teardown.
+    this._rootsAttached = true;
+    this._guard(errors, () => this._app.interaction.attachRoot(this.scene.root));
+
+    const ui = this.scene._peekUI();
+
+    if (ui !== null && this._rootsAttached) {
+      this._guard(errors, () => this._app.interaction.attachUIRoot(ui));
+    }
+  }
+
+  private _detachAutoRoots(errors: unknown[]): void {
     if (!this._rootsAttached) {
       return;
     }
 
     this._rootsAttached = false;
-    this._detachAutoRoots();
-  }
-
-  private _attachAutoRoots(): void {
-    this._app.interaction.attachRoot(this.scene.root);
-
     const ui = this.scene._peekUI();
 
     if (ui !== null) {
-      this._app.interaction.attachUIRoot(ui);
-    }
-  }
-
-  private _detachAutoRoots(): void {
-    const ui = this.scene._peekUI();
-
-    if (ui !== null) {
-      this._app.interaction.detachUIRoot(ui);
+      this._guard(errors, () => this._app.interaction.detachUIRoot(ui));
     }
 
-    this._app.interaction.detachRoot(this.scene.root);
+    if (!this._rootsAttached) {
+      this._guard(errors, () => this._app.interaction.detachRoot(this.scene.root));
+    }
   }
 
   /**

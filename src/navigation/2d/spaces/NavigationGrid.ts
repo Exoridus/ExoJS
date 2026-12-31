@@ -107,6 +107,11 @@ export class NavigationGrid<Tile = unknown> implements NavigationSpace {
     return this.grid.neighbors(node, Math.max(this.agentSize, size), nodes, costs);
   }
 
+  /** The native grid metric is a consistent lower bound. @internal */
+  public get _consistentHeuristic(): boolean {
+    return this.heuristic === NavigationGrid.prototype.heuristic && this.neighbors === NavigationGrid.prototype.neighbors;
+  }
+
   public heuristic(a: number, b: number): number {
     return this.grid.heuristic(a, b);
   }
