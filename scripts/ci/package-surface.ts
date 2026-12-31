@@ -5,6 +5,8 @@ import { gunzipSync } from 'node:zlib';
 
 import ts from 'typescript';
 
+import { packageMigration024 } from './package-migration-024.ts';
+
 interface PackageManifest {
   name: string;
   version: string;
@@ -311,12 +313,12 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
       .sort();
 
   // TypeScript enumerates a union starting with its first constituent. A
-  // callable first can hide shared members such as length, even though
+  // callable or constructor first can hide shared members such as length, even though
   // getPropertyOfType resolves them. Import order must not affect removals.
   const publicProperties = (type: ts.Type): ts.Symbol[] => {
     const properties = checker.getPropertiesOfType(type);
 
-    if (!type.isUnion() || !type.types.some(part => part.getCallSignatures().length > 0)) {
+    if (!type.isUnion() || !type.types.some(part => part.getCallSignatures().length > 0 || part.getConstructSignatures().length > 0)) {
       return properties.filter(publicMember);
     }
 
@@ -486,7 +488,9 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     throw new Error('Cannot compare different packages.');
   }
 
+  const migration = packageMigration024(tarballSha256, baseline, candidate);
   const migrate = tarballSha256 === core022Archive && candidate.name === '@codexo/exojs';
+  const move = (path: string) => (migrate ? movedImport(path, candidate) : migration?.destination(path));
   const findings: SurfaceFinding[] = [];
 
   const add = (classification: SurfaceFinding['classification'], path: string, detail: string, before?: string, after?: string): void => {
@@ -496,7 +500,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
   for (const [path, conditions] of Object.entries(baseline.exports)) {
     if (!(path in candidate.exports)) {
       const symbols = Object.keys(baseline.symbols).filter(symbol => symbol.startsWith(`${path}#`));
-      const moved = migrate && symbols.length > 0 && symbols.every(symbol => movedImport(symbol, candidate));
+      const moved = symbols.length > 0 && symbols.every(symbol => move(symbol));
       findings.push({
         classification: 'breaking',
         path,
@@ -519,7 +523,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
   }
 
   for (const [path, before] of Object.entries(baseline.symbols)) {
-    const destination = migrate && !candidate.symbols[path] ? movedImport(path, candidate) : undefined;
+    const destination = !candidate.symbols[path] ? move(path) : undefined;
     const after = candidate.symbols[destination ?? path];
 
     if (destination) {
@@ -528,7 +532,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
         classification: 'breaking',
         path,
         detail: 'Public export moved.',
-        approvedMigration: `Import ${name} from @codexo/exojs${domain.slice(1)}.`,
+        approvedMigration: `Import ${name} from ${candidate.name}${domain.slice(1)}.`,
       });
     }
 
@@ -542,12 +546,36 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     }
 
     for (const member of Object.keys(before.members)) {
-      if (!Object.hasOwn(after.members, member)) {
-        add('breaking', `${path}.${member}`, removedMember);
-      } else if (!before.members[member].startsWith('protected ') && after.members[member].startsWith('protected ')) {
+      const replacement = !Object.hasOwn(after.members, member) ? migration?.member(path, member) : undefined;
+      const key = replacement ?? member;
+
+      if (!Object.hasOwn(after.members, key)) {
+        const retired = migration?.retired(path, member);
+        findings.push({
+          classification: 'breaking',
+          path: `${path}.${member}`,
+          detail: removedMember,
+          ...(retired ? { approvedMigration: retired } : {}),
+        });
+        continue;
+      }
+
+      if (!before.members[member].startsWith('protected ') && after.members[key].startsWith('protected ')) {
         add('breaking', `${path}.${member}`, 'Public member became protected and is no longer accessible to ordinary consumers.');
-      } else if (before.members[member] !== after.members[member]) {
-        add('review', `${path}.${member}`, 'Public member type or modifiers changed.', before.members[member], after.members[member]);
+        continue;
+      }
+
+      if (replacement) {
+        findings.push({
+          classification: 'breaking',
+          path: `${path}.${member}`,
+          detail: 'Public member renamed.',
+          approvedMigration: `Use ${destination ?? path}.${replacement}.`,
+        });
+      }
+
+      if (before.members[member] !== after.members[key]) {
+        add('review', `${path}.${member}`, 'Public member type or modifiers changed.', before.members[member], after.members[key]);
       }
     }
 
