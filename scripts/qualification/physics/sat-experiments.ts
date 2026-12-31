@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 import type { ConvexHull3D } from '@codexo/exojs/physics/3d';
 
-import { cookConvexMeta as cook, type CookedConvexMeta } from '../../../src/physics/3d/ConvexMetadata.ts';
+import { cookConvexMeta as cook, type CookedConvexMeta } from '../../../src/physics/3d/convexMetadata.ts';
 import { collectProvenance, computeStats, mulberry32, type TimingStats, writeJsonArtifact } from './harness.ts';
 import { loadPhysics3D, makeGeodesicHullPoints } from './scenarios.ts';
 

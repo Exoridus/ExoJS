@@ -167,7 +167,7 @@ export class ChunkStreamer {
    *
    * Does not destroy the {@link ChunkSource} passed to the constructor: this
    * class only reads from it and never took ownership. A source with its own
-   * `destroy()` (e.g. {@link import('./WorkerSampledChunkSource').createWorkerSampledChunkSource}'s,
+   * `destroy()` (e.g. {@link import('./workerSampledChunkSource').createWorkerSampledChunkSource}'s,
    * which tears down a real `Worker`) must be destroyed separately by
    * whoever created it.
    */

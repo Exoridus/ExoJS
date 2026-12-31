@@ -1,8 +1,8 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { DEFAULT_HILL_CLIMB_THRESHOLD, writeRotationMatrix } from './ConvexCache';
-import type { CookedConvexMeta } from './ConvexMetadata';
+import { DEFAULT_HILL_CLIMB_THRESHOLD, writeRotationMatrix } from './convexCache';
+import type { CookedConvexMeta } from './convexMetadata';
 import type { Hull } from './geometry';
 
 /** Supported convex or open-triangle shape kinds for local-space support and distance queries. */

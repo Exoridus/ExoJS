@@ -11,7 +11,7 @@
 // Consumed via `import pitchShiftWorkletSource from './pitch-shift.worklet.ts?worklet'`
 // (see `../effects/PitchShiftEffect.ts`).
 
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 
 class PitchShiftProcessor extends DisposableProcessor {
   public static get parameterDescriptors(): AudioParamDescriptor[] {

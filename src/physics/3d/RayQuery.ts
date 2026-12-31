@@ -4,7 +4,7 @@ import type { Collider3D } from './Collider3D';
 import type { Aabb3D, Hull } from './geometry';
 import { clamp, dot, scalar, validate, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
-import { SurfaceRay } from './SurfaceContact';
+import { SurfaceRay } from './surfaceContact';
 
 /** Caller-owned world-space point and unit normal. Distance is in meters regardless of input direction length. */
 export interface RayHit3D {

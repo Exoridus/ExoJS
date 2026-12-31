@@ -1,4 +1,4 @@
-import type { EffectLayerDefinition, EffectTimelineEntry } from './EffectDefinition';
+import type { EffectLayerDefinition, EffectTimelineEntry } from './effectDefinition';
 
 /** Canonical composition authoring; VisualEffect copies and validates these entries. */
 export class EffectTimeline<K extends string = string, L = EffectLayerDefinition, P = { readonly x: number; readonly y: number }> {

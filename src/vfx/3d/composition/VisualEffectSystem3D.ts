@@ -3,7 +3,7 @@ import type { SystemContext } from '#core/System';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { Node3D } from '#rendering/3d/Node3D';
 
-import type { EffectParameterDeclarations } from '#vfx/composition/EffectDefinition';
+import type { EffectParameterDeclarations } from '#vfx/composition/effectDefinition';
 import { EffectScheduler } from '#vfx/composition/EffectScheduler';
 import type { VisualEffect3D } from './VisualEffect3D';
 import { VisualEffectInstance3D, type VisualEffectPlayOptions3D } from './VisualEffectInstance3D';

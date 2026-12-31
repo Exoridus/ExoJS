@@ -1,6 +1,6 @@
 import type { Body } from './Body';
 import type { Child } from './Collider3D';
-import type { BodyPoseSampler, SweepMotion } from './ConservativeAdvancement';
+import type { BodyPoseSampler, SweepMotion } from './conservativeAdvancement';
 import { dot, Rot, Vec } from './math';
 
 // Each principal Hamiltonian rotates about the current world axis. Keeping L

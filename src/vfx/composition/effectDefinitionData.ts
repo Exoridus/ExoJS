@@ -1,4 +1,4 @@
-import type { EffectResource } from './EffectDefinition';
+import type { EffectResource } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 
 /** Definitions own recursively immutable author data; playback borrows live resources separately. */

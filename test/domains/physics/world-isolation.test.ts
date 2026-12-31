@@ -1,7 +1,8 @@
+import { buildInfo } from '@codexo/exojs';
 import { describe, expect, it } from 'vitest';
 
 import type { CollisionEvent } from '../../../src/physics/2d/index';
-import { BoxShape, PhysicsBody, physicsBuildInfo, PhysicsWorld } from '../../../src/physics/2d/index';
+import { BoxShape, PhysicsBody, PhysicsWorld } from '../../../src/physics/2d/index';
 import { colliderAt } from './support';
 
 const DT = 1 / 60;
@@ -122,8 +123,8 @@ describe('multi-world isolation', () => {
   });
 
   it('exposes frozen build info', () => {
-    expect(Object.isFrozen(physicsBuildInfo)).toBe(true);
-    expect(typeof physicsBuildInfo.version).toBe('string');
-    expect(typeof physicsBuildInfo.development).toBe('boolean');
+    expect(Object.isFrozen(buildInfo)).toBe(true);
+    expect(typeof buildInfo.version).toBe('string');
+    expect(typeof buildInfo.development).toBe('boolean');
   });
 });

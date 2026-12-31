@@ -1,7 +1,7 @@
 import type { Vector3Like } from '#math/Vector3';
 
 import { AngularResponse, type Body } from './Body';
-import { Joint, type JointAnchors3D, type PhysicsJoint3D } from './Joint3D';
+import { Joint, type JointAnchors3D, type PhysicsJoint3D } from './joint3D';
 import { clamp, dot, Rot, scalar, validate, Vec } from './math';
 
 export interface GearJointOptions3D extends Omit<JointAnchors3D, 'anchorA' | 'anchorB'> {

@@ -6,7 +6,7 @@ import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { GpuParticleFieldBindings, GpuParticleFieldSource, GpuParticleFluidExchange } from '#vfx/particles/GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#vfx/particles/GpuParticleProgram';
 import type { GpuTrailSettings } from '#vfx/particles/renderModes/ParticleRenderMode';
-import { ParticleSurfaceTriangles } from '#vfx/particles/sampling/ParticleSurface';
+import { ParticleSurfaceTriangles } from '#vfx/particles/sampling/particleSurface';
 
 import { composeParticlePopulationSource } from './composeParticlePopulationSource';
 import { validateGpuParticleEmission } from './validateGpuParticleEmission';

@@ -4,9 +4,9 @@ import { PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D, SpringJoint3D } from
 import type { AdaptiveSolver } from '../../../../src/physics/3d/AdaptiveSolver';
 import { Body } from '../../../../src/physics/3d/Body';
 import type { HybridCcd, HybridWorldHost } from '../../../../src/physics/3d/HybridCcd';
-import { needsSweptCheck } from '../../../../src/physics/3d/HybridCcdBounds';
+import { needsSweptCheck } from '../../../../src/physics/3d/hybridCcdBounds';
 import { Vec } from '../../../../src/physics/3d/math';
-import { FrozenBodyMotion } from '../../../../src/physics/3d/Rotation';
+import { FrozenBodyMotion } from '../../../../src/physics/3d/rotation';
 import { box, sphere, turnZ, v } from './fixtures';
 
 const internals = (w: PhysicsWorld3D) => w as unknown as { _hybridCcd: HybridCcd; _hybridHost: HybridWorldHost; _adaptive: AdaptiveSolver };

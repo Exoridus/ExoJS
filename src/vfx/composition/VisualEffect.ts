@@ -1,6 +1,6 @@
 import type { Texture } from '#rendering/texture/Texture';
 
-import type { EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './EffectDefinition';
+import type { EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './effectDefinition';
 import { freezeEffectDocument } from './effectDefinitionData';
 import { EffectFormatError } from './EffectFormatError';
 import type { AnyEffectLayerType } from './EffectLayerType';

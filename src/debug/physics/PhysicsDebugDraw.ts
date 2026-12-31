@@ -5,7 +5,7 @@ import { DebugLayer } from '#debug/DebugLayer';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { Graphics } from '#rendering/primitives/Graphics';
 
-import { aabbOverlap } from '#physics/2d/Aabb';
+import { aabbOverlap } from '#physics/2d/aabb';
 import type { CandidatePair } from '#physics/2d/broadphase/BroadPhase';
 import type { Collider } from '#physics/2d/Collider';
 import { authoredCollider } from '#physics/2d/Collider';

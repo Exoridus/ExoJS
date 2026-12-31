@@ -1,14 +1,14 @@
 import type { Body } from './Body';
 import type { Child, ColliderHandle } from './Collider3D';
 import type { Collision } from './Collision';
-import type { ShapeConditioning } from './CollisionStrategy';
+import type { ShapeConditioning } from './collisionStrategy';
 import { type Aabb3D, type Hull, overlaps } from './geometry';
-import type { Joint } from './Joint3D';
+import type { Joint } from './joint3D';
 import { dot, Vec, zero } from './math';
 import type { ContactScratch, Pair } from './Pair';
-import type { FrozenRotation } from './Rotation';
+import type { FrozenRotation } from './rotation';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
-import type { SurfaceScan } from './Surface3D';
+import type { SurfaceScan } from './surface3D';
 import type { Tree } from './Tree';
 
 /** Internal diagnostics exposed to qualification harnesses (never part of public API). */

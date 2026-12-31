@@ -1,7 +1,7 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { reduceSimplexSignedVolume, reduceSimplexVoronoi } from './ConvexSimplex';
+import { reduceSimplexSignedVolume, reduceSimplexVoronoi } from './convexSimplex';
 import {
   type ConvexDistanceScratch,
   DistanceAlgorithm,
@@ -10,7 +10,7 @@ import {
   prepareRelativeTransform,
   type SupportShapeDesc,
   SupportShapeKind,
-} from './ConvexSupport';
+} from './convexSupport';
 
 export interface DistanceOptions {
   readonly algorithm?: DistanceAlgorithm;

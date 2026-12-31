@@ -49,7 +49,7 @@ export class MapSpawnSession<Result extends Destroyable> implements Destroyable 
 
   /**
    * The object spawned from the source object with this
-   * {@link import('./MapObject').MapObjectDescriptor.id}, or `undefined` when
+   * {@link import('./mapObject').MapObjectDescriptor.id}, or `undefined` when
    * no object with that id spawned anything. Constant time.
    *
    * The ids are the source-stable ones, which is what makes this the hook for

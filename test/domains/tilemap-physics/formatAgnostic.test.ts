@@ -3,11 +3,11 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const PACKAGE_ROOT = join(import.meta.dirname, '..');
-const SOURCE_ROOT = join(PACKAGE_ROOT, 'src');
+const PACKAGE_ROOT = join(import.meta.dirname, '../../..');
+const SOURCE_ROOT = join(PACKAGE_ROOT, 'src/tilemap/physics');
 
 /** Packages that translate an editor's file format into runtime tilemap data. */
-const FORMAT_ADAPTERS = ['@codexo/exojs-tiled', '@codexo/exojs/ldtk', '@codexo/exojs/aseprite'];
+const FORMAT_ADAPTERS = ['@codexo/exojs-tiled', '@codexo/exojs/ldtk', '@codexo/exojs/aseprite', '#importers/'];
 
 const sourceFiles = (directory: string): string[] =>
   readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

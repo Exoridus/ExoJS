@@ -2,7 +2,7 @@ import type { SceneNode } from '#core/SceneNode';
 import type { AabbLike } from '#math/AabbLike';
 import type { PointLike } from '#math/PointLike';
 
-import { createAabb } from './Aabb';
+import { createAabb } from './aabb';
 import { ContactMaterial, type MaterialOptions } from '#physics/ContactMaterial';
 import type { Transform } from './math';
 import { applyRotation, applyTransform, composeTransforms, createTransform } from './math';

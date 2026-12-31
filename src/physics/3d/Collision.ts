@@ -1,11 +1,11 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
-import type { ConvexPairCache, SatOptions } from './ConvexSat';
+import type { ConvexPairCache, SatOptions } from './convexSat';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { clamp, dot, squared, Vec } from './math';
 import { PolyContact } from './Polyhedron';
-import { SurfaceContacts } from './SurfaceContact';
+import { SurfaceContacts } from './surfaceContact';
 
 const polygon = (): Vec[] => Array.from({ length: 10 }, () => new Vec());
 

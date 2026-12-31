@@ -14,8 +14,8 @@ import {
   type SatCounters,
   type SatOptions,
   writeRotationMatrix,
-} from './ConvexCache';
-import type { CookedConvexMeta } from './ConvexMetadata';
+} from './convexCache';
+import type { CookedConvexMeta } from './convexMetadata';
 
 export {
   ConvexPairCache,
@@ -39,7 +39,7 @@ export {
   supportMinLinear,
   supportMinLinearIndexed,
   writeRotationMatrix,
-} from './ConvexCache';
+} from './convexCache';
 
 const GAUSS_MAP_EPS = 1e-7;
 const EDGE_CROSS_LEN_SQ_EPS = 1e-18;

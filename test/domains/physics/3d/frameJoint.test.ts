@@ -8,7 +8,7 @@ import {
 } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
-import type { Joint } from '../../../../src/physics/3d/Joint3D';
+import type { Joint } from '../../../../src/physics/3d/joint3D';
 import { dot, Rot, Vec } from '../../../../src/physics/3d/math';
 import { sphere, step, turnZ, v } from './fixtures';
 

@@ -3,9 +3,9 @@ import type { Vector3Like as V } from '#math/Vector3';
 
 import type { Body } from './Body';
 import type { Child, Collider3D } from './Collider3D';
-import { ConvexSatScratch, fillBoxMeta } from './ConvexCache';
-import { computeConvexDistance } from './ConvexDistance';
-import { collideConvexHulls } from './ConvexManifold';
+import { ConvexSatScratch, fillBoxMeta } from './convexCache';
+import { computeConvexDistance } from './convexDistance';
+import { collideConvexHulls } from './convexManifold';
 import {
   ConvexDistanceScratch,
   DistanceAlgorithm,
@@ -13,15 +13,15 @@ import {
   fillSupportFromHull,
   fillSupportTriangle,
   SupportShapeKind,
-} from './ConvexSupport';
-import { collideConvexTriangleLocal } from './ConvexTriangle';
+} from './convexSupport';
+import { collideConvexTriangleLocal } from './convexTriangle';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { PolyContact } from './Polyhedron';
-import { SurfaceScan } from './Surface3D';
-import { seam } from './SurfaceContact';
+import { SurfaceScan } from './surface3D';
+import { seam } from './surfaceContact';
 
 /** A caller-owned hit. The normal points out of the obstacle. Depth is nonzero only at an initial overlap. */
 export interface ShapeHit3D {

@@ -9,7 +9,7 @@ import { mulberry32 } from './harness.ts';
 const build = new URL('../../../dist/esm/physics/3d/', import.meta.url);
 const { Body }: typeof import('../../../src/physics/3d/Body') = await import(new URL('Body.js', build).href);
 const { Vec }: typeof import('../../../src/physics/3d/math') = await import(new URL('math.js', build).href);
-const { Block, Equation }: typeof import('../../../src/physics/3d/JointBlock') = await import(new URL('JointBlock.js', build).href);
+const { Block, Equation }: typeof import('../../../src/physics/3d/jointBlock') = await import(new URL('JointBlock.js', build).href);
 const referenceFile = process.argv[2];
 assert.ok(referenceFile, 'Pass the baseline dist/esm/physics/3d/JointBlock.js path');
 const { Block: Prior }: { Block: typeof Block } = await import(pathToFileURL(resolve(referenceFile)).href);

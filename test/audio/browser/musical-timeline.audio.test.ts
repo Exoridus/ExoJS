@@ -16,8 +16,8 @@ import { TimeSignatureMap } from '../../../src/audio/music/TimeSignatureMap';
 const clock = vi.hoisted(() => ({ context: undefined as OfflineAudioContext | undefined }));
 
 // Only the scheduler clock is adapted. Native sample voices and AudioParams render genuine PCM below.
-vi.mock('@codexo/exojs/audio', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
+vi.mock('#audio/audioContext', async importOriginal => ({
+  ...(await importOriginal<typeof import('#audio/audioContext')>()),
   getAudioContext: () => ({
     get currentTime() {
       return clock.context!.currentTime;

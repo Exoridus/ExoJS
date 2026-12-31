@@ -1,12 +1,12 @@
 import { createConvexHull3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
-import { ConvexSatScratch } from '../../../../src/physics/3d/ConvexCache';
-import { computeConvexDistance } from '../../../../src/physics/3d/ConvexDistance';
+import { ConvexSatScratch } from '../../../../src/physics/3d/convexCache';
+import { computeConvexDistance } from '../../../../src/physics/3d/convexDistance';
 import { convexMetadata } from '../../../../src/physics/3d/ConvexHull3D';
-import type { CookedConvexMeta } from '../../../../src/physics/3d/ConvexMetadata';
-import { evaluateConvexSat } from '../../../../src/physics/3d/ConvexSat';
-import { reduceSimplexSignedVolume, reduceSimplexVoronoi } from '../../../../src/physics/3d/ConvexSimplex';
+import type { CookedConvexMeta } from '../../../../src/physics/3d/convexMetadata';
+import { evaluateConvexSat } from '../../../../src/physics/3d/convexSat';
+import { reduceSimplexSignedVolume, reduceSimplexVoronoi } from '../../../../src/physics/3d/convexSimplex';
 import {
   ConvexDistanceScratch,
   createSupportShapeDesc,
@@ -21,7 +21,7 @@ import {
   type SupportShapeDesc,
   supportVertexHillClimb,
   supportVertexLinear,
-} from '../../../../src/physics/3d/ConvexSupport';
+} from '../../../../src/physics/3d/convexSupport';
 
 interface Vec3 {
   x: number;

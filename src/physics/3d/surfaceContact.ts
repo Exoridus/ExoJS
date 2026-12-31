@@ -1,12 +1,12 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { ConvexSatScratch, writeRotationMatrix } from './ConvexSat';
-import { collideConvexTriangleLocal } from './ConvexTriangle';
+import { ConvexSatScratch, writeRotationMatrix } from './convexSat';
+import { collideConvexTriangleLocal } from './convexTriangle';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
 import { PolyContact } from './Polyhedron';
-import { SurfaceScan } from './Surface3D';
+import { SurfaceScan } from './surface3D';
 
 /** Discard lateral witnesses supported only by a shared flat edge or an interior vertex. */
 export const seam = (poly: PolyContact, mask: number): boolean => {

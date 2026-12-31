@@ -2,7 +2,7 @@ import { createConvexHull3D, createHeightfield3D, createTriangleMesh3D, PhysicsB
 import { describe, expect, it } from 'vitest';
 
 import { Body } from '../../../../src/physics/3d/Body';
-import { computeConvexDistance } from '../../../../src/physics/3d/ConvexDistance';
+import { computeConvexDistance } from '../../../../src/physics/3d/convexDistance';
 import { convexMetadata } from '../../../../src/physics/3d/ConvexHull3D';
 import {
   ConvexDistanceScratch,
@@ -13,8 +13,8 @@ import {
   fillSupportConvex,
   fillSupportSphere,
   type SupportShapeDesc,
-} from '../../../../src/physics/3d/ConvexSupport';
-import { separatedDuringTranslation } from '../../../../src/physics/3d/HybridCcdBounds';
+} from '../../../../src/physics/3d/convexSupport';
+import { separatedDuringTranslation } from '../../../../src/physics/3d/hybridCcdBounds';
 import { Vec } from '../../../../src/physics/3d/math';
 import { ShapeCast } from '../../../../src/physics/3d/ShapeCast';
 import { box, capsule, sphere, turnZ, v } from './fixtures';

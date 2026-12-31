@@ -6,7 +6,7 @@ export type { NavigationMovement } from '#navigation/2d/agents/NavigationMovemen
 export type { NavigationSchedulerOptions, NavigationSchedulerStats } from '#navigation/2d/agents/NavigationScheduler';
 export { NavigationScheduler } from '#navigation/2d/agents/NavigationScheduler';
 export type { BoundRoutes, RouteQuery } from '#navigation/2d/agents/RouteQuery';
-export type { CrowdGroup, CrowdGroupOptions } from '#navigation/2d/crowd/CrowdGroups';
+export type { CrowdGroup, CrowdGroupOptions } from '#navigation/2d/crowd/crowdGroups';
 export type { FlowGrid } from '#navigation/2d/crowd/FlowField';
 export { FlowField, FlowFieldCache } from '#navigation/2d/crowd/FlowField';
 export type { CrowdAgent, CrowdAgentOptions, CrowdOptions } from '#navigation/2d/crowd/NavigationCrowd';

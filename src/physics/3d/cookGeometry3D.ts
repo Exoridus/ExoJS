@@ -3,7 +3,7 @@ import type { Geometry3D } from '#rendering/3d/Geometry3D';
 
 import { type ConvexHull3D, createConvexHull3D } from './ConvexHull3D';
 import { Vec } from './math';
-import { createTriangleMesh3D, type SurfaceShape3D } from './Surface3D';
+import { createTriangleMesh3D, type SurfaceShape3D } from './surface3D';
 
 /** Options for snapshotting rest geometry from the spatial renderer, including glTF primitives. */
 export interface GeometryCookOptions3D {

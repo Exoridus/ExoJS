@@ -1,8 +1,8 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { computeConvexDistance } from './ConvexDistance';
-import { ConvexDistanceScratch, DistanceAlgorithm, DistanceStatus, type SupportShapeDesc, SupportShapeKind } from './ConvexSupport';
+import { computeConvexDistance } from './convexDistance';
+import { ConvexDistanceScratch, DistanceAlgorithm, DistanceStatus, type SupportShapeDesc, SupportShapeKind } from './convexSupport';
 
 /** Explicit outcome status for linear and rotational conservative advancement queries. */
 export const ToiStatus = {

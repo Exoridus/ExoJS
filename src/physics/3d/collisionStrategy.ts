@@ -1,7 +1,7 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { computeRotationalArmRadius } from './ConservativeAdvancement';
-import { type SupportShapeDesc, SupportShapeKind } from './ConvexSupport';
+import { computeRotationalArmRadius } from './conservativeAdvancement';
+import { type SupportShapeDesc, SupportShapeKind } from './convexSupport';
 
 /** Automatic collision-processing stage selected for a candidate pair over `[0, dt]`. */
 export const CollisionStage = {

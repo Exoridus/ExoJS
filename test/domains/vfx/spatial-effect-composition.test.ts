@@ -6,8 +6,8 @@ import { Container, type Texture } from '@codexo/exojs/rendering';
 import { Node3D } from '@codexo/exojs/rendering/3d';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
-import type { CustomEffectLayer } from '../../../src/vfx/composition/EffectDefinition';
-import type { LightEffectLayer3D } from '../../../src/vfx/3d/composition/EffectDefinition3D';
+import type { CustomEffectLayer } from '../../../src/vfx/composition/effectDefinition';
+import type { LightEffectLayer3D } from '../../../src/vfx/3d/composition/effectDefinition3D';
 import type { EffectLayerType3D } from '../../../src/vfx/3d/composition/EffectLayerType3D';
 import { EffectTimeline3D } from '../../../src/vfx/3d/composition/EffectTimeline3D';
 import { LightEffectLayerType3D } from '../../../src/vfx/lighting/LightEffectLayerType3D';

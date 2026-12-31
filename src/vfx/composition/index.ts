@@ -31,7 +31,7 @@ export type {
   RingEffectLayer,
   TextureEffectResource,
   VisualEffectDocument,
-} from './EffectDefinition';
+} from './effectDefinition';
 export { EffectFormatError } from './EffectFormatError';
 export type { AnyEffectLayerType, EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 export { EffectTimeline } from './EffectTimeline';

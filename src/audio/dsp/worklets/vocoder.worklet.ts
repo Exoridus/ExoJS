@@ -19,7 +19,7 @@
 // `beforeAll`) would otherwise see the global's restored (unset) value. Capturing
 // it here, at eval time, is what makes construction see the right value.
 import { validateVocoderBands } from '../processors/validateVocoderBands';
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 
 const sampleRate: number = (globalThis as unknown as { sampleRate: number }).sampleRate;
 

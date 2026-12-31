@@ -38,8 +38,8 @@ export type {
 } from './MapWorldRuntime';
 export { MapLevelRuntime, MapWorldRuntime } from './MapWorldRuntime';
 // Map object spawning: format-neutral descriptor, local dispatch table, session lifetime.
-export type { MapObjectDescriptor } from './MapObject';
-export { mapObjectDescriptor, mapObjectDescriptors } from './MapObject';
+export type { MapObjectDescriptor } from './mapObject';
+export { mapObjectDescriptor, mapObjectDescriptors } from './mapObject';
 export type {
   MapObjectFactories,
   MapObjectFactory,
@@ -104,11 +104,11 @@ export { buildTileCollisionGeometry } from './tileCollision';
 export type { ChunkStreamerOptions } from './ChunkStreamer';
 export { ChunkStreamer } from './ChunkStreamer';
 // Chunk streaming: generic sampling-function-driven ChunkSource for procedural content.
-export type { SampledChunkSourceOptions } from './SampledChunkSource';
-export { createSampledChunkSource } from './SampledChunkSource';
+export type { SampledChunkSourceOptions } from './sampledChunkSource';
+export { createSampledChunkSource } from './sampledChunkSource';
 // Chunk streaming: worker-backed variant of the above, for expensive sampling.
-export type { WorkerSampledChunkSourceOptions } from './WorkerSampledChunkSource';
-export { createWorkerSampledChunkSource } from './WorkerSampledChunkSource';
+export type { WorkerSampledChunkSourceOptions } from './workerSampledChunkSource';
+export { createWorkerSampledChunkSource } from './workerSampledChunkSource';
 // Wang autotiling: automatic tile selection based on neighbor bitmasks.
 export type { AutoTileOptions } from './autoTile';
 export { autoTile, refreshCell } from './autoTile';

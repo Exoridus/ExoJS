@@ -3,7 +3,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import { DistortionField } from '#vfx/DistortionField';
 import { DistortionSource } from '#vfx/DistortionSource';
-import type { DistortionEffectLayer, EffectParameterValue, EffectProperty } from './EffectDefinition';
+import type { DistortionEffectLayer, EffectParameterValue, EffectProperty } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 

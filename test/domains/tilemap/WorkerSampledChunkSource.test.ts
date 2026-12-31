@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileSet } from '../../../src/tilemap/TileSet';
 import { TILE_TRANSFORM_IDENTITY, unpackTile } from '../../../src/tilemap/types';
-import { createWorkerSampledChunkSource } from '../../../src/tilemap/WorkerSampledChunkSource';
+import { createWorkerSampledChunkSource } from '../../../src/tilemap/workerSampledChunkSource';
 
 // jsdom implements neither `Worker` nor `URL.createObjectURL` (verified empirically -
 // both are `undefined` in a fresh JSDOM window). createWorkerSampledChunkSource builds

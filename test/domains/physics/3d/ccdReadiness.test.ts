@@ -9,20 +9,20 @@ import {
   createStrategyDecision,
   selectCollisionStrategy,
   StrategyReason,
-} from '../../../../src/physics/3d/CollisionStrategy';
+} from '../../../../src/physics/3d/collisionStrategy';
 import {
   computeConservativeToi,
   ConservativeAdvancementScratch,
   ToiFallbackReason,
   ToiResultKind,
   ToiStatus,
-} from '../../../../src/physics/3d/ConservativeAdvancement';
+} from '../../../../src/physics/3d/conservativeAdvancement';
 import { createConvexHull3D } from '../../../../src/physics/3d/ConvexHull3D';
-import { createSupportShapeDesc, fillSupportFromHull } from '../../../../src/physics/3d/ConvexSupport';
-import { RevoluteJoint3D } from '../../../../src/physics/3d/Joint3D';
+import { createSupportShapeDesc, fillSupportFromHull } from '../../../../src/physics/3d/convexSupport';
+import { RevoluteJoint3D } from '../../../../src/physics/3d/joint3D';
 import { dot, Rot, Vec } from '../../../../src/physics/3d/math';
 import { PhysicsWorld3D } from '../../../../src/physics/3d/PhysicsWorld3D';
-import { FrozenBodyMotion } from '../../../../src/physics/3d/Rotation';
+import { FrozenBodyMotion } from '../../../../src/physics/3d/rotation';
 import { box, turnZ, v } from './fixtures';
 
 const angularMomentum = (b: Body): Vec => {

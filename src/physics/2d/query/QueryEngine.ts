@@ -1,7 +1,7 @@
 import type { AabbLike } from '#math/AabbLike';
 import type { PointLike } from '#math/PointLike';
 
-import { aabbContainsPoint, aabbOverlap, createAabb } from '#physics/2d/Aabb';
+import { aabbContainsPoint, aabbOverlap, createAabb } from '#physics/2d/aabb';
 import type { Collider } from '#physics/2d/Collider';
 import { authoredCollider } from '#physics/2d/Collider';
 import type { CollisionProxy } from '#physics/2d/collision/CollisionProxy';

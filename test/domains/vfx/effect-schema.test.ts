@@ -4,7 +4,7 @@ import { Container } from '@codexo/exojs/rendering';
 import { GpuParticleAdaptation, ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs/vfx';
 import { describe, expect, test, vi } from 'vitest';
 
-import type { GpuParticleEffectLayer, VisualEffectDocument } from '../../../src/vfx/composition/EffectDefinition';
+import type { GpuParticleEffectLayer, VisualEffectDocument } from '../../../src/vfx/composition/effectDefinition';
 import { FluidEffectLayerType } from '../../../src/vfx/composition/FluidEffectLayerType';
 import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
 import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';

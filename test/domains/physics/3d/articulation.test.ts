@@ -12,7 +12,7 @@ import {
 import { expect, it } from 'vitest';
 
 import type { Body } from '../../../../src/physics/3d/Body';
-import type { Joint } from '../../../../src/physics/3d/Joint3D';
+import type { Joint } from '../../../../src/physics/3d/joint3D';
 import { Rot, Vec } from '../../../../src/physics/3d/math';
 import { box, capsule, sphere, step, turnZ, v } from './fixtures';
 

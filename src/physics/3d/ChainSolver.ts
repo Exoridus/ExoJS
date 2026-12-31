@@ -1,5 +1,5 @@
-import type { Joint } from './Joint3D';
-import { rowDot } from './SoftStep';
+import type { Joint } from './joint3D';
+import { rowDot } from './softStep';
 
 // Three Cartesian rows per pivot. In path order only neighboring blocks share a dynamic body.
 const stride = 6;

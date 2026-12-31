@@ -10,7 +10,7 @@ import type {
   ParticleEffectLayer,
   ParticleEffectModule,
   VisualEffectDocument,
-} from './EffectDefinition';
+} from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 
 const identifier = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/;
@@ -621,7 +621,7 @@ export const normalizeEffectData = <L, P>(value: unknown, contract: EffectDataCo
 
       return {
         parameter,
-        property: property as import('./EffectDefinition').EffectProperty,
+        property: property as import('./effectDefinition').EffectProperty,
         ...(expected === 'number'
           ? { scale: number(binding.scale ?? 1, `${bindingPath}.scale`), offset: number(binding.offset ?? 0, `${bindingPath}.offset`) }
           : {}),
@@ -646,7 +646,7 @@ export const normalizeEffectData = <L, P>(value: unknown, contract: EffectDataCo
 
       animated.add(property);
 
-      return { property: property as import('./EffectDefinition').EffectTrack['property'], keys: curve(track.keys, `${trackPath}.keys`) };
+      return { property: property as import('./effectDefinition').EffectTrack['property'], keys: curve(track.keys, `${trackPath}.keys`) };
     });
 
     if (item.duration === 'continuous' && tracks.length > 0) {

@@ -8,7 +8,7 @@ import { FrameLightingBackend, type FrameLightingBackendOptions } from './FrameL
 import { MASK_COARSE, MASK_SUPER, MaskBlocks, SUPERBLOCK_DENSE_OCCUPANCY, superblockOccupancy } from './maskBlocks';
 import { RadianceField, type RadianceFieldOptions } from './radianceField';
 import { transportCellBlocks, transportTableWidth } from './transportGeometry';
-import { TransportTextures } from './transportTextures';
+import { TransportTextures } from './TransportTextures';
 
 const scratchRegion = new Rectangle();
 const scratchBounds = new Rectangle();

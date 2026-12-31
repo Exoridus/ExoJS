@@ -3,7 +3,7 @@
 import type { Texture } from '#rendering/texture/Texture';
 import type { Node3D } from '#rendering/3d/Node3D';
 
-import type { EffectLayerDefinition3D } from './EffectDefinition3D';
+import type { EffectLayerDefinition3D } from './effectDefinition3D';
 import type { EffectLayerRuntime } from '#vfx/composition/EffectLayerType';
 
 /** Instance-owned native spatial layer; simulation and rendering remain with its native node. */

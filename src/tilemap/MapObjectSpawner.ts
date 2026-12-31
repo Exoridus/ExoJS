@@ -2,8 +2,8 @@ import type { Destroyable } from '#core/types';
 import type { SceneNode } from '#core/SceneNode';
 import { logger } from '#core/Logger';
 
-import type { MapObjectDescriptor } from './MapObject';
-import { mapObjectDescriptors } from './MapObject';
+import type { MapObjectDescriptor } from './mapObject';
+import { mapObjectDescriptors } from './mapObject';
 import { MapSpawnSession } from './MapSpawnSession';
 import type { TileMap } from './TileMap';
 

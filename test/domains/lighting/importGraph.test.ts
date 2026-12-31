@@ -85,7 +85,7 @@ const walkOnly = [
   'backends/radianceField.ts',
   'backends/transportGeometry.ts',
   'backends/transportShaders.ts',
-  'backends/transportTextures.ts',
+  'backends/TransportTextures.ts',
   'backends/maskBlocks.ts',
   'backends/shaders/transport.frag',
   'backends/shaders/transport.wgsl',

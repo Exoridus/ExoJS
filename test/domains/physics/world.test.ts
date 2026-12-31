@@ -2,7 +2,7 @@ import { type SceneNode, SystemRegistry, Time } from '@codexo/exojs';
 import { Container, Drawable } from '@codexo/exojs/rendering';
 import { describe, expect, it } from 'vitest';
 
-import { createAabb, expandAabb } from '../../../src/physics/2d/Aabb';
+import { createAabb, expandAabb } from '../../../src/physics/2d/aabb';
 import {
   BoxShape,
   ChainShape,

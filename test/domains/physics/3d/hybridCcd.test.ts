@@ -11,7 +11,7 @@ import {
 } from '../../../../src/physics/3d/index';
 import type { Body } from '../../../../src/physics/3d/Body';
 import type { HybridCcd, HybridCcdDiagnostics } from '../../../../src/physics/3d/HybridCcd';
-import { triPairKey } from '../../../../src/physics/3d/HybridCcdGroups';
+import { triPairKey } from '../../../../src/physics/3d/hybridCcdGroups';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 

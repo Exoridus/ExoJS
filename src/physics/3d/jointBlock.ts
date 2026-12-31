@@ -1,9 +1,9 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
 import { AngularResponse, type Body } from './Body';
-import type { JointDrive3D } from './Joint3D';
+import type { JointDrive3D } from './joint3D';
 import { dot, Vec } from './math';
-import { rowDot } from './SoftStep';
+import { rowDot } from './softStep';
 
 /** One scalar velocity constraint. Angular Jacobians use lever arms about the current mass centers. */
 export class Equation {

@@ -1,7 +1,7 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like as V } from '#math/Vector3';
 
-import type { CookedConvexMeta } from './ConvexMetadata';
+import type { CookedConvexMeta } from './convexMetadata';
 import {
   type ConvexPairCache,
   type ConvexSatScratch,
@@ -11,7 +11,7 @@ import {
   type SatOptions,
   supportMaxLinearIndexed,
   supportMinLinearIndexed,
-} from './ConvexSat';
+} from './convexSat';
 import type { Hull } from './geometry';
 import type { Manifold } from './Manifold';
 

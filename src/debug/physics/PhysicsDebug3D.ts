@@ -5,11 +5,11 @@ import type { SpatialView } from '#rendering/3d/SpatialView';
 
 import type { Body } from '#physics/3d/Body';
 import type { Collider3D } from '#physics/3d/Collider3D';
-import type { Joint } from '#physics/3d/Joint3D';
+import type { Joint } from '#physics/3d/joint3D';
 import { dot, Rot, Vec } from '#physics/3d/math';
 import type { PhysicsBody3D } from '#physics/3d/PhysicsBody3D';
 import type { PhysicsWorld3D } from '#physics/3d/PhysicsWorld3D';
-import { surfaceData } from '#physics/3d/Surface3D';
+import { surfaceData } from '#physics/3d/surface3D';
 import type { SwingEllipse } from '#physics/3d/SwingEllipse';
 
 /**

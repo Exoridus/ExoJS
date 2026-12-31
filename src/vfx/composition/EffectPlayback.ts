@@ -5,7 +5,7 @@ import { Signal } from '#core/Signal';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { Curve } from '#vfx/particles/distributions/Curve';
 
-import type { EffectBinding, EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTrack } from './EffectDefinition';
+import type { EffectBinding, EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTrack } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerCheckpoint, EffectLayerRuntime } from './EffectLayerType';
 import { EffectParameters } from './EffectParameters';

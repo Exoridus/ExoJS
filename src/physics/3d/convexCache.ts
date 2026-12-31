@@ -1,6 +1,6 @@
 import type { QuaternionLike } from '#math/Quaternion';
 
-import type { CookedConvexMeta } from './ConvexMetadata';
+import type { CookedConvexMeta } from './convexMetadata';
 import type { Hull } from './geometry';
 
 export const isConvexSatPair = (x: Hull, y: Hull): boolean =>

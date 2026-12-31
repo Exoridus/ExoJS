@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ChunkStreamer } from '../../../../src/tilemap/ChunkStreamer';
 import { TileLayer } from '../../../../src/tilemap/TileLayer';
 import { TileSet } from '../../../../src/tilemap/TileSet';
-import { createWorkerSampledChunkSource } from '../../../../src/tilemap/WorkerSampledChunkSource';
+import { createWorkerSampledChunkSource } from '../../../../src/tilemap/workerSampledChunkSource';
 import sumSamplerWorkerSource from './fixtures/sum-sampler.worker.ts?worker';
 import { packSampleValue } from './fixtures/sum-sampler-math';
 

@@ -2,7 +2,7 @@ import type { QuaternionLike } from '#math/Quaternion';
 
 import type { Body } from './Body';
 import type { Child } from './Collider3D';
-import { CollisionStage, createStrategyDecision, selectCollisionStrategy } from './CollisionStrategy';
+import { CollisionStage, createStrategyDecision, selectCollisionStrategy } from './collisionStrategy';
 import {
   computeConservativeToi,
   computeRotationalArmRadius,
@@ -10,9 +10,9 @@ import {
   type SweepMotion,
   ToiFallbackReason,
   ToiStatus,
-} from './ConservativeAdvancement';
-import { computeConvexDistance } from './ConvexDistance';
-import { createSupportShapeDesc, DistanceStatus, fillSupportFromHull, fillSupportTriangle, type SupportShapeDesc } from './ConvexSupport';
+} from './conservativeAdvancement';
+import { computeConvexDistance } from './convexDistance';
+import { createSupportShapeDesc, DistanceStatus, fillSupportFromHull, fillSupportTriangle, type SupportShapeDesc } from './convexSupport';
 import { type Aabb3D, overlaps } from './geometry';
 import {
   advanceStaticSphere,
@@ -31,20 +31,20 @@ import {
   needsSubstepSweep,
   resetHybridDiagnostics,
   type StaticSphereScratch,
-} from './HybridCcdBounds';
-import { collectImpactIslandJoints, createPendingImpact, len3, pairKey, type PendingImpact, triPairKey } from './HybridCcdGroups';
-import type { Joint } from './Joint3D';
+} from './hybridCcdBounds';
+import { collectImpactIslandJoints, createPendingImpact, len3, pairKey, type PendingImpact, triPairKey } from './hybridCcdGroups';
+import type { Joint } from './joint3D';
 import { dot, Rot, Vec, zero } from './math';
 import type { Pair } from './Pair';
-import { FrozenBodyMotion, FrozenRotation } from './Rotation';
-import { SurfaceScan } from './Surface3D';
+import { FrozenBodyMotion, FrozenRotation } from './rotation';
+import { SurfaceScan } from './surface3D';
 
 const MAX_TOI_EVENTS = 16;
 const IMPACT_TOLERANCE = 1e-7;
 const IDENTITY_ROT: QuaternionLike = { x: 0, y: 0, z: 0, w: 1 };
 
-export type { HybridCcdDiagnostics, HybridWorldHost } from './HybridCcdBounds';
-export { createHybridWorldHost, updateWorldConditioning } from './HybridCcdBounds';
+export type { HybridCcdDiagnostics, HybridWorldHost } from './hybridCcdBounds';
+export { createHybridWorldHost, updateWorldConditioning } from './hybridCcdBounds';
 
 interface SweptBodyEntry {
   body: Body;

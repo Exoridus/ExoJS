@@ -2,9 +2,9 @@ import { ConeTwistJoint3D, PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D } f
 import { expect, it } from 'vitest';
 
 import { Body } from '../../../../src/physics/3d/Body';
-import type { Joint } from '../../../../src/physics/3d/Joint3D';
+import type { Joint } from '../../../../src/physics/3d/joint3D';
 import { dot, Rot, Vec } from '../../../../src/physics/3d/math';
-import { FrozenRotation } from '../../../../src/physics/3d/Rotation';
+import { FrozenRotation } from '../../../../src/physics/3d/rotation';
 import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
 
 const momentum = (b: Body) => {

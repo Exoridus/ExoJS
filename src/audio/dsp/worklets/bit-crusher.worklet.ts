@@ -10,7 +10,7 @@
 //
 // Consumed via `import bitCrusherWorkletSource from './bit-crusher.worklet.ts?worklet'`
 // (see `../effects/BitCrusherEffect.ts`).
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 
 class BitCrusherProcessor extends DisposableProcessor {
   public static get parameterDescriptors(): AudioParamDescriptor[] {

@@ -3,7 +3,7 @@ import { BlendModes } from '#rendering/types';
 import { Drawable } from '#rendering/Drawable';
 import { Graphics } from '#rendering/primitives/Graphics';
 
-import type { EffectParameterValue, EffectProperty, RingEffectLayer } from './EffectDefinition';
+import type { EffectParameterValue, EffectProperty, RingEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerRuntime } from './EffectLayerType';
 

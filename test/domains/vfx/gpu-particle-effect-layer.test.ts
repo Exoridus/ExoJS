@@ -1,7 +1,7 @@
 import { ParticleSystem } from '@codexo/exojs/vfx';
 import { describe, expect, test, vi } from 'vitest';
 
-import type { GpuParticleEffectLayer } from '../../../src/vfx/composition/EffectDefinition';
+import type { GpuParticleEffectLayer } from '../../../src/vfx/composition/effectDefinition';
 import { GpuParticleEffectLayerType } from '../../../src/vfx/composition/GpuParticleEffectLayerType';
 import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
 import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';

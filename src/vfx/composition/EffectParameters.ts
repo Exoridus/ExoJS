@@ -1,6 +1,6 @@
 import { Color } from '#core/Color';
 
-import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './EffectDefinition';
+import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 
 /** Internal value store behind typed property setters; changes are observed once per update. */

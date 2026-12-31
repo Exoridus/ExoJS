@@ -5,7 +5,7 @@ import { AssetType } from '#assets/AssetType';
 import { visualEffectFormat } from '#vfx/formats/visualEffectFormat';
 
 import { loadEffectTextures } from './effectAssetResources';
-import type { VisualEffectDocument } from './EffectDefinition';
+import type { VisualEffectDocument } from './effectDefinition';
 import type { AnyEffectLayerType } from './EffectLayerType';
 import { effectRecord, normalizeEffectDocument } from './effectValidation';
 import { VisualEffect } from './VisualEffect';

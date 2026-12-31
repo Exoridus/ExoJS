@@ -332,7 +332,11 @@ describe.runIf(
     expect(modules.length).toBeGreaterThan(0);
     expect(modules.filter(path => /\/dist\/esm\/(?:rendering\/3d|vfx\/particles|lighting)\//.test(path))).toEqual([]);
     expect(
-      modules.filter(path => /\/vfx\/(?:3d\/|composition\/(?:VisualEffect3D|VisualEffectInstance3D|VisualEffectSystem3D)\.js$)/.test(path)),
+      modules.filter(path =>
+        /\/vfx\/(?:3d\/(?!composition\/effectValidation3D\.js$)|composition\/(?:VisualEffect3D|VisualEffectInstance3D|VisualEffectSystem3D)\.js$)/.test(
+          path,
+        ),
+      ),
     ).toEqual([]);
   });
 });

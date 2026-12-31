@@ -60,7 +60,7 @@ export type {
   ParticleSurfaceOptions,
 } from '#vfx/particles/sampling/ParticleShape';
 export { ParticleShape } from '#vfx/particles/sampling/ParticleShape';
-export type { ParticleSurfaceSource } from '#vfx/particles/sampling/ParticleSurface';
+export type { ParticleSurfaceSource } from '#vfx/particles/sampling/particleSurface';
 export type { ShapeCorrespondenceOptions } from '#vfx/particles/sampling/ShapeCorrespondence';
 export { ShapeCorrespondence } from '#vfx/particles/sampling/ShapeCorrespondence';
 export type { SweptTrailOptions } from '#vfx/particles/trails/SweptTrail';

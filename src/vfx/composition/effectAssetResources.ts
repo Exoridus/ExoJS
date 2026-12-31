@@ -1,7 +1,7 @@
 import type { AssetFactoryContext } from '#assets/AssetFactory';
 import type { Texture } from '#rendering/texture/Texture';
 
-import type { EffectResource } from './EffectDefinition';
+import type { EffectResource } from './effectDefinition';
 
 const origin = 'https://exojs.invalid/';
 

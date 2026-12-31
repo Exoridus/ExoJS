@@ -1,6 +1,6 @@
 import type { Body } from './Body';
 import type { Child } from './Collider3D';
-import type { Joint } from './Joint3D';
+import type { Joint } from './joint3D';
 import type { Pair } from './Pair';
 
 const ID_STRIDE = 0x4000000;

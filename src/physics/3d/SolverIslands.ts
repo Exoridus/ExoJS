@@ -1,5 +1,5 @@
 import type { Body } from './Body';
-import type { Joint } from './Joint3D';
+import type { Joint } from './joint3D';
 import type { Pair } from './Pair';
 
 export const root = (b: Body): Body => {

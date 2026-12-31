@@ -4,7 +4,7 @@ import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
 import type { ContactModifier3D } from './Material3D';
 import { clamp, Rot, squared, Vec, zero } from './math';
-import { rowDot } from './SoftStep';
+import { rowDot } from './softStep';
 
 /** One row of the contact Jacobian and its inverse-mass weighted transpose. */
 class Row {

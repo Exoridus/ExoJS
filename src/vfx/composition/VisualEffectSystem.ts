@@ -4,7 +4,7 @@ import type { SystemContext } from '#core/System';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { Container } from '#rendering/Container';
 
-import type { EffectParameterDeclarations } from './EffectDefinition';
+import type { EffectParameterDeclarations } from './effectDefinition';
 import { EffectScheduler } from './EffectScheduler';
 import type { VisualEffect } from './VisualEffect';
 import { VisualEffectInstance, type VisualEffectPlayOptions } from './VisualEffectInstance';

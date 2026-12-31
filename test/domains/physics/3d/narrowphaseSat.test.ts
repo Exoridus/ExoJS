@@ -2,8 +2,8 @@ import { createConvexHull3D, createHeightfield3D, createTriangleMesh3D, PhysicsB
 import { describe, expect, it } from 'vitest';
 
 import { convexMetadata } from '../../../../src/physics/3d/ConvexHull3D';
-import { buildConvexManifold, collideConvexHulls, collideConvexMetaPair } from '../../../../src/physics/3d/ConvexManifold';
-import type { CookedConvexMeta } from '../../../../src/physics/3d/ConvexMetadata';
+import { buildConvexManifold, collideConvexHulls, collideConvexMetaPair } from '../../../../src/physics/3d/convexManifold';
+import type { CookedConvexMeta } from '../../../../src/physics/3d/convexMetadata';
 import {
   ConvexPairCache,
   ConvexPairCacheStore,
@@ -16,8 +16,8 @@ import {
   supportMaxLinear,
   supportMinHillClimb,
   supportMinLinear,
-} from '../../../../src/physics/3d/ConvexSat';
-import { collideConvexTriangleLocal } from '../../../../src/physics/3d/ConvexTriangle';
+} from '../../../../src/physics/3d/convexSat';
+import { collideConvexTriangleLocal } from '../../../../src/physics/3d/convexTriangle';
 import { Hull } from '../../../../src/physics/3d/geometry';
 import { Manifold } from '../../../../src/physics/3d/Manifold';
 import { PolyContact } from '../../../../src/physics/3d/Polyhedron';

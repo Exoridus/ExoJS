@@ -3,7 +3,7 @@ import { Matrix } from '#math/Matrix';
 import { Random } from '#math/Random';
 
 import type { ParticleEmitter } from '#vfx/particles/ParticleStorage';
-import { type ParticleSurfaceSource, ParticleSurfaceTriangles } from '#vfx/particles/sampling/ParticleSurface';
+import { type ParticleSurfaceSource, ParticleSurfaceTriangles } from '#vfx/particles/sampling/particleSurface';
 
 import { ParticleSpawnModule } from './ParticleSpawnModule';
 

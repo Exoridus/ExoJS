@@ -9,7 +9,7 @@ import {
   createStrategyDecision,
   selectCollisionStrategy,
   StrategyReason,
-} from '../../../../src/physics/3d/CollisionStrategy';
+} from '../../../../src/physics/3d/collisionStrategy';
 import { convexMetadata } from '../../../../src/physics/3d/ConvexHull3D';
 import {
   createSupportShapeDesc,
@@ -18,7 +18,7 @@ import {
   fillSupportConvex,
   fillSupportSphere,
   fillSupportTriangle,
-} from '../../../../src/physics/3d/ConvexSupport';
+} from '../../../../src/physics/3d/convexSupport';
 
 describe('Automatic collision-strategy selection (discrete / speculative / sweptToi)', () => {
   const unitBox = computeShapeConditioning(fillSupportBox(0.5, 0.5, 0.5, createSupportShapeDesc()));

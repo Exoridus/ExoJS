@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { DistortionEffectLayerType } from '../../../src/vfx/composition/DistortionEffectLayerType';
-import type { DistortionEffectLayer, FluidEffectLayer } from '../../../src/vfx/composition/EffectDefinition';
+import type { DistortionEffectLayer, FluidEffectLayer } from '../../../src/vfx/composition/effectDefinition';
 import { FluidEffectLayerType } from '../../../src/vfx/composition/FluidEffectLayerType';
 import { VisualEffect } from '../../../src/vfx/composition/VisualEffect';
 import { VisualEffectInstance } from '../../../src/vfx/composition/VisualEffectInstance';

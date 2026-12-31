@@ -10,7 +10,7 @@ import {
 } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
-import type { Joint } from '../../../../src/physics/3d/Joint3D';
+import type { Joint } from '../../../../src/physics/3d/joint3D';
 import { box, sphere, step, turnZ, v } from './fixtures';
 
 describe('Solver joints', () => {

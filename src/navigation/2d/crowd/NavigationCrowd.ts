@@ -4,7 +4,7 @@ import { Vector } from '#math/Vector';
 
 import type { NavigationMovement } from '#navigation/2d/agents/NavigationMovement';
 import type { NavigationPolicy } from '#navigation/NavigationPolicy';
-import { type CrowdGroup, type CrowdGroupOptions, CrowdPlanner, Group, type Participant } from './CrowdGroups';
+import { type CrowdGroup, type CrowdGroupOptions, CrowdPlanner, Group, type Participant } from './crowdGroups';
 import type { FlowGrid } from './FlowField';
 
 /** Shared fixed-step work limits. */

@@ -10,7 +10,7 @@ import { ParticleSpawnModule } from '../../../src/vfx/particles/modules/Particle
 import { SurfaceSpawn } from '../../../src/vfx/particles/modules/SurfaceSpawn';
 import type { ParticleEmitter } from '../../../src/vfx/particles/ParticleStorage';
 import { ParticleSystem } from '../../../src/vfx/particles/ParticleSystem';
-import { ParticleSurfaceTriangles } from '../../../src/vfx/particles/sampling/ParticleSurface';
+import { ParticleSurfaceTriangles } from '../../../src/vfx/particles/sampling/particleSurface';
 
 class Collisions extends ParticleEventModule {
   public readonly events: ParticleEvent[] = [];

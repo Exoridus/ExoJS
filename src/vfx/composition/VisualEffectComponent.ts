@@ -5,7 +5,7 @@ import type { SceneNode } from '#core/SceneNode';
 import type { SerializedAssetRef } from '#core/serialization/types';
 import { Container } from '#rendering/Container';
 
-import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './EffectDefinition';
+import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import { EffectParameters } from './EffectParameters';
 import { VisualEffect } from './VisualEffect';

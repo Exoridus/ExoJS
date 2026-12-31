@@ -18,7 +18,7 @@
 // definition), then restore it - an instance created later (e.g. from a test's
 // `beforeAll`) would otherwise see the global's restored (unset) value. Capturing
 // it here, at eval time, is what makes construction see the right value.
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 
 const sampleRate: number = (globalThis as unknown as { sampleRate: number }).sampleRate;
 

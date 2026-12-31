@@ -2,8 +2,8 @@ import { AudioBus, getAudioContext, registerAudioWorkletProcessor } from '@codex
 
 import { PcmStreamSource } from '../../../src/audio/dsp/PcmStreamSource';
 
-vi.mock('@codexo/exojs/audio', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
+vi.mock('#audio/worklet/registerWorklet', async importOriginal => ({
+  ...(await importOriginal<typeof import('#audio/worklet/registerWorklet')>()),
   registerAudioWorkletProcessor: vi.fn().mockResolvedValue(undefined),
 }));
 

@@ -1,7 +1,7 @@
 import type { Destroyable } from '@codexo/exojs';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { MapObjectDescriptor } from '../../../src/tilemap/MapObject';
+import type { MapObjectDescriptor } from '../../../src/tilemap/mapObject';
 import { MapObjectSpawner, MapSpawnError } from '../../../src/tilemap/MapObjectSpawner';
 import type { TileMapObject } from '../../../src/tilemap/ObjectLayer';
 import { ObjectLayer } from '../../../src/tilemap/ObjectLayer';

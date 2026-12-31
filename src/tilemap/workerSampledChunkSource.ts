@@ -63,7 +63,7 @@ export interface WorkerSampledChunkSourceOptions {
    * thread - a `ResolvedTile` references a `TileSet`/`Texture`, neither of
    * which can cross a `postMessage` boundary. Must be pure and
    * deterministic, same requirement as
-   * {@link import('./SampledChunkSource').SampledChunkSourceOptions.mapValueToTile}.
+   * {@link import('./sampledChunkSource').SampledChunkSourceOptions.mapValueToTile}.
    */
   mapValueToTile(value: number, tx: number, ty: number): ResolvedTile | null;
 }
@@ -103,7 +103,7 @@ interface PendingRequest {
  * Build a {@link import('./ChunkStreamer').ChunkStreamer}-ready
  * {@link ChunkSource} that samples off the main thread via a Web Worker -
  * the async counterpart to
- * {@link import('./SampledChunkSource').createSampledChunkSource}, for
+ * {@link import('./sampledChunkSource').createSampledChunkSource}, for
  * sampling functions expensive enough to want off-thread execution.
  *
  * Unlike the synchronous provider, sampling logic cannot be passed as a

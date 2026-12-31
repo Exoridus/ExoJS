@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ChunkPayload } from '../../../src/tilemap/ChunkSource';
 import { ChunkStreamer } from '../../../src/tilemap/ChunkStreamer';
-import { createSampledChunkSource } from '../../../src/tilemap/SampledChunkSource';
+import { createSampledChunkSource } from '../../../src/tilemap/sampledChunkSource';
 import { TileLayer } from '../../../src/tilemap/TileLayer';
 import { TileSet } from '../../../src/tilemap/TileSet';
 import { TILE_TRANSFORM_IDENTITY, unpackTile } from '../../../src/tilemap/types';

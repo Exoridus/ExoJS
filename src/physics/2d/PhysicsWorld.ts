@@ -8,7 +8,7 @@ import type { AabbLike } from '#math/AabbLike';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
 
-import { aabbOverlap, createAabb } from './Aabb';
+import { aabbOverlap, createAabb } from './aabb';
 import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';
 import { NativePhysicsBackend } from '#physics/2d/backend/NativePhysicsBackend';
 import type { PhysicsBackend } from '#physics/2d/backend/PhysicsBackend';

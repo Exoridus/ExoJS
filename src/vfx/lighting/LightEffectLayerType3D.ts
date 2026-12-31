@@ -3,8 +3,8 @@ import { PointLight3D } from '#lighting/3d/PointLight3D';
 import type { SpatialEnvironment } from '#lighting/3d/SpatialEnvironment';
 import { Node3D } from '#rendering/3d/Node3D';
 
-import type { EffectParameterValue, EffectProperty } from '#vfx/composition/EffectDefinition';
-import type { LightEffectLayer3D } from '#vfx/3d/composition/EffectDefinition3D';
+import type { EffectParameterValue, EffectProperty } from '#vfx/composition/effectDefinition';
+import type { LightEffectLayer3D } from '#vfx/3d/composition/effectDefinition3D';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import type { EffectLayerContext3D, EffectLayerRuntime3D, EffectLayerType3D } from '#vfx/3d/composition/EffectLayerType3D';
 import { effectIdentifier, effectKeys, effectNumber, effectRecord, effectTint } from '#vfx/composition/effectValidation';

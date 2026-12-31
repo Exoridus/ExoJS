@@ -9,7 +9,7 @@ import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 import type { Texture } from '#rendering/texture/Texture';
 
-import type { EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
+import type { EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './effectDefinition';
 import { borrowedEffectResources } from './effectDefinitionData';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';

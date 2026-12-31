@@ -6,8 +6,8 @@ import type { RenderBackend } from '#rendering/RenderBackend';
 import type { Texture } from '#rendering/texture/Texture';
 import { Node3D } from '#rendering/3d/Node3D';
 
-import type { EffectParameterDeclarations, EffectParameterValues } from '#vfx/composition/EffectDefinition';
-import type { EffectTimelineEntry3D } from './EffectDefinition3D';
+import type { EffectParameterDeclarations, EffectParameterValues } from '#vfx/composition/effectDefinition';
+import type { EffectTimelineEntry3D } from './effectDefinition3D';
 import { borrowedEffectResources } from '#vfx/composition/effectDefinitionData';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import type { EffectLayerRuntime3D } from './EffectLayerType3D';

@@ -6,7 +6,7 @@ import { MusicalSequencePlayer } from '../../../src/audio/music/MusicalSequenceP
 import { TempoMap } from '../../../src/audio/music/TempoMap';
 
 const clock = vi.hoisted(() => ({ currentTime: 0, state: 'running' }));
-vi.mock('@codexo/exojs/audio', () => ({ getAudioContext: () => clock }));
+vi.mock('#audio/audioContext', () => ({ getAudioContext: () => clock }));
 
 afterEach(() => vi.unstubAllGlobals());
 

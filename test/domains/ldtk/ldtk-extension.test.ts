@@ -13,7 +13,7 @@ import { LdtkMap } from '../../../src/importers/ldtk/LdtkMap';
 import { LdtkProject } from '../../../src/importers/ldtk/LdtkProject';
 import { ldtkMapType, ldtkProjectType } from '../../../src/importers/ldtk/ldtkTypes';
 
-describe('@codexo/exojs-ldtk extension descriptor', () => {
+describe('@codexo/exojs/ldtk extension descriptor', () => {
   it('has the correct id', () => {
     expect(ldtkExtension.id).toBe('@codexo/exojs/ldtk');
   });
@@ -33,7 +33,7 @@ describe('@codexo/exojs-ldtk extension descriptor', () => {
   });
 });
 
-describe('@codexo/exojs-ldtk asset type - ldtkMapType', () => {
+describe('@codexo/exojs/ldtk asset type - ldtkMapType', () => {
   it('dispatches on the LdtkMap constructor', () => {
     expect(ldtkMapType._token).toBe(LdtkMap);
   });
@@ -94,7 +94,7 @@ describe('@codexo/exojs-ldtk asset type - ldtkMapType', () => {
 describe('buildSnapshot([ldtkExtension])', () => {
   it('materializes tilemapExtension before ldtkExtension', () => {
     const snapshot = buildSnapshot([ldtkExtension]);
-    expect(snapshot.extensions.map(e => e.id)).toEqual(['@codexo/exojs-tilemap', '@codexo/exojs/ldtk']);
+    expect(snapshot.extensions.map(e => e.id)).toEqual(['@codexo/exojs/tilemap', '@codexo/exojs/ldtk']);
   });
 
   it('collects both LDtk asset types', () => {

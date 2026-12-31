@@ -24,7 +24,7 @@ import { spectralFlux } from '../processors/spectralFlux';
 import { acfExtendedMinLag, computeAcfInto, isOctaveRelated, type TempoCandidateResult } from '../processors/tempogram';
 import type { ManualMeter, MeterEstimate } from '../../music/meterTypes';
 import { captureBeatEvidence, createBeatEvidence, resetBeatEvidence } from './beatEvidence';
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 import { LegacyBarTracker } from './LegacyBarTracker';
 import { createMeterEstimate } from './meterEstimateView';
 import { MeterEvidence } from './MeterEvidence';

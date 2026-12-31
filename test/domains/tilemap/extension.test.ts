@@ -10,9 +10,9 @@ import { WebGpuTileChunkRenderer } from '../../../src/tilemap/webgpu/WebGpuTileC
 
 const fakeBackend = (backendType: RenderBackendType): RenderBackend => ({ backendType }) as unknown as RenderBackend;
 
-describe('@codexo/exojs-tilemap root', () => {
+describe('@codexo/exojs/tilemap root', () => {
   it('tilemapExtension has correct id', () => {
-    expect(tilemapExtension.id).toBe('@codexo/exojs-tilemap');
+    expect(tilemapExtension.id).toBe('@codexo/exojs/tilemap');
   });
 
   it('tilemapExtension has no asset bindings (renderer-only extension)', () => {

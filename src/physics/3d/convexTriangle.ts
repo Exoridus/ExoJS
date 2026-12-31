@@ -10,7 +10,7 @@ import {
   SatAxisKind,
   supportMaxLinearIndexed,
   writeRotationMatrix,
-} from './ConvexCache';
+} from './convexCache';
 import {
   clipAgainstSidePlane,
   clipFaceAndReduce,
@@ -19,8 +19,8 @@ import {
   findBestFace,
   reduceLocalPatch,
   unitClamp,
-} from './ConvexManifold';
-import type { CookedConvexMeta } from './ConvexMetadata';
+} from './convexManifold';
+import type { CookedConvexMeta } from './convexMetadata';
 import type { Manifold } from './Manifold';
 
 /**

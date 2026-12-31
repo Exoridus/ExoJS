@@ -5,7 +5,7 @@ export type {
   ParticleEffectEmission3D,
   ParticleEffectLayer3D,
   VisualEffectDocument3D,
-} from './EffectDefinition3D';
+} from './effectDefinition3D';
 export type { EffectLayerContext3D, EffectLayerRuntime3D, EffectLayerType3D } from './EffectLayerType3D';
 export { EffectTimeline3D } from './EffectTimeline3D';
 export { ParticleEffectLayerType3D } from './ParticleEffectLayerType3D';

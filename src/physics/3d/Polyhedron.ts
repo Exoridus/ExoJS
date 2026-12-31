@@ -1,7 +1,7 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { collideConvexHulls } from './ConvexManifold';
-import { type ConvexPairCache, ConvexSatScratch, fillBoxMeta, type SatOptions } from './ConvexSat';
+import { collideConvexHulls } from './convexManifold';
+import { type ConvexPairCache, ConvexSatScratch, fillBoxMeta, type SatOptions } from './convexSat';
 import type { Hull } from './geometry';
 import type { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';

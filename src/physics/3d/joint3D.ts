@@ -1,10 +1,10 @@
 import type { Vector3Like as V } from '#math/Vector3';
 
 import type { Body } from './Body';
-import { Block, Equation } from './JointBlock';
+import { Block, Equation } from './jointBlock';
 import { clamp, dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
-import { rowDot } from './SoftStep';
+import { rowDot } from './softStep';
 import { SwingEllipse, type SwingEllipse3D } from './SwingEllipse';
 
 /** Local anchors are measured from the authored body origins. */

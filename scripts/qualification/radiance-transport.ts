@@ -52,7 +52,7 @@ const integer = (name: 'frames' | 'warmup' | 'repeats', minimum: number, maximum
 
 const settings = { frames: integer('frames', 1, 2000), warmup: integer('warmup', 1, 1000), repeats: integer('repeats', 1, 10) };
 const sourceDirectory = join(repository, 'src/lighting/2d');
-const sources = ['backends/transportGeometry.ts', 'backends/transportTextures.ts'];
+const sources = ['backends/transportGeometry.ts', 'backends/TransportTextures.ts'];
 const baselineHashes: Record<string, string> = {};
 const candidateHashes: Record<string, string> = {};
 
@@ -76,8 +76,8 @@ const observation = join(output, 'samples.json');
 const spec = join(output, 'transport.perf.ts');
 const generatedTest = `import { writeFileSync } from 'node:fs';
 import { test } from 'vitest';
-import { TransportTextures as Baseline } from ${JSON.stringify(join(output, 'transportTextures.ts'))};
-import { TransportTextures as Candidate } from ${JSON.stringify(join(sourceDirectory, 'backends/transportTextures.ts'))};
+import { TransportTextures as Baseline } from ${JSON.stringify(join(output, 'TransportTextures.ts'))};
+import { TransportTextures as Candidate } from ${JSON.stringify(join(sourceDirectory, 'backends/TransportTextures.ts'))};
 import { runRadianceTransportWorkload } from ${JSON.stringify(join(repository, 'scripts/qualification/radiance-transport-workload.ts'))};
 test('matched transport preparation', () => {
   const runs = runRadianceTransportWorkload(Baseline, Candidate, ${JSON.stringify(settings)});

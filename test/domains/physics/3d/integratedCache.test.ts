@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { Body } from '../../../../src/physics/3d/Body';
 import { Collider3D } from '../../../../src/physics/3d/Collider3D';
-import { SatAxisKind } from '../../../../src/physics/3d/ConvexCache';
+import { SatAxisKind } from '../../../../src/physics/3d/convexCache';
 import { createConvexHull3D } from '../../../../src/physics/3d/ConvexHull3D';
 import { BoxShape3D, SphereShape3D } from '../../../../src/physics/3d/geometry';
-import { WeldJoint3D } from '../../../../src/physics/3d/Joint3D';
+import { WeldJoint3D } from '../../../../src/physics/3d/joint3D';
 import { PhysicsWorld3D } from '../../../../src/physics/3d/PhysicsWorld3D';
 import { box, turnZ, v } from './fixtures';
 

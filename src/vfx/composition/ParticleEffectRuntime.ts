@@ -15,7 +15,7 @@ import { ParticleSystem } from '#vfx/particles/ParticleSystem';
 import { RateSpawn } from '#vfx/particles/modules/RateSpawn';
 import { ScaleOverLifetime } from '#vfx/particles/modules/ScaleOverLifetime';
 
-import type { EffectParameterValue, EffectProperty, ParticleEffectLayer } from './EffectDefinition';
+import type { EffectParameterValue, EffectProperty, ParticleEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime } from './EffectLayerType';
 

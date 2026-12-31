@@ -1,13 +1,13 @@
 import type { Vector3Like } from '#math/Vector3';
 
-import type { EffectProperty, EffectResource } from '#vfx/composition/EffectDefinition';
+import type { EffectProperty, EffectResource } from '#vfx/composition/effectDefinition';
 import type {
   EffectLayerDefinition3D,
   LightEffectLayer3D,
   ParticleEffectEmission3D,
   ParticleEffectLayer3D,
   VisualEffectDocument3D,
-} from './EffectDefinition3D';
+} from './effectDefinition3D';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import {
   effectBoolean,

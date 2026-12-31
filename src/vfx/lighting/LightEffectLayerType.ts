@@ -3,7 +3,7 @@ import type { Light } from '#lighting/2d/lights/Light';
 import { PointLight } from '#lighting/2d/lights/PointLight';
 import { SpotLight } from '#lighting/2d/lights/SpotLight';
 
-import type { EffectParameterValue, EffectProperty, LightEffectLayer } from '#vfx/composition/EffectDefinition';
+import type { EffectParameterValue, EffectProperty, LightEffectLayer } from '#vfx/composition/effectDefinition';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import type { EffectLayerRuntime, EffectLayerType } from '#vfx/composition/EffectLayerType';
 

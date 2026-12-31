@@ -10,7 +10,7 @@ import {
   ToiFallbackReason,
   ToiResultKind,
   ToiStatus,
-} from '../../../../src/physics/3d/ConservativeAdvancement';
+} from '../../../../src/physics/3d/conservativeAdvancement';
 import { convexMetadata } from '../../../../src/physics/3d/ConvexHull3D';
 import {
   createSupportShapeDesc,
@@ -19,7 +19,7 @@ import {
   fillSupportConvex,
   fillSupportSphere,
   fillSupportTriangle,
-} from '../../../../src/physics/3d/ConvexSupport';
+} from '../../../../src/physics/3d/convexSupport';
 
 const ZERO = { x: 0, y: 0, z: 0 } as const;
 const ID_Q = { x: 0, y: 0, z: 0, w: 1 } as const;

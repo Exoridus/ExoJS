@@ -16,7 +16,7 @@ import { QuadParticles } from '#vfx/particles/renderModes/QuadParticles';
 
 import { GpuField } from '#vfx/GpuField';
 import { ParticleFieldContribution } from '#vfx/ParticleFieldContribution';
-import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './EffectDefinition';
+import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './effectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 

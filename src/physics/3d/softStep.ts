@@ -1,5 +1,5 @@
 import type { Body } from './Body';
-import type { Joint, JointBreakEvent3D } from './Joint3D';
+import type { Joint, JointBreakEvent3D } from './joint3D';
 import type { Vec } from './math';
 import type { Pair } from './Pair';
 

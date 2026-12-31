@@ -22,7 +22,7 @@ export {
   type JointDrive,
   PulleyJoint,
   type PulleyJointOptions,
-} from '#physics/2d/joints/AxisJoint';
+} from '#physics/2d/joints/axisJoint';
 export { DistanceJoint, type DistanceJointOptions } from '#physics/2d/joints/DistanceJoint';
 export { Joint, type JointBreakEvent, type JointOptions } from '#physics/2d/joints/Joint';
 export { MouseJoint, type MouseJointOptions } from '#physics/2d/joints/MouseJoint';

@@ -3,7 +3,7 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 
-import type { ParticleSurfaceSource } from '#vfx/particles/sampling/ParticleSurface';
+import type { ParticleSurfaceSource } from '#vfx/particles/sampling/particleSurface';
 
 /** A borrowed numeric field. Its live texture getter is resolved after preparation on every particle step. */
 export interface GpuParticleFieldSource {

@@ -1,7 +1,7 @@
 import type { QuaternionLike } from '#math/Quaternion';
 
 import type { Body } from './Body';
-import { Joint, type JointAnchors3D, type JointDrive3D, type PhysicsJoint3D } from './Joint3D';
+import { Joint, type JointAnchors3D, type JointDrive3D, type PhysicsJoint3D } from './joint3D';
 import { clamp, dot, identity, Rot, scalar, Vec, zero } from './math';
 
 export interface JointFrames3D extends JointAnchors3D {

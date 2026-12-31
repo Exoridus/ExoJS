@@ -7,7 +7,7 @@ import type {
   EffectParameterDeclarations,
   EffectTimelineEntry,
   VisualEffectDocument,
-} from '#vfx/composition/EffectDefinition';
+} from '#vfx/composition/effectDefinition';
 
 /** A bounded command at layer-local seconds. Position and velocity use the layer's simulation units. */
 export interface ParticleEffectEmission3D {

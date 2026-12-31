@@ -3,12 +3,12 @@ import type { Vector3Like as V } from '#math/Vector3';
 
 import { Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
 import { Hull } from './geometry';
-import type { Joint } from './Joint3D';
+import type { Joint } from './joint3D';
 import { Material3D, type ContactMaterialOptions3D } from './Material3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
-import { drift } from './Rotation';
+import { drift } from './rotation';
 
 export interface Owner {
   nextCollider(): number;

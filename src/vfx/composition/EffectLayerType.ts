@@ -12,7 +12,7 @@ import type {
   FluidEffectLayer,
   GpuParticleEffectLayer,
   LightEffectLayer,
-} from './EffectDefinition';
+} from './effectDefinition';
 
 /** A layer-owned snapshot taken for seek checkpoints; the instance destroys it when it is dropped. */
 export interface EffectLayerCheckpoint {

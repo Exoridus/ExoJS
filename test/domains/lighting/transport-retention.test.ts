@@ -4,7 +4,7 @@ import { Container, DataTexture, TextureFormat } from '@codexo/exojs/rendering';
 import { describe, expect, test } from 'vitest';
 
 import { TransportCapacityError, TransportGeometry, transportTableWidth } from '../../../src/lighting/2d/backends/transportGeometry';
-import { TransportTextures } from '../../../src/lighting/2d/backends/transportTextures';
+import { TransportTextures } from '../../../src/lighting/2d/backends/TransportTextures';
 import type { Light } from '../../../src/lighting/2d/lights/Light';
 import { LineLight } from '../../../src/lighting/2d/lights/LineLight';
 import { PointLight } from '../../../src/lighting/2d/lights/PointLight';

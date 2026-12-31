@@ -8,8 +8,8 @@ import { ParticleShape3D } from '#vfx/3d/ParticleShape3D';
 import { ParticleSystem3D } from '#vfx/3d/ParticleSystem3D';
 import type { ParticleEmission3D, ParticleSystemOptions3D } from '#vfx/3d/particleTypes3D';
 
-import type { EffectParameterValue, EffectProperty } from '#vfx/composition/EffectDefinition';
-import type { ParticleEffectEmission3D, ParticleEffectLayer3D } from './EffectDefinition3D';
+import type { EffectParameterValue, EffectProperty } from '#vfx/composition/effectDefinition';
+import type { ParticleEffectEmission3D, ParticleEffectLayer3D } from './effectDefinition3D';
 import { EffectFormatError } from '#vfx/composition/EffectFormatError';
 import type { EffectLayerContext3D, EffectLayerRuntime3D, EffectLayerType3D } from './EffectLayerType3D';
 import { normalizeParticleLayer3D } from './effectValidation3D';

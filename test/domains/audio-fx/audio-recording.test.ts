@@ -5,8 +5,8 @@ import { AudioRecording } from '../../../src/audio/dsp/AudioRecording';
 
 const nodes: AudioWorkletNode[] = [];
 const register = vi.hoisted(() => vi.fn());
-vi.mock('@codexo/exojs/audio', async importOriginal => ({
-  ...(await importOriginal<typeof import('@codexo/exojs/audio')>()),
+vi.mock('#audio/worklet/registerWorklet', async importOriginal => ({
+  ...(await importOriginal<typeof import('#audio/worklet/registerWorklet')>()),
   registerAudioWorkletProcessor: register,
 }));
 

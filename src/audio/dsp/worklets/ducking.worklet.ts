@@ -11,7 +11,7 @@
 // Input 0 is the signal being ducked, input 1 the sidechain that drives the
 // gain reduction; `DuckingEffect` wires that second input and is the only
 // consumer.
-import { DisposableProcessor } from './disposable-processor';
+import { DisposableProcessor } from './DisposableProcessor';
 
 class DuckingProcessor extends DisposableProcessor {
   public static get parameterDescriptors(): AudioParamDescriptor[] {

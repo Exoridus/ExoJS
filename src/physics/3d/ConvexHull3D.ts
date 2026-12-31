@@ -1,7 +1,7 @@
 import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like as V } from '#math/Vector3';
 
-import { cookConvexMeta, type CookedConvexMeta } from './ConvexMetadata';
+import { cookConvexMeta, type CookedConvexMeta } from './convexMetadata';
 import { Inertia } from './Inertia';
 import { dot, squared, validate, Vec } from './math';
 

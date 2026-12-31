@@ -2,9 +2,9 @@ import type { QuaternionLike } from '#math/Quaternion';
 import type { Vector3Like } from '#math/Vector3';
 
 import { checkedHull, type ConvexHull3D, convexMetadata } from './ConvexHull3D';
-import type { CookedConvexMeta } from './ConvexMetadata';
+import type { CookedConvexMeta } from './convexMetadata';
 import { dot, Rot, scalar, validate, Vec } from './math';
-import { type Surface, surfaceData, type SurfaceShape3D } from './Surface3D';
+import { type Surface, surfaceData, type SurfaceShape3D } from './surface3D';
 
 /** Positive sphere radius or box half extents. A capsule extends its radius past both ends of a local Y segment. */
 export type Shape3D = SurfaceShape3D | SolidShape3D;

@@ -6,12 +6,12 @@ import {
   computeShapeConditioning,
   createStrategyDecision,
   selectCollisionStrategy,
-} from '../../../src/physics/3d/CollisionStrategy';
-import { computeConservativeToi, ConservativeAdvancementScratch, type SweepMotion } from '../../../src/physics/3d/ConservativeAdvancement';
-import { ConvexSatScratch } from '../../../src/physics/3d/ConvexCache';
-import { computeConvexDistance } from '../../../src/physics/3d/ConvexDistance';
+} from '../../../src/physics/3d/collisionStrategy';
+import { computeConservativeToi, ConservativeAdvancementScratch, type SweepMotion } from '../../../src/physics/3d/conservativeAdvancement';
+import { ConvexSatScratch } from '../../../src/physics/3d/convexCache';
+import { computeConvexDistance } from '../../../src/physics/3d/convexDistance';
 import { convexMetadata, createConvexHull3D } from '../../../src/physics/3d/ConvexHull3D';
-import { evaluateConvexSat } from '../../../src/physics/3d/ConvexSat';
+import { evaluateConvexSat } from '../../../src/physics/3d/convexSat';
 import {
   ConvexDistanceScratch,
   createSupportShapeDesc,
@@ -22,7 +22,7 @@ import {
   fillSupportSphere,
   fillSupportTriangle,
   type SupportShapeDesc,
-} from '../../../src/physics/3d/ConvexSupport';
+} from '../../../src/physics/3d/convexSupport';
 
 interface Vec3 {
   x: number;

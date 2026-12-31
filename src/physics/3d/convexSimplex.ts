@@ -1,4 +1,4 @@
-import type { ConvexDistanceScratch } from './ConvexSupport';
+import type { ConvexDistanceScratch } from './convexSupport';
 
 const DEGEN_EPS = 1e-26;
 

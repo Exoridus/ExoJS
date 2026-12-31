@@ -7,7 +7,7 @@ import { TempoMap } from '../../../src/audio/music/TempoMap';
 
 const clock = vi.hoisted(() => ({ currentTime: 10 }));
 
-vi.mock('@codexo/exojs/audio', () => ({ getAudioContext: () => clock }));
+vi.mock('#audio/audioContext', () => ({ getAudioContext: () => clock }));
 
 const tempo = new TempoMap([
   { beat: 0, bpm: 120 },

@@ -1,9 +1,9 @@
 import type { Body } from './Body';
 import { ChainSolver } from './ChainSolver';
-import type { Joint } from './Joint3D';
+import type { Joint } from './joint3D';
 import { scalar } from './math';
 import type { Pair } from './Pair';
-import { solve } from './SoftStep';
+import { solve } from './softStep';
 import { SolverIslands } from './SolverIslands';
 import type { PhysicsWorldOptions3D } from './PhysicsWorldOptions3D';
 

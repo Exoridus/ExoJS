@@ -9,9 +9,9 @@ import { WebGpuParticleRenderer } from '../../../src/vfx/particles/renderers/Web
 
 const mockBackend = (backendType: RenderBackendType): RenderBackend => ({ backendType }) as RenderBackend;
 
-describe('@codexo/exojs-particles root', () => {
+describe('@codexo/exojs/vfx root', () => {
   it('particlesExtension has correct id', () => {
-    expect(particlesExtension.id).toBe('@codexo/exojs-particles');
+    expect(particlesExtension.id).toBe('@codexo/exojs/vfx');
   });
 
   it('particlesExtension has renderer bindings', () => {
@@ -26,12 +26,12 @@ describe('@codexo/exojs-particles root', () => {
 
   it('createParticlesExtension() returns an extension with same id', () => {
     const ext = createParticlesExtension();
-    expect(ext.id).toBe('@codexo/exojs-particles');
+    expect(ext.id).toBe('@codexo/exojs/vfx');
   });
 
   it('createParticlesExtension() accepts batchSize option', () => {
     const ext = createParticlesExtension({ batchSize: 4096 });
-    expect(ext.id).toBe('@codexo/exojs-particles');
+    expect(ext.id).toBe('@codexo/exojs/vfx');
     expect(ext.renderers).toBeDefined();
   });
 

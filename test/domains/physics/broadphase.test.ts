@@ -1,7 +1,7 @@
 import { Random } from '@codexo/exojs/math';
 import { describe, expect, it } from 'vitest';
 
-import { aabbOverlap } from '../../../src/physics/2d/Aabb';
+import { aabbOverlap } from '../../../src/physics/2d/aabb';
 import { AabbTreeBroadPhase } from '../../../src/physics/2d/broadphase/AabbTreeBroadPhase';
 import type { CandidatePair } from '../../../src/physics/2d/broadphase/BroadPhase';
 import type { Collider } from '../../../src/physics/2d/Collider';
