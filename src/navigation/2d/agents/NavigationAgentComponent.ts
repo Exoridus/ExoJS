@@ -348,6 +348,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       return;
     }
 
+    const generation = this._planGeneration;
     const position = this._position ?? this.node;
     const x = position.x;
     const y = position.y;
@@ -369,7 +370,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
       // Applying a result dispatches status listeners, which may stop, disable
       // or detach this agent before it can request movement.
-      if (this.destination === null || !this.active) {
+      if (!this._ownsPlan(generation)) {
         return;
       }
     }
@@ -389,6 +390,12 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       }
     } else {
       this._pendingSince = -1;
+    }
+
+    // A query or status listener can issue a new command while an older
+    // path is still live. Leave steering to the new command's next step.
+    if (!this._ownsPlan(generation)) {
+      return;
     }
 
     if (this._mustWait()) {
@@ -548,12 +555,13 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   private _plan(x: number, y: number): void {
+    const generation = this._planGeneration;
+
     if (this._scheduler === null) {
       this._discoverSceneScheduler();
     }
 
     if (this._scheduler !== null) {
-      const generation = this._planGeneration;
       const goalNode = this._nodeAt(this._destination.x, this._destination.y);
       const revision = this.space.revision;
 
@@ -585,7 +593,9 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     const stalled = this._stalled && !commanded;
     const result = this.pathfinder.findPathBetween(this.space, x, y, goalX, goalY, this._search);
 
-    this._applyPlan(result, x, y, goalX, goalY, commanded, stalled);
+    if (this._ownsPlan(generation)) {
+      this._applyPlan(result, x, y, goalX, goalY, commanded, stalled, generation);
+    }
   }
 
   /** Run only from the scheduler's system phase; never issue movement here. @internal */
@@ -740,7 +750,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     goalY: number,
     commanded: boolean,
     stalled: boolean,
-    generation?: number,
+    generation: number,
   ): void {
     let nodes: PathResult<Payload>['nodes'];
     let revision: number;
@@ -759,14 +769,14 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
         status === 'found' && nodes.length > 0 && nodes[nodes.length - 1] === goalNode && this.space.pointToNode(goalX, goalY) >= 0;
       waypoint = this._initialWaypoint(result);
     } catch (error) {
-      if (generation !== undefined && this._ownsPlan(generation)) {
+      if (this._ownsPlan(generation)) {
         this._replanRequested = true;
       }
 
       throw error;
     }
 
-    if (generation !== undefined && !this._ownsPlan(generation)) {
+    if (!this._ownsPlan(generation)) {
       return;
     }
 
