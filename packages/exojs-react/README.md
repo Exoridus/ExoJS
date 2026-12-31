@@ -1,6 +1,6 @@
 # @codexo/exojs-react
 
-React 18 / 19 bindings for [ExoJS](https://exoridus.github.io/ExoJS/) - mount an ExoJS `Application` into your React tree, drive scenes declaratively, and overlay React HUD on the canvas.
+Mount an [ExoJS](https://exoridus.github.io/ExoJS/) application in React 18 or 19, control the active scene and render React overlays above the canvas.
 
 ## Installation
 
@@ -119,8 +119,8 @@ Native reactive bindings belong to their nodes. If a React effect owns a native 
 
 ## Learn more
 
-- [React integration guide](https://exoridus.github.io/ExoJS/en/guide/integrations/react/)
-- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/en/guide/runtime/scenes-and-lifecycle/)
+- [React integration guide](https://exoridus.github.io/ExoJS/guide/integrations/react/)
+- [Scene lifetimes and navigation](https://exoridus.github.io/ExoJS/guide/runtime/scenes-and-lifecycle/)
 
 ## License
 

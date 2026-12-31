@@ -98,7 +98,7 @@ Installing `asepriteExtension` makes bare `.aseprite.json` paths load as sheets;
 
 ## Documentation
 
-[Aseprite guide](https://exoridus.github.io/ExoJS/en/guide/assets/aseprite/) · [Animation guide](https://exoridus.github.io/ExoJS/en/guide/rendering/animation/) · [AsepriteSheet API](https://exoridus.github.io/ExoJS/en/api/aseprite-sheet/) · [Aseprite playground](https://exoridus.github.io/ExoJS/en/playground/?example=assets/aseprite-spritesheet)
+[Aseprite guide](https://exoridus.github.io/ExoJS/guide/assets/aseprite/) · [Animation guide](https://exoridus.github.io/ExoJS/guide/rendering/animation/) · [AsepriteSheet API](https://exoridus.github.io/ExoJS/api/aseprite-sheet/)
 
 ## License
 

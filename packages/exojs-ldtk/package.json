@@ -1,11 +1,21 @@
 {
   "name": "@codexo/exojs-ldtk",
   "version": "0.23.1",
-  "description": "LDtk level format asset extension for ExoJS.",
+  "description": "Load LDtk worlds in ExoJS all at once or one level at a time.",
+  "keywords": [
+    "exojs",
+    "ldtk",
+    "level-editor",
+    "tilemap"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-ldtk"
+  },
+  "homepage": "https://exoridus.github.io/ExoJS/",
+  "bugs": {
+    "url": "https://github.com/Exoridus/ExoJS/issues"
   },
   "type": "module",
   "sideEffects": false,

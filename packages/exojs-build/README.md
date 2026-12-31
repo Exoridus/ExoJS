@@ -1,6 +1,8 @@
 # @codexo/exojs-build
 
-Vite and Rollup plugins bundle shaders (`.vert`, `.frag`, `.wgsl`), TypeScript AudioWorklets and Web Workers as strings. The preset also lowers standard decorators and supports local asset reload in Vite.
+Prepare typed assets and ExoPack files for ExoJS. The Vite and Rollup plugins bundle shaders, TypeScript AudioWorklets and Web Workers. The preset also lowers standard decorators and supports local asset reload in Vite.
+
+Use Node.js 24 or newer.
 
 ```bash
 npm install --save-dev @codexo/exojs-build
@@ -68,7 +70,7 @@ Keep the original level for unsupported geometry. Browser code reads the pack th
 
 Register file formats in the preset's `assetTypes` option. Imports produce typed descriptors for the Loader. Enable `allowArbitraryExtensions` for generated declarations.
 
-The [full build guide](https://github.com/Exoridus/ExoJS/blob/next/packages/exojs-build/GUIDE.md) covers typed imports, ExoPack, asset reload, standard decorators, shaders, AudioWorklets, workers and the plugin API.
+The [full build guide](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-build/GUIDE.md) covers typed imports, ExoPack, asset reload, standard decorators, shaders, AudioWorklets, workers and the plugin API.
 
 ## Licence
 
