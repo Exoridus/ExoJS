@@ -417,9 +417,6 @@ importers:
       '@codexo/exojs-config':
         specifier: workspace:*
         version: link:../exojs-config
-      saxes:
-        specifier: 6.0.0
-        version: 6.0.0
 
   site:
     dependencies:

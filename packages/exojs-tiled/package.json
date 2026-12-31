@@ -32,7 +32,6 @@
   },
   "files": [
     "dist/esm/",
-    "THIRD_PARTY_NOTICES",
     "README.md",
     "LICENSE"
   ],
@@ -48,8 +47,7 @@
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",
-    "@codexo/exojs-config": "workspace:*",
-    "saxes": "6.0.0"
+    "@codexo/exojs-config": "workspace:*"
   },
   "license": "MIT",
   "publishConfig": {

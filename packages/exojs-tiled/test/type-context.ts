@@ -21,7 +21,7 @@ export const loadFixture = (name: string): unknown => JSON.parse(readFixture(nam
  * Drives the two Tiled types against a set of in-memory fixtures.
  *
  * The dependency scope answers the requests a Tiled load makes: a `texture`
- * for every image, a `json` for every external `.tsj`, a `text` for every
+ * for every image, a `json` for every external `.tsj`, `binary` for XML-capable templates and TSX, `text` for a JSON-only
  * object template, and a `tiledSource` for the document the runtime map is
  * derived from. A string fixture is served as text as is.
  */
@@ -47,9 +47,15 @@ export const makeTiledContext = (fixtures: Record<string, unknown>, textureSizes
       return textureLoad(asset);
     }
 
-    if (type === 'json' || type === 'text') {
+    if (type === 'json' || type === 'text' || type === 'binary') {
       if (Object.hasOwn(fixtures, source)) {
         const fixture = fixtures[source];
+
+        if (type === 'binary') {
+          return fixture instanceof ArrayBuffer
+            ? fixture
+            : new TextEncoder().encode(typeof fixture === 'string' ? fixture : JSON.stringify(fixture)).buffer;
+        }
 
         return type === 'text' && typeof fixture !== 'string' ? JSON.stringify(fixture) : fixture;
       }
