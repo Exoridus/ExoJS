@@ -52,6 +52,7 @@ import { runPresentationChecks } from './playground-presentation-e2e';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
 import { runSavedWorkChecks } from './saved-work-e2e';
 import { serveBuiltSite } from './serve-built-site';
+import { checkTransformGestures, transformExamples, transformProbe } from './transform-gestures';
 import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -3268,11 +3269,33 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
     }
   });
 
+  for (const path of transformExamples) {
+    await check(`transform gestures pause and step on the canvas: ${path}`, async () => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      watchPage(page);
+
+      try {
+        await page.route(`**/examples/${path}.ts*`, async route => {
+          const response = await route.fetch();
+          await route.fulfill({ response, body: (await response.text()) + transformProbe });
+        });
+        await page.goto(`${origin}${base}/playground/?version=current&example=${path}`);
+        await checkTransformGestures(await previewFrame(page), path);
+      } catch (error) {
+        await reportFailure(page, error);
+
+        throw error;
+      } finally {
+        await page.close();
+      }
+    });
+  }
+
   await check('native control gestures run only their own action', async () => {
     for (const [path, kind] of [
       ['sprites-textures/blendmodes', 'choice'],
       ['particles/cursor-attractor-particles', 'choice'],
-      ['scene-graph/nested-transforms', 'pause'],
+      ['scene-graph/parallax-starfield', 'pause'],
       ['sprites-textures/video-drawable', 'video'],
       ['render-targets/render-to-texture', 'capture'],
     ]) {

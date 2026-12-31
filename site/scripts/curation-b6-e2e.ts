@@ -9,6 +9,7 @@ import type { Graphics, RenderTexture, Sprite, Video } from '@codexo/exojs/rende
 import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { w3cBlend } from '../../test/rendering/browser/_blendReference';
+import { checkTransformGestures, transformExamples, transformProbe } from './transform-gestures';
 
 const { values } = parseArgs({
   options: {
@@ -29,13 +30,7 @@ const browser =
     : await chromium.launch({ channel: 'chromium', args: ['--enable-webgl', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] });
 interface Probe {
   panel: { values: Record<string, string | number | boolean>; set: (key: string, value: string | number | boolean) => void };
-  playing: boolean;
-  elapsed: number;
   time: number;
-  angle: number;
-  planet: Sprite;
-  planetOrbit: Sprite;
-  moon: Sprite;
   offsets: Array<{ x: number; y: number }>;
   rectMask: Rectangle;
   circle: Graphics;
@@ -84,8 +79,7 @@ declare global {
   }
 }
 const slugs = [
-  'scene-graph/nested-transforms',
-  'scene-graph/pivot-and-anchor',
+  ...transformExamples,
   'scene-graph/masks',
   'sprites-textures/texture-sampling',
   'sprites-textures/blendmodes',
@@ -104,13 +98,8 @@ const inspect = (frame: Frame) =>
     const s = window.__b6.app.scenes.currentScene as unknown as Probe;
 
     return {
-      playing: s.playing,
-      elapsed: s.elapsed,
       time: s.time,
-      angle: s.angle,
       values: s.panel.values,
-      local: s.planet ? { x: s.planet.x, y: s.planet.y } : null,
-      world: s.planet ? { x: s.planet.getWorldTransform().x, y: s.planet.getWorldTransform().y } : null,
       offsets: s.offsets,
       rect: s.rectMask ? { x: s.rectMask.x, y: s.rectMask.y } : null,
       circle: s.circle ? { x: s.circle.x, y: s.circle.y } : null,
@@ -218,7 +207,8 @@ const pixels = async (frame: Frame, side = 0) =>
   }, side);
 
 const open = async (page: Page, slug: string, width: number, height: number): Promise<Frame> => {
-  await page.route(`**/examples/${slug}.js*`, async route => {
+  const direct = transformExamples.includes(slug);
+  await page.route(`**/examples/${slug}.${direct ? 'ts' : 'js'}*`, async route => {
     const response = await route.fetch();
     const source = await response.text();
     const body = `import { RenderTexture as ProbeRenderTexture, Graphics as ProbeGraphics, Sprite as ProbeSprite, Texture as ProbeTexture } from '@codexo/exojs/rendering'; import { Color as ProbeColor } from '@codexo/exojs'; import { Rectangle as ProbeRectangle } from '@codexo/exojs/math';\n${source
@@ -228,14 +218,16 @@ const open = async (page: Page, slug: string, width: number, height: number): Pr
         match =>
           `window.__b6 = { app, target: new ProbeRenderTexture(app.width, app.height), clear: ProbeColor.transparent, Graphics: ProbeGraphics, Color: ProbeColor, Sprite: ProbeSprite, Texture: ProbeTexture, Rectangle: ProbeRectangle };\n${match}`,
       )}`;
-    await route.fulfill({ response, body });
+    await route.fulfill({ response, body: direct ? body + transformProbe : body });
   });
   await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30000 });
-  await page.frameLocator('iframe[src*="preview.html"]').locator('.exo-demo-bar').waitFor({ timeout: 30_000 });
+
+  const surface = direct ? 'canvas' : '.exo-demo-bar';
+  await page.frameLocator('iframe[src*="preview.html"]').locator(surface).waitFor({ timeout: 30_000 });
   const frame = page.frames().find(candidate => candidate.url().includes('preview.html'))!;
   await frame.waitForFunction(() => Boolean(window.__b6?.app.scenes.currentScene), null, { timeout: 30000 });
-  await frame.locator('.exo-demo-bar').waitFor();
+
   await page.locator('iframe[src*="preview.html"]').evaluate(
     (element, size) => {
       const f = element as HTMLIFrameElement;
@@ -262,30 +254,9 @@ const exercise = async (page: Page, frame: Frame, slug: string, name: string) =>
   const checks: unknown[] = [];
   await shot(frame, `${name}-startup`);
 
-  if (slug.endsWith('nested-transforms')) {
-    await button(frame, 'Pause / Resume');
-    const a = await inspect(frame);
-    await button(frame, 'Parent +15°');
-    const b = await inspect(frame);
-    assert.deepEqual(b.local, a.local);
-    assert.notDeepEqual(b.world, a.world);
-    const t = b.elapsed;
-    await frame.waitForTimeout(250);
-    assert.equal((await inspect(frame)).elapsed, t);
-    checks.push('parent rotation moves world position only; pause freezes time');
-  }
-
-  if (slug.endsWith('pivot-and-anchor')) {
-    await button(frame, 'Step 15°');
-    const a = await inspect(frame);
-    await button(frame, 'Step 15°');
-    assert.equal((await inspect(frame)).angle, a.angle + 15);
-    await frame.locator('canvas').focus();
-    await page.keyboard.press('ArrowRight');
-    await settle(frame);
-    assert.equal((await inspect(frame)).angle, a.angle + 30);
-    assert.equal((await inspect(frame)).playing, false);
-    checks.push('button and Right each step exactly 15 degrees and pause');
+  if (transformExamples.includes(slug)) {
+    await checkTransformGestures(frame, slug);
+    checks.push('tap pauses, Right steps 15 degrees at a time and Space resumes');
   }
 
   if (slug.endsWith('/masks')) {
