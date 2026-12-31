@@ -9,9 +9,12 @@ import { GUIDE_PROJECTS } from '../src/lib/guide-projects';
 const base = new URL(process.argv[2] ?? 'http://localhost:4321/ExoJS/');
 const root = resolve(import.meta.dirname, '..');
 const refs = new Set<string>();
+
 for (const project of GUIDE_PROJECTS) {
   for (const task of project.tasks) {
-    if (task.example) refs.add(task.example);
+    if (task.example) {
+      refs.add(task.example);
+    }
   }
 }
 

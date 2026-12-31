@@ -8,11 +8,11 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
 import { chapterSources } from '../../lib/guide-sources';
 import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_TERMS } from '../../lib/guide-structure';
-import GuideSidebar from '../GuideSidebar.astro';
-import GuideMeta from '../GuideMeta.astro';
 import GuideCodeTools from '../GuideCodeTools.astro';
 import GuideConnections from '../GuideConnections.astro';
+import GuideMeta from '../GuideMeta.astro';
 import GuidePager from '../GuidePager.astro';
+import GuideSidebar from '../GuideSidebar.astro';
 
 interface Props {
   partSlug: string;

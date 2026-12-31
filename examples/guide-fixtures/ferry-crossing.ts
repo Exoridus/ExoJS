@@ -30,6 +30,7 @@ class Crossing extends Scene {
   private block(width: number, height: number, depth: number, color: number): Mesh3D {
     const mesh = new Mesh3D(this.track(createBox3D(width, height, depth)), this.track(new LitMaterial3D({ color })));
     this.world.addChild(mesh);
+
     return mesh;
   }
 
@@ -57,8 +58,12 @@ class Crossing extends Scene {
           shape: { type: 'box', halfExtents: { x: 1.5, y: 0.24, z: 1.8 } },
         }),
       );
-      if (moving) this.ferry = this.track(new PhysicsBinding3D(body, mesh));
+
+      if (moving) {
+        this.ferry = this.track(new PhysicsBinding3D(body, mesh));
+      }
     }
+
     this.player = this.block(0.78, 1.62, 0.78, 0xfff1cb);
     this.pilot = new CharacterController3D(this.physics, {
       position: spawn,
@@ -80,8 +85,14 @@ class Crossing extends Scene {
   }
 
   override fixedUpdate(dt: Seconds): void {
-    if (this.won) return;
-    if (this.sailing) this.deckX = Math.min(2, this.deckX + 1.6 * dt);
+    if (this.won) {
+      return;
+    }
+
+    if (this.sailing) {
+      this.deckX = Math.min(2, this.deckX + 1.6 * dt);
+    }
+
     this.ferry.body.setTarget(this.target.set(this.deckX, -0.24, 0));
     this.physics.step(dt);
     this.ferry.sync();
@@ -94,8 +105,15 @@ class Crossing extends Scene {
 
     // #region guide:cross
     const p = this.pilot.position;
-    if (p.y < -1.6) this.restart();
-    if (this.pilot.grounded && p.x >= -2.5) this.sailing = true;
+
+    if (p.y < -1.6) {
+      this.restart();
+    }
+
+    if (this.pilot.grounded && p.x >= -2.5) {
+      this.sailing = true;
+    }
+
     this.won = this.pilot.grounded && p.x >= 4.5;
     // #endregion guide:cross
     this.player.position.copy(this.pilot.position);

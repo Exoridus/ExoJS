@@ -1,5 +1,7 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
+import '../../../../styles/guide-code.scss';
+
+import { type CollectionEntry, getCollection } from 'astro:content';
 
 import ExamplePreview from '../../../../components/ExamplePreview.astro';
 import GuideCodeTools from '../../../../components/GuideCodeTools.astro';
@@ -7,7 +9,6 @@ import GuideSidebar from '../../../../components/GuideSidebar.astro';
 import SourceSnippet from '../../../../components/SourceSnippet.astro';
 import DocsLayout from '../../../../layouts/DocsLayout.astro';
 import { GUIDE_PROJECTS, type GuideProject, projectPath } from '../../../../lib/guide-projects';
-import '../../../../styles/guide-code.scss';
 
 export const getStaticPaths = () => GUIDE_PROJECTS.map(project => ({ params: { project: project.id }, props: { project } }));
 interface Props {
@@ -18,9 +19,14 @@ const base = import.meta.env.BASE_URL;
 const titles = new Map<string, string>(
   (await getCollection('guide')).map((entry: CollectionEntry<'guide'>) => [entry.id.replace(/\.mdx?$/u, ''), entry.data.title]),
 );
+
 const titleOf = (path: string): string => {
   const title = titles.get(path);
-  if (!title) throw new Error(`Unknown project chapter: ${path}`);
+
+  if (!title) {
+    throw new Error(`Unknown project chapter: ${path}`);
+  }
+
   return title;
 };
 ---
@@ -77,6 +83,7 @@ const titleOf = (path: string): string => {
       const reused = project.tasks.find(step => step.id === task.reuse);
       const next = project.tasks[index + 1];
       const [chapter, slug] = task.example?.split('/') ?? [];
+
       return (
         <section class="task" id={task.id} aria-labelledby={`title-${task.id}`}>
           <small>

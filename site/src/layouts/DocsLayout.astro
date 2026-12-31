@@ -366,7 +366,9 @@ const isWideVariant = variant === 'wide';
       };
 
       const openSheet = () => {
-        if (!mediaQuery.matches || releaseFocus) return;
+        if (!mediaQuery.matches || releaseFocus) {
+          return;
+        }
         sheet.hidden = false;
         sheet.dataset.open = 'true';
         releaseFocus = activateModalFocus(sheetPanel, closeSheet, () => mobileOpen);
@@ -538,7 +540,9 @@ const isWideVariant = variant === 'wide';
           return;
         }
         button.addEventListener('keydown', event => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+            return;
+          }
           event.preventDefault();
           const contents = event.key === 'Home' || (event.key !== 'End' && button.dataset.guideTab === 'onpage');
           setTab(contents ? 'contents' : 'onpage');

@@ -1,7 +1,7 @@
 import { Application, Color, Scene } from '@codexo/exojs';
-import { Label } from '@codexo/exojs/ui';
 import { type RenderingContext } from '@codexo/exojs/rendering';
 import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/rendering/3d';
+import { Label } from '@codexo/exojs/ui';
 
 class SpatialScene extends Scene {
   private readonly world = this.track(new Node3D('world'));

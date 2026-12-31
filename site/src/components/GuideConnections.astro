@@ -15,6 +15,7 @@ const returns = GUIDE_PROJECTS.flatMap(project =>
 );
 const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
   const index = list.steps.findIndex(step => step.path === chapter);
+
   return index < 0 ? [] : [{ list, index, previous: list.steps[index - 1], next: list.steps[index + 1] }];
 });
 ---
