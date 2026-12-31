@@ -843,18 +843,19 @@ const isWideVariant = variant === 'wide';
     min-height: 0;
   }
 
-  .guide-mobile-sheet__empty {
+  /* The sheet builds its lists in the browser, outside Astro scoping. */
+  .guide-mobile-sheet__panel :global(.guide-mobile-sheet__empty) {
     margin: 0;
     color: var(--color-text-muted);
   }
 
-  .guide-mobile-list__section + .guide-mobile-list__section {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__section + .guide-mobile-list__section) {
     margin-top: var(--s-4);
     padding-top: var(--s-4);
     border-top: 1px solid var(--color-border-soft);
   }
 
-  .guide-mobile-list__heading {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__heading) {
     margin: 0 0 var(--s-2);
     font-size: 0.75rem;
     letter-spacing: 0.08em;
@@ -863,8 +864,8 @@ const isWideVariant = variant === 'wide';
     font-family: var(--f-mono);
   }
 
-  .guide-mobile-list,
-  .guide-mobile-onpage {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list),
+  .guide-mobile-sheet__panel :global(.guide-mobile-onpage) {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -872,37 +873,38 @@ const isWideVariant = variant === 'wide';
     gap: 0.35rem;
   }
 
-  .guide-mobile-list__link,
-  .guide-mobile-onpage__link {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__link),
+  .guide-mobile-sheet__panel :global(.guide-mobile-onpage__link) {
     min-height: 44px;
     border: 1px solid var(--color-border-soft);
     background: var(--color-surface);
     color: var(--color-text);
     text-decoration: none;
-    display: inline-flex;
+    display: flex;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 0.5rem;
     padding: 0.58rem 0.72rem;
   }
 
-  .guide-mobile-list__link[data-active='true'],
-  .guide-mobile-onpage__link[data-active='true'] {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__link[data-active='true']),
+  .guide-mobile-sheet__panel :global(.guide-mobile-onpage__link[data-active='true']) {
     border-color: var(--color-accent-border);
     background: var(--color-accent-soft);
   }
 
-  .guide-mobile-list__num {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__num) {
     color: var(--color-text-faint);
     min-width: 1.6rem;
     font-family: var(--f-mono);
     font-size: 0.75rem;
   }
 
-  .guide-mobile-list__label {
+  .guide-mobile-sheet__panel :global(.guide-mobile-list__label) {
     line-height: 1.35;
   }
 
-  .guide-mobile-onpage__link[data-level='3'] {
+  .guide-mobile-sheet__panel :global(.guide-mobile-onpage__link[data-level='3']) {
     padding-left: 1.5rem;
     color: var(--color-text-muted);
   }

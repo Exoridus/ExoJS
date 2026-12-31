@@ -27,10 +27,14 @@ export const runGuideChecks = async (browser: Browser, baseUrl: string): Promise
     await page.setViewportSize({ width: 390, height: 844 });
     const open = page.locator('[data-guide-mobile-open]');
     await open.click();
+    const firstChapter = page.locator('[data-guide-mobile-contents] a').first();
+    assert(await firstChapter.evaluate(link => link.getBoundingClientRect().height >= 44), 'Small chapter touch target');
     await page.locator('#guide-tab-contents').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#guide-tab-onpage').getAttribute('aria-selected'), 'true');
-    await page.locator('[data-guide-mobile-onpage] a[href="#hud"]').waitFor();
+    const task = page.locator('[data-guide-mobile-onpage] a[href="#hud"]');
+    await task.waitFor();
+    assert(await task.evaluate(link => link.getBoundingClientRect().height >= 44), 'Small task touch target');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.activeElement?.hasAttribute('data-guide-mobile-open'));
     await page.setViewportSize({ width: 1440, height: 900 });
