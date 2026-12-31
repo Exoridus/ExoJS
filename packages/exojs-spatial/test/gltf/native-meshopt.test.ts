@@ -347,3 +347,96 @@ test('both index sequence baselines survive a cancellation checkpoint', async ()
   const actual = await native.decodeGltfBufferAsync(count, 4, stream, 'INDICES', 'NONE', new AbortController().signal);
   expect(Buffer.compare(actual, expected)).toBe(0);
 });
+
+test('escapes scatter into every row for each packed width', async () => {
+  // v1 control 1 selects widths 1, 2 and 4 with selectors 0, 1 and 2. The other three lanes stay zero.
+  for (const [selector, bits] of [1, 2, 4].entries()) {
+    const literal = (1 << bits) - 1;
+
+    for (let mask = 0; mask < 1 << 16; mask += 251) {
+      const packed = new Uint8Array(bits * 2);
+      const escapes: number[] = [];
+
+      for (let row = 0; row < 16; ++row) {
+        const escaped = (mask >> row) & 1;
+        const delta = escaped ? literal : row % literal;
+        const shift = bits === 1 ? row % 8 : 8 - bits - ((row * bits) % 8);
+        packed[(row * bits) >> 3]! |= delta << shift;
+
+        if (escaped) {
+          escapes.push(255 - row * 13);
+        }
+      }
+
+      await compare(16, 4, Uint8Array.of(0xa1, 0xa9, selector, ...packed, ...escapes, ...new Uint8Array(24)), attributes);
+    }
+  }
+});
+
+test('a timer can cancel a long decode between checkpoints', async () => {
+  const count = 1 << 22;
+  const source = new Uint8Array(count + 5);
+  source[0] = 0xd1;
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 0);
+  await expect(native.decodeGltfBufferAsync(count, 2, source, 'INDICES', 'NONE', controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+});
+
+test('sync and signalled paths agree across all modes, filters and sparse or all-literal v0 lanes', async () => {
+  const signal = new AbortController().signal;
+  // Sparse v0 attribute block (only low two byte lanes live) and all-literal v0 block (every selector is 3).
+  const count = 128;
+  const sparse = new Uint8Array(count * 8);
+  const literal = new Uint8Array(count * 8);
+  let seed = 42;
+
+  for (let i = 0; i < count; ++i) {
+    sparse[i * 8] = (i * 5) & 0xff;
+    sparse[i * 8 + 1] = (i * 11) & 0xff;
+    sparse[i * 8 + 4] = (i * 3) & 0xff;
+    sparse[i * 8 + 5] = (i * 7) & 0xff;
+
+    for (let b = 0; b < 8; ++b) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      literal[i * 8 + b] = seed >>> 24;
+    }
+  }
+
+  for (const raw of [sparse, literal]) {
+    const encoded = MeshoptEncoder.encodeGltfBuffer(raw, count, 8, 'ATTRIBUTES', 0);
+    const syncOut = await native.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE');
+    const asyncOut = await native.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE', signal);
+    const expected = await MeshoptDecoder.decodeGltfBufferAsync(count, 8, encoded, 'ATTRIBUTES', 'NONE');
+    expect(Buffer.compare(syncOut, expected)).toBe(0);
+    expect(Buffer.compare(asyncOut, expected)).toBe(0);
+  }
+});
+
+test('returns little-endian bytes from native words and preserves narrow filter component order', async () => {
+  // Hand-authored bytes keep both sides independent of the host and encoder byte order.
+  const check = async (count: number, stride: number, stream: Uint8Array, mode: string, filter: string, expected: number[]) => {
+    for (const signal of [undefined, new AbortController().signal]) {
+      const result = await native.decodeGltfBufferAsync(count, stride, stream, mode, filter, signal);
+      expect([...result]).toEqual(expected);
+    }
+  };
+
+  await check(2, 2, Uint8Array.of(0xd1, 4, 4, 0, 0, 0, 0), 'INDICES', 'NONE', [1, 0, 2, 0]);
+  await check(3, 4, Uint8Array.of(0xe1, 0xf0, ...new Uint8Array(16)), 'TRIANGLES', 'NONE', [0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]);
+
+  const seed = async (filter: string, bytes: number[], expected: number[]) => {
+    const controls = bytes.length / 4;
+    const source = new Uint8Array(1 + controls + 24);
+    source[0] = 0xa1;
+    source.fill(0xaa, 1, 1 + controls);
+    source.set(bytes, source.length - controls - bytes.length);
+    await check(1, bytes.length, source, attributes, filter, expected);
+  };
+
+  await seed('NONE', [1, 2, 3, 4], [1, 2, 3, 4]);
+  await seed('OCTAHEDRAL', [4, 0, 7, 171], [102, 0, 76, 171]);
+  await seed('COLOR', [52, 18, 1, 0, 2, 0, 255, 255], [51, 18, 54, 18, 49, 18, 255, 255]);
+  await seed('EXPONENTIAL', [1, 0, 0, 0], [0, 0, 128, 63]);
+});

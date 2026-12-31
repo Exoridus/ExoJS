@@ -3,58 +3,42 @@ import { checkAbort } from '../gltfChecks';
 /** Only the payload is readable through the cursor. Tail tables and padding are separate. */
 export class MeshoptStream {
   public readonly data: DataView;
+  public readonly bytes: Uint8Array;
+  public readonly end: number;
   private _offset = 1;
 
-  public constructor(
-    source: Uint8Array,
-    private readonly _end: number,
-    minimum: number,
-  ) {
-    if (_end < 1 + minimum) {
+  public constructor(source: Uint8Array, end: number, minimum: number) {
+    if (end < 1 + minimum) {
       throw new Error('Truncated meshopt stream.');
     }
 
+    this.bytes = source;
+    this.end = end;
     this.data = new DataView(source.buffer, source.byteOffset, source.byteLength);
   }
 
   public take(size: number): number {
     const start = this._offset;
-    this._offset += size;
-
-    if (this._offset > this._end) {
-      throw new Error('Truncated meshopt payload.');
-    }
+    this.seek(start + size);
 
     return start;
   }
 
-  public byte(): number {
-    return this.data.getUint8(this.take(1));
+  public get offset(): number {
+    return this._offset;
   }
 
-  public varint(): number {
-    const first = this.byte();
-
-    if (first < 128) {
-      return first;
+  /** Commit a cursor that advanced through a local variable. */
+  public seek(offset: number): void {
+    if (offset > this.end) {
+      throw new Error('Truncated meshopt payload.');
     }
 
-    let value = first & 127;
-
-    for (let shift = 7; shift <= 28; shift += 7) {
-      const byte = this.byte();
-      value |= (byte & 127) << shift;
-
-      if (byte < 128) {
-        return value;
-      }
-    }
-
-    throw new Error('Unterminated meshopt varint.');
+    this._offset = offset;
   }
 
   public finish(): void {
-    if (this._offset !== this._end) {
+    if (this._offset !== this.end) {
       throw new Error('Trailing meshopt payload.');
     }
   }
@@ -62,10 +46,18 @@ export class MeshoptStream {
 
 export const unzig = (value: number): number => (value >>> 1) ^ -(value & 1);
 
-// A microtask alone cannot admit cancellation from a timer or a UI event.
+// A microtask alone cannot admit cancellation from a timer or a UI event. Nested timers wait at
+// least 4 ms each. An open port would keep a server process alive.
 export const yieldMeshopt = async (signal: AbortSignal): Promise<void> => {
   await new Promise<void>(resolve => {
-    setTimeout(resolve, 0);
+    const { port1, port2 } = new MessageChannel();
+
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+
+    port2.postMessage(null);
   });
   checkAbort(signal);
 };

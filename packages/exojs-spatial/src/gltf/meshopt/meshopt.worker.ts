@@ -1,20 +1,21 @@
+import { LANE_WORDS } from './meshoptAttributes';
 import type { GltfMeshoptBuffer } from './meshoptCodec';
-import { NativeMeshoptDecoder } from './NativeMeshoptDecoder';
+import { decodeNativeMeshoptSync } from './NativeMeshoptDecoder';
 
 const worker = globalThis as unknown as {
   onmessage: (event: MessageEvent<{ id: number; views: GltfMeshoptBuffer[] }>) => void;
   postMessage: (message: unknown, transfer?: Transferable[]) => void;
 };
 
-const decoder = new NativeMeshoptDecoder();
+const lanes = new Int32Array(LANE_WORDS);
 
-worker.onmessage = async ({ data: { id, views } }) => {
+worker.onmessage = ({ data: { id, views } }) => {
   const outputs: Uint8Array[] = [];
 
   try {
     for (const { count, stride, source, mode, filter } of views) {
-      // A worker has one owner at a time. Cancellation terminates it, so no timer yields are needed.
-      outputs.push(await decoder.decodeGltfBufferAsync(count, stride, source, mode, filter));
+      // A worker has one owner at a time. Cancellation terminates it, so synchronous decode needs no timer yields.
+      outputs.push(decodeNativeMeshoptSync(count, stride, source, mode, filter, lanes));
     }
 
     worker.postMessage(
