@@ -6,7 +6,8 @@ import wgslChunk from '#vfx/shaders/chunks/fluid-maccormack.wgsl';
 import fragment from '#vfx/shaders/fluid.frag';
 import wgsl from '#vfx/shaders/fluid.wgsl';
 
-import type { FluidField, FluidTransport } from './FluidField';
+import { scalarTransports } from './fluidImplementations';
+import type { FluidField } from './FluidField';
 import { GpuField } from './GpuField';
 
 // Exact statements of the native solver the correction attaches to; a mismatch fails loudly
@@ -61,10 +62,14 @@ const createFilter = (field: FluidField, scratch: GpuField): ShaderFilter => {
  * additional field pair per step. Assign one instance to one field, which then owns it; importing
  * this class is the only way the correction reaches a bundle.
  */
-export class MacCormackAdvection implements FluidTransport {
+export class MacCormackAdvection {
   private _scratch: GpuField | null = null;
   private _filter: ShaderFilter | null = null;
   private _destroyed = false;
+
+  public constructor() {
+    scalarTransports.add(this);
+  }
 
   public get memoryBytes(): number {
     return this._scratch === null ? 0 : this._scratch.width * this._scratch.height * 16;

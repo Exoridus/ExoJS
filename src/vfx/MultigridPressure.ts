@@ -4,7 +4,8 @@ import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import fragment from '#vfx/shaders/vfx-fluid-multigrid.frag';
 import wgsl from '#vfx/shaders/vfx-fluid-multigrid.wgsl';
 
-import type { FluidField, FluidPressureSolver } from './FluidField';
+import { pressureSolvers } from './fluidImplementations';
+import type { FluidField } from './FluidField';
 import { validateFluidNumber } from './fluidValidation';
 import { GpuField } from './GpuField';
 
@@ -38,7 +39,7 @@ const coarsestSweeps = 4;
  * field's cells in one RGBA16F pair per level. Assign one instance to one field,
  * which then owns it; importing this class is the only way the solver reaches a bundle.
  */
-export class MultigridPressure implements FluidPressureSolver {
+export class MultigridPressure {
   public readonly cycles: number;
   private readonly _levels: GpuField[] = [];
   private _filter: ShaderFilter | null = null;
@@ -53,6 +54,7 @@ export class MultigridPressure implements FluidPressureSolver {
     }
 
     this.cycles = cycles;
+    pressureSolvers.add(this);
   }
 
   public get memoryBytes(): number {

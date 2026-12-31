@@ -8,7 +8,8 @@ import { RenderBackendType } from '#rendering/RenderBackendType';
 
 import wgsl from '#vfx/shaders/vfx-fluid-pressure.wgsl';
 
-import type { FluidField, FluidPressureSolver } from './FluidField';
+import { pressureSolvers } from './fluidImplementations';
+import type { FluidField } from './FluidField';
 import { validateFluidNumber } from './fluidValidation';
 
 /** Pressure execution strategy of a {@link ComputePressure} solver. */
@@ -42,7 +43,7 @@ export interface ComputePressureOptions {
  * The strategy resolves once per solver and is reported by {@link resolvedStrategy} after the first solve.
  * Assign one instance to one field; importing this class is the only way the compute solver reaches a bundle.
  */
-export class ComputePressure implements FluidPressureSolver {
+export class ComputePressure {
   public readonly iterations: number;
   public readonly sweepsPerDispatch: number;
   public readonly strategy: ComputePressureStrategy;
@@ -69,6 +70,7 @@ export class ComputePressure implements FluidPressureSolver {
     ) {
       throw new RangeError('Invalid ComputePressure options.');
     }
+    pressureSolvers.add(this);
   }
 
   /** The strategy in use, known after the first solve. */

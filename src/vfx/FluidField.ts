@@ -13,28 +13,22 @@ import { FluidSource, type FluidSourceOptions } from './FluidSource';
 import { validateFluidNumber, validateFluidResolution } from './fluidValidation';
 import { GpuField, type GpuFieldBounds } from './GpuField';
 
-/**
- * Scalar transport strategy assigned through {@link FluidFieldOptions.advection}. Obtain one from
- * {@link MacCormackAdvection}; the field owns and destroys the strategy assigned to it.
- */
-export interface FluidTransport {
-  readonly memoryBytes: number;
-  /** @internal */
-  transportScalars(field: FluidField, backend: RenderBackend): void;
-  destroy(): void;
-}
+import type { ComputePressure } from './ComputePressure';
+import type { MacCormackAdvection } from './MacCormackAdvection';
+import type { MultigridPressure } from './MultigridPressure';
+import { pressureSolvers, scalarTransports } from './fluidImplementations';
 
-/**
- * Pressure solver assigned through {@link FluidFieldOptions.pressureSolver}. Obtain one from
- * {@link MultigridPressure}; the field owns and destroys the solver assigned to it.
- */
-export interface FluidPressureSolver {
-  readonly memoryBytes: number;
-  readonly renderTextures: number;
-  /** @internal */
-  solvePressure(field: FluidField, backend: RenderBackend): void;
-  destroy(): void;
-}
+/** Optional transport owned by its field. */
+export type FluidTransport = MacCormackAdvection;
+
+/** Native pressure implementations owned by their field. Omit for Jacobi. */
+export type FluidPressureSolver = MultigridPressure | ComputePressure;
+
+const validateTransport = (value: FluidTransport | null): void => {
+  if (value !== null && (!scalarTransports.has(value) || typeof value.transportScalars !== 'function')) {
+    throw new TypeError('Expected a MacCormackAdvection instance.');
+  }
+};
 
 /** Bounded simulation controls; resolutions are independent of camera size and DPR. */
 export interface FluidFieldOptions {
@@ -185,8 +179,14 @@ export class FluidField {
     this.fixedStep = validateFluidNumber(options.fixedStep ?? 1 / 60, 'fixedStep', 1 / 240, 1 / 20);
     this.maxSubsteps = validateInteger(options.maxSubsteps ?? 4, 'maxSubsteps', 1, 8);
     this._pressureIterations = validateInteger(options.pressureIterations ?? 32, 'pressureIterations', 4, 128);
-    this._advection = options.advection ?? null;
-    this.pressureSolver = options.pressureSolver ?? null;
+    const advection = options.advection ?? null;
+    const solver = options.pressureSolver ?? null;
+    validateTransport(advection);
+    if (solver !== null && (!pressureSolvers.has(solver) || typeof solver.solvePressure !== 'function')) {
+      throw new TypeError('Expected a MultigridPressure or ComputePressure instance.');
+    }
+    this._advection = advection;
+    this.pressureSolver = solver;
     this.velocityDissipation = options.velocityDissipation ?? 0.12;
     this.densityDissipation = options.densityDissipation ?? 0.2;
     this.temperatureDissipation = options.temperatureDissipation ?? 1.2;
@@ -274,6 +274,7 @@ export class FluidField {
   public set advection(value: FluidTransport | null) {
     this._assertLive();
 
+    validateTransport(value);
     if (value !== this._advection) {
       this._advection?.destroy();
       this._advection = value;

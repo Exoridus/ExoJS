@@ -1,3 +1,4 @@
+import { MacCormackAdvection } from '../../../src/vfx/MacCormackAdvection';
 import { Signal } from '@codexo/exojs';
 import { type RenderBackend } from '@codexo/exojs/rendering/sdk';
 import { type DataTexture, RenderTexture, ShaderFilter } from '@codexo/exojs/rendering';
@@ -350,8 +351,12 @@ describe('Independent pressure qualification reference', () => {
   test('owns its scalar transport strategy and accounts for its memory', () => {
     const field = new FluidField({ width: 16, height: 16 });
     const baseline = field.stats.memoryBytes;
-    const first = { memoryBytes: 512, transportScalars: vi.fn(), destroy: vi.fn() };
-    const second = { memoryBytes: 256, transportScalars: vi.fn(), destroy: vi.fn() };
+    const first = new MacCormackAdvection();
+    const second = new MacCormackAdvection();
+    vi.spyOn(first, 'memoryBytes', 'get').mockReturnValue(512);
+    vi.spyOn(second, 'memoryBytes', 'get').mockReturnValue(256);
+    vi.spyOn(first, 'destroy');
+    vi.spyOn(second, 'destroy');
 
     field.advection = first;
     expect(field.stats.memoryBytes).toBe(baseline + 512);
@@ -403,4 +408,17 @@ describe('MultigridPressure', () => {
     expect(() => new MultigridPressure({ cycles: 1.5 })).toThrow(RangeError);
     expect(new MultigridPressure().cycles).toBe(2);
   });
+});
+
+test('rejects incomplete native solvers at admission without taking ownership', () => {
+  const impostor = { memoryBytes: 0, renderTextures: 0, destroy: vi.fn() };
+  expect(() => new FluidField({ pressureSolver: impostor as never })).toThrow(/Pressure/);
+  expect(() => new FluidField({ advection: impostor as never })).toThrow(/Advection/);
+  const field = new FluidField();
+  expect(() => {
+    field.advection = impostor as never;
+  }).toThrow(/Advection/);
+  expect(field.advection).toBeNull();
+  field.destroy();
+  expect(impostor.destroy).not.toHaveBeenCalled();
 });
