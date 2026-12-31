@@ -52,9 +52,7 @@ export const assertNumericNormalTexture = (texture: Texture): void => {
   const colorSpace = texture.colorSpace;
 
   if (colorSpace !== 'none') {
-    throw new Error(
-      `Normal map colorSpace "${colorSpace}" would decode or premultiply numeric XYZ channels. ` + "Use colorSpace: 'none' or DataTexture.",
-    );
+    throw new Error(`Normal map colorSpace "${colorSpace}" is invalid. Use 'none'.`);
   }
 };
 

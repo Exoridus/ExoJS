@@ -18,36 +18,36 @@ export class CustomLightingBackend implements LightingBackend {
   public activeLightCount = 0;
   public activeSurfaceCount = 0;
 
-  private readonly _renderer: LightingRenderer;
-  private _attached = false;
+  readonly #renderer: LightingRenderer;
+  #attached = false;
 
   public constructor(renderer: LightingRenderer) {
-    this._renderer = renderer;
+    this.#renderer = renderer;
   }
 
   public get castsShadows(): boolean {
-    return this._renderer.castsShadows ?? false;
+    return this.#renderer.castsShadows ?? false;
   }
 
   public collectRegion(out: Rectangle, directional?: boolean): boolean {
-    return this._renderer.collectRegion?.(out, directional) ?? false;
+    return this.#renderer.collectRegion?.(out, directional) ?? false;
   }
 
   public publish(lights: readonly Light[], ambient: Color, occluders: OccluderView, surfaces: readonly NormalSurface[]): void {
-    this._renderer.publish(lights, ambient, occluders, surfaces);
+    this.#renderer.publish(lights, ambient, occluders, surfaces);
     this.activeLightCount = lights.length;
     this.activeSurfaceCount = surfaces.length;
   }
 
   public attach(): void {
-    if (this._attached) {
+    if (this.#attached) {
       return;
     }
 
-    this._attached = true;
+    this.#attached = true;
 
     try {
-      this._renderer.attach();
+      this.#renderer.attach();
     } catch (error) {
       this.detach();
 
@@ -56,9 +56,9 @@ export class CustomLightingBackend implements LightingBackend {
   }
 
   public detach(): void {
-    if (this._attached) {
-      this._attached = false;
-      this._renderer.detach();
+    if (this.#attached) {
+      this.#attached = false;
+      this.#renderer.detach();
     }
   }
 
@@ -66,7 +66,7 @@ export class CustomLightingBackend implements LightingBackend {
     try {
       this.detach();
     } finally {
-      this._renderer.destroy();
+      this.#renderer.destroy();
     }
   }
 }

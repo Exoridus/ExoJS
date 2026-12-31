@@ -56,45 +56,45 @@ export class ParticleGlState {
   public lastUploadBytes = 0;
   public lastUploadCount = 0;
   public lastDispatchCount = 0;
-  private _pendingUploadBytes = 0;
-  private _pendingUploadCount = 0;
+  #pendingUploadBytes = 0;
+  #pendingUploadCount = 0;
 
-  private readonly _buffers: WebGLBuffer[] = [];
-  private readonly _vaos: WebGLVertexArrayObject[] = [];
-  private readonly _feedbacks: WebGLTransformFeedback[] = [];
-  private readonly _textures: WebGLTexture[] = [];
-  private readonly _textureUniforms: Array<WebGLUniformLocation | null> = [];
-  private readonly _oldTextures: Array<WebGLTexture | null> = [];
-  private readonly _oldSamplers: Array<WebGLSampler | null> = [];
-  private readonly _expirySlots: number[] = [];
-  private readonly _markerSlots: number[] = [];
-  private readonly _uploadCapacity: number;
-  private readonly _scratchFloats: Float32Array<ArrayBuffer>;
-  private readonly _scratchUints: Uint32Array<ArrayBuffer>;
-  private readonly _expiry = new Float32Array([1]);
-  private readonly _staging: StagingSlot[] = [];
-  private readonly _staged: StagingSlot[] = [];
-  private _delivery: Promise<void> = Promise.resolve();
-  private _backlog: WebGLBuffer | null = null;
-  private _backlogCount = 0;
-  private _frames: WebGLTexture | null = null;
-  private _frameCount = 1;
-  private _program: WebGLProgram | null = null;
-  private _dtUniform: WebGLUniformLocation | null = null;
-  private _framesUniform: WebGLUniformLocation | null = null;
-  private _frameCountUniform: WebGLUniformLocation | null = null;
-  private _modules: ModuleSlot[] = [];
-  private _current = 0;
-  private _destroyed = false;
-  private _oldProgram: WebGLProgram | null = null;
-  private _oldVao: WebGLVertexArrayObject | null = null;
-  private _oldBuffer: WebGLBuffer | null = null;
-  private _oldRead: WebGLBuffer | null = null;
-  private _oldWrite: WebGLBuffer | null = null;
-  private _oldFeedback: WebGLTransformFeedback | null = null;
-  private _oldFeedbackBuffer: WebGLBuffer | null = null;
-  private _oldActiveTexture = 0;
-  private _oldDiscard = false;
+  readonly #buffers: WebGLBuffer[] = [];
+  readonly #vaos: WebGLVertexArrayObject[] = [];
+  readonly #feedbacks: WebGLTransformFeedback[] = [];
+  readonly #textures: WebGLTexture[] = [];
+  readonly #textureUniforms: Array<WebGLUniformLocation | null> = [];
+  readonly #oldTextures: Array<WebGLTexture | null> = [];
+  readonly #oldSamplers: Array<WebGLSampler | null> = [];
+  readonly #expirySlots: number[] = [];
+  readonly #markerSlots: number[] = [];
+  readonly #uploadCapacity: number;
+  readonly #scratchFloats: Float32Array<ArrayBuffer>;
+  readonly #scratchUints: Uint32Array<ArrayBuffer>;
+  readonly #expiry = new Float32Array([1]);
+  readonly #staging: StagingSlot[] = [];
+  readonly #staged: StagingSlot[] = [];
+  #delivery: Promise<void> = Promise.resolve();
+  #backlog: WebGLBuffer | null = null;
+  #backlogCount = 0;
+  #frames: WebGLTexture | null = null;
+  #frameCount = 1;
+  #program: WebGLProgram | null = null;
+  #dtUniform: WebGLUniformLocation | null = null;
+  #framesUniform: WebGLUniformLocation | null = null;
+  #frameCountUniform: WebGLUniformLocation | null = null;
+  #modules: ModuleSlot[] = [];
+  #current = 0;
+  #destroyed = false;
+  #oldProgram: WebGLProgram | null = null;
+  #oldVao: WebGLVertexArrayObject | null = null;
+  #oldBuffer: WebGLBuffer | null = null;
+  #oldRead: WebGLBuffer | null = null;
+  #oldWrite: WebGLBuffer | null = null;
+  #oldFeedback: WebGLTransformFeedback | null = null;
+  #oldFeedbackBuffer: WebGLBuffer | null = null;
+  #oldActiveTexture = 0;
+  #oldDiscard = false;
 
   public constructor(
     public readonly gl: WebGL2RenderingContext,
@@ -105,9 +105,9 @@ export class ParticleGlState {
     textureFrame: Rectangle,
     reportsDeaths = false,
   ) {
-    this._uploadCapacity = Math.min(capacity, uploadBatchSize);
-    this._scratchFloats = new Float32Array(this._uploadCapacity * strideWords);
-    this._scratchUints = new Uint32Array(this._scratchFloats.buffer, this._scratchFloats.byteOffset, this._scratchFloats.length);
+    this.#uploadCapacity = Math.min(capacity, uploadBatchSize);
+    this.#scratchFloats = new Float32Array(this.#uploadCapacity * strideWords);
+    this.#scratchUints = new Uint32Array(this.#scratchFloats.buffer, this.#scratchFloats.byteOffset, this.#scratchFloats.length);
 
     if (gl.getParameter(gl.MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS) < 21 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 11) {
       throw new Error('Particle transform feedback requires 21 interleaved components and 11 vertex attributes.');
@@ -117,14 +117,14 @@ export class ParticleGlState {
 
     try {
       for (let i = 0; i < 2; i++) {
-        const buffer = this._require(gl.createBuffer());
+        const buffer = this.#require(gl.createBuffer());
 
-        this._buffers.push(buffer);
+        this.#buffers.push(buffer);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, capacity * stride, gl.DYNAMIC_COPY);
-        const vao = this._require(gl.createVertexArray());
+        const vao = this.#require(gl.createVertexArray());
 
-        this._vaos.push(vao);
+        this.#vaos.push(vao);
         gl.bindVertexArray(vao);
         const attributes = [
           [2, 0],
@@ -152,14 +152,14 @@ export class ParticleGlState {
           }
         }
 
-        const feedback = this._require(gl.createTransformFeedback());
+        const feedback = this.#require(gl.createTransformFeedback());
 
-        this._feedbacks.push(feedback);
+        this.#feedbacks.push(feedback);
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, feedback);
         gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buffer);
       }
 
-      this._frames = this._require(gl.createTexture());
+      this.#frames = this.#require(gl.createTexture());
     } catch (error) {
       this.destroy();
 
@@ -179,11 +179,11 @@ export class ParticleGlState {
   }
 
   public get instanceBuffer(): WebGLBuffer {
-    return this._buffers[this._current]!;
+    return this.#buffers[this.#current]!;
   }
 
   public get destroyed(): boolean {
-    return this._destroyed;
+    return this.#destroyed;
   }
 
   public setProgram(modules: readonly ParticleUpdateModule[], reportsDeaths = false): void {
@@ -225,12 +225,12 @@ export class ParticleGlState {
 
     try {
       this._deleteProgram();
-      this._program = program;
+      this.#program = program;
       gl.useProgram(program);
-      this._dtUniform = gl.getUniformLocation(program, 'u_dt');
-      this._framesUniform = gl.getUniformLocation(program, 'u_frames');
-      this._frameCountUniform = gl.getUniformLocation(program, 'u_frameCount');
-      this._modules = contributions.map((contribution, index) => {
+      this.#dtUniform = gl.getUniformLocation(program, 'u_dt');
+      this.#framesUniform = gl.getUniformLocation(program, 'u_frames');
+      this.#frameCountUniform = gl.getUniformLocation(program, 'u_frameCount');
+      this.#modules = contributions.map((contribution, index) => {
         const data = new DataView(new ArrayBuffer(Math.max(4, getWgslUniformByteSize(contribution.uniforms ?? []))));
         let offset = 0;
         const fields = (contribution.uniforms ?? []).map(field => {
@@ -264,15 +264,15 @@ export class ParticleGlState {
         return { module, contribution, data, fields };
       });
 
-      if (reportsDeaths && !this._backlog) {
-        this._backlog = this._require(gl.createBuffer());
-        gl.bindBuffer(gl.COPY_WRITE_BUFFER, this._backlog);
+      if (reportsDeaths && !this.#backlog) {
+        this.#backlog = this.#require(gl.createBuffer());
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, this.#backlog);
         gl.bufferData(gl.COPY_WRITE_BUFFER, this.capacity * stride, gl.DYNAMIC_COPY);
 
         for (let i = 0; i < 3; i++) {
-          const buffer = this._require(gl.createBuffer());
+          const buffer = this.#require(gl.createBuffer());
 
-          this._staging.push({ buffer, data: new ArrayBuffer(this.capacity * stride), sync: null, count: 0 });
+          this.#staging.push({ buffer, data: new ArrayBuffer(this.capacity * stride), sync: null, count: 0 });
           gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
           gl.bufferData(gl.COPY_WRITE_BUFFER, this.capacity * stride, gl.STREAM_READ);
         }
@@ -289,7 +289,7 @@ export class ParticleGlState {
   }
 
   public refreshFrames(frames: readonly Rectangle[], texture: Texture, textureFrame: Rectangle): void {
-    if (this._destroyed) {
+    if (this.#destroyed) {
       return;
     }
 
@@ -320,10 +320,10 @@ export class ParticleGlState {
 
     try {
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this._frames);
+      gl.bindTexture(gl.TEXTURE_2D, this.#frames);
       this._textureParameters();
       this._uploadPixels(gl.RGBA32F, count, gl.RGBA, gl.FLOAT, data);
-      this._frameCount = count;
+      this.#frameCount = count;
     } finally {
       this._restore();
     }
@@ -343,7 +343,7 @@ export class ParticleGlState {
         if (first < 0) {
           first = slot;
           last = slot;
-        } else if (last - first + 1 < this._uploadCapacity && (slot === last + 1 || slot === first - 1)) {
+        } else if (last - first + 1 < this.#uploadCapacity && (slot === last + 1 || slot === first - 1)) {
           first = Math.min(first, slot);
           last = Math.max(last, slot);
         } else {
@@ -362,8 +362,8 @@ export class ParticleGlState {
   }
 
   private _uploadRange(storage: ParticleStorage, first: number, count: number): void {
-    const f = this._scratchFloats;
-    const u = this._scratchUints;
+    const f = this.#scratchFloats;
+    const u = this.#scratchUints;
 
     for (let i = 0; i < count; i++) {
       const slot = first + i;
@@ -389,20 +389,20 @@ export class ParticleGlState {
     }
 
     this.gl.bufferSubData(this.gl.ARRAY_BUFFER, first * stride, f, 0, count * strideWords);
-    this._pendingUploadBytes += count * stride;
-    this._pendingUploadCount++;
+    this.#pendingUploadBytes += count * stride;
+    this.#pendingUploadCount++;
   }
 
   public uploadExpiry(slot: number, report = true): void {
-    this._markerSlots.push(slot);
+    this.#markerSlots.push(slot);
 
     if (report) {
-      this._expirySlots.push(slot);
+      this.#expirySlots.push(slot);
     }
   }
 
   private _flushExpiries(): void {
-    if (this._markerSlots.length === 0) {
+    if (this.#markerSlots.length === 0) {
       return;
     }
 
@@ -410,46 +410,46 @@ export class ParticleGlState {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
 
-    for (const slot of this._markerSlots) {
-      gl.bufferSubData(gl.ARRAY_BUFFER, slot * stride + 64, this._expiry);
+    for (const slot of this.#markerSlots) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, slot * stride + 64, this.#expiry);
       this.lastUploadBytes += 4;
       this.lastUploadCount++;
     }
 
-    this._markerSlots.length = 0;
+    this.#markerSlots.length = 0;
   }
 
   /** Advances simulation and returns whether a death batch was staged, including any earlier backlog. */
   public dispatch(dt: number, liveCount: number, _pendingDeathCount = 0): boolean {
-    if (this._destroyed || !this._program || this.gl.isContextLost()) {
+    if (this.#destroyed || !this.#program || this.gl.isContextLost()) {
       return false;
     }
 
     const gl = this.gl;
 
-    this.lastUploadBytes = this._pendingUploadBytes;
-    this.lastUploadCount = this._pendingUploadCount;
+    this.lastUploadBytes = this.#pendingUploadBytes;
+    this.lastUploadCount = this.#pendingUploadCount;
     this.lastDispatchCount = 0;
-    this._pendingUploadBytes = 0;
-    this._pendingUploadCount = 0;
-    this._capture(this._textures.length + 1);
+    this.#pendingUploadBytes = 0;
+    this.#pendingUploadCount = 0;
+    this._capture(this.#textures.length + 1);
 
     try {
       this._flushExpiries();
-      gl.useProgram(this._program);
-      gl.uniform1f(this._dtUniform, dt);
-      gl.uniform1ui(this._frameCountUniform, this._frameCount);
-      gl.uniform1i(this._framesUniform, 0);
+      gl.useProgram(this.#program);
+      gl.uniform1f(this.#dtUniform, dt);
+      gl.uniform1ui(this.#frameCountUniform, this.#frameCount);
+      gl.uniform1i(this.#framesUniform, 0);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this._frames);
+      gl.bindTexture(gl.TEXTURE_2D, this.#frames);
 
-      for (let i = 0; i < this._textures.length; i++) {
+      for (let i = 0; i < this.#textures.length; i++) {
         gl.activeTexture(gl.TEXTURE0 + i + 1);
-        gl.bindTexture(gl.TEXTURE_2D, this._textures[i]!);
-        gl.uniform1i(this._textureUniforms[i]!, i + 1);
+        gl.bindTexture(gl.TEXTURE_2D, this.#textures[i]!);
+        gl.uniform1i(this.#textureUniforms[i]!, i + 1);
       }
 
-      for (const slot of this._modules) {
+      for (const slot of this.#modules) {
         slot.module.writeUniforms?.(slot.data, 0, dt);
 
         for (const field of slot.fields) {
@@ -468,22 +468,22 @@ export class ParticleGlState {
       }
 
       if (liveCount > 0) {
-        const next = 1 - this._current;
+        const next = 1 - this.#current;
 
-        gl.bindVertexArray(this._vaos[this._current]!);
-        gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this._feedbacks[next]!);
+        gl.bindVertexArray(this.#vaos[this.#current]!);
+        gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this.#feedbacks[next]!);
         gl.enable(gl.RASTERIZER_DISCARD);
         gl.beginTransformFeedback(gl.POINTS);
         gl.drawArrays(gl.POINTS, 0, liveCount);
         this.lastDispatchCount++;
         gl.endTransformFeedback();
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
-        this._current = next;
+        this.#current = next;
       }
 
       const staged = this._stageDeaths();
 
-      this._expirySlots.length = 0;
+      this.#expirySlots.length = 0;
 
       return staged;
     } finally {
@@ -492,10 +492,10 @@ export class ParticleGlState {
   }
 
   public readDeaths(consume: (records: readonly ParticleDeathRecord[]) => void): Promise<void> {
-    const slot = this._staged.shift();
+    const slot = this.#staged.shift();
 
     if (!slot) {
-      return this._delivery;
+      return this.#delivery;
     }
 
     const sync = slot.sync;
@@ -506,7 +506,7 @@ export class ParticleGlState {
       }
 
       try {
-        while (!this._destroyed && slot.sync === sync) {
+        while (!this.#destroyed && slot.sync === sync) {
           const status = this.gl.clientWaitSync(sync, 0, 0);
 
           if (status === this.gl.WAIT_FAILED) {
@@ -522,7 +522,7 @@ export class ParticleGlState {
           });
         }
 
-        if (this._destroyed || slot.sync !== sync) {
+        if (this.#destroyed || slot.sync !== sync) {
           return;
         }
 
@@ -568,9 +568,9 @@ export class ParticleGlState {
       }
     };
 
-    const result = this._delivery.then(deliver, deliver);
+    const result = this.#delivery.then(deliver, deliver);
 
-    this._delivery = result.catch(() => {
+    this.#delivery = result.catch(() => {
       // A failed consumer must not prevent subsequent batches from releasing their resources.
     });
 
@@ -578,71 +578,71 @@ export class ParticleGlState {
   }
 
   public destroy(): void {
-    if (this._destroyed) {
+    if (this.#destroyed) {
       return;
     }
 
-    this._destroyed = true;
+    this.#destroyed = true;
     this._deleteProgram();
     this._deleteDeaths();
 
-    for (const vao of this._vaos) {
+    for (const vao of this.#vaos) {
       this.gl.deleteVertexArray(vao);
     }
 
-    for (const feedback of this._feedbacks) {
+    for (const feedback of this.#feedbacks) {
       this.gl.deleteTransformFeedback(feedback);
     }
 
-    for (const buffer of this._buffers) {
+    for (const buffer of this.#buffers) {
       this.gl.deleteBuffer(buffer);
     }
 
-    this.gl.deleteTexture(this._frames);
+    this.gl.deleteTexture(this.#frames);
     this.onDestroy?.();
     this.onDestroy = null;
   }
 
   public discardDeaths(): void {
-    this._backlogCount = 0;
-    this._expirySlots.length = 0;
-    this._markerSlots.length = 0;
+    this.#backlogCount = 0;
+    this.#expirySlots.length = 0;
+    this.#markerSlots.length = 0;
 
-    for (const slot of this._staged) {
+    for (const slot of this.#staged) {
       this.gl.deleteSync(slot.sync);
       slot.sync = null;
       slot.count = 0;
     }
 
-    this._staged.length = 0;
+    this.#staged.length = 0;
   }
 
   private _stageDeaths(): boolean {
-    if (!this._backlog) {
+    if (!this.#backlog) {
       return false;
     }
 
     const gl = this.gl;
 
     gl.bindBuffer(gl.COPY_READ_BUFFER, this.instanceBuffer);
-    gl.bindBuffer(gl.COPY_WRITE_BUFFER, this._backlog);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, this.#backlog);
 
     // Slot reuse must not overwrite deaths waiting for a free asynchronous staging buffer.
-    for (const slot of this._expirySlots) {
-      if (this._backlogCount >= this.capacity) {
+    for (const slot of this.#expirySlots) {
+      if (this.#backlogCount >= this.capacity) {
         break;
       }
 
-      gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, slot * stride, this._backlogCount++ * stride, stride);
+      gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, slot * stride, this.#backlogCount++ * stride, stride);
     }
 
-    if (!this._backlogCount) {
+    if (!this.#backlogCount) {
       return false;
     }
 
     let staging: StagingSlot | undefined;
 
-    for (const slot of this._staging) {
+    for (const slot of this.#staging) {
       if (slot.sync === null) {
         staging = slot;
         break;
@@ -653,13 +653,13 @@ export class ParticleGlState {
       return false;
     }
 
-    gl.bindBuffer(gl.COPY_READ_BUFFER, this._backlog);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, this.#backlog);
     gl.bindBuffer(gl.COPY_WRITE_BUFFER, staging.buffer);
-    gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, this._backlogCount * stride);
-    staging.sync = this._require(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
-    staging.count = this._backlogCount;
-    this._backlogCount = 0;
-    this._staged.push(staging);
+    gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, this.#backlogCount * stride);
+    staging.sync = this.#require(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
+    staging.count = this.#backlogCount;
+    this.#backlogCount = 0;
+    this.#staged.push(staging);
     gl.flush();
 
     return true;
@@ -667,7 +667,7 @@ export class ParticleGlState {
 
   private _compile(source: string): WebGLProgram {
     const gl = this.gl;
-    const program = this._require(gl.createProgram());
+    const program = this.#require(gl.createProgram());
     const shaders: WebGLShader[] = [];
 
     try {
@@ -675,7 +675,7 @@ export class ParticleGlState {
         [gl.VERTEX_SHADER, source],
         [gl.FRAGMENT_SHADER, fragmentSource],
       ] as const) {
-        const shader = this._require(gl.createShader(type));
+        const shader = this.#require(gl.createShader(type));
 
         shaders.push(shader);
         gl.shaderSource(shader, text);
@@ -708,30 +708,30 @@ export class ParticleGlState {
   }
 
   private _deleteProgram(): void {
-    this.gl.deleteProgram(this._program);
-    this._program = null;
+    this.gl.deleteProgram(this.#program);
+    this.#program = null;
 
-    for (const texture of this._textures) {
+    for (const texture of this.#textures) {
       this.gl.deleteTexture(texture);
     }
 
-    this._textures.length = 0;
-    this._textureUniforms.length = 0;
+    this.#textures.length = 0;
+    this.#textureUniforms.length = 0;
   }
 
   private _deleteDeaths(): void {
-    this.gl.deleteBuffer(this._backlog);
-    this._backlog = null;
-    this._backlogCount = 0;
+    this.gl.deleteBuffer(this.#backlog);
+    this.#backlog = null;
+    this.#backlogCount = 0;
 
-    for (const slot of this._staging) {
+    for (const slot of this.#staging) {
       this.gl.deleteSync(slot.sync);
       this.gl.deleteBuffer(slot.buffer);
       slot.sync = null;
     }
 
-    this._staging.length = 0;
-    this._staged.length = 0;
+    this.#staging.length = 0;
+    this.#staged.length = 0;
   }
 
   private _uploadLookup(key: string, binding: ParticleTextureBinding, pixels: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>): void {
@@ -755,11 +755,11 @@ export class ParticleGlState {
       throw new RangeError(`Invalid particle lookup texture: ${key}.${binding.name}`);
     }
 
-    const lookup = this._require(gl.createTexture());
+    const lookup = this.#require(gl.createTexture());
 
-    this._textures.push(lookup);
-    this._textureUniforms.push(gl.getUniformLocation(this._program!, `u_${key}_${binding.name}`));
-    gl.activeTexture(gl.TEXTURE0 + this._textures.length);
+    this.#textures.push(lookup);
+    this.#textureUniforms.push(gl.getUniformLocation(this.#program!, `u_${key}_${binding.name}`));
+    gl.activeTexture(gl.TEXTURE0 + this.#textures.length);
     gl.bindTexture(gl.TEXTURE_2D, lookup);
     this._textureParameters();
     let internalFormat: number = gl.RGBA8;
@@ -817,7 +817,7 @@ export class ParticleGlState {
     }
   }
 
-  private _require<T>(resource: T | null): T {
+  #require<T>(resource: T | null): T {
     if (resource === null) {
       throw new Error('Particle transform feedback resource allocation failed.');
     }
@@ -828,22 +828,22 @@ export class ParticleGlState {
   private _capture(textureUnits = 0): void {
     const gl = this.gl;
 
-    this._oldProgram = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
-    this._oldVao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
-    this._oldBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
-    this._oldRead = gl.getParameter(gl.COPY_READ_BUFFER_BINDING) as WebGLBuffer | null;
-    this._oldWrite = gl.getParameter(gl.COPY_WRITE_BUFFER_BINDING) as WebGLBuffer | null;
-    this._oldFeedback = gl.getParameter(gl.TRANSFORM_FEEDBACK_BINDING) as WebGLTransformFeedback | null;
-    this._oldFeedbackBuffer = gl.getParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING) as WebGLBuffer | null;
-    this._oldDiscard = gl.isEnabled(gl.RASTERIZER_DISCARD);
-    this._oldActiveTexture = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
-    this._oldTextures.length = textureUnits;
-    this._oldSamplers.length = textureUnits;
+    this.#oldProgram = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
+    this.#oldVao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
+    this.#oldBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
+    this.#oldRead = gl.getParameter(gl.COPY_READ_BUFFER_BINDING) as WebGLBuffer | null;
+    this.#oldWrite = gl.getParameter(gl.COPY_WRITE_BUFFER_BINDING) as WebGLBuffer | null;
+    this.#oldFeedback = gl.getParameter(gl.TRANSFORM_FEEDBACK_BINDING) as WebGLTransformFeedback | null;
+    this.#oldFeedbackBuffer = gl.getParameter(gl.TRANSFORM_FEEDBACK_BUFFER_BINDING) as WebGLBuffer | null;
+    this.#oldDiscard = gl.isEnabled(gl.RASTERIZER_DISCARD);
+    this.#oldActiveTexture = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
+    this.#oldTextures.length = textureUnits;
+    this.#oldSamplers.length = textureUnits;
 
     for (let i = 0; i < textureUnits; i++) {
       gl.activeTexture(gl.TEXTURE0 + i);
-      this._oldTextures[i] = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
-      this._oldSamplers[i] = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
+      this.#oldTextures[i] = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
+      this.#oldSamplers[i] = gl.getParameter(gl.SAMPLER_BINDING) as WebGLSampler | null;
       gl.bindSampler(i, null);
     }
   }
@@ -851,26 +851,26 @@ export class ParticleGlState {
   private _restore(): void {
     const gl = this.gl;
 
-    gl.useProgram(this._oldProgram);
-    gl.bindVertexArray(this._oldVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this._oldBuffer);
-    gl.bindBuffer(gl.COPY_READ_BUFFER, this._oldRead);
-    gl.bindBuffer(gl.COPY_WRITE_BUFFER, this._oldWrite);
-    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this._oldFeedback);
-    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, this._oldFeedbackBuffer);
+    gl.useProgram(this.#oldProgram);
+    gl.bindVertexArray(this.#oldVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#oldBuffer);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, this.#oldRead);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, this.#oldWrite);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, this.#oldFeedback);
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, this.#oldFeedbackBuffer);
 
-    if (this._oldDiscard) {
+    if (this.#oldDiscard) {
       gl.enable(gl.RASTERIZER_DISCARD);
     } else {
       gl.disable(gl.RASTERIZER_DISCARD);
     }
 
-    for (let i = 0; i < this._oldTextures.length; i++) {
+    for (let i = 0; i < this.#oldTextures.length; i++) {
       gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, this._oldTextures[i]!);
-      gl.bindSampler(i, this._oldSamplers[i]!);
+      gl.bindTexture(gl.TEXTURE_2D, this.#oldTextures[i]!);
+      gl.bindSampler(i, this.#oldSamplers[i]!);
     }
 
-    gl.activeTexture(this._oldActiveTexture);
+    gl.activeTexture(this.#oldActiveTexture);
   }
 }

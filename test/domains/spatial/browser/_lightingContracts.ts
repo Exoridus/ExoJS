@@ -617,6 +617,7 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
           try {
             renderer.renderView(view, target, [layer], env);
             const before = await pixel(backend, target);
+            expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
             const restored = new Promise<void>((resolve, reject) => {
               const timeout = setTimeout(() => reject(new Error('Lighting context restoration did not complete')), 5000);
               backend.onContextRestored.once(() => {
@@ -631,6 +632,7 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
             renderer.renderView(view, target, [layer], env);
             expect(Array.from(await pixel(backend, target))).toEqual(Array.from(before));
             expect(Array.from(await pixel(backend, illumination.target.attachment(2)))).toEqual([3, 0, 0, 1]);
+            expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
           } finally {
             close(renderer, illumination, layer, material, geometry, target, eye);
             canvas.remove();

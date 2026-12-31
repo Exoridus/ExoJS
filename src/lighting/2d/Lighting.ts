@@ -672,7 +672,9 @@ export class Lighting {
       this._renderer?.attach();
     }
 
-    this._reconcileMembers(null);
+    if (this._context !== null) {
+      this._reconcileMembersOf(this._context, null);
+    }
   }
 
   /** `System` hook: leave the frame when following the registry. */
@@ -752,12 +754,6 @@ export class Lighting {
     this._unbindScene();
     this._backend.detach();
   };
-
-  private _reconcileMembers(excluded: Lighting | null): void {
-    if (this._context !== null) {
-      this._reconcileMembersOf(this._context, excluded);
-    }
-  }
 
   /**
    * Have every active member of the scene this registry affects re-resolve the

@@ -148,16 +148,16 @@ export class CpuParticlePopulation3D {
   public readonly alive: Uint32Array;
   public readonly free: Uint32Array;
   public readonly stats: MutableDiagnostics;
-  private readonly _eventState: Uint32Array;
-  private readonly _eventFloats: Float32Array;
-  private readonly _previous = new Vector3();
-  private readonly _position = new Vector3();
-  private readonly _velocity = new Vector3();
-  private readonly _randomDirection = new Vector3();
-  private _commandWords: Uint32Array | null = null;
-  private _commandFloats: Float32Array | null = null;
-  private _count = 0;
-  private _freeCount: number;
+  readonly #eventState: Uint32Array;
+  readonly #eventFloats: Float32Array;
+  readonly #previous = new Vector3();
+  readonly #position = new Vector3();
+  readonly #velocity = new Vector3();
+  readonly #randomDirection = new Vector3();
+  #commandWords: Uint32Array | null = null;
+  #commandFloats: Float32Array | null = null;
+  #count = 0;
+  #freeCount: number;
 
   public constructor(capacity: number, eventCapacity: number) {
     this.capacity = integerParticle3D(capacity, 'Spatial particle capacity', 1, 0x00ffffff);
@@ -166,9 +166,9 @@ export class CpuParticlePopulation3D {
     this.floats = new Float32Array(this.state.buffer, this.state.byteOffset, this.state.length);
     this.alive = new Uint32Array(capacity);
     this.free = new Uint32Array(capacity);
-    this._eventState = new Uint32Array(eventCapacity * particleWords3D);
-    this._eventFloats = new Float32Array(this._eventState.buffer, this._eventState.byteOffset, this._eventState.length);
-    this._freeCount = capacity;
+    this.#eventState = new Uint32Array(eventCapacity * particleWords3D);
+    this.#eventFloats = new Float32Array(this.#eventState.buffer, this.#eventState.byteOffset, this.#eventState.length);
+    this.#freeCount = capacity;
     this.stats = {
       execution: 'cpu',
       capacity,
@@ -182,7 +182,7 @@ export class CpuParticlePopulation3D {
       droppedEvents: 0,
       step: 0,
       counterOverflowed: false,
-      stateBytes: this.state.byteLength + this.alive.byteLength + this.free.byteLength + this._eventState.byteLength,
+      stateBytes: this.state.byteLength + this.alive.byteLength + this.free.byteLength + this.#eventState.byteLength,
       lastUploadBytes: 0,
       lastDispatchCount: 0,
     };
@@ -190,25 +190,25 @@ export class CpuParticlePopulation3D {
   }
 
   public get count(): number {
-    return this._count;
+    return this.#count;
   }
 
   public get freeCount(): number {
-    return this._freeCount;
+    return this.#freeCount;
   }
 
   /** Resets state, generations, queue storage and diagnostics while retaining bounded reusable allocations. */
   public clear(): void {
     this.state.fill(0);
     this.alive.fill(0);
-    this._eventState.fill(0);
+    this.#eventState.fill(0);
 
     for (let index = 0; index < this.capacity; index++) {
       this.free[index] = this.capacity - index - 1;
     }
 
-    this._count = 0;
-    this._freeCount = this.capacity;
+    this.#count = 0;
+    this.#freeCount = this.capacity;
     this.stats.alive = 0;
     this.stats.free = this.capacity;
     this.stats.born = 0;
@@ -231,20 +231,20 @@ export class CpuParticlePopulation3D {
     finiteParticle3D(settings.drag, 'Spatial drag', 0);
     finiteParticle3D(settings.collisionRadius, 'Spatial collision radius', 0);
 
-    if (this._commandWords !== commands || this._commandFloats === null) {
-      this._commandWords = commands;
-      this._commandFloats = new Float32Array(commands.buffer, commands.byteOffset, commands.length);
+    if (this.#commandWords !== commands || this.#commandFloats === null) {
+      this.#commandWords = commands;
+      this.#commandFloats = new Float32Array(commands.buffer, commands.byteOffset, commands.length);
     }
 
-    const commandFloats = this._commandFloats;
+    const commandFloats = this.#commandFloats;
     const wanted = this._validateCommands(commands, commandFloats, commandCount);
     this.stats.step++;
     this.stats.events = 0;
     this._simulate(Math.fround(dt), settings);
     this._spawnEvents(settings.subEmission);
     this._spawnHost(commands, commandFloats, commandCount, wanted, settings);
-    this.stats.alive = this._count;
-    this.stats.free = this._freeCount;
+    this.stats.alive = this.#count;
+    this.stats.free = this.#freeCount;
 
     if (!this.stats.counterOverflowed) {
       for (const key of populationCounters) {
@@ -260,8 +260,8 @@ export class CpuParticlePopulation3D {
     return {
       capacity: this.capacity,
       eventCapacity: this.eventCapacity,
-      count: this._count,
-      freeCount: this._freeCount,
+      count: this.#count,
+      freeCount: this.#freeCount,
       state: new Uint32Array(this.state),
       alive: new Uint32Array(this.alive),
       free: new Uint32Array(this.free),
@@ -298,9 +298,9 @@ export class CpuParticlePopulation3D {
     this.state.set(copiedState);
     this.alive.set(copiedAlive);
     this.free.set(copiedFree);
-    this._count = count;
-    this._freeCount = freeCount;
-    this._eventState.fill(0);
+    this.#count = count;
+    this.#freeCount = freeCount;
+    this.#eventState.fill(0);
     Object.assign(this.stats, stats);
   }
 
@@ -310,7 +310,7 @@ export class CpuParticlePopulation3D {
     const capacity = this.capacity;
     const floats = this.floats;
 
-    for (let index = 0; index < this._count; index++) {
+    for (let index = 0; index < this.#count; index++) {
       const slot = readSpatialNumber(this.alive, index);
       const meta = readSpatialNumber(this.state, 15 * capacity + slot);
       result.push({
@@ -344,7 +344,7 @@ export class CpuParticlePopulation3D {
     const capacity = this.capacity;
     const values = this.floats;
     const rule = settings.subEmission;
-    const oldCount = this._count;
+    const oldCount = this.#count;
     let survivors = 0;
 
     for (let index = 0; index < oldCount; index++) {
@@ -353,27 +353,27 @@ export class CpuParticlePopulation3D {
       const oldAge = readSpatialNumber(values, 3 * capacity + slot);
       const aliveTime = Math.min(dt, Math.max(0, lifetime - oldAge));
       const damping = Math.exp(-settings.drag * aliveTime);
-      this._previous.set(
+      this.#previous.set(
         readSpatialNumber(values, slot),
         readSpatialNumber(values, capacity + slot),
         readSpatialNumber(values, 2 * capacity + slot),
       );
-      this._velocity.set(
+      this.#velocity.set(
         Math.fround((readSpatialNumber(values, 4 * capacity + slot) + settings.acceleration.x * aliveTime) * damping),
         Math.fround((readSpatialNumber(values, 5 * capacity + slot) + settings.acceleration.y * aliveTime) * damping),
         Math.fround((readSpatialNumber(values, 6 * capacity + slot) + settings.acceleration.z * aliveTime) * damping),
       );
-      this._position.set(
-        Math.fround(this._previous.x + this._velocity.x * aliveTime),
-        Math.fround(this._previous.y + this._velocity.y * aliveTime),
-        Math.fround(this._previous.z + this._velocity.z * aliveTime),
+      this.#position.set(
+        Math.fround(this.#previous.x + this.#velocity.x * aliveTime),
+        Math.fround(this.#previous.y + this.#velocity.y * aliveTime),
+        Math.fround(this.#previous.z + this.#velocity.z * aliveTime),
       );
       const age = Math.fround(oldAge + dt);
       values[3 * capacity + slot] = age;
       values[10 * capacity + slot] =
         readSpatialNumber(values, 10 * capacity + slot) + readSpatialNumber(values, 11 * capacity + slot) * aliveTime;
       this._applyMorph(slot, age, settings.morph);
-      const collision = settings.colliders?.resolve(this._previous, this._position, this._velocity, settings.collisionRadius) ?? 0;
+      const collision = settings.colliders?.resolve(this.#previous, this.#position, this.#velocity, settings.collisionRadius) ?? 0;
       this._writeMotion(slot);
 
       if ((collision & ParticleCollisionFlag3D.Contact) !== 0) {
@@ -404,14 +404,14 @@ export class CpuParticlePopulation3D {
         }
 
         values[7 * capacity + slot] = 0;
-        this.free[this._freeCount++] = slot;
+        this.free[this.#freeCount++] = slot;
         this.stats.died++;
       } else {
         this.alive[survivors++] = slot;
       }
     }
 
-    this._count = survivors;
+    this.#count = survivors;
   }
 
   private _applyMorph(slot: number, age: number, morph: MorphToShape3D | null): void {
@@ -421,9 +421,9 @@ export class CpuParticlePopulation3D {
 
     const seed = readSpatialNumber(this.state, 13 * this.capacity + slot);
     const progress = morph.progressAt(seed, age);
-    morph.sample(seed, progress, this._position);
-    this._position.set(Math.fround(this._position.x), Math.fround(this._position.y), Math.fround(this._position.z));
-    this._velocity.set(0, 0, 0);
+    morph.sample(seed, progress, this.#position);
+    this.#position.set(Math.fround(this.#position.x), Math.fround(this.#position.y), Math.fround(this.#position.z));
+    this.#velocity.set(0, 0, 0);
 
     if (morph.blendColors) {
       this.state[12 * this.capacity + slot] = morph.sampleColor(seed, progress);
@@ -432,12 +432,12 @@ export class CpuParticlePopulation3D {
 
   private _writeMotion(slot: number): void {
     const capacity = this.capacity;
-    this.floats[slot] = this._position.x;
-    this.floats[capacity + slot] = this._position.y;
-    this.floats[2 * capacity + slot] = this._position.z;
-    this.floats[4 * capacity + slot] = this._velocity.x;
-    this.floats[5 * capacity + slot] = this._velocity.y;
-    this.floats[6 * capacity + slot] = this._velocity.z;
+    this.floats[slot] = this.#position.x;
+    this.floats[capacity + slot] = this.#position.y;
+    this.floats[2 * capacity + slot] = this.#position.z;
+    this.floats[4 * capacity + slot] = this.#velocity.x;
+    this.floats[5 * capacity + slot] = this.#velocity.y;
+    this.floats[6 * capacity + slot] = this.#velocity.z;
   }
 
   private _appendEvent(slot: number, rule: NormalizedParticleSubEmission3D, eventIndex: number): void {
@@ -458,10 +458,10 @@ export class CpuParticlePopulation3D {
     const offset = index * particleWords3D;
 
     for (let member = 0; member < particleWords3D; member++) {
-      this._eventState[offset + member] = readSpatialNumber(this.state, member * this.capacity + slot);
+      this.#eventState[offset + member] = readSpatialNumber(this.state, member * this.capacity + slot);
     }
 
-    this._eventState[offset + 15] = (meta & 0xffffff) | (eventIndex << 24);
+    this.#eventState[offset + 15] = (meta & 0xffffff) | (eventIndex << 24);
   }
 
   private _spawnEvents(rule: NormalizedParticleSubEmission3D | null): void {
@@ -472,27 +472,27 @@ export class CpuParticlePopulation3D {
     const wanted = Math.min(this.stats.events, this.eventCapacity) * rule.count;
     const count = this._reserve(wanted);
     const capacity = this.capacity;
-    const eventFloats = this._eventFloats;
-    const eventWords = this._eventState;
+    const eventFloats = this.#eventFloats;
+    const eventWords = this.#eventState;
 
     for (let index = 0; index < count; index++) {
       const parent = Math.floor(index / rule.count) * particleWords3D;
-      const slot = readSpatialNumber(this.free, this._freeCount + index);
+      const slot = readSpatialNumber(this.free, this.#freeCount + index);
       const parentMeta = readSpatialNumber(eventWords, parent + 15);
       const childIndex = (index % rule.count) + (parentMeta >>> 24) * rule.count;
       const seed = hashParticle3D(readSpatialNumber(eventWords, parent + 13) ^ Math.imul(childIndex + 1, 0x9e3779b9) ^ this.stats.step);
       const generation = (readSpatialNumber(this.state, 15 * capacity + slot) + 1) & 0xffff;
       const depth = ((parentMeta >>> 16) & 0xff) + 1;
-      direction(seed, this._randomDirection);
-      this._position.set(
+      direction(seed, this.#randomDirection);
+      this.#position.set(
         readSpatialNumber(eventFloats, parent),
         readSpatialNumber(eventFloats, parent + 1),
         readSpatialNumber(eventFloats, parent + 2),
       );
-      this._velocity.set(
-        readSpatialNumber(eventFloats, parent + 4) * rule.inheritVelocity + this._randomDirection.x * rule.speed,
-        readSpatialNumber(eventFloats, parent + 5) * rule.inheritVelocity + this._randomDirection.y * rule.speed,
-        readSpatialNumber(eventFloats, parent + 6) * rule.inheritVelocity + this._randomDirection.z * rule.speed,
+      this.#velocity.set(
+        readSpatialNumber(eventFloats, parent + 4) * rule.inheritVelocity + this.#randomDirection.x * rule.speed,
+        readSpatialNumber(eventFloats, parent + 5) * rule.inheritVelocity + this.#randomDirection.y * rule.speed,
+        readSpatialNumber(eventFloats, parent + 6) * rule.inheritVelocity + this.#randomDirection.z * rule.speed,
       );
       this._writeMotion(slot);
       this.floats[3 * capacity + slot] = 0;
@@ -505,7 +505,7 @@ export class CpuParticlePopulation3D {
       this.state[13 * capacity + slot] = seed;
       this.state[14 * capacity + slot] = readSpatialNumber(eventWords, parent + 14);
       this.state[15 * capacity + slot] = generation | (depth << 16);
-      this.alive[this._count++] = slot;
+      this.alive[this.#count++] = slot;
     }
   }
 
@@ -526,22 +526,22 @@ export class CpuParticlePopulation3D {
       const accepted = Math.min(readSpatialNumber(commands, offset + 3), count - emitted);
 
       for (let index = 0; index < accepted; index++) {
-        const slot = readSpatialNumber(this.free, this._freeCount + emitted);
+        const slot = readSpatialNumber(this.free, this.#freeCount + emitted);
         const seed = (readSpatialNumber(commands, offset + 13) + index) >>> 0;
         const generation = (readSpatialNumber(this.state, 15 * capacity + slot) + 1) & 0xffff;
-        direction(seed, this._randomDirection);
+        direction(seed, this.#randomDirection);
         const radius = Math.cbrt(randomParticle3D(seed ^ 0xc2b2ae35)) * readSpatialNumber(commandFloats, offset + 16);
-        this._position.set(
-          readSpatialNumber(commandFloats, offset) + this._randomDirection.x * radius,
-          readSpatialNumber(commandFloats, offset + 1) + this._randomDirection.y * radius,
-          readSpatialNumber(commandFloats, offset + 2) + this._randomDirection.z * radius,
+        this.#position.set(
+          readSpatialNumber(commandFloats, offset) + this.#randomDirection.x * radius,
+          readSpatialNumber(commandFloats, offset + 1) + this.#randomDirection.y * radius,
+          readSpatialNumber(commandFloats, offset + 2) + this.#randomDirection.z * radius,
         );
-        direction(seed ^ 0x27d4eb2f, this._randomDirection);
+        direction(seed ^ 0x27d4eb2f, this.#randomDirection);
         const spread = readSpatialNumber(commandFloats, offset + 17);
-        this._velocity.set(
-          readSpatialNumber(commandFloats, offset + 4) + this._randomDirection.x * spread,
-          readSpatialNumber(commandFloats, offset + 5) + this._randomDirection.y * spread,
-          readSpatialNumber(commandFloats, offset + 6) + this._randomDirection.z * spread,
+        this.#velocity.set(
+          readSpatialNumber(commandFloats, offset + 4) + this.#randomDirection.x * spread,
+          readSpatialNumber(commandFloats, offset + 5) + this.#randomDirection.y * spread,
+          readSpatialNumber(commandFloats, offset + 6) + this.#randomDirection.z * spread,
         );
         this.floats[3 * capacity + slot] = 0;
         this.floats[7 * capacity + slot] = readSpatialNumber(commandFloats, offset + 7);
@@ -556,25 +556,25 @@ export class CpuParticlePopulation3D {
 
         if (shape !== null && shape.count > 0) {
           const sample = seed % shape.count;
-          this._position.set(
-            this._position.x + shape.getX(sample),
-            this._position.y + shape.getY(sample),
-            this._position.z + shape.getZ(sample),
+          this.#position.set(
+            this.#position.x + shape.getX(sample),
+            this.#position.y + shape.getY(sample),
+            this.#position.z + shape.getZ(sample),
           );
           this.state[12 * capacity + slot] = shape.getColor(sample);
         }
 
         this._applyMorph(slot, 0, settings.morph);
         this._writeMotion(slot);
-        this.alive[this._count++] = slot;
+        this.alive[this.#count++] = slot;
         emitted++;
       }
     }
   }
 
   private _reserve(wanted: number): number {
-    const count = Math.min(wanted, this._freeCount);
-    this._freeCount -= count;
+    const count = Math.min(wanted, this.#freeCount);
+    this.#freeCount -= count;
     this.stats.droppedAllocations += wanted - count;
     this.stats.born += count;
 

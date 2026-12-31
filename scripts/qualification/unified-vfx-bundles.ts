@@ -204,9 +204,19 @@ const add = (arm: Arm, name: string, entry: string, exports: readonly string[] |
 for (const arm of ['baseline', 'candidate'] as const) {
   add(arm, 'core-application', 'index.js', ['Application'], false);
   add(arm, 'legacy-fields', 'vfx/index.js', legacyFields);
-  add(arm, 'ordinary-particles', existsSync(join(roots[arm], 'dist/esm/vfx/particles')) ? 'vfx/particles/ParticleSystem.js' : 'particles/index.js', ordinaryParticles);
+  add(
+    arm,
+    'ordinary-particles',
+    existsSync(join(roots[arm], 'dist/esm/vfx/particles')) ? 'vfx/particles/ParticleSystem.js' : 'particles/index.js',
+    ordinaryParticles,
+  );
   add(arm, 'field', 'vfx/index.js', ['GpuField']);
-  add(arm, 'forward-lighting', existsSync(join(roots[arm], 'dist/esm/lighting/2d/index.js')) ? 'lighting/2d/index.js' : 'lighting/index.js', ordinaryForward);
+  add(
+    arm,
+    'forward-lighting',
+    existsSync(join(roots[arm], 'dist/esm/lighting/2d/index.js')) ? 'lighting/2d/index.js' : 'lighting/index.js',
+    ordinaryForward,
+  );
 }
 
 add('candidate', 'unified-ordinary-particles', 'vfx/index.js', ordinaryParticles);
@@ -232,7 +242,19 @@ interface ModuleEvidence {
 // runtime entries, so transitive imports of optional implementations still count.
 const coreEntries = (checkout: string): Map<string, string> => {
   const entries = runtimeAliases(checkout);
-  const names = ['', '/renderer-sdk', '/rendering/sdk', '/math', '/rendering', '/animation', '/assets', '/audio', '/platform', '/input', '/ui'];
+  const names = [
+    '',
+    '/renderer-sdk',
+    '/rendering/sdk',
+    '/math',
+    '/rendering',
+    '/animation',
+    '/assets',
+    '/audio',
+    '/platform',
+    '/input',
+    '/ui',
+  ];
   const files = new Map<string, string>();
 
   for (const suffix of names) {
@@ -255,12 +277,16 @@ const measure = async (item: BundleCase) => {
   const target = posix(join(checkout, 'dist/esm', item.entry));
   const imports = item.exports === '*' ? '* as measured' : `{ ${item.exports.join(', ')} }`;
   const retained = item.exports === '*' ? 'measured' : `{ ${item.exports.join(', ')} }`;
-  const source = item.entry === 'vfx/particles/ParticleSystem.js'
-    ? ['ParticleSystem','ApplyForce','BurstSpawn'].map(name => {
-      const file = name === 'ParticleSystem' ? target : posix(join(dirname(target), 'modules', `${name}.js`));
-      return `import { ${name} } from ${JSON.stringify(file)};`;
-    }).join('\n')
-    : `import ${imports} from ${JSON.stringify(target)};`;
+  const source =
+    item.entry === 'vfx/particles/ParticleSystem.js'
+      ? ['ParticleSystem', 'ApplyForce', 'BurstSpawn']
+          .map(name => {
+            const file = name === 'ParticleSystem' ? target : posix(join(dirname(target), 'modules', `${name}.js`));
+
+            return `import { ${name} } from ${JSON.stringify(file)};`;
+          })
+          .join('\n')
+      : `import ${imports} from ${JSON.stringify(target)};`;
   writeFileSync(entryFile, `${source}\nglobalThis.__exoBundleMeasurement = ${retained};\n`);
   const canonicalCore = boundaries[item.arm];
   const externalized = new Set<string>();
@@ -431,7 +457,10 @@ for (const arm of ['baseline', 'candidate'] as const) {
   excludes(`${arm}-ordinary-particles-incremental`, /dist\/esm\/(?:math|rendering|assets|animation|audio|platform|input|ui)\//);
 
   for (const suffix of ['with-core', 'incremental']) {
-    excludes(`${arm}-ordinary-particles-${suffix}`, /dist\/esm\/(?:vfx\/(?!particles\/)|lighting\/)|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/);
+    excludes(
+      `${arm}-ordinary-particles-${suffix}`,
+      /dist\/esm\/(?:vfx\/(?!particles\/)|lighting\/)|\/(?:GpuParticleProgram|ParticleGpuPopulation)\.js$/,
+    );
     excludes(`${arm}-field-${suffix}`, /dist\/esm\/(?:particles|lighting)\/|\/vfx\/(?!GpuField\.js$|backendAvailability\.js$|index\.js$)/);
     excludes(`${arm}-forward-lighting-${suffix}`, /dist\/esm\/(?:particles|vfx)\/|\/DensityMedium\.js$/);
   }

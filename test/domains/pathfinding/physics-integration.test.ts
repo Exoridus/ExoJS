@@ -12,12 +12,12 @@ import { Container, type Texture, TextureRegion } from '@codexo/exojs/rendering'
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
-import { FlowField } from '../../../src/navigation/2d/crowd/FlowField';
-import { NavigationCrowd } from '../../../src/navigation/2d/crowd/NavigationCrowd';
 import { NavigationAgentComponent } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
+import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
 import { NavigationScheduler } from '../../../src/navigation/2d/agents/NavigationScheduler';
+import { FlowField } from '../../../src/navigation/2d/crowd/FlowField';
+import { NavigationCrowd } from '../../../src/navigation/2d/crowd/NavigationCrowd';
 import { TileNavigationSpace } from '../../../src/navigation/2d/tilemap/TileNavigationSpace';
 
 const STEP = Time.seconds(1 / 60);

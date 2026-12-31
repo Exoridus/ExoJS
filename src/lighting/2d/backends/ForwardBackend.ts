@@ -103,18 +103,18 @@ export class ForwardBackend implements LightingBackend {
   /** Medium the lit sprite shader integrates through, or `undefined`. */
   public readonly densityMedium: DensityMedium | undefined;
 
-  private readonly _texture: DataTexture<TextureFormat.Rgba32F>;
+  readonly #texture: DataTexture<TextureFormat.Rgba32F>;
   /** The host, read by lit materials to prepare a density medium. @internal */
   public readonly _app: LightingHost | null;
-  private readonly _postPass: FilterPass | null = null;
-  private _activeCount = 0;
-  private _attached = false;
+  readonly #postPass: FilterPass | null = null;
+  #activeCount = 0;
+  #attached = false;
 
   public constructor(options: ForwardBackendOptions) {
     this.maxLights = options.maxLights;
     this.densityMedium = options.densityMedium;
     this._app = options.app;
-    this._texture = new DataTexture({
+    this.#texture = new DataTexture({
       width: this.maxLights + headerColumns,
       height: rows,
       format: TextureFormat.Rgba32F,
@@ -125,48 +125,48 @@ export class ForwardBackend implements LightingBackend {
     // the pass by hand would. The frame slot redirects the frame into a texture
     // on its own as soon as it holds a pass.
     if (options.post.length > 0 && options.app !== null) {
-      this._postPass = new FilterPass(options.app.frameTexture, options.post, { label: 'lighting:post' });
+      this.#postPass = new FilterPass(options.app.frameTexture, options.post, { label: 'lighting:post' });
     }
   }
 
   /** Install the `post` chain in the frame slot. Without one there is nothing to install. */
   public attach(): void {
-    if (this._attached) {
+    if (this.#attached) {
       return;
     }
 
-    this._attached = true;
+    this.#attached = true;
 
-    if (this._postPass !== null) {
-      this._app?.framePasses.addPass(this._postPass);
+    if (this.#postPass !== null) {
+      this._app?.framePasses.addPass(this.#postPass);
     }
   }
 
   public detach(): void {
-    if (!this._attached) {
+    if (!this.#attached) {
       return;
     }
 
-    this._attached = false;
+    this.#attached = false;
 
-    if (this._postPass !== null) {
-      this._app?.framePasses.removePass(this._postPass);
+    if (this.#postPass !== null) {
+      this._app?.framePasses.removePass(this.#postPass);
     }
   }
 
   /** The packed light texture, bound as a material texture. Stable for this backend's lifetime. */
   public get lightTexture(): DataTexture<TextureFormat.Rgba32F> {
-    return this._texture;
+    return this.#texture;
   }
 
   /** Published lights; disabled, nonpositive-radius and excess lights are skipped. */
   public get activeLightCount(): number {
-    return this._activeCount;
+    return this.#activeCount;
   }
 
   public publish(lights: readonly Light[], ambient: Color): void {
-    const buffer = this._texture.buffer;
-    const rowStride = this._texture.width * channels;
+    const buffer = this.#texture.buffer;
+    const rowStride = this.#texture.width * channels;
     const secondRow = rowStride;
     const thirdRow = rowStride * 2;
 
@@ -212,16 +212,16 @@ export class ForwardBackend implements LightingBackend {
     }
 
     buffer[0] = written;
-    this._activeCount = written;
-    this._texture.commit();
+    this.#activeCount = written;
+    this.#texture.commit();
   }
 
   public destroy(): void {
     this.detach();
-    this._activeCount = 0;
-    this._texture.destroy();
+    this.#activeCount = 0;
+    this.#texture.destroy();
     // The filters are the caller's; the pass only releases what it allocated.
-    this._postPass?.destroy();
+    this.#postPass?.destroy();
   }
 }
 

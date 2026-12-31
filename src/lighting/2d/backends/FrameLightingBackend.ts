@@ -227,9 +227,9 @@ export abstract class FrameLightingBackend implements LightingBackend {
   public readonly hdr: boolean;
 
   protected readonly _app: LightingHost;
-  private readonly _resolution: number;
-  private readonly _shadowResolution: number;
-  private readonly _fieldMargin: number;
+  readonly #resolution: number;
+  readonly #shadowResolution: number;
+  readonly #fieldMargin: number;
   /**
    * The view the mask is drawn through and the transport tables are collected
    * over: the camera's own, widened by the margin. What reads them maps a
@@ -237,11 +237,11 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * them with it.
    */
   protected readonly _fieldView = new View(0, 0, 1, 1);
-  private readonly _maskMaterial: MeshMaterial;
-  private readonly _compositeGeometry: Geometry = screenQuad();
-  private readonly _lightGeometry: Geometry = unitQuad();
-  private readonly _normalGeometry: Geometry = boxQuad();
-  private readonly _debugGeometry: Geometry = segmentQuad();
+  readonly #maskMaterial: MeshMaterial;
+  readonly #compositeGeometry: Geometry = screenQuad();
+  readonly #lightGeometry: Geometry = unitQuad();
+  readonly #normalGeometry: Geometry = boxQuad();
+  readonly #debugGeometry: Geometry = segmentQuad();
   /**
    * One batch per cookie texture, with the shared opaque white standing in for
    * "no cookie". A cookie is a texture and a texture is a material binding, so
@@ -249,19 +249,19 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * sharing one still do, and the uncookied majority stays in a single batch
    * however many of them there are.
    */
-  private readonly _lightBatches = new Map<Texture, RenderBatch>();
+  readonly #lightBatches = new Map<Texture, RenderBatch>();
   /**
    * The directional lights, in a batch of their own. A sun has no radius to
    * normalize by and no falloff to apply, so it shares neither the light quad's
    * geometry nor its shader - but it shares the target, and additive blending
    * does not care which draw arrived first.
    */
-  private readonly _sunBatch: RenderBatch;
-  private readonly _sunMaterial: MeshMaterial<typeof sunQuadUniforms>;
-  private readonly _compositeMaterial: MeshMaterial<{ readonly u_exposure: UniformType.Float }>;
-  private readonly _debugMaterial: MeshMaterial;
-  private readonly _compositeBatch: RenderBatch;
-  private readonly _debugBatch: RenderBatch;
+  readonly #sunBatch: RenderBatch;
+  readonly #sunMaterial: MeshMaterial<typeof sunQuadUniforms>;
+  readonly #compositeMaterial: MeshMaterial<{ readonly u_exposure: UniformType.Float }>;
+  readonly #debugMaterial: MeshMaterial;
+  readonly #compositeBatch: RenderBatch;
+  readonly #debugBatch: RenderBatch;
   /**
    * The occluder mask: this frame's blocking edges rasterised at the light
    * field's own resolution and size, so a fragment's position in one is its
@@ -272,34 +272,34 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * that runs for nobody is the defect `post` shipped with once already.
    */
   protected readonly _maskTarget: RenderTexture;
-  private readonly _maskBatch: RenderBatch;
-  private readonly _maskPass: CallbackRenderPass;
+  readonly #maskBatch: RenderBatch;
+  readonly #maskPass: CallbackRenderPass;
   /**
    * The drawables this frame's sources handed over, held from `publish` until
    * the mask pass draws them. Copied out of the field rather than read through
    * it, because the field is the system's and is refilled without asking.
    */
-  private readonly _maskDrawables: OccluderDrawable[] = [];
+  readonly #maskDrawables: OccluderDrawable[] = [];
   /** Source-alpha casters use their own threshold before any mask blending. */
-  private readonly _alphaMaskBatches = new Map<Texture | RenderTexture, RenderBatch>();
-  private readonly _normalTarget: RenderTexture;
+  readonly #alphaMaskBatches = new Map<Texture | RenderTexture, RenderBatch>();
+  readonly #normalTarget: RenderTexture;
   /** One material per texture pair, with a batch for each contiguous draw run. */
-  private readonly _normalBatches: NormalBatches = new Map();
-  private readonly _normalDrawOrder: RenderBatch[] = [];
-  private readonly _inactiveNormalBatches = new Set<NormalBatchGroup>();
-  private readonly _normalPass: CallbackRenderPass;
-  private readonly _lightPass: CallbackRenderPass;
-  private readonly _compositePass: CallbackRenderPass;
-  private readonly _debugPass: CallbackRenderPass;
-  private readonly _transform = new Matrix();
-  private readonly _tint = Color.white.clone();
+  readonly #normalBatches: NormalBatches = new Map();
+  readonly #normalDrawOrder: RenderBatch[] = [];
+  readonly #inactiveNormalBatches = new Set<NormalBatchGroup>();
+  readonly #normalPass: CallbackRenderPass;
+  readonly #lightPass: CallbackRenderPass;
+  readonly #compositePass: CallbackRenderPass;
+  readonly #debugPass: CallbackRenderPass;
+  readonly #transform = new Matrix();
+  readonly #tint = Color.white.clone();
   protected readonly _target: RenderTexture;
   /** The composite's destination while `post` has filters, and `null` otherwise. */
-  private readonly _shaded: RenderTexture | null;
-  private readonly _postPass: FilterPass | null;
+  readonly #shaded: RenderTexture | null;
+  readonly #postPass: FilterPass | null;
   protected readonly _ambient: Color = Color.black.clone();
   /**
-   * What `_lightPass` actually clears to - kept separate from {@link _ambient}
+   * What `#lightPass` actually clears to - kept separate from {@link _ambient}
    * because the two need different decodes. `_target` is never `rgba8srgb`
    * (see its own doc), so the generic sRGB-target clear decode in the backend
    * never fires for it; the accumulation itself is linear, so this field carries
@@ -312,48 +312,48 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * the cascades decode it their own way, and decoding it twice here would be
    * wrong for them.
    */
-  private readonly _ambientClear: Color = Color.black.clone();
-  private _shadowMap: DataTexture<TextureFormat.Rgba32F>;
-  private readonly _shadowRowViews: Float32Array[] = [];
-  private readonly _lightQuads = new LightQuads();
-  private readonly _densityMedium: DensityMedium | undefined;
-  private readonly _emission: FieldEmissionDraw | null;
+  readonly #ambientClear: Color = Color.black.clone();
+  #shadowMap: DataTexture<TextureFormat.Rgba32F>;
+  readonly #shadowRowViews: Float32Array[] = [];
+  readonly #lightQuads = new LightQuads();
+  readonly #densityMedium: DensityMedium | undefined;
+  readonly #emission: FieldEmissionDraw | null;
   /**
    * The directional lights' rows, in a texture of their own. A sun's row is
    * linear where a point light's is polar, so the two are numbered per texture
    * rather than by one counter across both.
    */
-  private _sunShadowMap: DataTexture<TextureFormat.R32F>;
+  #sunShadowMap: DataTexture<TextureFormat.R32F>;
   /** Built only where a float render target exists; `null` pins the renderer to the CPU filler. */
-  private readonly _filler: ShadowMarchFiller | null;
+  readonly #filler: ShadowMarchFiller | null;
   /** Allocated only when a GPU-filled directional shadow is requested. */
-  private _sunFiller: ShadowMarchFiller | null = null;
-  private _fillerRequest: ShadowFillerOption = 'auto';
+  #sunFiller: ShadowMarchFiller | null = null;
+  #fillerRequest: ShadowFillerOption = 'auto';
   /** What each light's rows were last built from, one entry per emitter sample. */
-  private readonly _shadowRows = new Map<Light, ShadowRowState[]>();
-  private readonly _sunShadowRows = new Map<Light, SunShadowRowState>();
-  private readonly _shadowGeometry = new ShadowGeometryRevision();
-  private _shadowEpoch = 0;
-  private _shadowClearance = 0.25;
-  private _shadowRowsRebuilt = 0;
-  private _firstDirtyRow = Infinity;
-  private _lastDirtyRow = -1;
-  private _shadowBytesUploaded = 0;
-  private _walkMaskEnabled = true;
-  private _compositeScale = 0;
+  readonly #shadowRows = new Map<Light, ShadowRowState[]>();
+  readonly #sunShadowRows = new Map<Light, SunShadowRowState>();
+  readonly #shadowGeometry = new ShadowGeometryRevision();
+  #shadowEpoch = 0;
+  #shadowClearance = 0.25;
+  #shadowRowsRebuilt = 0;
+  #firstDirtyRow = Infinity;
+  #lastDirtyRow = -1;
+  #shadowBytesUploaded = 0;
+  #walkMaskEnabled = true;
+  #compositeScale = 0;
   protected _activeCount = 0;
-  private _surfaceCount = 0;
-  private _debug: LightingDebugView = null;
-  private _debugExposure = 1;
-  private _attached = false;
+  #surfaceCount = 0;
+  #debug: LightingDebugView = null;
+  #debugExposure = 1;
+  #attached = false;
 
   protected constructor(options: FrameLightingBackendOptions) {
-    this._densityMedium = options.densityMedium;
-    this._emission = options.fieldEmission?._createDraw() ?? null;
+    this.#densityMedium = options.densityMedium;
+    this.#emission = options.fieldEmission?._createDraw() ?? null;
     this._app = options.app;
-    this._resolution = options.resolution;
-    this._shadowResolution = options.shadowResolution;
-    this._fieldMargin = options.fieldMargin;
+    this.#resolution = options.resolution;
+    this.#shadowResolution = options.shadowResolution;
+    this.#fieldMargin = options.fieldMargin;
     this.hdr = options.app.rendering.supportsColorFormat(TextureFormat.Rgba16F);
     // Half-float is filterable and blendable in WebGL2 and WebGPU alike, so the
     // only thing the format changes is the ceiling. It is not the default for a
@@ -363,26 +363,26 @@ export abstract class FrameLightingBackend implements LightingBackend {
       format: this.hdr ? TextureFormat.Rgba16F : TextureFormat.Rgba8,
       scaleMode: ScaleModes.Linear,
     });
-    this._shadowMap = new DataTexture({ width: this._shadowResolution * shadowRowTexels, height: 1, format: TextureFormat.Rgba32F });
-    this._sunShadowMap = new DataTexture({ width: this._shadowResolution, height: 1, format: TextureFormat.R32F });
+    this.#shadowMap = new DataTexture({ width: this.#shadowResolution * shadowRowTexels, height: 1, format: TextureFormat.Rgba32F });
+    this.#sunShadowMap = new DataTexture({ width: this.#shadowResolution, height: 1, format: TextureFormat.R32F });
 
     // Declaration order is the group(2) binding order on WebGPU: the shadow
     // rows at bindings 1/2 and the normal prepass at 3/4, matching
     // `sun-quad.wgsl`.
-    const sunTextures = { u_shadow: this._sunShadowMap, u_normal: transparentTexture() };
-    this._sunMaterial =
+    const sunTextures = { u_shadow: this.#sunShadowMap, u_normal: transparentTexture() };
+    this.#sunMaterial =
       options.densityMedium?._createSunMaterial(sunQuadShader, sunTextures) ??
       new MeshMaterial({ shader: sunQuadShader, textures: sunTextures, blendMode: BlendModes.Additive });
 
-    this._compositeMaterial = new MeshMaterial({
+    this.#compositeMaterial = new MeshMaterial({
       shader: lightCompositeShader,
       textures: { u_frame: this._app.frameTexture, u_light: this._target },
       blendMode: BlendModes.Normal,
     });
     // A uniform starts at zero, and this one multiplies the whole composite.
-    this._compositeMaterial.uniforms.u_exposure.set(this._debugExposure);
+    this.#compositeMaterial.uniforms.u_exposure.set(this.#debugExposure);
 
-    this._debugMaterial = new MeshMaterial({
+    this.#debugMaterial = new MeshMaterial({
       shader: new Shader({
         glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${occluderDebugVertex}`, fragment: occluderDebugFragment },
         wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${occluderDebugWgsl}`,
@@ -390,7 +390,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
       blendMode: BlendModes.Normal,
     });
 
-    this._maskMaterial = new MeshMaterial({
+    this.#maskMaterial = new MeshMaterial({
       shader: new Shader({
         glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${occluderMaskVertex}`, fragment: occluderMaskFragment },
         wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${occluderMaskWgsl}`,
@@ -398,7 +398,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
       blendMode: BlendModes.Normal,
     });
 
-    this._sunBatch = new RenderBatch(this._lightGeometry, this._sunMaterial, {
+    this.#sunBatch = new RenderBatch(this.#lightGeometry, this.#sunMaterial, {
       instanceAttributes: [
         { name: 'a_box', format: 'float32x4' },
         { name: 'a_sun', format: 'float32x4' },
@@ -406,13 +406,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
         { name: 'a_beam', format: 'float32x2' },
       ],
     });
-    this._compositeBatch = new RenderBatch(this._compositeGeometry, this._compositeMaterial);
-    this._debugBatch = new RenderBatch(this._debugGeometry, this._debugMaterial);
+    this.#compositeBatch = new RenderBatch(this.#compositeGeometry, this.#compositeMaterial);
+    this.#debugBatch = new RenderBatch(this.#debugGeometry, this.#debugMaterial);
     // The same geometry as the debug overlay, with a material of its own: an
     // edge in the mask is two texels wide with its coverage fading across them,
     // which is what a reader takes back as the edge's place within a texel.
     // The overlay draws the same edge as a solid line over the frame.
-    this._maskBatch = new RenderBatch(this._debugGeometry, this._maskMaterial);
+    this.#maskBatch = new RenderBatch(this.#debugGeometry, this.#maskMaterial);
 
     // Stock passes rather than passes of our own: the light field is a draw
     // into a target the engine redirects for us, and the composite and the
@@ -427,7 +427,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     // clear is transparent black because alpha is coverage here - zero means
     // "nothing described a surface", and the rgb under it is never read.
     this._maskTarget = new RenderTexture(1, 1);
-    this._maskPass = new CallbackRenderPass(pass => this._drawMask(pass), {
+    this.#maskPass = new CallbackRenderPass(pass => this._drawMask(pass), {
       target: this._maskTarget,
       clear: Color.transparentBlack,
       label: 'lighting:occluder-mask',
@@ -436,17 +436,17 @@ export abstract class FrameLightingBackend implements LightingBackend {
     // Built here rather than on demand so its pass can sit between the mask and
     // the accumulation in the frame slot: the pipeline appends, and a filler
     // switched on later would otherwise march after the light field read it.
-    this._filler = this.hdr ? new ShadowMarchFiller(this._maskTarget, this._shadowResolution) : null;
-    this._normalTarget = new RenderTexture(1, 1);
-    this._normalPass = new CallbackRenderPass(pass => this._drawNormals(pass), {
-      target: this._normalTarget,
+    this.#filler = this.hdr ? new ShadowMarchFiller(this._maskTarget, this.#shadowResolution) : null;
+    this.#normalTarget = new RenderTexture(1, 1);
+    this.#normalPass = new CallbackRenderPass(pass => this._drawNormals(pass), {
+      target: this.#normalTarget,
       clear: Color.transparentBlack,
       label: 'lighting:normals',
       enabled: false,
     });
-    this._lightPass = new CallbackRenderPass(pass => this._drawLights(pass), {
+    this.#lightPass = new CallbackRenderPass(pass => this._drawLights(pass), {
       target: this._target,
-      clear: this._ambientClear,
+      clear: this.#ambientClear,
       label: 'lighting:accumulate',
     });
     // A filter reads a texture, so a chain needs the shaded frame to land in
@@ -454,14 +454,14 @@ export abstract class FrameLightingBackend implements LightingBackend {
     // whole reason to filter here instead of on a node is to see the light the
     // system produced, and an `rgba8` intermediate would clip it away again
     // between the composite and the first filter.
-    this._shaded =
+    this.#shaded =
       options.post.length === 0 ? null : new RenderTexture(1, 1, { format: this._target.format, scaleMode: ScaleModes.Linear });
-    this._compositePass = new CallbackRenderPass(pass => this._drawComposite(pass), {
+    this.#compositePass = new CallbackRenderPass(pass => this._drawComposite(pass), {
       label: 'lighting:composite',
-      ...(this._shaded !== null && { target: this._shaded, clear: Color.transparentBlack }),
+      ...(this.#shaded !== null && { target: this.#shaded, clear: Color.transparentBlack }),
     });
-    this._postPass = this._shaded === null ? null : new FilterPass(this._shaded, options.post, { label: 'lighting:post' });
-    this._debugPass = new CallbackRenderPass(pass => this._drawOccluders(pass), { label: 'lighting:occluder-debug' });
+    this.#postPass = this.#shaded === null ? null : new FilterPass(this.#shaded, options.post, { label: 'lighting:post' });
+    this.#debugPass = new CallbackRenderPass(pass => this._drawOccluders(pass), { label: 'lighting:occluder-debug' });
   }
 
   /**
@@ -474,67 +474,67 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * shade is the one on screen.
    */
   public attach(): void {
-    if (this._attached) {
+    if (this.#attached) {
       return;
     }
 
-    this._attached = true;
+    this.#attached = true;
     this._syncMask();
-    this._app.framePasses.addPass(this._maskPass);
+    this._app.framePasses.addPass(this.#maskPass);
     this._attachMaskReaders();
 
-    if (this._filler !== null) {
-      this._app.framePasses.addPass(this._filler.pass);
+    if (this.#filler !== null) {
+      this._app.framePasses.addPass(this.#filler.pass);
     }
 
-    if (this._sunFiller !== null) {
-      this._app.framePasses.addPass(this._sunFiller.pass);
+    if (this.#sunFiller !== null) {
+      this._app.framePasses.addPass(this.#sunFiller.pass);
     }
 
     // The radiance gather reads the normals while it builds the light field, so
     // the prepass has to be ahead of the cascades; the quads read them in the
     // light pass, after the field passes.
     if (this._cascading) {
-      this._app.framePasses.addPass(this._normalPass);
+      this._app.framePasses.addPass(this.#normalPass);
     }
 
     this._attachFieldPasses();
 
     if (!this._cascading) {
-      this._app.framePasses.addPass(this._normalPass);
+      this._app.framePasses.addPass(this.#normalPass);
     }
 
-    this._app.framePasses.addPass(this._lightPass).addPass(this._compositePass);
+    this._app.framePasses.addPass(this.#lightPass).addPass(this.#compositePass);
 
-    if (this._postPass !== null) {
-      this._app.framePasses.addPass(this._postPass);
+    if (this.#postPass !== null) {
+      this._app.framePasses.addPass(this.#postPass);
     }
 
     // Last, so the silhouettes stay legible over whatever the chain did to the
     // frame: a debug overlay a bloom has smeared explains nothing.
-    this._app.framePasses.addPass(this._debugPass);
-    this._app.onResize.add(this._onResize);
+    this._app.framePasses.addPass(this.#debugPass);
+    this._app.onResize.add(this.#onResize);
   }
 
   /** Leave the frame, keeping every pass and target for the next {@link attach}. */
   public detach(): void {
-    if (!this._attached) {
+    if (!this.#attached) {
       return;
     }
 
-    this._attached = false;
-    this._app.onResize.remove(this._onResize);
+    this.#attached = false;
+    this._app.onResize.remove(this.#onResize);
     this._detachOwnPasses();
 
     for (const pass of [
-      this._maskPass,
-      this._filler?.pass,
-      this._sunFiller?.pass,
-      this._normalPass,
-      this._lightPass,
-      this._compositePass,
-      this._postPass,
-      this._debugPass,
+      this.#maskPass,
+      this.#filler?.pass,
+      this.#sunFiller?.pass,
+      this.#normalPass,
+      this.#lightPass,
+      this.#compositePass,
+      this.#postPass,
+      this.#debugPass,
     ]) {
       if (pass) {
         this._app.framePasses.removePass(pass);
@@ -585,45 +585,45 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
   /** Shadow rows rebuilt by the last publish. @internal */
   public get shadowRowsRebuilt(): number {
-    return this._shadowRowsRebuilt;
+    return this.#shadowRowsRebuilt;
   }
 
   /** Shadow-atlas bytes marked for upload by the last publish. @internal */
   public get shadowBytesUploaded(): number {
-    return this._shadowBytesUploaded;
+    return this.#shadowBytesUploaded;
   }
 
   public get debugExposure(): number {
-    return this._debugExposure;
+    return this.#debugExposure;
   }
 
   public set debugExposure(exposure: number) {
-    this._debugExposure = Math.max(0, exposure);
-    this._compositeMaterial.uniforms.u_exposure.set(this._debugExposure);
+    this.#debugExposure = Math.max(0, exposure);
+    this.#compositeMaterial.uniforms.u_exposure.set(this.#debugExposure);
   }
 
   public get debug(): LightingDebugView {
-    return this._debug;
+    return this.#debug;
   }
 
   public set debug(view: LightingDebugView) {
-    if (this._debug === view) {
+    if (this.#debug === view) {
       return;
     }
 
-    this._debug = view;
+    this.#debug = view;
     // Showing an intermediate is multiplying a white frame by it, so the debug
     // views swap the composite's two inputs rather than carrying a second
     // shader that would have to be kept in step with the first.
     const intermediate = view === 'light' || view === 'normals' || view === 'mask';
 
     this._syncMask();
-    this._compositeMaterial.setTexture('u_frame', intermediate ? whiteTexture() : this._app.frameTexture);
-    this._compositeMaterial.setTexture('u_light', this._debugTexture(view));
+    this.#compositeMaterial.setTexture('u_frame', intermediate ? whiteTexture() : this._app.frameTexture);
+    this.#compositeMaterial.setTexture('u_light', this._debugTexture(view));
   }
 
   private _debugTexture(view: LightingDebugView): RenderTexture | Texture {
-    return pickDebugTexture(view, this._normalPass.enabled ? this._normalTarget : transparentTexture(), this._maskTarget, this._target);
+    return pickDebugTexture(view, this.#normalPass.enabled ? this.#normalTarget : transparentTexture(), this._maskTarget, this._target);
   }
 
   /** The accumulated light, for a debug view that wants to show it. @internal */
@@ -631,9 +631,9 @@ export abstract class FrameLightingBackend implements LightingBackend {
     return this._target;
   }
 
-  /** What the last {@link publish} actually clears {@link lightTexture} to - see {@link _ambientClear}. @internal */
+  /** What the last {@link publish} actually clears {@link lightTexture} to - see {@link #ambientClear}. @internal */
   public get ambientClear(): Color {
-    return this._ambientClear;
+    return this.#ambientClear;
   }
 
   /**
@@ -657,21 +657,21 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * @internal
    */
   public get shadowFiller(): 'cpu' | 'gpu' {
-    return this._fillerRequest === 'gpu' && this._filler !== null ? 'gpu' : 'cpu';
+    return this.#fillerRequest === 'gpu' && this.#filler !== null ? 'gpu' : 'cpu';
   }
 
   public set shadowFiller(filler: ShadowFillerOption) {
-    if (this._fillerRequest === filler) {
+    if (this.#fillerRequest === filler) {
       return;
     }
 
-    this._fillerRequest = filler;
-    this._shadowRows.clear();
-    this._sunShadowRows.clear();
+    this.#fillerRequest = filler;
+    this.#shadowRows.clear();
+    this.#sunShadowRows.clear();
     this._syncMask();
     this._bindSunShadows();
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       this._bindShadows(batch.material as LightQuadMaterial);
     }
   }
@@ -721,8 +721,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
       marching = !this._cascading && this._writeLights(lights, occluders);
     } catch (error) {
       // A claim can precede both the row write and the atlas commit.
-      this._shadowRows.clear();
-      this._sunShadowRows.clear();
+      this.#shadowRows.clear();
+      this.#sunShadowRows.clear();
 
       throw error;
     }
@@ -744,9 +744,9 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
     this._growShadowMap(rowBudget);
 
-    this._lightQuads.update(occluders, this._lightBatches.values());
+    this.#lightQuads.update(occluders, this.#lightBatches.values());
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       batch.clear();
     }
 
@@ -756,22 +756,22 @@ export abstract class FrameLightingBackend implements LightingBackend {
     const casting = occluders.count > 0 || (marching && occluders.drawableCount > 0);
     const segments = occluders.segments;
     const segmentCount = occluders.count;
-    const geometryRevision = casting ? this._shadowGeometry.update(segments, segmentCount) : this._shadowGeometry.current;
-    const epoch = ++this._shadowEpoch;
+    const geometryRevision = casting ? this.#shadowGeometry.update(segments, segmentCount) : this.#shadowGeometry.current;
+    const epoch = ++this.#shadowEpoch;
 
-    this._shadowRowsRebuilt = 0;
-    this._shadowBytesUploaded = 0;
+    this.#shadowRowsRebuilt = 0;
+    this.#shadowBytesUploaded = 0;
 
     if (casting && marching) {
-      this._filler!.begin(rowBudget);
+      this.#filler!.begin(rowBudget);
     }
 
     let written = 0;
     let shadowRow = 0;
     let plainBatch: RenderBatch | undefined;
 
-    this._firstDirtyRow = Infinity;
-    this._lastDirtyRow = -1;
+    this.#firstDirtyRow = Infinity;
+    this.#lastDirtyRow = -1;
 
     for (const light of lights) {
       if (!light.enabled || light.intensity <= 0) {
@@ -814,7 +814,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
       // whole reach along it IS the shape's bounding box, and the fragment
       // stage then measures in radii along that axis without knowing where it
       // is in the world.
-      this._transform.set(
+      this.#transform.set(
         radius * scratchDirection.x,
         -falloff * scratchDirection.y,
         scratchPosition.x,
@@ -822,24 +822,24 @@ export abstract class FrameLightingBackend implements LightingBackend {
         falloff * scratchDirection.x,
         scratchPosition.y,
       );
-      this._tint.set(light.color.r, light.color.g, light.color.b, 255);
+      this.#tint.set(light.color.r, light.color.g, light.color.b, 255);
       const batch = light.cookie === null ? (plainBatch ??= this._lightBatch(whiteTexture())) : this._lightBatch(light.cookie);
 
-      batch.add(this._transform, this._tint, scratchInstance);
+      batch.add(this.#transform, this.#tint, scratchInstance);
       written++;
     }
 
     if (!casting || marching) {
-      this._shadowRows.clear();
+      this.#shadowRows.clear();
     } else {
-      removeStaleShadowRows(this._shadowRows, epoch);
+      removeStaleShadowRows(this.#shadowRows, epoch);
     }
 
-    if (this._lastDirtyRow >= this._firstDirtyRow) {
-      const rows = this._lastDirtyRow - this._firstDirtyRow + 1;
+    if (this.#lastDirtyRow >= this.#firstDirtyRow) {
+      const rows = this.#lastDirtyRow - this.#firstDirtyRow + 1;
 
-      this._shadowMap.commitRect(0, this._firstDirtyRow, this._shadowResolution * shadowRowTexels, rows);
-      this._shadowBytesUploaded += this._shadowResolution * rows * shadowRowStride * Float32Array.BYTES_PER_ELEMENT;
+      this.#shadowMap.commitRect(0, this.#firstDirtyRow, this.#shadowResolution * shadowRowTexels, rows);
+      this.#shadowBytesUploaded += this.#shadowResolution * rows * shadowRowStride * Float32Array.BYTES_PER_ELEMENT;
     }
 
     const suns = this._writeSuns(lights, casting, segments, segmentCount, geometryRevision, epoch);
@@ -858,8 +858,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
     const texel = this._maskTexel();
 
     if (marching) {
-      this._filler!.end(this._fieldView, texel);
-      this._sunFiller?.end(this._fieldView, texel);
+      this.#filler!.end(this._fieldView, texel);
+      this.#sunFiller?.end(this._fieldView, texel);
     }
 
     this._updateWalk(texel);
@@ -896,7 +896,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    */
   private _followCamera(): void {
     const view = this._app.rendering.view;
-    const scale = 1 + 2 * this._fieldMargin;
+    const scale = 1 + 2 * this.#fieldMargin;
 
     this._fieldView.center.set(view.center.x, view.center.y);
     this._fieldView.width = view.width * scale;
@@ -905,13 +905,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
   }
 
   /**
-   * Decode `ambient` into {@link _ambientClear}, the value `_lightPass`
+   * Decode `ambient` into {@link #ambientClear}, the value `#lightPass`
    * actually clears to - see that field's own doc for why it differs from
    * {@link _ambient}.
    */
   private _writeAmbientClear(ambient: Color): void {
     ambient.writeLinear(scratchLinearAmbient);
-    this._ambientClear.set(
+    this.#ambientClear.set(
       scratchLinearAmbient[0]! * 255,
       scratchLinearAmbient[1]! * 255,
       scratchLinearAmbient[2]! * 255,
@@ -939,13 +939,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
     const reach = radius + half;
     const axisX = scratchDirection.x;
     const axisY = scratchDirection.y;
-    const bins = this._shadowResolution;
+    const bins = this.#shadowResolution;
     // Empty while marching: `_writeLights` clears the cache for the GPU filler.
-    let states = this._shadowRows.get(light);
+    let states = this.#shadowRows.get(light);
 
     if (states === undefined && !marching) {
       states = [];
-      this._shadowRows.set(light, states);
+      this.#shadowRows.set(light, states);
     } else if (states !== undefined && states.length > offsets.length) {
       // A line shortened to a point leaves its other samples' rows to the next light.
       states.length = offsets.length;
@@ -957,16 +957,16 @@ export abstract class FrameLightingBackend implements LightingBackend {
       const y = scratchPosition.y + axisY * half * offsets[sample]!;
 
       if (marching) {
-        this._filler!.write(row, x, y, reach, axisX, axisY);
-        this._shadowRowsRebuilt++;
-      } else if (claimShadowRow(states!, sample, row, x, y, axisX, axisY, reach, this._shadowGeometry, epoch)) {
+        this.#filler!.write(row, x, y, reach, axisX, axisY);
+        this.#shadowRowsRebuilt++;
+      } else if (claimShadowRow(states!, sample, row, x, y, axisX, axisY, reach, this.#shadowGeometry, epoch)) {
         const stride = bins * shadowRowStride;
-        const view = (this._shadowRowViews[row] ??= this._shadowMap.buffer.subarray(row * stride, (row + 1) * stride));
+        const view = (this.#shadowRowViews[row] ??= this.#shadowMap.buffer.subarray(row * stride, (row + 1) * stride));
 
-        buildShadowRow(occluders.segments, occluders.count, x, y, axisX, axisY, reach, view, bins, this._shadowGeometry.blocks);
-        this._shadowRowsRebuilt++;
-        this._firstDirtyRow = Math.min(this._firstDirtyRow, row);
-        this._lastDirtyRow = row;
+        buildShadowRow(occluders.segments, occluders.count, x, y, axisX, axisY, reach, view, bins, this.#shadowGeometry.blocks);
+        this.#shadowRowsRebuilt++;
+        this.#firstDirtyRow = Math.min(this.#firstDirtyRow, row);
+        this.#lastDirtyRow = row;
       }
     }
 
@@ -991,22 +991,22 @@ export abstract class FrameLightingBackend implements LightingBackend {
     geometryRevision: number,
     epoch: number,
   ): number {
-    this._sunBatch.clear();
+    this.#sunBatch.clear();
 
     const marching = this.shadowFiller === 'gpu';
     const rows = casting && marching ? activeSunCount(lights) : 0;
 
-    if (rows > 0 && this._sunFiller === null) {
-      this._sunFiller = new ShadowMarchFiller(this._maskTarget, this._shadowResolution, true);
+    if (rows > 0 && this.#sunFiller === null) {
+      this.#sunFiller = new ShadowMarchFiller(this._maskTarget, this.#shadowResolution, true);
 
-      if (this._attached) {
-        this._app.framePasses.insertPass(this._sunFiller.pass, this._app.framePasses.indexOf(this._filler!.pass) + 1);
+      if (this.#attached) {
+        this._app.framePasses.insertPass(this.#sunFiller.pass, this._app.framePasses.indexOf(this.#filler!.pass) + 1);
       }
     }
 
-    if (this._sunFiller !== null) {
-      this._sunFiller.begin(rows);
-      this._sunFiller.pass.enabled = rows > 0;
+    if (this.#sunFiller !== null) {
+      this.#sunFiller.begin(rows);
+      this.#sunFiller.pass.enabled = rows > 0;
     }
 
     this._bindSunShadows();
@@ -1028,7 +1028,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
         scratchSun.a_sun[3] = noShadow;
       } else if (marching) {
         scratchSun.a_sun[3] = written;
-        this._sunFiller!.write(
+        this.#sunFiller!.write(
           written,
           range.alongX * range.depthMin + range.acrossX * range.spanMin,
           range.alongY * range.depthMin + range.acrossY * range.spanMin,
@@ -1037,11 +1037,11 @@ export abstract class FrameLightingBackend implements LightingBackend {
           range.alongY,
           range.spanSize,
         );
-        this._shadowRowsRebuilt++;
+        this.#shadowRowsRebuilt++;
       } else {
         scratchSun.a_sun[3] = written;
 
-        if (claimSunShadowRow(this._sunShadowRows, light, written, range, geometryRevision, epoch)) {
+        if (claimSunShadowRow(this.#sunShadowRows, light, written, range, geometryRevision, epoch)) {
           buildSunShadowRow(
             segments,
             segmentCount,
@@ -1053,10 +1053,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
             range.spanSize,
             range.depthMin,
             range.depthSpan,
-            this._sunShadowMap.buffer.subarray(written * this._shadowResolution, (written + 1) * this._shadowResolution),
-            this._shadowResolution,
+            this.#sunShadowMap.buffer.subarray(written * this.#shadowResolution, (written + 1) * this.#shadowResolution),
+            this.#shadowResolution,
           );
-          this._shadowRowsRebuilt++;
+          this.#shadowRowsRebuilt++;
           firstDirtyRow = Math.min(firstDirtyRow, written);
           lastDirtyRow = written;
         }
@@ -1076,23 +1076,23 @@ export abstract class FrameLightingBackend implements LightingBackend {
       scratchSun.a_beam[0] = light.intensity;
       scratchSun.a_beam[1] = light.softness;
 
-      this._transform.set(range.halfWidth, 0, range.centerX, 0, range.halfHeight, range.centerY);
-      this._tint.set(light.color.r, light.color.g, light.color.b, 255);
-      this._sunBatch.add(this._transform, this._tint, scratchSun);
+      this.#transform.set(range.halfWidth, 0, range.centerX, 0, range.halfHeight, range.centerY);
+      this.#tint.set(light.color.r, light.color.g, light.color.b, 255);
+      this.#sunBatch.add(this.#transform, this.#tint, scratchSun);
       written++;
     }
 
     if (!casting || marching) {
-      this._sunShadowRows.clear();
+      this.#sunShadowRows.clear();
     } else {
-      removeStaleShadowRows(this._sunShadowRows, epoch);
+      removeStaleShadowRows(this.#sunShadowRows, epoch);
     }
 
     if (lastDirtyRow >= firstDirtyRow) {
       const dirtyRows = lastDirtyRow - firstDirtyRow + 1;
 
-      this._sunShadowMap.commitRect(0, firstDirtyRow, this._shadowResolution, dirtyRows);
-      this._shadowBytesUploaded += this._shadowResolution * dirtyRows * Float32Array.BYTES_PER_ELEMENT;
+      this.#sunShadowMap.commitRect(0, firstDirtyRow, this.#shadowResolution, dirtyRows);
+      this.#shadowBytesUploaded += this.#shadowResolution * dirtyRows * Float32Array.BYTES_PER_ELEMENT;
     }
 
     return written;
@@ -1100,72 +1100,72 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
   /** Surfaces the last publish actually wrote - hidden and untextured ones are skipped. */
   public get activeSurfaceCount(): number {
-    return this._surfaceCount;
+    return this.#surfaceCount;
   }
 
   /** The prepass normals, for a debug view that wants to show them. @internal */
   public get normalTexture(): RenderTexture {
-    return this._normalTarget;
+    return this.#normalTarget;
   }
 
   public destroy(): void {
     this.detach();
     this._destroyOwnResources();
-    this._filler?.destroy();
-    this._sunFiller?.destroy();
-    this._maskPass.destroy();
-    this._normalPass.destroy();
-    this._lightPass.destroy();
-    this._compositePass.destroy();
-    this._debugPass.destroy();
+    this.#filler?.destroy();
+    this.#sunFiller?.destroy();
+    this.#maskPass.destroy();
+    this.#normalPass.destroy();
+    this.#lightPass.destroy();
+    this.#compositePass.destroy();
+    this.#debugPass.destroy();
     // The filters are the caller's; the pass only releases what it allocated.
-    this._postPass?.destroy();
+    this.#postPass?.destroy();
 
-    this._shaded?.destroy();
-    this._compositeBatch.destroy();
-    this._debugBatch.destroy();
-    this._maskBatch.destroy();
-    this._maskMaterial.destroy();
-    this._compositeMaterial.destroy();
-    this._debugMaterial.destroy();
-    this._lightGeometry.destroy();
-    this._normalGeometry.destroy();
-    this._compositeGeometry.destroy();
-    this._debugGeometry.destroy();
+    this.#shaded?.destroy();
+    this.#compositeBatch.destroy();
+    this.#debugBatch.destroy();
+    this.#maskBatch.destroy();
+    this.#maskMaterial.destroy();
+    this.#compositeMaterial.destroy();
+    this.#debugMaterial.destroy();
+    this.#lightGeometry.destroy();
+    this.#normalGeometry.destroy();
+    this.#compositeGeometry.destroy();
+    this.#debugGeometry.destroy();
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       batch.material?.destroy();
       batch.destroy();
     }
 
-    this._maskDrawables.length = 0;
-    destroyAlphaMaskBatches(this._alphaMaskBatches);
-    this._lightBatches.clear();
-    this._sunBatch.destroy();
-    this._sunMaterial.destroy();
-    this._emission?.destroy();
+    this.#maskDrawables.length = 0;
+    destroyAlphaMaskBatches(this.#alphaMaskBatches);
+    this.#lightBatches.clear();
+    this.#sunBatch.destroy();
+    this.#sunMaterial.destroy();
+    this.#emission?.destroy();
 
-    for (const byNormal of this._normalBatches.values()) {
+    for (const byNormal of this.#normalBatches.values()) {
       for (const group of byNormal.values()) {
         destroyNormalBatchGroup(group);
       }
     }
 
-    this._normalBatches.clear();
-    this._normalDrawOrder.length = 0;
-    this._inactiveNormalBatches.clear();
-    this._shadowRows.clear();
-    this._sunShadowRows.clear();
-    this._shadowGeometry.clear();
-    this._shadowRowViews.length = 0;
-    this._lightQuads.destroy();
-    this._shadowMap.destroy();
-    this._sunShadowMap.destroy();
+    this.#normalBatches.clear();
+    this.#normalDrawOrder.length = 0;
+    this.#inactiveNormalBatches.clear();
+    this.#shadowRows.clear();
+    this.#sunShadowRows.clear();
+    this.#shadowGeometry.clear();
+    this.#shadowRowViews.length = 0;
+    this.#lightQuads.destroy();
+    this.#shadowMap.destroy();
+    this.#sunShadowMap.destroy();
     this._maskTarget.destroy();
-    this._normalTarget.destroy();
+    this.#normalTarget.destroy();
     this._target.destroy();
     this._activeCount = 0;
-    this._surfaceCount = 0;
+    this.#surfaceCount = 0;
   }
 
   /**
@@ -1176,19 +1176,19 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * moved.
    */
   private _drawLights(pass: PassContext): void {
-    this._densityMedium?._bind(pass.backend, this._lightBatches.values(), this._sunBatch);
+    this.#densityMedium?._bind(pass.backend, this.#lightBatches.values(), this.#sunBatch);
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       if (batch.count > 0) {
         pass.drawBatch(batch, { view: this._app.rendering.view });
       }
     }
 
-    if (this._sunBatch.count > 0) {
-      pass.drawBatch(this._sunBatch, { view: this._app.rendering.view });
+    if (this.#sunBatch.count > 0) {
+      pass.drawBatch(this.#sunBatch, { view: this._app.rendering.view });
     }
 
-    this._emission?.draw(pass, this._app.rendering.view);
+    this.#emission?.draw(pass, this._app.rendering.view);
   }
 
   /**
@@ -1197,7 +1197,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * quad wherever the camera happens to be looking.
    */
   private _drawComposite(pass: PassContext): void {
-    pass.drawBatch(this._compositeBatch, { view: this._app.rendering.screenView });
+    pass.drawBatch(this.#compositeBatch, { view: this._app.rendering.screenView });
   }
 
   /**
@@ -1208,7 +1208,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * the light field that will read them.
    */
   private _drawNormals(pass: PassContext): void {
-    for (const batch of this._normalDrawOrder) {
+    for (const batch of this.#normalDrawOrder) {
       pass.drawBatch(batch, { view: this._app.rendering.view });
     }
   }
@@ -1221,15 +1221,15 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * into an earlier batch would let an intervening surface cover it.
    */
   private _writeSurfaces(surfaces: readonly NormalSurface[]): void {
-    this._inactiveNormalBatches.clear();
+    this.#inactiveNormalBatches.clear();
 
-    for (const batch of this._normalDrawOrder) {
+    for (const batch of this.#normalDrawOrder) {
       batch.clear();
     }
 
-    this._normalDrawOrder.length = 0;
+    this.#normalDrawOrder.length = 0;
 
-    for (const byNormal of this._normalBatches.values()) {
+    for (const byNormal of this.#normalBatches.values()) {
       for (const group of byNormal.values()) {
         group.used = 0;
       }
@@ -1249,10 +1249,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
       if (box === null || box.width === 0 || box.height === 0) {
         // Visibility can change every frame. Keep a registered pair's existing
         // material warm, but never allocate a batch just to keep it inactive.
-        const existing = this._normalBatches.get(albedo)?.get(normals.texture);
+        const existing = this.#normalBatches.get(albedo)?.get(normals.texture);
 
         if (existing !== undefined) {
-          this._inactiveNormalBatches.add(existing);
+          this.#inactiveNormalBatches.add(existing);
         }
 
         continue;
@@ -1264,7 +1264,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
       // Local 0..1 onto the drawable's box, then the box onto the world: the
       // fragment stage then works in the drawable's own space without knowing
       // where it sits.
-      this._transform.set(
+      this.#transform.set(
         world.a * box.width,
         world.b * box.height,
         world.a * box.left + world.b * box.top + world.x,
@@ -1293,39 +1293,39 @@ export abstract class FrameLightingBackend implements LightingBackend {
       scratchSurface.a_basis[3] = world.d * greenSign;
 
       assertNumericNormalTexture(normals.texture);
-      const group = acquireNormalBatchGroup(this._normalBatches, albedo, normals.texture);
-      let batch = this._normalDrawOrder.at(-1);
+      const group = acquireNormalBatchGroup(this.#normalBatches, albedo, normals.texture);
+      let batch = this.#normalDrawOrder.at(-1);
 
       if (batch?.material !== group.material) {
-        batch = acquireNormalBatch(group, this._normalGeometry);
-        this._normalDrawOrder.push(batch);
+        batch = acquireNormalBatch(group, this.#normalGeometry);
+        this.#normalDrawOrder.push(batch);
       }
 
-      batch.add(this._transform, Color.white, scratchSurface);
+      batch.add(this.#transform, Color.white, scratchSurface);
       written++;
     }
 
-    releaseUnusedNormalBatches(this._normalBatches, this._inactiveNormalBatches);
+    releaseUnusedNormalBatches(this.#normalBatches, this.#inactiveNormalBatches);
 
     const describes = written > 0;
 
-    if (describes !== this._normalPass.enabled) {
-      this._normalPass.enabled = describes;
+    if (describes !== this.#normalPass.enabled) {
+      this.#normalPass.enabled = describes;
 
       // An untouched render target holds whatever the driver left there, so the
       // light shader must never read the one-texel placeholder the prepass is
       // parked at. A texture that is zero everywhere reads as "nothing
       // described a surface", which is the term that changes nothing.
-      for (const batch of this._lightBatches.values()) {
+      for (const batch of this.#lightBatches.values()) {
         batch.material?.setTexture('u_normal', this._boundNormals());
       }
 
-      this._sunMaterial.setTexture('u_normal', this._boundNormals());
-      this._compositeMaterial.setTexture('u_light', this._debugTexture(this._debug));
-      this._shadeAgainstNormals(describes ? this._normalTarget : null);
+      this.#sunMaterial.setTexture('u_normal', this._boundNormals());
+      this.#compositeMaterial.setTexture('u_light', this._debugTexture(this.#debug));
+      this._shadeAgainstNormals(describes ? this.#normalTarget : null);
     }
 
-    this._surfaceCount = written;
+    this.#surfaceCount = written;
   }
 
   /**
@@ -1335,18 +1335,18 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * holds a material and an empty instance buffer.
    */
   private _lightBatch(cookie: Texture): RenderBatch {
-    const existing = this._lightBatches.get(cookie);
+    const existing = this.#lightBatches.get(cookie);
 
     if (existing !== undefined) {
       return existing;
     }
 
-    releaseDestroyedBatches(this._lightBatches);
+    releaseDestroyedBatches(this.#lightBatches);
 
-    const material = this._lightQuads.createMaterial(this._boundShadows(), this._boundNormals(), cookie, this._densityMedium);
+    const material = this.#lightQuads.createMaterial(this._boundShadows(), this._boundNormals(), cookie, this.#densityMedium);
     this._bindShadows(material);
 
-    const batch = new RenderBatch(this._lightGeometry, material, {
+    const batch = new RenderBatch(this.#lightGeometry, material, {
       instanceAttributes: [
         { name: 'a_light', format: 'float32x4' },
         { name: 'a_shadow', format: 'float32x2' },
@@ -1354,28 +1354,28 @@ export abstract class FrameLightingBackend implements LightingBackend {
       ],
     });
 
-    this._lightBatches.set(cookie, batch);
+    this.#lightBatches.set(cookie, batch);
 
     return batch;
   }
 
   /** The polar rows the light shader should read: the marched atlas, or the walked ones. */
   private _boundShadows(): DataTexture<TextureFormat.Rgba32F> | RenderTexture {
-    return this.shadowFiller === 'gpu' ? this._filler!.texture : this._shadowMap;
+    return this.shadowFiller === 'gpu' ? this.#filler!.texture : this.#shadowMap;
   }
 
   /** Point a light material at the bound rows, and at how finely their format stores a distance. */
   private _bindShadows(material: LightQuadMaterial): void {
     material.setTexture('u_shadow', this._boundShadows());
     material.uniforms.u_shadowDepthLowScale.set(this.shadowFiller === 'gpu' ? marchedDepthLowScale : 0);
-    material.uniforms.u_shadowClearance.set(this._shadowClearance);
+    material.uniforms.u_shadowClearance.set(this.#shadowClearance);
   }
 
   private _bindSunShadows(): void {
-    const marching = this.shadowFiller === 'gpu' && this._sunFiller !== null;
+    const marching = this.shadowFiller === 'gpu' && this.#sunFiller !== null;
 
-    this._sunMaterial.setTexture('u_shadow', marching ? this._sunFiller!.texture : this._sunShadowMap);
-    this._sunMaterial.uniforms.u_shadowDepthLowScale.set(marching ? marchedDepthLowScale : 0);
+    this.#sunMaterial.setTexture('u_shadow', marching ? this.#sunFiller!.texture : this.#sunShadowMap);
+    this.#sunMaterial.uniforms.u_shadowDepthLowScale.set(marching ? marchedDepthLowScale : 0);
   }
 
   /**
@@ -1386,19 +1386,19 @@ export abstract class FrameLightingBackend implements LightingBackend {
   protected _syncMask(): void {
     const marching = this.shadowFiller === 'gpu';
     const cascades = this._cascading;
-    const cascadeMask = cascades && this._walkMaskEnabled;
+    const cascadeMask = cascades && this.#walkMaskEnabled;
 
-    this._maskPass.enabled = cascadeMask || this._debug === 'mask' || marching;
+    this.#maskPass.enabled = cascadeMask || this.#debug === 'mask' || marching;
     // The cascades fill the light target themselves, ambient included, so the
     // quad accumulation has nothing left to do and its clear would undo them.
-    this._lightPass.enabled = !cascades;
+    this.#lightPass.enabled = !cascades;
 
-    if (this._filler !== null) {
-      this._filler.pass.enabled = marching;
+    if (this.#filler !== null) {
+      this.#filler.pass.enabled = marching;
     }
 
-    if (this._sunFiller !== null) {
-      this._sunFiller.pass.enabled = marching && !cascades;
+    if (this.#sunFiller !== null) {
+      this.#sunFiller.pass.enabled = marching && !cascades;
     }
 
     this._syncWalk(cascades, cascadeMask);
@@ -1407,11 +1407,11 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
   /** Enable the raster part of a walk only while this frame has raster geometry. */
   protected _setWalkMaskEnabled(enabled: boolean): void {
-    if (this._walkMaskEnabled === enabled) {
+    if (this.#walkMaskEnabled === enabled) {
       return;
     }
 
-    this._walkMaskEnabled = enabled;
+    this.#walkMaskEnabled = enabled;
     this._syncMask();
   }
 
@@ -1430,23 +1430,23 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
   /** The normal field the light shader should read: the prepass, or nothing at all. */
   private _boundNormals(): Texture | RenderTexture {
-    return this._normalPass.enabled ? this._normalTarget : transparentTexture();
+    return this.#normalPass.enabled ? this.#normalTarget : transparentTexture();
   }
 
   /** Rasterise this frame's blocking edges, through the field's own view. */
   private _drawMask(pass: PassContext): void {
     const view = this._fieldView;
 
-    if (this._maskBatch.count > 0) {
-      pass.drawBatch(this._maskBatch, { view });
+    if (this.#maskBatch.count > 0) {
+      pass.drawBatch(this.#maskBatch, { view });
     }
 
-    drawAlphaMasks(this._alphaMaskBatches, pass, view);
+    drawAlphaMasks(this.#alphaMaskBatches, pass, view);
 
     // A drawable blocks light where it is opaque, so what the mask needs from
     // it is the alpha it draws with - which is what drawing it here produces,
     // at its own place, for whatever it happens to be showing this frame.
-    for (const drawable of this._maskDrawables) {
+    for (const drawable of this.#maskDrawables) {
       pass.render(drawable, { view });
     }
   }
@@ -1462,10 +1462,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * the edge itself still sits where the segment is, to a fraction of a texel.
    */
   private _writeMask(occluders: OccluderField): void {
-    this._maskBatch.clear();
-    collectAlphaMasks(this._alphaMaskBatches, this._normalGeometry, occluders, this._maskDrawables, this._maskPass.enabled);
+    this.#maskBatch.clear();
+    collectAlphaMasks(this.#alphaMaskBatches, this.#normalGeometry, occluders, this.#maskDrawables, this.#maskPass.enabled);
 
-    if (!this._maskPass.enabled) {
+    if (!this.#maskPass.enabled) {
       return;
     }
 
@@ -1496,7 +1496,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
       // Lengthened by a texel at each end as well: two edges meeting at a corner
       // would otherwise leave a hole exactly one texel wide at the join.
-      this._transform.set(
+      this.#transform.set(
         dirX * (length + texel * 2),
         -dirY * texel * 2,
         x1 - dirX * texel,
@@ -1504,23 +1504,23 @@ export abstract class FrameLightingBackend implements LightingBackend {
         dirX * texel * 2,
         y1 - dirY * texel,
       );
-      this._maskBatch.add(this._transform, Color.white);
+      this.#maskBatch.add(this.#transform, Color.white);
     }
   }
 
   private _drawOccluders(pass: PassContext): void {
-    if (this._debug !== 'occluders' || this._debugBatch.count === 0) {
+    if (this.#debug !== 'occluders' || this.#debugBatch.count === 0) {
       return;
     }
 
-    pass.drawBatch(this._debugBatch, { view: this._app.rendering.view });
+    pass.drawBatch(this.#debugBatch, { view: this._app.rendering.view });
   }
 
   /** One instance per collected segment, mapping the unit quad onto it. */
   private _writeOccluderDebug(occluders: OccluderField): void {
-    this._debugBatch.clear();
+    this.#debugBatch.clear();
 
-    if (this._debug !== 'occluders') {
+    if (this.#debug !== 'occluders') {
       return;
     }
 
@@ -1541,8 +1541,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
       const dirX = edgeX / length;
       const dirY = edgeY / length;
 
-      this._transform.set(dirX * length, -dirY * debugLineWidth, x1, dirY * length, dirX * debugLineWidth, y1);
-      this._debugBatch.add(this._transform, debugColor);
+      this.#transform.set(dirX * length, -dirY * debugLineWidth, x1, dirY * length, dirX * debugLineWidth, y1);
+      this.#debugBatch.add(this.#transform, debugColor);
     }
   }
 
@@ -1555,26 +1555,26 @@ export abstract class FrameLightingBackend implements LightingBackend {
   private _growShadowMap(needed: number): void {
     const rows = Math.max(1, needed);
 
-    if (this._shadowMap.height >= rows) {
+    if (this.#shadowMap.height >= rows) {
       return;
     }
 
-    this._shadowMap.destroy();
-    this._sunShadowMap.destroy();
-    this._shadowRowViews.length = 0;
-    this._shadowRows.clear();
-    this._sunShadowRows.clear();
-    this._shadowMap = new DataTexture({ width: this._shadowResolution * shadowRowTexels, height: rows, format: TextureFormat.Rgba32F });
-    this._sunShadowMap = new DataTexture({ width: this._shadowResolution, height: rows, format: TextureFormat.R32F });
+    this.#shadowMap.destroy();
+    this.#sunShadowMap.destroy();
+    this.#shadowRowViews.length = 0;
+    this.#shadowRows.clear();
+    this.#sunShadowRows.clear();
+    this.#shadowMap = new DataTexture({ width: this.#shadowResolution * shadowRowTexels, height: rows, format: TextureFormat.Rgba32F });
+    this.#sunShadowMap = new DataTexture({ width: this.#shadowResolution, height: rows, format: TextureFormat.R32F });
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       this._bindShadows(batch.material as LightQuadMaterial);
     }
 
     this._bindSunShadows();
   }
 
-  private readonly _onResize = (): void => {
+  readonly #onResize = (): void => {
     this._resize();
   };
 
@@ -1589,41 +1589,41 @@ export abstract class FrameLightingBackend implements LightingBackend {
   private _resize(): void {
     const logicalWidth = Math.max(1, this._app.width);
     const logicalHeight = Math.max(1, this._app.height);
-    const width = Math.max(1, Math.round(logicalWidth * this._resolution));
-    const height = Math.max(1, Math.round(logicalHeight * this._resolution));
-    this._shadowClearance = this._app.frameTexture.width > width ? 0.75 : 0.25;
+    const width = Math.max(1, Math.round(logicalWidth * this.#resolution));
+    const height = Math.max(1, Math.round(logicalHeight * this.#resolution));
+    this.#shadowClearance = this._app.frameTexture.width > width ? 0.75 : 0.25;
 
-    for (const batch of this._lightBatches.values()) {
+    for (const batch of this.#lightBatches.values()) {
       this._bindShadows(batch.material as LightQuadMaterial);
     }
 
     // Ahead of the guard below, and off the frame rather than off the logical
     // size: what a filter reads has to match the frame texel for texel, and the
     // density it is rasterized at is the application's to decide.
-    if (this._shaded !== null) {
-      this._shaded.setSize(this._app.frameTexture.width, this._app.frameTexture.height);
+    if (this.#shaded !== null) {
+      this.#shaded.setSize(this._app.frameTexture.width, this._app.frameTexture.height);
       // The logical extent, like the frame's own view: the post chain reads the
       // density it runs at from it. The composite draws through the screen view
       // and never uses this one.
-      this._shaded.view.resize(logicalWidth, logicalHeight).setCenter(logicalWidth / 2, logicalHeight / 2);
+      this.#shaded.view.resize(logicalWidth, logicalHeight).setCenter(logicalWidth / 2, logicalHeight / 2);
     }
 
     // The light shader reads the normals at its own fragment position, so the
     // two targets must agree texel for texel. Held at one texel while nothing
     // describes a surface, which is what keeps the attachment free for a scene
     // that registers none.
-    this._normalTarget.setSize(this._surfaceCount > 0 ? width : 1, this._surfaceCount > 0 ? height : 1);
+    this.#normalTarget.setSize(this.#surfaceCount > 0 ? width : 1, this.#surfaceCount > 0 ? height : 1);
     // At the light field's density over the view and its margin, so a texel of
     // the mask is a texel of the block level reduced from it.
     //
     // Bounded on both axes, at the same aspect: past the bound the fields cost
     // more than the screen can show (see `MAX_FIELD_TEXELS`), and they share
     // the grid, so they are clamped together or not at all.
-    const field = fieldGrid(Math.round(width * (1 + 2 * this._fieldMargin)), Math.round(height * (1 + 2 * this._fieldMargin)));
+    const field = fieldGrid(Math.round(width * (1 + 2 * this.#fieldMargin)), Math.round(height * (1 + 2 * this.#fieldMargin)));
     const fieldWidth = field.width;
     const fieldHeight = field.height;
 
-    const keepsMaskGrid = this._cascading || this._maskPass.enabled;
+    const keepsMaskGrid = this._cascading || this.#maskPass.enabled;
 
     this._maskTarget.setSize(keepsMaskGrid ? fieldWidth : 1, keepsMaskGrid ? fieldHeight : 1);
     this._resizeWalk();
@@ -1632,13 +1632,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
     // margin's worth larger than the screen, so what shows is the view's own
     // part of it, where the frame's pixels are, rather than the whole field
     // shrunk to fit.
-    const scale = this._debug === 'mask' ? 1 + 2 * this._fieldMargin : 1;
+    const scale = this.#debug === 'mask' ? 1 + 2 * this.#fieldMargin : 1;
 
     if (
       this._target.width === width &&
       this._target.height === height &&
-      this._compositeBatch.count > 0 &&
-      this._compositeScale === scale
+      this.#compositeBatch.count > 0 &&
+      this.#compositeScale === scale
     ) {
       return;
     }
@@ -1647,10 +1647,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
     // A resized target holds nothing the bounce can read back as last frame's
     // light, whatever the driver left in it.
     this._invalidateWalkHistory();
-    this._compositeScale = scale;
-    this._compositeBatch.clear();
-    this._compositeBatch.add(
-      this._transform.set(
+    this.#compositeScale = scale;
+    this.#compositeBatch.clear();
+    this.#compositeBatch.add(
+      this.#transform.set(
         logicalWidth * scale,
         0,
         (logicalWidth * (1 - scale)) / 2,

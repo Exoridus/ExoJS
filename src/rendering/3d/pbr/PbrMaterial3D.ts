@@ -130,7 +130,7 @@ export class PbrMaterial3D extends Material3D {
   private readonly _bindings: PbrBindings;
   private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
   /** @internal */
-  public override readonly _nativeShader: SpatialShader;
+  declare public readonly _nativeShader: SpatialShader;
 
   private readonly _releasePbrShader: () => void;
   private _releaseEnvironment: (() => void) | null = null;

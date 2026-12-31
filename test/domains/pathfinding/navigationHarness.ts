@@ -5,11 +5,11 @@ import { vi } from 'vitest';
 
 import type { NavigationAgentComponent, NavigationAgentOptions } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
 import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
-import type { NavigationSpace } from '../../../src/navigation/types';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
 import { NavigationScheduler } from '../../../src/navigation/2d/agents/NavigationScheduler';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
 import { GridSpace } from '../../../src/navigation/2d/spaces/GridSpace';
+import type { NavigationSpace } from '../../../src/navigation/types';
 
 export const NAVIGATION_STEP = Time.seconds(1 / 60);
 

@@ -1,13 +1,13 @@
 import { BehaviorComponent } from '#core/BehaviorComponent';
 import type { Scene } from '#core/scene/Scene';
-import { type Seconds, Time } from '#core/units';
 import { Signal } from '#core/Signal';
+import { type Seconds, Time } from '#core/units';
 import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
-
-import { ActiveTraversal, type NavigationFailure } from '#navigation/NavigationActions';
 import { Pathfinder } from '#navigation/2d/Pathfinder';
+import { ActiveTraversal, type NavigationFailure } from '#navigation/NavigationActions';
 import type { FindPathOptions, NavigationSpace, PathResult } from '#navigation/types';
+
 import type { NavigationMovement } from './NavigationMovement';
 import { NavigationScheduler } from './NavigationScheduler';
 import { routeBinding } from './routeBinding';

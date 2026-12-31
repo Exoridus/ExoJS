@@ -9,11 +9,11 @@ import {
   type NavigationStatus,
 } from '../../../src/navigation/2d/agents/NavigationAgentComponent';
 import { NavigationDomain } from '../../../src/navigation/2d/agents/NavigationDomain';
-import type { NavigationSpace } from '../../../src/navigation/types';
 import type { NavigationMovement } from '../../../src/navigation/2d/agents/NavigationMovement';
 import { Pathfinder } from '../../../src/navigation/2d/Pathfinder';
 import { GridSpace } from '../../../src/navigation/2d/spaces/GridSpace';
 import { WaypointGraph } from '../../../src/navigation/2d/spaces/WaypointGraph';
+import type { NavigationSpace } from '../../../src/navigation/types';
 
 const STEP = Time.seconds(1 / 60);
 
@@ -88,7 +88,7 @@ const setup = async <Payload = unknown>(
 
   await director.change(MainScene);
 
-  const scene = director.currentScene as Scene;
+  const scene = director.currentScene!;
   const node = new Container();
 
   node.setPosition(start.x, start.y);
@@ -605,7 +605,7 @@ describe('NavigationAgentComponent', () => {
 
     await director.change(MainScene);
 
-    const scene = director.currentScene as Scene;
+    const scene = director.currentScene!;
     const target = new Vector(205, 205);
     const domain = new NavigationDomain(space, { query: pathfinder });
     const agents = Array.from({ length: 24 }, (_, index) => {

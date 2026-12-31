@@ -118,38 +118,38 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
    * zero-based cycle. A seek dispatches nothing; cues after the seek time fire as playback reaches them.
    */
   public readonly onCue = new Signal<[id: string, cycle: number]>();
-  private readonly _parameters: EffectParameters<D>;
-  private readonly _layers = new Map<string, ActiveLayer<E, N>>();
-  private readonly _dependencies = new Map<string, EffectLayerRuntime<N>>();
-  private readonly _maxSteps: number;
-  private readonly _checkpointInterval: number;
-  private readonly _maxCheckpoints: number;
-  private readonly _maxSeekSteps: number;
-  private readonly _checkpoints: EffectCheckpoint[] = [];
-  private _checkpointKey = '';
-  private _seeking = false;
-  private _triggered = false;
-  private _triggering = false;
-  private _device: GPUDevice | undefined;
-  private _state: VisualEffectState = 'playing';
-  private _run = 0;
-  private _pausedState: 'playing' | 'draining' = 'playing';
-  private _time = 0;
-  private _pending = 0;
-  private _cycle = 0;
-  private _next = 0;
-  private _nextCue = 0;
-  private _rate = 1;
-  private _outcome: CompletionOutcome | undefined;
-  private _finished!: Promise<CompletionOutcome>;
-  private _resolve!: (outcome: CompletionOutcome) => void;
-  private _onReplay: (() => void) | undefined;
-  private _onSettled: (() => void) | undefined;
-  private _beforeReplay: (() => void) | undefined;
-  private _updating = false;
-  private _executing = false;
-  private _destroying = false;
-  private _destroyed = false;
+  readonly #parameters: EffectParameters<D>;
+  readonly #layers = new Map<string, ActiveLayer<E, N>>();
+  readonly #dependencies = new Map<string, EffectLayerRuntime<N>>();
+  readonly #maxSteps: number;
+  readonly #checkpointInterval: number;
+  readonly #maxCheckpoints: number;
+  readonly #maxSeekSteps: number;
+  readonly #checkpoints: EffectCheckpoint[] = [];
+  #checkpointKey = '';
+  #seeking = false;
+  #triggered = false;
+  #triggering = false;
+  #device: GPUDevice | undefined;
+  #state: VisualEffectState = 'playing';
+  #run = 0;
+  #pausedState: 'playing' | 'draining' = 'playing';
+  #time = 0;
+  #pending = 0;
+  #cycle = 0;
+  #next = 0;
+  #nextCue = 0;
+  #rate = 1;
+  #outcome: CompletionOutcome | undefined;
+  #finished!: Promise<CompletionOutcome>;
+  #resolve!: (outcome: CompletionOutcome) => void;
+  #onReplay: (() => void) | undefined;
+  #onSettled: (() => void) | undefined;
+  #beforeReplay: (() => void) | undefined;
+  #updating = false;
+  #executing = false;
+  #destroying = false;
+  #destroyed = false;
 
   public constructor(
     private readonly _host: EffectPlaybackHost<D, E, N>,
@@ -162,62 +162,62 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       throw new RangeError('seed must be a uint32 integer.');
     }
 
-    this._maxSteps = finite(options.maxStepsPerUpdate ?? 240, 'maxStepsPerUpdate', 1, 4096);
-    this._checkpointInterval = finite(options.checkpointInterval ?? 0, 'checkpointInterval', 0, 86400);
-    this._maxCheckpoints = finite(options.maxCheckpoints ?? 8, 'maxCheckpoints', 1, 1024);
-    this._maxSeekSteps = finite(options.maxSeekSteps ?? 3600, 'maxSeekSteps', 1, 1e6);
+    this.#maxSteps = finite(options.maxStepsPerUpdate ?? 240, 'maxStepsPerUpdate', 1, 4096);
+    this.#checkpointInterval = finite(options.checkpointInterval ?? 0, 'checkpointInterval', 0, 86400);
+    this.#maxCheckpoints = finite(options.maxCheckpoints ?? 8, 'maxCheckpoints', 1, 1024);
+    this.#maxSeekSteps = finite(options.maxSeekSteps ?? 3600, 'maxSeekSteps', 1, 1e6);
 
-    if (!Number.isInteger(this._maxSteps) || !Number.isInteger(this._maxCheckpoints) || !Number.isInteger(this._maxSeekSteps)) {
+    if (!Number.isInteger(this.#maxSteps) || !Number.isInteger(this.#maxCheckpoints) || !Number.isInteger(this.#maxSeekSteps)) {
       throw new RangeError('maxStepsPerUpdate, maxCheckpoints and maxSeekSteps must be integers.');
     }
 
-    this._parameters = new EffectParameters(this.definition.document.parameters, options.parameters);
-    this.parameters = this._parameters.values;
+    this.#parameters = new EffectParameters(this.definition.document.parameters, options.parameters);
+    this.parameters = this.#parameters.values;
     this.playbackRate = options.playbackRate ?? 1;
     this._newRun();
   }
 
   /** @internal - a replay must not tick in an already captured system dispatch. */
   public get _runId(): number {
-    return this._run;
+    return this.#run;
   }
 
   public get state(): VisualEffectState {
-    return this._state;
+    return this.#state;
   }
 
   /** The current run's terminal result. Replay creates a new run and promise. */
   public get outcome(): CompletionOutcome | undefined {
-    return this._outcome;
+    return this.#outcome;
   }
 
   public get finished(): Promise<CompletionOutcome> {
-    return this._finished;
+    return this.#finished;
   }
 
   public get elapsed(): number {
-    return this._time;
+    return this.#time;
   }
 
   public get pendingTime(): number {
-    return this._pending;
+    return this.#pending;
   }
 
   public get cycle(): number {
-    return this._cycle;
+    return this.#cycle;
   }
 
   public get playbackRate(): number {
-    return this._rate;
+    return this.#rate;
   }
 
   public set playbackRate(value: number) {
-    this._rate = finite(value, 'playbackRate', 0, 64);
+    this.#rate = finite(value, 'playbackRate', 0, 64);
   }
 
   /** Borrow a live native node for inspection; its lifetime remains the instance's. */
   public layer(id: string): N | undefined {
-    return this._layers.get(id)?.runtime.node;
+    return this.#layers.get(id)?.runtime.node;
   }
 
   /**
@@ -226,47 +226,47 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
    * fields' consumers render; deposits then trail the particle simulation by one frame.
    */
   public execute(backend: RenderBackend): void {
-    if (this._executing || this._destroyed) {
+    if (this.#executing || this.#destroyed) {
       return;
     }
 
-    this._executing = true;
-    const run = this._run;
+    this.#executing = true;
+    const run = this.#run;
 
     try {
-      for (const active of [...this._layers.values()]) {
+      for (const active of [...this.#layers.values()]) {
         if (!this._isCurrent(run)) {
           break;
         }
 
-        if (this._layers.get(active.entry.id) === active) {
+        if (this.#layers.get(active.entry.id) === active) {
           active.runtime.execute?.(backend);
         }
       }
     } finally {
-      this._executing = false;
+      this.#executing = false;
     }
   }
 
   public setParameters(values: Partial<EffectParameterValues<D>>): this {
     this._assertLive();
-    this._parameters.set(values);
+    this.#parameters.set(values);
 
     return this;
   }
 
   public pause(): this {
-    if (this._state === 'playing' || this._state === 'draining') {
-      this._pausedState = this._state;
-      this._state = 'paused';
+    if (this.#state === 'playing' || this.#state === 'draining') {
+      this.#pausedState = this.#state;
+      this.#state = 'paused';
     }
 
     return this;
   }
 
   public resume(): this {
-    if (this._state === 'paused') {
-      this._state = this._pausedState;
+    if (this.#state === 'paused') {
+      this.#state = this.#pausedState;
     }
 
     return this;
@@ -274,20 +274,20 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
   /** Stop new emission and scheduled layers; existing particles drain naturally. */
   public stop(): this {
-    if (this._outcome !== undefined || this.destroyed) {
+    if (this.#outcome !== undefined || this.destroyed) {
       return this;
     }
 
-    const run = this._run;
-    const paused = this._state === 'paused';
-    this._pausedState = 'draining';
-    this._state = paused ? 'paused' : 'draining';
-    this._next = this.definition.document.timeline.length;
-    this._pending = 0;
+    const run = this.#run;
+    const paused = this.#state === 'paused';
+    this.#pausedState = 'draining';
+    this.#state = paused ? 'paused' : 'draining';
+    this.#next = this.definition.document.timeline.length;
+    this.#pending = 0;
 
     try {
-      for (const active of this._layers.values()) {
-        active.runtime.advance(0, Math.max(0, this._time - active.entry.at), false);
+      for (const active of this.#layers.values()) {
+        active.runtime.advance(0, Math.max(0, this.#time - active.entry.at), false);
 
         if (!this._isCurrent(run)) {
           return this;
@@ -306,7 +306,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
   /** Immediate cancellation releases owned resources and settles, without a rejected promise. */
   public cancel(): void {
-    if (this._outcome === undefined) {
+    if (this.#outcome === undefined) {
       this._settle({ status: 'cancelled' });
     }
   }
@@ -314,17 +314,17 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   /** Fresh native resources, identical seed, preserved current parameters, independent completion. */
   public replay(): this {
     this._assertLive();
-    this._beforeReplay?.();
-    const run = this._run;
+    this.#beforeReplay?.();
+    const run = this.#run;
     this.cancel();
 
-    if (this._run !== run) {
+    if (this.#run !== run) {
       return this;
     }
 
-    this._cycle = 0;
+    this.#cycle = 0;
     this._newRun();
-    this._onReplay?.();
+    this.#onReplay?.();
 
     return this;
   }
@@ -345,7 +345,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
     finite(time, 'seek time', 0, this.definition.duration);
     const analytic = this.definition.analytic;
 
-    if (this._triggered) {
+    if (this.#triggered) {
       throw new Error('Replay the visual effect before seeking after an external event; external inputs are not authored timeline data.');
     }
 
@@ -353,37 +353,37 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       throw new Error('Visual effect layers that share or cannot replay their state cannot seek.');
     }
 
-    if (this._outcome !== undefined) {
+    if (this.#outcome !== undefined) {
       throw new Error('Replay a settled visual effect before seeking.');
     }
 
     // Seeking rebuilds a playing timeline; a stopped instance would start emitting again.
-    if (this._state === 'draining' || (this._state === 'paused' && this._pausedState === 'draining')) {
+    if (this.#state === 'draining' || (this.#state === 'paused' && this.#pausedState === 'draining')) {
       throw new Error('Replay a draining visual effect before seeking.');
     }
 
     const frames = Math.floor(time * 60 + 1e-6);
     const checkpoint = analytic ? undefined : this._checkpointFor(time, frames);
 
-    const run = this._run;
-    this._device ??= [...this._layers.values()].map(active => active.runtime.device).find(device => device != null) ?? undefined;
+    const run = this.#run;
+    this.#device ??= [...this.#layers.values()].map(active => active.runtime.device).find(device => device != null) ?? undefined;
     this._disposeLayers();
 
     if (!this._isCurrent(run)) {
       return this;
     }
 
-    this._next = 0;
-    this._time = analytic ? time : 0;
-    this._pending = 0;
-    this._nextCue = this._cues.filter(cue => cue.at <= time).length;
-    const paused = this._state === 'paused';
-    this._state = 'playing';
+    this.#next = 0;
+    this.#time = analytic ? time : 0;
+    this.#pending = 0;
+    this.#nextCue = this._cues.filter(cue => cue.at <= time).length;
+    const paused = this.#state === 'paused';
+    this.#state = 'playing';
 
     if (analytic) {
       this._advance(0);
     } else {
-      this._seeking = true;
+      this.#seeking = true;
 
       try {
         this._replay(time, frames, checkpoint, run);
@@ -392,12 +392,12 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
           this._settle({ status: 'failed', error });
         }
       } finally {
-        this._seeking = false;
+        this.#seeking = false;
       }
     }
 
     if (paused && this.outcome === undefined) {
-      this._state = 'paused';
+      this.#state = 'paused';
     }
 
     return this;
@@ -407,12 +407,12 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   public update(delta: number): this {
     finite(delta, 'delta', 0, 86400);
 
-    if (this._outcome !== undefined || this._state === 'paused' || this.destroyed || this._updating) {
+    if (this.#outcome !== undefined || this.#state === 'paused' || this.destroyed || this.#updating) {
       return this;
     }
 
-    this._updating = true;
-    const run = this._run;
+    this.#updating = true;
+    const run = this.#run;
 
     try {
       this._host.syncAttachment();
@@ -421,37 +421,37 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
         return this;
       }
 
-      this._pending = finite(this._pending + delta * this._rate, 'pending effect time', 0, 86400);
-      this._consume(run, this._maxSteps);
+      this.#pending = finite(this.#pending + delta * this.#rate, 'pending effect time', 0, 86400);
+      this._consume(run, this.#maxSteps);
     } catch (error) {
       if (this._isCurrent(run)) {
         this._settle({ status: 'failed', error });
       }
     } finally {
-      this._updating = false;
+      this.#updating = false;
     }
 
     return this;
   }
 
   public destroy(): void {
-    if (this._destroyed || this._destroying) {
+    if (this.#destroyed || this.#destroying) {
       return;
     }
 
-    this._destroying = true;
+    this.#destroying = true;
     this.cancel();
-    this._onReplay = undefined;
-    this._onSettled = undefined;
-    this._beforeReplay = undefined;
+    this.#onReplay = undefined;
+    this.#onSettled = undefined;
+    this.#beforeReplay = undefined;
     this._releaseCheckpoints();
     this.onCue.destroy();
-    this._destroyed = true;
-    this._destroying = false;
+    this.#destroyed = true;
+    this.#destroying = false;
   }
 
   public get destroyed(): boolean {
-    return this._destroyed || this._host.isDestroyed();
+    return this.#destroyed || this._host.isDestroyed();
   }
 
   /** Route a named input only to active layers; it never advances timeline or gameplay cue time. */
@@ -462,16 +462,16 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       throw new RangeError('An effect event requires a stable identifier.');
     }
 
-    if (this._outcome !== undefined || this._triggering) {
+    if (this.#outcome !== undefined || this.#triggering) {
       return 0;
     }
 
-    this._triggering = true;
-    const run = this._run;
+    this.#triggering = true;
+    const run = this.#run;
     let handled = 0;
 
     try {
-      for (const active of this._layers.values()) {
+      for (const active of this.#layers.values()) {
         const accepted = active.runtime.trigger?.(event) === true;
 
         if (!this._isCurrent(run)) {
@@ -480,7 +480,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
         if (accepted) {
           handled++;
-          this._triggered = true;
+          this.#triggered = true;
           this._releaseCheckpoints();
         }
 
@@ -493,7 +493,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
         this._settle({ status: 'failed', error });
       }
     } finally {
-      this._triggering = false;
+      this.#triggering = false;
     }
 
     return handled;
@@ -505,38 +505,38 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
   /** @internal - scheduling ownership, separate from scene/node ownership. */
   public _bindOwner(onReplay: () => void, onSettled: () => void, beforeReplay: () => void): void {
-    this._onReplay = onReplay;
-    this._onSettled = onSettled;
-    this._beforeReplay = beforeReplay;
+    this.#onReplay = onReplay;
+    this.#onSettled = onSettled;
+    this.#beforeReplay = beforeReplay;
   }
 
   private _newRun(): void {
-    this._run++;
-    this._state = 'playing';
-    this._pausedState = 'playing';
-    this._outcome = undefined;
-    this._time = 0;
-    this._pending = 0;
-    this._next = 0;
-    this._nextCue = 0;
-    this._triggered = false;
-    this._finished = new Promise(resolve => {
-      this._resolve = resolve;
+    this.#run++;
+    this.#state = 'playing';
+    this.#pausedState = 'playing';
+    this.#outcome = undefined;
+    this.#time = 0;
+    this.#pending = 0;
+    this.#next = 0;
+    this.#nextCue = 0;
+    this.#triggered = false;
+    this.#finished = new Promise(resolve => {
+      this.#resolve = resolve;
     });
   }
 
   private _releaseCheckpoints(): void {
-    for (const checkpoint of this._checkpoints.splice(0)) {
+    for (const checkpoint of this.#checkpoints.splice(0)) {
       releaseLayers(checkpoint.layers);
     }
   }
 
   private _activate(entry: E): void {
-    const run = this._run;
+    const run = this.#run;
     const dependencies = new Map<string, EffectLayerRuntime<N>>();
 
     for (const id of entry.dependencies ?? []) {
-      const dependency = this._dependencies.get(id);
+      const dependency = this.#dependencies.get(id);
 
       if (dependency === undefined) {
         throw new EffectFormatError(`timeline.${entry.id}.dependencies`, `dependency ${id} is not active`);
@@ -548,7 +548,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
     const runtime = this._host.instantiate(entry, {
       seed: seedFor(this.seed, entry.id),
       dependencies,
-      ...(this._device === undefined ? {} : { device: this._device }),
+      ...(this.#device === undefined ? {} : { device: this.#device }),
     });
 
     if (!this._isCurrent(run)) {
@@ -563,35 +563,35 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       tracks: (entry.tracks ?? []).map(track => ({ property: track.property, curve: new Curve(track.keys) })),
       revision: -1,
     };
-    this._layers.set(entry.id, active);
-    this._dependencies.set(entry.id, runtime);
+    this.#layers.set(entry.id, active);
+    this.#dependencies.set(entry.id, runtime);
     this._host.mount(runtime.node, entry);
 
-    if (!this._isCurrent(run) || !this._applyParameters(active, Math.max(0, this._time - entry.at), run)) {
+    if (!this._isCurrent(run) || !this._applyParameters(active, Math.max(0, this.#time - entry.at), run)) {
       return;
     }
 
     runtime.advance(
       0,
-      Math.max(0, this._time - entry.at),
-      this._time < entry.at + (entry.duration === 'continuous' ? Infinity : entry.duration),
+      Math.max(0, this.#time - entry.at),
+      this.#time < entry.at + (entry.duration === 'continuous' ? Infinity : entry.duration),
     );
   }
 
   private _advance(delta: number): void {
-    const run = this._run;
-    const from = this._time;
+    const run = this.#run;
+    const from = this.#time;
     const to = from + delta;
     const timeline = this.definition.document.timeline;
 
-    while (this._state === 'playing') {
-      const next = timeline[this._next];
+    while (this.#state === 'playing') {
+      const next = timeline[this.#next];
 
       if (next === undefined || next.at > to + 1e-12) {
         break;
       }
 
-      this._next++;
+      this.#next++;
       this._activate(next);
 
       if (!this._isCurrent(run)) {
@@ -603,9 +603,9 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       return;
     }
 
-    const revision = this._parameters.revision;
+    const revision = this.#parameters.revision;
 
-    for (const active of this._layers.values()) {
+    for (const active of this.#layers.values()) {
       const complete = active.runtime.complete;
 
       if (!this._isCurrent(run)) {
@@ -619,7 +619,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       const { entry, runtime } = active;
       const start = Math.max(from, entry.at);
       const end = entry.at + (entry.duration === 'continuous' ? Infinity : entry.duration);
-      const emitting = this._state === 'playing' || (this._state === 'paused' && this._pausedState === 'playing');
+      const emitting = this.#state === 'playing' || (this.#state === 'paused' && this.#pausedState === 'playing');
 
       if (!this._applyParameters(active, Math.max(0, Math.min(to, end) - entry.at), run, revision)) {
         return;
@@ -642,7 +642,7 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       }
     }
 
-    this._time = to;
+    this.#time = to;
     this._completeIfDrained();
   }
 
@@ -650,27 +650,27 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
     this._advance(0);
     let steps = 0;
 
-    while (this._pending > 1e-12 && this._isCurrent(run) && steps++ < limit) {
+    while (this.#pending > 1e-12 && this._isCurrent(run) && steps++ < limit) {
       const step = this._stepSize();
-      this._pending = Math.max(0, this._pending - step);
+      this.#pending = Math.max(0, this.#pending - step);
       this._advance(step);
     }
 
-    if (this._isCurrent(run) && this._state === 'playing' && this._next === 0 && this.definition.document.loop) {
+    if (this._isCurrent(run) && this.#state === 'playing' && this.#next === 0 && this.definition.document.loop) {
       this._advance(0);
     }
   }
 
   private _checkpointFor(time: number, frames: number): EffectCheckpoint | undefined {
-    const key = `${this._parameters.revision}:${this._host.checkpointKey()}`;
+    const key = `${this.#parameters.revision}:${this._host.checkpointKey()}`;
     let checkpoint: EffectCheckpoint | undefined;
 
-    if (key !== this._checkpointKey) {
-      this._checkpointKey = key;
+    if (key !== this.#checkpointKey) {
+      this.#checkpointKey = key;
       this._releaseCheckpoints();
     }
 
-    for (const candidate of this._checkpoints) {
+    for (const candidate of this.#checkpoints) {
       if (candidate.frame <= frames && candidate.frame > (checkpoint?.frame ?? -1)) {
         checkpoint = candidate;
       }
@@ -678,8 +678,8 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
     const steps = frames - (checkpoint?.frame ?? 0) + (time - frames / 60 > 1e-9 ? 1 : 0);
 
-    if (steps > this._maxSeekSteps) {
-      throw new RangeError(`Seeking needs ${steps} replay updates; maxSeekSteps is ${this._maxSeekSteps}.`);
+    if (steps > this.#maxSeekSteps) {
+      throw new RangeError(`Seeking needs ${steps} replay updates; maxSeekSteps is ${this.#maxSeekSteps}.`);
     }
 
     return checkpoint;
@@ -691,11 +691,11 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
 
     if (checkpoint !== undefined) {
       frame = checkpoint.frame;
-      this._time = checkpoint.time;
-      this._pending = checkpoint.pending;
+      this.#time = checkpoint.time;
+      this.#pending = checkpoint.pending;
 
       for (const entry of this.definition.document.timeline.slice(0, checkpoint.next)) {
-        this._next++;
+        this.#next++;
         this._activate(entry);
 
         if (!this._isCurrent(run)) {
@@ -704,29 +704,29 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       }
 
       for (const [id, state] of checkpoint.layers) {
-        const runtime = this._layers.get(id)?.runtime;
+        const runtime = this.#layers.get(id)?.runtime;
 
         runtime?.restore?.(state);
       }
     }
 
-    const interval = this._checkpointInterval;
-    const cycle = this._cycle;
+    const interval = this.#checkpointInterval;
+    const cycle = this.#cycle;
     let mark = (Math.floor(frame / 60 / interval + 1e-9) + 1) * interval;
 
     while (frame < frames && this._isCurrent(run)) {
-      this._pending += 1 / 60;
+      this.#pending += 1 / 60;
       this._consume(run, Infinity);
       frame++;
 
-      if (interval > 0 && frame / 60 + 1e-9 >= mark && this._isCurrent(run) && this._cycle === cycle) {
+      if (interval > 0 && frame / 60 + 1e-9 >= mark && this._isCurrent(run) && this.#cycle === cycle) {
         this._capture(frame);
         mark = (Math.floor(frame / 60 / interval + 1e-9) + 1) * interval;
       }
     }
 
     if (time - frames / 60 > 1e-9 && this._isCurrent(run)) {
-      this._pending += time - frames / 60;
+      this.#pending += time - frames / 60;
       this._consume(run, Infinity);
     }
   }
@@ -734,11 +734,11 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   private _capture(frame: number): void {
     const layers = new Map<string, EffectLayerCheckpoint>();
 
-    if (this._checkpoints.some(checkpoint => checkpoint.frame === frame)) {
+    if (this.#checkpoints.some(checkpoint => checkpoint.frame === frame)) {
       return;
     }
 
-    for (const [id, active] of this._layers) {
+    for (const [id, active] of this.#layers) {
       const runtime = active.runtime;
       const state = runtime.capture?.();
 
@@ -753,12 +753,12 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       }
     }
 
-    this._checkpoints.push({ frame, time: this._time, pending: this._pending, next: this._next, layers });
-    this._checkpoints.sort((a, b) => a.frame - b.frame);
+    this.#checkpoints.push({ frame, time: this.#time, pending: this.#pending, next: this.#next, layers });
+    this.#checkpoints.sort((a, b) => a.frame - b.frame);
 
-    if (this._checkpoints.length > this._maxCheckpoints) {
+    if (this.#checkpoints.length > this.#maxCheckpoints) {
       // Drop the checkpoint closest to its predecessor, so the kept ones stay spread over time.
-      const frames = this._checkpoints.map(checkpoint => checkpoint.frame);
+      const frames = this.#checkpoints.map(checkpoint => checkpoint.frame);
       let closest = 1;
 
       for (let index = 2; index < frames.length; index++) {
@@ -767,22 +767,22 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
         }
       }
 
-      releaseLayers(this._checkpoints.splice(closest, 1)[0]?.layers);
+      releaseLayers(this.#checkpoints.splice(closest, 1)[0]?.layers);
     }
   }
 
   private _dispatchCues(to: number, run: number): boolean {
-    if (this._seeking) {
+    if (this.#seeking) {
       return true;
     }
 
     for (
-      let cue = this._cues[this._nextCue];
-      this._state === 'playing' && cue !== undefined && cue.at <= to + 1e-12;
-      cue = this._cues[this._nextCue]
+      let cue = this._cues[this.#nextCue];
+      this.#state === 'playing' && cue !== undefined && cue.at <= to + 1e-12;
+      cue = this._cues[this.#nextCue]
     ) {
-      this._nextCue++;
-      this.onCue.dispatch(cue.id, this._cycle);
+      this.#nextCue++;
+      this.onCue.dispatch(cue.id, this.#cycle);
 
       if (!this._isCurrent(run)) {
         return false;
@@ -793,21 +793,21 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   }
 
   private _stepSize(): number {
-    let step = Math.min(this._pending, 1 / 60);
+    let step = Math.min(this.#pending, 1 / 60);
 
-    if (this._state !== 'playing') {
+    if (this.#state !== 'playing') {
       return step;
     }
 
     for (const entry of this.definition.document.timeline) {
-      if (entry.at > this._time + 1e-12) {
-        step = Math.min(step, entry.at - this._time);
+      if (entry.at > this.#time + 1e-12) {
+        step = Math.min(step, entry.at - this.#time);
 
         break;
       }
 
       if (entry.duration !== 'continuous') {
-        const remaining = entry.at + entry.duration - this._time;
+        const remaining = entry.at + entry.duration - this.#time;
 
         if (remaining > 1e-12) {
           step = Math.min(step, remaining);
@@ -818,12 +818,12 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
     return step;
   }
 
-  private _applyParameters(active: ActiveLayer<E, N>, elapsed: number, run: number, revision = this._parameters.revision): boolean {
+  private _applyParameters(active: ActiveLayer<E, N>, elapsed: number, run: number, revision = this.#parameters.revision): boolean {
     if (active.revision !== revision) {
       active.revision = revision;
 
       for (const binding of active.entry.bindings ?? []) {
-        const parameter = this._parameters.get(binding.parameter);
+        const parameter = this.#parameters.get(binding.parameter);
         const value = typeof parameter === 'number' ? parameter * (binding.scale ?? 1) + (binding.offset ?? 0) : parameter;
         active.runtime.set(binding.property, value);
 
@@ -848,13 +848,13 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   }
 
   private _completeIfDrained(): void {
-    const run = this._run;
+    const run = this.#run;
 
-    if (this._next < this.definition.document.timeline.length) {
+    if (this.#next < this.definition.document.timeline.length) {
       return;
     }
 
-    for (const active of this._layers.values()) {
+    for (const active of this.#layers.values()) {
       const complete = active.runtime.complete;
 
       if (!this._isCurrent(run) || !complete) {
@@ -862,17 +862,17 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       }
     }
 
-    if (this._state === 'playing' && this.definition.document.loop) {
+    if (this.#state === 'playing' && this.definition.document.loop) {
       this._disposeLayers();
 
       if (!this._isCurrent(run)) {
         return;
       }
 
-      this._cycle++;
-      this._time = 0;
-      this._next = 0;
-      this._nextCue = 0;
+      this.#cycle++;
+      this.#time = 0;
+      this.#next = 0;
+      this.#nextCue = 0;
 
       return;
     }
@@ -881,9 +881,9 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   }
 
   private _takeLayers(): Array<ActiveLayer<E, N>> {
-    const layers = [...this._layers.values()];
-    this._layers.clear();
-    this._dependencies.clear();
+    const layers = [...this.#layers.values()];
+    this.#layers.clear();
+    this.#dependencies.clear();
 
     return layers;
   }
@@ -911,23 +911,23 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
   }
 
   private _settle(outcome: CompletionOutcome): void {
-    if (this._outcome !== undefined) {
+    if (this.#outcome !== undefined) {
       return;
     }
 
-    const run = this._run;
-    const resolve = this._resolve;
+    const run = this.#run;
+    const resolve = this.#resolve;
     let result = outcome;
-    this._outcome = outcome;
-    this._state = outcome.status;
-    this._pending = 0;
+    this.#outcome = outcome;
+    this.#state = outcome.status;
+    this.#pending = 0;
     // Removing the native node can synchronously replay through Component hooks.
     // Retire this run's ownership before that callback can create a new run.
     const layers = this._takeLayers();
     const errors: unknown[] = [];
 
     try {
-      this._onSettled?.();
+      this.#onSettled?.();
     } catch (error) {
       errors.push(error);
     }
@@ -946,20 +946,20 @@ export class EffectPlayback<D extends EffectParameterDeclarations, E extends Eff
       result = { status: 'failed', error: new AggregateError(errors, 'Visual effect settlement failed.') };
     }
 
-    if (this._run === run) {
-      this._outcome = result;
-      this._state = result.status;
+    if (this.#run === run) {
+      this.#outcome = result;
+      this.#state = result.status;
     }
 
     resolve(result);
   }
 
   private _isCurrent(run: number): boolean {
-    return this._run === run && this._outcome === undefined && !this.destroyed;
+    return this.#run === run && this.#outcome === undefined && !this.destroyed;
   }
 
   private _assertLive(): void {
-    if (this.destroyed || this._destroying) {
+    if (this.destroyed || this.#destroying) {
       throw new Error('A destroyed visual effect instance cannot be reused.');
     }
   }

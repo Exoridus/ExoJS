@@ -21,7 +21,7 @@ const litUniforms: LitUniforms = { emissive: UniformType.Float, normalY: Uniform
 const checkedElevation = (elevation: number): number => {
   // Keep one-world-unit increments representable in the shader's float32.
   if (!Number.isFinite(elevation) || Math.abs(elevation) > 2 ** 24) {
-    throw new RangeError(`LitMaterial receiverElevation must be finite and in [-16777216, 16777216], got ${elevation}.`);
+    throw new RangeError(`receiverElevation ${elevation} outside [-16777216, 16777216].`);
   }
 
   return elevation;
@@ -117,10 +117,7 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
     // other compiles and shades garbage, so the mismatch is refused here - the
     // same call that would otherwise have to be debugged from a picture.
     if (backend.quality !== 'forward') {
-      throw new Error(
-        `LitMaterial shades inside the sprite fragment stage, against the 'forward' renderer's light texture, but this Lighting uses '${backend.quality}'. ` +
-          'Use ForwardLighting with LitMaterial, or register the surface through normalsFrom and let the frame renderer light it.',
-      );
+      throw new Error(`LitMaterial requires ForwardLighting, received '${backend.quality}'.`);
     }
 
     // Declaration order is the group(2) binding order on WebGPU: normal map at
