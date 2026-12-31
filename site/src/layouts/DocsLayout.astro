@@ -320,8 +320,8 @@ const isWideVariant = variant === 'wide';
       const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-guide-tab]'));
       const contentsHost = root.querySelector('[data-guide-mobile-contents]');
       const onPageHost = root.querySelector('[data-guide-mobile-onpage]');
-      const panelContents = root.querySelector('[aria-labelledby="guide-tab-contents" data-guide-panel="contents"]');
-      const panelOnPage = root.querySelector('[aria-labelledby="guide-tab-onpage" data-guide-panel="onpage"]');
+      const panelContents = root.querySelector('[data-guide-panel="contents"]');
+      const panelOnPage = root.querySelector('[data-guide-panel="onpage"]');
 
       if (!(mobileOpen instanceof HTMLButtonElement)) {
         return;
@@ -447,7 +447,10 @@ const isWideVariant = variant === 'wide';
       };
 
       const syncActiveOnPageLink = () => {
-        clonedTocLinks.forEach(link => link.removeAttribute('data-active'));
+        clonedTocLinks.forEach(link => {
+          link.removeAttribute('data-active');
+          link.removeAttribute('aria-current');
+        });
         const activeSource = sourceTocLinks.find(link => link.getAttribute('data-active') === 'true');
         if (!(activeSource instanceof HTMLAnchorElement)) {
           return;
@@ -460,6 +463,7 @@ const isWideVariant = variant === 'wide';
         const target = clonedTocLinks.find(link => link.getAttribute('href') === activeHref);
         if (target) {
           target.setAttribute('data-active', 'true');
+          target.setAttribute('aria-current', 'location');
         }
       };
 

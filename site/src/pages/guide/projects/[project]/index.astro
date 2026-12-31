@@ -6,6 +6,7 @@ import { type CollectionEntry, getCollection } from 'astro:content';
 import ExamplePreview from '../../../../components/ExamplePreview.astro';
 import GuideCodeTools from '../../../../components/GuideCodeTools.astro';
 import GuideSidebar from '../../../../components/GuideSidebar.astro';
+import GuideTocTracker from '../../../../components/GuideTocTracker.astro';
 import SourceSnippet from '../../../../components/SourceSnippet.astro';
 import DocsLayout from '../../../../layouts/DocsLayout.astro';
 import { GUIDE_PROJECTS, type GuideProject, projectPath } from '../../../../lib/guide-projects';
@@ -128,6 +129,7 @@ const titleOf = (path: string): string => {
   </article>
 </DocsLayout>
 <GuideCodeTools />
+<GuideTocTracker />
 <style>
   .project {
     max-width: 920px;
