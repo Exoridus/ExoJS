@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Night Post · ExoJS</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #fff6dd;
+        background: #091328;
+        font:
+          16px/1.4 system-ui,
+          sans-serif;
+      }
+      #stage,
+      main {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+      }
+      main {
+        background:
+          linear-gradient(90deg, rgba(5, 11, 30, 0.82), rgba(8, 14, 42, 0.53) 30%, transparent 57%),
+          linear-gradient(0deg, #070e23a1, transparent 23%);
+        pointer-events: none;
+      }
+      nav,
+      section {
+        position: absolute;
+        left: 7vw;
+      }
+      nav {
+        top: 5vh;
+        right: 5vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #tools {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      button {
+        pointer-events: auto;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+        min-height: 46px;
+        min-width: 46px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        transition:
+          transform 0.18s,
+          color 0.18s,
+          background 0.18s;
+      }
+      button:hover {
+        color: #ffcb6e;
+        transform: translateY(-2px);
+      }
+      button:focus-visible {
+        outline: 3px solid #97fffe;
+        outline-offset: 4px;
+      }
+      button:disabled {
+        visibility: hidden;
+      }
+      svg {
+        vertical-align: middle;
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.55;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #tools button {
+        text-shadow: 0 2px 6px #000;
+        filter: drop-shadow(0 1px 5px #0e1731);
+      }
+      #back {
+        font-size: 15px;
+        font-weight: 550;
+        padding-right: 8px;
+      }
+      section {
+        top: 50%;
+        transform: translateY(-50%);
+        width: 43vw;
+      }
+      #mark {
+        width: 82px;
+        height: 38px;
+        color: #ffce84;
+      }
+      h1 {
+        font:
+          normal clamp(92px, 10.6vw, 184px)/0.79 Georgia,
+          serif;
+        margin: 18px 0 42px;
+        letter-spacing: -0.06em;
+      }
+      em {
+        color: #ffce82;
+        font-weight: 400;
+      }
+      #dialog {
+        max-width: 13em;
+        margin: 17px 0 32px;
+        font:
+          clamp(28px, 3.55vw, 67px)/1.07 Georgia,
+          serif;
+        letter-spacing: -0.024em;
+        text-wrap: balance;
+      }
+      #speaker {
+        font-size: 13px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.24em;
+        color: #ffce84;
+      }
+      #actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      #actions button {
+        padding: 0 24px;
+        min-height: 54px;
+        font-weight: 650;
+        color: #211827;
+        background: #ffcb78;
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+      #actions button + button {
+        background: #173056;
+        color: #bcf7ff;
+        box-shadow: inset 0 0 0 1px #8ddbea88;
+      }
+      #actions button:hover {
+        background: #fff3ce;
+        color: #121c36;
+      }
+      #actions button::after {
+        content: '→';
+        font-size: 23px;
+        font-weight: 400;
+      }
+      #actions button[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      #actions button[disabled] {
+        display: none;
+      }
+      dialog {
+        color: #ede8d9;
+        max-width: 94vw;
+        width: 700px;
+        padding: 0 24px 24px;
+        max-height: 86dvh;
+        border: 1px solid #495a78;
+        background: #0b152a;
+        border-radius: 14px;
+      }
+      dialog::backdrop {
+        background: #010417bb;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        background: #0b152a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        gap: 12px;
+      }
+      #state {
+        color: #ffcf77;
+      }
+      pre {
+        font: 14px/1.5 monospace;
+        color: #c2eeff;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        tab-size: 2;
+      }
+      small {
+        color: #c2cadb;
+      }
+      @media (max-aspect-ratio: 92/100) {
+        main {
+          background: linear-gradient(0deg, #060c21eb 0%, #060c21c4 23%, transparent 54%);
+        }
+        nav {
+          top: 2vh;
+          left: 5vw;
+        }
+        section {
+          top: auto;
+          bottom: max(6vh, env(safe-area-inset-bottom));
+          width: 90vw;
+          left: 5vw;
+          text-align: center;
+          transform: none;
+        }
+        #actions {
+          justify-content: center;
+          gap: 9px;
+        }
+        #actions button {
+          padding: 0 17px;
+          font-size: 15px;
+          gap: 8px;
+          min-height: 50px;
+        }
+        #actions button::after {
+          display: none;
+        }
+        h1 {
+          font-size: min(17vw, 10vh);
+          margin: 9px 0 24px;
+        }
+        h1 br {
+          display: none;
+        }
+        h1 em::before {
+          content: ' ';
+        }
+        #mark {
+          width: 62px;
+        }
+        #dialog {
+          margin: 9px auto 23px;
+          font-size: clamp(23px, 6.6vw, 42px);
+        }
+      }
+      @media (max-height: 520px) and (min-aspect-ratio: 92/100) {
+        nav {
+          top: 1vh;
+        }
+        h1 {
+          font-size: 22vh;
+          margin: 5px 0 19px;
+        }
+        #mark {
+          display: none;
+        }
+        #dialog {
+          margin: 8px 0 14px;
+          font-size: 6.7vh;
+        }
+        #actions button {
+          padding: 0 17px;
+          font-size: 14px;
+          min-height: 44px;
+        }
+        #actions button::after {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <main>
+      <nav>
+        <button id="back" hidden>← &nbsp;Return</button>
+        <span></span>
+        <div id="tools">
+          <button id="sound" aria-label="Mute sounds" title="Sound">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+            </svg>
+          </button>
+          <button id="inspect" aria-label="Inspect flow definition" title="Inspect flow definition">
+            <svg viewBox="0 0 24 24"><path d="M7 6l-5 6 5 6m10-12 5 6-5 6M14 4l-4 16" /></svg>
+          </button>
+        </div>
+      </nav>
+      <section>
+        <div id="title">
+          <svg id="mark" viewBox="0 0 82 38" aria-hidden="true">
+            <path d="M24 10h34v22H24zM24 10l17 13 17-13M3 12h16M8 18h11m-6 6h6m44-12h16M63 18h11m-11 6h6M34 5h14" />
+          </svg>
+          <h1>Night<br /><em>Post</em></h1>
+        </div>
+        <div id="speech" hidden aria-live="polite">
+          <span id="speaker">Pip</span>
+          <div id="dialog"></div>
+        </div>
+        <div id="actions"><button id="first" disabled>Call Pip</button><button id="second" hidden>Wake the stars</button></div>
+        <div id="notice" role="status">Opening the post…</div>
+      </section>
+    </main>
+    <dialog id="source">
+      <header>
+        <strong>Night Post &nbsp; / &nbsp; <span id="state"></span></strong>
+        <form method="dialog"><button aria-label="Close definition">✕</button></form>
+      </header>
+      <small>Live state above · 60 ticks per second · Kenney Impact Sounds (CC0)</small>
+      <pre></pre>
+    </dialog>
+    <script type="module">
+      /* bundle */
+    </script>
+  </body>
+</html>

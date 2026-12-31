@@ -1,13 +1,12 @@
 {
   "name": "@codexo/exojs-cli",
   "version": "0.2.0",
-  "description": "Command line tools for ExoJS projects: a cross-origin-isolated static server, the app scaffolder, an environment check, ExoPack asset cooking and packaging, and typed asset descriptors generated from authored files.",
+  "description": "Create and preview ExoJS projects, check the development environment and build asset packs.",
   "keywords": [
     "asset-pipeline",
     "cli",
-    "cross-origin-isolation",
     "exojs",
-    "scaffold",
+    "exopack",
     "static-server"
   ],
   "repository": {
@@ -15,7 +14,7 @@
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-cli"
   },
-  "homepage": "https://github.com/Exoridus/ExoJS",
+  "homepage": "https://exoridus.github.io/ExoJS/",
   "bugs": {
     "url": "https://github.com/Exoridus/ExoJS/issues"
   },

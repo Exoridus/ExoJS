@@ -10,7 +10,7 @@ npm run build
 npx exo serve dist --port 8080
 ```
 
-This assumes a build script that writes to `dist/`, as in the [Vite starter](https://exoridus.github.io/ExoJS/guide/getting-started/setup/). Open the printed address, then press Ctrl+C to stop the server. Run `npx exo --help` for the installed version's options. Check [deployment](https://exoridus.github.io/ExoJS/guide/shipping/deployment/) before sharing a build.
+This assumes a build script that writes to `dist/`, as in the [Vite starter](https://exoridus.github.io/ExoJS/next/guide/getting-started/setup/). Open the printed address, then press Ctrl+C to stop the server. Run `npx exo --help` for the installed version's options. Check [deployment](https://exoridus.github.io/ExoJS/next/guide/shipping/deployment/) before sharing a build.
 
 ## `exo serve [dir]`
 
@@ -30,7 +30,7 @@ npx --package @codexo/exojs-cli exo serve dist --no-cross-origin-isolation   # f
 
 ## `exo create [name]`
 
-Scaffolds a new app. Identical to `npm create exo-app`: both run the same scaffolder over the same templates.
+Creates a project with the version of `create-exo-app` installed with the CLI. To select a specific starter version, pin it directly. For example, `npm create exo-app@0.23.1 my-game` runs the v0.23.1 starter.
 
 ```sh
 npx --package @codexo/exojs-cli exo create my-game --template game-starter
@@ -45,6 +45,8 @@ npx --package @codexo/exojs-cli exo doctor
 ```
 
 ## Project assets and ExoPack
+
+Run the shorter `exo` commands below in npm scripts or with `npx exo` after installing the CLI locally. Install `@codexo/exojs-build` as a dev dependency if your configuration imports it.
 
 `exo assets init` creates a minimal project configuration, asset root and generated-type reference. The canonical `exo.config.ts` can be as small as:
 
@@ -134,7 +136,7 @@ The output is byte-stable and files are rewritten only when they change. `--chec
 
 ## Versioning
 
-This package is versioned independently of the engine. It is installed once and never pinned to an engine release, so its version says nothing about which `@codexo/exojs` a project uses.
+The CLI and the engine have separate release schedules. Check the project's `package.json` for its engine version.
 
 ## License
 

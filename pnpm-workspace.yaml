@@ -3,6 +3,8 @@ packages:
   - packages/exojs-build
   - packages/exojs-config
   - packages/exojs-bench
+  - packages/exojs-server
+  - tools/voice-lab
   - packages/exojs-react
   - packages/exojs-cli
   - packages/create-exo-app
@@ -21,6 +23,8 @@ allowBuilds:
   edgedriver: false
   esbuild: true
   geckodriver: false
+  # Only the optional Icebound lab needs a native media worker.
+  mediasoup: false
   sharp: true
 
 # Supply-chain defense: refuse to install any package version younger than this

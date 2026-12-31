@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Signal · ExoJS</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #081324;
+        color: #fff4db;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        width: min(100%, 1320px);
+        margin: auto;
+        height: 100dvh;
+        min-height: 440px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: clamp(16px, 4vw, 48px);
+        gap: 20px;
+      }
+      header,
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      h1 {
+        font:
+          normal clamp(30px, 5vw, 56px)/1 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 6px;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      small {
+        font:
+          12px ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.11em;
+        color: #93dacd;
+      }
+      #sky {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #102640;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      canvas:focus-visible {
+        outline: 2px solid #ffdc92;
+        outline-offset: -3px;
+      }
+      output {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        font:
+          16px ui-monospace,
+          monospace;
+        color: #ffe4a8;
+        pointer-events: none;
+      }
+      #prompt {
+        font-size: clamp(13px, 1.3vw, 16px);
+        color: #e1e2e8;
+      }
+      @media (max-width: 600px) {
+        main {
+          gap: 14px;
+        }
+        small {
+          font-size: 10px;
+          letter-spacing: 0.05em;
+        }
+        footer {
+          flex-direction: column;
+          align-items: start;
+          gap: 7px;
+        }
+        output {
+          top: 12px;
+          right: 15px;
+        }
+        a {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Night Signal</h1>
+        <a href="/board">Shared mosaic</a>
+      </header>
+      <div id="sky">
+        <canvas tabindex="0" aria-label="Connect stars. Use arrow keys to select and Enter to light."></canvas><output>0 / 7</output>
+      </div>
+      <footer><span id="prompt" aria-live="polite">Joining the sky…</span><small>Connecting</small></footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

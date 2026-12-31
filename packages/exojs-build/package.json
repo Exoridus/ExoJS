@@ -1,22 +1,21 @@
 {
   "name": "@codexo/exojs-build",
   "version": "0.2.0",
-  "description": "Build-time tooling for ExoJS: ExoPack asset discovery, cooking, packaging and inspection; typed asset definitions and imports; and Vite/Rollup shader, AudioWorklet and Web Worker plugins.",
+  "description": "Build ExoPack assets and bundle shaders, Web Workers and AudioWorklets with Vite or Rollup.",
   "keywords": [
-    "audioworklet",
-    "glsl",
+    "asset-pipeline",
+    "exojs",
+    "exopack",
     "rollup-plugin",
-    "vite-plugin",
-    "web-worker",
-    "wgsl",
-    "worklet"
+    "shaders",
+    "vite-plugin"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Exoridus/ExoJS.git",
     "directory": "packages/exojs-build"
   },
-  "homepage": "https://github.com/Exoridus/ExoJS",
+  "homepage": "https://exoridus.github.io/ExoJS/",
   "bugs": {
     "url": "https://github.com/Exoridus/ExoJS/issues"
   },
