@@ -149,6 +149,8 @@ describe('WebGL2 persistent-indexed selection', () => {
 
       expect(root._retainedRootRepresentation().heldPersistentSlots).not.toBeNull();
       expect(persistentDraw).toHaveBeenCalled();
+      render(backend, root);
+      expect(backend.stats.bufferUploadBytes).toBe(0);
       expectPixelNear(readWebGl2Pixel(backend, tile / 2, tile / 2), liveTop);
       expectPixelNear(readWebGl2Pixel(backend, tile / 2, tile * 1.5), liveBottom);
     } finally {

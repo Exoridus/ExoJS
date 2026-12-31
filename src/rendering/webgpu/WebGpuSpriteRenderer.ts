@@ -686,11 +686,10 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     const textureBindGroup = this._getOrCreateTextureBindGroup(device, backend, store.textures);
 
-    // The uniform block and the order buffer are both rewritten here, so the
-    // same aliasing argument as the slot writes applies before either happens.
     const uniformDirty = this._stagePersistentUniforms(backend, store);
+    const orderDirty = store.needsOrderUpload(orderCount);
 
-    if (uniformDirty || store.orderWouldGrow(orderCount)) {
+    if (uniformDirty || orderDirty) {
       this._endPassOnPersistentHazard(backend, store);
     }
 
@@ -700,7 +699,9 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       store.uniformWritten = true;
     }
 
-    store.uploadOrder(order, orderCount, offset, count);
+    if (orderDirty) {
+      store.uploadOrder(order, orderCount);
+    }
 
     const active = coordinator.acquirePass();
     const pass = active.pass;

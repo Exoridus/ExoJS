@@ -206,6 +206,7 @@ describe('WebGPU persistent-indexed selection', () => {
 
       expect(root._retainedRootRepresentation().heldPersistentSlots).not.toBeNull();
       expect(persistentDraw).toHaveBeenCalled();
+      expect(backend.stats.bufferUploadBytes).toBe(0);
       readPixel = readWebGpuPixels(backend, canvasSize);
       expectPixelNear(readPixel(tile / 2, tile / 2), liveTop);
       expectPixelNear(readPixel(tile / 2, tile * 1.5), liveBottom);
