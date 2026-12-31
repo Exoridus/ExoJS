@@ -69,7 +69,7 @@ The `@codexo/exojs-ldtk/formats` entry exports `ldtkMapImport` and `ldtkProjectI
 
 ## Documentation
 
-[LDtk guide](https://exoridus.github.io/ExoJS/en/guide/assets/ldtk/) · [Worlds and level streaming](https://exoridus.github.io/ExoJS/en/guide/assets/worlds-and-spawning/) · [LdtkMap API](https://exoridus.github.io/ExoJS/en/api/ldtk-map/)
+[LDtk guide](https://exoridus.github.io/ExoJS/guide/assets/ldtk/) · [Worlds and level streaming](https://exoridus.github.io/ExoJS/guide/assets/worlds-and-spawning/) · [LdtkMap API](https://exoridus.github.io/ExoJS/api/ldtk-map/)
 
 ## License
 

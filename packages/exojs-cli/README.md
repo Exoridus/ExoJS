@@ -1,10 +1,12 @@
 # @codexo/exojs-cli
 
-Command line tools for ExoJS projects. Run the package with `npx`; there is nothing to install permanently and nothing pinned to an engine version.
+Use Node.js 24 or newer. Run the CLI with `npx` to try it without a global installation.
 
 ```sh
 npx --package @codexo/exojs-cli exo --help
 ```
+
+For the shorter `exo` commands below, install `@codexo/exojs-cli` as a dev dependency and run them in npm scripts or with `npx exo`. Install `@codexo/exojs-build` as a dev dependency if your configuration imports it.
 
 ## `exo serve [dir]`
 
@@ -24,7 +26,7 @@ npx --package @codexo/exojs-cli exo serve dist --no-cross-origin-isolation   # f
 
 ## `exo create [name]`
 
-Scaffolds a new app. Identical to `npm create exo-app`: both run the same scaffolder over the same templates.
+Creates a project using the version of `create-exo-app` installed with the CLI. To select a specific starter version, run `npm create exo-app@0.23.1 my-game` for the v0.23.1 starter.
 
 ```sh
 npx --package @codexo/exojs-cli exo create my-game --template game-starter
@@ -95,7 +97,7 @@ exo assets verify game.exopack --trust-key-file publisher-public.pem --trust-key
 
 Key files are explicit private inputs; key bytes are never command-line arguments, public config or reports. Encryption and signatures can be used together. Preserve and share the nonce ledger across every build using that key; losing or rolling back its state requires key rotation. This allocator rejects unsupported hosts before writing a key. Other platforms can use the build API with a platform-native durable nonce sequence. Reading protected packs, signature tooling and ordinary unencrypted packaging do not depend on the allocator.
 
-The [complete content pipeline guide](../../docs/architecture/exopack-pipeline.md) covers configuration, cooking, typed imports, strict paths, key providers, update contracts and current limitations. The [qualification report](../../docs/architecture/exopack-pipeline-qualification.md) includes reproducible checks and actual KTX validation results.
+The [complete content pipeline guide](https://github.com/Exoridus/ExoJS/blob/main/docs/architecture/exopack-pipeline.md) covers configuration, cooking, typed imports, strict paths, key providers, update contracts and current limitations. The [qualification report](https://github.com/Exoridus/ExoJS/blob/main/docs/architecture/exopack-pipeline-qualification.md) includes reproducible checks and actual KTX validation results.
 
 ## `exo assets types <asset-root> (--out <file> | --declarations) [--formats <module>] [--check] [--watch]`
 
@@ -128,7 +130,7 @@ The output is byte-stable and files are rewritten only when they change. `--chec
 
 ## Versioning
 
-This package is versioned independently of the engine. It is installed once and never pinned to an engine release, so its version says nothing about which `@codexo/exojs` a project uses.
+The CLI and the engine have separate release schedules. Check the project’s `package.json` for its engine version.
 
 ## License
 

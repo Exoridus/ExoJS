@@ -59,6 +59,8 @@ When both adapters are installed, request the source model using `TiledSourceAss
 For bare `.tmx` paths, install `tiledXmlExtension` from the same entry in `ApplicationOptions.extensions` and declare the binding in the application.
 
 ```ts
+import '@codexo/exojs/assets';
+
 declare module '@codexo/exojs/assets' {
   interface ExtensionKindMap {
     tmx: 'tileMapXml';
@@ -113,10 +115,10 @@ The Node-safe `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for JS
 
 ## Learn more
 
-- [Tiled maps guide](https://exoridus.github.io/ExoJS/en/guide/assets/tiled-maps/) explains the normal import workflow and format boundaries.
-- [Infinite maps](https://exoridus.github.io/ExoJS/en/guide/rendering/infinite-maps/) explains chunk sources and residency.
-- [Worlds and spawning](https://exoridus.github.io/ExoJS/en/guide/assets/worlds-and-spawning/) turns authored objects into owned game objects.
-- [API reference](https://exoridus.github.io/ExoJS/en/api/tiled-map/) documents the parsed model; [TileMap](https://exoridus.github.io/ExoJS/en/api/tile-map/) documents the runtime model.
+- [Tiled maps guide](https://exoridus.github.io/ExoJS/guide/assets/tiled-maps/) explains the normal import workflow and format boundaries.
+- [Infinite maps](https://exoridus.github.io/ExoJS/guide/rendering/infinite-maps/) explains chunk sources and residency.
+- [Worlds and spawning](https://exoridus.github.io/ExoJS/guide/assets/worlds-and-spawning/) turns authored objects into owned game objects.
+- [API reference](https://exoridus.github.io/ExoJS/api/tiled-map/) documents the parsed model; [TileMap](https://exoridus.github.io/ExoJS/api/tile-map/) documents the runtime model.
 
 ## License
 
