@@ -50,7 +50,9 @@ if (mode === 'streams') {
 } else if (mode === 'tree' || mode === 'orphan' || mode === 'detached-tree' || mode === 'quiet-tree') {
   const child = spawn(process.execPath, [import.meta.filename, 'stubborn', pidFile!], {
     stdio: mode === 'quiet-tree' ? 'ignore' : ['ignore', 'inherit', 'inherit'],
-    detached: mode === 'detached-tree',
+    // On Windows libuv kills non-detached children when the launcher exits.
+    // On POSIX the orphan must stay in the supervisor's process group.
+    detached: mode === 'detached-tree' || (mode === 'orphan' && process.platform === 'win32'),
   });
   process.stdout.write(`child=${child.pid}\n`);
 
