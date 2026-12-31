@@ -5,6 +5,7 @@ export interface GuideTask {
   check: string;
   chapters: readonly string[];
   example?: string;
+  reuse?: string;
   snippet?: { source: string; region: string };
 }
 
@@ -28,7 +29,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
         title: 'Start the application',
         change:
           'Run npm create exo-app@latest my-game -- --template minimal. In my-game, run npm install and npm run dev. Open the local URL. For unreleased APIs use the project download for this Guide version.',
-        check: 'One white square turns on a blue canvas. Find the awaited start call in src/main.ts.',
+        check: 'A white square turns on a blue canvas. Find the awaited start call in src/main.ts.',
         chapters: ['getting-started/setup', 'runtime/application'],
         snippet: { source: 'packages/create-exo-app/templates/minimal/src/main.ts', region: 'minimal-main' },
       },
@@ -126,6 +127,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       },
       {
         id: 'ship',
+        reuse: 'round',
         title: 'Build and replay',
         change:
           'Download the project from the round above. Install its dependencies, run npm run build and serve dist over HTTP. Reload the page. For a level with authored spawn points, explore Tiled or LDtk.',
@@ -162,9 +164,10 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       },
       {
         id: 'light',
+        reuse: 'depth',
         title: 'Light the materials',
         change:
-          'Stay in the previous preview. Press Space for the side view and L twice. Both meshes use LitMaterial3D. A single sun lights them together. Try a glTF model later if you want an animated courier.',
+          'In the two-box scene, choose the side view with Space and press L twice. Both meshes use LitMaterial3D. A single sun lights them together. Try a glTF model later if you want an animated courier.',
         snippet: { source: 'examples/guide-fixtures/spatial-depth.ts', region: 'sun' },
         check: 'Side faces change brightness, then recover. Neither silhouette moves.',
         chapters: ['rendering/native-spatial', 'rendering/gltf-character'],
@@ -181,6 +184,7 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       },
       {
         id: 'ferry',
+        reuse: 'controller',
         title: 'Ride to the goal',
         change:
           'Use the crossing above. Hold D until the prompt changes, then release. The kinematic deck moves before the controller step. Once docked, walk right onto green. Explore render targets to add a hybrid map inset.',
@@ -190,9 +194,10 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       },
       {
         id: 'replay',
+        reuse: 'controller',
         title: 'Test a fresh crossing',
         change:
-          'Press R after delivery. Download the crossing, install dependencies and run npm run dev. Reload mid-trip. Compare the small crossing with the larger Tide Runner showcase in Playground.',
+          'Press R after delivery. Download the crossing, run npm install and npm run dev. Reload mid-trip. Compare the small crossing with the larger Tide Runner showcase in Playground.',
         check: 'The parcel returns to blue and the ferry docks on the left. Cross again to verify movement still works.',
         chapters: ['debugging/debugging-and-inspection'],
       },

@@ -74,6 +74,7 @@ const titleOf = (path: string): string => {
     </details>
     {project.tasks.map((task, index) => {
       const previous = project.tasks[index - 1];
+      const reused = project.tasks.find(step => step.id === task.reuse);
       const next = project.tasks[index + 1];
       const [chapter, slug] = task.example?.split('/') ?? [];
       return (
@@ -87,7 +88,16 @@ const titleOf = (path: string): string => {
           <p class="check">
             <strong>Check</strong> {task.check}
           </p>
-          {chapter && slug && <ExamplePreview chapter={chapter} slug={slug} />}
+          {chapter && slug && (
+            <div class="checkpoint" id={`scene-${task.id}`}>
+              <ExamplePreview chapter={chapter} slug={slug} />
+            </div>
+          )}
+          {reused && (
+            <p>
+              <a href={`#scene-${reused.id}`}>Use the scene from {reused.title} ↑</a>
+            </p>
+          )}
           <nav class="dive" aria-label={`More on ${task.title}`} data-pagefind-ignore>
             <strong>Explore</strong>
             {task.chapters.map(path => (
@@ -128,6 +138,9 @@ const titleOf = (path: string): string => {
   }
   .task {
     margin-top: var(--s-8);
+  }
+  .task,
+  .checkpoint {
     scroll-margin-top: calc(var(--header-height) + var(--s-4));
   }
   .plan {

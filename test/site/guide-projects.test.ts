@@ -55,6 +55,9 @@ describe('Guide itineraries', () => {
         expect(task.check.trim()).not.toBe('');
         for (const chapter of task.chapters) expect(GUIDE_CHAPTER_BY_PATH.has(chapter), chapter).toBe(true);
         if (task.snippet) expect(extractSnippetRegion(task.snippet.source, task.snippet.region).trim()).not.toBe('');
+        if (task.reuse) {
+          expect(project.tasks.slice(0, project.tasks.indexOf(task)).find(step => step.id === task.reuse)?.example).toBeTruthy();
+        }
         if (task.example) {
           expect(catalog.has(`${task.example}.js`), task.example).toBe(true);
           expect(existsSync(`examples/${task.example}.ts`)).toBe(true);

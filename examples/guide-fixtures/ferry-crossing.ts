@@ -42,7 +42,7 @@ class Crossing extends Scene {
     this.prompt.setPosition(24, 22);
     this.ui.addChild(this.prompt);
     this.inputs.attach(this.controls);
-    this.inputs.onTrigger(Keyboard.R, () => this.restart());
+    this.inputs.onStart(Keyboard.R, () => this.restart());
 
     // A single size and position describe both the visible slab and its collider.
     for (const x of [-5, 5, -2]) {

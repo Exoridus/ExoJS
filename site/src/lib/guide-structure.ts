@@ -1230,7 +1230,8 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
   {
     id: 'adopting-exojs',
     title: 'Port a feature from another engine',
-    description: 'Translate familiar concepts into ExoJS ownership, scheduling, scene graphs, and optional systems.',
+    description:
+      'For developers familiar with scenes and input in another engine. Map ownership, scheduling and optional systems to ExoJS.',
     outcome: 'An explicit plan for porting one gameplay feature without importing assumptions from another engine.',
     steps: [
       { path: 'runtime/scenes-and-lifecycle', goal: 'Separate preparation, activation, pause, retention, and teardown.' },
@@ -1264,7 +1265,8 @@ export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
   {
     id: '2d-games',
     title: 'Extend Collect & Survive',
-    description: 'For readers who can already steer the player. Study the finished game, then choose a feature to add.',
+    description:
+      'For readers who have finished First 2D Game. Choose an extension. Review sprites before animation and physics basics before character movement.',
     outcome: 'A playable game with input, collision, score, feedback, and a restart flow, plus a route to authored levels.',
     steps: [
       {
