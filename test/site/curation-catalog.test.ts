@@ -41,6 +41,8 @@ describe('curated curriculum preservation', () => {
         'examples/guide-fixtures/kinematic-sensor-pose.ts',
         'examples/guide-fixtures/parallax-scene.ts',
         'examples/guide-fixtures/pause-scene.ts',
+        'examples/guide-fixtures/pickup-count.ts',
+        'examples/guide-fixtures/pickup-hud.ts',
         'examples/guide-fixtures/first-movement.ts',
         'examples/guide-fixtures/application-loading.ts',
         'examples/guide-fixtures/text-styles.ts',

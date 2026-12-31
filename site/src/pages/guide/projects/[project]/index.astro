@@ -15,7 +15,9 @@ interface Props {
 }
 const { project } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const titles = new Map<string, string>((await getCollection('guide')).map((entry: CollectionEntry<'guide'>) => [entry.id.replace(/\.mdx?$/u, ''), entry.data.title]));
+const titles = new Map<string, string>(
+  (await getCollection('guide')).map((entry: CollectionEntry<'guide'>) => [entry.id.replace(/\.mdx?$/u, ''), entry.data.title]),
+);
 const titleOf = (path: string): string => {
   const title = titles.get(path);
   if (!title) throw new Error(`Unknown project chapter: ${path}`);
@@ -43,6 +45,13 @@ const titleOf = (path: string): string => {
     </div>
     <h1>{project.title}</h1>
     <p>{project.intro}</p>
+    {project.finish && (
+      <p>
+        New to ExoJS? Start with <a href={`${base}guide/projects/foundations/`}>Foundations</a>. Use a keyboard for these tasks. Focus the
+        running canvas to play. In Example options, choose Copy full source to replace src/main.ts, or Download project for a complete
+        checkpoint.
+      </p>
+    )}
     {project.finish && (
       <p>
         <a href={`${base}playground/?version=current&example=${project.finish}`}>Open the finished game in Playground ↗</a>

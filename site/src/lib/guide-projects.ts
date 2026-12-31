@@ -79,6 +79,61 @@ export const GUIDE_PROJECTS: readonly GuideProject[] = [
       },
     ],
   },
+  {
+    id: 'first-2d-game',
+    title: 'First 2D Game',
+    finish: 'showcase/collect-survive',
+    intro:
+      'Build Collect & Survive. Start with a moving circle. Keep the movement and contact rules as you add a score, hazards and a restart.',
+    tasks: [
+      {
+        id: 'steer',
+        title: 'Steer the player',
+        change:
+          'Bind WASD to a vector. Multiply speed by elapsed seconds and clamp the center one radius inside the arena. Hold D, then add W.',
+        check: 'The blue circle travels diagonally and stops fully inside the top right corner.',
+        example: 'guide-fixtures/first-movement',
+        chapters: ['input/keyboard-and-actions', 'rendering/graphics'],
+      },
+      {
+        id: 'pickup',
+        title: 'Collect and count',
+        change:
+          'Add one green circle. Compare the distance between centers with the sum of the radii. Increment once, then move the pickup across the arena. Later, try sprites for the two circles.',
+        snippet: { source: 'examples/guide-fixtures/pickup-count.ts', region: 'pickup' },
+        check: 'Hold D from the start. Green moves left exactly once. Hold A to send it back.',
+        example: 'guide-fixtures/pickup-count',
+        chapters: ['recipes/gameplay-collision', 'rendering/sprites'],
+      },
+      {
+        id: 'hud',
+        title: 'Show a score',
+        change:
+          'Keep the counter on the UI layer. Set its text inside the pickup branch. Try one sound or particle burst there for feedback.',
+        snippet: { source: 'examples/guide-fixtures/pickup-hud.ts', region: 'hud' },
+        check: 'Collect right, then left. Score goes from 0 to 1 to 2 and stays in the corner.',
+        example: 'guide-fixtures/pickup-hud',
+        chapters: ['rendering/text', 'runtime/ui-and-widgets', 'audio/audio-basics', 'effects/particles'],
+      },
+      {
+        id: 'round',
+        title: 'Survive and restart',
+        change:
+          'Replace the single target with moving orbs on a larger field. Remove green hits. Pass the final score and elapsed time to GameOverScene on red. This version draws the score after the world in draw(). Follow the full round in the linked walkthrough.',
+        check: 'Catch green, touch red and compare the final score. Press R or Space. A fresh round starts at zero.',
+        example: 'showcase/collect-survive',
+        chapters: ['recipes/build-orb-dodge', 'runtime/scenes-and-lifecycle', 'recipes/game-feel'],
+      },
+      {
+        id: 'ship',
+        title: 'Build and replay',
+        change:
+          'Download the project from the round above. Install its dependencies, run npm run build and serve dist over HTTP. Reload the page. For a level with authored spawn points, explore Tiled or LDtk.',
+        check: 'Play a new round from the built files. Restart twice and check for a single player and a fresh timer each time.',
+        chapters: ['shipping/deployment', 'assets/tiled-maps', 'assets/ldtk'],
+      },
+    ],
+  },
 ];
 
 export const projectPath = (project: GuideProject): string => `projects/${project.id}`;
