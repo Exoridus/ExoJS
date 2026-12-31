@@ -2,14 +2,62 @@ import type { AssetConstructor } from './AssetConstructor';
 import type { AssetTypeName } from './AssetDefinitions';
 import { type AssetPackMountState, packAssetOptions, resolveMountedAsset } from './assetPackMounts';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
-import type { AssetVariantSet } from './AssetVariantSet';
+import { AssetVariantSet } from './AssetVariantSet';
 import { type CanonicalAsset, canonicalizeSource, resourceKey, sourceKey } from './canonicalKey';
+
+/** Captured only for declared dependencies of a mounted acquisition. @internal */
+export interface DependencySources {
+  readonly variants: AssetVariantSet;
+  readonly mounts: Pick<AssetPackMountState, 'sources'>;
+  readonly names: ReadonlySet<string>;
+}
+
+/** Retain only reachable providers. An overlay or variant edit cannot redirect an in-flight document. */
+export const captureDependencySources = (
+  asset: CanonicalAsset,
+  variants: AssetVariantSet,
+  mounts: AssetPackMountState | undefined,
+): DependencySources | undefined => {
+  if (!asset.pack || asset.packKey === undefined || !mounts) {
+    return undefined;
+  }
+  const dependencies = asset.pack.entry(asset.packKey)?.dependencies;
+  if (!dependencies?.length) {
+    return undefined;
+  }
+
+  const pending = [...dependencies];
+  const names = new Set<string>();
+  const captured = new AssetVariantSet();
+  captured.profile = variants.profile;
+  const sources: AssetPackMountState['sources'] = new Map();
+  while (pending.length > 0) {
+    const name = pending.pop()!;
+    if (names.has(name)) {
+      continue;
+    }
+    names.add(name);
+    const variant = variants._resolveCandidate(name);
+    const selected = variant?.source ?? name;
+    captured.define(name, variant ? [variant] : []);
+    const locator = canonicalizeSource(asset.basePath ?? '', selected);
+    const binding = resolveMountedAsset(mounts, locator, selected);
+    if (binding) {
+      sources.set(locator.normalize('NFC'), { pack: binding.pack, key: binding.key });
+      for (const child of binding.pack.entry(binding.key)?.dependencies ?? []) {
+        pending.push(child);
+      }
+    }
+  }
+
+  return { variants: captured, mounts: { sources }, names };
+};
 
 /** Resolve the requested resource type from mounted metadata or the ordinary extension table. @internal */
 export const resolveAssetPath = (
   registry: AssetTypeRegistry,
   variants: AssetVariantSet,
-  mounts: AssetPackMountState | undefined,
+  mounts: Pick<AssetPackMountState, 'sources'> | undefined,
   input: string,
   basePath: string,
 ): { type: AssetTypeName; source: string; ctor: AssetConstructor } => {
@@ -38,7 +86,7 @@ export const resolveAssetPath = (
 export const canonicalizeAssetRequest = (
   registry: AssetTypeRegistry,
   variants: AssetVariantSet,
-  mounts: AssetPackMountState | undefined,
+  mounts: Pick<AssetPackMountState, 'sources'> | undefined,
   type: AssetConstructor,
   source: string,
   options: unknown,
@@ -84,7 +132,12 @@ export const canonicalizeAssetRequest = (
 };
 
 /** Implicit web-font family is a fallback; a cooked declaration can name the intended family. @internal */
-export const bareAssetPathOptions = (mounts: AssetPackMountState | undefined, type: string, source: string, basePath: string): unknown => {
+export const bareAssetPathOptions = (
+  mounts: Pick<AssetPackMountState, 'sources'> | undefined,
+  type: string,
+  source: string,
+  basePath: string,
+): unknown => {
   if (type !== 'font') {
     return undefined;
   }

@@ -206,7 +206,7 @@ export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: A
 
 /** Explicit URLs bypass logical mounts; ordinary relative and base-qualified paths converge. @internal */
 export const resolveMountedAsset = (
-  state: AssetPackMountState | undefined,
+  state: Pick<AssetPackMountState, 'sources'> | undefined,
   locator: AssetLocator,
   source: string,
 ): MountedPackSource | undefined => {

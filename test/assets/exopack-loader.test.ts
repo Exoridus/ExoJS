@@ -937,3 +937,29 @@ test('unmount releases queued registrations even when a borrowed open ignores ca
   }
   expect(slow.keys).not.toHaveBeenCalled();
 });
+
+test('a document keeps declared child bindings across unmount, replacement and variant edits', async () => {
+  const loader = createLoader();
+  const parent = testPack({ 'room.parent': '{"child":"data.json"}' }, { type: 'parent', format: 'json', dependencies: ['data.json'] });
+  const first = testPack({ 'a.json': '{"value":1}' }, { type: 'json', format: 'json' });
+  const next = testPack({ 'a.json': '{"value":2}', 'b.json': '{"value":3}' }, { type: 'json', format: 'json' });
+  loader.variants.define('data.json', [{ source: 'a.json' }]);
+  await Promise.all([loader.mount(parent), loader.mount(first)]);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  parent.read.mockImplementationOnce(async () => {
+    await gate;
+    return bytes('{"child":"data.json"}');
+  });
+  const pending = loader.load({ type: new ParentAssetType(), source: 'room.parent' });
+  expect(loader.unmount(first)).toBe(true);
+  await loader.mount(next);
+  loader.variants.define('data.json', [{ source: 'b.json' }]);
+  release();
+  await expect(pending).resolves.toEqual({ value: 1 });
+  expect(first.read).toHaveBeenCalledOnce();
+  await expect(loader.load('data.json')).resolves.toEqual({ value: 3 });
+  loader.destroy();
+});

@@ -65,7 +65,13 @@ import {
 } from './AssetResidency';
 import { type Assets, AssetsImpl, type InferAssetsProperties } from './Assets';
 import { cacheAssetSource, type CacheAssetSourceOptions } from './assetSourceCache';
-import { bareAssetPathOptions, canonicalizeAssetRequest, resolveAssetPath } from './assetSourceRequest';
+import {
+  bareAssetPathOptions,
+  canonicalizeAssetRequest,
+  captureDependencySources,
+  type DependencySources,
+  resolveAssetPath,
+} from './assetSourceRequest';
 import type { AnyAssetType, AssetLeaf } from './AssetType';
 import { AssetTypeRegistry, type InstalledAssetType } from './AssetTypeRegistry';
 import { AssetVariantSet } from './AssetVariantSet';
@@ -252,6 +258,12 @@ export class Loader {
   private _onReloaded?: Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]>;
   private readonly _directIds = new DirectAssetIdentities();
   private _packMounts?: AssetPackMountState;
+  private readonly _dependencySources = new WeakMap<CanonicalAsset | LoaderScope, DependencySources>();
+
+  private _sourcesFor(scope: LoaderScope, name: string): DependencySources | undefined {
+    const captured = this._dependencySources.get(scope);
+    return captured?.names.has(name) ? captured : undefined;
+  }
 
   /**
    * Resolve a bare path once for both `get()` and `load()`: normalize it to the
@@ -266,13 +278,14 @@ export class Loader {
   private _resolveBarePath(
     input: string,
     basePath = this._decoder.basePath,
+    sources?: DependencySources,
   ): { type: AssetTypeName; source: string; ctor: AssetConstructor } {
-    return resolveAssetPath(this._typeRegistry, this.variants, this._packMounts, input, basePath);
+    return resolveAssetPath(this._typeRegistry, sources?.variants ?? this.variants, sources?.mounts ?? this._packMounts, input, basePath);
   }
 
   /** Options a bare path implies for its type - shared by `load` and `peek` so both key identically. */
-  private _barePathOptions(type: AssetTypeName, source: string, basePath = this._decoder.basePath): unknown {
-    return bareAssetPathOptions(this._packMounts, type, source, basePath);
+  private _barePathOptions(type: AssetTypeName, source: string, basePath = this._decoder.basePath, sources?: DependencySources): unknown {
+    return bareAssetPathOptions(sources?.mounts ?? this._packMounts, type, source, basePath);
   }
 
   /**
@@ -285,13 +298,44 @@ export class Loader {
    * under their old locator.
    * @internal
    */
-  public _canonicalize(type: AssetConstructor, source: string, options?: unknown, basePath = this._decoder.basePath): CanonicalAsset {
-    return canonicalizeAssetRequest(this._typeRegistry, this.variants, this._packMounts, type, source, options, basePath);
+  public _canonicalize(
+    type: AssetConstructor,
+    source: string,
+    options?: unknown,
+    basePath = this._decoder.basePath,
+    sources?: DependencySources,
+  ): CanonicalAsset {
+    const asset = canonicalizeAssetRequest(
+      this._typeRegistry,
+      sources?.variants ?? this.variants,
+      sources?.mounts ?? this._packMounts,
+      type,
+      source,
+      options,
+      basePath,
+    );
+    if (asset.pack) {
+      const captured = sources ?? captureDependencySources(asset, this.variants, this._packMounts);
+      if (captured) {
+        this._dependencySources.set(asset, captured);
+      }
+    }
+    return asset;
   }
 
   /** Select the current explicitly mounted representation for a resident asset's reload. @internal */
-  public _reloadRepresentation(asset: CanonicalAsset): CanonicalAsset {
-    return reloadAssetPackRepresentation(this._packMounts, asset);
+  public _reloadRepresentation(asset: CanonicalAsset, scope: LoaderScope): CanonicalAsset {
+    const next = reloadAssetPackRepresentation(this._packMounts, asset);
+    if (next !== asset) {
+      const sources = captureDependencySources(next, this.variants, this._packMounts);
+      if (sources) {
+        this._dependencySources.set(scope, sources);
+        this._dependencySources.set(next, sources);
+      } else {
+        this._dependencySources.delete(scope);
+      }
+    }
+    return next;
   }
 
   /**
@@ -349,11 +393,16 @@ export class Loader {
    * The canonical identity of a resolved descriptor: a string source is a
    * locator and canonicalizes like a path; anything else is a direct source.
    */
-  private _canonicalizeDescriptor(resolved: ResolvedDescriptor, descriptor: AssetDescriptor, basePath?: string): CanonicalAsset {
+  private _canonicalizeDescriptor(
+    resolved: ResolvedDescriptor,
+    descriptor: AssetDescriptor,
+    basePath?: string,
+    scope?: LoaderScope,
+  ): CanonicalAsset {
     const { token } = resolved.installed;
 
     return typeof resolved.source === 'string'
-      ? this._canonicalize(token, resolved.source, resolved.options, basePath)
+      ? this._canonicalize(token, resolved.source, resolved.options, basePath, scope && this._sourcesFor(scope, resolved.source))
       : this._canonicalizeDirect(token, resolved, descriptor, basePath);
   }
 
@@ -578,8 +627,16 @@ export class Loader {
     const signals: AssetResidencySignals = { onProgress: this.onProgress, onLoaded: this.onLoaded, onError: this.onError };
 
     this._residency = new AssetResidency(this._typeRegistry, this._decoder, signals, options.concurrency ?? 6, {
-      canonicalize: (type, source, assetOptions, basePath) => this._canonicalize(type, source, assetOptions, basePath),
-      createDependencyScope: asset => new LoaderScope(this, 'dependency', asset.source, undefined, asset.basePath),
+      canonicalize: (type, source, assetOptions, basePath, scope) =>
+        this._canonicalize(type, source, assetOptions, basePath, scope && this._sourcesFor(scope, source)),
+      createDependencyScope: asset => {
+        const scope = new LoaderScope(this, 'dependency', asset.source, undefined, asset.basePath);
+        const sources = this._dependencySources.get(asset);
+        if (sources) {
+          this._dependencySources.set(scope, sources);
+        }
+        return scope;
+      },
       reloaded: (asset, resource, generation) =>
         this._onReloaded?.dispatchIsolated(
           reportAssetObserverFailure,
@@ -794,7 +851,7 @@ export class Loader {
     // Every entry is validated before the first claim opens, so a load that
     // throws leaves no stake behind.
     const units = candidates.map(([key, entry], index) =>
-      this._loadUnit(String(index), String(key), entry, background, shape === 'record', claimer._sourceBasePath),
+      this._loadUnit(String(index), String(key), entry, background, shape === 'record', claimer),
     );
     const leaves = units.flatMap(unit => (unit.leaf === undefined ? [] : [[unit.alias, unit.leaf] as [string, object]]));
     const participations = this._adoptAll(leaves, claimer, background);
@@ -872,8 +929,9 @@ export class Loader {
     descriptor: AssetDescriptor,
     background: boolean,
     keyed: boolean,
-    basePath?: string,
+    scope: LoaderScope,
   ): LoadUnit {
+    const basePath = scope._sourceBasePath;
     const label = typeof descriptor.source === 'string' ? descriptor.source : _describeTypeReference(descriptor.type);
     const batchKey = keyed ? key : label;
     const resolved = this._resolveDescriptor(descriptor);
@@ -902,7 +960,7 @@ export class Loader {
         );
       }
 
-      const defaults = this._canonicalizeDescriptor(resolved, descriptor, basePath).options;
+      const defaults = this._canonicalizeDescriptor(resolved, descriptor, basePath, scope).options;
       const leafOptions = parse === undefined ? defaults : { ...(defaults as object | undefined), parse };
 
       return {
@@ -913,7 +971,7 @@ export class Loader {
       };
     }
 
-    const canonical = this._canonicalizeDescriptor(resolved, descriptor, basePath);
+    const canonical = this._canonicalizeDescriptor(resolved, descriptor, basePath, scope);
 
     return {
       alias,
@@ -926,7 +984,8 @@ export class Loader {
   }
 
   /** Normalize one load entry to a leaf to adopt or a canonical request to load. */
-  private _loadUnit(alias: string, key: string, entry: unknown, background: boolean, keyed: boolean, basePath?: string): LoadUnit {
+  private _loadUnit(alias: string, key: string, entry: unknown, background: boolean, keyed: boolean, scope: LoaderScope): LoadUnit {
+    const basePath = scope._sourceBasePath;
     const batchKey = (src: string): string => (keyed ? key : src);
 
     const meta = _readMeta(entry);
@@ -936,7 +995,7 @@ export class Loader {
     }
 
     if (_isAssetDescriptor(entry)) {
-      return this._descriptorUnit(alias, key, entry, background, keyed, basePath);
+      return this._descriptorUnit(alias, key, entry, background, keyed, scope);
     }
 
     if (typeof entry !== 'string') {
@@ -955,8 +1014,9 @@ export class Loader {
       throw new TypeError(`The asset at "${key}" must be a path, an asset handle or an asset descriptor ({ type, source, ...options }).`);
     }
 
-    const resolved = this._resolveBarePath(entry, basePath);
-    const options = this._barePathOptions(resolved.type, resolved.source, basePath);
+    const sources = this._sourcesFor(scope, entry);
+    const resolved = this._resolveBarePath(entry, basePath, sources);
+    const options = this._barePathOptions(resolved.type, resolved.source, basePath, sources);
 
     if (background) {
       const leaf = this._typeRegistry.leafFor(resolved.type);
@@ -967,14 +1027,20 @@ export class Loader {
         );
       }
 
-      const defaults = this._canonicalize(resolved.ctor, entry, options, basePath).options;
+      const defaults = this._canonicalize(resolved.ctor, entry, options, basePath, sources).options;
 
       return { alias, key: batchKey(entry), src: entry, leaf: createLeaf(leaf, resolved.type, entry, defaults) };
     }
 
     // Canonicalized from the logical path, not the variant selected for it: the
     // selection happens again inside, and a saved reference repeats this name.
-    return { alias, key: batchKey(entry), src: entry, canonical: this._canonicalize(resolved.ctor, entry, options, basePath), options };
+    return {
+      alias,
+      key: batchKey(entry),
+      src: entry,
+      canonical: this._canonicalize(resolved.ctor, entry, options, basePath, sources),
+      options,
+    };
   }
 
   // -----------------------------------------------------------------------
@@ -1151,7 +1217,7 @@ export class Loader {
       }
 
       const parse = this._descriptorParse(resolved);
-      const defaults = this._canonicalizeDescriptor(resolved, descriptor, claimer._sourceBasePath).options;
+      const defaults = this._canonicalizeDescriptor(resolved, descriptor, claimer._sourceBasePath, claimer).options;
       const leaf = createLeaf(
         assetType.leaf as AssetLeaf<unknown>,
         assetType.id,
@@ -1182,10 +1248,10 @@ export class Loader {
     // AssetRef. (This is deliberately NOT routed through `createLeaf` like the
     // descriptor branch above - a bare path is instance-deduped by
     // source, and `createLeaf` mints a fresh leaf per call.)
-    const { type, source: path, ctor } = this._resolveBarePath(input, claimer._sourceBasePath);
+    const { type, source: path, ctor } = this._resolveBarePath(input, claimer._sourceBasePath, this._sourcesFor(claimer, input));
 
     const adapter = this._typeRegistry.getSeamlessAdapter(ctor);
-    const canonical = this._canonicalize(ctor, input, options, claimer._sourceBasePath);
+    const canonical = this._canonicalize(ctor, input, options, claimer._sourceBasePath, this._sourcesFor(claimer, input));
 
     this._residency._assertDependency(canonical, claimer);
 
@@ -1341,10 +1407,17 @@ export class Loader {
    */
   public _releaseFrom(claimer: LoaderScope, handleOrType: unknown): void {
     if (typeof handleOrType === 'string') {
-      const { type, source: selected, ctor } = this._resolveBarePath(handleOrType, claimer._sourceBasePath);
+      const sources = this._sourcesFor(claimer, handleOrType);
+      const { type, source: selected, ctor } = this._resolveBarePath(handleOrType, claimer._sourceBasePath, sources);
 
       this._release(
-        this._canonicalize(ctor, handleOrType, this._barePathOptions(type, selected, claimer._sourceBasePath), claimer._sourceBasePath).key,
+        this._canonicalize(
+          ctor,
+          handleOrType,
+          this._barePathOptions(type, selected, claimer._sourceBasePath, sources),
+          claimer._sourceBasePath,
+          sources,
+        ).key,
         claimer,
       );
 
@@ -1409,7 +1482,7 @@ export class Loader {
     const resolved = this._resolveDescriptor(descriptor);
 
     if (resolved !== undefined) {
-      this._release(this._canonicalizeDescriptor(resolved, descriptor).key, claimer);
+      this._release(this._canonicalizeDescriptor(resolved, descriptor, claimer._sourceBasePath, claimer).key, claimer);
     }
   }
 

@@ -628,7 +628,7 @@ export class AssetDecoder {
 
     try {
       if (refresh) {
-        asset = this._loader._reloadRepresentation(asset);
+        asset = this._loader._reloadRepresentation(asset, scope);
       }
 
       // Direct object requests are already decoded input. Never fetch, inspect
