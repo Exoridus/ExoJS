@@ -114,6 +114,22 @@ const COLOUR_SURFACE = /\bColor\b|colorSpace|alphaMode|readImageData|readPixels|
 /** A real import of an optional package, on any line of a statement - doc-comment examples do not count. */
 const OPTIONAL_PACKAGE_IMPORT = /^(?!\s*(?:\*|\/\/))[^\n]*(?:\bfrom\s+|\bimport\(\s*)['"]@codexo\/exojs-/m;
 
+// Domain evidence remains required even after a package moves into the engine.
+const domainRoots: Readonly<Record<string, string>> = {
+  'exojs-aseprite': 'importers/aseprite',
+  'exojs-ldtk': 'importers/ldtk',
+  'exojs-audio-fx': 'audio/dsp',
+  'exojs-lighting': 'lighting/2d',
+  'exojs-particles': 'vfx/particles',
+  'exojs-pathfinding': 'navigation/2d',
+  'exojs-skeleton': 'skeleton',
+  'exojs-spatial': 'rendering/3d',
+  'exojs-physics': 'physics',
+  'exojs-tilemap': 'tilemap',
+  'exojs-tilemap-physics': 'tilemap/physics',
+  'exojs-vfx': 'vfx',
+};
+
 const discoveredPackages = (): string[] =>
   readdirSync(join(repoRoot, 'packages'))
     .filter(name => existsSync(join(repoRoot, 'packages', name, 'package.json')))
@@ -137,7 +153,10 @@ const sourceFiles = (directory: string): string[] => {
 
 describe('package colour boundary inventory', () => {
   test('every discovered package has exactly one recorded outcome', () => {
-    expect(discoveredPackages()).toEqual(Object.keys(PACKAGE_OUTCOMES).sort());
+    expect([...discoveredPackages(), ...Object.keys(domainRoots)].sort()).toEqual(Object.keys(PACKAGE_OUTCOMES).sort());
+    for (const root of Object.values(domainRoots)) {
+      expect(existsSync(join(repoRoot, 'src', root))).toBe(true);
+    }
   });
 
   test.each(Object.entries(PACKAGE_OUTCOMES))('%s: the recorded evidence still states its contract', (name, { outcome, evidence }) => {
@@ -165,7 +184,8 @@ describe('package colour boundary inventory', () => {
   test.each(Object.entries(PACKAGE_OUTCOMES).filter(([, { outcome }]) => outcome === 'NONE'))(
     '%s: a package recorded as independent of the pipeline touches none of its surface',
     name => {
-      const source = join(repoRoot, 'packages', name, 'src');
+      const domain = domainRoots[name];
+      const source = domain ? join(repoRoot, 'src', domain) : join(repoRoot, 'packages', name, 'src');
 
       if (!existsSync(source)) {
         return;

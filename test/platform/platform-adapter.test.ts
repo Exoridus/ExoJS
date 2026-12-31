@@ -136,7 +136,7 @@ class TestDocument {
   public constructor(public readonly text: string) {}
 }
 
-declare module '#assets/AssetDefinitions' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     testDocument: { resource: TestDocument; config: { source: string }; isValue: true };
   }

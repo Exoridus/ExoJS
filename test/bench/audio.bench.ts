@@ -94,7 +94,7 @@ const makeMockContext = (): AudioContext =>
       upX: makeParam(),
       upY: makeParam(),
       upZ: makeParam(),
-    } as unknown as globalThis.VirtualAudioListener,
+    } as unknown as globalThis.AudioListener,
     createGain: () => makeGain(),
     createBufferSource: () => makeBufferSource(),
     createStereoPanner: () => makeStereoPanner(),

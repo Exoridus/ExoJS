@@ -8,7 +8,7 @@ export class LabLink implements NetworkConnection {
   public delay = 0;
   public jitter = 0;
   public dropped = 0;
-  public readonly latest = false;
+  public readonly supportsLatestDelivery = false;
 
   public constructor(private readonly _wire: NetworkConnection) {}
 

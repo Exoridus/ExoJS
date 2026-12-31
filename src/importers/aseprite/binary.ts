@@ -186,7 +186,7 @@ export const asepriteBinaryExtension: Extension = Object.freeze({
   assets: [asepriteBinaryType],
 });
 
-declare module '#assets/AssetDefinitions' {
+declare module '@codexo/exojs/assets' {
   interface AssetDefinitions {
     asepriteBinary: {
       resource: AsepriteSheet;
