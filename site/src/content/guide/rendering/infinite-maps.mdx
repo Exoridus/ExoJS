@@ -56,44 +56,48 @@ Evicted chunks are thrown away and regenerated from the source the next time you
 
 ## Procedural terrain with createSampledChunkSource
 
-[`createSampledChunkSource`](/ExoJS/api/tilemap-functions/) turns a per-tile sampling function into a `ChunkSource`. It takes two callbacks, and both are required on purpose — the engine has no opinion on which noise algorithm you use or how your tilesheet's ids map to values:
+[`createSampledChunkSource`](/ExoJS/api/tilemap-functions/) builds tiles as the camera moves. Give it two functions.
 
-- `sample(tx, ty)` returns a scalar for one tile.
-- `mapValueToTile(value, tx, ty)` turns that scalar into a resolved tile (a `tileset` + `localTileId` + transform), or `null` for an empty cell.
+- `sample(tx, ty)` returns a number for one tile. Here the number represents elevation.
+- `mapValueToTile(value, tx, ty)` chooses a tile for that elevation. Return `null` to leave the cell empty.
 
-Both must be pure and deterministic, for the reason the callout above spells out. Here is a complete provider built on value-noise fBm and elevation-style biome bands:
+For a given seed, each coordinate must yield the same tile when you revisit it. The example uses fractal Brownian motion (`fbm`) to combine several scales of noise. It maps low elevations to water and high elevations to rock and snow.
 
-<SourceSnippet source="examples/guides/infinite-maps/recipes.ts" region="create-terrain" title="Create terrain" />
+<SourceSnippet source="examples/tilemap/worker-streamed-terrain.ts" region="create-terrain" title="Sample terrain on the main thread" />
 
-The noise here is illustrative. Swap `sample` for a Simplex generator, a third-party noise library, or a heightmap lookup — anything pure and deterministic works, because the provider makes no assumptions about it beyond that contract.
+Run the scene and move with WASD. Increase **Sample cost** to repeat the noise calculation for each tile. Switch **Provider** from **sync** to **worker** and compare the frame intervals as you explore. Keep the same seed so the terrain stays the same.
 
 <ExamplePreview chapter="tilemap" slug="worker-streamed-terrain" />
 
 ## Off the main thread with createWorkerSampledChunkSource
 
-A sampling function that is expensive per tile can stall the main thread while a chunk generates — the frame hitches, the camera stutters. [`createWorkerSampledChunkSource`](/ExoJS/api/tilemap-functions/) is the async counterpart that runs the sampler on a Web Worker instead.
+If generating a chunk interrupts camera movement, move the sampler to a Web Worker. The example uses [`?worker`](/ExoJS/guide/shipping/typed-worklets-and-workers/) to bundle a TypeScript module and its imports into the script that [`createWorkerSampledChunkSource`](/ExoJS/api/tilemap-functions/) expects.
 
-You cannot hand it a live function: functions cannot cross a `postMessage` boundary. Instead you pass `workerSource` — a complete, self-contained worker script as a **string** (a template literal in your own module). It is Blob-URL'd into a real `Worker` at construction, the same technique the audio package uses to spin up AudioWorklet processors from a source string. Because it shares no scope with your module, the worker must carry its own copy of the sampling code. The script implements a small request/response protocol:
+<SourceSnippet source="examples/tilemap/worker-streamed-terrain.ts" region="terrain-worker-import" title="Import the bundled worker" />
 
-<SourceSnippet source="examples/guides/infinite-maps/recipes.ts" region="create-worker-source" title="Create worker source" />
+Both providers import the same noise function. Send the seed and sampling settings once in `initMessage`. The worker returns numbers, so the main thread can choose tiles without sending textures across threads.
 
-The worker receives `{ requestId, cx, cy, chunkWidth, chunkHeight }`, computes one value per tile in row-major order (`localTy * chunkWidth + localTx`), and replies with `{ requestId, values }` — transferring `values.buffer` so the array moves without a copy. The main-thread `mapValueToTile` then turns each value into a tile, exactly as in the sync provider.
+<SourceSnippet source="examples/tilemap/worker-streamed-terrain.ts" region="create-worker-source" title="Start the worker and connect the streamer" />
 
-If your deployment sets a Content-Security-Policy, it must permit `blob:` in `worker-src` (or `script-src` as a fallback) — that is how the source string becomes a `Worker`.
+The worker receives `{ requestId, cx, cy, chunkWidth, chunkHeight }` for each chunk. It stores each sample at `localTy * chunkWidth + localTx` in a `Float64Array` and transfers the buffer to the main thread.
 
 <Callout type="pitfall" title="Reply exactly once per request">
-Every request must get exactly one reply — a success or an error message — bearing the same `requestId`. A request left unanswered pins its chunk as in-flight forever: there is no timeout and no retry, so the streamer will never ask for that chunk again. The error path matters just as much as the success path: if your sampler throws, catch it and post `{ requestId, error }` rather than letting the exception swallow the reply.
+Return `{ requestId, values }` on success or `{ requestId, error }` if sampling fails. Without a reply the chunk stays in flight. The streamer has no timeout or automatic retry.
 </Callout>
 
-The same example lets you switch from synchronous sampling to worker-backed sampling and increase the cost while keeping the world seed fixed.
+Destroy the streamer before the worker source when you change providers or leave the scene. The streamer does not own its source.
+
+<SourceSnippet source="examples/tilemap/worker-streamed-terrain.ts" region="stop-terrain-worker" title="Stop streaming and terminate the worker" />
+
+The loader creates the worker from a Blob URL. If your site uses a Content Security Policy, allow `blob:` in `worker-src` for this example.
 
 ## Streaming a Tiled infinite map
 
-You do not have to generate terrain procedurally — you can stream a hand-authored infinite map made in Tiled. [`TiledMap.toTileMap()`](/ExoJS/api/tiled-map/) accepts `infinite: true` maps: each chunked tile layer converts to an **unbounded** runtime `TileLayer` with no tiles populated eagerly. Its data streams in on demand through a `ChunkSource` that `toTileMap()` builds as a side effect, retrievable with [`getChunkSource(layerId)`](/ExoJS/api/tiled-map/). That source re-slices Tiled's on-disk chunks onto the runtime chunk grid lazily, one requested chunk at a time.
+Load a Tiled map exported with `infinite: true`, then call [`TiledMap.toTileMap()`](/ExoJS/api/tiled-map/). This creates an unbounded layer for each chunked layer in the file. The runtime reads the tiles on demand.
 
-<SourceSnippet source="examples/guides/infinite-maps/recipes.ts" region="stream-map" title="Stream map" />
+Call `getChunkSource(layer.id)` after conversion. A finite layer has no chunk source. The example checks both layers before attaching their streamers to the same camera.
 
-From there it is the same `ChunkStreamer` loop as the procedural providers — the only difference is where the tiles come from.
+<SourceSnippet source="examples/tilemap/tiled-infinite-map.ts" region="stream-map" title="Stream ground and props from the same map" />
 
 <ExamplePreview chapter="tilemap" slug="tiled-infinite-map" />
 

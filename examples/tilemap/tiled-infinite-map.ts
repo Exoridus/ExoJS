@@ -50,6 +50,7 @@ class TiledInfiniteMapScene extends Scene {
     }
 
     // The runtime map is ours; its tileset textures remain loader-owned.
+    // #region guide:stream-map
     const runtimeMap = this.track(source.toTileMap());
 
     this.borders = new Graphics();
@@ -83,6 +84,7 @@ class TiledInfiniteMapScene extends Scene {
 
     this.groundStreamer = this.track(new ChunkStreamer(ground, groundSource, this.camera));
     this.propsStreamer = this.track(new ChunkStreamer(props, propsSource, this.camera));
+    // #endregion guide:stream-map
   }
 
   override init(): void {
