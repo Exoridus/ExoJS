@@ -35,10 +35,12 @@ export default [{ files, languageOptions: { parser: tseslint.parser } }, ...exoR
 
 ```ts
 import { exoPlugin } from '@codexo/eslint-plugin-exojs';
+import tseslint from 'typescript-eslint';
 
 export default [
   {
     files: ['src/**/*.ts'],
+    languageOptions: { parser: tseslint.parser },
     plugins: { exojs: exoPlugin },
     rules: { 'exojs/no-async-update': 'error' },
   },
@@ -60,11 +62,13 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 
 import { collectDeprecatedExports, exoRulesConfig } from '@codexo/eslint-plugin-exojs';
+import tseslint from 'typescript-eslint';
 
+const files = ['src/**/*.ts'];
 const engineDist = dirname(createRequire(import.meta.url).resolve('@codexo/exojs'));
 const deprecatedApi = collectDeprecatedExports(globSync('**/*.d.ts', { cwd: engineDist }).map(file => resolve(engineDist, file)));
 
-export default exoRulesConfig({ files: ['src/**/*.ts'], tier: 'strict', deprecatedApi });
+export default [{ files, languageOptions: { parser: tseslint.parser } }, ...exoRulesConfig({ files, tier: 'strict', deprecatedApi })];
 ```
 
 ## Rules
