@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node", "@webgpu/types"]
+  },
+  "include": ["client.ts", "benchmark.ts", "build.ts", "../../src/typings.d.ts"]
+}
