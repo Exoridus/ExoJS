@@ -1,0 +1,70 @@
+---
+import { GUIDE_PROJECTS, projectPath } from '../lib/guide-projects';
+import { GUIDE_LEARNING_PATHS } from '../lib/guide-structure';
+
+interface Props {
+  chapter: string;
+  titleOf: (path: string) => string;
+}
+const { chapter, titleOf } = Astro.props;
+const base = `${import.meta.env.BASE_URL}guide/`;
+const returns = GUIDE_PROJECTS.flatMap(project =>
+  project.tasks
+    .filter(task => task.chapters.includes(chapter))
+    .map(task => ({ label: `${project.title} / ${task.title}`, href: `${base}${projectPath(project)}/#${task.id}` })),
+);
+const lists = GUIDE_LEARNING_PATHS.flatMap(list => {
+  const index = list.steps.findIndex(step => step.path === chapter);
+  return index < 0 ? [] : [{ list, index, previous: list.steps[index - 1], next: list.steps[index + 1] }];
+});
+---
+
+{(returns.length > 0 || lists.length > 0) && (
+  <nav class="connections" aria-label="Projects and reading lists" data-pagefind-ignore>
+    {returns.map(item => (
+      <a class="return" href={item.href}>
+        Back to {item.label}
+      </a>
+    ))}
+    {lists.map(({ list, index, previous, next }) => (
+      <details>
+        <summary>
+          Reading list · {list.title} ({index + 1}/{list.steps.length})
+        </summary>
+        {previous && <a href={`${base}${previous.path}/`}>Previous in list · {titleOf(previous.path)}</a>}
+        {next && <a href={`${base}${next.path}/`}>Next in list · {titleOf(next.path)}</a>}
+        <a href={`${base}#read-${list.id}-${chapter.replace('/', '-')}`}>{next ? 'All steps' : 'Finish reading list'}</a>
+      </details>
+    ))}
+  </nav>
+)}
+<style>
+  .connections {
+    margin: var(--s-4) 0;
+    font-size: var(--text-sm);
+    border-left: 2px solid var(--accent-line);
+    padding-left: var(--s-3);
+  }
+  .connections a,
+  .connections summary {
+    display: block;
+    padding-block: var(--s-2);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  .connections a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .connections .return {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .connections summary {
+    display: list-item;
+    cursor: pointer;
+  }
+  .connections :focus-visible {
+    outline: 2px solid var(--focus-ring);
+  }
+</style>

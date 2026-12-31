@@ -1,5 +1,5 @@
 ---
-import { GUIDE_PARTS } from '../../lib/guide-structure';
+import { GUIDE_PART_BY_SLUG, GUIDE_PART_DESTINATIONS } from '../../lib/guide-structure';
 import GuideChapterRedirect from './GuideChapterRedirect.astro';
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
 }
 
 const { partSlug } = Astro.props;
-const part = GUIDE_PARTS.find(entry => entry.slug === partSlug);
+const part = GUIDE_PART_BY_SLUG.get(partSlug);
 
 if (!part) {
   throw new Error(`Unknown guide part: ${partSlug}`);
@@ -20,4 +20,4 @@ if (!firstChapter) {
 }
 ---
 
-<GuideChapterRedirect chapterPath={firstChapter.path} />
+<GuideChapterRedirect chapterPath={GUIDE_PART_DESTINATIONS[partSlug] ?? firstChapter.path} />

@@ -1,0 +1,165 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import ExamplePreview from '../../../../components/ExamplePreview.astro';
+import GuideCodeTools from '../../../../components/GuideCodeTools.astro';
+import GuideSidebar from '../../../../components/GuideSidebar.astro';
+import SourceSnippet from '../../../../components/SourceSnippet.astro';
+import DocsLayout from '../../../../layouts/DocsLayout.astro';
+import { GUIDE_PROJECTS, type GuideProject, projectPath } from '../../../../lib/guide-projects';
+import '../../../../styles/guide-code.scss';
+
+export const getStaticPaths = () => GUIDE_PROJECTS.map(project => ({ params: { project: project.id }, props: { project } }));
+interface Props {
+  project: GuideProject;
+}
+const { project } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const titles = new Map<string, string>((await getCollection('guide')).map((entry: CollectionEntry<'guide'>) => [entry.id.replace(/\.mdx?$/u, ''), entry.data.title]));
+const titleOf = (path: string): string => {
+  const title = titles.get(path);
+  if (!title) throw new Error(`Unknown project chapter: ${path}`);
+  return title;
+};
+---
+
+<DocsLayout title={`${project.title} | ExoJS Guide`} description={project.intro} variant="guide">
+  <GuideSidebar slot="sidebar" titleOf={titleOf} />
+  <aside class="toc" slot="rail" aria-label="On this page">
+    <h6>Project tasks</h6>
+    <ul data-guide-toc>
+      {project.tasks.map(task => (
+        <li>
+          <a href={`#${task.id}`} data-guide-toc-link>
+            {task.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+  <article class="prose project" data-pagefind-body>
+    <div class="crumbs">
+      <a href={`${base}guide/`}>Guide</a> / <a href={`${base}guide/#part-getting-started`}>Start here</a>
+    </div>
+    <h1>{project.title}</h1>
+    <p>{project.intro}</p>
+    {project.finish && (
+      <p>
+        <a href={`${base}playground/?version=current&example=${project.finish}`}>Open the finished game in Playground ↗</a>
+      </p>
+    )}
+    <details class="plan" data-pagefind-ignore>
+      <summary>Jump to a task</summary>
+      <ol>
+        {project.tasks.map(task => (
+          <li>
+            <a href={`#${task.id}`}>{task.title}</a>
+          </li>
+        ))}
+      </ol>
+    </details>
+    {project.tasks.map((task, index) => {
+      const previous = project.tasks[index - 1];
+      const next = project.tasks[index + 1];
+      const [chapter, slug] = task.example?.split('/') ?? [];
+      return (
+        <section class="task" id={task.id} aria-labelledby={`title-${task.id}`}>
+          <small>
+            {project.title} / Task {index + 1} of {project.tasks.length}
+          </small>
+          <h2 id={`title-${task.id}`}>{task.title}</h2>
+          <p>{task.change}</p>
+          {task.snippet && <SourceSnippet source={task.snippet.source} region={task.snippet.region} />}
+          <p class="check">
+            <strong>Check</strong> {task.check}
+          </p>
+          {chapter && slug && <ExamplePreview chapter={chapter} slug={slug} />}
+          <nav class="dive" aria-label={`More on ${task.title}`} data-pagefind-ignore>
+            <strong>Explore</strong>
+            {task.chapters.map(path => (
+              <a href={`${base}guide/${path}/`}>{titleOf(path)}</a>
+            ))}
+          </nav>
+          <nav class="tasks" aria-label={`Tasks around ${task.title}`} data-pagefind-ignore>
+            {previous ? <a href={`#${previous.id}`}>← Previous task · {previous.title}</a> : <a href={`${base}guide/`}>Guide index</a>}
+            {next ? <a href={`#${next.id}`}>Next task · {next.title} →</a> : <a href={`${base}guide/#topics`}>Finish · Browse topics →</a>}
+          </nav>
+        </section>
+      );
+    })}
+    {project.id === 'foundations' && (
+      <nav class="dive" aria-label="Choose a game">
+        {GUIDE_PROJECTS.filter(other => other.id !== project.id).map(other => (
+          <a href={`${base}guide/${projectPath(other)}/`}>{other.title} →</a>
+        ))}
+      </nav>
+    )}
+  </article>
+</DocsLayout>
+<GuideCodeTools />
+<style>
+  .project {
+    max-width: 920px;
+    overflow-wrap: anywhere;
+  }
+  .project p {
+    max-width: 68ch;
+  }
+  .project h2 {
+    margin-top: var(--s-2);
+  }
+  .project small {
+    color: var(--accent);
+    font-family: var(--f-mono);
+  }
+  .task {
+    margin-top: var(--s-8);
+    scroll-margin-top: calc(var(--header-height) + var(--s-4));
+  }
+  .plan {
+    border-block: 1px solid var(--line-soft);
+    padding-block: var(--s-3);
+  }
+  .plan summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .project :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+  .check {
+    border-left: 3px solid var(--accent);
+    padding-left: var(--s-3);
+  }
+  .dive,
+  .tasks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--s-4);
+    font-size: var(--text-sm);
+  }
+  .tasks {
+    border-block: 1px solid var(--line-soft);
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  .tasks a,
+  .dive a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .project :global(.example-preview) {
+    margin-block: var(--s-5);
+  }
+  @media (width <= 760px) {
+    .task {
+      scroll-margin-top: var(--s-3);
+    }
+    .tasks {
+      flex-direction: column;
+    }
+  }
+</style>

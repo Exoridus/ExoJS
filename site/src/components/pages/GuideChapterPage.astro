@@ -7,9 +7,11 @@ import { getCollection, render } from 'astro:content';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
 import { chapterSources } from '../../lib/guide-sources';
-import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_PARTS } from '../../lib/guide-structure';
-import DocsSidebar from '../DocsSidebar.astro';
+import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_MOVED_SECTIONS, GUIDE_TERMS } from '../../lib/guide-structure';
+import GuideSidebar from '../GuideSidebar.astro';
 import GuideMeta from '../GuideMeta.astro';
+import GuideCodeTools from '../GuideCodeTools.astro';
+import GuideConnections from '../GuideConnections.astro';
 import GuidePager from '../GuidePager.astro';
 
 interface Props {
@@ -89,30 +91,10 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
 
   return { label: apiEntry.data.symbol || apiEntry.data.title, href: toApiHref(import.meta.env.BASE_URL, slug) };
 });
-
-const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
-  const firstChapter = part.chapters[0];
-
-  return firstChapter ? `${import.meta.env.BASE_URL}guide/${firstChapter.path}/` : `${import.meta.env.BASE_URL}guide/${part.slug}/`;
-};
-
-const sidebarParts = GUIDE_PARTS.map(part => ({
-  slug: part.slug,
-  // "01 Getting Started" — DocsSidebar's parseIndexedLabel splits the leading
-  // number into the .num chip, matching the guide index's part headings.
-  title: `${String(part.part).padStart(2, '0')} ${part.title}`,
-  href: getFirstChapterHref(part),
-  baseHref: `${import.meta.env.BASE_URL}guide/${part.slug}/`,
-  chapters: part.chapters.map(chapter => ({
-    slug: chapter.slug,
-    title: titleByPath(chapter.path),
-    href: `${import.meta.env.BASE_URL}guide/${chapter.path}/`,
-  })),
-}));
 ---
 
 <DocsLayout title={`${chapterTitle} | ExoJS Guide`} description={entry.data.description} variant="guide">
-  <DocsSidebar slot="sidebar" parts={sidebarParts} />
+  <GuideSidebar slot="sidebar" titleOf={titleByPath} />
   <aside slot="rail" class="toc" aria-label="On this page">
     <h6>On this page</h6>
     {tocItems.length > 0 && (
@@ -149,7 +131,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <span class="sep" aria-hidden="true">
         /
       </span>
-      <a href={`${import.meta.env.BASE_URL}guide/${chapterMeta.partSlug}/`}>{partTitle}</a>
+      <a href={`${import.meta.env.BASE_URL}guide/#part-${chapterMeta.partSlug}`}>{partTitle}</a>
       <span class="sep" aria-hidden="true">
         /
       </span>
@@ -158,6 +140,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
     <h1>{chapterTitle}</h1>
     <p class="lead">{entry.data.description}</p>
 
+    <GuideConnections chapter={chapterPath} titleOf={titleByPath} />
     <GuideMeta
       level={chapterMeta.level}
       kind={chapterMeta.kind}
@@ -193,6 +176,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       </nav>
     )}
 
+    {GUIDE_TERMS[chapterPath] && <p class="terms">Related terms · {GUIDE_TERMS[chapterPath]}</p>}
     <GuidePager previous={previousLink} next={nextLink} />
   </article>
 </DocsLayout>
@@ -299,6 +283,10 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 </script>
 
 <style>
+  .terms {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
   .chapter-prose {
     max-width: 920px;
     overflow-wrap: break-word;
@@ -571,43 +559,4 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   }
 </style>
 
-<script>
-  for (const pre of document.querySelectorAll<HTMLElement>('.chapter-content pre.astro-code')) {
-    if (pre.closest('.guide-code, .example-preview')) {
-      continue;
-    }
-    const box = document.createElement('div');
-    box.className = 'guide-code';
-    const header = document.createElement('div');
-    header.className = 'code-tools';
-    const title = document.createElement('span');
-    title.textContent = pre.dataset.language ?? 'Pattern';
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.dataset.copy = '';
-    copy.textContent = 'Copy';
-    header.append(title, copy);
-    pre.before(box);
-    box.append(header, pre);
-  }
-  document.addEventListener('click', async event => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-    const button = event.target.closest('button[data-copy]');
-    const code = button?.closest('.guide-code')?.querySelector('pre code');
-    if (!button || !code) {
-      return;
-    }
-    const label = 'Copy';
-    try {
-      await navigator.clipboard.writeText(code.textContent ?? '');
-      button.textContent = 'Copied';
-    } catch {
-      button.textContent = 'Select and copy manually';
-    }
-    setTimeout(() => {
-      button.textContent = label;
-    }, 2000);
-  });
-</script>
+<GuideCodeTools />

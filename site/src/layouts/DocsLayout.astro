@@ -62,6 +62,9 @@ const isWideVariant = variant === 'wide';
         >
           Contents
         </button>
+        <noscript>
+          <a href={`${import.meta.env.BASE_URL}guide/#all`}>All chapters</a>
+        </noscript>
       </div>
     )}
     <article class="docs-shell__content" data-docs-content>
@@ -75,7 +78,14 @@ const isWideVariant = variant === 'wide';
     {hasSidebar && !isGuideVariant && <div class="docs-shell__backdrop" data-docs-backdrop hidden></div>}
     {isGuideVariant && hasSidebar && (
       <div id="guide-mobile-sheet" class="guide-bottom-sheet" data-guide-bottom-sheet hidden>
-        <button class="guide-bottom-sheet__backdrop" type="button" data-guide-sheet-close aria-label="Close guide navigation"></button>
+        <button
+          class="guide-bottom-sheet__backdrop"
+          data-modal-backdrop
+          tabindex="-1"
+          type="button"
+          data-guide-sheet-close
+          aria-label="Close guide navigation"
+        ></button>
         <section class="guide-bottom-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="guide-mobile-sheet-title" tabindex="-1">
           <div class="guide-bottom-sheet__handle" aria-hidden="true"></div>
           <header class="guide-bottom-sheet__head">
@@ -90,6 +100,7 @@ const isWideVariant = variant === 'wide';
                 type="button"
                 role="tab"
                 class="guide-mobile-sheet__tab"
+                id="guide-tab-contents"
                 data-guide-tab="contents"
                 aria-controls="guide-mobile-panel-contents"
                 aria-selected="true"
@@ -100,6 +111,8 @@ const isWideVariant = variant === 'wide';
                 type="button"
                 role="tab"
                 class="guide-mobile-sheet__tab"
+                id="guide-tab-onpage"
+                tabindex="-1"
                 data-guide-tab="onpage"
                 aria-controls="guide-mobile-panel-onpage"
                 aria-selected="false"
@@ -107,10 +120,23 @@ const isWideVariant = variant === 'wide';
                 On this page
               </button>
             </div>
-            <section id="guide-mobile-panel-contents" class="guide-mobile-sheet__panel" data-guide-panel="contents" role="tabpanel">
+            <section
+              id="guide-mobile-panel-contents"
+              class="guide-mobile-sheet__panel"
+              aria-labelledby="guide-tab-contents"
+              data-guide-panel="contents"
+              role="tabpanel"
+            >
               <div data-guide-mobile-contents></div>
             </section>
-            <section id="guide-mobile-panel-onpage" class="guide-mobile-sheet__panel" data-guide-panel="onpage" role="tabpanel" hidden>
+            <section
+              id="guide-mobile-panel-onpage"
+              class="guide-mobile-sheet__panel"
+              aria-labelledby="guide-tab-onpage"
+              data-guide-panel="onpage"
+              role="tabpanel"
+              hidden
+            >
               <div data-guide-mobile-onpage></div>
             </section>
           </div>
@@ -276,6 +302,8 @@ const isWideVariant = variant === 'wide';
     })();
   </script>
   <script>
+    import { activateModalFocus } from '../lib/modal-focus';
+
     (() => {
       const root = document.querySelector('.docs-shell--guide');
       if (!(root instanceof HTMLElement)) {
@@ -289,11 +317,11 @@ const isWideVariant = variant === 'wide';
       const sheetCloseButtons = Array.from(root.querySelectorAll('[data-guide-sheet-close]'));
       const sidebar = root.querySelector('[data-docs-sidebar]');
       const rail = root.querySelector('[data-docs-rail]');
-      const tabButtons = Array.from(root.querySelectorAll('[data-guide-tab]'));
+      const tabButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-guide-tab]'));
       const contentsHost = root.querySelector('[data-guide-mobile-contents]');
       const onPageHost = root.querySelector('[data-guide-mobile-onpage]');
-      const panelContents = root.querySelector('[data-guide-panel="contents"]');
-      const panelOnPage = root.querySelector('[data-guide-panel="onpage"]');
+      const panelContents = root.querySelector('[aria-labelledby="guide-tab-contents" data-guide-panel="contents"]');
+      const panelOnPage = root.querySelector('[aria-labelledby="guide-tab-onpage" data-guide-panel="onpage"]');
 
       if (!(mobileOpen instanceof HTMLButtonElement)) {
         return;
@@ -328,27 +356,20 @@ const isWideVariant = variant === 'wide';
       let sourceTocLinks: HTMLAnchorElement[] = [];
       let clonedTocLinks: HTMLAnchorElement[] = [];
       let observer: MutationObserver | null = null;
-      let sheetOpener: Element | null = null;
+      let releaseFocus: (() => void) | undefined;
 
-      const openSheet = (opener: HTMLElement) => {
-        if (!mediaQuery.matches) {
-          return;
-        }
-        sheetOpener = opener instanceof HTMLElement ? opener : document.activeElement;
-        sheet.hidden = false;
-        sheet.dataset.open = 'true';
-        document.body.style.overflow = 'hidden';
-        requestAnimationFrame(() => sheetPanel.focus());
-      };
-
-      const closeSheet = ({ restore = true } = {}) => {
+      const closeSheet = () => {
         sheet.dataset.open = 'false';
         sheet.hidden = true;
-        document.body.style.overflow = '';
+        releaseFocus?.();
+        releaseFocus = undefined;
+      };
 
-        if (restore && sheetOpener instanceof HTMLElement) {
-          sheetOpener.focus();
-        }
+      const openSheet = () => {
+        if (!mediaQuery.matches || releaseFocus) return;
+        sheet.hidden = false;
+        sheet.dataset.open = 'true';
+        releaseFocus = activateModalFocus(sheetPanel, closeSheet, () => mobileOpen);
       };
 
       const setContext = () => {
@@ -391,6 +412,7 @@ const isWideVariant = variant === 'wide';
             anchor.className = 'guide-mobile-list__link';
             if (link.getAttribute('data-active') === 'true') {
               anchor.setAttribute('data-active', 'true');
+              anchor.setAttribute('aria-current', 'page');
             }
 
             const number = link.querySelector('.num')?.textContent?.trim();
@@ -409,7 +431,7 @@ const isWideVariant = variant === 'wide';
             anchor.appendChild(labelNode);
 
             anchor.addEventListener('click', () => {
-              closeSheet({ restore: false });
+              closeSheet();
             });
             item.appendChild(anchor);
             list.appendChild(item);
@@ -480,7 +502,7 @@ const isWideVariant = variant === 'wide';
             anchor.setAttribute('data-level', '3');
           }
           anchor.addEventListener('click', () => {
-            closeSheet({ restore: false });
+            closeSheet();
           });
           item.appendChild(anchor);
           list.appendChild(item);
@@ -503,6 +525,7 @@ const isWideVariant = variant === 'wide';
           }
           const selected = button.getAttribute('data-guide-tab') === tab;
           button.setAttribute('aria-selected', selected ? 'true' : 'false');
+          button.tabIndex = selected ? 0 : -1;
         });
       };
 
@@ -514,6 +537,13 @@ const isWideVariant = variant === 'wide';
         if (!(button instanceof HTMLButtonElement)) {
           return;
         }
+        button.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const contents = event.key === 'Home' || (event.key !== 'End' && button.dataset.guideTab === 'onpage');
+          setTab(contents ? 'contents' : 'onpage');
+          (contents ? tabButtons[0] : tabButtons[1])?.focus();
+        });
         button.addEventListener('click', () => {
           const tab = button.getAttribute('data-guide-tab') === 'onpage' ? 'onpage' : 'contents';
           setTab(tab);
@@ -522,7 +552,7 @@ const isWideVariant = variant === 'wide';
 
       mobileOpen.addEventListener('click', () => {
         setTab('contents');
-        openSheet(mobileOpen);
+        openSheet();
       });
 
       sheetCloseButtons.forEach(button => {
@@ -531,18 +561,11 @@ const isWideVariant = variant === 'wide';
 
       mediaQuery.addEventListener('change', event => {
         if (!event.matches) {
-          closeSheet({ restore: false });
+          closeSheet();
         }
       });
 
-      document.addEventListener('keydown', event => {
-        if (sheet.hidden || event.key !== 'Escape') {
-          return;
-        }
-        event.preventDefault();
-        closeSheet();
-      });
-
+      window.addEventListener('pagehide', closeSheet);
       document.addEventListener('hashchange', () => syncActiveOnPageLink());
     })();
   </script>

@@ -3,8 +3,9 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import { GUIDE_PROJECTS, projectPath } from '../../lib/guide-projects';
 import { GUIDE_KIND_LABEL, GUIDE_LEARNING_PATHS, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
-import DocsSidebar from '../DocsSidebar.astro';
+import GuideSidebar from '../GuideSidebar.astro';
 import OrbitLesson from '../OrbitLesson.astro';
 
 const base = import.meta.env.BASE_URL;
@@ -21,30 +22,10 @@ const descriptionOf = (path: string): string => dataByPath.get(path)?.descriptio
 const chapterCount = GUIDE_PARTS.reduce((sum, part) => sum + part.chapters.length, 0);
 
 const topics = GUIDE_TOPICS;
-
-const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
-  const firstChapter = part.chapters[0];
-
-  return firstChapter ? guideHref(firstChapter.path) : `${base}guide/${part.slug}/`;
-};
-
-const sidebarParts = GUIDE_PARTS.map(part => ({
-  slug: part.slug,
-  // "01 Getting Started" — DocsSidebar's parseIndexedLabel splits the leading
-  // number into the .num chip, matching the guide index's part headings.
-  title: `${String(part.part).padStart(2, '0')} ${part.title}`,
-  href: getFirstChapterHref(part),
-  baseHref: `${base}guide/${part.slug}/`,
-  chapters: part.chapters.map(chapter => ({
-    slug: chapter.slug,
-    title: titleOf(chapter.path),
-    href: guideHref(chapter.path),
-  })),
-}));
 ---
 
 <DocsLayout title="ExoJS Guide" description="Learn ExoJS from your first project to a complete, deployable game." variant="guide">
-  <DocsSidebar slot="sidebar" parts={sidebarParts} />
+  <GuideSidebar slot="sidebar" titleOf={titleOf} />
   <aside slot="rail" class="toc" aria-label="Guide index shortcuts">
     <h6>On this page</h6>
     <ul>
@@ -54,10 +35,13 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
         </a>
       </li>
       <li>
-        <a href="#path">Learning paths</a>
+        <a href="#path">Reading lists</a>
       </li>
       <li>
         <a href="#topics">Browse by topic</a>
+      </li>
+      <li>
+        <a href="#recipes">Recipes</a>
       </li>
       <li>
         <a href="#all">All chapters</a>
@@ -78,6 +62,12 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   <div class="prose guide-index-prose" data-pagefind-body>
     <section class="guide-hero" id="start">
+      <nav class="jump" aria-label="Guide starting points">
+        <a href="#topics">Topics</a>
+        {GUIDE_PROJECTS.map(project => (
+          <a href={guideHref(projectPath(project))}>{project.title}</a>
+        ))}
+      </nav>
       <h1>Put a satellite in orbit</h1>
       <p>Choose Spin in place to move the satellite to the centre. Does a shorter path mean a faster turn?</p>
       <OrbitLesson />
@@ -96,16 +86,18 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <section class="guide-section" id="path" aria-labelledby="path-title">
       <h2 class="guide-section__title" id="path-title">
-        Choose a learning path
+        Reading lists
       </h2>
-      <p class="guide-section__lead">Start with basic TypeScript. Pick the outcome you want, then open a step or its running example.</p>
+      <p class="guide-section__lead">
+        Choose a goal. In each chapter, open the matching reading list to continue. The chapter links at the bottom follow topic order.
+      </p>
       {GUIDE_LEARNING_PATHS.map(path => (
         <details class="learning-path" id={`path-${path.id}`}>
           <summary>{path.title}</summary>
           <p class="learning-path__intro">{path.description}</p>
           <ol class="path">
             {path.steps.map((step, index) => (
-              <li class="path__step">
+              <li class="path__step" id={`read-${path.id}-${step.path.replace('/', '-')}`}>
                 <span class="path__num" aria-hidden="true">
                   {index + 1}
                 </span>
@@ -138,6 +130,9 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <h2 class="guide-section__title" id="topics-title">
         Browse by topic
       </h2>
+      <p class="guide-section__lead">
+        <a href="#all">All topics and chapters</a> · <a href="#recipes">Recipes by topic</a>
+      </p>
       <div class="topic-grid">
         {topics.map(topic => (
           <a class="topic-card" href={guideHref(topic.path)}>
@@ -148,6 +143,20 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       </div>
     </section>
 
+    <section class="guide-section" id="recipes">
+      <h2 class="guide-section__title">Recipes by topic</h2>
+      <ul>
+        {GUIDE_PARTS.flatMap(part =>
+          part.chapters
+            .filter(chapter => chapter.kind === 'recipe')
+            .map(chapter => (
+              <li>
+                {part.title} · <a href={guideHref(chapter.path)}>{titleOf(chapter.path)}</a>
+              </li>
+            )),
+        )}
+      </ul>
+    </section>
     <section class="guide-section" id="all" aria-labelledby="all-title">
       <h2 class="guide-section__title" id="all-title">
         All chapters
@@ -177,6 +186,41 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 </DocsLayout>
 
 <style>
+  .guide-index-prose [id] {
+    scroll-margin-top: calc(var(--header-height) + var(--s-3));
+  }
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: var(--s-5);
+    border-block: 1px solid var(--line-soft);
+  }
+  .jump a {
+    flex: 1 1 auto;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--color-text);
+    padding-inline: var(--s-2);
+    text-decoration: none;
+  }
+  .jump a:first-child,
+  .jump a:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .jump a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+  }
+  @media (width <= 560px) {
+    .jump {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   .guide-index-prose {
     max-width: none;
   }

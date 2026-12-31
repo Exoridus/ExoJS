@@ -84,7 +84,12 @@ const parseIndexedLabel = (value: string) => {
 
               return (
                 <li>
-                  <a href={chapter.href} class="side-link" data-active={chapterActive ? 'true' : 'false'}>
+                  <a
+                    href={chapter.href}
+                    class="side-link"
+                    aria-current={chapterActive ? 'page' : undefined}
+                    data-active={chapterActive ? 'true' : 'false'}
+                  >
                     <span class="num">{chapterIndex + 1}</span>
                     <span>{chapterLabel.label}</span>
                   </a>
