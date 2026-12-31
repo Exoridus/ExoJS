@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
+import { browserProfile, CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
 import type { evidence } from './decode.ts';
 import { channel } from './protocol.ts';
 
@@ -17,7 +17,8 @@ const base = 'http://127.0.0.1:8177/';
 const output = '.workspace/devtools/';
 const gpu = process.argv.includes('--webgpu');
 const executablePath = process.env['EXOJS_CHROMIUM'];
-const args: string[] = gpu ? [...CHROMIUM_WEBGPU_ARGS] : [...CHROMIUM_WEBGL2_ARGS];
+const profile = browserProfile(gpu ? 'chromium-webgpu' : 'chromium-webgl2', process.env);
+const args = [...(profile.launchOptions.args ?? [])];
 
 if (process.env['EXOJS_SINGLE_PROCESS'] === '1') {
   args.push('--single-process', '--no-zygote', '--enable-unsafe-swiftshader');
@@ -114,18 +115,42 @@ try {
     await checkRelay();
   }
 
-  const browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chromium' }), args });
+  const browser = await chromium.launch({
+    ...profile.launchOptions,
+    ...(executablePath ? { executablePath } : {}),
+    headless: profile.headless,
+    args,
+  });
 
   try {
     const page = await browser.newPage({ viewport: { width: 1380, height: 912 } });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    const startupErrors: string[] = [];
+    page.on('console', message => {
+      if (message.type() === 'error' && startupErrors.length < 10) {
+        startupErrors.push(message.text());
+      }
+    });
     const backend = gpu ? 'webgpu' : 'webgl2';
     const btn = (name: string) => page.getByRole('button', { name, exact: true }).first();
     const detail = page.locator('.detail');
     await page.goto(`${base}?panel&reduced&backend=${backend}`);
-    await page.locator('.row.selected').waitFor();
-    assert.equal(await page.locator('#backend').innerText(), gpu ? 'WebGPU' : 'WebGL2');
+
+    try {
+      const status = page.locator('#backend');
+      await status.filter({ hasText: /WebGPU|WebGL2/ }).waitFor();
+      assert.equal(await status.innerText(), gpu ? 'WebGPU' : 'WebGL2');
+      const selection = page.locator('.row.selected');
+      await selection.or(page.locator('#inspector .empty button')).first().waitFor();
+      assert(await selection.isVisible(), 'Inspector disconnected before the first sample');
+    } catch (error) {
+      console.error(backend, 'inspector startup failed', errors, startupErrors);
+      await page.screenshot({ path: `${output + backend}-startup.png`, timeout: 5000 }).catch(() => undefined);
+
+      throw error;
+    }
+
     await page.getByRole('searchbox').fill('Wake 638');
     await page.getByRole('searchbox').press('Enter');
     await detail.locator('h2').filter({ hasText: 'Wake 638' }).waitFor();

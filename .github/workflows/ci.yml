@@ -563,11 +563,15 @@ jobs:
         run: |
           node --conditions=@codexo/exojs-source --import tsx --test scripts/devtools/checks.ts
           node --import tsx scripts/devtools/browser-check.ts --extension
-          node --import tsx scripts/devtools/browser-check.ts --webgpu
+      - name: Exercise the WebGPU inspector
+        run: >-
+          EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify
+          --row 'Chromium / WebGPU Inspector' --preflight chromium-webgpu --requires webgpu-device --timeout 3
+          -- node --import tsx scripts/devtools/browser-check.ts --webgpu
       - name: Exercise the offline sequence demo
         run: |
           node --import tsx scripts/flow-lab/build.ts
-          node --import tsx scripts/flow-lab/check.ts
+          EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a node --import tsx scripts/flow-lab/check.ts
       - name: Keep desktop and compact evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

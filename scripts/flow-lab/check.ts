@@ -5,20 +5,23 @@ import { pathToFileURL } from 'node:url';
 
 import { chromium } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
+import { browserProfile } from '../ci/browser-profiles.ts';
 import { decodeScreenshot } from '../qualification/spatial/pixel-evidence.ts';
 
 const out = resolve(import.meta.dirname, '../../.workspace/visual-review/current');
 mkdirSync(out, { recursive: true });
 const url = pathToFileURL(resolve(import.meta.dirname, '../../.workspace/flow-lab/ExoJS-Night-Post.html'));
 
-for (const backend of ['webgpu', 'webgl2']) {
+for (const backend of ['webgpu', 'webgl2'] as const) {
+  const profile = browserProfile(`chromium-${backend}`, process.env);
   const heard = new Set<string>();
 
   for (const compact of [true, false]) {
     const browser = await chromium.launch({
-      ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chromium' }),
-      args: backend === 'webgpu' ? [...CHROMIUM_WEBGPU_ARGS] : [...CHROMIUM_WEBGL2_ARGS],
+      ...profile.launchOptions,
+      ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}),
+      headless: profile.headless,
+      args: [...(profile.launchOptions.args ?? [])],
     });
 
     try {
